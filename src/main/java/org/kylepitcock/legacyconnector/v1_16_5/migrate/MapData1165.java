@@ -20,6 +20,25 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class MapData1165 {
     private MapData1165() {}
 
+    /**
+     * A 1.16 map item that overrides Forge's {@code getCustomMapData(stack, world)} (its own map data, kept under its own name): 1.16's
+     * {@code FilledMapItem.inventoryTick} took the map from it, so the mod's map was updated and sent while held. 1.21.1 reads the vanilla map of the
+     * stack's id; the item marked with this (forward stage A1 bridge) is asked instead ({@code MapItemCustomData1165Mixin}).
+     */
+    public interface CustomMapData {
+        MapItemSavedData getCustomMapData(net.minecraft.world.item.ItemStack stack, Level level);
+    }
+
+    /** {@code item.getCustomMapData(stack, level)} called on a map item: its own, or the vanilla map of the stack. */
+    public static MapItemSavedData customMapData(net.minecraft.world.item.MapItem item, net.minecraft.world.item.ItemStack stack, Level level) {
+        return item instanceof CustomMapData own ? own.getCustomMapData(stack, level) : defaultMapData(item, stack, level);
+    }
+
+    /** 1.16's own {@code getCustomMapData(stack, world)} (a subclass's super call): the vanilla map of the stack's id. */
+    public static MapItemSavedData defaultMapData(net.minecraft.world.item.MapItem item, net.minecraft.world.item.ItemStack stack, Level level) {
+        return net.minecraft.world.item.MapItem.getSavedData(stack, level);
+    }
+
     /** 1.16's {@code new MapData(name)} left every field at its default: centre 0, scale 0, no dimension, no tracking, not locked. */
     public static int noCentre() {
         return 0;
@@ -40,6 +59,20 @@ public final class MapData1165 {
         int cellZ = Mth.floor((z + 64.0D) / size);
         data.centerX = cellX * size + size / 2 - 64;
         data.centerZ = cellZ * size + size / 2 - 64;
+    }
+
+    /**
+     * 1.16's {@code MapData.setProperties(x, z, scale, trackingPosition, unlimitedTracking, dimension)}, how a new map was filled ({@code new X(name)}
+     * then this; 1.17 made the map through {@code createFresh} instead): the scale, the grid centre at that scale, the dimension and the flags.
+     */
+    public static void setProperties(MapItemSavedData data, int x, int z, int scale, boolean trackingPosition, boolean unlimitedTracking,
+            ResourceKey<Level> dimension) {
+        data.scale = (byte) scale;
+        setOrigin(data, x, z, data.scale);
+        data.dimension = dimension;
+        data.trackingPosition = trackingPosition;
+        data.unlimitedTracking = unlimitedTracking;
+        data.setDirty();
     }
 
     /**

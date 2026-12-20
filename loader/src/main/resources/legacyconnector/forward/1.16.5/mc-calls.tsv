@@ -2700,6 +2700,11 @@ net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	isFullC
 # Packet.read(buf) / write(buf): 1.20.5 moved them into the stream codecs; a mod's own packet keeps its methods (Packets1165)
 net/minecraft/network/protocol/Packet	read	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	read	-
 net/minecraft/network/protocol/Packet	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Packets1165	write	-
+# the empty map data packet filled by read(buf) (1.21.1's is a record): a placeholder whose content is the packet read into it (MapPackets1165)
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	empty	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	getMapId	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	getMapId	-
+net/minecraft/world/item/MapItem	getMapId	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	itemMapId	-
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	applyToMap	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	applyToMap	-
 net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	getBiomes	()[I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkPacketClient1165	getBiomes	-
 
 # RewindableStream (round 10, wide rows): 1.16's entity collision statics that took one (RewindableStream1165)
@@ -2784,6 +2789,9 @@ net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGene
 # map data as a base class (round 10, wide rows): 1.16's MapData(name), setOrigin and load on the 1.21.1 class, its constructor and fields opened by the access transformer (MapData1165)
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	<init>	(Ljava/lang/String;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noCentre@,org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noCentre@,org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noScale@,false,false,false,org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165.noDimension@;org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165.named@0	(IIBZZZLnet/minecraft/resources/ResourceKey;)V
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	setOrigin	(DDI)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	setOrigin	-
+net/minecraft/world/level/saveddata/maps/MapItemSavedData	setProperties	(IIIZZLnet/minecraft/resources/ResourceKey;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	setProperties	-
+net/minecraft/world/item/MapItem	getCustomMapData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	customMapData	-
+net/minecraft/world/item/MapItem	getCustomMapData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	defaultMapData	-
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	load	(Lnet/minecraft/nbt/CompoundTag;)V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	load	-
 
 # round 10 worldgen: 1.16 StructurePlaceSettings.keepLiquids / shouldKeepLiquids are 1.21.1's liquid settings (VanillaStructures1165)

@@ -27,7 +27,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * The loader redirects every call of these methods here.
  *
  * <p>Mapping: everything a mod stores is the {@code minecraft:custom_data} component; the keys vanilla gave a component of their own are converted in both
- * directions: {@code Damage}, {@code RepairCost}, {@code Unbreakable}, {@code CustomModelData}, {@code display.Name}/{@code display.Lore},
+ * directions: {@code Damage}, {@code RepairCost}, {@code Unbreakable}, {@code CustomModelData}, a map item's {@code map}, {@code display.Name}/{@code display.Lore},
  * {@code Enchantments}/{@code StoredEnchantments} and {@code BlockEntityTag}. Components with no 1.20.1 key stay in the stack and survive
  * {@link #save} through the component form that {@link #of} reads back.</p>
  *
@@ -363,6 +363,8 @@ public final class ItemStackNbt {
         if (stack.has(DataComponents.UNBREAKABLE)) (out = nonNull(out)).putBoolean("Unbreakable", true);
         CustomModelData cmd = stack.get(DataComponents.CUSTOM_MODEL_DATA);
         if (cmd != null) (out = nonNull(out)).putInt("CustomModelData", cmd.value());
+        net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
+        if (mapId != null && stack.getItem() instanceof net.minecraft.world.item.MapItem) (out = nonNull(out)).putInt("map", mapId.id());
         Component name = stack.get(DataComponents.CUSTOM_NAME);
         ItemLore lore = stack.get(DataComponents.LORE);
         if (name != null || (lore != null && !lore.lines().isEmpty())) {
@@ -404,6 +406,7 @@ public final class ItemStackNbt {
         stack.remove(DataComponents.REPAIR_COST);
         stack.remove(DataComponents.UNBREAKABLE);
         stack.remove(DataComponents.CUSTOM_MODEL_DATA);
+        if (stack.getItem() instanceof net.minecraft.world.item.MapItem) stack.remove(DataComponents.MAP_ID);
         stack.remove(DataComponents.CUSTOM_NAME);
         stack.remove(DataComponents.LORE);
         stack.remove(DataComponents.ENCHANTMENTS);
@@ -431,6 +434,10 @@ public final class ItemStackNbt {
         if (tag.contains("CustomModelData", Tag.TAG_ANY_NUMERIC)) {
             stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(tag.getInt("CustomModelData")));
             tag.remove("CustomModelData");
+        }
+        if (stack.getItem() instanceof net.minecraft.world.item.MapItem && tag.contains("map", Tag.TAG_ANY_NUMERIC)) {
+            stack.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(tag.getInt("map")));
+            tag.remove("map");
         }
         applyCompoundKeys(stack, tag);
     }
