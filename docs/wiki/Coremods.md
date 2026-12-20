@@ -192,7 +192,8 @@ Each class below is a reason for "no equivalent"; examples are real sites.
 - **Engine fixes the modern game does natively.** CoFH Core's stacking, collision-box and texture-tick patches; the 1.7.10 engine problem no longer exists.
   The 1.7.10 places whose hooks were only performance replacements or fixes of 1.7.10's bugs and limits are listed in `CoremodSitesWorld.NATIVE`
   with what handles them (1.21 itself, or the shim where it stands in for the 1.7.10 class); the start-up line counts them as handled, not missing,
-  and the full report lists each one.
+  and the full report lists each one. So is a switch for something 1.21 no longer has: the void fog particles near bedrock
+  (`WorldType.hasVoidParticles`, removed in 1.8), where the switched-off result already holds.
 - **Pre-1.7 only methods** with no single 1.7.10 counterpart (`World.getBlockId`, a 1.6.4 method whose 1.7.10 version takes other arguments). The numeric-id
   clash reporter in `Block.<init>(int, Material)` is in `NATIVE`: the id facade has no clashes to report.
 - **Data model differences** where the hook edits legacy data (the enchantment list above, the peaceful regeneration constants as event objects).
