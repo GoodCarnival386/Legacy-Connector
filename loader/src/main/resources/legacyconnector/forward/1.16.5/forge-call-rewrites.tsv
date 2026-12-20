@@ -41,3 +41,5 @@ net/neoforged/neoforge/client/ClientHooks.bossBarRenderPre(Lcom/mojang/blaze3d/v
 net/neoforged/neoforge/client/ClientHooks.bossBarRenderPost(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/platform/Window;)V	org/kylepitcock/legacyconnector/v1_16_5/client/BossBar1165.bossBarRenderPost
 # IForgePacketBuffer.getBuffer() (Forge 36: the buffer itself, for default-method access from a packet helper); NeoForge's buffer extension has no such member
 net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension.getBuffer()Lnet/minecraft/network/FriendlyByteBuf;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.packetBuffer
+# ModList.isLoaded: a library installed with a different API than the 1.16.5 one reads as absent (#659)
+net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modListIsLoaded
