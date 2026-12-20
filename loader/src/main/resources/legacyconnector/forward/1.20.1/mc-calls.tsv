@@ -539,6 +539,7 @@ net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName
 net/minecraft/world/item/Rarity	toString	()Ljava/lang/String;	RoundCompat	rarityName	-
 net/minecraft/world/item/Item	toString	()Ljava/lang/String;@virtual	RoundCompat	itemName	-
 net/minecraft/world/item/Item	toString	()Ljava/lang/String;@special	RoundCompat	itemPath	-
+net/minecraft/world/item/ItemStack	toString	()Ljava/lang/String;@virtual	RoundCompat	stackName	-
 java/lang/Object	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	-
 java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
 # --- round 2 batch 4
