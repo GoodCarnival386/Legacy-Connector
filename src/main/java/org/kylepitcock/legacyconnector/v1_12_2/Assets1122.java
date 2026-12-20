@@ -1199,9 +1199,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 best.model = fallbackModel(id, null, "meta_" + meta, out);
             }
             String renderType = renderTypeOf(block, bestState != null ? bestState : def, best, out);
+            // (no render type: a variant with a Forge transform still gets a wrapper that carries it as the model's display)
+            best.model = withRenderType(best.model, renderType, id, out);
+            for (int i = 0; i < best.parts.size(); i++) best.parts.set(i, withRenderType(best.parts.get(i), renderType, id, out));
             if (renderType != null) {
-                best.model = withRenderType(best.model, renderType, id, out);
-                for (int i = 0; i < best.parts.size(); i++) best.parts.set(i, withRenderType(best.parts.get(i), renderType, id, out));
                 if (renderType.endsWith("translucent")) translucentMeta = true;
                 else cutoutMeta = true;
             }
@@ -1414,8 +1415,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             collectModelTextures(r, out);
             String renderType = renderTypeOf(block, state, r, out);
             List<JsonElement> all = new ArrayList<>();
-            if (r.model != null) all.add(renderType == null ? r.model : withRenderType(r.model, renderType, id, out));
-            for (JsonElement part : r.parts) all.add(renderType == null ? part : withRenderType(part, renderType, id, out));
+            if (r.model != null) all.add(withRenderType(r.model, renderType, id, out));
+            for (JsonElement part : r.parts) all.add(withRenderType(part, renderType, id, out));
             int meta;
             try {
                 meta = block.getMetaFromState(state) & 15;
@@ -2630,10 +2631,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (!variant.isJsonObject() || !variant.getAsJsonObject().has("model") || !variant.getAsJsonObject().get("model").isJsonPrimitive()) return variant;
         JsonObject copy = variant.getAsJsonObject().deepCopy();
+        // no render type to set: only a variant that carries a Forge transform is wrapped, to give the model its display
+        if (renderType == null && !copy.has(ITEM_TRANSFORM) && !copy.has("transform")) return variant;
         String model = copy.get("model").getAsString();
         Chain chain = new Chain();
         chainOf(model, out, chain, 0);
         int colon = model.indexOf(':');
+        if (renderType == null && (chain.blocked || colon < 0 || model.startsWith("minecraft:") || model.contains("builtin/"))) return variant;
         if (chain.blocked && colon > 0) {
             // a model of a custom loader the layer wrote itself (a Forge OBJ model as NeoForge's OBJ loader reads it): the loader json takes the
             // render type too, so a copy of it gets one (Techguns' formed reaction chamber is an OBJ in the cutout layer; drawn solid, its
@@ -2670,12 +2674,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         withDisplay.addProperty("parent", model);
         applyItemTransform(withDisplay, copy, out);
         String displayKey = withDisplay.has("display") ? "_d" + Integer.toHexString(withDisplay.get("display").toString().hashCode()) : "";
-        String path = "block/lc1122/rt/" + model.substring(0, colon) + "_" + Ids.normalizePath(model.substring(colon + 1)).replace('/', '_') + "_" + renderType.substring(10) + displayKey;
+        if (renderType == null && !withDisplay.has("display")) return variant;
+        String path = "block/lc1122/rt/" + model.substring(0, colon) + "_" + Ids.normalizePath(model.substring(colon + 1)).replace('/', '_') + "_" + (renderType == null ? "plain" : renderType.substring(10)) + displayKey;
         String file = "assets/" + blockId.getNamespace() + "/models/" + path + ".json";
         if (!out.containsKey(file)) {
             JsonObject wrapper = new JsonObject();
             wrapper.addProperty("parent", model);
-            wrapper.addProperty("render_type", renderType);
+            if (renderType != null) wrapper.addProperty("render_type", renderType);
             if (withDisplay.has("display")) wrapper.add("display", withDisplay.get("display"));
             byte[] bytes = GSON.toJson(wrapper).getBytes(StandardCharsets.UTF_8);
             out.put(file, () -> bytes);
