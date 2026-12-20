@@ -136,6 +136,14 @@ class DuckMixins1201Test {
         List<ClassNode> changed = new ArrayList<>();
         int n = DuckMixins1201.apply(nodes, calls, changed::add);
         assertTrue(n >= 3, "a copy, a call site and a cast: " + n);
+        // Mixin refuses to load a mixin class as a plain class ("... is invalid"): nothing but the mixin itself may name it
+        for (ClassNode c : nodes) {
+            if (c.name.equals(MIXIN)) continue;
+            for (var m : c.methods) for (var insn : m.instructions) {
+                if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call) assertTrue(!call.owner.equals(MIXIN), c.name + "." + m.name + " calls the mixin class");
+                if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t) assertTrue(!t.desc.equals(MIXIN), c.name + "." + m.name + " names the mixin class");
+            }
+        }
         Map<String, byte[]> classes = new HashMap<>();
         classes.put(TARGET.replace('/', '.'), target());
         classes.put(HELPER.replace('/', '.'), helper());
@@ -147,6 +155,7 @@ class DuckMixins1201Test {
         ClassLoader loader = new ClassLoader(getClass().getClassLoader()) {
             @Override
             protected Class<?> findClass(String name) throws ClassNotFoundException {
+                if (name.equals(MIXIN.replace('/', '.'))) throw new NoClassDefFoundError(name + " is invalid");
                 byte[] b = classes.get(name);
                 if (b == null) throw new ClassNotFoundException(name);
                 return defineClass(name, b, 0, b.length);

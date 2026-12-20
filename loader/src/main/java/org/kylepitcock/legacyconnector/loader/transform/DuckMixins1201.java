@@ -29,7 +29,8 @@ import org.objectweb.asm.tree.ClassNode;
  * 1.21.1 (Flywheel's {@code Matrix4fMixin implements MatrixWrite}, which writes a matrix to a GPU buffer): the mixin is never applied, the
  * object never implements the interface, and the mod's {@code ((MatrixWrite) matrix).flywheel$writeUnsafe(ptr)} threw a ClassCastException.
  * <p>
- * The interface methods the mixin implements are copied into static methods of the mixin class taking the target ({@code lc$duck$name}), the
+ * The interface methods the mixin implements are copied into static methods of the interface taking the target ({@code lc$duck$name}; not of the
+ * mixin class, which Mixin refuses to load as a plain class), the
  * shadow field reads in them answered by the stage tables' {@code $get$} rows (JOML keeps its fields transposed and not public:
  * {@code MathFacade1192.m4Get10}). The interface gains a static dispatcher per method (an object that implements it is called as before; an
  * instance of a target goes to the copy), every interface call of the jar goes to the dispatcher, and the casts to the interface are dropped (the
@@ -85,8 +86,9 @@ final class DuckMixins1201 {
                     offered.add(im.name + im.desc);
                 }
                 if (!ok || copies.isEmpty()) continue;
-                for (MethodNode copy : copies) if (find(c, copy.name, copy.desc) == null) c.methods.add(copy);
-                changed.accept(c);
+                // on the interface: Mixin refuses to load a mixin class (or anything in a mixin package) as a plain class
+                for (MethodNode copy : copies) if (find(in, copy.name, copy.desc) == null) in.methods.add(copy);
+                changed.accept(in);
                 ducks.computeIfAbsent(itf, k -> new ArrayList<>()).add(new Duck(c.name, target, offered));
                 n += copies.size();
             }
@@ -237,7 +239,7 @@ final class DuckMixins1201 {
             d.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, type));
             loadArgs(d, args);
             if (route == null) d.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, itf, im.name, im.desc, true));
-            else d.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, route.mixin(), PREFIX + im.name, "(L" + route.target() + ";" + im.desc.substring(1), false));
+            else d.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, itf, PREFIX + im.name, "(L" + route.target() + ";" + im.desc.substring(1), true));
             d.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
             d.instructions.add(next);
             d.instructions.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
