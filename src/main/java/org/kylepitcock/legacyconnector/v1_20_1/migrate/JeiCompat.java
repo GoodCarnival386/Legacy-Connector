@@ -265,4 +265,42 @@ public final class JeiCompat {
         for (ItemStack s : stacks) h = 31 * h + (s == null ? 0 : ItemStack.hashItemAndComponents(s));
         return h;
     }
+
+    /**
+     * A JEI {@code ITooltipBuilder} that writes into a tooltip's line list: the argument a handler of 1.20.1 JEI's Forge
+     * {@code FluidHelper.getTooltip(ITooltipBuilder, FluidStack, TooltipFlag)} gets where JEI 19 hands the list over (mixin-targets.tsv). Text lines are
+     * appended; what a list cannot hold (tooltip components, key hints, the ingredient) is ignored. A proxy, so JEI versions that add methods still link.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object tooltipBuilder(java.util.List lines) {
+        java.lang.reflect.InvocationHandler h = (proxy, method, args) -> {
+            switch (method.getName()) {
+                case "add" -> {
+                    if (args != null && args.length == 1 && args[0] instanceof net.minecraft.network.chat.Component c) lines.add(c);
+                    else if (args != null && args.length == 1 && args[0] instanceof net.minecraft.network.chat.FormattedText t) lines.add(net.minecraft.network.chat.Component.literal(t.getString()));
+                    return null;
+                }
+                case "addAll" -> {
+                    for (Object o : (java.util.Collection<?>) args[0]) {
+                        if (o instanceof net.minecraft.network.chat.Component c) lines.add(c);
+                        else if (o instanceof net.minecraft.network.chat.FormattedText t) lines.add(net.minecraft.network.chat.Component.literal(t.getString()));
+                    }
+                    return null;
+                }
+                case "toLegacyToComponents" -> { return new java.util.ArrayList<>(lines); }
+                case "getLines" -> {
+                    java.util.List out = new java.util.ArrayList<>();
+                    for (Object o : lines) out.add(com.mojang.datafixers.util.Either.left(o));
+                    return out;
+                }
+                case "removeAll" -> { lines.removeAll((java.util.Collection<?>) args[0]); return null; }
+                case "clear" -> { lines.clear(); return null; }
+                case "hashCode" -> { return System.identityHashCode(proxy); }
+                case "equals" -> { return proxy == args[0]; }
+                case "toString" -> { return "LegacyTooltipBuilder" + lines; }
+                default -> { return null; }
+            }
+        };
+        return java.lang.reflect.Proxy.newProxyInstance(JeiCompat.class.getClassLoader(), new Class<?>[]{mezz.jei.api.gui.builder.ITooltipBuilder.class}, h);
+    }
 }
