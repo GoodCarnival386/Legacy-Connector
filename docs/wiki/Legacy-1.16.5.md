@@ -216,7 +216,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - 1.16 shader programs: a mod program draws only what goes through `BufferUploader.drawWithShader` while it is bound (immediate draws of the mod's
   own buffers); a render type whose shard binds the program draws with it only if the draw happens inside that shard's setup. `gl_Fog` carries
   GL's linear range, density and the fog colour; `gl_LightSource[0..1]` and `gl_LightModel` the game's two diffuse lights as 1.16 set them (0.6
-  diffuse, 0.4 ambient, directions in eye space); materials keep GL's initial values. Not seen in a game client.
+  diffuse, 0.4 ambient, directions in eye space); materials keep GL's initial values. Client run (2026-12-20, scenario `botania1165-shaders`,
+  with and without Sodium): Botania's ten programs (1.16 `ShaderLoader`, bound in the setup of its wrapped render types) load, and the creative
+  mana pool's surface and the pylons' glow draw with them. Before, none loaded: Botania registers its program loader on the client resource
+  manager from its constructor, and that registration was handed to the game thread, which ran it only after the initial reload had started; it
+  is now added at once when no reload runs (`ReloadListeners1201`). `gl_Fog` and the light uniforms in a mod's own GLSL are not checked there.
 - Fixed-function GL state without a core-profile equivalent (checked against the 1.16.5 jars of the ATM 6 pack and the Modrinth set, 2026-12-19):
   texture coordinate generation draws in 1.16 render types (object and eye linear, any unit 0 texture matrix); sphere, normal and reflection map
   generation and raw `GL11.glTexGen` calls do not. The one caller of those, Pixelmon's `Cubemap` (`GL_REFLECTION_MAP` on a cube map), is never
