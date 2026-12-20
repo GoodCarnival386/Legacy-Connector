@@ -181,6 +181,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public Set<ResourceLocation> getKeys() {
+        // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
+        if (((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.allIds();
         Registry<V> r = mcc$registryOrNull();
         if (r == null) return Set.of();
         if (mcc$view() == null) return Collections.unmodifiableSet(r.keySet());
@@ -189,16 +191,27 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return Collections.unmodifiableSet(out);
     }
 
+    @SuppressWarnings("unchecked")
     public Collection<V> getValues() {
+        // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
+        if (((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return (Collection<V>) org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all();
         Registry<V> r = mcc$registryOrNull();
         if (r == null) return java.util.List.of();
         if (mcc$view() == null) return r.stream().collect(Collectors.toList());
         return r.stream().map(this::mcc$legacy).filter(java.util.Objects::nonNull).collect(Collectors.toList());
     }
 
+    @SuppressWarnings("unchecked")
     public Set<Map.Entry<ResourceKey<V>, V>> getEntries() {
         Registry<V> r = mcc$registryOrNull();
         Map<ResourceKey<V>, V> out = new LinkedHashMap<>();
+        if (((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
+            for (var e : org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all()) {
+                ResourceLocation id = getKey((V) e);
+                if (id != null) out.putIfAbsent(ResourceKey.create(mcc$key(), id), (V) e);
+            }
+            return Collections.unmodifiableSet(out.entrySet());
+        }
         if (r != null) {
             for (var e : r.entrySet()) {
                 V v = mcc$legacy(e.getValue());

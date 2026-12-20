@@ -318,7 +318,7 @@ public final class LegacyEnchantments {
     static java.util.Set<ResourceLocation> vanillaIds() {
         java.util.Set<ResourceLocation> ids = vanillaIds;
         if (ids != null) return ids;
-        java.util.Set<ResourceLocation> found = new java.util.HashSet<>();
+        java.util.Set<ResourceLocation> found = new java.util.LinkedHashSet<>() /* field order, which listings follow */;
         for (java.lang.reflect.Field f : net.minecraft.world.item.enchantment.Enchantments.class.getFields()) {
             if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != ResourceKey.class) continue;
             try {
@@ -327,7 +327,38 @@ public final class LegacyEnchantments {
                 // a public field: not reached
             }
         }
-        return vanillaIds = java.util.Set.copyOf(found);
+        return vanillaIds = java.util.Collections.unmodifiableSet(found);
+    }
+
+    /**
+     * Every enchantment as the legacy type, the way 1.20.1's {@code ForgeRegistries.ENCHANTMENTS} listed them: vanilla's and native mods' as well as the
+     * legacy mods' own. The legacy registry holds only the latter (1.21.1 enchantments are data of a world), so a mod that walks the registry (an
+     * enchanting table choosing from it, a config written per enchantment) saw no vanilla enchantment. With the registries of a running reload or world:
+     * each of its entries (a legacy mod's own object for its id, else the entry's view), then any legacy entry it does not hold yet. With none: vanilla's
+     * ids as stand-ins bound to the world's entries once one exists, then the legacy mods' own.
+     */
+    public static java.util.List<LegacyEnchantment> all() {
+        java.util.LinkedHashMap<ResourceLocation, LegacyEnchantment> out = new java.util.LinkedHashMap<>();
+        try {
+            MigrateContext.provider().lookup(Registries.ENCHANTMENT).ifPresent(l -> l.listElements()
+                    .forEach(h -> out.putIfAbsent(h.key().location(), legacy(h))));
+        } catch (RuntimeException e) {
+            // no registries at all: the stand-ins below
+        }
+        if (out.isEmpty()) for (ResourceLocation id : vanillaIds()) out.put(id, LegacyEnchantment.ofId(id));
+        for (var e : REGISTRY.entrySet()) out.putIfAbsent(e.getKey().location(), e.getValue());
+        return java.util.List.copyOf(out.values());
+    }
+
+    /** The ids of {@link #all()}, in the same order. */
+    public static java.util.Set<ResourceLocation> allIds() {
+        java.util.Set<ResourceLocation> ids = new java.util.LinkedHashSet<>();
+        for (LegacyEnchantment e : all()) {
+            ResourceLocation id = REGISTRY.getKey(e);
+            if (id == null) id = e.wrappedId();
+            if (id != null) ids.add(id);
+        }
+        return java.util.Collections.unmodifiableSet(ids);
     }
 
     private static String caller() {
