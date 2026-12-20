@@ -3405,7 +3405,9 @@ net/minecraft/world/item/CrossbowItem	shootProjectile	(Lnet/minecraft/world/leve
 net/minecraft/world/entity/monster/CrossbowAttackMob	getProjectileShotVector	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;F)Lorg/joml/Vector3f;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	projectileShotVector	-
 net/minecraft/world/level/LevelAccessor	getBlockCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	blockCollisions	-
 net/minecraft/world/level/LevelAccessor	getBlockCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	blockCollisions	-
-net/minecraft/world/level/LevelAccessor	hasBlockCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hasBlockCollision	-
+# 1.16.5 noBlockCollision(entity, box, filter): true when NO block the filter accepts collides (allMatch VoxelShape::isEmpty); 1.17 named the
+# inverse hasBlockCollision, so it is no rename
+net/minecraft/world/level/LevelAccessor	noBlockCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	noBlockCollision	-
 net/minecraft/world/level/LevelAccessor	getEntityCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	entityCollisions	-
 net/minecraft/world/level/LevelAccessor	getCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	collisions	-
 net/minecraft/world/entity/Entity	hasOnePlayerPassenger	()Z	=	hasExactlyOnePlayerPassenger	()Z
