@@ -15,10 +15,13 @@ mods: 1.18.2 curios-forge-1.18.2-5.0.9.2
 world: minecraft:flat
 wait 100
 expect ^jei iceberg legendarytooltips prism toastcontrol advancementplaques botania$ :: ['jei','iceberg','legendarytooltips','prism','toastcontrol','advancementplaques','botania'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
-cmd /gamemode survival @s
-cmd /time set day
+# down to the ground before survival (the harness leaves the player in the air)
 cmd /tp @s 0.5 -60 0.5
 wait 40
+cmd /gamemode survival @s
+cmd /time set day
+wait 20
+expect ^alive$ :: mc.player.isAlive() ? 'alive' : 'dead'
 # toasts: an advancement (AdvancementPlaques draws it as a plaque, ToastControl places and times the rest) and a recipe unlock
 cmd /advancement revoke @s everything
 cmd /recipe take @s *
