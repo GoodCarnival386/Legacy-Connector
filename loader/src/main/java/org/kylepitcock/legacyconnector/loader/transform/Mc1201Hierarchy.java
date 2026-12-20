@@ -425,6 +425,44 @@ public final class Mc1201Hierarchy {
         return info == null ? null : info.isInterface();
     }
 
+    private static volatile Map<String, Boolean> kindChanges;
+
+    /**
+     * Whether {@code name} is an interface, only where that is known exactly: the jar's and the other legacy jars' own classes, the native libraries
+     * of the mods folder, and the host types whose kind changed since 1.20.1 ({@code kind-changes.tsv}: authlib's {@code Environment} became a record).
+     * Null for everything else, Minecraft and NeoForge included: their tree has no access flags.
+     */
+    public Boolean exactInterface(String name) {
+        ClassNode n = mod.get(name);
+        if (n != null) return (n.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+        var p = peers.get(name);
+        if (p != null && !mc().containsKey(name)) return (p.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+        Boolean changed = kindChanges().get(name);
+        if (changed != null) return changed;
+        if (mc().containsKey(name)) return null;
+        NativeClasses1201.Info info = NativeClasses1201.info(name);
+        return info == null ? null : info.isInterface();
+    }
+
+    static Map<String, Boolean> kindChanges() {
+        Map<String, Boolean> m = kindChanges;
+        if (m != null) return m;
+        Map<String, Boolean> map = new HashMap<>();
+        try (InputStream raw = ForwardStage.D_1201.open("kind-changes.tsv")) {
+            if (raw != null) {
+                BufferedReader r = new BufferedReader(new InputStreamReader(raw, StandardCharsets.UTF_8));
+                for (String l = r.readLine(); l != null; l = r.readLine()) {
+                    if (l.isBlank() || l.startsWith("#")) continue;
+                    String[] f = l.split("\t", -1);
+                    if (f.length >= 2) map.put(f[0], f[1].trim().equals("interface"));
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Corrupt kind-changes.tsv", e);
+        }
+        return kindChanges = map;
+    }
+
     private static volatile Map<String, String> standInSupers;
 
     /**

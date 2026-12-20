@@ -420,6 +420,11 @@
     "AbstractVillagerClientOffers1201Mixin",
     "PlantGrowthHookMixin",
     "PlantLightHookMixin",
+    "FoodDataTickHook1710Mixin",
+    "FoodDataEatHook1710Mixin",
+    "PlayerFoodHook1710Mixin",
+    "LivingUseLengthHookMixin",
+    "CakeEatHookMixin",
     "SaplingGrowthHookMixin",
     "MushroomGrowthHookMixin"
   ],
