@@ -16,8 +16,70 @@ import java.util.stream.Stream;
  * so a mod reads {@code config()} back and asks {@code getPositions} as 1.16/1.17 did.
  */
 public final class ConfiguredDecorator1171 implements Decoratable1171<ConfiguredDecorator1171> {
-    /** 1.16/1.17's codec of a configured decorator: here the list of its placement modifiers (1.18's form of the same placement). */
-    public static final Codec<ConfiguredDecorator1171> CODEC = PlacementModifier.CODEC.listOf().xmap(ConfiguredDecorator1171::new, ConfiguredDecorator1171::modifiers);
+    private static final Codec<ConfiguredDecorator1171> LIST = PlacementModifier.CODEC.listOf().xmap(ConfiguredDecorator1171::new, ConfiguredDecorator1171::modifiers);
+
+    /**
+     * 1.16/1.17's codec of a configured decorator: here the list of its placement modifiers (1.18's form of the same placement), written as that list.
+     * A decorator in 1.16/1.17's own form ({@code {"type": ..., "config": ...}}, from a mod's data or code) is read through the loader's converter of
+     * 1.16 decorators into the same list.
+     */
+    public static final Codec<ConfiguredDecorator1171> CODEC = new Codec<>() {
+        @Override
+        public <T> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<ConfiguredDecorator1171, T>> decode(
+                com.mojang.serialization.DynamicOps<T> ops, T input) {
+            com.mojang.serialization.DynamicOps<T> registryOps = withRegistries(ops);
+            com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<ConfiguredDecorator1171, T>> list = LIST.decode(registryOps, input);
+            if (list.result().isPresent()) return list;
+            T converted = convertOld(ops, input);
+            return converted == null ? list : LIST.decode(registryOps, converted);
+        }
+
+        @Override
+        public <T> com.mojang.serialization.DataResult<T> encode(ConfiguredDecorator1171 input, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+            com.mojang.serialization.DataResult<T> plain = LIST.encode(input, ops, prefix);
+            return plain.result().isPresent() ? plain : LIST.encode(input, withRegistries(ops), prefix);
+        }
+    };
+
+    private static volatile java.lang.invoke.MethodHandle convertOld;
+    private static volatile boolean convertLooked;
+
+    private static <T> com.mojang.serialization.DynamicOps<T> withRegistries(com.mojang.serialization.DynamicOps<T> ops) {
+        if (ops instanceof net.minecraft.resources.RegistryOps<T>) return ops;
+        net.minecraft.core.RegistryAccess access = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.worldAccess();
+        return access == null ? ops : net.minecraft.resources.RegistryOps.create(ops, access);
+    }
+
+    /** The placement list of a 1.16/1.17-form configured decorator, else null. */
+    private static <T> T convertOld(com.mojang.serialization.DynamicOps<T> ops, T input) {
+        java.lang.invoke.MethodHandle h = convertHandle();
+        if (h == null) return null;
+        try {
+            com.google.gson.JsonElement json = ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input);
+            if (!json.isJsonObject()) return null;
+            String out = (String) h.invokeExact(json.toString());
+            return out == null ? null : com.mojang.serialization.JsonOps.INSTANCE.convertTo(ops, com.google.gson.JsonParser.parseString(out));
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static java.lang.invoke.MethodHandle convertHandle() {
+        if (convertLooked) return convertOld;
+        synchronized (ConfiguredDecorator1171.class) {
+            if (!convertLooked) {
+                try {
+                    Class<?> c = Class.forName("org.kylepitcock.legacyconnector.loader.resource.DataConverter1201", true, ConfiguredDecorator1171.class.getClassLoader());
+                    convertOld = java.lang.invoke.MethodHandles.publicLookup().findStatic(c, "configuredDecorator1165",
+                            java.lang.invoke.MethodType.methodType(String.class, String.class));
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    convertOld = null; // no loader: placement lists only
+                }
+                convertLooked = true;
+            }
+        }
+        return convertOld;
+    }
 
     private final List<PlacementModifier> modifiers;
     private final FeatureDecorator1171<?> decorator;
