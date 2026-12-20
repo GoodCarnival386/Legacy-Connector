@@ -203,9 +203,30 @@ public final class LevelChunks1165 {
      */
     public static net.minecraft.world.level.chunk.LevelChunk newChunk(Level level, net.minecraft.world.level.ChunkPos pos,
             org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes) {
-        net.minecraft.world.level.chunk.LevelChunk chunk = new net.minecraft.world.level.chunk.LevelChunk(level, pos);
-        if (biomes == null) return chunk;
-        net.minecraft.core.Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        net.minecraft.world.level.chunk.LevelChunk chunk = new net.minecraft.world.level.chunk.LevelChunk(chunkLevel(level), pos);
+        fillBiomes(chunk, biomes);
+        return chunk;
+    }
+
+    /**
+     * The level a 1.16 chunk is built with. 1.16's chunk took a null world (empty placeholder chunks of a mod's fake world); 1.21.1's needs one for its
+     * height and biome registry, so a chunk built without one gets the world being played: the server's overworld, on a client without a server the
+     * client's level. The chunk is never added to it.
+     */
+    public static Level chunkLevel(Level level) {
+        if (level != null) return level;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null && server.overworld() != null) return server.overworld();
+        Level client = ClientLevel.get();
+        if (client != null) return client;
+        throw new IllegalStateException("A 1.16 chunk built with no world outside a running world");
+    }
+
+    /** After a 1.16 subclass's {@code super(level, pos, biomes)}: the chunk's biomes from the 1.16 container, as {@link #newChunk} fills them. */
+    public static void fillBiomes(Object chunkObject, Object container) {
+        if (!(container instanceof org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes)
+                || !(chunkObject instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
+        net.minecraft.core.Registry<Biome> registry = chunk.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         Holder<Biome> fallback = registry.getHolder(Biomes.PLAINS).map(h -> (Holder<Biome>) h).orElse(null);
         try {
             chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
@@ -216,7 +237,62 @@ public final class LevelChunks1165 {
         } catch (RuntimeException e) {
             // a biome the client registry lacks: the chunk keeps the default biomes the constructor gave it
         }
-        return chunk;
+    }
+
+    /**
+     * 1.16's {@code chunk.replaceWithPacketData(biomes, buf, tag, sectionMask)} (a mod's own client chunk cache): 1.21.1's read of the same packet data
+     * (every section; the mask is gone), then the biomes from the 1.16 container. 1.16 left the packet's block entities to its caller; 1.21.1 hands them
+     * to a consumer the 1.16 call does not have, so none are added here.
+     */
+    public static void replaceWithPacketData(net.minecraft.world.level.chunk.LevelChunk chunk,
+            org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes, net.minecraft.network.FriendlyByteBuf buf,
+            net.minecraft.nbt.CompoundTag tag, int sectionMask) {
+        chunk.replaceWithPacketData(buf, tag, output -> {});
+        fillBiomes(chunk, biomes);
+    }
+
+    /**
+     * 1.16's {@code heightmap.setRawData(longs)}: the longs a mod saved from {@code getRawData()}, copied into the heightmap's own storage (1.21.1's
+     * {@code getRawData()} is that array; its own setter also needs the chunk). Longs of another length (another world height) are left out, as 1.21.1's
+     * setter refuses them.
+     */
+    public static void setRawData(net.minecraft.world.level.levelgen.Heightmap heightmap, long[] data) {
+        long[] raw = heightmap.getRawData();
+        if (data == null || data.length != raw.length) return;
+        System.arraycopy(data, 0, raw, 0, raw.length);
+    }
+
+    /** The client's level, by reflection (common code); null on a server or before a world is joined. */
+    private static final class ClientLevel {
+        private static final java.lang.reflect.Method INSTANCE;
+        private static final java.lang.reflect.Field LEVEL;
+
+        static {
+            java.lang.reflect.Method instance = null;
+            java.lang.reflect.Field level = null;
+            if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                try {
+                    Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+                    instance = minecraft.getMethod("getInstance");
+                    level = minecraft.getField("level");
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    instance = null;
+                    level = null;
+                }
+            }
+            INSTANCE = instance;
+            LEVEL = level;
+        }
+
+        static Level get() {
+            if (INSTANCE == null) return null;
+            try {
+                Object mc = INSTANCE.invoke(null);
+                return mc == null ? null : (Level) LEVEL.get(mc);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
     }
 
     /**
