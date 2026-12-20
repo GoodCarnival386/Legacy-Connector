@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.texture.Stitcher;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * The two points of Minecraft 1.19.2's atlas loading that {@code TextureAtlasLegacy1192Mixin} puts back on {@code TextureAtlas}, for legacy mixins into
@@ -14,9 +15,12 @@ import net.minecraft.server.packs.resources.Resource;
  * interface when a legacy mixin applied to the atlas.
  */
 public interface LegacyAtlasPoints1192 {
-    /** The 1.19.2 info of one texture the atlas reads (its frame size, as legacy mixins may have changed it), or null when 1.19.2 skipped the texture. */
+    /**
+     * The 1.19.2 info of one texture the atlas reads (its frame size, as legacy mixins may have changed it), or null when 1.19.2 skipped the texture.
+     * {@code resourceManager} is the one the atlas loads from (legacy mixins read the texture's other metadata through it).
+     */
     @Nullable
-    LegacySpriteInfo1192 legacyconnector$spriteInfo(ResourceLocation name, Resource resource);
+    LegacySpriteInfo1192 legacyconnector$spriteInfo(ResourceLocation name, Resource resource, @Nullable ResourceManager resourceManager);
 
     /** The stitched sprites as {@code getLoadedSprites} answers them: legacy mixins may have replaced some in the list. */
     List<TextureAtlasSprite> legacyconnector$loadedSprites(List<TextureAtlasSprite> stitched, Stitcher<?> stitcher, int mipLevel);
