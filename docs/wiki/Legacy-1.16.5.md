@@ -369,6 +369,23 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   spawner left in the old shape (`StructureTemplateSpawnersMixin`, around `readStructure`'s fixer call). 1.16 jars of the test sets with such
   templates: about 25, among them Repurposed Structures (143 templates), When Dungeons Arise (99), AoA3 (57), IDAS, Dungeons Enhanced, Quark,
   Better Dungeons, Ice and Fire, DivineRPG. Checked in a hidden client with DivineRPG's Arcana maze (no "Invalid SpawnData" left in the log).
+- Chunk steps never hang the server. An exception that escapes a chunk step (structure starts and references, biomes, noise, surface,
+  carvers, features, first mobs) leaves that chunk's future unfinished, and 1.21.1 waits for the chunk for ever (every worker idle, the
+  teleport or walk that needs it frozen). When the generator belongs to a hosted legacy mod, or the exception comes from a hosted legacy mod's
+  code, the step now ends with what it produced and the chunk goes on; the error is logged with its stack once per generator and step, then
+  counted, and recorded for the mod (`LegacyGeneratorSteps`, mixin `ChunkStatusTasksLegacyGuardMixin`; every in-place version). Any other
+  exception stays as the game has it. Unit test only.
+- A dimension's own grids for vanilla structures. 1.16 spaced each structure by the grid its dimension's settings gave it (Pixelmon's drowned
+  world: ocean ruins, monuments and shipwrecks every 10 chunks); 1.21 spaces a vanilla structure set alike in every dimension. The loader writes
+  the grids that differ from 1.16's own beside the dimension (`data/<namespace>/legacyconnector/structure_spacing_1165/<path>.json`, keyed by the
+  1.16 structure feature; stronghold rings too), and when that dimension's chunk map makes its structure state, its copy of each such set gets the
+  grid, the rest of 1.21's placement kept (frequency, exclusion zone, spread type; `StructureSpacing1165`, mixin
+  `ChunkMapStructureSpacing1165Mixin`). Grids equal to 1.16's own keep 1.21's, as the overworld does. Settings that only code registers are not
+  covered. Unit and loader tests; not seen in a client (Pixelmon 9.1.13, the one such dimension in the test sets, does not construct here yet).
+- Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
+  after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
+  there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario
+  `maps1165-palettes` (Xaero's World Map starts, and JourneyMap's own 1.16 chunk reader reads a palette section block for block).
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome lists the
   structures whose biomes hold it (since 1.18 structures name their biomes); the superflat structure map is kept but not read.
   A start a mod stores (`setStartForFeature`) is kept under the 1.21.1 structure it was generated as (else the feature's first structure);
