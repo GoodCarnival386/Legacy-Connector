@@ -816,6 +816,11 @@ public final class LinkGaps1192 {
         return ((org.kylepitcock.legacyconnector.mixin.TreeFeatureDoPlaceInvoker1192) feature).legacyconnector$doPlace(level, random, pos, roots, trunk, setter, config);
     }
 
+    /** 1.19.2's {@code ServerLevel} constructor had no random sequences (1.20 added them; a level made without any uses the server's). */
+    public static net.minecraft.world.RandomSequences noRandomSequences() {
+        return null;
+    }
+
     // ---- batch E: fields and calls of blocks, world generation and trades whose 1.19.2 form 1.21.1 changed
 
     /**
