@@ -636,13 +636,14 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
   mod's stronghold joins `#minecraft:eye_of_ender_located` and `#minecraft:has_structure/stronghold` is written empty (last, replacing what the
   biome bridges wrote). Server run: the game's stronghold has no biomes, an eye of ender from three far-apart points finds the mod's
   stronghold; no eye thrown in a client.
-- **Astral Sorcery's collision coremods** (row 104, no loss): `add_custom_voxel_collision` and `add_custom_entity_collision` target 1.16's
-  `VoxelShapeSpliterator` and `Entity.collideBoundingBoxHeuristically`, which 1.17 replaced, so they do not apply. Nothing is lost: in 1.13.12
-  no handler is ever registered with the mod's `CollisionManager` (nothing calls `register`, no class implements its handler interface), so
-  both hooks returned without a change in 1.16 too.
-
-## Testing
-
+- **Astral Sorcery's collision coremods** (row 104): `add_custom_voxel_collision` and `add_custom_entity_collision` target 1.16's
+  `VoxelShapeSpliterator` and `Entity.collideBoundingBoxHeuristically`, which 1.17 replaced, so they find no target. They matter: the mod's
+  `CommonProxy.onCommonSetup` registers the Aevitas mantle's walkable air (`MantleEffectAevitas$PlayerWalkableAir`) with its `CollisionManager`.
+  `compat/AstralCollision1165` makes both calls at 1.21's `Entity.collideBoundingBox`, chosen by 1.16's test: a movement along at most one
+  axis gets `ASMHookEndpoint.wrapCustomEntityCollision` on its result, any other movement collides with the mod's extra boxes too (each one that
+  touches the swept area grown by 1e-7). Other users of 1.16's collision stream (free-space checks) are not covered. Client run
+  (`astral1165-aevitas-air`): with an Aevitas mantle the player walks off a pillar and stays at its height; without it the player falls.
+  The mod's own clip rounds badly at some heights (in 1.16 too): a player standing still there sinks to the next height where it holds.
 - Unit tests: `Mc1165JarsTest` (recognition), `Stage1165TablesTest` (rows parse, every helper row names a static helper method of the descriptor
   the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes), `StructureSpacing1171Test` (a 1.16/1.17 structure grid becomes a
   structure set that decodes as 1.21.1's random spread and picks the same chunks as the 1.16 `getPotentialFeatureChunk`).
