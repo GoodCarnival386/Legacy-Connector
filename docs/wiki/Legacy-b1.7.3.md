@@ -1427,6 +1427,13 @@ Follow-up isolated tests and original bytecode review:
   into water and lava blocks, which have no item in the host game (counted as not translated). The generator's shift-click logs
   an out-of-bounds index: its own container counts 3 machine slots and adds 2, so Beta failed the same way; the layer catches it.
   Not tested in a game client.
+- Equivalent Exchange 3.53 alone (2026-12-20; the local archive holds 3.53, not the queued 3.55) passes the isolated headless
+  smoke test: 11 blocks, 42 items, 626 of 626 recipes, 128 menus opened with matching client layouts, shift-click 32 of 32.
+  It replaces vanilla farmland: it clears id 60, builds its own block there and writes `Block.FARMLAND` through
+  `ModLoader.setPrivateValue`. The layer serves that constant at run time (reads answer the id table's entry), so the write
+  failed with "no such field". Such a write to a vanilla `Block`/`Item` constant is now accepted when its value is that id's entry
+  (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The replacement itself stays the vanilla block,
+  as for every replacement (counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
 - The runner requires every staged entrypoint to construct and rejects logged callback failures even without exception stacks.
   A successful Gradle exit alone never establishes compatibility.
 
