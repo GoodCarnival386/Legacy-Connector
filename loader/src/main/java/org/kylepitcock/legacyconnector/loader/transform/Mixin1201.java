@@ -685,6 +685,9 @@ final class Mixin1201 {
             if (other) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null || lk.gone() || !lk.declared().contains(m.desc)) continue;
+            // a method the layer's own mixin puts back (E row) keeps the access the layer gives it, which no access transformer changes; a wider overwrite
+            // would make Mixin upgrade that method's visibility, which it looks up in the class's original members and does not find (startup crash)
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), m.name).contains(m.desc)) continue;
             m.access = (m.access & ~org.objectweb.asm.Opcodes.ACC_PRIVATE) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
             widened++;
         }
