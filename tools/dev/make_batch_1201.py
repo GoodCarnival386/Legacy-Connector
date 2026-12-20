@@ -10,6 +10,7 @@ Dependencies come from META-INF/mods.toml (1.13+ jars) or, for pre-1.13 FML jars
 LegacyDependencies: "required-after:a@[1,);required-before:b" (required-* kinds count; required-client is skipped, as on a server),
 @API(provides) counts as a provided id.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import json, os, re, shutil, struct, sys, zipfile
 
 SKIP_DEPS = {"minecraft", "forge", "neoforge", "java", "fml", "minecraftforge", "mcp", "*"}

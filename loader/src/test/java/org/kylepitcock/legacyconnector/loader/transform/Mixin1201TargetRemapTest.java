@@ -632,6 +632,39 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void injectionsIntoThe1165AtlasPointsStayOnTheLayerCopies_textureAtlasLegacyPoints1165() {
+        // 1.16.5's shape of the same points (Fusion 1.16): the per-texture lambda with a ConcurrentLinkedQueue and the per-sprite lambda of getLoadedSprites
+        ClassNode n = mixin("m/TextureAtlasMixin", "net/minecraft/client/renderer/texture/TextureAtlas");
+        String q = "Ljava/util/concurrent/ConcurrentLinkedQueue;";
+        handler(n, "info", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;" + q + CI + ")V",
+                "lambda$getBasicSpriteInfos$2(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;" + q + ")V");
+        String loaded = "(I" + q + "Ljava/util/List;Lnet/minecraft/server/packs/resources/ResourceManager;Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;IIII";
+        handler(n, "loaded", loaded + CI + ")V", "lambda$getLoadedSprites$4" + loaded + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertNotNull(find(n, "loaded"));
+        assertNotNull(find(n, "info"));
+    }
+
+    @Test
+    void selectorOfALayerAddedMethodNamesItsStandIn_fusion1165LoadedSprite() {
+        // the refmap value of a 1.16.5 jar names TextureAtlasSprite$Info, whose 1.16.5 stand-in the layer's per-sprite copy takes: the selector follows the
+        // copy (a selector of a 1.21.1 method keeps a stand-in's old name, as no 1.21.1 method takes it)
+        ClassNode n = mixin("m/TextureAtlasMixin", "net/minecraft/client/renderer/texture/TextureAtlas");
+        String q = "Ljava/util/concurrent/ConcurrentLinkedQueue;";
+        String args = "(I" + q + "Ljava/util/List;Lnet/minecraft/server/packs/resources/ResourceManager;%sIIII";
+        String info = String.format(args, "Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;");
+        handler(n, "loaded", info + CI + ")V", "lambda$getLoadedSprites$4" + String.format(args, "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite$Info;") + ")V");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.16.5"), st);
+        assertEquals(0, st.repair.dropped);
+        MethodNode m = find(n, "loaded");
+        assertNotNull(m);
+        AnnotationNode inject = (m.visibleAnnotations != null ? m.visibleAnnotations : m.invisibleAnnotations).get(0);
+        assertEquals(List.of("lambda$getLoadedSprites$4" + info + ")V"), inject.values.get(inject.values.indexOf("method") + 1));
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature

@@ -120,10 +120,11 @@ public class BlockRendererDispatcher {
         }
         var pose = RenderContext.pose();
         if (pose == null || state == null) return;
+        // vanilla turned the model a quarter about y WITHOUT undoing it (callers offset for it, and a renderer that draws the block twice, as
+        // vanilla TNT does for its flash after a translate(0, 0, 1), relies on the second quarter turn): the turn stays on the matrix
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
         pose.pushPose();
         try {
-            // vanilla turned the model a quarter about y (callers offset for it)
-            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
             var modern = StatesBridge1122.toModern(state);
             net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(modern, pose, RenderContext.buffers(), RenderContext.vertexLight(),
                     RenderContext.overlay());

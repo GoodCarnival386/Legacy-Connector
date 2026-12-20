@@ -11,6 +11,7 @@ For each soft holder the guard is reported: the other loader's entry point that 
 lists) or "no entry point" (dead branch of a multi-version library).
 
 usage: multiloader_soft.py <detail.tsv> --jars <dir> [--jars <dir>] [--md <out.md>]"""
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse
 import collections
 import json

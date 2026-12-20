@@ -369,6 +369,11 @@ public final class ClientCalls1165 {
         return Parts1165.bake(net.minecraft.client.model.ChickenModel.createBodyLayer());
     }
 
+    /** {@code new TurtleModel(scale)}: 1.16's body scale (0 for the vanilla turtle) is the cube inflation of vanilla's layer, which has none: its baked root. */
+    public static ModelPart turtleRoot(float scale) {
+        return Parts1165.bake(net.minecraft.client.model.TurtleModel.createBodyLayer());
+    }
+
     /**
      * {@code new DrownedModel(inflate, armor)}: 1.16 called {@code ZombieModel(inflate, 0, 64, armor ? 32 : 64)} only, a plain zombie body (the
      * drowned's own arm and leg are on its 64 x 64 skin, not on an armour texture).

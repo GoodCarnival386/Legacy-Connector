@@ -133,8 +133,17 @@ public final class LoginExchange {
                     LOG.debug("Login payload {} on channel {} was not sent: the client has no such channel", o.context(), o.channel());
                     continue;
                 }
-                int i = index++;
-                out.add(new Wrapped(i, o.channel(), o.encode().apply(i)));
+                int i = index;
+                byte[] data;
+                try {
+                    data = o.encode().apply(i);
+                } catch (RuntimeException | LinkageError e) {
+                    // one mod's payload that cannot be written leaves the others (and the login) going, as an absent channel does
+                    LOG.warn("Login payload {} on channel {} was not sent: writing it failed: {}", o.context(), o.channel(), e.toString());
+                    continue;
+                }
+                index++;
+                out.add(new Wrapped(i, o.channel(), data));
                 if (o.needsResponse()) awaited.add(i);
             }
         }
@@ -252,7 +261,7 @@ public final class LoginExchange {
             for (Wrapped w : payloads) sender.accept(w);
             exchange.allSent();
             if (!awaiting(connection).isEmpty()) timeout.execute(exchange::timeOut);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             LOG.warn("Login payloads could not be sent: {}", e.toString());
             exchange.abort();
         }

@@ -491,6 +491,7 @@ public class Template {
             if (info.blockState == null && info.mcc$modern == null) continue;
             blocks.add(info);
         }
+        mergeDoorHalves();
         NBTTagList entityList = compound.getTagList("entities", 10);
         for (int i = 0; i < entityList.tagCount(); i++) {
             NBTTagCompound entry = entityList.getCompoundTagAt(i);
@@ -500,6 +501,30 @@ public class Template {
             entities.add(new EntityInfo(new Vec3d(pos.getDoubleAt(0), pos.getDoubleAt(1), pos.getDoubleAt(2)),
                     new BlockPos(blockPos.mcc$modern().getInt(0), blockPos.mcc$modern().getInt(1), blockPos.mcc$modern().getInt(2)),
                     entry.getCompoundTag("nbt")));
+        }
+    }
+
+    /**
+     * 1.12.2 stores a door's state in two halves of the metadata: the lower block has facing and open, the upper block hinge and powered, and
+     * a template (saved from the raw block states) holds each half with the other half's properties at their defaults. A modern door has all
+     * four on both halves, so the halves of every vanilla door in the template are combined: facing/open from the lower, hinge/powered from the
+     * upper. Without it a building's doors came out half open, with mismatched hinges (#339).
+     */
+    private void mergeDoorHalves() {
+        Map<BlockPos, BlockInfo> at = new HashMap<>();
+        for (BlockInfo info : blocks) if (info.mcc$modern != null && info.mcc$modern.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) at.put(info.pos, info);
+        for (BlockInfo lower : at.values()) {
+            var ls = lower.mcc$modern;
+            if (ls.getValue(net.minecraft.world.level.block.DoorBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) continue;
+            BlockInfo upper = at.get(lower.pos.up());
+            if (upper == null || upper.mcc$modern.getBlock() != ls.getBlock()
+                    || upper.mcc$modern.getValue(net.minecraft.world.level.block.DoorBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) continue;
+            var us = upper.mcc$modern;
+            var hinge = us.getValue(net.minecraft.world.level.block.DoorBlock.HINGE);
+            var powered = us.getValue(net.minecraft.world.level.block.DoorBlock.POWERED);
+            lower.mcc$modern = ls.setValue(net.minecraft.world.level.block.DoorBlock.HINGE, hinge).setValue(net.minecraft.world.level.block.DoorBlock.POWERED, powered);
+            upper.mcc$modern = us.setValue(net.minecraft.world.level.block.DoorBlock.FACING, ls.getValue(net.minecraft.world.level.block.DoorBlock.FACING))
+                    .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, ls.getValue(net.minecraft.world.level.block.DoorBlock.OPEN));
         }
     }
 

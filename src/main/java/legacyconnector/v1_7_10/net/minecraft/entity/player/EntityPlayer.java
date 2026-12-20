@@ -16,6 +16,30 @@ import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge;
 
 public abstract class EntityPlayer extends EntityLivingBase implements legacyconnector.v1_7_10.cpw.mods.fml.common.network.Player {
+    /** Phantom: the cloak position of the last tick, x, the modern xCloakO (redirected to {@code mcc$get$field_71091_bM}; 1.7.10 named it only field_71091_bM). */
+    @Deprecated
+    public double field_71091_bM;
+    /** Phantom: the cloak position of the last tick, y, the modern yCloakO (redirected to {@code mcc$get$field_71096_bN}; 1.7.10 named it only field_71096_bN). */
+    @Deprecated
+    public double field_71096_bN;
+    /** Phantom: the cloak position of the last tick, z, the modern zCloakO (redirected to {@code mcc$get$field_71097_bO}; 1.7.10 named it only field_71097_bO). */
+    @Deprecated
+    public double field_71097_bO;
+    /** Phantom: the cloak (chasing) position, x, the modern xCloak (redirected to {@code mcc$get$field_71094_bP}; 1.7.10 named it only field_71094_bP). */
+    @Deprecated
+    public double field_71094_bP;
+    /** Phantom: the cloak (chasing) position, y, the modern yCloak (redirected to {@code mcc$get$field_71095_bQ}; 1.7.10 named it only field_71095_bQ). */
+    @Deprecated
+    public double field_71095_bQ;
+    /** Phantom: the cloak (chasing) position, z, the modern zCloak (redirected to {@code mcc$get$field_71085_bR}; 1.7.10 named it only field_71085_bR). */
+    @Deprecated
+    public double field_71085_bR;
+    /** Phantom: the walking bob of the camera, the modern {@code bob} (redirected to {@code mcc$get$cameraYaw}). */
+    @Deprecated
+    public float cameraYaw;
+    /** Phantom: the walking bob of the last tick, the modern {@code oBob}. */
+    @Deprecated
+    public float prevCameraYaw;
     /** Phantom: redirected to {@link #mcc$get$eyeHeight}/{@link #mcc$set$eyeHeight} (Forge's field; mods change it, Thermal Dynamics' ducts). */
     @Deprecated
     public float eyeHeight;
@@ -115,6 +139,72 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     public Player mcc$player() {
         return (Player) mcc$entity;
+    }
+
+    // ------------------------------------------------------------------ cloak and camera bob (capes drawn by mods follow the player with these)
+
+    public static double mcc$get$field_71091_bM(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.xCloakO : 0.0D;
+    }
+
+    public static void mcc$set$field_71091_bM(EntityPlayer p, double v) {
+        if (p.mcc$entity instanceof Player m) m.xCloakO = v;
+    }
+
+    public static double mcc$get$field_71096_bN(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.yCloakO : 0.0D;
+    }
+
+    public static void mcc$set$field_71096_bN(EntityPlayer p, double v) {
+        if (p.mcc$entity instanceof Player m) m.yCloakO = v;
+    }
+
+    public static double mcc$get$field_71097_bO(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.zCloakO : 0.0D;
+    }
+
+    public static void mcc$set$field_71097_bO(EntityPlayer p, double v) {
+        if (p.mcc$entity instanceof Player m) m.zCloakO = v;
+    }
+
+    public static double mcc$get$field_71094_bP(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.xCloak : 0.0D;
+    }
+
+    public static void mcc$set$field_71094_bP(EntityPlayer p, double v) {
+        if (p.mcc$entity instanceof Player m) m.xCloak = v;
+    }
+
+    public static double mcc$get$field_71095_bQ(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.yCloak : 0.0D;
+    }
+
+    public static void mcc$set$field_71095_bQ(EntityPlayer p, double v) {
+        if (p.mcc$entity instanceof Player m) m.yCloak = v;
+    }
+
+    public static double mcc$get$field_71085_bR(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.zCloak : 0.0D;
+    }
+
+    public static void mcc$set$field_71085_bR(EntityPlayer p, double v) {
+        if (p.mcc$entity instanceof Player m) m.zCloak = v;
+    }
+
+    public static float mcc$get$cameraYaw(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.bob : 0.0F;
+    }
+
+    public static void mcc$set$cameraYaw(EntityPlayer p, float v) {
+        if (p.mcc$entity instanceof Player m) m.bob = v;
+    }
+
+    public static float mcc$get$prevCameraYaw(EntityPlayer p) {
+        return p.mcc$entity instanceof Player m ? m.oBob : 0.0F;
+    }
+
+    public static void mcc$set$prevCameraYaw(EntityPlayer p, float v) {
+        if (p.mcc$entity instanceof Player m) m.oBob = v;
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.inventory.Container mcc$get$inventoryContainer(EntityPlayer p) {
