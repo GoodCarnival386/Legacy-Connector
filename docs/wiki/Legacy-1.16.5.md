@@ -366,6 +366,34 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   as 1.16 carved) and 1.16's surface repair (dirt a cave opens below the surface takes the biome's 1.16 top material). Biomes that list no
   carver (the mod biomes of all but RFTools in the test sets) still carve nothing, as in 1.16. Checked in a hidden client (scenario
   `rftoolsdim1165-carvers`): RFTools Dimensions' normal terrain over a desert has caves and canyons below y 40 (6357 air blocks of 123000).
+- Pixelmon 9.1.13 (2026-12-20). Causes found and fixed generically on the way to a world:
+  - A static call to a host class that became an interface (NeoForge's `BusBuilder.builder()`) needs the interface flag on the call, or the JVM
+    throws `IncompatibleClassChangeError`. The 1.20.1 pipeline took a host class's kind from its name tables and knew none; `mc-hierarchy.tsv.gz`
+    now has a kind column (`tools/dev/gen_mc_hierarchy.py`) and `Mc1201Hierarchy.exactInterface` answers from it.
+  - Forge's private `NetworkRegistry.createInstance(...)` (called reflectively by mods that ship their own copy of `SimpleChannel`) and the raw
+    listener members of `NetworkInstance` (`addListener`, `addGatherListener`, `registerObject`, `isRemotePresent`); `NetworkEvent.ChannelRegistrationChangeEvent`
+    exists for listeners that test for it (nothing posts it: NeoForge negotiates channels in the configuration phase).
+  - Template pool elements of weight 0 (1.16 never picked them; 1.18+ rejects the whole pool) are left out by the loader, weights over 150 are capped.
+  - 1.16's `VillageConfig(Supplier<JigsawPattern>, int)` constructor, the super constructor of mods' own jigsaw configurations, on
+    `JigsawConfiguration1182` (the supplier is read on first use, as 1.16 read it at placement).
+  - Entity data a mod defines on an existing entity (`define` in an `EntityConstructing` handler whose class reserves the ids in its static
+    initializer, so the first player is built before the ids exist): `LegacyEntityData.defineLate` adds the entry, as 1.16's `define` did.
+    Before, the first player who joined was refused ("Invalid player data").
+  - 1.18.2's horse stat rolls (`generateRandomJumpStrength()` and the others; 1.19 gave them a `RandomSource`, 1.20.5 made them static) are
+    `forward/1.18.2/mc-calls.tsv` rows on `Horses1182`, rolling as 1.18.2 did.
+  - `RegistryManager.getRegistry` answers biomes again (a Forge registry up to 1.20.1, data-driven now), so a config reload that resolves biome names
+    at server start works.
+  - The creative search trees are 1.16's `ReloadableIdSearchTree` again for mods that cast them and add stacks (the added stacks are found through
+    that tree; the creative screen itself searches the game's tree and does not show them). The stand-in's members are public, as mods' access
+    transformers made them.
+  - `Heightmap.getFirstAvailable(x, z)` read 0 for an empty column in 1.16 (the world's floor) and reads the minimum height (-64) since 1.17; mods
+    that test for 0 ("not computed yet": Pixelmon's spawning heightmap caches one per chunk) never computed a column. A `forward/1.16.5/mc-calls.tsv`
+    row on `Heightmaps1165` answers 0 for a column at the minimum height again; every other height is as 1.21.1 answers it.
+  Checked in a hidden client (scenario `pixelmon1165-worldgen`): the world is created, the player joins, 195 Pixelmon template pools are bound, and its spawning heightmap matches a scan of each column. The
+  Drowned World's 1.16 settings give vanilla ocean structures 10/5 grids, but its biomes never held those structures (Pixelmon adds only its own to
+  biomes), so they are placed there neither in 1.16 nor now. Not fixed (Pixelmon's own code paths that need more): TCG's client setup
+  (`UnsupportedOperationException` in its renderer registration), the bundled `clientresetpacket` and `serverredirect` (Forge handshake internals),
+  Pixelmon's mixins into Forge's handshake, and the main menu's Realms button (absent in 1.21.1).
 - A generator that extends `ChunkGenerator` itself inherited three answers from 1.16's base class, which 1.18 made abstract: `spawnOriginalMobs`
   (nothing), `getGenDepth` (256) and `getSeaLevel` (63). They are `mc-defaults.tsv` rows now. Before, such a dimension hung its server on the first
   chunk that reached the spawn step (an `AbstractMethodError` on a chunk worker; the chunk never finished, so the player's teleport waited forever).
