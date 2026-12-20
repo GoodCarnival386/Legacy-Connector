@@ -35,6 +35,7 @@
     "SodiumMeshingHeldFluidMixin",
     "SodiumSliceHeldFluidMixin",
     "SodiumSliceSkyLightMixin",
+    "SodiumOcclusionSideMixin",
     "SodiumExpFogMixin",
     "IrisExpFogMixin"
   ],

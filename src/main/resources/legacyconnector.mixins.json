@@ -614,6 +614,7 @@
     "CameraSneakCoremodHookMixin",
     "BlockAndTintGetterSkyLightHookMixin",
     "RenderChunkRegionLevelAccess",
+    "BlockFaceCoremodHookMixin",
     "PlayerSwapLocalMixin",
     "PlayerSwapRemoteMixin",
     "PlayerSwapAbstractClientMixin",

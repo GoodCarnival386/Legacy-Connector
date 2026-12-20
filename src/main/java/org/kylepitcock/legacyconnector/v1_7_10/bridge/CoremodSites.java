@@ -665,6 +665,33 @@ public final class CoremodSites {
         public static final Site SKY_LIGHT = site("sky light", new Class<?>[] {int.class, WORLD, legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.class,
                 int.class, int.class, int.class}, "net/minecraft/world/World.func_72925_a(Lnet/minecraft/world/EnumSkyBlock;III)I#tail").returns(int.class);
 
+        /**
+         * Block.shouldSideBeRendered (the base method, tail): whether a face shows, as hooks answer it (Fisk's Superheroes shows the faces a phasing
+         * player looks through). Values: answer, block, world, x, y, z of the neighbour, side. The shim's Block.shouldSideBeRendered, and 1.21's face
+         * culling ({@code Block.shouldRenderFace}, Sodium's occlusion cache) for blocks whose legacy class keeps the base method.
+         */
+        public static final Site SIDE_RENDERED = site("block side rendered", new Class<?>[] {boolean.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class,
+                legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class},
+                "net/minecraft/block/Block.func_149646_a(Lnet/minecraft/world/IBlockAccess;IIII)Z#tail").returns(boolean.class);
+
+        /** Legacy block classes that keep the base shouldSideBeRendered (the one the coremods patched). */
+        private static final ClassValue<Boolean> BASE_SIDE_RULE = new ClassValue<>() {
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                return !org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(type, "shouldSideBeRendered");
+            }
+        };
+
+        /** {@link #SIDE_RENDERED} for 1.21's face culling: whether the face of {@code state} toward {@code neighbour} is drawn. */
+        public static boolean sideRendered(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+                net.minecraft.core.BlockPos neighbour, net.minecraft.core.Direction face, boolean drawn) {
+            if (!SIDE_RENDERED.active()) return drawn;
+            legacyconnector.v1_7_10.net.minecraft.block.Block block = BlockBridge.legacyBlock(state);
+            if (block == null || !BASE_SIDE_RULE.get(block.getClass())) return drawn;
+            return SIDE_RENDERED.modify(0, drawn, block, BlockAccessView.of(level), neighbour.getX(), neighbour.getY(), neighbour.getZ(),
+                    face.get3DDataValue()) instanceof Boolean b ? b : drawn;
+        }
+
         /** {@link #SKY_LIGHT}: the client's sky light at a block as the hooks answer it. */
         public static int skyLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int light) {
             if (level == null || !level.isClientSide() || !SKY_LIGHT.active()) return light;
