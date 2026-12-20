@@ -240,10 +240,10 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     }
     @Override public boolean shouldRenderAtSqrDistance(double distance){
         if(legacy==null)return super.shouldRenderAtSqrDistance(distance);
-        var minecraft=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();var previousWorld=minecraft.world;
+        var minecraft=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();var previousWorld=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$get$world(minecraft);
         try(var context=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$context(World.mcc$wrap(level()),legacy)){
             syncView();return legacy.shouldRender(distance);
-        }finally{minecraft.world=previousWorld;}
+        }finally{legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$set$world(minecraft,previousWorld);}
     }
     public void mcc$baseTick(){if(inTick)throw new IllegalStateException("Recursive Beta base tick");inTick=true;ticks++;try{legacy.lastSwingAnimationProgress=legacy.swingAnimationProgress;if(legacy.attackCooldown>0)legacy.attackCooldown--;flushView();super.tick();syncView();}finally{inTick=false;}}
     /**
