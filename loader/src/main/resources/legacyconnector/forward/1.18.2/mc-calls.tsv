@@ -67,6 +67,7 @@ net/minecraft/nbt/NbtUtils	readBlockState	(Lnet/minecraft/nbt/CompoundTag;)Lnet/
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	withRandom	(Ljava/util/Random;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	lootWithRandom	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;Ljava/util/Random;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;
 # Forge 40 fluid attributes: properties built from an attributes builder, and fluid.getAttributes()
 net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties	<init>	(Ljava/util/function/Supplier;Ljava/util/function/Supplier;Lorg/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Builder;)V	org/kylepitcock/legacyconnector/v1_18_2/fluids/Fluids1182	properties	-
+net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties	canMultiply	()Lnet/neoforged/neoforge/fluids/BaseFlowingFluid$Properties;	org/kylepitcock/legacyconnector/v1_18_2/fluids/Fluids1182	canMultiply	-
 net/minecraft/world/level/material/Fluid	getAttributes	()Lorg/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182;	org/kylepitcock/legacyconnector/v1_18_2/fluids/Fluids1182	attributes	-
 # biome categories, read from biome tags
 net/minecraft/world/level/biome/Biome	getBiomeCategory	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
