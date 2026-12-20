@@ -780,13 +780,53 @@ public final class TargetRemap {
     }
 
     /**
+     * An {@code overwriteOnly} row for an injector whose handler captures the target's parameters but never reads those the row rebuilds by using up a
+     * new one (a {@code Stream} the original body still reads): the handler is handed a constant there ({@code MixinTargetCompat.noFlag}, a boolean),
+     * so the wrapper leaves the stream to the original. Null when a handler reads such a parameter, or it is not a boolean.
+     */
+    static Entry unreadConsumed(MethodNode handler, Entry e) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0 || cb > e.argMap().size()) return null;
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        List<String> map = new ArrayList<>(e.argMap());
+        boolean changed = false;
+        int slot = (handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (int p = 0; p < cb; p++) {
+            int n = e.source(p);
+            if (n >= 0 && n < newArgs.length && newArgs[n].getSort() == Type.OBJECT && "java/util/stream/Stream".equals(newArgs[n].getInternalName())) {
+                if (ha[p].getSort() != Type.BOOLEAN || readsSlot(handler, slot)) return null;
+                map.set(p, "MixinTargetCompat.noFlag@");
+                changed = true;
+            }
+            slot += ha[p].getSize();
+        }
+        if (!changed && cb > 0) return null;
+        List<String> flags = new ArrayList<>(e.flags());
+        flags.remove("overwriteOnly");
+        return new Entry(e.newDesc(), map, e.oldReturn(), flags);
+    }
+
+    /** Whether the method loads, stores into or increments local {@code slot}. */
+    private static boolean readsSlot(MethodNode m, int slot) {
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions) {
+            if (insn instanceof VarInsnNode v && v.var == slot) return true;
+            if (insn instanceof org.objectweb.asm.tree.IincInsnNode i && i.var == slot) return true;
+        }
+        return false;
+    }
+
+    /**
      * Gives {@code annotation} a wrapper handler with the 1.21.1 parameters: the wrapper takes the new target parameters and the callback, rebuilds the
      * old arguments of the original {@code handler} (the captured ones) and calls it. The annotation moves to the wrapper. Locals a handler captures
      * after the callback are passed on as they are when the row says the new body kept them ({@link Entry#keepsLocals}). Returns false (nothing
      * changed) when the handler's shape is not the one the table describes.
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
-        if (e.overwriteOnly()) return false;
+        if (e.overwriteOnly()) {
+            e = unreadConsumed(handler, e);
+            if (e == null) return false;
+        }
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
         if (cb < 0 && e.capture() >= 0) return wrapCapture(node, handler, annotation, e, e.capture());
