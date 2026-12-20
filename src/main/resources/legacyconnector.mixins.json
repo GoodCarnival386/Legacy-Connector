@@ -481,7 +481,7 @@
     "FoodDataEatHook1710Mixin",
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
-    "BlockGetterClipHookMixin",
+    "BlockGetterClipHookMixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin",
     "ButtonPressHookMixin",
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
