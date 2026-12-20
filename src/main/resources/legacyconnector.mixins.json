@@ -711,6 +711,7 @@
     "ClientLanguageLegacyKeysMixin",
     "LegacyGlStringsMixin",
     "CustomHeadLayerLegacyArmorMixin",
+    "SkullRenderCoremodHookMixin",
     "SkullRenderLegacy1165Mixin",
     "BlockExpressionModelMixin",
     "LegacyGameTestGeneratorGuardMixin",
