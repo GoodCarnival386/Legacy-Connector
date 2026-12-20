@@ -142,7 +142,9 @@ public final class Hosts1122 {
         String key = own ? "entity." + name + ".name" : "entity." + ns + "." + name + ".name";
         // the modern type's description id (entity.mymod.foo_bar: vanilla code, other mods' screens) shows the same text
         String plain = "entity." + name + ".name", prefixed = "entity." + ns + "." + name + ".name";
-        org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(type.getDescriptionId(), () -> java.util.List.of(key, plain, prefixed));
+        // built from the id, never asked of the type: EntityType caches its description id on first use from its registry key, and the type
+        // is not registered yet here (it would keep the defaulted registry's fallback, entity.minecraft.pig, for good)
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLang.alias(net.minecraft.Util.makeDescriptionId("entity", id), () -> java.util.List.of(key, plain, prefixed));
         Info info = new Info(cls, id, type, kind, key, name, entry.mcc$factory);
         // indexed before the registry callbacks so the type's factory can already resolve its class
         BY_CLASS.put(cls, info);

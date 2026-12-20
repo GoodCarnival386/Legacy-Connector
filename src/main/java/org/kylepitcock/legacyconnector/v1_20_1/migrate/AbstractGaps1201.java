@@ -354,6 +354,12 @@ public final class AbstractGaps1201 {
         return LEGACY_CONTENTS;
     }
 
+    /**
+     * A block-sensitive buffer's {@code ignoreMidBlock(boolean)}, added to the shader library's interface after its 1.20.1 builds: it tells the buffer to
+     * skip the mid-block attribute it fills for shader packs. A 1.20.1 buffer has no such attribute, so there is nothing to skip (a no-op is what it did).
+     */
+    public static void ignoreMidBlock(Object self, boolean ignore) {}
+
     /** {@code SkullBlock.Type.getSerializedName()}: 1.21.1 skull types are named; 1.20.1 ones were plain markers (an enum constant's lower-case name). */
     public static String skullTypeName(Object self) {
         if (self instanceof Enum<?> e) return e.name().toLowerCase(Locale.ROOT);

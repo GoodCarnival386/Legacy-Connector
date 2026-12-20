@@ -151,4 +151,13 @@ public final class PoiTypes1182 {
     public static boolean exists(PoiManager m, BlockPos pos, Predicate p) {
         return m.exists(pos, holderTest(p));
     }
+
+    /**
+     * Forge 36 to 40's {@code GameData.getBlockStatePointOfInterestTypeMap()} ({@code Map<BlockState, PoiType>}): since 1.19 the same map holds registry
+     * holders, and a raw type a mod put there (Lootr maps its barrel states to the fisherman) crashed the next block change that read it
+     * ({@code PoiTypes.forState}: ClassCastException). The live view in the old shape, as for reflective reads of {@code PoiType.TYPE_BY_STATE}.
+     */
+    public static java.util.Map<BlockState, Object> stateMap() {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.PoiStates1201.VIEW;
+    }
 }

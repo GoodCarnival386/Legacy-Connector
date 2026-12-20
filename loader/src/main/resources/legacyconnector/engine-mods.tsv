@@ -125,5 +125,5 @@ vintagium	1.12.2	Vintagium	Sodium	1.12 renderer replacement (Sodium port); use a
 celeritas	1.12.2	Celeritas	Sodium	1.12 renderer replacement (Sodium port); use a modern renderer mod
 fixeroo	1.12.2	Fixeroo		1.12 bug-fix/performance patches; not applicable to 1.21.1
 stellar_core	1.12.2	Stellar Core	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1
-observable	1.18.2	Observable	Spark	profiler (mixins into the world's entity and block entity ticking); use Spark
+observable	1.16.5,1.18.2,1.19.2,1.20.1	Observable	Spark	profiler (mixins into the world's entity and block entity ticking); use Spark
 irisflw	1.18.2	Oculus Flywheel Compat	Iris Flywheel Compat	shader-pack add-on for Oculus and Flywheel's renderer; install the native 1.21.1 version

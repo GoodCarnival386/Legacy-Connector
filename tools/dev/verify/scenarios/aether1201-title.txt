@@ -1,0 +1,21 @@
+# The Aether 1.20.1 title screens: its own menu draws Forge's title-screen update mark (an AetherModUpdateIndicator, a Forge
+# TitleScreenModUpdateIndicator subclass, which NeoForge 1.21.1 dropped: the layer's stand-in), and its vanilla-left menu reads 1.20.1's
+# TitleScreen.warningLabel through an accessor (gone in 1.21.1: answered with null, no label). Both used to throw on every frame.
+mods: 1.20.1 aether-1.20.1-1.5.2-neoforge
+mods: 1.20.1 curios-forge-5.14.1
+title
+wait 20
+# menus are picked through Cumulus (the library swaps any title screen for its active menu; its menu option is off by default, and a menu shows only while the active-menu option names it)
+expect ^menus on$ :: (function(){Java.type('com.aetherteam.cumulus.CumulusConfig').CLIENT.enable_menu_api.set(true);return 'menus on';})()
+expect ^aether menu$ :: (function(){Java.type('com.aetherteam.cumulus.CumulusConfig').CLIENT.active_menu.set('aether:the_aether');var H=Java.type('com.aetherteam.cumulus.client.CumulusClient').MENU_HELPER;var m=Java.type('com.aetherteam.aether.api.AetherMenus').THE_AETHER.get();H.setActiveMenu(m);mc.setScreen(H.applyMenu(m));return 'aether menu';})()
+wait 5
+expect AetherTitleScreen :: mc.screen.getClass().getName()
+shot aether1201-title-menu
+# the menu fades its buttons in: they show after a few seconds (wait counts ticks)
+wait 300
+shot aether1201-title-menu-15s
+expect ^vanilla left$ :: (function(){Java.type('com.aetherteam.cumulus.CumulusConfig').CLIENT.active_menu.set('aether:minecraft_left');var H=Java.type('com.aetherteam.cumulus.client.CumulusClient').MENU_HELPER;var m=Java.type('com.aetherteam.aether.api.AetherMenus').MINECRAFT_LEFT.get();H.setActiveMenu(m);mc.setScreen(H.applyMenu(m));return 'vanilla left';})()
+wait 5
+expect VanillaLeftTitleScreen :: mc.screen.getClass().getName()
+shot aether1201-title-left
+logabsent TitleScreenModUpdateIndicator|getWarningLabel|TitleScreen\$WarningLabel|SoftLinkException

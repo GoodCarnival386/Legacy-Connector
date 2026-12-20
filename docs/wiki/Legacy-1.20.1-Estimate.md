@@ -1216,6 +1216,27 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   reads. For files of hosted mods the supplier is now `LegacyModPacks1201` (`ResourcePackLoaderLegacy1201Mixin`): each opening is the old method's
   answer at NeoForge's location (`mod/<id>`), with overlays opened as before; other mods keep NeoForge's. The stand-in pack has Forge's
   `cacheManager` field: Forge's `ResourceCacheManager` is a stand-in that never caches (`shouldUseCache()` is false; 1.21.1 packs read the disk).
+- **Title screens.** Forge 1.20.1's `TitleScreenModUpdateIndicator` (the version-check mark on the Mods button, which mods with their own title
+  screens extend or build from the Mods button they find by its `fml.menu.mods` label) is a stand-in drawing NeoForge's icon from NeoForge's check,
+  as NeoForge's `ModsButton` does. Its factory sizes the indicator with `init(minecraft, width, height)` (1.20.1's `resize` did that; 1.21.1's
+  `resize` no longer sets the screen's game). 1.20.1's `TitleScreen.warningLabel` (the 32-bit Java notice, gone in 1.21.1 with its class) reads as
+  null through an accessor (`$get$warningLabel` row; the class is `LegacyWarningLabel1201`). Client scenario `aether1201-title`.
+- **Underwater mining.** 1.20.1's `EnchantmentHelper.hasAquaAffinity(entity)` (`LegacyQueryMethodsMixin`; 1.21.1's Aqua Affinity raises the
+  submerged mining speed attribute instead) answers whether that attribute is already 1 or more. `Player.getDigSpeed` asks it at the underwater
+  multiplier (`PlayerAquaAffinityLegacy1201Mixin`, `LegacyQueries1201`): when a mod's injection answers true the multiplier is at least 1. Without
+  one nothing changes. Client scenario `artifacts1201-sinking`.
+- **End platform.** 1.20.1's `ServerPlayer.createEndPlatform(level, spawn)` built the obsidian platform a player arriving in the End stands on;
+  1.21.1 builds it for every entity in `EndPortalBlock.getPortalDestination`. The method is back (`ServerPlayerEndPlatformLegacy1201Mixin`, body:
+  1.21.1's platform) and a player's platform goes through it (`EndPortalBlockEndPlatformLegacy1201Mixin`), so a mod's injection that builds its own
+  platform runs. Other entities get 1.21.1's. Client scenario `betterendisland1201-platform`.
+- **Ingredient serializer.** Forge 1.20.1's `Ingredient.getSerializer()` is back (`IngredientSerializerLegacy1201Mixin`, answers the vanilla
+  serializer) so mods' injections into it apply; a library that hands Forge the serializer of its own ingredient classes that way is asked by
+  `CraftingHelper.serializerOf` (network and JSON writing) when the class does not declare one.
+- **Mob type.** 1.20.1's `LivingEntity.getMobType()` (1.21.1: entity type tags) is back (`LivingEntityMobTypeLegacy1201Mixin`) and answers from
+  the tags. For an entity whose class does not answer it itself, an UNDEAD answer (a mod's injection, an undeath effect) inverts healing and harming
+  (`isInvertedHealAndHarm`) and blocks poison and regeneration (`canBeAffected`), as 1.20.1 did; legacy callers (`MiscCompat.getMobType`) ask the
+  method too. Smite and Bane of Arthropods (1.21.1: entity predicates on the `sensitive_to_smite` / `sensitive_to_bane_of_arthropods` type tags)
+  pass for an entity whose put-back method answers UNDEAD / ARTHROPOD (`EntityPredicateLegacyMobType1201Mixin`). Client scenario `eidolon1201-undeath`.
 - **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
   (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
   owner model's name.

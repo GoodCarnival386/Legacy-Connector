@@ -27,6 +27,7 @@
     "RenderLayer1165ItemMixin",
     "RenderLayer1165PistonMixin",
     "RenderLayer1165SectionMixin",
+    "SectionTask1165Mixin",
     "StaticDefinitions1165Mixin"
   ],
   "injectors": {

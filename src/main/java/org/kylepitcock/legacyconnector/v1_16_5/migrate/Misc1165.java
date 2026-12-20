@@ -558,6 +558,18 @@ public final class Misc1165 {
         return java.util.stream.StreamSupport.stream(level.getAllEntities().spliterator(), false);
     }
 
+    /**
+     * 1.16's {@code serverLevel.getEntities(type, predicate)}: a null type meant every entity of the level (1.16 tested {@code type == null ||
+     * entity.getType() == type}); 1.21.1's takes an entity type test, which must not be null.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.List<Entity> entitiesOfType(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.EntityType<?> type,
+            java.util.function.Predicate<? super Entity> predicate) {
+        net.minecraft.world.level.entity.EntityTypeTest test = type != null ? type
+                : net.minecraft.world.level.entity.EntityTypeTest.forClass(Entity.class);
+        return new java.util.ArrayList<>((java.util.List<Entity>) level.getEntities(test, (java.util.function.Predicate) predicate));
+    }
+
     /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. */
     public static boolean isEntityTickingChunk(net.minecraft.world.level.chunk.ChunkSource source, ChunkPos pos) {
         return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong());

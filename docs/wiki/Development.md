@@ -361,7 +361,7 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   (`JAR_ROOT`, default `Y:/Programming/Minecraft/Retrofit`: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
   script; jar folders elsewhere, e.g. on another drive: absolute entries of `SEARCH_EXTRA`, `VERIFY_JAR_DIRS` (separated by newlines or `;`, so
   names may hold spaces) or the gitignored `tools/dev/verify/jar-dirs.local`, one folder per line, see `jar-dirs.example`; a worktree without one
-  reads the main checkout's) by `tools/dev/verify/picker.py`. Each jar has an inferred Minecraft version (a version token in its file name, else its folder such as
+  reads the main checkout's) by `tools/dev/verify/picker.py`. Each jar has an inferred Minecraft version (a version token in its file name; when the name also carries a mod's own version that reads as one, as in `Baubles-1.12-1.5.2`, the jar's `mcmod.info` `mcversion` decides first, then a version folder, then a Minecraft major.minor written before the token; else its folder such as
   `test-mods-164` or `1.12.2 test mods`; a jar of an unlabelled folder named for a version the layer does not host, such as `1.21.1`, is never picked); a line's version prefers jars of that version, never takes a jar of another version, and the picker
   reports SETUP (the suite is not run and counts as a failure) when the pick is ambiguous (differently named unlabelled jars compete, or a `lib` line
   matches several versions). `tools/dev/verify.sh --list [suite ...]` is the dry run that prints the pick per line without starting anything; a
@@ -374,9 +374,21 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   (`build/moddev/serverSubTestLaunch.txt`), and every suite starts that command in its game directory (a Gradle start per suite cost about 35 s).
   The ticks left after the self tests unfreeze the world run at full speed (`-PautostopSprint`, switch `legacyconnector.autostopSprint`): the same
   ticks, less waiting. `VERIFY_GRADLE=1` runs Gradle per suite as before, `VERIFY_SPRINT=0` turns the sprint off; 1.2.5 suites always go through Gradle.
+  `VERIFY_JOBS=N` runs up to N suites at once (each takes one of the machine's server slots and its own port; a timed-out parallel suite stops
+  only its own server); a suite that needs a Gradle run (1.2.5) waits for the others and runs alone. Use it only where there is memory for N
+  servers. The village self test (about 40 s) runs only when a legacy mod registered a village creation handler (its summary line then reads all
+  zeros; `-Dlegacyconnector.villageTestAlways=true` runs it anyway), and a development launch remembers the digest of the runtime build
+  folders by their file names, sizes and times (`.legacyconnector-runtime-digest-*` beside them), so an unchanged build is not read again.
 - **Metrics** are parsed from `logs/latest.log` by `tools/dev/verify/verify.py` (`python verify.py parse <log> <crash-dir>`; unit tests:
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached.
+  The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
+  Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
+  without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
+  blocks gone after 60 ticks are listed (`Blocks gone after 60 ticks:`); most are meant to go in the original too: flowing fluid levels (a mod's
+  own fluid class may keep its source at another metadata, PowerCrystalsCore's at `quantaPerBlock - 1`), plants and blocks without support,
+  falling blocks, lights and markers. The village test counts a legacy building overlapping another building or a street; the water tiles under a
+  village with legacy buildings (`LegacyMarkerPiece`, they place nothing) do not count, and an overlap names the pieces it hits.
   When the server stops, the self test logs one `LEDGER SUMMARY:` line (`LedgerSummary`) with the diagnostics ledgers' totals as
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
   dropped, tile entities lost and entity spawns refused during generation, empty renders and models, shaders) and the number of probes the

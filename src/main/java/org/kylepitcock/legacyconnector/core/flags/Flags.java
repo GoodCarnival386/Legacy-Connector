@@ -16,6 +16,7 @@ public enum Flags implements Switch {
     /** Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs. */
     SELF_TEST_PARTS("legacyconnector.selfTestParts", Type.STRING, "unset", Category.TEST, "Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs."),
     /** Any value: client smoke test on the title screen (missing textures and models per mod), then quits. */
+    VILLAGE_TEST_ALWAYS("legacyconnector.villageTestAlways", Type.FLAG, "false", Category.TEST, "Runs the village self test even when no legacy mod registered a village creation handler (it is skipped then, with an all-zero summary)."),
     CLIENT_SELF_TEST("legacyconnector.clientSelfTest", Type.STRING, "unset", Category.TEST, "Any value: client smoke test on the title screen (missing textures and models per mod), then quits."),
     /** A failed silent-failure check during the self test throws instead of only being logged. */
     SELF_TEST_FAIL_FAST("legacyconnector.selfTestFailFast", Type.FLAG, "false", Category.TEST, "A failed silent-failure check during the self test throws instead of only being logged."),
@@ -189,6 +190,7 @@ public enum Flags implements Switch {
     COREMOD_HOOKS_REPORT("legacyconnector.coremodHooks.report", Type.STRING, "unset", Category.DEBUG, "full: the coremod hook discovery prints every site instead of a summary."),
     /** false switches off the guards around coremod hook calls (for timing). */
     EARLY_CHUNK_LOAD("legacyconnector.earlyChunkLoad", Type.TOGGLE, "true", Category.DEBUG, "false: the legacy ChunkEvent.Load of a chunk is posted only when the chunk is promoted to a full chunk (after its decoration) instead of before the decoration of it and its neighbours, as 1.12.2 and 1.7.10 did (for comparing)."),
+    LEGACY_RECIPE_VIEW("legacyconnector.legacyRecipeView", Type.TOGGLE, "true", Category.DEBUG, "false: legacy recipe JSON hooks (a mixin on RecipeManager.apply of a 1.20.1 or older mod) get the 1.21.1-shaped recipes instead of their own version's shape (for comparing runs)."),
     COREMOD_GUARDS("legacyconnector.coremodGuards", Type.TOGGLE, "true", Category.DEBUG, "false switches off the guards around coremod hook calls (for timing)."),
     /** Direct memory in MB above which the guard requests a garbage collection. */
     DIRECT_MEMORY_GC_MB("legacyconnector.directMemoryGcMb", Type.LONG, "1024", Category.PERF, "Direct memory in MB above which the guard requests a garbage collection."),

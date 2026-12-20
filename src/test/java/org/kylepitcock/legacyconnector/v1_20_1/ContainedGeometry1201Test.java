@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_20_1;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,6 +53,33 @@ class ContainedGeometry1201Test {
     private interface ModLoader extends IGeometryLoader<Geometry>, ModClass {}
 
     private abstract static class Geometry implements IUnbakedGeometry<Geometry>, ModClass {}
+
+    @Test
+    void aModelAskedForWhileALegacyLoaderReadsIsResolvedByTheBakeryLater() {
+        // Forge 36: ModelLoader.defaultModelGetter().apply(name) inside read loaded the model there; 1.21.1 has no bakery while files are read
+        ResourceLocation base = ResourceLocation.fromNamespaceAndPath(MOD, "block/base");
+        UnbakedModel[] asked = new UnbakedModel[1];
+        boolean[] readingInside = new boolean[1];
+        ModLoader loader = (json, context) -> {
+            readingInside[0] = DeferredUnbakedModel1201.reading();
+            asked[0] = legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.instance().getModel(base);
+            return null;
+        };
+        ContainedGeometry1201.read(loader, new JsonObject(), null);
+        assertTrue(readingInside[0]);
+        assertTrue(!DeferredUnbakedModel1201.reading(), "the flag ends with the read");
+        DeferredUnbakedModel1201 deferred = assertInstanceOf(DeferredUnbakedModel1201.class, asked[0]);
+        assertEquals(java.util.List.of(base), java.util.List.copyOf(deferred.getDependencies()));
+
+        UnbakedModel real = new UnbakedModel() {
+            boolean resolved;
+            @Override public java.util.Collection<ResourceLocation> getDependencies() { return java.util.List.of(); }
+            @Override public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) { resolved = true; }
+            @Override public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state) { return null; }
+        };
+        deferred.resolveParents(name -> name.equals(base) ? real : null);
+        assertSame(real, deferred.target());
+    }
 
     @Test
     void aLoaderThatCannotLinkFailsOnlyItsModelFile() {

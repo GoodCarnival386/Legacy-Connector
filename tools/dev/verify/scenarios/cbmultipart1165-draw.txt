@@ -1,0 +1,43 @@
+# 1.16.5 CB Multipart + ProjectRed (CodeChicken Lib draws multipart blocks through its own BlockRendererDispatcher subclass, overriding 1.16's
+# renderModel(..., Random, IModelData)): a red alloy wire and a stone cover placed by the player are trait-compiled multipart tiles and are drawn in
+# the chunk, without and with a section mesher that skips the block dispatcher (run it once with NOPERF=1 and once with the performance mods).
+# The shot shows the wire (a thin red line on the stone) and the cover (a thin stone plate on the block's top) side by side in front of the player.
+# Scala mods need the layer's Scala library off the development class path:
+#   NOPERF=1 VERIFY_EXTRA=-PembeddedLibs SEARCH_EXTRA="<folder with the ATM 6 jars> <folder with the NeoForge build of Scalable Cats Force>" VERIFY_CLIENT_DIR=<scratch dir> \
+#     tools/dev/verify-client.sh cbmultipart1165-draw
+mods: 1.16.5 CodeChickenLib-1.16.5
+mods: 1.16.5 CBMultipart-1.16.5
+mods: 1.16.5 ProjectRed-1.16.5-4.11.0-beta-6-core
+mods: 1.16.5 ProjectRed-1.16.5-4.11.0-beta-6-transmission
+mods: . ScalableCatsForce-NeoForge
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /gamemode creative @s
+cmd /gamerule doMobSpawning false
+cmd /time set 6000
+cmd /tp @s 0.5 149 0.5 0 60
+wait 40
+cmd /give @s projectred-transmission:red_alloy_wire 8
+cmd /give @s cb_microblock:microblock[minecraft:custom_data={factory_id:0,size:1,mat:"minecraft:stone"}] 8
+slot 0
+look 0 60
+wait 10
+use
+wait 10
+cmd /tp @s 2.5 149 0.5 0 60
+wait 10
+slot 1
+look 0 60
+wait 10
+use
+cmd /tp @s 1.5 149 -0.5 0 50
+wait 40
+expect multipart.* .*multipart :: (function(){ var P=Java.type('net.minecraft.core.BlockPos'); var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK; var a=String(R.getKey(mc.level.getBlockState(new P(0,149,1)).getBlock())); var b=String(R.getKey(mc.level.getBlockState(new P(2,149,1)).getBlock())); log.info('cbmultipart1165 wire '+a+', cover '+b); return a+' '+b; })()
+expect dispatcher :: (function(){ var d=mc.getBlockRenderer(); log.info('cbmultipart1165 dispatcher '+d.getClass().getName()); return 'dispatcher '+d.getClass().getName(); })()
+expect marked :: (function(){ var C=Java.type('net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection').class; var ms=C.getDeclaredMethods(); for (var i=0;i<ms.length;i++) if (String(ms[i].getName()).indexOf('vanillaGather')>=0) return 'marked'; return 'vanilla gather not marked'; })()
+shot cbmultipart1165-draw
+look 0 65
+wait 10
+shot cbmultipart1165-draw-down
+logabsent CCL has caught an exception
+logabsent NoSuchMethodError
+logabsent AbstractMethodError

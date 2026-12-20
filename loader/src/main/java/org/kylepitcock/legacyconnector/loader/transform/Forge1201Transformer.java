@@ -1164,6 +1164,7 @@ public final class Forge1201Transformer {
         int palladiumLegacyCheckboxClassesDropped = 0;
         int scalaPickles = 0;
         java.util.concurrent.atomic.AtomicInteger collapsedTypeTests = new java.util.concurrent.atomic.AtomicInteger();
+        int interfaceFlagsFixed = 0;
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1220,9 +1221,11 @@ public final class Forge1201Transformer {
         mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
+        Set<String> modifierSubclasses = new HashSet<>();
         for (ClassNode node : nodes) {
             jarClasses.add(node.name);
             if (CallRewrites1201.COMPOUND.equals(node.superName)) compoundSubclasses.add(node.name);
+            if (ModifierSubclasses1201.MODIFIER.equals(node.superName)) modifierSubclasses.add(node.name);
         }
         // event classes of the jar, and of the other jars of the set (a library's events that this jar's listeners cancel: Balm's screen events)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers = peers;
@@ -1232,6 +1235,13 @@ public final class Forge1201Transformer {
             if (setPeers == null || jarClasses.contains(n)) return false;
             org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
             return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
+        };
+        // attribute modifier subclasses of the jar and of the other jars of the set (ModifierSubclasses1201)
+        java.util.function.Predicate<String> modifierSubs = n -> {
+            if (modifierSubclasses.contains(n)) return true;
+            if (setPeers == null || jarClasses.contains(n)) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
+            return info != null && ModifierSubclasses1201.MODIFIER.equals(info.superName);
         };
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
@@ -1320,6 +1330,7 @@ public final class Forge1201Transformer {
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
+            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
@@ -1353,6 +1364,8 @@ public final class Forge1201Transformer {
             if (modEvents.test(node.name)) viaCalls += ForgeApiRewrites1201.addEventContract(node, hierarchy);
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             viaCalls += GenericEventGuards1201.apply(node);
+            // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
+            viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += ForgeApiRewrites1201.providerCasts(node);
@@ -1391,6 +1404,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.apply(node);
                 // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
+                // a legacy mod's "are OptiFine shaders on?" probe is answered from Iris (only classes that ask it)
+                viaCalls += OptiFineShaderProbes.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
                 // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry
@@ -1861,6 +1876,10 @@ public final class Forge1201Transformer {
                     }
                 }
             }
+            // a call keeps the class/interface kind its compiler saw; where the host type changed kind (kind-changes.tsv) or another jar's class is the
+            // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
+            // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
+            interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
                 // the stack at branch targets changed: frames are computed again
@@ -1934,6 +1953,7 @@ public final class Forge1201Transformer {
                 result.notes.add("Kept-code check failed: " + ex);
             }
         }
+        if (interfaceFlagsFixed > 0) result.notes.add("Interface flags: " + interfaceFlagsFixed + " call(s) whose owner is the other kind (class / interface) on 1.21.1 corrected");
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;

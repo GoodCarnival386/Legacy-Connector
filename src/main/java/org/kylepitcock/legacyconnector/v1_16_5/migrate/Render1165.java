@@ -444,19 +444,19 @@ public final class Render1165 {
 
     /** {@code new HumanoidModel(scale, yOffset, texWidth, texHeight)}. */
     public static net.minecraft.client.model.geom.ModelPart humanoidRoot(float scale, float yOffset, int texWidth, int texHeight) {
-        return net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.HumanoidModel.createMesh(
-                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), yOffset), texWidth, texHeight).bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.HumanoidModel.createMesh(
+                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), yOffset), texWidth, texHeight));
     }
 
     /** {@code new PlayerModel(scale, slim)}: the player mesh, 64x64. */
     public static net.minecraft.client.model.geom.ModelPart playerRoot(float scale, boolean slim) {
-        return net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.PlayerModel.createMesh(
-                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), slim), 64, 64).bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.PlayerModel.createMesh(
+                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), slim), 64, 64));
     }
 
     /** {@code new BookModel()}: the enchanting table's book. */
     public static net.minecraft.client.model.geom.ModelPart bookRoot() {
-        return net.minecraft.client.model.BookModel.createBodyLayer().bakeRoot();
+        return Parts1165.bake(net.minecraft.client.model.BookModel.createBodyLayer());
     }
 
     /**

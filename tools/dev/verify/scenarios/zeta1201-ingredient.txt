@@ -1,0 +1,7 @@
+# A 1.20.1 library's injection into Forge's Ingredient.getSerializer() (NeoForge 1.21.1 dropped it; the layer puts it back) answers the serializer of
+# its own ingredient classes, which extend Ingredient without declaring getSerializer: a config-flag ingredient built in code is written to the
+# network with its own type (CraftingHelper.writeLegacy / serializerOf), not as a plain ingredient.
+mods: 1.20.1 Zeta-1.0-30
+mods: 1.20.1 Quark-4.0-462
+wait 40
+expect written=true key=[a-z_]+:flag :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var FI=Java.type('org.violetmoon.zeta.recipe.FlagIngredient');var CFM=Java.type('org.violetmoon.quark.base.Quark').ZETA.configManager.getConfigFlagManager();var SER=CFM.flagIngredientSerializer;var CH=Java.type('legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper');var ing=new FI(Java.type('net.minecraft.world.item.crafting.Ingredient').of(Java.type('net.minecraft.world.item.Items').STONE),'quark',CFM,SER);var buf=new (Java.type('net.minecraft.network.FriendlyByteBuf'))(Java.type('io.netty.buffer.Unpooled').buffer());var w=CH.writeLegacy(buf,ing);var key=w?(buf.readVarInt()+' '+buf.readResourceLocation()):'-';return 'written='+w+' key='+key.replace(/^-1 /,'');}catch(e){return 'ERR '+e;}}})).join()
