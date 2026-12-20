@@ -171,6 +171,8 @@ public final class FluidBridge {
                     if (f instanceof net.minecraft.world.level.material.FlowingFluid flowing && flowing.getSource() != f) continue;
                     var key = e.getKey().location();
                     idx.putIfAbsent(key.getPath().replace('/', '_'), f);
+                    // legacy names had no separators: Forestry's "seedoil" is forestry:seed_oil
+                    idx.putIfAbsent(key.getPath().replace("/", "").replace("_", ""), f);
                     idx.put(key.getNamespace() + "_" + key.getPath().replace('/', '_'), f);
                     idx.put(key.toString(), f);
                 }
@@ -192,6 +194,11 @@ public final class FluidBridge {
         private final Fluid modern;
         private legacyconnector.v1_7_10.net.minecraft.util.IIcon still;
         private legacyconnector.v1_7_10.net.minecraft.util.IIcon flowing;
+
+        /** The modern fluid this one stands for. */
+        public Fluid modern() {
+            return modern;
+        }
 
         ModernMirrorFluid(String name, Fluid modern) {
             super(name);
