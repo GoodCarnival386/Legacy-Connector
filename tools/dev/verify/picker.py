@@ -12,7 +12,13 @@ picked (a 1.4.7 Thermal Expansion for a 1.12.2 line). Status per line:
   ok       a jar was picked (a note lists other candidates when the pick was not unique: look at it)
   missing  no jar of that version matches (note lists jars of other versions that matched)
   setup    the pick is ambiguous in a way the picker cannot resolve: a line without a version (lib) matches jars of more than one Minecraft
-           version, or several differently named unlabelled jars compete for a versioned line
+           version, or several differently named unlabelled jars compete for a versioned line, or a pinned jar is absent while another
+           version of it is there
+
+A fragment that ends in .jar, .zip or .litemod pins the exact file name (case-insensitive): only a file of that name is picked, so a
+different build of the same mod in some search folder can never stand in for the one the baseline was recorded with. When the pinned
+file is absent but a file with the same name stem (the name before its first version number) is there, the line is "setup" and the note
+names what was found: jar drift fails loudly instead of reading as a regression or a skip.
 
 usage: picker.py resolve --search <dir> [<dir> ...] [--lib <dir>] [--big <dir>] -- <suite.txt> [<suite.txt> ...]
 prints TSV lines `suite<TAB>status<TAB>ver<TAB>fragment<TAB>path<TAB>note`.
@@ -74,15 +80,37 @@ def listing(root):
     return sorted(out, key=str.lower)
 
 
+PINNED = (".jar", ".zip", ".litemod")
+# the name stem of a jar: everything before the first version number ("CodeChickenCore-1.7.10-1.0.7.48-universal.jar" -> "codechickencore")
+STEM = re.compile(r"^(.*?)[-_ +]*(?:v|mc|r)?\d", re.I)
+
+
+def stem(name):
+    m = STEM.match(name)
+    return (m.group(1) if m else os.path.splitext(name)[0]).lower().rstrip("-_ +")
+
+
 def pick(ver, frag, roots, lib_root=None):
     """roots: ordered list of (path, files). Returns (status, path, note)."""
+    pinned = frag.lower().endswith(PINNED) and "[" not in frag and "*" not in frag
     rx = matcher(frag)
     cands = []
+    near = []
     for r, files in (roots if ver != "lib" else [(lib_root, listing(lib_root) if lib_root and os.path.isdir(lib_root) else [])]):
         for p in files:
-            if rx.search(os.path.basename(p)):
+            base = os.path.basename(p)
+            if pinned:
+                if base.lower() == frag.lower():
+                    cands.append((p, infer(p)))
+                elif stem(base) and stem(base) == stem(frag) and base.lower().endswith(os.path.splitext(frag)[1].lower()) \
+                        and infer(p) in (None, ver if ver in VERSIONS else infer(p)):
+                    near.append(p)
+            elif rx.search(base):
                 cands.append((p, infer(p)))
     if not cands:
+        if near:
+            return "setup", near[0], "pinned %s is absent; other builds of it are there (put the pinned file in a search folder, or re-pin and re-record): %s" % (
+                frag, "; ".join(os.path.basename(p) for p in near[:4]))
         return "missing", "", ""
     real = ver in VERSIONS
     if not real:
