@@ -3,7 +3,10 @@
 # (drawn with the starburst program by its own item renderer) is drawn in hand. TF uses the programs only with Immersive Engineering loaded (its IE
 # shaders and grab-bags). IE's split models (basic_split: posts, workbench, every metal multiblock) name their base model by
 # ModelLoader.defaultModelGetter() while their file is read, before 1.21.1 has a model bakery: the posts and the workbench must be drawn (shot
-# ie-split), and no split model falls back to an empty one. Its program list (initShaderList) fills 8 of the 11 program fields; ender portal, bloom and outline stay 0, as in 1.16. Loading IE's section models also checks that a model's list of its own model data copies into an IModelData array.
+# ie-split), and no split model falls back to an empty one. A Metal Press built from IE's template and formed with the hammer
+# draws as the assembled multiblock (shot ie-metal-press); forming needs the client's copy of IE's templates (synced through an accessor
+# whose field 1.21.1 retyped). Known gap: the press's piston (a dynamic model IE reads in its texture stitch handler) shows the missing texture
+# on the first load, because IE's model loaders are registered in ModelRegistryEvent, which the first stitch runs before. Its program list (initShaderList) fills 8 of the 11 program fields; ender portal, bloom and outline stay 0, as in 1.16. Loading IE's section models also checks that a model's list of its own model data copies into an IModelData array.
 #   NOPERF=1 SEARCH_EXTRA=<folder with the ATM 6 jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh twilight1165-shaders
 mods: 1.16.5 twilightforest-1.16.5
 mods: 1.16.5 ImmersiveEngineering-1.16.5
@@ -21,6 +24,21 @@ slot 0
 wait 20
 shot twilight1165-shaders-grabbag
 shot twilight1165-shaders-ie-split
+cmd /setblock -1 149 6 immersiveengineering:steel_scaffolding_standard
+cmd /setblock 0 149 6 immersiveengineering:rs_engineering
+cmd /setblock 1 149 6 immersiveengineering:steel_scaffolding_standard
+cmd /setblock -1 150 6 immersiveengineering:conveyor_basic[facing=east]
+cmd /setblock 0 150 6 minecraft:piston[facing=down]
+cmd /setblock 1 150 6 immersiveengineering:conveyor_basic[facing=east]
+cmd /setblock 0 151 6 immersiveengineering:heavy_engineering
+cmd /give @s immersiveengineering:hammer
+cmd /tp @s 0.5 150 0.5 0 10.6
+wait 20
+slot 1
+use
+wait 40
+expect ^formed .*metal_press.*$ :: 'formed ' + mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(0, 150, 6)).getBlock().builtInRegistryHolder().key().location()
+shot twilight1165-shaders-ie-metal-press
 inv
 wait 20
 shot twilight1165-shaders-inventory
@@ -28,3 +46,5 @@ logabsent Could not compile
 logabsent Could not link
 logabsent GL_INVALID_OPERATION
 logabsent Legacy model loader immersiveengineering:basic_split failed
+logabsent ArrayStoreException
+logabsent query model bakery before
