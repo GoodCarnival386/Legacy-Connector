@@ -10,16 +10,49 @@ public final class NetworkHooks {
     private NetworkHooks() {
     }
 
+    /**
+     * The provider with a title the open-screen packet can carry. Forge 36-47 wrote the title through Gson, which wrote a null one as {@code null} and
+     * read it back as null; 1.21.1's component codec throws on it while encoding, and the player is disconnected. A null title is sent as an empty one:
+     * a screen that drew the title it was given drew nothing there (an empty component draws nothing; null threw), and the screens of providers that
+     * answer null pass their own title to the screen, as they did. Reached by every hosted version's {@code openGui}/{@code openScreen} (1.16.5 and
+     * 1.18.2 rename to this method).
+     */
+    static MenuProvider titled(MenuProvider provider) {
+        if (provider == null || provider.getDisplayName() != null) return provider;
+        return new MenuProvider() {
+            @Override
+            public net.minecraft.network.chat.Component getDisplayName() {
+                return net.minecraft.network.chat.Component.empty();
+            }
+
+            @Override
+            public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory,
+                    net.minecraft.world.entity.player.Player player) {
+                return provider.createMenu(id, inventory, player);
+            }
+
+            @Override
+            public boolean shouldTriggerClientSideContainerClosingOnOpen() {
+                return provider.shouldTriggerClientSideContainerClosingOnOpen();
+            }
+
+            @Override
+            public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+                provider.writeClientSideData(menu, buffer);
+            }
+        };
+    }
+
     public static void openScreen(ServerPlayer player, MenuProvider containerSupplier) {
-        player.openMenu(containerSupplier);
+        player.openMenu(titled(containerSupplier));
     }
 
     public static void openScreen(ServerPlayer player, MenuProvider containerSupplier, net.minecraft.core.BlockPos pos) {
-        player.openMenu(containerSupplier, buf -> buf.writeBlockPos(pos));
+        player.openMenu(titled(containerSupplier), buf -> buf.writeBlockPos(pos));
     }
 
     public static void openScreen(ServerPlayer player, MenuProvider containerSupplier, Consumer<FriendlyByteBuf> extraDataWriter) {
-        player.openMenu(containerSupplier, extraDataWriter::accept);
+        player.openMenu(titled(containerSupplier), extraDataWriter::accept);
     }
 
     /**

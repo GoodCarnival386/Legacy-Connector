@@ -611,9 +611,10 @@ class Stage1182ChainTest {
         org.junit.jupiter.api.Assertions.assertNotNull(bridge, "the 1.21.1-shaped getQuads");
         List<String> calls = new java.util.ArrayList<>();
         for (var insn : bridge.instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name);
-        assertTrue(calls.contains("Random1182.random"), calls.toString());
-        assertTrue(calls.contains("Render1182.layer"), calls.toString());
-        assertTrue(calls.contains("Model.getQuads"), calls.toString());
+        // answered by Render1182.getQuads, which sets the layer around its call of the mod's method through LegacyQuads1182 (public now)
+        assertTrue(calls.contains("Render1182.getQuads"), calls.toString());
+        assertTrue(node.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyQuads1182"), node.interfaces.toString());
+        assertTrue((m.access & Opcodes.ACC_PUBLIC) != 0);
     }
 
     @Test

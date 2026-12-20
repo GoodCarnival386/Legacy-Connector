@@ -328,6 +328,14 @@ translated in place) meet through that modern object. One copy of a mod serves t
   string liar becomes a corporea inventory this way. A 1.12.2 override with the very descriptor of the 1.7.10 method whose generic
   signature holds 1.12.2 game types (`List<ItemStack> countItems(CorporeaRequest)`) is renamed to `mcc$own$<name>`. A method under the
   original name adapts its list to 1.7.10 stacks for the 1.7.10 caller.
+- **Blocks built on another version's block.** A 1.12.2 block whose superclass is a 1.7.10 mod's block stores the 1.7.10 block's metadata.
+  Its 1.12.2 states are those the parent's 1.12.2 release defined, registered per parent class with the mapping that release's
+  `getStateFromMeta`/`getMetaFromState` made (`v1_12_2/bridge/HybridStates1122`, e.g. Botania's red string `facing`); a parent with none
+  has the one plain state. Known limit: a block that defines its own states (`createBlockState`, `getStateFromMeta`, `getMetaFromState`)
+  below such a parent keeps the parent's states. None is known: in a scan of 3341 1.12.2 block classes that define their own states
+  (the local corpus, December 2026), only two extend a class that a 1.7.10 jar also has (OpenBlocks on OpenModsLib's `OpenBlock`, EnderIO
+  on EnderCore's `BlockEnder`), and both add-ons require their library's 1.12.2 release (see "A dependency installed only for another
+  version" above), so neither becomes a hybrid.
 - **One ore dictionary.** Each version keeps its own lists, but `getOres`, `getOreIDs`, `getOreNames` and `doesOreNameExist` also answer
   with what the other versions registered (`core.crossversion.CrossOreDict`), converted, from the first registration on. The modern tags
   that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.
@@ -1202,6 +1210,10 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
   lacks is dropped or filled in.
 - **Fills** (`src/main/resources/legacyconnector/cross-fills.tsv`): classes and members the newer API added, written on top of the older one under a
   `compat/` package. The table applies only when the pack holds the older build.
+- **Assets** of the newer build that the add-on's models name: textures the older build has under another name are listed in
+  `cross-textures.tsv` (camel-case renames are derived), and shared parent models the older build lacks (1.7.10 mods have no json models) are
+  stand-ins of the same shape under `src/main/resources/legacyconnector/cross-models/<namespace>/` (Botania 1.12.2's `block/shapes/three_high_bottom_top`,
+  the parent of two Incorporeal blocks). They are used only when no hosted jar has the model.
 - **Type checks and casts** see through the views; an object of the other version handed to this version's game types is converted on its way in.
 - **Reflection** (`Class.forName("...")` with a constant name): constructors and methods are also found under the caller's parameter types. A lookup
   the check cannot prove keeps the mod absent for that version.

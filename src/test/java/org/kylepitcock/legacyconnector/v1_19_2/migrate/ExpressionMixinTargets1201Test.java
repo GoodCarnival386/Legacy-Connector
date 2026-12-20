@@ -87,6 +87,61 @@ class ExpressionMixinTargets1201Test {
         assertFalse(checked == 0, "no rewrap flags");
     }
 
+    /** Every {@code answer<p>=} flag: the helper exists as {@code static (OldType read, OldType answer) -> void}. */
+    @Test
+    void eachAnswerHelperTakesTheReadValueAndTheAnswer() throws Exception {
+        int checked = 0;
+        for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"))) {
+            if (!l.startsWith("M\t")) continue;
+            String[] row = l.split("\t", -1);
+            if (row.length < 8 || row[7].isBlank()) continue;
+            for (String flag : row[7].split(",")) {
+                if (!flag.startsWith("answer")) continue;
+                int eq = flag.indexOf('=');
+                int p = Integer.parseInt(flag.substring(6, eq));
+                assertTrue(row[5].split(",")[p].trim().indexOf('@') > 0, row[1] + "." + row[2] + " " + flag + ": parameter " + p + " is not rebuilt by a helper");
+                Type was = Type.getArgumentTypes(row[3])[p];
+                String helper = flag.substring(eq + 1);
+                Class<?> owner = Class.forName("org.kylepitcock.legacyconnector.v1_20_1.migrate." + helper.substring(0, helper.lastIndexOf('.')));
+                java.lang.reflect.Method m = owner.getMethod(helper.substring(helper.lastIndexOf('.') + 1), classOf(was), classOf(was));
+                assertTrue(java.lang.reflect.Modifier.isStatic(m.getModifiers()), flag);
+                assertEquals(void.class, m.getReturnType(), flag);
+                checked++;
+            }
+        }
+        assertFalse(checked == 0, "no answer flags");
+    }
+
+    @Test
+    void aReplacedLootingLevelMovesTheDropRollOfThatDeathOnly() {
+        var looting = org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.class;
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.begin(null, null);
+        try {
+            int read = org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.read();
+            assertEquals(0, read, "no killer: no looting");
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.answer(read, 3);
+            assertEquals(3, org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.read(), "a later handler reads the replaced level");
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.answer(3, 5);
+            assertEquals(5, org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.delta());
+        } finally {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.end();
+        }
+        assertEquals(0, org.kylepitcock.legacyconnector.v1_20_1.migrate.DeathLooting1201.delta(), "the next death starts over");
+        assertNotNull(looting);
+    }
+
+    @Test
+    void aReplacedCameraPoseGoesBackIntoTheFrustumMatrix() {
+        org.joml.Matrix4f frustum = new org.joml.Matrix4f().rotateY(0.5F);
+        com.mojang.blaze3d.vertex.PoseStack read = org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetClientCompat.cameraPose(frustum);
+        assertEquals(frustum, read.last().pose(), "the stack holds the camera pose");
+        assertTrue(frustum == org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetClientCompat.withCameraPose(frustum, read), "unchanged: the same matrix");
+        read.last().pose().rotateX(0.25F);
+        org.joml.Matrix4f answer = org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetClientCompat.withCameraPose(frustum, read);
+        assertEquals(new org.joml.Matrix4f().rotateY(0.5F).rotateX(0.25F), answer);
+        assertEquals(new org.joml.Matrix4f().rotateY(0.5F), frustum, "the game's matrix is not changed in place");
+    }
+
     @Test
     void aReplacedChannelOrPartialTickGoesBackIntoWhatCarriesIt() {
         int argb = 0x80C04020;

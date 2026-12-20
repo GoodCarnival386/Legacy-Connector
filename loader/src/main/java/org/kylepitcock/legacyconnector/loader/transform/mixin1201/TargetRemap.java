@@ -205,6 +205,15 @@ public final class TargetRemap {
             return flag("rewrap" + p + "=");
         }
 
+        /**
+         * {@code answer<p>=Class.method}: old parameter {@code p} has no new parameter or expression that carries it (looting in
+         * {@code dropCustomDeathLoot}); the static helper {@code (OldType read, OldType answer) -> void} takes what a {@code @ModifyVariable} at the
+         * head of it answered, and the layer applies it where 1.21.1 uses the value ({@link TargetRemap#headCaptureWrapper}). Null without such a flag.
+         */
+        public String answer(int p) {
+            return flag("answer" + p + "=");
+        }
+
         /** The new parameter old parameter {@code p} is rebuilt from ({@code Helper.method@N}), or -1. */
         public int source(int p) {
             if (p < 0 || p >= argMap.size()) return -1;
@@ -724,8 +733,8 @@ public final class TargetRemap {
             slots[i] = slot;
             slot += newArgs[i].getSize();
         }
+        // the old value, rebuilt by the row
         InsnList il = new InsnList();
-        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         String tok = e.argMap().get(p).trim();
         int at = tok.indexOf('@');
         if (tok.equals(THIS)) return null;
@@ -759,12 +768,27 @@ public final class TargetRemap {
             if (cast) il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        // the value is kept in a local past the callback: the handler gets it, and an answer helper gets it with the handler's answer
+        int value = slot + 1;
+        il.add(new VarInsnNode(want.getOpcode(Opcodes.ISTORE), value));
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(new VarInsnNode(want.getOpcode(Opcodes.ILOAD), value));
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
-        il.add(new InsnNode(want.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        String answer = e.answer(p);
+        if (answer != null) {
+            // (answer) -> helper(read, answer)
+            int answerSlot = value + want.getSize();
+            il.add(new VarInsnNode(want.getOpcode(Opcodes.ISTORE), answerSlot));
+            il.add(new VarInsnNode(want.getOpcode(Opcodes.ILOAD), value));
+            il.add(new VarInsnNode(want.getOpcode(Opcodes.ILOAD), answerSlot));
+            il.add(helperCall(answer, "(" + want.getDescriptor() + want.getDescriptor() + ")V"));
+        } else {
+            il.add(new InsnNode(want.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        }
         il.add(new InsnNode(Opcodes.RETURN));
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (wrapperStatic ? Opcodes.ACC_STATIC : 0) | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
         w.instructions = il;
-        w.maxLocals = slot + 1;
+        w.maxLocals = value + 2 * want.getSize();
         w.maxStack = 4;
         node.methods.add(w);
         return w;

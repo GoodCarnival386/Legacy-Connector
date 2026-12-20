@@ -18,8 +18,11 @@ import org.lwjgl.system.MemoryUtil;
  * {@code glDeleteLists}): gone from the core profile, where LWJGL aborted the JVM at the first call. A list records the draws made while it is
  * compiled: immediate-mode batches ({@link Immediate1165}) and tesselator draws ({@code Tessellator.draw()}), with their vertices; calling the list
  * draws them again under the state of the call (matrices, shader colour, render state), as GL replays a list's vertices. With
- * {@code GL_COMPILE_AND_EXECUTE} the draws also happen while compiling. State changes made while compiling (colour, matrices, switches) take effect
- * at once and are not recorded. Render thread only.
+ * {@code GL_COMPILE_AND_EXECUTE} the draws also happen while compiling. The raw state calls GL put in a list are recorded too, in order, and run
+ * when the list is called (with {@code GL_COMPILE} not while compiling): colour outside {@code glBegin}, the matrix calls, capability switches,
+ * shade model, line stipple, texture environment, attribute push/pop, active texture ({@link RawGl1165}). A batch's vertices given before its
+ * first {@code glColor} take the colour current when the list is drawn, as in GL. {@code RenderSystem} calls (1.16's {@code GlStateManager},
+ * which skipped a call matching its cache) are not recorded. Render thread only.
  */
 public final class DisplayLists1165 {
     private DisplayLists1165() {}
@@ -40,8 +43,16 @@ public final class DisplayLists1165 {
                 MemoryUtil.memByteBuffer(to, bytes.length).put(bytes);
                 MeshData mesh = new MeshData(memory.build(),
                         new MeshData.DrawState(format, vertices, mode.indexCount(vertices), mode, VertexFormat.IndexType.least(vertices)));
-                BufferUploader.drawWithShader(mesh);
+                ShadeModel1165.draw(() -> BufferUploader.drawWithShader(mesh));
             }
+        }
+    }
+
+    /** A recorded state call (colour, matrix, switch...), run again when the list is called. */
+    record State(Runnable call) implements Entry {
+        @Override
+        public void draw() {
+            call.run();
         }
     }
 
@@ -57,6 +68,8 @@ public final class DisplayLists1165 {
     private static int compiling;
     private static boolean execute;
     private static List<Entry> recording;
+    /** Set while a called list's entries run: their state calls are not recorded again (a list called while compiling is already part of it). */
+    private static int replaying;
 
     /** {@code glGenLists(range)}: the first of {@code range} new consecutive names (0 for a range below 1, as GL). */
     public static int glGenLists(int range) {
@@ -89,7 +102,22 @@ public final class DisplayLists1165 {
             recording.addAll(entries); // a list called while compiling another is part of it
             if (!execute) return;
         }
-        for (Entry e : entries) e.draw();
+        replaying++;
+        try {
+            for (Entry e : entries) e.draw();
+        } finally {
+            replaying--;
+        }
+    }
+
+    /**
+     * A raw state call made while a list is compiled: recorded into it, to run when the list is called. True when it must not run now
+     * ({@code GL_COMPILE}); false when no list is compiled, the list also executes, or the call is a called list's own entry running.
+     */
+    public static boolean recordState(Runnable call) {
+        if (recording == null || replaying > 0) return false;
+        recording.add(new State(call));
+        return !execute;
     }
 
     public static void glDeleteLists(int list, int range) {
@@ -115,7 +143,7 @@ public final class DisplayLists1165 {
     /** {@code Tessellator.draw()}: recorded into the list being compiled, drawn now unless the list is {@code GL_COMPILE}. */
     public static void tesselatorEnd(Tesselator tesselator) {
         if (recording == null) {
-            CompatBufferBuilder.end(tesselator);
+            ShadeModel1165.draw(() -> CompatBufferBuilder.end(tesselator));
             return;
         }
         MeshData mesh = CompatBufferBuilder.of(tesselator).end();
@@ -126,7 +154,7 @@ public final class DisplayLists1165 {
         vertices.duplicate().get(bytes);
         Mesh recorded = new Mesh(state.format(), state.mode(), state.vertexCount(), bytes);
         recording.add(recorded);
-        if (execute) BufferUploader.drawWithShader(mesh);
+        if (execute) ShadeModel1165.draw(() -> BufferUploader.drawWithShader(mesh));
         else mesh.close();
     }
 }

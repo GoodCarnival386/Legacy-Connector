@@ -179,7 +179,7 @@ public final class VillageSelfTest {
                 modBlocksInBoxes += inBox;
                 // the blocks the piece set itself (the box at the end also holds what neighbouring chunks' features wrote into it, which depends
                 // on the order chunks generate in); the box count when the piece was placed before the count started (an older world)
-                int own = org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyVillagePoolElement.placedModBlocks(pe.getPosition(), pe.getRotation());
+                int own = org.kylepitcock.legacyconnector.core.worldgen.VillagePieceCount.placed(pe.getPosition(), pe.getRotation());
                 modBlocks += own >= 0 ? own : inBox;
                 overlaps += overlapping;
                 if (!beside) streetless++;
