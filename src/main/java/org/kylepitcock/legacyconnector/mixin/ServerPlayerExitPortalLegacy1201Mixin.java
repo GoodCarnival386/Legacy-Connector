@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.Mixin;
  */
 @Mixin(value = ServerPlayer.class, priority = 100)
 public abstract class ServerPlayerExitPortalLegacy1201Mixin {
-    private Optional<BlockUtil.FoundRectangle> getExitPortal(ServerLevel level, BlockPos exitPos, boolean isNether, WorldBorder border) {
+    protected Optional<BlockUtil.FoundRectangle> getExitPortal(ServerLevel level, BlockPos exitPos, boolean isNether, WorldBorder border) {
         return Optional.empty();
     }
 }

@@ -107,6 +107,12 @@ public class TextureMap implements IIconRegister, ITickableTextureObject {
             return domain + ":" + sub + "/" + org.kylepitcock.legacyconnector.core.Ids.normalizePath(colon < 0 ? name : name.substring(colon + 1));
         }
         if (textureType == 0 || textureType == 1 || name == null || !(sub.startsWith("items/") || sub.startsWith("blocks/"))) {
+            if (textureType == 0 && name != null) {
+                // an icon of another version's add-on registered the 1.7.10 parent's way, whose art that add-on names in its own blockstate
+                int colon = name.indexOf(':');
+                String other = colon <= 0 ? null : org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.otherVersionSprite(name.substring(0, colon), name.substring(colon + 1));
+                if (other != null) return other;
+            }
             return Assets1710.texture(name, textureType == 0);
         }
         // a mod's atlas below textures/items or textures/blocks: its sprites are in the modern atlas under that folder
