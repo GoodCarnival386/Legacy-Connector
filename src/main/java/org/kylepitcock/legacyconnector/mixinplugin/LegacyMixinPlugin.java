@@ -247,6 +247,14 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
     private static final String JAR_IN_JAR = "_/META-INF/jarjar/";
 
+    /** System property set when a legacy mod's mixin applied to the section rebuild task (read by RebuildTaskLegacy1201Mixin). */
+    public static final String LEGACY_REBUILD_TASK = "legacyconnector.legacyRebuildTask";
+    /** System property set when a legacy mod's mixin applied to the sprite loader (read by SpriteLoaderLegacy1201Mixin). */
+    public static final String LEGACY_SPRITE_LOADER = "legacyconnector.legacySpriteLoader";
+    private static final Map<String, String> LEGACY_COPIES = Map.of(
+            "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask", LEGACY_REBUILD_TASK,
+            "net/minecraft/client/renderer/texture/SpriteLoader", LEGACY_SPRITE_LOADER);
+
     private static String root(String url, String resource) {
         return url.endsWith(resource) ? url.substring(0, url.length() - resource.length()) : url;
     }
@@ -257,8 +265,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     }
 
     /**
-     * The dropped entries of a {@code mixin-dropped.txt}: every line after the summary line, except the neutralised members (they still answer) and
-     * the closing note about absent classes.
+     * The dropped entries of a {@code mixin-dropped.txt}: every line after the summary line, except the neutralised members (they still answer), the
+     * rerouted shadows (they work through the migration helpers) and the closing note about absent classes.
      */
     /** Dropped mixin injections found while the mixin transformer ran (owner, MIXIN_DROPPED text); recorded by {@link #recordDroppedInjections()}. */
     private static final java.util.Queue<String[]> PENDING_DROPS = new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -272,6 +280,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
             String owner = drop[0];
             String text = drop[1];
             int nl = text.indexOf((char) 10);
+            // a file that lists only rerouted shadows (no drop, no neutralised member) names no loss: nothing for the degraded summary
+            if (droppedEntries(text).isEmpty() && !text.contains((char) 10 + "neutralised ")) continue;
             org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MIXIN, owner,
                     "mixin injections dropped at translation", nl < 0 ? text : text.substring(0, nl));
             // every dropped injection, injection point and mixin class is also a loss of that mod in the problems report (one place for all drops)
@@ -286,7 +296,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         String[] lines = text.split("\\R");
         for (int i = 1; i < lines.length; i++) {
             String l = lines[i].trim();
-            if (l.isEmpty() || l.startsWith("neutralised ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
+            if (l.isEmpty() || l.startsWith("neutralised ") || l.startsWith("rerouted ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
             out.add(l);
         }
         return out;
@@ -516,7 +526,27 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
             } catch (Throwable t) {
                 // the self check must never disturb class loading
             }
+            noteLegacyRebuildTask(context);
             recomputeLegacyFrames(context);
+        }
+
+        /**
+         * A legacy mod's mixin applied to a class whose 1.20.1 method the layer puts back as a copy that 1.21.1 does not call by itself (the section
+         * rebuild task's {@code compile}, the sprite loader's {@code loadSprite}): the game goes through that copy ({@link #LEGACY_REBUILD_TASK},
+         * {@link #LEGACY_SPRITE_LOADER}). Without one the 1.21.1 code runs as it is.
+         */
+        private void noteLegacyRebuildTask(ITargetClassContext context) {
+            try {
+                String property = mixinsField == null ? null : LEGACY_COPIES.get(context.getClassNode().name);
+                if (property == null) return;
+                for (Object m : (Collection<?>) mixinsField.get(context))
+                    if (isLegacy(((IMixinInfo) m).getClassName().replace('.', '/'))) {
+                        System.setProperty(property, "true");
+                        return;
+                    }
+            } catch (Throwable t) {
+                // never disturb class loading; the vanilla compile stays
+            }
         }
 
         /**

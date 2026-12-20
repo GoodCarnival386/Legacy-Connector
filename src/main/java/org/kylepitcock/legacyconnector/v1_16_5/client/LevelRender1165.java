@@ -154,7 +154,7 @@ public final class LevelRender1165 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setSpecialRendererInternal(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher,
             net.minecraft.world.level.block.entity.BlockEntityType<?> type, net.minecraft.client.renderer.blockentity.BlockEntityRenderer<?> renderer) {
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register((net.minecraft.world.level.block.entity.BlockEntityType) type,
+        legacyconnector.v1_20_1.ForgeApiTailClient1201.registerBlockEntityProvider((net.minecraft.world.level.block.entity.BlockEntityType) type,
                 context -> (net.minecraft.client.renderer.blockentity.BlockEntityRenderer) renderer);
         if (dispatcher != null && dispatcher.renderers != null && !dispatcher.renderers.isEmpty()) {
             Map<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.client.renderer.blockentity.BlockEntityRenderer<?>> now =

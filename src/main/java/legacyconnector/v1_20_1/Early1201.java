@@ -257,6 +257,10 @@ public final class Early1201 {
             // Item.maxDamage / maxStackSize are default data components now: a stand-in that fieldGet/fieldSet turn into the component
             java.lang.reflect.Field component = ComponentFields1201.find(owner, name);
             if (component != null) return component;
+            // a game field 1.21.1 no longer has that a forward stage's access row answers (DisconnectedScreen.reason, SpawnEggItem.color1, ...): the
+            // stand-in ObfuscationReflectionHelper already hands out, so getDeclaredField finds what a direct read of the field reads
+            java.lang.reflect.Field standIn = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(owner, name);
+            if (standIn != null) return standIn;
             throw e;
         }
     }

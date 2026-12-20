@@ -64,6 +64,15 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(verify.compare(base, {"entities_alive": 2, "reached_selftest": 1})[0], "PASS")
         self.assertEqual(verify.compare(base, {"entities_alive": 1, "reached_selftest": 1})[0], "FAIL")
 
+    def test_entities_alive_floor(self):
+        # a measured floor replaces the relative tolerance: anything at or above it passes, below it fails
+        base = {"entities_alive": 38, "entities_alive_min": 31, "reached_selftest": 1}
+        self.assertEqual(verify.compare(base, {"entities_alive": 32, "reached_selftest": 1})[0], "PASS")
+        self.assertEqual(verify.compare(base, {"entities_alive": 31, "reached_selftest": 1})[0], "PASS")
+        st, regs = verify.compare(base, {"entities_alive": 30, "reached_selftest": 1})
+        self.assertEqual(st, "FAIL")
+        self.assertIn("floor 31", regs[0])
+
     def test_ledger_summary_parsed(self):
         m = verify.parse_log("[x] LEDGER SUMMARY: swallowed=2/40 stub_hit=12/3381 miss_name=300/9000 gen_dropped=1/17 shader=0/0; self-test probes 3\n")
         self.assertEqual((m["ledger_swallowed"], m["ledger_stub_hit"], m["ledger_miss_name"], m["ledger_gen_dropped"], m["selftest_probes"]), (2, 12, 300, 1, 3))

@@ -380,12 +380,14 @@ public final class TargetRemap {
                 if (f[0].equals("W") && f.length >= 8) {
                     String scope = null;
                     boolean newStatic = false;
+                    String ret = null;
                     if (f.length > 9) for (String flag : f[9].split(",")) {
                         if (flag.trim().startsWith("in=")) scope = flag.trim().substring(3);
+                        else if (flag.trim().startsWith("ret=")) ret = flag.trim().substring(4);
                         else if (flag.trim().equals("static")) newStatic = true;
                     }
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
-                            scope, newStatic));
+                            scope, newStatic, ret));
                     continue;
                 }
                 if (f[0].equals("T") && f.length >= 6) {

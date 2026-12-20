@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -52,7 +51,7 @@ public final class ClientRegistry1165 {
             }
             return NOOP_BER;
         };
-        BlockEntityRenderers.register(type, provider);
+        legacyconnector.v1_20_1.ForgeApiTailClient1201.registerBlockEntityProvider(type, provider);
         LateRenderers1165.blockEntity(type, provider);
     }
 }

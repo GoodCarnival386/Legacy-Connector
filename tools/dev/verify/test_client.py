@@ -88,5 +88,37 @@ class JarTest(unittest.TestCase):
             self.assertIsNone(client.find_jar("nothing", [d]))
 
 
+class CrashTest(unittest.TestCase):
+    """A crash at mod loading leaves the game open on its error screen: the run fails on the crash report, not after the world timeout."""
+
+    def test_crash_report_fails_a_waiting_send_at_once(self):
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            cl = client.Client(d)
+            self.assertIsNone(client.crash_report(d, cl.started))
+            os.makedirs(os.path.join(d, "crash-reports"))
+            path = os.path.join(d, "crash-reports", "crash-fml.txt")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("---- Minecraft Crash Report ----\nDescription: Mod loading failures have occurred\n"
+                        "-- Mod loading issue --\n\tFailure message: Mod sodium_extra requires sodium 0.8.15+mc1.21.1\n")
+            t0 = time.time()
+            with self.assertRaises(RuntimeError) as e:
+                cl.send("js 1", 60)
+            self.assertLess(time.time() - t0, 5)
+            self.assertIn("crash-fml.txt", str(e.exception))
+            self.assertIn("Mod sodium_extra requires sodium", str(e.exception))
+
+    def test_an_older_crash_report_is_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "crash-reports"))
+            path = os.path.join(d, "crash-reports", "old.txt")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("Description: old\n")
+            os.utime(path, (1000, 1000))
+            self.assertIsNone(client.crash_report(d, 2000))
+            self.assertEqual(path, client.crash_report(d, 0))
+            self.assertEqual("old", client.crash_summary(path))
+
+
 if __name__ == "__main__":
     unittest.main()

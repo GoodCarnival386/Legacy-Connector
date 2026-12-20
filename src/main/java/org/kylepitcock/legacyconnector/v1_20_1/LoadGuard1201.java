@@ -121,6 +121,10 @@ public final class LoadGuard1201 {
                 if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
                 IN_COMPUTE_CAMERA_ANGLES.set(Boolean.TRUE);
             }
+            // a thread Forge never fired game events on (the creative search tree's tooltip workers): main-thread state answers it with copies
+            boolean offThread = LegacyThreads.enter();
+            // a render event's pose stack: what the listener leaves pushed is popped after it (client only; the class touches client rendering)
+            Object[] pose = CLIENT ? org.kylepitcock.legacyconnector.core.client.EventPoseGuard.before(event) : null;
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
@@ -131,9 +135,21 @@ public final class LoadGuard1201 {
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
             } finally {
+                if (offThread) LegacyThreads.exit();
                 if (cameraAngles) IN_COMPUTE_CAMERA_ANGLES.set(Boolean.FALSE);
+                if (pose != null) org.kylepitcock.legacyconnector.core.client.EventPoseGuard.after(pose, modId, event);
             }
         };
+    }
+
+    private static final boolean CLIENT = clientDist();
+
+    private static boolean clientDist() {
+        try {
+            return net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     /**
@@ -207,7 +223,16 @@ public final class LoadGuard1201 {
 
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures, java.util.function.BooleanSupplier loaded,
             java.util.function.Predicate<Class<?>> additive) {
+        java.util.Set<Class<?>> ranOnce = ConcurrentHashMap.newKeySet();
         return event -> {
+            if (oneShot(event.getClass()) && !ranOnce.add(event.getClass())) {
+                // a failed first resource reload is rolled back and the reload runs again: NeoForge then posts the setup events a second time, and
+                // handlers written for one call (registries, message kinds, config files) failed with "already registered" errors
+                if (CONTAINED.add("again:" + modId + ":" + event.getClass().getName()))
+                    LOG.warn("{} posted a second time (a resource reload was rolled back); the handler of legacy mod {} already ran and is not run again",
+                            event.getClass().getSimpleName(), modId);
+                return;
+            }
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
             if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
             if (event instanceof net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent spawn
@@ -247,6 +272,21 @@ public final class LoadGuard1201 {
     }
 
     private static final java.util.Set<String> CONTAINED = ConcurrentHashMap.newKeySet();
+
+    /** The mod lifecycle events Forge posted once per game start; a legacy handler of one of them runs once (see {@link #legacyListener}). */
+    private static final java.util.Set<String> ONE_SHOT = java.util.Set.of(
+            "net.neoforged.fml.event.lifecycle.FMLConstructModEvent",
+            "net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent",
+            "net.neoforged.fml.event.lifecycle.FMLClientSetupEvent",
+            "net.neoforged.fml.event.lifecycle.FMLDedicatedServerSetupEvent",
+            "net.neoforged.fml.event.lifecycle.InterModEnqueueEvent",
+            "net.neoforged.fml.event.lifecycle.InterModProcessEvent",
+            "net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent");
+
+    static boolean oneShot(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (ONE_SHOT.contains(c.getName())) return true;
+        return false;
+    }
 
     /** A legacy listener of a {@link ContainedLegacyEvent} threw: the stack once per mod and event, the rest of the listeners still run. */
     private static void containedOnce(String modId, String eventName, Throwable t) {
