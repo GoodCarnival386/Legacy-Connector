@@ -104,9 +104,10 @@ public final class ClientHooks1182 {
 
     /**
      * Forge 40's {@code ModelBakery.resourceManager} (1.21.1's bakery loads from prepared model maps and keeps none): the game's resource manager, which
-     * the bakery read from. Answers an accessor mixin of it (Botania's {@code getResourceManager}, mc-calls {@code $get$resourceManager}).
+     * the bakery read from. Answers an accessor mixin of it (Botania's {@code getResourceManager}, mc-calls {@code $get$resourceManager}). Takes any
+     * object: the receiver may be the layer's {@code ForgeModelBakery}, which stands in for Forge 40's subclass and is not a {@code ModelBakery}.
      */
-    public static net.minecraft.server.packs.resources.ResourceManager resourceManager(net.minecraft.client.resources.model.ModelBakery bakery) {
+    public static net.minecraft.server.packs.resources.ResourceManager resourceManager(Object bakery) {
         return net.minecraft.client.Minecraft.getInstance().getResourceManager();
     }
 }
