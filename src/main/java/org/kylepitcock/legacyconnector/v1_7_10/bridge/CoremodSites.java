@@ -471,6 +471,12 @@ public final class CoremodSites {
         public static final Site NIGHT_VISION_ACTIVE = site("night vision (light map)", new Class<?>[] {boolean.class},
                 "net/minecraft/client/renderer/EntityRenderer.func_78472_g(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70644_a(Lnet/minecraft/potion/Potion;)Z")
                 .returns(boolean.class);
+        /**
+         * EntityRenderer.getNightVisionBrightness, first thing: whether the night vision effect counts. A hook that answers false gives the amount without the
+         * effect (nothing, then the amount hooks). Value: the player.
+         */
+        public static final Site NIGHT_VISION_GATE = site("night vision (has the effect)", new Class<?>[] {PLAYER},
+                "net/minecraft/client/renderer/EntityRenderer.func_82830_a(Lnet/minecraft/entity/player/EntityPlayer;F)F#after:aload 1").returns(boolean.class);
         /** EntityRenderer.getNightVisionBrightness. Values: amount, player, partial tick. */
         public static final Site NIGHT_VISION_AMOUNT = site("night vision amount", new Class<?>[] {float.class, PLAYER, float.class},
                 "net/minecraft/client/renderer/EntityRenderer.func_82830_a(Lnet/minecraft/entity/player/EntityPlayer;F)F#after:aload 1",
@@ -523,6 +529,12 @@ public final class CoremodSites {
             return NIGHT_VISION_ACTIVE.active() ? Boolean.TRUE.equals(NIGHT_VISION_ACTIVE.modify(0, active)) : active;
         }
 
+        /** {@link #NIGHT_VISION_GATE}: whether the player's night vision effect counts. */
+        public static boolean nightVisionCounts(net.minecraft.world.entity.LivingEntity entity) {
+            if (!NIGHT_VISION_GATE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return true;
+            return !NIGHT_VISION_GATE.vetoes(view);
+        }
+
         /** {@link #NIGHT_VISION_AMOUNT}. */
         public static float nightVisionAmount(net.minecraft.world.entity.LivingEntity entity, float amount, float partialTick) {
             if (!NIGHT_VISION_AMOUNT.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return amount;
@@ -532,9 +544,91 @@ public final class CoremodSites {
         private static final String ER = "net/minecraft/client/renderer/EntityRenderer.";
 
         /** Minecraft.runTick, after the pick block key was handled. */
+        /**
+         * Minecraft.runTick: every read of the attack key ({@code keyBindAttack}) while it handles the mouse buttons; a hook answers the key that counts
+         * (Fisk's Superheroes swaps attack and use for some heroes). Place: the reads of {@code keyAttack} in 1.21's {@code handleKeybinds}. Value: the key.
+         */
+        public static final Site ATTACK_KEY = site("attack key read", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class},
+                MC + "func_71407_l()V#after:getfield net/minecraft/client/settings/GameSettings.field_74312_F Lnet/minecraft/client/settings/KeyBinding;")
+                .returns(legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class);
+        /** Minecraft.runTick: every read of the use key ({@code keyBindUseItem}), as {@link #ATTACK_KEY}. Value: the key. */
+        public static final Site USE_KEY = site("use key read", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class},
+                MC + "func_71407_l()V#after:getfield net/minecraft/client/settings/GameSettings.field_74313_G Lnet/minecraft/client/settings/KeyBinding;")
+                .returns(legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class);
+
+        /** {@link #ATTACK_KEY} and {@link #USE_KEY}: the modern key mapping of the legacy key a hook answers ({@code key} without a hook or view). */
+        public static net.minecraft.client.KeyMapping clickKey(Site site, net.minecraft.client.KeyMapping key) {
+            if (!site.active()) return key;
+            var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            var settings = mc == null ? null : legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(mc);
+            if (settings == null) return key;
+            var legacy = site == ATTACK_KEY ? settings.keyBindAttack : settings.keyBindUseItem;
+            if (legacy == null || legacy.mcc$modern() != key) return key;
+            return site.modify(0, legacy) instanceof legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding answer ? answer.mcc$modern() : key;
+        }
+
         public static final Site PICK_BLOCK = site("pick block key", new Class<?>[0], MC + "func_71407_l()V#after:invokespecial net/minecraft/client/Minecraft.func_147112_ai()V");
         /** EntityRenderer.updateCameraAndRender: a hook answering true takes the mouse look over (the game's own turning is left out). */
         public static final Site MOUSE_OVERRIDE = site("mouse look override", new Class<?>[0], ER + "func_78480_b(F)V#after:ifeq");
+        /**
+         * ItemRenderer.renderItemInFirstPerson: the held stack it draws, passed through hooks (a hero's suit hiding the item). Place: the main hand stack
+         * of 1.21's {@code renderHandsWithItems} (1.7.10 drew one hand). Values: the stack, the player.
+         */
+        public static final Site HAND_ITEM = site("first person held item", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, LIVING},
+                "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:getfield net/minecraft/client/renderer/ItemRenderer.field_78453_b"
+                        + " Lnet/minecraft/item/ItemStack;").returns(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
+        /**
+         * ItemRenderer.renderItemInFirstPerson: each read of the player's swing progress, passed through hooks (Fisk's Superheroes swings the hand for its
+         * own punches). Place: the attack animation 1.21's {@code renderHandsWithItems} reads once for both hands. Values: the swing, the player, partial tick.
+         */
+        public static final Site HAND_SWING = site("first person swing", new Class<?>[] {float.class, LIVING, float.class},
+                "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
+                .returns(float.class);
+
+        private static final String ITEM_ICON = "net/minecraft/entity/player/EntityPlayer.func_70620_b(Lnet/minecraft/item/ItemStack;I)Lnet/minecraft/util/IIcon;";
+        /**
+         * EntityPlayer.getItemIcon, the bow drawn by the player: the use time from which the fully drawn icon shows (18 ticks), passed through hooks (a hero
+         * drawing faster). Place: the bow's {@code pull} item property, whose model overrides show the stages ({@link #bowPull}). Values: the player, 18.
+         */
+        public static final Site BOW_FULL_DRAW = site("bow fully drawn icon time", new Class<?>[] {PLAYER, int.class}, ITEM_ICON + "#const:18").returns(int.class);
+        /** The same for the half drawn icon (shown after 13 ticks). Values: the player, 13. */
+        public static final Site BOW_HALF_DRAW = site("bow half drawn icon time", new Class<?>[] {PLAYER, int.class}, ITEM_ICON + "#const:13").returns(int.class);
+
+        /**
+         * {@link #BOW_FULL_DRAW} / {@link #BOW_HALF_DRAW} on 1.21's bow {@code pull} (use ticks / 20; the bow model shows the half drawn stage from 0.65 = 13
+         * ticks, the full one from 0.9 = 18): with the hooks' times the pull is moved into the bracket 1.7.10 showed for that use time (half drawn past the
+         * half time, full from the full time); unchanged when the hooks keep 13 and 18.
+         */
+        public static float bowPull(float pull, int useTicks, net.minecraft.world.entity.player.Player player) {
+            if (!(BOW_FULL_DRAW.active() || BOW_HALF_DRAW.active())
+                    || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return pull;
+            int full = BOW_FULL_DRAW.active() && BOW_FULL_DRAW.modify(1, view, 18) instanceof Number n ? n.intValue() : 18;
+            int half = BOW_HALF_DRAW.active() && BOW_HALF_DRAW.modify(1, view, 13) instanceof Number n ? n.intValue() : 13;
+            if (full == 18 && half == 13) return pull;
+            if (useTicks >= full) return Math.max(pull, 0.9F);
+            if (useTicks > half) {
+                float span = Math.max(1, full - half);
+                return 0.65F + 0.24F * Math.min(1.0F, (useTicks - half) / span);
+            }
+            return Math.min(0.64F, 0.64F * useTicks / Math.max(1, half));
+        }
+
+        /** {@link #HAND_ITEM}: the main hand stack to draw. */
+        public static net.minecraft.world.item.ItemStack handItem(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player) {
+            if (!HAND_ITEM.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return stack;
+            var legacy = stack == null || stack.isEmpty() ? null : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+            Object answer = HAND_ITEM.modify(0, legacy, view);
+            if (answer == legacy) return stack;
+            return answer instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemStack s ? legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(s)
+                    : net.minecraft.world.item.ItemStack.EMPTY;
+        }
+
+        /** {@link #HAND_SWING}: the swing progress the hands are drawn with. */
+        public static float handSwing(float swing, net.minecraft.world.entity.player.Player player, float partialTick) {
+            if (!HAND_SWING.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return swing;
+            return HAND_SWING.modify(0, swing, view, partialTick) instanceof Number n ? n.floatValue() : swing;
+        }
+
         /** ItemRenderer.renderItemInFirstPerson, last thing. Values: the item renderer, partial tick. */
         public static final Site HAND_ITEMS_END = site("first person items (end)",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.ItemRenderer.class, float.class},
@@ -552,8 +646,47 @@ public final class CoremodSites {
         public static final Site CAMERA_START = site("camera orientation (start)",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class, float.class},
                 ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/opengl/GL11.glRotatef(FFFF)V");
-        /** EntityRenderer.orientCamera, last thing: hooks rotate the view (GL calls). Value: partial tick. */
-        public static final Site CAMERA_END = site("camera orientation (end)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code gluPerspective} (the projection matrix): hooks turn the projection with GL calls, outside
+         * every view transform (an upside-down view). Place: the projection matrix of 1.21's {@code renderLevel}, before the hurt and bob transforms are
+         * multiplied in, as 1.7.10 multiplied them in the model view after it. Value: partial tick.
+         */
+        public static final Site PROJECTION_TURN = site("projection turn", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/util/glu/Project.gluPerspective(FFFF)V");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code setupViewBobbing} (inside its view bobbing check): hooks move the view with GL calls after
+         * the bob. Place: after 1.21's {@code bobView} in {@code renderLevel}, on the same pose stack. Value: partial tick.
+         */
+        public static final Site VIEW_SHIFT = site("view shift after bobbing", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78475_f(F)V");
+        /**
+         * EntityRenderer.setupViewBobbing: the player's walked distance as the bob reads it (both reads of distanceWalkedModified and the one of
+         * prevDistanceWalkedModified; a size mod scales the stride). Place: the same three reads ({@code walkDist}, {@code walkDistO}) in 1.21's
+         * {@code bobView}. Values: the distance, the player, partial tick.
+         */
+        public static final Site VIEW_BOB_DISTANCE = site("view bob walked distance", new Class<?>[] {float.class, PLAYER, float.class},
+                ER + "func_78475_f(F)V#after:getfield net/minecraft/entity/player/EntityPlayer.field_70140_Q F",
+                ER + "func_78475_f(F)V#after:getfield net/minecraft/entity/player/EntityPlayer.field_70141_P F").returns(float.class);
+        /**
+         * EntityRenderer.setupViewBobbing: the sideways sway factor (0.5) and the height of the bob ({@code Math.abs} of the first translation). Place: the
+         * same constant and the first {@code Math.abs} of 1.21's {@code bobView}. Values: the value, the player, partial tick.
+         */
+        public static final Site VIEW_BOB_AMOUNT = site("view bob amount", new Class<?>[] {float.class, PLAYER, float.class},
+                ER + "func_78475_f(F)V#after:ldc 0.5",
+                "=" + ER + "func_78475_f(F)V#after:invokestatic java/lang/Math.abs(F)F").returns(float.class);
+        /**
+         * EntityRenderer.orientCamera, last thing (or right after its call in setupCameraTransform): hooks rotate the view (GL calls). Values: partial tick,
+         * the renderer.
+         */
+        public static final Site CAMERA_END = site("camera orientation (end)",
+                new Class<?>[] {float.class, legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class}, ER + "func_78467_g(F)V#tail",
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78467_g(F)V");
+
+        /** {@link #VIEW_BOB_DISTANCE} and {@link #VIEW_BOB_AMOUNT}. */
+        public static float viewBob(Site site, net.minecraft.world.entity.player.Player player, float value, float partialTick) {
+            if (!site.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return value;
+            return ((Number) site.modify(0, value, view, partialTick)).floatValue();
+        }
         /** PlayerControllerMP.getBlockReachDistance, last thing. Values: distance, the controller (always null here). */
         public static final Site BLOCK_REACH = site("block reach distance",
                 new Class<?>[] {float.class, legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP.class},
@@ -595,6 +728,54 @@ public final class CoremodSites {
         public static final Site FIRST_PERSON_ARM = site("first person arm", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
                 "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head-cancel");
+        /**
+         * RenderPlayer.renderFirstPersonArm, first thing, the other way round: a hook that answers false leaves the game's own arm out, the method goes
+         * on after it (Fisk's Superheroes draws a suit's arm there). Values: the player renderer, the player.
+         */
+        public static final Site FIRST_PERSON_ARM_DRAWS = site("first person arm (whether the game draws it)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(boolean.class);
+        /** RenderPlayer.renderFirstPersonArm, last thing (after the arm is drawn). Values: the player renderer, the player. */
+        public static final Site FIRST_PERSON_ARM_END = site("first person arm (end)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#tail");
+
+        /**
+         * RenderPlayer.doRender: how far a sneaking player is drawn lower (0.125; a size mod scales it). Place: 1.21's crouch offset of the player renderer
+         * (2/16 times the player's scale), scaled by the hook's answer over 0.125. Values: the player, the offset.
+         */
+        public static final Site SNEAK_RENDER_OFFSET = site("sneaking player render offset", new Class<?>[] {PLAYER, double.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125")
+                .returns(double.class);
+
+        /** {@link #SNEAK_RENDER_OFFSET}: the factor for the modern crouch offset (1 without a hook). */
+        public static double sneakRenderFactor(net.minecraft.world.entity.player.Player player) {
+            if (!SNEAK_RENDER_OFFSET.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return 1.0;
+            return ((Number) SNEAK_RENDER_OFFSET.modify(1, view, 0.125)).doubleValue() / 0.125;
+        }
+
+        private static final String GUI_ENTITY = "net/minecraft/client/gui/inventory/GuiInventory.func_147046_a(IIIFFLnet/minecraft/entity/EntityLivingBase;)V";
+        /**
+         * GuiInventory.drawEntityOnScreen: the size the entity is drawn at (each argument of its glScalef; a size mod keeps a giant in the box). Place:
+         * the scale 1.21's {@code renderEntityInInventoryFollowsAngle} starts from (before it divides by the entity's own scale). Values: the scale, the
+         * entity.
+         */
+        public static final Site INVENTORY_ENTITY_SCALE = site("inventory entity scale", new Class<?>[] {int.class, LIVING},
+                GUI_ENTITY + "#before:iload 2", GUI_ENTITY + "#before:invokestatic org/lwjgl/opengl/GL11.glScalef(FFF)V").returns(float.class);
+        /** GuiInventory.drawEntityOnScreen: the x the entity is drawn at. Values: x, y (the feet), the entity. */
+        public static final Site INVENTORY_ENTITY_X = site("inventory entity x", new Class<?>[] {int.class, int.class, LIVING},
+                GUI_ENTITY + "#before:ldc 50.0").returns(float.class);
+        /** {@link #INVENTORY_ENTITY_SCALE}. */
+        public static float inventoryScale(net.minecraft.world.entity.LivingEntity entity, int scale) {
+            if (!INVENTORY_ENTITY_SCALE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return scale;
+            return ((Number) INVENTORY_ENTITY_SCALE.modify(0, scale, view)).floatValue();
+        }
+
+        /** {@link #INVENTORY_ENTITY_X}. */
+        public static float inventoryX(net.minecraft.world.entity.LivingEntity entity, float x, float feetY) {
+            if (!INVENTORY_ENTITY_X.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return x;
+            return ((Number) INVENTORY_ENTITY_X.modify(0, Math.round(x), Math.round(feetY), view)).floatValue();
+        }
 
         /** {@link #LIMB_SWING_RENDER} and {@link #LIMB_AMOUNT_RENDER}. */
         public static float limb(Site site, net.minecraft.world.entity.LivingEntity entity, float value) {

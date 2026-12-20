@@ -143,10 +143,64 @@ public final class BlockEntity1165 {
         return ((BlockEntity) blockEntity).getBlockState();
     }
 
-    /** {@code BlockEntity.setLevelAndPosition(level, pos)}: the level, and the position (fixed at construction since 1.17; opened by the layer's access transformer). */
+    /**
+     * {@code BlockEntity.setLevelAndPosition(level, pos)} called by a mod (its own {@code super.setLevelAndPosition} included): the position (fixed at
+     * construction since 1.17; opened by the layer's access transformer), then the level through 1.21.1's {@code setLevel}. A call from outside the mod's
+     * override thus reaches the override ({@link #legacySetLevel}); the override's own super call, made inside it, sets the level.
+     */
     public static void setLevelAndPosition(BlockEntity be, Level level, BlockPos pos) {
-        be.setLevel(level);
         if (pos != null && !pos.equals(be.getBlockPos())) be.worldPosition = pos.immutable();
+        be.setLevel(level);
+    }
+
+    /** Per block entity class: its {@code setLevelAndPosition(Level, BlockPos)} override (a 1.16 mod's), or null. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> LEGACY_SET_LEVEL = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
+                java.lang.reflect.Method m;
+                try {
+                    m = c.getDeclaredMethod("setLevelAndPosition", Level.class, BlockPos.class);
+                } catch (NoSuchMethodException | LinkageError e) {
+                    continue;
+                }
+                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                try {
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (RuntimeException | IllegalAccessException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    /** The block entities whose {@code setLevelAndPosition} override runs on this thread (its super call then sets the level itself). */
+    private static final ThreadLocal<java.util.Set<Object>> IN_LEGACY_SET_LEVEL =
+            ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * 1.21.1's {@code BlockEntity.setLevel(level)} (a chunk binding a block entity it loads or a structure places, the level adding one): until 1.17
+     * the world called {@code setLevelAndPosition(level, pos)}, which Forge 1.16 mods override to join the level's state (Immersive Engineering's
+     * connectors find their wire network there). True when the block entity's class has such an override and it ran (with the block entity's own
+     * position); false inside that override (its {@code super.setLevelAndPosition}), so vanilla sets the level, and for every other block entity.
+     */
+    public static boolean legacySetLevel(Object be, Level level, BlockPos pos) {
+        java.lang.invoke.MethodHandle override = LEGACY_SET_LEVEL.get(be.getClass());
+        if (override == null) return false;
+        java.util.Set<Object> running = IN_LEGACY_SET_LEVEL.get();
+        if (!running.add(be)) return false;
+        try {
+            override.invoke(be, level, pos);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        } finally {
+            running.remove(be);
+        }
+        return true;
     }
 
     /** The registry access a 1.21.1 load needs ({@code super.load(state, tag)} became {@code super.loadAdditional(tag, provider)}). */

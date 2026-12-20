@@ -47,7 +47,7 @@ public final class Geometries1192 {
     public static BakedModel bake(Object self, Object context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
             ModelState state, ItemOverrides overrides) {
         IGeometryBakingContext ctx = (IGeometryBakingContext) context;
-        return Bakery1192.with(baker, () -> ((Bake) self).bake(ctx, null, spriteGetter, state, overrides, location(ctx)));
+        return Bakery1192.with(baker, () -> ((Bake) self).bake(ctx, Bakery1192.bakeryOf(baker), spriteGetter, state, overrides, location(ctx)));
     }
 
     /** The 1.21.1 {@code resolveParents} of a mod's geometry: its own {@code getMaterials}, which asked the getter for the parents (context as Object, see above). */
@@ -94,7 +94,7 @@ public final class Geometries1192 {
             ModelState state) {
         IGeometryBakingContext ctx = (IGeometryBakingContext) context;
         Bakery1192.with(baker, () -> {
-            ((AddQuads) self).addQuads(ctx, (net.neoforged.neoforge.client.model.IModelBuilder<?>) builder, null, spriteGetter, state, location(ctx));
+            ((AddQuads) self).addQuads(ctx, (net.neoforged.neoforge.client.model.IModelBuilder<?>) builder, Bakery1192.bakeryOf(baker), spriteGetter, state, location(ctx));
             return null;
         });
     }

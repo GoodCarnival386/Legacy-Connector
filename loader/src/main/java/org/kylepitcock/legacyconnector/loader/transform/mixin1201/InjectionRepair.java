@@ -1389,7 +1389,8 @@ public final class InjectionRepair {
 
     /**
      * An {@code @Inject} into a method 1.21.1 removed, whose table row (M with {@code name=}) names the new method that does its work: 1.16's
-     * {@code GlStateManager._drawArrays} (every buffer draw of 1.16) is 1.21.1's {@code _drawElements}. Null when no such row fits the handler.
+     * {@code GlStateManager._drawArrays} (every buffer draw of 1.16) is 1.21.1's {@code _drawElements}. A row whose new method returns void and that gives
+     * the old return type takes a {@code CallbackInfoReturnable} handler, as for a target that kept its name. Null when no such row fits the handler.
      */
     private static Outcome renamedByRow(HostIndex idx, MethodNode handler, String owner, String prefix, String name, String old, AnnotationNode a) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
@@ -1403,7 +1404,8 @@ public final class InjectionRepair {
         if (re == null || re.newName() == null || hasLocalsCapture(a) && !re.keepsLocals()) return null;
         HostIndex.Lookup at = idx.methods(owner, re.newName());
         if (at == null || !at.declared().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
-                || !callbackFits(voidCb, re.newDesc()) || captured.size() > re.argMap().size()) return null;
+                || !(re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))
+                || captured.size() > re.argMap().size()) return null;
         return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
     }
 
@@ -1412,7 +1414,8 @@ public final class InjectionRepair {
         String original = prefix + name + (desc == null ? "" : desc);
         if (lk.gone()) {
             // a method 1.21.1 no longer has whose work another one does (a row with name=): the injection follows it there
-            Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a) : null;
+            Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a)
+                    : desc != null ? movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk) : null;
             if (moved != null) return moved;
             return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         }
@@ -1578,14 +1581,18 @@ public final class InjectionRepair {
      * method whose parameters 1.21.1 reshaped (an M row of mixin-targets.tsv): it acts inside the body and never sees the target's parameters, so when the
      * handler takes only what its injection point hands it (no captured target arguments, no sugar) the selector just takes the new descriptor; the
      * injection point is proven as for any other injector (and, as all injectors of a translated mixin, applies where it still exists: require 0).
-     * A {@code @ModifyVariable} at HEAD of a parameter was already handled by {@link #headCaptures}. Null when this does not apply.
+     * A {@code @ModifyVariable} at HEAD of a parameter was already handled by {@link #headCaptures}. A row with {@code name=} also moves an injector into
+     * a method 1.21.1 removed. Null when this does not apply.
      */
     private static Outcome movedByTable(HostIndex idx, String injector, MethodNode handler, AnnotationNode a, String owner, String prefix, String name, String desc,
             HostIndex.Lookup lk) {
         TargetRemap.Entry re = TargetRemap.method(owner, name, desc, idx.allSupers(owner));
-        if (re == null || !lk.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
+        if (re == null) return null;
+        // a row with name= moves the injector to that method (1.20.1 StructureBlockEntity.loadStructure(level, unlimited, template) is placeStructure)
+        HostIndex.Lookup at0 = re.newName() != null ? idx.methods(owner, re.newName()) : lk;
+        if (at0 == null || !at0.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
         Type[] ha = Type.getArgumentTypes(handler.desc);
-        String selector = prefix + name + re.newDesc();
+        String selector = prefix + (re.newName() != null ? re.newName() : name) + re.newDesc();
         if (MODIFY_VARIABLE.equals(injector)) return headParameter(a, handler, desc, re) ? Outcome.repair(selector, List.of()) : null;
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
         AnnotationNode at = singleAt(a);
@@ -1901,6 +1908,7 @@ public final class InjectionRepair {
     /** Repairs and prunes the {@code @At(target)} of an injector; returns true when something changed. */
     private static boolean callShape(ClassNode node, MethodNode handler, AnnotationNode injector, String id, Counts counts) {
         if (!CallShape1201.WRAP_OPERATION.equals(injector.desc) && !CallShape1201.REDIRECT.equals(injector.desc)
+                && !CallShape1201.MODIFY_EXPRESSION.equals(injector.desc)
                 && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) || injector.values == null) return false;
         AnnotationNode at = null;
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {
@@ -2083,6 +2091,25 @@ public final class InjectionRepair {
         return m != null && m.matches() ? o.at(m.group(1) + "." + m.group(2) + (m.group(3) == null ? "" : m.group(3))) : o;
     }
 
+    /**
+     * An A row that only renames the called method (same descriptor) also fits an injector whose handler sees the call's arguments: a {@code @ModifyArg}
+     * (one argument, by type), or a {@code @WrapOperation} whose parameters before its {@code Operation} are the arguments of a call of the same kind
+     * as the new one (static: the arguments; instance: the receiver, then the arguments). 1.20.1 {@code ItemStack.isSameItemSameTags(a, b)} is 1.21.1
+     * {@code isSameItemSameComponents(a, b)}.
+     */
+    private static boolean sameShapeCall(String injector, MethodNode handler, String owner, String oldDesc, String moved, HostIndex idx) {
+        String newDesc = moved.substring(moved.indexOf('('));
+        if (!newDesc.equals(oldDesc)) return false;
+        if (injector.equals("Lorg/spongepowered/asm/mixin/injection/ModifyArg;")) return true;
+        if (!injector.equals(WRAP_OPERATION)) return false;
+        Boolean isStatic = idx.isStatic(owner, moved.substring(0, moved.indexOf('(')), newDesc);
+        if (isStatic == null) return false;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int op = -1;
+        for (int i = 0; i < ha.length; i++) if (ha[i].getSort() == Type.OBJECT && ha[i].getInternalName().equals("com/llamalad7/mixinextras/injector/wrapoperation/Operation")) { op = i; break; }
+        return op == Type.getArgumentTypes(oldDesc).length + (isStatic ? 0 : 1);
+    }
+
     private static Outcome atOutcomeInner(String injector, MethodNode handler, AnnotationNode at, HostIndex idx) {
         String kind = string(at, "value");
         String target = string(at, "target");
@@ -2117,6 +2144,7 @@ public final class InjectionRepair {
                 return Outcome.dead("call " + name + rest + " is " + moved + " in 1.21.1, whose value has another type than this injector's handler takes");
             return Outcome.repair("L" + owner + ";" + moved, List.of());
         }
+        if (moved != null && sameShapeCall(injector, handler, owner, rest, moved, idx)) return Outcome.repair("L" + owner + ";" + moved, List.of());
         HostIndex.Lookup lk = idx.methods(owner, name);
         if (lk == null) return Outcome.KEEP;
         if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");

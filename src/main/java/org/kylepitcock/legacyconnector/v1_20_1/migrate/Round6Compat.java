@@ -411,6 +411,16 @@ public final class Round6Compat {
     }
 
     /**
+     * {@code x instanceof BowlFoodItem} (gone in 1.21.1): the layer's stand-in a mod's own bowl food extends ({@code LegacyBowlFoodItem}), or one of
+     * the vanilla items that were a {@code BowlFoodItem} in 1.20.1 (mushroom stew, beetroot soup, rabbit stew; plain items with a food component that
+     * leaves a bowl in 1.21.1). Suspicious stew was its own class then and is not one. A cast to the class keeps the stand-in.
+     */
+    public static boolean isBowlFood(Object item) {
+        return item instanceof LegacyBowlFoodItem || item == net.minecraft.world.item.Items.MUSHROOM_STEW
+                || item == net.minecraft.world.item.Items.BEETROOT_SOUP || item == net.minecraft.world.item.Items.RABBIT_STEW;
+    }
+
+    /**
      * {@code x instanceof} a mod's accessor of Forge's {@code StrictNBTIngredient}: a 1.20.1 subclass (moved onto {@code LegacyStrictNBTIngredient}) or the
      * strict data-component ingredient that {@code StrictNBTIngredient.of} makes here. Forge's class maps onto Ingredient, which every ingredient is.
      */

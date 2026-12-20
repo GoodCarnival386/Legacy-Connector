@@ -301,6 +301,8 @@ net/minecraft/util/valueproviders/UniformInt	codec	(III)Lcom/mojang/serializatio
 net/minecraft/world/entity/ai/targeting/TargetingConditions	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	targeting	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;
 net/minecraft/server/MinecraftServer	registryAccess	()Lnet/minecraft/core/RegistryAccess;	=	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;
 net/minecraft/server/level/ServerLevel	getEntities	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	entities	(Lnet/minecraft/server/level/ServerLevel;)Ljava/util/stream/Stream;
+# a null type meant every entity (1.16 tested type == null || the entity's type); 1.21.1's entity type test must not be null
+net/minecraft/server/level/ServerLevel	getEntities	(Lnet/minecraft/world/entity/EntityType;Ljava/util/function/Predicate;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	entitiesOfType	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/EntityType;Ljava/util/function/Predicate;)Ljava/util/List;
 net/minecraft/world/level/chunk/ChunkSource	isEntityTickingChunk	(Lnet/minecraft/world/level/ChunkPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isEntityTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/world/level/ChunkPos;)Z
 net/minecraft/server/level/ServerChunkCache	isEntityTickingChunk	(Lnet/minecraft/world/level/ChunkPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isEntityTickingChunk	(Lnet/minecraft/world/level/chunk/ChunkSource;Lnet/minecraft/world/level/ChunkPos;)Z
 net/minecraft/world/entity/Entity	$get$maxUpStep	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	maxUpStep	(Lnet/minecraft/world/entity/Entity;)F
@@ -1080,6 +1082,8 @@ net/minecraft/client/resources/language/LanguageInfo	getJavaLocale	()Ljava/util/
 net/minecraft/client/resources/metadata/animation/AnimationFrame	getTime	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTime	-
 net/minecraft/client/resources/metadata/animation/AnimationFrame	isTimeUnknown	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/ClientResources1165	frameTimeUnknown	-
 net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+# 1.16's no-argument leaf vine decorator: 1.21.1's takes the chance per leaf side 1.16 used (one in four)
+net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.leaveVineProbability@	(F)V
 net/minecraft/client/model/SkullModel	<init>	(IIII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(IIFFFFFFFFFZFF)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,13,org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.allFaces@	(IIFFFFFFFFFZFFLjava/util/Set;)V
 net/minecraft/client/model/geom/ModelPart	createShallowCopy	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	createShallowCopy	-
@@ -1121,6 +1125,8 @@ net/minecraft/world/level/block/entity/SkullBlockEntity	updateGameprofile	(Lcom/
 net/minecraft/world/level/block/DoublePlantBlock	placeAt	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	placeAt	(Lnet/minecraft/world/level/block/DoublePlantBlock;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V
 net/minecraft/server/level/WorldGenRegion	getCenterX	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	centerX	(Lnet/minecraft/server/level/WorldGenRegion;)I
 net/minecraft/server/level/WorldGenRegion	getCenterZ	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	centerZ	(Lnet/minecraft/server/level/WorldGenRegion;)I
+# 1.16's WorldGenRegion(level, chunks) (new, and a subclass's super call): 1.21.1 takes a holder cache, the generation step and the centre chunk (Regions1165)
+net/minecraft/server/level/WorldGenRegion	<init>	(Lnet/minecraft/server/level/ServerLevel;Ljava/util/List;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.cache@1,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.step@1,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.center@1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/StaticCache2D;Lnet/minecraft/world/level/chunk/status/ChunkStep;Lnet/minecraft/world/level/chunk/ChunkAccess;)V
 net/minecraft/server/MinecraftServer	getSingleplayerName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	singleplayerName	(Lnet/minecraft/server/MinecraftServer;)Ljava/lang/String;
 net/minecraft/world/level/block/CampfireBlock	dowse	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	dowse	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
 net/minecraft/world/level/block/entity/BlockEntity	getTileData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	tileData	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
@@ -1504,6 +1510,11 @@ java/lang/reflect/AccessibleObject	setAccessible	(Z)V	org/kylepitcock/legacyconn
 java/lang/reflect/Method	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Method;Z)V
 java/lang/reflect/Field	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Field;Z)V
 java/lang/reflect/Constructor	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Constructor;Z)V
+# Forge 36 loaded every mod through one TransformingClassLoader, so Class.getResource(AsStream) of a library class found any mod's file
+# (Citadel reads /assets/<mod>/models/tabula/*.tbl of the mod that uses it); a module's class finds only its own module's files, so the call
+# falls back to the whole loader (ResourceCompat, as JavaCompatRedirects does for 1.7.10/1.12.2; Forge 37+ jars were already modules)
+java/lang/Class	getResourceAsStream	(Ljava/lang/String;)Ljava/io/InputStream;	org/kylepitcock/legacyconnector/compat/jdk/ResourceCompat	getResourceAsStream	(Ljava/lang/Class;Ljava/lang/String;)Ljava/io/InputStream;
+java/lang/Class	getResource	(Ljava/lang/String;)Ljava/net/URL;	org/kylepitcock/legacyconnector/compat/jdk/ResourceCompat	getResource	(Ljava/lang/Class;Ljava/lang/String;)Ljava/net/URL;
 # 1.16 GUI calls (GuiLists1165): an options row list built with its own size, the recipe book of 1.16 (narrow flag, removed(), PoseStack rendering)
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	initVisuals	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	initVisuals	-
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	removed	-
@@ -1552,6 +1563,8 @@ net/minecraft/world/level/biome/TheEndBiomeSource	getHeightValue	(Lnet/minecraft
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$surfaceNoise	()Lorg/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165;	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoises1165	generatorNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lorg/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165;
 # pool.templates = list (1.16 mods copy the list, add to it and put it back; since 1.19 the field is the pool's own final list): its contents
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$templates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolTemplates	-
+# 1.16 mods added to the pool's weighted list too; 1.21.1's is the codec's immutable one (WorldgenData1165.poolRawTemplates: a mutable copy, kept)
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
 # 1.16 Decoratable called as the interface (a 1.21.1 configured feature does not implement it; Decoratables1165 answers for both kinds)
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	decorated	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	decorated	(Ljava/lang/Object;Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	squared	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	squared	(Ljava/lang/Object;)Ljava/lang/Object;

@@ -43,7 +43,7 @@ public final class LegacyRecipeJson1201 {
             super(Math.max(16, real.size() * 4 / 3 + 1));
             this.real = real;
             for (Map.Entry<ResourceLocation, JsonElement> e : real.entrySet()) {
-                JsonElement legacy = toLegacy(e.getValue());
+                JsonElement legacy = toLegacy(e.getValue(), null);
                 put(e.getKey(), legacy);
                 before.put(e.getKey(), fingerprint(legacy));
             }
@@ -57,7 +57,8 @@ public final class LegacyRecipeJson1201 {
             for (Map.Entry<ResourceLocation, JsonElement> e : entrySet()) {
                 Long was = before.get(e.getKey());
                 if (was != null && was == fingerprint(e.getValue())) continue;
-                real.put(e.getKey(), toModern(e.getKey(), settle(e.getValue(), real.get(e.getKey()))));
+                settle(e.getValue(), real.get(e.getKey()), null);
+                real.put(e.getKey(), toModern(e.getKey(), e.getValue()));
             }
         }
     }
@@ -85,37 +86,83 @@ public final class LegacyRecipeJson1201 {
 
     // ---- 1.21.1 -> 1.20.1 ---------------------------------------------------------------------------------------------------------------------
 
-    /**
-     * The 1.20.1 shape of a 1.21.1 recipe: a new tree where something changed, the same object where nothing did. An item stack keeps its
-     * {@code id} and gets the 1.20.1 {@code item} beside it: 1.20.1 code read a result either way (vanilla's and Forge's JSON readers took
-     * {@code item}, recipe codecs built on 1.20.1's {@code ItemStack.CODEC} and its look-alikes took {@code id}), and a hook hands the JSON to
-     * the recipe's own 1.20.1 reader, whichever it is. {@link #settle} picks the one a hook changed.
-     */
+    /** The 1.20.1 shape of a 1.21.1 recipe: a new tree where something changed, the same object where nothing did. */
     static JsonElement toLegacy(JsonElement json) {
+        return toLegacy(json, null);
+    }
+
+    /**
+     * An entry the hook changed, against the entry's 1.21.1 JSON: a stack the real map had under {@code "id"} (which the view showed as {@code "item"},
+     * with {@code "id"} beside it) goes back under {@code "id"} alone, with the value the hook gave it: the {@code "item"} where it differs from the
+     * old one (the hook edited the 1.20.1 key, or built the stack anew with it), the {@code "id"} otherwise. The converter leaves an {@code "item"} it
+     * has no rule for (a mod's own recipe type) as it is, which that mod's reader would not find. Parts the real map did not have stay as written.
+     */
+    static void settle(JsonElement edited, JsonElement original, String role) {
+        if (edited instanceof JsonObject o && original instanceof JsonObject orig) {
+            if ((role == null || !NOT_ITEM_ROLES.contains(role)) && isItemStack(orig) && !orig.has("item") && o.get("item") instanceof JsonPrimitive item
+                    && item.isString()) {
+                String was = orig.get("id").getAsString();
+                JsonElement id = o.get("id");
+                o.add("id", !item.getAsString().equals(was) || !(id instanceof JsonPrimitive) ? item : id);
+                o.remove("item");
+                return;
+            }
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) settle(e.getValue(), orig.get(e.getKey()), e.getKey());
+        } else if (edited instanceof JsonArray a && original instanceof JsonArray origArray) {
+            for (int i = 0; i < a.size() && i < origArray.size(); i++) settle(a.get(i), origArray.get(i), role);
+        }
+    }
+
+    /**
+     * Keys whose value names a block, fluid or entity, not an item: a {@code {"id": ...}} there is the mod's own reference (a recipe type that names
+     * {@code "input": {"fluid": {"id": "minecraft:water"}}}, {@code "output": {"block": {"id": "minecraft:ice"}}}) and keeps its key.
+     */
+    private static final java.util.Set<String> NOT_ITEM_ROLES = java.util.Set.of("block", "blocks", "fluid", "fluids", "entity", "entities",
+            "entity_type", "state", "block_state", "blockstate", "biome", "dimension");
+
+    /** {@code role}: the key the element is the value of (an array's elements share the array's key), or null at the top. */
+    private static JsonElement toLegacy(JsonElement json, String role) {
         if (json instanceof JsonObject o) {
             JsonObject copy = null;
-            boolean stack = isItemStack(o);
-            boolean addItem = stack && !o.has("item");
+            boolean stack = isItemStack(o) && (role == null || !NOT_ITEM_ROLES.contains(role));
+            boolean aliased = stack && o.has("item");
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                if (aliased && e.getKey().equals("id")) {
+                    // the layer's alias put the 1.20.1 "item" beside "id" for readers of results; a legacy hook edits "item", so "id" must not
+                    // stay behind to win over its edit
+                    if (copy == null) {
+                        copy = new JsonObject();
+                        for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
+                            if (earlier.getKey().equals(e.getKey())) break;
+                            copy.add(earlier.getKey(), earlier.getValue());
+                        }
+                    }
+                    continue;
+                }
+                String key = stack && e.getKey().equals("id") ? "item" : e.getKey();
                 JsonElement value = e.getKey().equals("tag") && e.getValue() instanceof JsonPrimitive p && p.isString()
-                        ? legacyTag(p) : toLegacy(e.getValue());
-                boolean alias = addItem && e.getKey().equals("id");
-                if (copy == null && (value != e.getValue() || alias)) {
+                        ? legacyTag(p) : toLegacy(e.getValue(), e.getKey());
+                if (copy == null && (value != e.getValue() || !key.equals(e.getKey()))) {
                     copy = new JsonObject();
                     for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
                         if (earlier.getKey().equals(e.getKey())) break;
                         copy.add(earlier.getKey(), earlier.getValue());
                     }
                 }
-                if (copy != null) copy.add(e.getKey(), value);
-                if (alias) copy.add("item", value);
+                if (copy != null) copy.add(key, value);
+                if (copy != null && !key.equals(e.getKey())) {
+                    // the 1.20.1 "item" for readers of that shape, and "id" kept beside it: a legacy mod's own JSON may already have said "id"
+                    // (an output {"id": ..., "count": 1} of the mod's own recipe type, read by a codec that knows only "id"), which the converted file cannot tell
+                    // apart from a converted "item"; the hook's edit of either key wins when the view writes back (settle)
+                    copy.add("id", value);
+                }
             }
             return copy != null ? copy : o;
         }
         if (json instanceof JsonArray a) {
             JsonArray copy = null;
             for (int i = 0; i < a.size(); i++) {
-                JsonElement value = toLegacy(a.get(i));
+                JsonElement value = toLegacy(a.get(i), role);
                 if (copy == null && value != a.get(i)) {
                     copy = new JsonArray();
                     for (int j = 0; j < i; j++) copy.add(a.get(j));
@@ -128,67 +175,6 @@ public final class LegacyRecipeJson1201 {
     }
 
     /**
-     * A changed entry with one key per item stack. Where {@code item} and {@code id} differ, the one the hook changed wins: the one that no longer
-     * matches the {@code id} at the same place of the recipe the hook was given ({@code original}); otherwise {@code item}. A stack that was a stack in
-     * the original recipe gets the winner under {@code id}, its 1.21.1 key (the loader's conversion renames {@code item} only for the recipe types it
-     * knows, and a codec-based reader needs {@code id}), also when the hook put a whole new {@code {"item": ...}} object there; a stack the hook
-     * added keeps {@code item} for the conversion. A new tree where something changed, the same object where nothing did (the view shares unchanged
-     * parts with the real map).
-     */
-    static JsonElement settle(JsonElement legacy, JsonElement original) {
-        if (legacy instanceof JsonObject o) {
-            JsonObject before = original instanceof JsonObject b ? b : null;
-            boolean wasStack = before != null && isItemStack(before);
-            String item = o.get("item") instanceof JsonPrimitive i && i.isString() ? i.getAsString() : null;
-            String id = o.get("id") instanceof JsonPrimitive i && i.isString() ? i.getAsString() : null;
-            if (item != null && (id != null || wasStack) && stackKeysOnly(o)) {
-                String was = wasStack ? before.get("id").getAsString() : null;
-                String winner = id != null && !item.equals(id) && item.equals(was) ? id : item;
-                String key = wasStack ? "id" : "item";
-                JsonObject copy = new JsonObject();
-                boolean placed = false;
-                for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-                    if (e.getKey().equals("item") || e.getKey().equals("id")) {
-                        if (!placed) copy.addProperty(key, winner);
-                        placed = true;
-                    } else {
-                        copy.add(e.getKey(), e.getValue());
-                    }
-                }
-                return copy;
-            }
-            JsonObject copy = null;
-            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-                String key = e.getKey();
-                JsonElement value = settle(e.getValue(), before == null ? null : before.get(key));
-                if (copy == null && value != e.getValue()) {
-                    copy = new JsonObject();
-                    for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
-                        if (earlier.getKey().equals(key)) break;
-                        copy.add(earlier.getKey(), earlier.getValue());
-                    }
-                }
-                if (copy != null) copy.add(key, value);
-            }
-            return copy != null ? copy : o;
-        }
-        if (legacy instanceof JsonArray a) {
-            JsonArray before = original instanceof JsonArray b ? b : null;
-            JsonArray copy = null;
-            for (int i = 0; i < a.size(); i++) {
-                JsonElement value = settle(a.get(i), before != null && i < before.size() ? before.get(i) : null);
-                if (copy == null && value != a.get(i)) {
-                    copy = new JsonArray();
-                    for (int j = 0; j < i; j++) copy.add(a.get(j));
-                }
-                if (copy != null) copy.add(value);
-            }
-            return copy != null ? copy : a;
-        }
-        return legacy;
-    }
-
-    /**
      * A 1.21.1 item stack: an {@code id} string next to nothing but {@code count} and {@code components}, and the 1.20.1 {@code item} and {@code nbt}
      * the layer's alias adds beside them ({@code RecipeCompat.addLegacyResultKeys}).
      */
@@ -198,14 +184,6 @@ public final class LegacyRecipeJson1201 {
             if (!key.equals("id") && !key.equals("count") && !key.equals("components") && !key.equals("item") && !key.equals("nbt")) return false;
         }
         return !o.has("item") || o.get("item") instanceof JsonPrimitive item && item.isString();
-    }
-
-    /** Only the keys an item stack has, in either version: {@code item}/{@code id}, {@code count}, {@code nbt}, {@code components}. */
-    private static boolean stackKeysOnly(JsonObject o) {
-        for (String key : o.keySet()) {
-            if (!key.equals("id") && !key.equals("count") && !key.equals("components") && !key.equals("item") && !key.equals("nbt")) return false;
-        }
-        return true;
     }
 
     /** A {@code c:} tag back to the {@code forge:} tag the loader maps to it, when there is one; otherwise unchanged. */

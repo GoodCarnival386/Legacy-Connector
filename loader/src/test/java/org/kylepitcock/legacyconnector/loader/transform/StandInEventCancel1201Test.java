@@ -51,6 +51,31 @@ class StandInEventCancel1201Test implements Opcodes {
         assertEquals("eventIsCancelable", c.name);
     }
 
+    /** ATM7 full-perf client: JourneyMap's HUD handler asked RenderGameOverlayEvent.PostLayer (a nested stand-in) for getPhase(); the first frame crashed. */
+    @Test
+    void aNestedStandInEventsPhaseIsForgesEvents() {
+        String postLayer = "org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$PostLayer";
+        assertTrue(Mc1201Hierarchy.standInEvent(postLayer));
+        MethodInsnNode c = call(postLayer, "isCanceled", "()Z");
+        assertEquals("eventIsCanceled", c.name);
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "test/Hud";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "post", "(L" + postLayer + ";)Ljava/lang/Object;", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, postLayer, "getPhase", "()Lnet/neoforged/bus/api/EventPriority;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(m);
+        ForgeApiRewrites1201.apply(n);
+        boolean onStandIn = false;
+        for (org.objectweb.asm.tree.AbstractInsnNode i : m.instructions) {
+            if (i instanceof MethodInsnNode mi && mi.owner.equals(postLayer)) onStandIn = true;
+        }
+        assertFalse(onStandIn, "getPhase() is no longer called on the stand-in");
+    }
+
     @Test
     void otherMembersAndNonEventStandInsAreLeftAlone() {
         MethodInsnNode c = call(RENDER_LEVEL_LAST, "getPartialTick", "()F");

@@ -75,6 +75,36 @@ class CallShape1201Test {
     }
 
     @Test
+    void modifyExpressionValueOfTheLureLevelModifiesTheFishingSeconds() {
+        // 1.20.1 FishingRodItem.use: EnchantmentHelper.getFishingSpeedBonus(stack) (Lure level); 1.21.1 getFishingTimeReduction(level, stack, entity)
+        // (seconds). The handler (a worn item adding levels) also takes use's arguments (MixinExtras)
+        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper";
+        String old = "(Lnet/minecraft/world/item/ItemStack;)I";
+        CallShape1201.Row row = TargetRemap.callShape(helper, "getFishingSpeedBonus", old);
+        assertNotNull(row);
+        ClassNode node = new ClassNode();
+        node.name = "mod/FishingRodItemMixin";
+        String args = "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "getFishingSpeedBonus", "(I" + args + ")I", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + helper + ";getFishingSpeedBonus" + old));
+        AnnotationNode mev = new AnnotationNode(CallShape1201.MODIFY_EXPRESSION);
+        mev.values = new ArrayList<>(List.of("method", List.of("use"), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(mev));
+        node.methods.add(h);
+        assertTrue(CallShape1201.wrap(node, h, mev, helper, old, row));
+        assertFalse(h.visibleAnnotations.contains(mev));
+        MethodNode w = node.methods.get(1);
+        assertEquals("(F" + args + ")F", w.desc);
+        assertTrue(w.visibleAnnotations.contains(mev));
+        assertEquals("L" + helper + ";getFishingTimeReduction(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;)F",
+                at.values.get(3));
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name + mi.desc);
+        assertEquals(List.of("fishingSpeedLevel(F)I", "getFishingSpeedBonus(I" + args + ")I", "fishingSpeedSeconds(IF)F"), calls);
+    }
+
+    @Test
     void redirectOfTheCraftingGridLookupTakesTheInputAndAnswersAHolder() {
         // 1.20.1 CraftingMenu.slotChangedCraftingGrid: recipeManager.getRecipeFor(CRAFTING, container, level) -> Optional<Recipe>; 1.21.1:
         // getRecipeFor(CRAFTING, input, level, lastHolder) -> Optional<RecipeHolder>. The static handler also captures the method's five arguments

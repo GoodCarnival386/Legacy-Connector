@@ -61,6 +61,31 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `IronBarsBlock` (placement, by side; neighbour updates), adding connections only. Client scenario `cofh1710-pane`.
    - `ChunkProviderServer.populate`'s check before the mods' world generators (Galacticraft keeps other mods' ores out of its worlds) ->
      `CoremodSitesGen.SKIP_GENERATORS`, asked where the layer runs that pass, in the chunks of mod dimensions.
+   - GL calls drawn into `EntityRenderer.setupCameraTransform` (Ars Magica 2 turns the view over while gravity is flipped) ->
+     `CoremodSites.Client.PROJECTION_TURN` (right after `gluPerspective`) and `VIEW_SHIFT` (right after the view bob): the hooks draw into a scratch
+     pose in the model view mode, and the result is multiplied into `GameRenderer.renderLevel`'s projection matrix and the bobbing pose
+     (`GameRendererViewHookMixin`). The culling frustum follows. Client scenario `am2-1710-view`.
+   - `EntityRenderer.setupViewBobbing`'s walked distance, sway factor and bob height passed through hooks (Fisk's Superheroes scales the bob by the
+     hero's size) -> `CoremodSites.Client.VIEW_BOB_DISTANCE` / `VIEW_BOB_AMOUNT`, on the same reads of 1.21's `bobView`. `getNightVisionBrightness`
+     asking a hook whether the effect counts -> `NIGHT_VISION_GATE`; a hook right after `orientCamera` -> `CAMERA_END` (which now also offers the
+     renderer). Client scenario `fisk1710-viewbob`.
+   - `RenderPlayer.renderFirstPersonArm` hooked the other way round (a head hook answering false leaves the game's arm out, an end hook after it) ->
+     `FIRST_PERSON_ARM_DRAWS` / `FIRST_PERSON_ARM_END`, at the first person arm event (with an end hook the layer draws the game's arm there itself,
+     so the hook comes after it). `RenderPlayer.doRender`'s sneak offset 0.125 -> `SNEAK_RENDER_OFFSET`, scaling the player renderer's crouch offset.
+     `GuiInventory.drawEntityOnScreen`'s scale and x -> `INVENTORY_ENTITY_SCALE` / `INVENTORY_ENTITY_X` (`InventoryScreenEntityHookMixin`); its
+     hook right after the scale has no place yet (it reads the player's `yOffset`, which the legacy player view keeps at 0). Client scenario `fisk1710-arm`.
+   - `Minecraft.runTick`'s reads of the attack and use keys answered by hooks (Fisk's Superheroes swaps the mouse buttons for some heroes) ->
+     `ATTACK_KEY` / `USE_KEY`, on the `keyAttack` / `keyUse` reads of 1.21's `handleKeybinds` (`ClientClickKeysHookMixin`). The creative
+     inventory's mouse wheel turn -> `CoremodSitesClientGui.CREATIVE_SCROLL`, on `mouseScrolled` (offering the screen's legacy view, which holds the
+     buttons mods added). Client scenario `fisk1710-input`.
+   - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
+     `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
+   - `ItemRenderer.renderItemInFirstPerson`'s held stack and swing progress reads answered by hooks (Fisk's Superheroes adds its own punch swing) ->
+     `HAND_ITEM` / `HAND_SWING`, on the main hand stack and the attack animation of 1.21's `renderHandsWithItems` (`ClientCoremodSitesMixin1710`).
+     Client scenario `fisk1710-hand`.
+   - `EntityPlayer.getItemIcon`'s bow draw times (18 and 13 ticks) answered by hooks (Fisk's Superheroes scales them by a hero's draw speed) ->
+     `BOW_FULL_DRAW` / `BOW_HALF_DRAW`, on the bow's `pull` item property, wrapped through `ItemProperties.register` (`CoremodClientSites`): the pull
+     is moved into the model bracket 1.7.10 showed for that use time. Client scenario `fisk1710-bow`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

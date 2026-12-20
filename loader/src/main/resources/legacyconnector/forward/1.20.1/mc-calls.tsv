@@ -47,6 +47,11 @@ net/minecraft/world/entity/ai/attributes/AttributeInstance	getAttribute	()Lnet/m
 net/minecraft/world/entity/ai/attributes/AttributeInstance	getModifier	(Ljava/util/UUID;)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;	HolderCompat	getModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeInstance	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z	HolderCompat	hasModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeInstance	removeModifier	(Ljava/util/UUID;)V	HolderCompat	removeModifier	-
+# a modifier made from a mod's subclass (ModifierSubclasses1201) is added with, and read as, the amount its source computes then
+net/minecraft/world/entity/ai/attributes/AttributeInstance	addTransientModifier	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	addTransient	(Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V
+net/minecraft/world/entity/ai/attributes/AttributeInstance	addPermanentModifier	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	addPermanent	(Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V
+net/minecraft/world/entity/ai/attributes/AttributeModifier	getAmount	()D	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	amount	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D
+net/minecraft/world/entity/ai/attributes/AttributeModifier	amount	()D	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	amount	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeModifier	getName	()Ljava/lang/String;	HolderCompat	modifierName	-
 net/minecraft/world/entity/ai/attributes/AttributeSupplier$Builder	add	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier$Builder;	HolderCompat	add	-
@@ -117,6 +122,7 @@ net/minecraft/world/item/ItemStack	isEdible	()Z	MiscCompat	stackIsEdible
 net/minecraft/client/renderer/MultiBufferSource	immediate	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediate
 net/minecraft/client/renderer/MultiBufferSource	immediateWithBuffers	(Ljava/util/Map;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediateWithBuffers
 net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	ClientCompat	renderPart
+net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V@special	=colour	-	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	ClientCompat	renderToBuffer
 net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V@special	=colour	-	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 net/minecraft/client/gui/components/EditBox	tick	()V	ClientCompat	editBoxTick
@@ -359,6 +365,8 @@ net/minecraft/world/item/ItemStack	hurtEnemy	(Lnet/minecraft/world/entity/Living
 net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	newStack
 net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;)V	MiddleCompat	newStack
 net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;I)V	MiddleCompat	newStack
+# Ingredient.of(items) made each stack with that constructor: a null item is left out as in 1.20.1, not a failure
+net/minecraft/world/item/crafting/Ingredient	of	([Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	ingredientOf
 net/minecraft/world/item/ItemStack	getAllEnchantments	()Ljava/util/Map;	MiddleCompat	getAllEnchantments
 net/minecraft/world/item/ItemStack	onBlockStartBreak	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z	MiddleCompat	onBlockStartBreak
 net/minecraft/world/item/ItemStack	getShareTag	()Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	stackShareTag
@@ -1076,7 +1084,7 @@ net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network
 net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	MiscCompat	serializerRead	-
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
 # the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
-net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	MiscCompat	modVersion	-
+net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	ModInfo1201	modVersion	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -1637,7 +1645,7 @@ net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/No
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
 net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
 net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
-net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
+net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	ModInfo1201	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
 # new OptionalFieldCodec(name, codec) and a subclass's super(name, codec) (DFU 6): DFU 7 adds the lenient flag. The DFU 6 codec answered empty for a

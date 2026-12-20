@@ -1221,9 +1221,13 @@ public final class Forge1201Transformer {
         mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
+        // casts to the jar's accessor-only mixins, for objects of layer stand-ins that are not the mixin's target (AccessorCasts1201)
+        Set<String> accessorMixins = AccessorCasts1201.accessorMixins(nodes);
+        Set<String> modifierSubclasses = new HashSet<>();
         for (ClassNode node : nodes) {
             jarClasses.add(node.name);
             if (CallRewrites1201.COMPOUND.equals(node.superName)) compoundSubclasses.add(node.name);
+            if (ModifierSubclasses1201.MODIFIER.equals(node.superName)) modifierSubclasses.add(node.name);
         }
         // event classes of the jar, and of the other jars of the set (a library's events that this jar's listeners cancel: Balm's screen events)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers = peers;
@@ -1233,6 +1237,13 @@ public final class Forge1201Transformer {
             if (setPeers == null || jarClasses.contains(n)) return false;
             org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
             return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
+        };
+        // attribute modifier subclasses of the jar and of the other jars of the set (ModifierSubclasses1201)
+        java.util.function.Predicate<String> modifierSubs = n -> {
+            if (modifierSubclasses.contains(n)) return true;
+            if (setPeers == null || jarClasses.contains(n)) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
+            return info != null && ModifierSubclasses1201.MODIFIER.equals(info.superName);
         };
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
@@ -1321,6 +1332,7 @@ public final class Forge1201Transformer {
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
+            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
@@ -1353,7 +1365,10 @@ public final class Forge1201Transformer {
             // a mod event whose own interface asks for Forge's isCanceled/setCanceled (NeoForge's Event has neither)
             if (modEvents.test(node.name)) viaCalls += ForgeApiRewrites1201.addEventContract(node, hierarchy);
             viaCalls += AttachGuards1201.apply(node, jarClasses);
+            viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
+            // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
+            viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += ForgeApiRewrites1201.providerCasts(node);

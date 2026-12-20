@@ -25,6 +25,7 @@ public final class StairBases1201 {
     /** {@code ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name)} of a translated mod (stage D row: 1.20.1 and older). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setPrivateValue(Class cls, Object instance, Object value, String name) {
+        instance = ReflectiveFields1201.receiver(instance);
         if (RecipeFields1201.set(instance, value, name)) return;   // RecipeManager.recipes / byName, fields 1.21.1 does not have
         if ("stateSupplier".equals(name) && instance instanceof StairBlock stair && value instanceof Supplier<?> supplier) {
             synchronized (PENDING) {

@@ -72,8 +72,22 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
 
     /** 1.16's {@code WorldCarver(codec, genHeight)}: 1.21 reaches eight chunks around every chunk. */
     public WorldCarver1165(Codec<?> legacyCodec, int genHeight) {
-        super(CarverConfiguration.CODEC.codec());
+        super(configCodec(legacyCodec));
         this.genHeight = genHeight;
+    }
+
+    /**
+     * The codec a configured carver of this carver reads its configuration with (data packs: {@code worldgen/configured_carver}): the mod's own, as in
+     * 1.16. A configuration that is a 1.21 one stays (a mod's own configuration class extends {@code CarverConfiguration1165}); 1.16's probability
+     * configuration becomes a carver configuration of that probability, as {@link #configured} makes in code. A carver without a codec reads 1.21's.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static Codec<CarverConfiguration> configCodec(Codec<?> legacyCodec) {
+        if (legacyCodec == null) return CarverConfiguration.CODEC.codec();
+        Codec<Object> own = (Codec<Object>) legacyCodec;
+        return own.xmap(v -> v instanceof CarverConfiguration c ? c
+                        : plain(v instanceof ProbabilityFeatureConfiguration p ? p.probability : 0.1F),
+                c -> c);
     }
 
     /** 1.16's {@code isStartChunk(Random, chunkX, chunkZ, config)}: the mod overrides it. */
