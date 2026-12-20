@@ -2429,6 +2429,12 @@ final class Mixin1201 {
                 l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
                 l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, get.helper(), get.helperName(),
                         get.helperDesc() != null ? get.helperDesc() : "(L" + target + ";)" + f.desc, false));
+            } else if (op == org.objectweb.asm.Opcodes.PUTFIELD && m.name.equals("<init>")) {
+                // the field initialiser of the shadow (javac's copy of "= 0.1F" in the mixin's constructor): Mixin merges a constructor's field writes
+                // into the target's constructors and parses them as initialisers, ending in a PUTFIELD; a helper call there makes it reject the whole
+                // mixin. The value is the default the target class had; 1.21.1 answers that through the read helper, so the write goes.
+                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
             } else if (op == org.objectweb.asm.Opcodes.PUTFIELD) {
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
                 l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
