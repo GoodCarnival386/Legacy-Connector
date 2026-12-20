@@ -239,6 +239,13 @@ public final class CrossVersion {
         HOSTS.put(family, host);
     }
 
+    /** {@link Hybrid.Host#registerUnclaimed} of every family; after the block registry event of a family whose add-ons may hold hybrids. */
+    public static int registerUnclaimedHybrids() {
+        int n = 0;
+        for (Hybrid.Host host : HOSTS.values()) n += host.registerUnclaimed();
+        return n;
+    }
+
     /** The registrar of {@code hybrid}'s own family (its parent's), or null. */
     public static Hybrid.Host hybridHost(Object hybrid) {
         Kind k = hybrid == null ? null : kindOf(hybrid.getClass());
