@@ -51,4 +51,20 @@ class ConfigSpecs1201DefineEnumTest {
         ConfigSpecs1201.specSetConfig(spec, saved);
         assertEquals("y", name.get());
     }
+
+    /** A list default: the file reads back an ArrayList, not the default's own list class; Forge's validator rejected it on every reload. */
+    @Test
+    void aListDefaultAcceptsTheListTheFileReadsBack() {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ModConfigSpec.ConfigValue<?> deny = ConfigSpecs1201.builderDefine(b, "deny", java.util.List.of());
+        ModConfigSpec spec = b.build();
+        CommentedConfig saved = CommentedConfig.inMemory();
+        spec.correct(saved);
+        saved.set("deny", new java.util.ArrayList<>(java.util.List.of("m:x")));
+        assertTrue(spec.isCorrect(saved), "a list read from the file is correct");
+        ConfigSpecs1201.specSetConfig(spec, saved);
+        assertEquals(java.util.List.of("m:x"), deny.get());
+        saved.set("deny", "m:x");
+        assertFalse(spec.isCorrect(saved), "a value that is no list still is not");
+    }
 }
