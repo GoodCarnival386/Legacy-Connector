@@ -514,8 +514,13 @@ public final class Gui1192 {
         items(g -> g.renderItem(stack, x, y, seed, depth));
     }
 
+    /**
+     * {@code renderAndDecorateItem(entity, stack, x, y, seed)}: the entity was nullable until 1.19.4 (JEI 1.16 draws its ingredient list with none); 1.21.1's
+     * public overload reads the entity's level, so a null entity draws as 1.21.1's {@code renderFakeItem} does (no entity, the client level).
+     */
     public static void renderAndDecorateItem(Object itemRenderer, LivingEntity entity, ItemStack stack, int x, int y, int seed) {
-        items(g -> g.renderItem(entity, stack, x, y, seed));
+        if (entity == null) items(g -> g.renderFakeItem(stack, x, y, seed));
+        else items(g -> g.renderItem(entity, stack, x, y, seed));
     }
 
     public static void renderAndDecorateFakeItem(Object itemRenderer, ItemStack stack, int x, int y) {

@@ -103,6 +103,16 @@ public final class RawGl1165 {
         ShadeModel1165.shadeModel(mode);
     }
 
+    /**
+     * Raw {@code glLineWidth}: the core profile accepts only 1 for lines GL draws (a wider one was a GL error and changed nothing; JEI 1.16's ghost
+     * drag sets 2); kept as the line width 1.21.1's line shaders read ({@code RenderSystem.lineWidth}, as 1.16's {@code GlStateManager._lineWidth}
+     * maps), recorded by a list being compiled.
+     */
+    public static void glLineWidth(float width) {
+        if (DisplayLists1165.recordState(() -> glLineWidth(width))) return;
+        com.mojang.blaze3d.systems.RenderSystem.lineWidth(width);
+    }
+
     /** Raw {@code glLineStipple}: gone from the core profile; line draws made while the stipple is on are cut by it ({@link LineStipple}). */
     public static void glLineStipple(int factor, short pattern) {
         if (DisplayLists1165.recordState(() -> glLineStipple(factor, pattern))) return;
