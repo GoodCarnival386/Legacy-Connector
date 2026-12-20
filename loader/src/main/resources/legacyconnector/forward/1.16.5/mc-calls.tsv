@@ -59,6 +59,7 @@ com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/
 com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableLight	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -3562,3 +3563,11 @@ net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/k
 net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
 net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
 net/minecraft/client/model/TurtleModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.turtleRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+
+# members of other mods' calls dropped or reshaped in 1.21 (Misc1165; top-80 survey 2026-12-20)
+net/minecraft/util/Mth	intFloorDiv	(II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	intFloorDiv
+net/minecraft/network/FriendlyByteBuf	getVarIntSize	(I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getVarIntSize
+net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket	getEntityIds	()[I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	removedEntityIds
+net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	onDisconnect
+net/minecraft/world/level/block/EntityBlock	newBlockEntity	(Lnet/minecraft/world/level/BlockGetter;)Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	newBlockEntity
+net/minecraft/world/level/chunk/LevelChunk	removeEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkRemoveEntity

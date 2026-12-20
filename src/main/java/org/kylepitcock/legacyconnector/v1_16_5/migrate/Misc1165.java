@@ -864,4 +864,35 @@ public final class Misc1165 {
     public static void setEffectIndex(net.minecraft.client.renderer.GameRenderer renderer, int index) {
         EFFECT_INDEX.put(renderer, index);
     }
+
+    // 1.16.5 members of other mods' calls that 1.21.1 dropped or reshaped (top-80 survey, 2026-12-20)
+
+    /** {@code Mth.intFloorDiv}: Java's own floor division. */
+    public static int intFloorDiv(int a, int b) {
+        return Math.floorDiv(a, b);
+    }
+
+    /** {@code FriendlyByteBuf.getVarIntSize(int)} was static; the size helper moved to {@code VarInt}. */
+    public static int getVarIntSize(int value) {
+        return net.minecraft.network.VarInt.getByteSize(value);
+    }
+
+    /** {@code ClientboundRemoveEntitiesPacket.getEntityIds()} gave an {@code int[]}; 1.21 gives an {@code IntList}. */
+    public static int[] removedEntityIds(net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket packet) {
+        return packet.getEntityIds().toIntArray();
+    }
+
+    /** {@code listener.onDisconnect(reason)}: 1.21 passes the reason inside {@code DisconnectionDetails}. */
+    public static void onDisconnect(net.minecraft.server.network.ServerGamePacketListenerImpl listener, net.minecraft.network.chat.Component reason) {
+        listener.onDisconnect(new net.minecraft.network.DisconnectionDetails(reason));
+    }
+
+    /** {@code block.newBlockEntity(world)} (Forge 36's {@code ITileEntityProvider}): the block's own block entity at the origin, as {@link #createTileEntity}. */
+    public static net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(EntityBlock block, BlockGetter world) {
+        return block instanceof Block b ? block.newBlockEntity(BlockPos.ZERO, b.defaultBlockState()) : null;
+    }
+
+    /** {@code chunk.removeEntity(entity)}: chunks hold no entity lists any more (the level's entity sections do), so there is nothing to remove. */
+    public static void chunkRemoveEntity(net.minecraft.world.level.chunk.LevelChunk chunk, Entity entity) {
+    }
 }
