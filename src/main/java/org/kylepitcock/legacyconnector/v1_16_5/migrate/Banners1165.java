@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 
 /**
  * 1.16's {@code BannerPattern} enum members (forward stage A1). Banner patterns are a data registry since 1.20.5: the patterns are the ones of
- * the running world, none before a world is open (a mod reading them while models load gets an empty list, as there are none to draw).
+ * the running world; before a world is open, vanilla's built-in ones (a mod filling its texture maps while resources load, as the enum allowed).
  */
 public final class Banners1165 {
     private Banners1165() {}
@@ -22,9 +22,33 @@ public final class Banners1165 {
                 if (access != null) return access.registryOrThrow(Registries.BANNER_PATTERN).stream().toArray(BannerPattern[]::new);
             }
         } catch (RuntimeException | LinkageError ignored) {
-            // no registry yet: no patterns
+            // no registry yet: the built-in ones below
         }
-        return new BannerPattern[0];
+        return builtIn().clone();
+    }
+
+    private static BannerPattern[] builtIn;
+
+    /**
+     * No world yet (a mod filling its texture maps while resources load, as 1.18.2 could from the enum): vanilla's patterns, built as its data bootstrap
+     * builds them ({@code BannerPatterns.register}). {@code BannerPattern} is a record, so they equal the patterns a world loads later and a map keyed
+     * by them answers in game.
+     */
+    static synchronized BannerPattern[] builtIn() {
+        if (builtIn == null) {
+            java.util.List<BannerPattern> out = new java.util.ArrayList<>();
+            for (java.lang.reflect.Field f : net.minecraft.world.level.block.entity.BannerPatterns.class.getFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.resources.ResourceKey.class) continue;
+                try {
+                    ResourceLocation id = ((net.minecraft.resources.ResourceKey<?>) f.get(null)).location();
+                    out.add(new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey()));
+                } catch (IllegalAccessException ignored) {
+                    // public constants only
+                }
+            }
+            builtIn = out.toArray(BannerPattern[]::new);
+        }
+        return builtIn;
     }
 
     /** {@code BannerPattern.getFilename()}: the texture name (1.21.1's asset id path). */
