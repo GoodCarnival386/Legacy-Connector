@@ -259,8 +259,15 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   for multipart blocks) answers the 1.21.1 draw calls: its `renderModel(..., Random, IModelData)`, `renderBlockDamage`, `renderFluid` and
   `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Inside them
   `getRenderLayer()` is the layer being meshed, and their `super` calls reach Minecraft's own draw (marked, so they do not come back through the
-  bridge); a `super.renderModel` of a state that is not a model draws nothing, as 1.16's did. Sodium meshes
-  sections without the dispatcher, so these blocks are drawn in chunks without Sodium only. Not checked in a client.
+  bridge); a `super.renderModel` of a state that is not a model draws nothing, as 1.16's did. A section
+  mesher that tesselates models without the dispatcher (Sodium) runs NeoForge's `AddSectionGeometryEvent` renderers: while such a dispatcher is
+  installed, each section that mesher builds gets a pass (`DispatcherSections1165`) that walks the section as the vanilla compile does (MODEL
+  blocks, the model's render types and data, the seeded random) and calls the dispatcher with the layer set; what the override hands to Minecraft's
+  own draw (its parent dispatcher, a `super` call) is left out there, since the mesher drew those models. Sections the vanilla compile builds get no
+  such renderer (`SectionTask1165Mixin` marks its gathering), so nothing is drawn twice and empty sections still skip their region. The pass calls
+  the mod's dispatcher once per MODEL block and layer, as 1.16's chunk rebuild did. Client run (2026-12-20, scenario `cbmultipart1165-draw`): a
+  stone cover and a red alloy wire are drawn in the chunk with and without Sodium (before: only their outline under Sodium). Fluids a mod's
+  dispatcher draws itself (its `renderFluid` override) are still drawn only without Sodium.
 - `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
   conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
   never drawn and are left out. Not checked in a client.
