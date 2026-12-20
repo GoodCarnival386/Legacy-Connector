@@ -449,6 +449,7 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "ItemBlockRenderTypesLegacy1182Mixin",
     "ModelBakerImplAccessor",
     "ModelManagerUnlistedAssetsMixin",
     "SpriteSourceListUnlistedMixin",

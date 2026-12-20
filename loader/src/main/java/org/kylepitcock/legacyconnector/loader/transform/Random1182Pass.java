@@ -58,6 +58,12 @@ final class Random1182Pass {
         for (String t : targets) if (!h.isMinecraft(t)) return 0;
         int n = 0;
         for (MethodNode m : node.methods) {
+            // an @Inject's @At(target) naming a Minecraft call that took a Random (Block.animateTick in ClientLevel.doAnimateTick): the call takes a
+            // RandomSource now; the handler does not receive the call's arguments, so only the selector changes
+            org.objectweb.asm.tree.AnnotationNode at = annotation(m, INJECT);
+            if (at != null) n += randomInAtTargets(at, h);
+        }
+        for (MethodNode m : node.methods) {
             if (!m.desc.contains(RANDOM) || !m.desc.contains("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) continue;
             org.objectweb.asm.tree.AnnotationNode inject = annotation(m, INJECT);
             if (inject == null) continue;
@@ -83,6 +89,29 @@ final class Random1182Pass {
             if (m.instructions != null && m.instructions.size() > 0) m.instructions.insert(head);
             m.maxStack = Math.max(m.maxStack, 1);
             n++;
+        }
+        return n;
+    }
+
+    /** The {@code target} strings of an injector's {@code @At}s: a Minecraft owner's descriptor takes a {@code RandomSource}. */
+    private static int randomInAtTargets(org.objectweb.asm.tree.AnnotationNode inject, Mc1201Hierarchy h) {
+        if (inject.values == null) return 0;
+        int n = 0;
+        for (int i = 0; i + 1 < inject.values.size(); i += 2) {
+            if (!"at".equals(inject.values.get(i))) continue;
+            Object v = inject.values.get(i + 1);
+            List<?> ats = v instanceof List<?> l ? l : List.of(v);
+            for (Object o : ats) {
+                if (!(o instanceof org.objectweb.asm.tree.AnnotationNode a) || a.values == null) continue;
+                for (int k = 0; k + 1 < a.values.size(); k += 2) {
+                    if (!"target".equals(a.values.get(k)) || !(a.values.get(k + 1) instanceof String t) || !t.contains(RANDOM)) continue;
+                    int semi = t.indexOf(';');
+                    String owner = t.startsWith("L") && semi > 0 ? t.substring(1, semi) : null;
+                    if (owner == null || !h.isMinecraft(owner)) continue;
+                    a.values.set(k + 1, t.replace(RANDOM, SOURCE));
+                    n++;
+                }
+            }
         }
         return n;
     }
