@@ -4,3 +4,5 @@
 mezz/jei/api/ingredients/ITypedIngredient	normalize	(Lmezz/jei/api/ingredients/IIngredientHelper;)Lmezz/jei/api/ingredients/ITypedIngredient;	JeiCompat.normalizeTyped	-
 # JEI 19: a brewing recipe names itself (JEI's own recipes are given an id); a 1.20.1 recipe gets one from its contents, so equal recipes share it
 mezz/jei/api/recipe/vanilla/IJeiBrewingRecipe	getUid	()Lnet/minecraft/resources/ResourceLocation;	JeiCompat.brewingUid	-
+# Iris 1.8: a block-sensitive buffer can be told to skip the mid-block attribute; a 1.20.1 buffer (a renderer's own) never wrote one, so it does nothing
+net/irisshaders/iris/vertices/BlockSensitiveBufferBuilder	ignoreMidBlock	(Z)V	AbstractGaps1201.ignoreMidBlock	-
