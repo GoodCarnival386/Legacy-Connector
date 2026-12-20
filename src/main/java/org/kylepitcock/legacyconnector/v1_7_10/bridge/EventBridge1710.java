@@ -181,6 +181,7 @@ public final class EventBridge1710 {
             if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.START, player(e.getEntity())));
         });
         gameBus.addListener((PlayerTickEvent.Post e) -> armorTick(e.getEntity()));
+        gameBus.addListener((PlayerTickEvent.Post e) -> specialArmorDisplay(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> {
             if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player(e.getEntity())));
         });
@@ -1557,6 +1558,50 @@ public final class EventBridge1710 {
         } catch (RuntimeException | LinkageError ex) {
             if (specialArmorFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").error("ISpecialArmor of {} failed", living, ex);
         }
+    }
+
+    private static int armorDisplayFailures;
+    private static final net.minecraft.resources.ResourceLocation ARMOR_DISPLAY =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_armor_display");
+
+    /**
+     * The armor bar of worn {@code ISpecialArmor} pieces. Forge 1.7.10 showed {@code ForgeHooks.getTotalArmorValue}: such a piece counted
+     * its {@code getArmorDisplay(player, stack, slot)} (slots 0 boots .. 3 helmet), which may follow its charge (an empty energy suit shows
+     * no armor), any other armor piece its {@code damageReduceAmount}. The pieces' own item modifiers carry {@code damageReduceAmount}; a
+     * transient armor modifier adds the difference, every 10 ticks on the server (the attribute syncs to the client). Its id starts with
+     * {@code legacy_armor_}, so the damage maths leaves it out like the pieces' own ({@link LegacyArmor1710}): the legacy rule already
+     * applied these pieces, the bar only shows them. Under the modern armor rule ({@code combat.legacyArmor} false) nothing is added.
+     */
+    private static void specialArmorDisplay(net.minecraft.world.entity.player.Player player) {
+        if (player.level().isClientSide() || player.tickCount % 10 != 0 || armorDisplayFailures > 20) return;
+        var armor = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        if (armor == null) return;
+        double extra = 0;
+        boolean any = false;
+        if (org.kylepitcock.legacyconnector.core.LegacyConfig.legacyArmor()) {
+            for (int i = 0; i < 4; i++) {
+                var stack = player.getItemBySlot(ARMOR_SLOTS[3 - i]);
+                if (stack.isEmpty() || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
+                        || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor special)) continue;
+                any = true;
+                try {
+                    int shown = special.getArmorDisplay(player(player), ItemStack.mcc$wrap(stack), i);
+                    int carried = adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor plain && plain.armorType == 3 - i
+                            ? Math.max(0, plain.damageReduceAmount) : 0;
+                    extra += shown - carried;
+                } catch (RuntimeException | LinkageError ex) {
+                    if (armorDisplayFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").error("getArmorDisplay of {} failed", adapter.legacyItem().getClass().getName(), ex);
+                }
+            }
+        }
+        var current = armor.getModifier(ARMOR_DISPLAY);
+        if (!any || extra == 0) {
+            if (current != null) armor.removeModifier(ARMOR_DISPLAY);
+            return;
+        }
+        if (current != null && current.amount() == extra) return;
+        armor.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ARMOR_DISPLAY, extra,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
     }
 
     /** 1.7.10 called {@code Item.onArmorTick} for every worn armor stack on every player tick (boots of the traveller, hover armor, ...). */

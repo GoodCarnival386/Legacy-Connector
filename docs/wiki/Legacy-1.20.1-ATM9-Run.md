@@ -60,6 +60,7 @@ The full ranked lists (top 40 symbols for all jars, for abandoned jars, owner cl
   Croptopia, GregTech, Hyperbox, QuarryPlus, MrCrayfish's Furniture, Reliquary, Super Factory Manager.
 - The 17 abandoned jars that already link are mostly small: AE2 Insert Export Card, BotanyTrees, Clean Swing Through Grass, Logprot, More Dragon Eggs, No Trample, PigPen, Polymorphic Energistics, ProjectRed Illumination/Integration/Transmission,
   Refined Polymorphism, SparseStructuresReforged, stylecolonies, SuperMartijn642's Config Library, kotlinforforge, JCPlugin.
+- Engine and performance mods are never hosted (`engine-mods.tsv`), as for every version; the pack's profiler Observable is one of them (since 2026-12-20; install Spark or its NeoForge build).
 
 ## 5. Reading the result
 

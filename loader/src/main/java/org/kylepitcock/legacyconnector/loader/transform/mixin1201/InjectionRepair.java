@@ -1440,7 +1440,9 @@ public final class InjectionRepair {
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
         }
         if (!inject) {
-            if (desc == null) return Outcome.EXACT;
+            // a name-only selector of a method 1.21.1 overloads: the translated jar has no refmap, so Mixin would take the first overload; the refmap's
+            // descriptor, when 1.21.1 declares it, pins the one the mod meant (1.20 added LootTable.getRandomItemsRaw(LootParams, ..) beside (LootContext, ..))
+            if (desc == null) return hint != null && lk.declared().size() > 1 && lk.declared().contains(hint) ? Outcome.repair(prefix + name + hint, List.of()) : Outcome.EXACT;
             List<String> c = additions(desc, decl);
             if (c.size() != 1) {
                 Outcome moved = movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk);
