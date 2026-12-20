@@ -173,4 +173,65 @@ public final class JeiCompat {
             // unequal slots: shown unlinked
         }
     }
+
+    private static volatile java.lang.invoke.MethodHandle createUnvalidated;
+
+    /**
+     * {@code ITypedIngredient.normalize(helper)} (abstract in JEI 19) for a 1.20.1 implementation: what JEI's own typed ingredient answers, the helper's
+     * normalized ingredient of the same type ({@code TypedIngredient.createUnvalidated}); without that class a plain typed ingredient of the layer.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object normalizeTyped(Object self, Object helper) {
+        mezz.jei.api.ingredients.ITypedIngredient typed = (mezz.jei.api.ingredients.ITypedIngredient) self;
+        Object normalized = ((mezz.jei.api.ingredients.IIngredientHelper) helper).normalizeIngredient(typed.getIngredient());
+        mezz.jei.api.ingredients.IIngredientType type = typed.getType();
+        java.lang.invoke.MethodHandle h = createUnvalidated;
+        if (h == null) {
+            try {
+                Class<?> c = Class.forName("mezz.jei.common.ingredients.TypedIngredient", false, mezz.jei.api.ingredients.ITypedIngredient.class.getClassLoader());
+                h = java.lang.invoke.MethodHandles.publicLookup().findStatic(c, "createUnvalidated", java.lang.invoke.MethodType.methodType(
+                        mezz.jei.api.ingredients.ITypedIngredient.class, mezz.jei.api.ingredients.IIngredientType.class, Object.class));
+            } catch (ReflectiveOperationException | LinkageError e) {
+                h = java.lang.invoke.MethodHandles.constant(Object.class, null);
+            }
+            createUnvalidated = h;
+        }
+        if (h.type().parameterCount() == 2) {
+            try {
+                return h.invoke(type, normalized);
+            } catch (Throwable e) {
+                // fall through to the layer's own
+            }
+        }
+        return new Typed(type, normalized);
+    }
+
+    /** A typed ingredient of the layer, as JEI's own: type and ingredient; normalizing it again gives the same. */
+    record Typed<T>(mezz.jei.api.ingredients.IIngredientType<T> getType, T getIngredient) implements mezz.jei.api.ingredients.ITypedIngredient<T> {
+        @Override
+        public mezz.jei.api.ingredients.ITypedIngredient<T> normalize(mezz.jei.api.ingredients.IIngredientHelper<T> helper) {
+            return new Typed<>(getType, helper.normalizeIngredient(getIngredient));
+        }
+    }
+
+    /**
+     * {@code IJeiBrewingRecipe.getUid()} (abstract in JEI 19; JEI gives its own recipes an id) for a 1.20.1 recipe: an id from its contents, so equal
+     * recipes share it, as they were equal to JEI 15: {@code legacyconnector:brewing/<output item path>_<hash of inputs, ingredients, output, steps>}.
+     */
+    public static net.minecraft.resources.ResourceLocation brewingUid(Object self) {
+        mezz.jei.api.recipe.vanilla.IJeiBrewingRecipe r = (mezz.jei.api.recipe.vanilla.IJeiBrewingRecipe) self;
+        ItemStack output = r.getPotionOutput();
+        int hash = 31 * stacksHash(r.getPotionInputs()) + stacksHash(r.getIngredients());
+        hash = 31 * hash + (output == null ? 0 : ItemStack.hashItemAndComponents(output));
+        hash = 31 * hash + r.getBrewingSteps();
+        String item = output == null || output.isEmpty() ? "empty" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(output.getItem()).getPath();
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "brewing/" + item + "_" + Integer.toHexString(hash));
+    }
+
+    private static int stacksHash(java.util.List<ItemStack> stacks) {
+        if (stacks == null) return 0;
+        int h = 1;
+        for (ItemStack s : stacks) h = 31 * h + (s == null ? 0 : ItemStack.hashItemAndComponents(s));
+        return h;
+    }
 }

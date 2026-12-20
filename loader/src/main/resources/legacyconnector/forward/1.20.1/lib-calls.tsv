@@ -793,3 +793,11 @@ snownee/jade/util/JadeForgeUtils	fromFluidStack	(Lnet/neoforged/neoforge/fluids/
 snownee/jade/util/JadeForgeUtils	fromItemHandler	(Lnet/neoforged/neoforge/items/IItemHandler;II)Lsnownee/jade/api/view/ViewGroup;	JadeCompat	itemGroup	-
 snownee/jade/api/view/ClientViewGroup	$set$bgColor	(I)V	JadeCompat	setGroupBgColor	(Lsnownee/jade/api/view/ClientViewGroup;I)V
 snownee/jade/api/view/ClientViewGroup	$get$bgColor	()I	JadeCompat	groupBgColor	(Lsnownee/jade/api/view/ClientViewGroup;)I
+# JEI 15 (1.20.1) -> 19 (1.21.1): IGuiProperties accessors lost their get prefix (lib-bridges.tsv answers a 1.20.1 implementation)
+mezz/jei/api/gui/handlers/IGuiProperties	getScreenClass	()Ljava/lang/Class;	=	screenClass
+mezz/jei/api/gui/handlers/IGuiProperties	getGuiLeft	()I	=	guiLeft
+mezz/jei/api/gui/handlers/IGuiProperties	getGuiTop	()I	=	guiTop
+mezz/jei/api/gui/handlers/IGuiProperties	getGuiXSize	()I	=	guiXSize
+mezz/jei/api/gui/handlers/IGuiProperties	getGuiYSize	()I	=	guiYSize
+mezz/jei/api/gui/handlers/IGuiProperties	getScreenWidth	()I	=	screenWidth
+mezz/jei/api/gui/handlers/IGuiProperties	getScreenHeight	()I	=	screenHeight
