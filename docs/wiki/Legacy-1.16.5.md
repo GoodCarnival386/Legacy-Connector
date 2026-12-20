@@ -49,9 +49,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
     `EntityBlock` with the 1.17 factory method. `ITickableTileEntity` stands in (`TickableBlockEntity1165`); a mixin on `LevelChunk` ticks such block entities.
   - `RendererContext1165Pass`: a renderer constructor that took the dispatcher (`super(manager)`, `new ThrownItemRenderer(manager, itemRenderer)`)
     takes the 1.17 provider context built from it.
-  - `CapabilityInjectPass` (A1 and A2): `@CapabilityInject` static fields are filled at the end of the class initializer, annotated static methods are
-    called; both only when the capability's interface can be loaded (Forge 36 never injected a capability nobody registered, and mods test the field
-    for null to see whether an optional mod is there).
+  - `CapabilityInjectPass` (A1 and A2): the end of the class initializer hands every `@CapabilityInject` static field and static method to
+    `CapabilityInject1165` with the class's own lookup. As on Forge 36/37 the target gets the capability when its type is registered
+    (`CapabilityManager.INSTANCE.register`, `RegisterCapabilitiesEvent.register`; at once when that already happened) and never when nobody registers
+    it or its interface cannot be loaded: mods test the field for null to see whether an optional mod is there. Types outside legacy jars (Forge's own,
+    a native mod standing in for a legacy library) are there from the start. Test: `CapabilityInject1165Test`, `CapabilityInjectPassTest`; client run
+    `astral1165-aevitas-air` (the mod's chunk capability, registered in its common setup, reaches its field).
   - `StageInterfaces` (`mc-interfaces.txt`): `BlockEntityRenderer` became an interface in 1.17; a mod renderer that extended the 1.16 class extends
     `BlockEntityRenderer1165` (dispatcher constructor, `renderer` field, `isGlobalRenderer`).
 
@@ -184,7 +187,6 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `readWorldGenSettings` fixing an old `level.dat` (AE2's `FixupDimensionsMixin`) are dropped: 1.21.1 has neither step. Opening a 1.16 save in place
   is not a supported path; a mod's dimensions reach a new world as data (below).
 - The barrier particle (1.16 `ParticleTypes.BARRIER`) is smoke: since 1.18 the barrier icon is `BLOCK_MARKER` with a block state, not a simple particle type.
-- `@CapabilityInject` is filled when the class initializes, not when the capability is registered; a capability of an installed mod is there from the start.
 - Renderers bound in `FMLClientSetupEvent` are registered in vanilla's provider maps directly; one bound after the game built its renderers also goes
   into the live dispatcher (built on the render thread with the dispatcher's own context, `LateRenderers1165`), and other mods' `AddLayers`
   listeners get an event holding only that renderer, so they add their layers to it and to nothing twice; a listener that fails on it (expecting a
