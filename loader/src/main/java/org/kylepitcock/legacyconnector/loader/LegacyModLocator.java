@@ -1018,6 +1018,22 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
             for (String note : fit.notes()) LOG.info("Legacy Connector: {}", note);
             transformer.crossVersionFit(fit);
+            if (bridgeVersions) {
+                // a required dependency installed only for another legacy version, whose API differs there: say so (missing dependency) instead
+                // of letting the dependent fail on the library's missing classes, which reads as a layer defect
+                Set<String> provided = LegacyDependencies.presentIds(List.of(), bridges, LibraryBridges.seenModernIds(), apis.keySet());
+                List<LegacyJar> runnable = legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null
+                        && LibraryBridges.obsoleteReason(j) == null).toList();
+                StringBuilder lines = new StringBuilder(LoaderFlags.MISSING_DEPENDENCIES.get(""));
+                for (LegacyDependencies.Problem p : LegacyDependencies.otherVersionOnly(runnable, fit.unfit(), provided, "CLIENT".equals(side()))) {
+                    LegacyJar owner = runnable.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
+                    LOG.error("Legacy Connector: {}", p.message());
+                    pipeline.addIssue(LegacyDependencies.missingDependencyIssue(p, owner));
+                    MISSING_DEPENDENCIES.computeIfAbsent(owner, k -> new ArrayList<>()).add(p.message());
+                    lines.append(p.mod().legacyId).append("\t").append(p.message()).append("\n");
+                }
+                LoaderFlags.MISSING_DEPENDENCIES.set(lines.toString());
+            }
             // native 1.21.1 mods calling a library hosted here as a 1.12.2 or 1.7.10 jar: their classes that name its classes are rewritten when they
             // load (NativeCrossCallsCoreMod), the game objects converted at each call as between legacy versions
             if (!"false".equalsIgnoreCase(LoaderFlags.NATIVE_CROSS_CALLS.get())) {
