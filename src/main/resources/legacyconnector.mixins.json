@@ -51,6 +51,13 @@
     "EndGatewayBlockTeleportLegacy1201Mixin",
     "BoatItemLegacyGetBoat1201Mixin",
     "ChunkMapPlayerSectionLegacy1201Mixin",
+    "ToolMethodsLegacy1201Mixin",
+    "DiggerItemTierLegacy1201Mixin",
+    "BookUseOnLegacy1201Mixin",
+    "SheepShearedLegacy1201Mixin",
+    "MinecartDestroyLegacy1201Mixin",
+    "SmallFireballPickableLegacy1201Mixin",
+    "HangingEntityLoadLegacy1201Mixin",
     "CriterionLegacyReplacedTrigger1201Mixin",
     "EnchantedItemTriggerLegacyReplacement1201Mixin",
     "InventoryChangeTriggerLegacyReplacement1201Mixin",
@@ -477,6 +484,7 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "ClientPacketListenerDisconnectLegacy1201Mixin",
     "ClientChunkCachePacketBlockEntitiesMixin",
     "BookAccessLegacy1201Mixin", "BookViewScreenTextureLegacy1201Mixin", "PageButtonTextureLegacy1201Mixin",
     "ScreenPassEvents1192KeyMixin",
