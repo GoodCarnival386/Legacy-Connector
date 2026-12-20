@@ -302,12 +302,12 @@ public final class MixinTargetCompat {
      * 1.18.2's {@code SurfaceSystem} constructor took the noise registry, the world seed and the random algorithm; 1.21.1 takes a {@code RandomState}
      * and its positional random factory. The registry is the server's, the seed the world's (the random state does not keep it; 0 without a server).
      */
-    public static net.minecraft.core.Registry<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noiseRegistry(Object randomState) {
+    public static net.minecraft.core.Registry<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noiseRegistry(net.minecraft.world.level.levelgen.RandomState randomState) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.NOISE);
     }
 
-    public static long worldSeed(Object randomState) {
+    public static long worldSeed(net.minecraft.world.level.levelgen.RandomState randomState) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null ? 0L : server.getWorldData().worldGenOptions().seed();
     }
