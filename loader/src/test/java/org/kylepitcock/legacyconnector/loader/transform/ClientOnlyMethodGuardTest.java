@@ -175,4 +175,24 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         n.methods.add(m);
         assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/v1_7_10/"));
     }
+
+    /** A Beta mod's own screen or model (through a mod base class) keeps its drawing methods on a dedicated server. */
+    @Test
+    void betaScreensAndModelsTheLayerDrivesOnTheServerAreNotGuarded() {
+        String beta = "legacyconnector/vb1_7_3/";
+        java.util.Map<String, String> supers = java.util.Map.of("mod/Gui", "mod/BaseGui", "mod/BaseGui", beta + "net/minecraft/client/gui/screen/Screen",
+                "mod/Model", beta + "net/minecraft/client/render/entity/model/EntityModel", "mod/Other", "java/lang/Object");
+        for (String name : new String[] {"mod/Gui", "mod/Model", "mod/Other"}) {
+            ClassNode n = node();
+            n.name = name;
+            n.superName = supers.get(name);
+            method(n, beta + "net/minecraft/client/model/ModelPart");
+            int guarded = ClientOnlyMethodGuard.apply(n, beta, supers::get);
+            assertEquals(name.equals("mod/Other") ? 1 : 0, guarded, name);
+        }
+        ClassNode other = node();
+        other.superName = beta + "net/minecraft/client/gui/screen/Screen";
+        method(other, SHIM + "net/minecraft/client/Minecraft");
+        assertEquals(1, ClientOnlyMethodGuard.apply(other, SHIM, supers::get), "only Beta's host drives screens on the server");
+    }
 }
