@@ -1657,3 +1657,5 @@ net/minecraft/world/damagesource/DamageSource	$get$isFall	()Z	org/kylepitcock/le
 net/minecraft/world/damagesource/DamageSource	$set$isFall	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFall	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
 net/minecraft/world/damagesource/DamageSource	$get$noAggro	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;)Z
 net/minecraft/world/damagesource/DamageSource	$set$noAggro	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+# SmithingMenu.selectedRecipe: an UpgradeRecipe (forwarded as SmithingTransformRecipe) in 1.19.2, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
+net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;	org/kylepitcock/legacyconnector/v1_19_2/migrate/SmithingMenu1192	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;

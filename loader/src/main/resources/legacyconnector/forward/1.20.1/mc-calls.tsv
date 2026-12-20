@@ -2195,3 +2195,5 @@ net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTar
 net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-
 # 1.21.1 getItemPredicate answers ItemPredicateArgument.Result (a Predicate<ItemStack>); a call or method reference with the 1.20.1 descriptor links to it
 net/minecraft/commands/arguments/item/ItemPredicateArgument	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Ljava/util/function/Predicate;	=	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;
+# SmithingMenu.selectedRecipe: the recipe in 1.20.1, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
+net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingRecipe;	MenuFields1201	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingRecipe;
