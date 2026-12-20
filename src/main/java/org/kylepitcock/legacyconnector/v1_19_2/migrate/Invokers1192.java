@@ -25,6 +25,17 @@ public final class Invokers1192 {
         PoiTypesRegisterAccess.legacyconnector$registerBlockStates(holder, holder.value().matchingStates());
     }
 
+    /**
+     * 1.19.2 {@code NoiseBasedChunkGenerator.noises}, the noise parameter registry the generator was built with (its codec retrieved it from the
+     * registries; a subclass's codec hands it back the same way). 1.21.1 generators read the noises from the random state; the registry is the
+     * server's own. Null before a server runs.
+     */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noiseGeneratorNoises(
+            net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.NOISE);
+    }
+
     /** Forge 1.19.2's instance {@code AbstractFurnaceBlockEntity.canBurn(recipe, items, maxStackSize)}, with the furnace level's registries. */
     public static boolean furnaceCanBurn(AbstractFurnaceBlockEntity furnace, @Nullable Recipe<?> recipe, NonNullList<ItemStack> items, int maxStackSize) {
         if (furnace.getLevel() == null) return false;

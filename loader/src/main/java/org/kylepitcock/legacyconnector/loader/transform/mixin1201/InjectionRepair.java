@@ -607,9 +607,32 @@ public final class InjectionRepair {
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
             if (s == null || !s.newDesc().equals(desc)) continue;
             boolean renamed = !s.newName().equals(m.group(2));
-            if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
+            if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc()) && !hostDeclares(owner, s.newName())) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
             if (m.group(3) != null || renamed) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (s.head()) {
+                // the new method is handed what the old one built at that point: the injection runs at its head, and the locals the handler captured
+                // there come from its parameters (the wrapper of the M row makes them, TargetRemap.wrap)
+                for (String key : List.of("target", "ordinal", "shift", "opcode", "by", "args")) {
+                    for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                        if (!key.equals(at.values.get(i))) continue;
+                        at.values.remove(i + 1);
+                        at.values.remove(i);
+                        break;
+                    }
+                }
+                setString(at, "value", "HEAD");
+                for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+                    if (!"locals".equals(a.values.get(i))) continue;
+                    a.values.remove(i + 1);
+                    a.values.remove(i);
+                    break;
+                }
+                TargetRemap.captureAt(a, s);
+                counts.notes.add("Mixin " + id + ": @Inject into " + sel + " at " + target + " moved to the head of " + s.newName()
+                        + " (1.21.1 hands the method what the old one built there; the captured locals come from its parameters)");
+                return true;
+            }
             setString(at, "target", s.atNew());
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
@@ -649,6 +672,18 @@ public final class InjectionRepair {
                     : "with its call to " + s.newName() + " at " + s.atNew() + " (the layer runs the old work there)"));
             return true;
         }
+        return false;
+    }
+
+    /**
+     * Whether 1.21.1's {@code owner} declares a method named {@code name} (any descriptor): an S row may move a name-only selector into it (1.21.1 runs
+     * the old method's work in a lambda of it, the debug overlay's text and charts), which the selector then names in full and the re-sign of its
+     * parameters follows.
+     */
+    private static boolean hostDeclares(String owner, String name) {
+        org.kylepitcock.legacyconnector.loader.transform.McMembers1201.Members host = org.kylepitcock.legacyconnector.loader.transform.McMembers1201.get(owner);
+        if (host == null) return false;
+        for (String m : host.methods()) if (m.startsWith(name + "(")) return true;
         return false;
     }
 
