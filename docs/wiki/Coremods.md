@@ -61,6 +61,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `IronBarsBlock` (placement, by side; neighbour updates), adding connections only. Client scenario `cofh1710-pane`.
    - `ChunkProviderServer.populate`'s check before the mods' world generators (Galacticraft keeps other mods' ores out of its worlds) ->
      `CoremodSitesGen.SKIP_GENERATORS`, asked where the layer runs that pass, in the chunks of mod dimensions.
+   - GL calls drawn into `EntityRenderer.setupCameraTransform` (Ars Magica 2 turns the view over while gravity is flipped) ->
+     `CoremodSites.Client.PROJECTION_TURN` (right after `gluPerspective`) and `VIEW_SHIFT` (right after the view bob): the hooks draw into a scratch
+     pose in the model view mode, and the result is multiplied into `GameRenderer.renderLevel`'s projection matrix and the bobbing pose
+     (`GameRendererViewHookMixin`). The culling frustum follows. Client scenario `am2-1710-view`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

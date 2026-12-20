@@ -197,6 +197,30 @@ public final class CoremodClientSites {
     }
 
     /** The turn a camera hook draws with GL calls, or null when it drew none (or failed). */
+    /**
+     * {@link CoremodSites.Client#PROJECTION_TURN} and {@link CoremodSites.Client#VIEW_SHIFT}: the transform the site's hooks draw with GL calls, or null
+     * when they draw none (or fail). Captured in the model view mode whatever mode legacy code left set (between frames a mod's renderer may leave the
+     * projection mode, which would send the calls to the emulated legacy projection instead); the mode is put back after.
+     */
+
+    public static org.joml.Matrix4f drawnBy(CoremodSites.Site site, float partialTick) {
+        if (cameraFailures > 5 || !site.listed() || !site.active()) return null;
+        com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
+        int mode = RenderContext.modelViewMode();
+        RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        try {
+            site.fire(partialTick);
+            org.joml.Matrix4f m = scratch.last().pose();
+            return (m.properties() & org.joml.Matrix4fc.PROPERTY_IDENTITY) != 0 || m.equals(new org.joml.Matrix4f(), 1.0E-6F) ? null : new org.joml.Matrix4f(m);
+        } catch (RuntimeException | LinkageError ex) {
+            if (cameraFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (view transform)", ex);
+            return null;
+        } finally {
+            RenderContext.end();
+            RenderContext.restoreMatrixMode(mode);
+        }
+    }
+
     private static org.joml.Matrix4f drawnTurn(Runnable hook, String what) {
         com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
         RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
