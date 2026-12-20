@@ -473,6 +473,7 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "BookAccessLegacy1201Mixin", "BookViewScreenTextureLegacy1201Mixin", "PageButtonTextureLegacy1201Mixin",
     "ScreenPassEvents1192KeyMixin",
     "ScreenPassEvents1192MouseMixin",
     "ScreenPassEvents1192TickMixin",
