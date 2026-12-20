@@ -451,6 +451,11 @@ final class Mixin1201 {
         }
         // chat injections whose 1.21.1 target dropped or added parameters keep their original handler behind an adapter (ChatMixin1201)
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
+        // hooks on RecipeManager.apply that read or edit the recipe JSON see it in their own version's shape (RecipeJsonHooks1201)
+        if (targets.size() == 1) {
+            int views = RecipeJsonHooks1201.apply(node, targets.get(0));
+            if (views > 0) st.repair.notes.add("Mixin " + node.name + ": " + views + " recipe JSON hook(s) see the recipes in the legacy shape");
+        }
         if (targets.size() == 1) {
             boolean stoodIn = false;
             List<MethodNode> stoodInMethods = new ArrayList<>();

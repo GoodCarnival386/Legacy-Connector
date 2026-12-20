@@ -425,6 +425,7 @@
   ],
   "client": [
     "ModelBakerImplAccessor",
+    "TextureManagerLegacySheetsMixin",
     "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
