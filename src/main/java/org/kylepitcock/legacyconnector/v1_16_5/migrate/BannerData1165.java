@@ -64,6 +64,8 @@ public final class BannerData1165 {
         if (pattern == null) return false;
         Made made = MADE.get(pattern.assetId());
         if (made != null) return made.hasItem();
+        // the base layer is no loom choice at all (not in no_item_required either); up to 1.19.2 it had no item
+        if (pattern.assetId().equals(ResourceLocation.withDefaultNamespace("base"))) return false;
         try {
             net.minecraft.core.RegistryAccess access = null;
             net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
