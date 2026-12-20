@@ -544,6 +544,29 @@ public final class CoremodSites {
         private static final String ER = "net/minecraft/client/renderer/EntityRenderer.";
 
         /** Minecraft.runTick, after the pick block key was handled. */
+        /**
+         * Minecraft.runTick: every read of the attack key ({@code keyBindAttack}) while it handles the mouse buttons; a hook answers the key that counts
+         * (Fisk's Superheroes swaps attack and use for some heroes). Place: the reads of {@code keyAttack} in 1.21's {@code handleKeybinds}. Value: the key.
+         */
+        public static final Site ATTACK_KEY = site("attack key read", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class},
+                MC + "func_71407_l()V#after:getfield net/minecraft/client/settings/GameSettings.field_74312_F Lnet/minecraft/client/settings/KeyBinding;")
+                .returns(legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class);
+        /** Minecraft.runTick: every read of the use key ({@code keyBindUseItem}), as {@link #ATTACK_KEY}. Value: the key. */
+        public static final Site USE_KEY = site("use key read", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class},
+                MC + "func_71407_l()V#after:getfield net/minecraft/client/settings/GameSettings.field_74313_G Lnet/minecraft/client/settings/KeyBinding;")
+                .returns(legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class);
+
+        /** {@link #ATTACK_KEY} and {@link #USE_KEY}: the modern key mapping of the legacy key a hook answers ({@code key} without a hook or view). */
+        public static net.minecraft.client.KeyMapping clickKey(Site site, net.minecraft.client.KeyMapping key) {
+            if (!site.active()) return key;
+            var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            var settings = mc == null ? null : legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(mc);
+            if (settings == null) return key;
+            var legacy = site == ATTACK_KEY ? settings.keyBindAttack : settings.keyBindUseItem;
+            if (legacy == null || legacy.mcc$modern() != key) return key;
+            return site.modify(0, legacy) instanceof legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding answer ? answer.mcc$modern() : key;
+        }
+
         public static final Site PICK_BLOCK = site("pick block key", new Class<?>[0], MC + "func_71407_l()V#after:invokespecial net/minecraft/client/Minecraft.func_147112_ai()V");
         /** EntityRenderer.updateCameraAndRender: a hook answering true takes the mouse look over (the game's own turning is left out). */
         public static final Site MOUSE_OVERRIDE = site("mouse look override", new Class<?>[0], ER + "func_78480_b(F)V#after:ifeq");
