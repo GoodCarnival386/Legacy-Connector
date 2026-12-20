@@ -74,9 +74,12 @@ public final class CoremodSites {
             "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#after:f2d",
             "net/minecraft/entity/projectile/EntityThrowable.func_70071_h_()V#after:invokevirtual net/minecraft/entity/projectile/EntityThrowable.func_70185_h()F");
 
-    /** FoodStats.onUpdate: the ticks between two natural heals (80). Values: player, ticks. */
+    /**
+     * FoodStats.onUpdate: the ticks between two natural heals (the first 80; the second, between two starvation hits, is
+     * {@code CoremodSitesFood.STARVATION_RATE}: a coremod that patches both gets each hook called once, at its own place). Values: player, ticks.
+     */
     public static final Site HEAL_RATE = site("natural healing rate", new Class<?>[] {PLAYER, int.class},
-            "net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
+            "=net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
 
     /** MinecraftServer.run: the milliseconds of one tick (50). Value: milliseconds. */
     public static final Site TICK_MILLIS = site("server tick length", new Class<?>[] {long.class},
@@ -1238,6 +1241,18 @@ public final class CoremodSites {
             return null;
         }
 
+        /**
+         * The type a hook here declares for offered value {@code index}, when it is narrower than the place's (null otherwise): a place that offers
+         * {@code Object} for a value the patched class built itself (an object of the coremod's own API, made from the game's numbers) makes it of this type.
+         */
+        public Class<?> typeOf(int index) {
+            for (Bound b : bound()) {
+                if (b.combiner) continue;
+                for (int i = 0; i < b.from.length; i++) if (b.from[i] == index && b.narrowed[i] != null && b.narrowed[i] != offered[index]) return b.narrowed[i];
+            }
+            return null;
+        }
+
         /** The result of the first hook (one that stands in for a call), or {@code fallback} when it failed. */
         public Object replace(Object fallback, Object... values) {
             for (Bound b : bound()) {
@@ -1457,6 +1472,7 @@ public final class CoremodSites {
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
         CoremodSitesGen.touch(); // generation and block updates
         CoremodSitesPlants.touch(); // the random tick of the vanilla plants
+        CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
