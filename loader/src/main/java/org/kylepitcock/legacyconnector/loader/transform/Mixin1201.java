@@ -749,7 +749,10 @@ final class Mixin1201 {
             // Forge's chunk-keyed model data cache; NeoForge keys it by section (a read-only lookup view)
             Map.entry("net/neoforged/neoforge/client/model/data/ModelDataManager.modelDataCache", "modelDataCacheOf"),
             // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
-            Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"));
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"),
+            // Forge's PartialNBTIngredient.nbt / items (that class maps onto Ingredient too): the partial ingredient's data and items
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.nbt", "partialIngredientNbt"),
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.items", "partialIngredientItems"));
 
     /**
      * Stood-in fields whose 1.21.1 owner stands for a narrower 1.20.1 class: "owner.field" to the static {@code (Object)Z} test that {@code instanceof} of the
@@ -757,7 +760,9 @@ final class Mixin1201 {
      * would pass): it asks for the strict data-component ingredient or a 1.20.1 subclass ({@code Round6Compat.isStrictIngredient}).
      */
     static final Map<String, String> STAND_IN_INSTANCE_TESTS = Map.of(
-            "net/minecraft/world/item/crafting/Ingredient.stack", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isStrictIngredient");
+            "net/minecraft/world/item/crafting/Ingredient.stack", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isStrictIngredient",
+            "net/minecraft/world/item/crafting/Ingredient.nbt", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isPartialIngredient",
+            "net/minecraft/world/item/crafting/Ingredient.items", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isPartialIngredient");
 
     /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(

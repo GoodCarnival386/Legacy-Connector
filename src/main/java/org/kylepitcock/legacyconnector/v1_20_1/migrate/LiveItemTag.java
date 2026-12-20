@@ -80,6 +80,11 @@ final class LiveItemTag extends CompoundTag {
         ItemStackNbt.attachShared(stack, this);
     }
 
+    /** The stack this view reads and writes. */
+    ItemStack stack() {
+        return stack;
+    }
+
     private boolean shows(String key) {
         return shown != null && SHOWN_KEYS.contains(key);
     }

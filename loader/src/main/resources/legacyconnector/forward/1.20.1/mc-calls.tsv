@@ -939,6 +939,8 @@ net/minecraft/world/item/SuspiciousStewItem	saveMobEffect	(Lnet/minecraft/world/
 net/minecraft/world/item/Tier	getTag	()Lnet/minecraft/tags/TagKey;	Round6Compat	tierTag
 net/minecraft/world/item/armortrim/ArmorTrim	innerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimInner
 net/minecraft/world/item/armortrim/ArmorTrim	outerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimOuter
+# ContainerOpenersCounter.getOpenCount(level, pos) (1.20.1, public through Forge's access transformer): 1.21.1 keeps only the player list behind it
+net/minecraft/world/level/block/entity/ContainerOpenersCounter	getOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I	Round6Compat	openCount
 net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;	Round6Compat	trimPaletteSuffixAsked
 net/minecraft/world/item/crafting/RecipeManager	$get$recipes	()Ljava/util/Map;	Round6Compat	recipes
 net/minecraft/world/item/crafting/RecipeManager	$set$recipes	(Ljava/util/Map;)V	Round6Compat	setRecipes
@@ -1176,6 +1178,9 @@ net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializ
 net/minecraft/world/item/crafting/Ingredient$TagValue	serialize	()Lcom/google/gson/JsonObject;	Round11Compat	tagValueSerialize	-
 net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	register	-
 net/minecraft/core/Registry	lifecycle	(Ljava/lang/Object;)Lcom/mojang/serialization/Lifecycle;	Round11Compat	lifecycle	-
+# Forge's mod_resources/mod_data pack held every mod's files; NeoForge's is an empty group with the mods as child packs: a mod opening it itself
+# (Selene's resource manager for Supplementaries' sign textures) gets one pack over the children (GroupPacks1201)
+net/minecraft/server/packs/repository/Pack	open	()Lnet/minecraft/server/packs/PackResources;@virtual	GroupPacks1201	open	-
 # A 1.20.1 mod's own data reads name the 1.20.1 folders (structures/, loot_tables/, tags/items/ ...): looked up in the 1.21.1 spelling first (PackPaths1201)
 net/minecraft/server/packs/resources/ResourceProvider	getResource	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	PackPaths1201	getResource	-
 net/minecraft/server/packs/resources/ResourceProvider	getResourceOrThrow	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/Resource;	PackPaths1201	getResourceOrThrow	-
@@ -2163,6 +2168,22 @@ net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	rende
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
 # Forge 1.20.1 Particle.shouldCull() of Minecraft's particle classes (super calls in mods' overrides, which mc-bridges turns into the render box): Forge's default
 net/minecraft/client/particle/Particle	shouldCull	()Z	MixinTargetCompat	particleShouldCull	(Lnet/minecraft/client/particle/Particle;)Z
+# mods' accessors/invokers of members 1.21.1 renamed or reshaped: Forge FireBlock.tryCatchFire (1.21.1 checkBurnOut), BoatItem.getBoat (1.21.1 also takes
+# the stack and player), BlockBehaviour.drops (a loot table key), SuspiciousStewItem.listPotionEffects (a component), PlayerInfo.textureLocations (a skin record),
+# TemptingSensor.temptations (an item predicate)
+net/minecraft/world/level/block/FireBlock	tryCatchFire	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;ILnet/minecraft/core/Direction;)V	Members1201Compat	fireTryCatchFire
+net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	Members1201Compat	boatItemGetBoat
+net/minecraft/world/level/block/state/BlockBehaviour	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	blockDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/level/block/state/BlockBehaviour	$set$drops	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	blockSetDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/item/SuspiciousStewItem	listPotionEffects	(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;)V	Members1201Compat	suspiciousStewEffects
+# 1.20.1 Item fields that are default components in 1.21.1, written through mods' accessors: kept until the default components are built (ItemComponentFields1201)
+net/minecraft/world/item/Item	$set$maxStackSize	(I)V	ItemComponentFields1201	setMaxStackSize	(Lnet/minecraft/world/item/Item;I)V
+net/minecraft/world/item/Item	$set$maxDamage	(I)V	ItemComponentFields1201	setMaxDamage	(Lnet/minecraft/world/item/Item;I)V
+net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	setFireResistant	(Lnet/minecraft/world/item/Item;Z)V
+net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
+net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
+net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	mobSetLootTable	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/resources/ResourceLocation;)V
@@ -2187,8 +2208,9 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Ln
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
 net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-
-# a property a vanilla super class adds itself since (LeavesBlock waterlogged, 1.19) added again by the mod: skipped, not "duplicate property"
-net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;	StateBuilders1201	add	-
+# a property a vanilla super class adds itself since (LeavesBlock waterlogged, 1.19) added again by the mod: skipped, not "duplicate property". Ordinary calls
+# only: a builder subclass's super.add (tklib's ComponentStateBuilder) went to the helper, whose builder.add landed in the override again (stack overflow)
+net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;@virtual	StateBuilders1201	add	-
 # Sheets.addWoodType from a mod constructor loaded Sheets before the registries ("Sheets loaded too early"): kept until client setup
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
