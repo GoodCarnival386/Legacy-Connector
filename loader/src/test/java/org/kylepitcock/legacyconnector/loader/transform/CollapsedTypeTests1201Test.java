@@ -81,6 +81,33 @@ class CollapsedTypeTests1201Test {
         assertEquals(CollapsedTypeTests1201.TESTS.keySet(), CollapsedTypeTests1201.LITERALS.keySet());
     }
 
+    /** A stack-size override shaped like a mod's: {@code if (item instanceof BowlFoodItem) ...} (the vanilla stews are plain items in 1.21.1). */
+    @Test
+    void instanceofBowlFoodItemTestsTheVanillaStewsToo() {
+        String bowl = "net/minecraft/world/item/BowlFoodItem";
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "m/Stack", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "soup", "(Ljava/lang/Object;)Z", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, bowl);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        ClassNode node = new ClassNode();
+        AtomicInteger count = new AtomicInteger();
+        new ClassReader(cw.toByteArray()).accept(new CollapsedTypeTests1201(node, count), 0);
+        MethodNode m = node.methods.stream().filter(x -> x.name.equals("soup")).findFirst().orElseThrow();
+        List<String> seen = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add("type " + t.desc);
+            if (in instanceof MethodInsnNode c) seen.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name + c.desc);
+        }
+        assertEquals(List.of("Round6Compat.isBowlFood(Ljava/lang/Object;)Z"), seen);
+        assertEquals(1, count.get());
+    }
+
     @Test
     void otherTypeTestsAreLeftToTheClassMap() {
         assertTrue(CollapsedTypeTests1201.TESTS.keySet().stream().allMatch(k -> k.endsWith("NBTIngredient")),
