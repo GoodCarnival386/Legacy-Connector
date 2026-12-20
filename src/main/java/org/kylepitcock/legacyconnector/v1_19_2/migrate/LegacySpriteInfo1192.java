@@ -9,8 +9,9 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class LegacySpriteInfo1192 {
     private final ResourceLocation name;
-    private final int width;
-    private final int height;
+    /** The frame size: 1.19.2's fields, which mods' mixins into the atlas loading set (a texture type's own frame layout). */
+    public int width;
+    public int height;
 
     public LegacySpriteInfo1192(ResourceLocation name, int width, int height, AnimationMetadataSection metadata) {
         this.name = name;
