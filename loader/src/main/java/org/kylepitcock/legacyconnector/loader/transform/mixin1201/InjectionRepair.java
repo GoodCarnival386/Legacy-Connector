@@ -380,7 +380,8 @@ public final class InjectionRepair {
      * <li>The row rebuilds it from the new parameters (a fresh PoseStack, the partial tick of a DeltaTracker; libraries keep the render pose and partial
      * tick of {@code LevelRenderer.renderLevel} that way): Mixin would fail the whole class ("implicit variable modifier injection failed"), so the
      * injection becomes an {@code @Inject} at the head of the new method. Its added handler ({@link TargetRemap#headCaptureWrapper}) calls the mod's
-     * handler with the old value rebuilt by the row; the answer replaces nothing (the variable is gone), which the report notes. The {@code @Inject}
+     * handler with the old value rebuilt by the row; the answer replaces nothing (the variable is gone), which the report notes, unless the row's
+     * {@code answer} flag names a helper that applies it where 1.21.1 uses the value ({@link TargetRemap.Entry#answer}). The {@code @Inject}
      * keeps the injector's {@code require} and is visible or invisible as the injector was.</li>
      * <li>The row names the expression the new method takes the value from instead ({@code expr} flag, {@link TargetRemap.Entry#expression}): the
      * injector becomes a MixinExtras {@code @ModifyExpressionValue} of that expression (the handler's {@code (T)T} shape is the same), so the handler
@@ -494,7 +495,8 @@ public final class InjectionRepair {
                 moveAnnotation(handler, a, w, inject);
                 counts.repaired++;
                 counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 removed; it runs at the head of " + newSel
-                        + " with the value rebuilt for it, and its answer replaces nothing");
+                        + " with the value rebuilt for it, and its answer " + (e.answer(p) != null ? "goes to " + e.answer(p) + ", which applies it where 1.21.1 uses the value"
+                                : "replaces nothing"));
                 changed = true;
                 break;
             }

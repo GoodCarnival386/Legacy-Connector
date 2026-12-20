@@ -270,10 +270,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Mixins into reshaped targets: a `@ModifyVariable` of a parameter 1.21.1 removed replaces the value where the row names the expression the new
   method takes it from (`expr` flags: the partial tick of `LevelRenderer.renderLevel` and `GameRenderer.renderLevel`, the pose stack of
   `GameRenderer.renderLevel`) or the new parameter that carries it on (`rewrap` flags: the partial tick of `GameRenderer.render` and `Gui.render` goes
-  into their `DeltaTracker`, a model's colour channels into the packed colour of `ModelPart.render`/`compile` and `Model.renderToBuffer`). For the
-  other rebuilt parameters it reads the value and its answer replaces nothing: 1.21.1 has nothing that takes it (`renderLevel`'s 1.16 pose stack,
-  whose camera pose 1.21.1 passes as matrices; the frame-time budget `nanoTime`; looting, which 1.21.1 computes from the enchantments; the
-  grindstone's damage and count, which its caller sets before the call). A `@Redirect` whose handler also captures old target parameters gets them rebuilt by the row; one with `@Local` or other sugar on its
+  into their `DeltaTracker`, a model's colour channels into the packed colour of `ModelPart.render`/`compile` and `Model.renderToBuffer`,
+  `LevelRenderer.renderLevel`'s camera pose stack into its frustum matrix, the grindstone's damage and count into the stack 1.21.1's
+  `removeNonCursesFrom` gets). Looting in `dropCustomDeathLoot` has no carrier: the handler reads the level Forge passed (the killer's looting through
+  `LootingLevelEvent`, `DeathLooting1201`) and its answer (`answer` flag) moves `Mob.dropCustomDeathLoot`'s equipment drop roll by the difference, as
+  1.16's `max(random - looting * 0.01, 0) < chance` did (client run `mc1165-death-looting`). The frame-time budget `nanoTime` is read and replaces
+  nothing: 1.21.1's frame has no budget. A `@Redirect` whose handler also captures old target parameters gets them rebuilt by the row; one with `@Local` or other sugar on its
   parameters stays dropped. Not checked in a client.
 - `BakedModel` methods 1.17 removed (`isAmbientOcclusion(state)`, `isLayered`, `getLayerModels`): calls are adapted, and since round 4 a mod model's
   override is asked by the game through NeoForge's `useAmbientOcclusion(state, data, type)` and `getRenderPasses(stack, fabulous)` (one pass per

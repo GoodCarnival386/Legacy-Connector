@@ -427,6 +427,8 @@
     "TrunkReplace1165Mixin",
     "LivingEntityFlyingSpeed1165Mixin",
     "MinecartContainerDropFlag1165Mixin",
+    "LivingEntityDeathLooting1201Mixin",
+    "MobDeathLooting1201Mixin",
     "BowItemLegacyLooseMixin",
     "ProjectileWeaponLegacyArrow1122Mixin",
     "ItemStackShareTag1122Mixin",
