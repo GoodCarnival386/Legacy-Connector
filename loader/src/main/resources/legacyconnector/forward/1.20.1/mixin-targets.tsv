@@ -143,6 +143,10 @@ S	net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/Chu
 E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
 # 1.19.2 ArmorStandItem.randomizePose(stand, random): an armor stand item's override point, called by useOn (ArmorStandItemRandomizePose1192Mixin)
 E	net/minecraft/world/item/ArmorStandItem	randomizePose	(Lnet/minecraft/world/entity/decoration/ArmorStand;Lnet/minecraft/util/RandomSource;)V
+# 1.19.2 Strider.travelWithInput / getMoveSpeed / getSteeringSpeed, removed with item-steered riding in 1.19.4 (StriderSteer1192Mixin)
+E	net/minecraft/world/entity/monster/Strider	travelWithInput	(Lnet/minecraft/world/phys/Vec3;)V
+E	net/minecraft/world/entity/monster/Strider	getMoveSpeed	()F
+E	net/minecraft/world/entity/monster/Strider	getSteeringSpeed	()F
 # Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
 # classes that do not declare it (IngredientSerializerLegacy1201Mixin)
 E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
