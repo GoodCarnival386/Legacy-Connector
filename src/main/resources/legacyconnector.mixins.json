@@ -424,7 +424,8 @@
     "FoodDataEatHook1710Mixin",
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
-    "CakeEatHookMixin",
+    "BlockGetterClipHookMixin",
+    "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
     "MushroomGrowthHookMixin"
   ],

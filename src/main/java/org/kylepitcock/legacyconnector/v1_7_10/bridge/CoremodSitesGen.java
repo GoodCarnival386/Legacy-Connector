@@ -103,6 +103,24 @@ public final class CoremodSitesGen {
             new Class<?>[] {ENTITY, java.util.List.class, int.class, int.class, int.class},
             "net/minecraft/entity/Entity.func_145771_j(DDD)Z#replace:func_147469_q(III)Z").returns(boolean.class);
 
+    /**
+     * ChunkProviderServer.populate, before the call of GameRegistry.generateWorld (the mods' IWorldGenerators of the chunk): a hook answering true skips
+     * that pass for the chunk (a space mod keeps other mods' ores out of its worlds). Asked where the layer runs every generator of a chunk in one pass, the
+     * chunks of mod dimensions; in the game's own dimensions each generator runs from a placed feature of its own, with no single pass to skip (as 1.12.2's
+     * {@code CoremodSitesGame1122b.GENERATORS}). Values: chunk x, z, the world, the chunk generator, the chunk provider.
+     */
+    public static final Site SKIP_GENERATORS = CoremodSites.site("mods' world generators of a chunk skipped",
+            new Class<?>[] {int.class, int.class, WORLD, legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider.class,
+                    legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider.class},
+            "net/minecraft/world/gen/ChunkProviderServer.func_73153_a(Lnet/minecraft/world/chunk/IChunkProvider;II)V#after:getfield "
+                    + "net/minecraft/world/gen/ChunkProviderServer.field_73251_h Lnet/minecraft/world/WorldServer;").returns(boolean.class);
+
+    /** {@link #SKIP_GENERATORS}: whether a hook skips the mods' generators of the chunk. */
+    public static boolean generatorsSkipped(int chunkX, int chunkZ, Object world, Object generator, Object provider) {
+        if (!SKIP_GENERATORS.listed() || !SKIP_GENERATORS.active() || world == null) return false;
+        return SKIP_GENERATORS.cancels(chunkX, chunkZ, world, generator, provider);
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 
