@@ -1878,22 +1878,6 @@ public final class DataConverter1201 {
         }
     }
 
-    /** Vanilla biomes 1.18 renamed: their 1.21.1 id. */
-    static final Map<String, String> RENAMED_BIOMES = Map.ofEntries(Map.entry("minecraft:mountains", "minecraft:windswept_hills"),
-            Map.entry("minecraft:snowy_tundra", "minecraft:snowy_plains"), Map.entry("minecraft:jungle_edge", "minecraft:sparse_jungle"),
-            Map.entry("minecraft:giant_tree_taiga", "minecraft:old_growth_pine_taiga"), Map.entry("minecraft:giant_spruce_taiga", "minecraft:old_growth_spruce_taiga"),
-            Map.entry("minecraft:wooded_mountains", "minecraft:windswept_forest"), Map.entry("minecraft:gravelly_mountains", "minecraft:windswept_gravelly_hills"),
-            Map.entry("minecraft:shattered_savanna", "minecraft:windswept_savanna"), Map.entry("minecraft:wooded_badlands_plateau", "minecraft:wooded_badlands"),
-            Map.entry("minecraft:tall_birch_forest", "minecraft:old_growth_birch_forest"), Map.entry("minecraft:stone_shore", "minecraft:stony_shore"),
-            Map.entry("minecraft:nether", "minecraft:nether_wastes"));
-    /** Vanilla biomes 1.18 removed without a successor (merged into their neighbours by the new terrain). */
-    static final Set<String> REMOVED_BIOMES = Set.of("minecraft:deep_warm_ocean", "minecraft:mountain_edge", "minecraft:desert_hills", "minecraft:wooded_hills",
-            "minecraft:taiga_hills", "minecraft:jungle_hills", "minecraft:birch_forest_hills", "minecraft:dark_forest_hills", "minecraft:snowy_taiga_hills",
-            "minecraft:giant_tree_taiga_hills", "minecraft:giant_spruce_taiga_hills", "minecraft:tall_birch_hills", "minecraft:badlands_plateau",
-            "minecraft:desert_lakes", "minecraft:snowy_mountains", "minecraft:swamp_hills", "minecraft:taiga_mountains", "minecraft:snowy_taiga_mountains",
-            "minecraft:modified_jungle", "minecraft:modified_jungle_edge", "minecraft:modified_badlands_plateau", "minecraft:modified_wooded_badlands_plateau",
-            "minecraft:modified_gravelly_mountains", "minecraft:shattered_savanna_plateau", "minecraft:bamboo_jungle_hills", "minecraft:mushroom_field_shore");
-
     /**
      * A location predicate's vanilla biome ids that 1.21.1 does not have: a renamed one gets its new id, a removed one is left out. Up to 1.20.1 the
      * predicate held a biome key that was never looked up, so a removed biome simply never matched; 1.21.1 resolves the list and fails the whole file
@@ -1903,11 +1887,12 @@ public final class DataConverter1201 {
         JsonElement b = o.get("biomes");
         if (isString(b)) {
             String id = id(b.getAsString());
-            if (REMOVED_BIOMES.contains(id)) {
+            String now = VanillaBiomes.current(id);
+            if (now == null) {
                 o.add("biomes", new JsonArray());
                 c.hit("removed_vanilla_biome");
-            } else if (RENAMED_BIOMES.containsKey(id)) {
-                o.addProperty("biomes", RENAMED_BIOMES.get(id));
+            } else if (!now.equals(id)) {
+                o.addProperty("biomes", now);
                 c.hit("renamed_vanilla_biome");
             }
         } else if (b != null && b.isJsonArray()) {
@@ -1915,11 +1900,12 @@ public final class DataConverter1201 {
             boolean changed = false;
             for (JsonElement x : b.getAsJsonArray()) {
                 String id = isString(x) ? id(x.getAsString()) : null;
-                if (id != null && REMOVED_BIOMES.contains(id)) {
+                String now = id == null ? null : VanillaBiomes.current(id);
+                if (id != null && now == null) {
                     changed = true;
                     c.hit("removed_vanilla_biome");
-                } else if (id != null && RENAMED_BIOMES.containsKey(id)) {
-                    out.add(RENAMED_BIOMES.get(id));
+                } else if (id != null && !now.equals(id)) {
+                    out.add(now);
                     changed = true;
                     c.hit("renamed_vanilla_biome");
                 } else {
