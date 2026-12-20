@@ -939,7 +939,7 @@ net/minecraft/world/item/SuspiciousStewItem	saveMobEffect	(Lnet/minecraft/world/
 net/minecraft/world/item/Tier	getTag	()Lnet/minecraft/tags/TagKey;	Round6Compat	tierTag
 net/minecraft/world/item/armortrim/ArmorTrim	innerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimInner
 net/minecraft/world/item/armortrim/ArmorTrim	outerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimOuter
-net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;	Round6Compat	trimPaletteSuffix
+net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;	Round6Compat	trimPaletteSuffixAsked
 net/minecraft/world/item/crafting/RecipeManager	$get$recipes	()Ljava/util/Map;	Round6Compat	recipes
 net/minecraft/world/item/crafting/RecipeManager	$set$recipes	(Ljava/util/Map;)V	Round6Compat	setRecipes
 net/minecraft/world/item/crafting/RecipeManager	$get$byName	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeMaps	byName
