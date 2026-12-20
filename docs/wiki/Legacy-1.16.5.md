@@ -644,6 +644,9 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
   touches the swept area grown by 1e-7). Other users of 1.16's collision stream (free-space checks) are not covered. Client run
   (`astral1165-aevitas-air`): with an Aevitas mantle the player walks off a pillar and stays at its height; without it the player falls.
   The mod's own clip rounds badly at some heights (in 1.16 too): a player standing still there sinks to the next height where it holds.
+
+## Testing
+
 - Unit tests: `Mc1165JarsTest` (recognition), `Stage1165TablesTest` (rows parse, every helper row names a static helper method of the descriptor
   the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes), `StructureSpacing1171Test` (a 1.16/1.17 structure grid becomes a
   structure set that decodes as 1.21.1's random spread and picks the same chunks as the 1.16 `getPotentialFeatureChunk`).
