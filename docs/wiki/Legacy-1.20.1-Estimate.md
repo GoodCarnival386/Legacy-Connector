@@ -1232,7 +1232,8 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
 - **Mob type.** 1.20.1's `LivingEntity.getMobType()` (1.21.1: entity type tags) is back (`LivingEntityMobTypeLegacy1201Mixin`) and answers from
   the tags. For an entity whose class does not answer it itself, an UNDEAD answer (a mod's injection, an undeath effect) inverts healing and harming
   (`isInvertedHealAndHarm`) and blocks poison and regeneration (`canBeAffected`), as 1.20.1 did; legacy callers (`MiscCompat.getMobType`) ask the
-  method too. Not covered: Smite, which 1.21.1 decides by the `sensitive_to_smite` type tag. Client scenario `eidolon1201-undeath`.
+  method too. Smite and Bane of Arthropods (1.21.1: entity predicates on the `sensitive_to_smite` / `sensitive_to_bane_of_arthropods` type tags)
+  pass for an entity whose put-back method answers UNDEAD / ARTHROPOD (`EntityPredicateLegacyMobType1201Mixin`). Client scenario `eidolon1201-undeath`.
 - **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
   (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
   owner model's name.
