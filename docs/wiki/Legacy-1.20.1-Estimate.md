@@ -1214,6 +1214,11 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   reads. For files of hosted mods the supplier is now `LegacyModPacks1201` (`ResourcePackLoaderLegacy1201Mixin`): each opening is the old method's
   answer at NeoForge's location (`mod/<id>`), with overlays opened as before; other mods keep NeoForge's. The stand-in pack has Forge's
   `cacheManager` field: Forge's `ResourceCacheManager` is a stand-in that never caches (`shouldUseCache()` is false; 1.21.1 packs read the disk).
+- **Title screens.** Forge 1.20.1's `TitleScreenModUpdateIndicator` (the version-check mark on the Mods button, which mods with their own title
+  screens extend or build from the Mods button they find by its `fml.menu.mods` label) is a stand-in drawing NeoForge's icon from NeoForge's check,
+  as NeoForge's `ModsButton` does. Its factory sizes the indicator with `init(minecraft, width, height)` (1.20.1's `resize` did that; 1.21.1's
+  `resize` no longer sets the screen's game). 1.20.1's `TitleScreen.warningLabel` (the 32-bit Java notice, gone in 1.21.1 with its class) reads as
+  null through an accessor (`$get$warningLabel` row; the class is `LegacyWarningLabel1201`). Client scenario `aether1201-title`.
 - **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
   (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
   owner model's name.
