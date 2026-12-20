@@ -303,6 +303,11 @@ public final class MixinTargetCompat {
         return details.reason();
     }
 
+    /** 1.20.1 passed a {@code Potion}, 1.21.1 passes its holder ({@code PotionBrewing.Builder.addMix}). */
+    public static net.minecraft.world.item.alchemy.Potion potionHolderOf(net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> potion) {
+        return potion == null ? null : potion.value();
+    }
+
     /** 1.20.1 passed a {@code MobEffect}, 1.21.1 passes its holder. */
     public static net.minecraft.world.effect.MobEffect effectOf(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
         return effect.value();

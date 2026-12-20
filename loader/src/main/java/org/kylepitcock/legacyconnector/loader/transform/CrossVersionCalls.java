@@ -200,6 +200,7 @@ public final class CrossVersionCalls {
 
     private void run() {
         markHybrid();
+        addItemHandlerInventory();
         List<MethodNode> original = new ArrayList<>(node.methods);
         for (MethodNode m : original) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
@@ -225,6 +226,79 @@ public final class CrossVersionCalls {
         if (modern || isInterface() || node.superName == null || foreignFamily(node.superName) == null) return;
         if (node.interfaces.contains(HYBRID)) return;
         node.interfaces.add(HYBRID);
+    }
+
+    private static final String HYBRID_INVENTORY = "org/kylepitcock/legacyconnector/v1_12_2/bridge/HybridInventory1122";
+    private static final String OLD = "legacyconnector/v1_7_10/";
+    private static final String SHIM1122 = "legacyconnector/v1_12_2/";
+
+    /**
+     * A 1.12.2 class built on a 1.7.10 mod's tile entity that answers 1.12.2's item handler capability (its own {@code getCapability}): the 1.7.10
+     * world it lives in finds inventories by {@code instanceof IInventory}, so the class gets 1.7.10's {@code IInventory} over that capability
+     * ({@code HybridInventory1122}), unless a class above it already is one.
+     */
+    private void addItemHandlerInventory() {
+        if (version.family() != LegacyVersion.V1_12_2 || isInterface() || node.superName == null || foreignFamily(node.superName) != LegacyVersion.V1_7_10) return;
+        String capDesc = "(L" + SHIM1122 + "net/minecraftforge/common/capabilities/Capability;L" + SHIM1122 + "net/minecraft/util/EnumFacing;)Ljava/lang/Object;";
+        boolean answers = false;
+        for (MethodNode m : node.methods) answers |= m.name.equals("getCapability") && m.desc.equals(capDesc) && (m.access & Opcodes.ACC_ABSTRACT) == 0;
+        if (!answers) return;
+        // the 1.7.10 classes above: a tile entity, and none an inventory yet
+        boolean tile = false;
+        List<String> todo = new ArrayList<>(List.of(node.superName));
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < todo.size(); i++) {
+            String n = todo.get(i);
+            if (n == null || !seen.add(n)) continue;
+            String plain = n.startsWith(OLD) ? n.substring(OLD.length()) : n; // the parents as their jar holds them, the class as translated
+            if (plain.equals("net/minecraft/tileentity/TileEntity")) tile = true;
+            if (plain.equals("net/minecraft/inventory/IInventory") || plain.equals("net/minecraft/inventory/ISidedInventory")) return;
+            ClassNode c = foreign.get(n);
+            if (c == null) continue;
+            todo.add(c.superName);
+            todo.addAll(c.interfaces);
+        }
+        if (!tile) return;
+        String inv = OLD + "net/minecraft/inventory/IInventory";
+        String source = HYBRID_INVENTORY + "$Source";
+        if (node.interfaces.contains(inv)) return;
+        node.interfaces.add(inv);
+        node.interfaces.add(source);
+        MethodNode items = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, "mcc$items", "()Ljava/lang/Object;", null, null);
+        items.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        items.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, SHIM1122 + "net/minecraftforge/items/CapabilityItemHandler", "ITEM_HANDLER_CAPABILITY",
+                "L" + SHIM1122 + "net/minecraftforge/common/capabilities/Capability;"));
+        items.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        items.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getCapability", capDesc, false));
+        items.instructions.add(new InsnNode(Opcodes.ARETURN));
+        items.maxStack = 3;
+        items.maxLocals = 1;
+        node.methods.add(items);
+        String stack = "L" + OLD + "net/minecraft/item/ItemStack;";
+        String[][] methods = {
+                {"getSizeInventory", "()I"}, {"getStackInSlot", "(I)" + stack}, {"decrStackSize", "(II)" + stack},
+                {"getStackInSlotOnClosing", "(I)" + stack}, {"setInventorySlotContents", "(I" + stack + ")V"}, {"getInventoryName", "()Ljava/lang/String;"},
+                {"hasCustomInventoryName", "()Z"}, {"getInventoryStackLimit", "()I"},
+                {"isUseableByPlayer", "(L" + OLD + "net/minecraft/entity/player/EntityPlayer;)Z"}, {"openInventory", "()V"}, {"closeInventory", "()V"},
+                {"isItemValidForSlot", "(I" + stack + ")Z"}};
+        Set<String> declared = new HashSet<>();
+        for (MethodNode m : node.methods) declared.add(m.name + m.desc);
+        for (String[] d : methods) {
+            if (declared.contains(d[0] + d[1])) continue;
+            MethodNode b = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, d[0], d[1], null, null);
+            b.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            int slot = 1;
+            for (Type t : Type.getArgumentTypes(d[1])) {
+                b.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+                slot += t.getSize();
+            }
+            b.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HYBRID_INVENTORY, d[0], "(Ljava/lang/Object;" + d[1].substring(1), false));
+            b.instructions.add(new InsnNode(Type.getReturnType(d[1]).getOpcode(Opcodes.IRETURN)));
+            b.maxStack = slot;
+            b.maxLocals = slot;
+            node.methods.add(b);
+        }
+        bridges++;
     }
 
     private static final String REFLECT = "org/kylepitcock/legacyconnector/core/crossversion/CrossReflect";
@@ -393,7 +467,8 @@ public final class CrossVersionCalls {
         boolean changed = false;
         for (AbstractInsnNode insn : m.instructions.toArray()) {
             if (!(insn instanceof TypeInsnNode t) || insn.getOpcode() != Opcodes.INSTANCEOF && insn.getOpcode() != Opcodes.CHECKCAST || t.desc.startsWith("[")) continue;
-            if (foreignFamily(t.desc) == null && !implemented.contains(unrelocated(t.desc)) && !(touches && viewed(t.desc)) && !hybrid(t.desc)) continue;
+            if (foreignFamily(t.desc) == null && !implemented.contains(unrelocated(t.desc)) && !(touches && viewed(t.desc)) && !hybrid(t.desc)
+                    && !hybridInterface(t.desc)) continue;
             InsnList code = new InsnList();
             code.add(new LdcInsnNode(Type.getObjectType(t.desc)));
             if (insn.getOpcode() == Opcodes.INSTANCEOF) {
@@ -580,6 +655,36 @@ public final class CrossVersionCalls {
         }
         hybrids.put(cls, crosses);
         return crosses;
+    }
+
+    private Set<String> hybridInterfaces;
+
+    /**
+     * An interface of this jar that one of its hybrid classes implements (Incorporeal's {@code ICustomWrappedInventory} on its tile built on a 1.7.10
+     * Botania tile): its own version's world hands the tile out as a view, so a check for the interface sees through views as one for the class does.
+     */
+    private boolean hybridInterface(String cls) {
+        if (modern || cls.startsWith("[")) return false;
+        if (hybridInterfaces == null) {
+            hybridInterfaces = new HashSet<>();
+            for (ClassInfo c : hierarchy.locals()) {
+                if ((c.access & Opcodes.ACC_INTERFACE) != 0 || !hybrid(c.name)) continue;
+                List<String> todo = new ArrayList<>();
+                for (String n = c.name; n != null && hierarchy.isLocal(n); ) {
+                    ClassInfo info = hierarchy.find(n);
+                    if (info == null) break;
+                    todo.addAll(info.interfaces);
+                    n = info.superName;
+                }
+                for (int i = 0; i < todo.size(); i++) {
+                    String n = todo.get(i);
+                    if (!hierarchy.isLocal(n) || !hybridInterfaces.add(n)) continue;
+                    ClassInfo info = hierarchy.find(n);
+                    if (info != null) todo.addAll(info.interfaces);
+                }
+            }
+        }
+        return hybridInterfaces.contains(cls);
     }
 
     private boolean viewed(String cls) {
@@ -958,7 +1063,10 @@ public final class CrossVersionCalls {
             for (MethodNode f : p.methods) {
                 if (f.name.startsWith("<") || (f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL)) != 0) continue;
                 String linked = linkDesc.apply(fam, f.desc);
-                if (declared.contains(f.name + linked)) continue;
+                if (declared.contains(f.name + linked)) {
+                    if (sameErasure(original, f, linked, fam)) bridges++;
+                    continue;
+                }
                 MethodNode own = null;
                 for (MethodNode m : original) {
                     if (!m.name.equals(f.name) || (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_ABSTRACT | Opcodes.ACC_BRIDGE)) != 0) continue;
@@ -978,6 +1086,69 @@ public final class CrossVersionCalls {
                 bridges++;
             }
         }
+    }
+
+    private static final String CROSS_VERSION = "org/kylepitcock/legacyconnector/core/crossversion/CrossVersion";
+    private final Set<String> adaptedOverrides = new HashSet<>();
+
+    /**
+     * An override with the other version's method's very descriptor whose values are collections or plain objects of this version's game types
+     * (its generic signature says so): {@code List<ItemStack> countItems(CorporeaRequest)} of a 1.12.2 add-on's corporea wrapper, called by 1.7.10
+     * Botania, which takes 1.7.10 stacks out of the list. No bridge stands between them, so the override moves to {@code mcc$own$<name>} (this
+     * class's own calls follow it) and the method of the other version's name adapts what goes in to this version and what comes out to the
+     * other's ({@code CrossVersion.adapt}).
+     */
+    private boolean sameErasure(List<MethodNode> original, MethodNode f, String linked, LegacyVersion fam) {
+        if ((f.access & Opcodes.ACC_STATIC) != 0 || classVersion() < Opcodes.V1_5 || !adaptedOverrides.add(f.name + linked)) return false;
+        MethodNode own = null;
+        for (MethodNode m : original) {
+            if (m.name.equals(f.name) && m.desc.equals(linked) && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_BRIDGE | Opcodes.ACC_PRIVATE)) == 0) own = m;
+        }
+        if (own == null || own.signature == null || !ownTypes(own.signature)) return false;
+        Type[] args = Type.getArgumentTypes(linked);
+        Type ret = Type.getReturnType(linked);
+        boolean opaqueAny = opaqueType(ret);
+        for (Type t : args) opaqueAny |= opaqueType(t);
+        if (!opaqueAny) return false;
+        String moved = "mcc$own$" + own.name;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn instanceof MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(own.name) && mi.desc.equals(own.desc)
+                        && (mi.getOpcode() == Opcodes.INVOKEVIRTUAL || mi.getOpcode() == Opcodes.INVOKESPECIAL)) mi.name = moved;
+            }
+        }
+        String name = own.name;
+        own.name = moved;
+        MethodNode b = new MethodNode((own.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_SYNTHETIC, name, linked, null,
+                own.exceptions == null ? null : own.exceptions.toArray(new String[0]));
+        b.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        int slot = 1;
+        for (Type t : args) {
+            b.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            if (opaqueType(t)) adaptTo(b.instructions, t, version.family().id());
+            slot += t.getSize();
+        }
+        b.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, moved, own.desc, false));
+        if (opaqueType(ret)) adaptTo(b.instructions, ret, fam.id());
+        b.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        b.maxLocals = slot;
+        b.maxStack = Math.max(slot, 3);
+        node.methods.add(b);
+        return true;
+    }
+
+    private static boolean opaqueType(Type t) {
+        if (t.getSort() == Type.ARRAY) return t.getDescriptor().equals("[Ljava/lang/Object;");
+        if (t.getSort() != Type.OBJECT) return false;
+        String n = t.getInternalName();
+        return n.equals("java/lang/Object") || n.equals("java/util/List") || n.equals("java/util/Collection") || n.equals("java/util/Set");
+    }
+
+    private static void adaptTo(InsnList code, Type t, String family) {
+        code.add(new LdcInsnNode(family));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CROSS_VERSION, "adapt", "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;", false));
+        code.add(new TypeInsnNode(Opcodes.CHECKCAST, t.getSort() == Type.ARRAY ? t.getDescriptor() : t.getInternalName()));
     }
 
     /** The other version's mod classes above {@code name}, through this jar's own classes too. */

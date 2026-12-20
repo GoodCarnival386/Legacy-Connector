@@ -130,7 +130,7 @@ public final class ItemComponentFields1201 {
      * made from then on carry the change, stacks that exist already keep the defaults they were made with (logged once per item and field).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void applyLate(Item item, DataComponentPatch patch, String what) {
+    static void applyLate(Item item, DataComponentPatch patch, String what) {
         if (patch.isEmpty()) return;
         DataComponentMap.Builder b = DataComponentMap.builder().addAll(item.components());
         for (Map.Entry<DataComponentType<?>, java.util.Optional<?>> e : patch.entrySet()) b.set((DataComponentType) e.getKey(), e.getValue().orElse(null));

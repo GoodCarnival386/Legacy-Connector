@@ -43,6 +43,6 @@ class LinkGaps1192RowsTest {
             assertTrue(Modifier.isStatic(m.getModifiers()), f[4]);
             checked++;
         }
-        assertEquals(108, checked);
+        assertEquals(120, checked);
     }
 }

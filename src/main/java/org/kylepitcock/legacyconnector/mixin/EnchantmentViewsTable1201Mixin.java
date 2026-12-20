@@ -14,9 +14,9 @@ import java.util.function.Predicate;
 
 /**
  * The enchanting table's candidates ask the legacy view of an enchantment a mixin changed (Forge 1.20.1 asked {@code canApplyAtEnchantingTable}).
- * Priority above the default: a mod mixin that overwrites the method (its own table logic) merges it at the default priority, and Mixin refuses an
- * injector into a method merged at the same or a higher priority whatever its {@code require}; applied after it, the view reaches the mod's filter or
- * finds no point.
+ * Priority above the default: a mod that overwrites {@code getAvailableEnchantmentResults} (default priority) makes Mixin refuse an injection of the
+ * same or a lower priority into it, which stops the game; above it, this one applies when the mod's body still filters the stream and is skipped
+ * otherwise ({@code require = 0}).
  */
 @Mixin(value = EnchantmentHelper.class, priority = 1100)
 public abstract class EnchantmentViewsTable1201Mixin {

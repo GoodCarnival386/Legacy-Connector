@@ -40,7 +40,7 @@ import java.util.Map;
  *   <li>Structures: the biomes' 1.16 {@code starts} become 1.21 structure biome tags, limited to the structures the dimension's settings list;
  *       spacing is vanilla's (1.21 spaces per structure set, alike in every dimension; a dimension with other spacing is counted).</li>
  *   <li>Eroded badlands pillars and frozen ocean icebergs: the biome goes into the layer's surface extension tag ({@link #surfaceExtensions}).</li>
- *   <li>Lost: simplex surface noise (1.21 surface rules read their own noises),
+ *   <li>Lost: simplex surface noise for 1.21 surface rules (they read their own noises; the 1.16 builders get 1.16's, simplex or not),
  *       a mod's own surface builder code (its configured blocks, default pattern); no aquifers or ore veins (1.16 had none). The climate noises
  *       are seeded from the world seed, not the file's seed.</li>
  * </ul>
@@ -317,6 +317,9 @@ final class NoiseSettings1165 {
         o.add("default_block", defaultBlock != null ? defaultBlock : block("minecraft:stone"));
         o.add("default_fluid", old.get("default_fluid") instanceof JsonObject f ? state(f) : block("minecraft:water"));
         o.addProperty("sea_level", seaLevel);
+        // 1.16's surface noise for the builders: simplex unless the settings turned it off (the nether's and the end's did)
+        if (old.get("noise") instanceof JsonObject noise && noise.has("simplex_surface_noise") && !noise.get("simplex_surface_noise").getAsBoolean())
+            o.addProperty("simplex_surface_noise", false);
         return o;
     }
 

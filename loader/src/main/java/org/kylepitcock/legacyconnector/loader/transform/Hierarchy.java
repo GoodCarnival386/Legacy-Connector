@@ -157,6 +157,11 @@ public final class Hierarchy {
         local.put(info.name, info);
     }
 
+    /** The jar's own classes (and those added since). */
+    public java.util.Collection<ClassInfo> locals() {
+        return java.util.Collections.unmodifiableCollection(local.values());
+    }
+
     public boolean isLocal(String name) {
         return local.containsKey(name);
     }

@@ -98,7 +98,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - `Entity.getShadowSize` (tail) and the sneaking eye drop of `EntityPlayerSP` (`ySize` 0.2), answered by hooks (Fisk's Superheroes scales them
      by a hero's size) -> `SHADOW_SIZE` (the shim's `Entity.getShadowSize`; for other entities the shadow source moves by the hooks' change,
      `shadowShift`) and `SNEAK_EYE_DROP` (the crouching eye height `Camera.tick` moves to, its drop scaled by the answer over 0.2). `RenderBiped`'s
-     sneaking drop (0.125) has no place: 1.21 mobs do not crouch (the player's is `SNEAK_RENDER_OFFSET`). Client scenario `fisk1710-size`.
+     sneaking drop (0.125) -> `BIPED_SNEAK_OFFSET`, in the shim's `RenderBiped.doRender`, which draws sneaking legacy biped mobs that much lower
+     as 1.7.10 did (the player's is `SNEAK_RENDER_OFFSET`). Client scenarios `fisk1710-size`, `fisk1710-biped-sneak`.
    - `World.getSkyBlockTypeBrightness` (tail), answered by hooks (Fisk's Superheroes darkens the sky light inside its shadow domes) -> `SKY_LIGHT`,
      on `BlockAndTintGetter.getBrightness` for the client level and the chunk meshing region, and on Sodium's `LevelSlice.getBrightness` (compat
      `SodiumSliceSkyLightMixin`). `ChunkCache`'s hooks of the same method name an interface the coremod adds to `ChunkCache` and end in the
@@ -113,6 +114,12 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - Places that 1.21's chunk meshing threads reach (`SKY_LIGHT`, `SIDE_RENDERED`; 1.7.10 meshed on the client thread) run their hooks one call at
      a time, and a hook that fails off the client thread makes the place answer its own value there for 10 s (`CoremodSites.Client.meshing`; logged
      at most once a minute). Client scenario `fisk1710-meshing-guard`.
+   - The play connection (`CoremodSitesNet`, the same places as 1.12.2's): `NetHandlerPlayClient`'s join (after the thread check), cleanup, block
+     change, chunk data and multi block change (1.7.10 packet objects built from what the 1.21 packet changed, after it was applied;
+     `ClientPacketListenerHook1710Mixin`), `EntityClientPlayerMP.respawnPlayer` (`LocalPlayer.respawn`), the world info the server sends a player
+     (`ServerConfigurationManager.updateTimeAndWeatherForPlayer`, `PlayerList.sendLevelInfo`) and the start of `ModelRenderer.render` (the shim's).
+     The connection offered is the shim's one `NetHandlerPlayClient`, which carries what the coremods added to it (generated mixins). Client
+     scenario `xaero1710-net`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
@@ -185,7 +192,8 @@ Each class below is a reason for "no equivalent"; examples are real sites.
 - **Engine fixes the modern game does natively.** CoFH Core's stacking, collision-box and texture-tick patches; the 1.7.10 engine problem no longer exists.
   The 1.7.10 places whose hooks were only performance replacements or fixes of 1.7.10's bugs and limits are listed in `CoremodSitesWorld.NATIVE`
   with what handles them (1.21 itself, or the shim where it stands in for the 1.7.10 class); the start-up line counts them as handled, not missing,
-  and the full report lists each one.
+  and the full report lists each one. So is a switch for something 1.21 no longer has: the void fog particles near bedrock
+  (`WorldType.hasVoidParticles`, removed in 1.8), where the switched-off result already holds.
 - **Pre-1.7 only methods** with no single 1.7.10 counterpart (`World.getBlockId`, a 1.6.4 method whose 1.7.10 version takes other arguments). The numeric-id
   clash reporter in `Block.<init>(int, Material)` is in `NATIVE`: the id facade has no clashes to report.
 - **Data model differences** where the hook edits legacy data (the enchantment list above, the peaceful regeneration constants as event objects).

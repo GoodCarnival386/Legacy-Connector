@@ -14,7 +14,31 @@ import java.util.Optional;
  * ({@code generator.getSettings()}) are one shared instance here: what a mod puts into them after the world loaded no longer changes the placement.
  */
 public class StructureSettings1171 {
-    public static ImmutableMap<StructureFeature1171<?>, StructureFeatureConfiguration1171> DEFAULTS = ImmutableMap.of();
+    /**
+     * 1.16's {@code DimensionStructuresSettings.DEFAULTS}: the grid of each vanilla feature (spacing, separation, salt, as 1.16.5 had them). A generator
+     * that places structures itself (its own {@code createStructures}, e.g. a world type's) reads these grids; the world's own structures keep 1.21.1's
+     * structure sets.
+     */
+    public static ImmutableMap<StructureFeature1171<?>, StructureFeatureConfiguration1171> DEFAULTS = ImmutableMap.<StructureFeature1171<?>, StructureFeatureConfiguration1171>builder()
+            .put(StructureFeature1171.VILLAGE, new StructureFeatureConfiguration1171(32, 8, 10387312))
+            .put(StructureFeature1171.DESERT_PYRAMID, new StructureFeatureConfiguration1171(32, 8, 14357617))
+            .put(StructureFeature1171.IGLOO, new StructureFeatureConfiguration1171(32, 8, 14357618))
+            .put(StructureFeature1171.JUNGLE_TEMPLE, new StructureFeatureConfiguration1171(32, 8, 14357619))
+            .put(StructureFeature1171.SWAMP_HUT, new StructureFeatureConfiguration1171(32, 8, 14357620))
+            .put(StructureFeature1171.PILLAGER_OUTPOST, new StructureFeatureConfiguration1171(32, 8, 165745296))
+            .put(StructureFeature1171.STRONGHOLD, new StructureFeatureConfiguration1171(1, 0, 0))
+            .put(StructureFeature1171.OCEAN_MONUMENT, new StructureFeatureConfiguration1171(32, 5, 10387313))
+            .put(StructureFeature1171.END_CITY, new StructureFeatureConfiguration1171(20, 11, 10387313))
+            .put(StructureFeature1171.WOODLAND_MANSION, new StructureFeatureConfiguration1171(80, 20, 10387319))
+            .put(StructureFeature1171.BURIED_TREASURE, new StructureFeatureConfiguration1171(1, 0, 0))
+            .put(StructureFeature1171.MINESHAFT, new StructureFeatureConfiguration1171(1, 0, 0))
+            .put(StructureFeature1171.RUINED_PORTAL, new StructureFeatureConfiguration1171(40, 15, 34222645))
+            .put(StructureFeature1171.SHIPWRECK, new StructureFeatureConfiguration1171(24, 4, 165745295))
+            .put(StructureFeature1171.OCEAN_RUIN, new StructureFeatureConfiguration1171(20, 8, 14357621))
+            .put(StructureFeature1171.BASTION_REMNANT, new StructureFeatureConfiguration1171(27, 4, 30084232))
+            .put(StructureFeature1171.NETHER_BRIDGE, new StructureFeatureConfiguration1171(27, 4, 30084232))
+            .put(StructureFeature1171.NETHER_FOSSIL, new StructureFeatureConfiguration1171(2, 1, 14357921))
+            .build();
 
     /** 1.16's and 1.17's default stronghold rings (distance 32, spread 3, 128 strongholds). */
     public static final StrongholdConfiguration1171 DEFAULT_STRONGHOLD = new StrongholdConfiguration1171(32, 3, 128);

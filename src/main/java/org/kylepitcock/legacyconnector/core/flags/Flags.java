@@ -131,6 +131,8 @@ public enum Flags implements Switch {
     SHOT_RENDER_DISTANCE("legacyconnector.shotRenderDistance", Type.INT, "16", Category.TEST, "Render distance in chunks of the screenshot test."),
     /** Semicolon list of commands the screenshot test runs. */
     SHOT_COMMANDS("legacyconnector.shotCommands", Type.STRING, "legacyconnector mods", Category.TEST, "Semicolon list of commands the screenshot test runs."),
+    /** Keeps the "item." / "tile." prefix in the modern ids of legacy content, as before 2026-12-20 (to make a world the old way and test that it loads). */
+    KEEP_ID_PREFIXES("legacyconnector.keepIdPrefixes", Type.FLAG, "false", Category.TEST, "Keeps the item./tile. prefix in the modern ids of legacy blocks and items, as before 2026-12-20 (for testing that older worlds load)."),
     /** World folder the screenshot test opens instead of creating a new world; created under that name when it does not exist yet. */
     SHOT_LOAD_WORLD("legacyconnector.shotLoadWorld", Type.STRING, "", Category.TEST, "World folder the screenshot test opens instead of creating a new world; created under that name when it does not exist yet (pack runs keep their world)."),
     /** World seed of the screenshot test. */

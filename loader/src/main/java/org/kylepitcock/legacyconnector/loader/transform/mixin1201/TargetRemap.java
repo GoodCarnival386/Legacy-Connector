@@ -244,15 +244,17 @@ public final class TargetRemap {
      * their own proof.
      */
     public record Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew, String ordinal,
-            String newLocals, int[] captureMap) {
+            String newLocals, int[] captureMap, Integer oldOrdinal, String shift) {
         public Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew) {
-            this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null);
+            this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null, null, null);
         }
 
         /**
          * Optional columns 8-10 of an {@code S} row: the new point's {@code ordinal} ("-": none; empty: kept), then the types of the new method's locals at
          * that point in capture order (a descriptor {@code (...)V}) and, per local the old handler captures, its index among them (comma separated): the
          * new body stores more locals before the old ones there, and a locals-capturing handler gets the ones it had through its wrapper.
+         * Columns 11-12: the old point's ordinal the row is for ("" or "-": any; one call of several that 1.21.1 replaced with different ones), and the new
+         * point's {@code shift} (BEFORE/AFTER; "": kept): a marker placed before a block that 1.21.1 builds in one call and one placed after it.
          */
         static Scoped parse(String[] f) {
             String ordinal = f.length > 8 && !f[8].isBlank() ? f[8].trim() : null;
@@ -263,7 +265,9 @@ public final class TargetRemap {
                 map = new int[parts.length];
                 for (int i = 0; i < parts.length; i++) map[i] = Integer.parseInt(parts[i].trim());
             }
-            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map);
+            Integer oldOrdinal = f.length > 11 && !f[11].isBlank() && !f[11].trim().equals("-") ? Integer.valueOf(f[11].trim()) : null;
+            String shift = f.length > 12 && !f[12].isBlank() ? f[12].trim() : null;
+            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map, oldOrdinal, shift);
         }
     }
 
@@ -277,8 +281,23 @@ public final class TargetRemap {
 
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
     public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
+        return scoped(owner, name, desc, atTarget, null);
+    }
+
+    /**
+     * As {@link #scoped(String, String, String, String)} for a point with {@code ordinal} (null: none); a row for one old ordinal fits only that one. A
+     * target written {@code owner.name(...)} (Mixin's other form) matches as {@code Lowner;name(...)}.
+     */
+    public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget, Integer ordinal) {
         load();
-        for (Scoped s : SCOPED) if (s.owner.equals(owner) && s.name.equals(name) && s.oldDesc.equals(desc) && atTarget != null && atTarget.startsWith(s.atPrefix)) return s;
+        if (atTarget == null) return null;
+        String t = atTarget.startsWith("L") || atTarget.indexOf('.') < 0 || atTarget.indexOf('.') > atTarget.indexOf('(') && atTarget.indexOf('(') >= 0 ? atTarget
+                : "L" + atTarget.substring(0, atTarget.indexOf('.')) + ";" + atTarget.substring(atTarget.indexOf('.') + 1);
+        for (Scoped s : SCOPED) {
+            if (!s.owner.equals(owner) || !s.name.equals(name) || !s.oldDesc.equals(desc) || !t.startsWith(s.atPrefix)) continue;
+            if (s.oldOrdinal != null && !s.oldOrdinal.equals(ordinal)) continue;
+            return s;
+        }
         return null;
     }
 
@@ -287,9 +306,21 @@ public final class TargetRemap {
      * moves a {@code @Redirect} of the call into a put-back method.
      */
     public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget) {
+        return scopedAll(owner, name, desc, atTarget, null);
+    }
+
+    /** As {@link #scoped(String, String, String, String, Integer)}, every matching row. */
+    public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget, Integer ordinal) {
         load();
         List<Scoped> out = new ArrayList<>();
-        for (Scoped s : SCOPED) if (s.owner.equals(owner) && s.name.equals(name) && s.oldDesc.equals(desc) && atTarget != null && atTarget.startsWith(s.atPrefix)) out.add(s);
+        if (atTarget == null) return out;
+        String t = atTarget.startsWith("L") || atTarget.indexOf('.') < 0 || atTarget.indexOf('.') > atTarget.indexOf('(') && atTarget.indexOf('(') >= 0 ? atTarget
+                : "L" + atTarget.substring(0, atTarget.indexOf('.')) + ";" + atTarget.substring(atTarget.indexOf('.') + 1);
+        for (Scoped s : SCOPED) {
+            if (!s.owner.equals(owner) || !s.name.equals(name) || !s.oldDesc.equals(desc) || !t.startsWith(s.atPrefix)) continue;
+            if (s.oldOrdinal != null && !s.oldOrdinal.equals(ordinal)) continue;
+            out.add(s);
+        }
         return out;
     }
 
