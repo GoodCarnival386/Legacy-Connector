@@ -34,6 +34,22 @@ public final class Chunks1165 {
         return new ProtoChunk(pos, upgrade, LevelHeightAccessor.create(0, 256), biomes(), null);
     }
 
+    /**
+     * The arguments 1.21.1's constructor added, for a mod's proto chunk subclass whose {@code super(pos, upgradeData)} keeps the 1.16 shape (an
+     * {@code =args} super call row): 1.16's height (0 to 256), the level's biomes, no blending.
+     */
+    public static LevelHeightAccessor protoHeight() {
+        return LevelHeightAccessor.create(0, 256);
+    }
+
+    public static Registry<Biome> protoBiomes() {
+        return biomes();
+    }
+
+    public static net.minecraft.world.level.levelgen.blending.BlendingData protoBlending() {
+        return null;
+    }
+
     static Registry<Biome> biomes() {
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess().registryOrThrow(Registries.BIOME);
