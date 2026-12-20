@@ -73,6 +73,8 @@ net/minecraft/world/level/block/state/BlockBehaviour	use	(Lnet/minecraft/world/l
 net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V@special	BridgeHelpers	superAppendHoverText	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V
 net/minecraft/nbt/NbtUtils	readBlockPos	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/core/BlockPos;	MiscCompat	readBlockPos	-
 net/minecraft/nbt/NbtUtils	writeBlockPos	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	writeBlockPos	-
+# a stack tag is a live view (CompoundTag subclass); 1.21.1 compares tag classes first, so a mod comparing a stack tag with a plain one never matched
+net/minecraft/nbt/NbtUtils	compareNbt	(Lnet/minecraft/nbt/Tag;Lnet/minecraft/nbt/Tag;Z)Z	ItemStackNbt	compareNbt	-
 net/minecraft/world/ContainerHelper	loadAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)V	MiscCompat	loadAllItems	-
 net/minecraft/world/ContainerHelper	saveAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveAllItems	-
 net/minecraft/world/ContainerHelper	saveAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;Z)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveAllItems	-
@@ -2151,5 +2153,9 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Ln
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
 net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-
+# a property a vanilla super class adds itself since (LeavesBlock waterlogged, 1.19) added again by the mod: skipped, not "duplicate property"
+net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;	StateBuilders1201	add	-
+# Sheets.addWoodType from a mod constructor loaded Sheets before the registries ("Sheets loaded too early"): kept until client setup
+net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-

@@ -116,6 +116,21 @@ class LoadGuard1201Test {
         assertTrue(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("gamemod", org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR) >= 2, "counted on the mod (once per event)");
     }
 
+    @Test
+    void aSetupEventPostedAgainAfterARolledBackReloadReachesALegacyHandlerOnce() {
+        int[] runs = {0};
+        Consumer<Event> handler = LoadGuard1201.legacyListener("oncemod", event -> runs[0]++, true, () -> false, c -> false);
+        handler.accept(new net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent(null, null));
+        handler.accept(new net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent(null, null)); // the reload ran again
+        assertEquals(1, runs[0], "one-shot lifecycle event: the legacy handler ran once");
+        handler.accept(new OtherModEvent());
+        handler.accept(new OtherModEvent());
+        assertEquals(3, runs[0], "other mod bus events (texture stitch, model bake) run every time");
+        assertTrue(LoadGuard1201.oneShot(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class));
+        assertTrue(LoadGuard1201.oneShot(net.neoforged.fml.event.lifecycle.InterModProcessEvent.class));
+        assertTrue(!LoadGuard1201.oneShot(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult.class));
+    }
+
     public static final class AdditiveModEvent extends Event implements net.neoforged.fml.event.IModBusEvent {}
     public static final class OtherModEvent extends Event implements net.neoforged.fml.event.IModBusEvent {}
 

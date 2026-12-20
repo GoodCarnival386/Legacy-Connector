@@ -89,6 +89,39 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(findDeclared(server, "location", desc), "its subclass inherits it");
     }
 
+    /**
+     * Forbidden Arcanus: {@code ItemPredicate.register(id, ModifierItemPredicate::fromJson)}, its own static method in a class extending ItemPredicate. The
+     * handle stays the mod's; redirected to the vanilla {@code fromJson} helper, the registered factory called the helper, which called the factory again
+     * (StackOverflowError when an advancement was read).
+     */
+    @Test
+    void aHandleToAModsOwnStaticMethodWithAMinecraftNameStaysTheMods() {
+        String pred = "net/minecraft/advancements/critereon/ItemPredicate";
+        String desc = "(Lcom/google/gson/JsonElement;)L" + pred + ";";
+        ClassNode own = cls("test/ModifierItemPredicate", pred);
+        MethodNode fromJson = method(own, ACC_PUBLIC | ACC_STATIC, "fromJson", desc);
+        fromJson.instructions.add(new InsnNode(ACONST_NULL));
+        fromJson.instructions.add(new InsnNode(ARETURN));
+        ClassNode setup = cls("test/CommonSetup", "java/lang/Object");
+        MethodNode m = method(setup, ACC_PUBLIC | ACC_STATIC, "init", "()V");
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        var indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;", bsm,
+                org.objectweb.asm.Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), new org.objectweb.asm.Handle(H_INVOKESTATIC, own.name, "fromJson", desc, false),
+                org.objectweb.asm.Type.getType(desc));
+        // ItemPredicate.register(null, ModifierItemPredicate::fromJson), as the mod's setup does
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(indy);
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, pred, "register", "(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Function;)V", false));
+        m.instructions.add(new InsnNode(RETURN));
+
+        apply(setup, own);
+
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(own.name, impl.getOwner(), "the mod's own fromJson, not the vanilla helper");
+        assertEquals("fromJson", impl.getName());
+    }
+
     private static Mc1201Migration.Counts apply(ClassNode... nodes) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         for (ClassNode n : nodes) h.add(n);
