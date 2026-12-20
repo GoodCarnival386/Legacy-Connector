@@ -42,6 +42,7 @@ public final class CoremodClientSites {
                 CoremodSites.Client.GAME_STARTED.fire();
             });
         }
+        if (CoremodSites.Client.BOW_FULL_DRAW.listed() || CoremodSites.Client.BOW_HALF_DRAW.listed()) wrapBowPull();
         if (CoremodSites.Client.CONTAINER_KEY.listed()) {
             gameBus.addListener((ScreenEvent.KeyPressed.Post e) -> {
                 // 1.7.10's keyTyped took the character and the key in one call; a key press has no character yet
@@ -50,6 +51,22 @@ public final class CoremodClientSites {
                 }
             });
         }
+    }
+
+    /**
+     * {@link CoremodSites.Client#BOW_FULL_DRAW} / {@link CoremodSites.Client#BOW_HALF_DRAW}: the bow's {@code pull} property (registered by vanilla, or
+     * by a mod before) wrapped, through the registration a mod would use; for a player drawing the bow its value goes through
+     * {@link CoremodSites.Client#bowPull}.
+     */
+    private static void wrapBowPull() {
+        var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace("pull");
+        var original = net.minecraft.client.renderer.item.ItemProperties.getProperty(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW), id);
+        if (original == null) return;
+        net.minecraft.client.renderer.item.ItemProperties.register(net.minecraft.world.item.Items.BOW, id, (stack, level, entity, seed) -> {
+            float pull = original.call(stack, level, entity, seed);
+            if (!(entity instanceof net.minecraft.world.entity.player.Player player) || player.getUseItem() != stack) return pull;
+            return CoremodSites.Client.bowPull(pull, stack.getUseDuration(player) - player.getUseItemRemainingTicks(), player);
+        });
     }
 
     /**

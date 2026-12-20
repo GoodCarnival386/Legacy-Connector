@@ -585,6 +585,34 @@ public final class CoremodSites {
                 "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
                 .returns(float.class);
 
+        private static final String ITEM_ICON = "net/minecraft/entity/player/EntityPlayer.func_70620_b(Lnet/minecraft/item/ItemStack;I)Lnet/minecraft/util/IIcon;";
+        /**
+         * EntityPlayer.getItemIcon, the bow drawn by the player: the use time from which the fully drawn icon shows (18 ticks), passed through hooks (a hero
+         * drawing faster). Place: the bow's {@code pull} item property, whose model overrides show the stages ({@link #bowPull}). Values: the player, 18.
+         */
+        public static final Site BOW_FULL_DRAW = site("bow fully drawn icon time", new Class<?>[] {PLAYER, int.class}, ITEM_ICON + "#const:18").returns(int.class);
+        /** The same for the half drawn icon (shown after 13 ticks). Values: the player, 13. */
+        public static final Site BOW_HALF_DRAW = site("bow half drawn icon time", new Class<?>[] {PLAYER, int.class}, ITEM_ICON + "#const:13").returns(int.class);
+
+        /**
+         * {@link #BOW_FULL_DRAW} / {@link #BOW_HALF_DRAW} on 1.21's bow {@code pull} (use ticks / 20; the bow model shows the half drawn stage from 0.65 = 13
+         * ticks, the full one from 0.9 = 18): with the hooks' times the pull is moved into the bracket 1.7.10 showed for that use time (half drawn past the
+         * half time, full from the full time); unchanged when the hooks keep 13 and 18.
+         */
+        public static float bowPull(float pull, int useTicks, net.minecraft.world.entity.player.Player player) {
+            if (!(BOW_FULL_DRAW.active() || BOW_HALF_DRAW.active())
+                    || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return pull;
+            int full = BOW_FULL_DRAW.active() && BOW_FULL_DRAW.modify(1, view, 18) instanceof Number n ? n.intValue() : 18;
+            int half = BOW_HALF_DRAW.active() && BOW_HALF_DRAW.modify(1, view, 13) instanceof Number n ? n.intValue() : 13;
+            if (full == 18 && half == 13) return pull;
+            if (useTicks >= full) return Math.max(pull, 0.9F);
+            if (useTicks > half) {
+                float span = Math.max(1, full - half);
+                return 0.65F + 0.24F * Math.min(1.0F, (useTicks - half) / span);
+            }
+            return Math.min(0.64F, 0.64F * useTicks / Math.max(1, half));
+        }
+
         /** {@link #HAND_ITEM}: the main hand stack to draw. */
         public static net.minecraft.world.item.ItemStack handItem(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player) {
             if (!HAND_ITEM.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return stack;
