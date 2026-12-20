@@ -37,6 +37,10 @@ import org.objectweb.asm.tree.TypeInsnNode;
  *
  * <p>So every layer class such a row (or the string concatenation bootstrap) reaches must name no game class in its constant pool (which covers
  * its static init and what the verifier resolves when it links the class), and so must every layer class its static init reaches.
+ *
+ * <p>The same holds for rows on mod metadata ({@code net/neoforged/neoforgespi/}): mods read it from their mixin config plugins. Armourer's
+ * Workshop 1.16.5 asks its own version there; when that row pointed at {@code MiscCompat}, whose static init loaded {@code TemptGoal}, Mixin
+ * reported re-entrance, the item and block entity classes were loaded too early, and the game stopped with Iris's {@code MixinItem}.
  */
 class JavaRowHelpersNoGameClassesTest {
     /** The JDK methods every class calls; rows on them run in any legacy class, at any time. */
@@ -45,7 +49,10 @@ class JavaRowHelpersNoGameClassesTest {
     @Test
     void helpersOfRowsOnMethodsEveryClassCallsNameNoGameClass() throws Exception {
         Set<String> roots = new TreeSet<>();
-        for (ForwardStage stage : ForwardStage.ALL) roots.addAll(helpersOfEverywhereRows(stage));
+        for (ForwardStage stage : ForwardStage.ALL) {
+            roots.addAll(helpersOfEverywhereRows(stage));
+            roots.addAll(helpersOfModMetadataRows(stage));
+        }
         // the bootstrap that string concatenation sites of legacy code are pointed at (Mc1201Migration.concatOfItems)
         var concat = Class.forName("org.kylepitcock.legacyconnector.loader.transform.Mc1201Migration").getDeclaredField("ITEM_CONCAT");
         concat.setAccessible(true);
@@ -84,6 +91,29 @@ class JavaRowHelpersNoGameClassesTest {
         // RoundCompat, where these rows pointed when the pack stopped, is what the check must catch
         assertFalse(gameClassesOf("org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat").isEmpty());
         assertEquals(Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/ObjectNames1201"), helpersOfEverywhereRows(ForwardStage.D_1201));
+    }
+
+    @Test
+    void theModMetadataRowsAreSeen() throws Exception {
+        assertEquals(true, helpersOfModMetadataRows(ForwardStage.D_1201).contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/ModInfo1201"));
+        // MiscCompat, where the IModInfo.getVersion row pointed when the game stopped, is what the check must catch
+        assertFalse(gameClassesOf("org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat").isEmpty());
+    }
+
+    /** The helpers of rows on mod metadata types, which mods read from mixin config plugins (before Mixin has prepared its configs). */
+    private static Set<String> helpersOfModMetadataRows(ForwardStage stage) throws Exception {
+        Set<String> out = new TreeSet<>();
+        try (InputStream in = ForwardStage.class.getResourceAsStream("/legacyconnector/forward/" + stage.dir() + "/mc-calls.tsv")) {
+            if (in == null) return out;
+            BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            for (String line; (line = r.readLine()) != null; ) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] f = line.split("\t");
+                if (f.length < 5 || !f[0].startsWith("net/neoforged/neoforgespi/") || f[3].startsWith("=")) continue;
+                out.add(f[3].contains("/") ? f[3] : stage.helperPackage() + f[3]);
+            }
+        }
+        return out;
     }
 
     private static Set<String> helpersOfEverywhereRows(ForwardStage stage) throws Exception {

@@ -117,18 +117,6 @@ public final class Round10Compat {
                 type, usesSelector);
     }
 
-    /**
-     * {@code ModFileScanData.getTargets()} (Forge 1.20.1: the file's mod ids to their language loaders): 1.21.1 has no such map. Callers ask whether a
-     * file holds a mod ({@code getTargets().get(modId) != null}, Titanium's annotation scan), so the answer maps each mod id of the file to its mod info.
-     */
-    public static java.util.Map<String, Object> scanTargets(net.neoforged.neoforgespi.language.ModFileScanData data) {
-        java.util.Map<String, Object> targets = new java.util.LinkedHashMap<>();
-        if (data == null) return targets;
-        for (net.neoforged.neoforgespi.language.IModFileInfo file : data.getIModInfoData())
-            for (net.neoforged.neoforgespi.language.IModInfo mod : file.getMods()) targets.put(mod.getModId(), mod);
-        return targets;
-    }
-
     /** {@code FriendlyByteBuf.writeGameProfile(profile)}: 1.21.1 writes a profile through {@code ByteBufCodecs.GAME_PROFILE}, the same wire form. */
     public static void writeGameProfile(net.minecraft.network.FriendlyByteBuf buf, com.mojang.authlib.GameProfile profile) {
         net.minecraft.network.codec.ByteBufCodecs.GAME_PROFILE.encode(buf, profile);
