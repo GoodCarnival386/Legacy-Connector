@@ -1,0 +1,15 @@
+# 1.20.1 client test (Create and The Aether, from ATM 9): Create's train portal provider for the Aether portal finds the other side. Create builds the
+# Aether's own portal forcer as a Forge ITeleporter by reflection and asks it for the arrival through getPortalInfo (the layer's LegacyPortalInfo);
+# when that forcer cannot be built it falls back to the level's vanilla PortalForcer, which Forge's forcer implemented and the layer adapts
+# (MiscCompat.teleporterOf). The provider is called the way a train reaching the portal calls it; no train is built.
+# Run quiet and off the system drive, e.g.
+#   NOPERF=1 SEARCH_EXTRA=<dir with the 1.20.1 jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh create1201-aether-portal
+mods: 1.20.1 create-1.20.1-6
+mods: 1.20.1 aether-1.20.1-1.5.2-neoforge
+mods: 1.20.1 curios-forge-5.14.1
+wait 40
+expect ^registered$ :: Java.type('com.simibubi.create.api.contraption.train.PortalTrackProvider').isSupportedPortal(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.get(Java.type('net.minecraft.resources.ResourceLocation').parse('aether:aether_portal')).defaultBlockState()) ? 'registered' : 'missing'
+expect ^exit aether:the_aether :: (function(){var out='not run';server.executeBlocking(function(){try{var BP=Java.type('net.minecraft.core.BlockPos');var D=Java.type('net.minecraft.core.Direction');var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var RL=Java.type('net.minecraft.resources.ResourceLocation');var lvl=server.overworld();var p=new BP(4,150,0);lvl.setBlock(p,R.BLOCK.get(RL.parse('aether:aether_portal')).defaultBlockState(),2);var face=new (Java.type('net.createmod.catnip.math.BlockFace'))(p.relative(D.SOUTH),D.NORTH);var e=Java.type('com.simibubi.create.api.contraption.train.PortalTrackProvider').getOtherSide(lvl,face);out=e==null?'no exit':'exit '+e.level().dimension().location()+' '+e.face().getPos();}catch(x){out='error '+x;}});return out;})()
+expect ^vanilla true$ :: (function(){var out='not run';server.executeBlocking(function(){try{var t=Java.type('org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat').teleporterOf(server.overworld().getPortalForcer());out='vanilla '+t.isVanilla();}catch(x){out='error '+x;}});return out;})()
+logabsent IncompatibleClassChangeError
+logabsent ClassCastException
