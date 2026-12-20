@@ -119,8 +119,13 @@ public final class ClientCompat {
         model.renderToBuffer(ps, vc, light, overlay, packColor(r, g, b, a));
     }
 
-    /** {@code EditBox.tick()}: the cursor blink uses the clock now. */
-    public static void editBoxTick(net.minecraft.client.gui.components.EditBox box) {}
+    /**
+     * {@code EditBox.tick()}: the cursor blink uses the clock now, so a plain edit box has nothing to do; a mod's box that overrides it (suggestions,
+     * its own counters) ticks as its screen asks. The override's own {@code super.tick()} lands here too and is answered as the base class: nothing.
+     */
+    public static void editBoxTick(net.minecraft.client.gui.components.EditBox box) {
+        if (box instanceof LegacyTickingEditBox ticking && !SuperCalls.pending(box, "tick()V")) ticking.tick();
+    }
 
     public static float getU(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, double u) {
         return sprite.getU((float) (u / 16.0));

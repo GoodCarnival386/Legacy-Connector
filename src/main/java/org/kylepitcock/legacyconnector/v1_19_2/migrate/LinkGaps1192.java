@@ -816,6 +816,15 @@ public final class LinkGaps1192 {
         return ((org.kylepitcock.legacyconnector.mixin.TreeFeatureDoPlaceInvoker1192) feature).legacyconnector$doPlace(level, random, pos, roots, trunk, setter, config);
     }
 
+    /**
+     * 1.19.2's {@code ServerLevel} constructor had no random sequences (1.20 added them). A level a mod makes is never the overworld, so it gets the
+     * overworld's, as MinecraftServer.createLevels hands them to every other level; null (the level keeps its own) only before the overworld exists.
+     */
+    public static net.minecraft.world.RandomSequences randomSequencesOf(net.minecraft.server.MinecraftServer server) {
+        net.minecraft.server.level.ServerLevel overworld = server == null ? null : server.overworld();
+        return overworld == null ? null : overworld.getRandomSequences();
+    }
+
     // ---- batch E: fields and calls of blocks, world generation and trades whose 1.19.2 form 1.21.1 changed
 
     /**

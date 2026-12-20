@@ -2,8 +2,9 @@
 # The model is CPM's default player model with a red cube added on the head and a walking pose animation that tilts it forward, built with CPM's editor and
 # exported as the test model (no GUI, no file of ours). The player is drawn through the legacy RenderPlayer (its parts are bound); its armour passes
 # (dyed leather chestplate, iron helmet) go through the render pass places; the placed player head goes through the legacy skull renderer when the
-# mod binds the owner's head (SkullRenderCoremodHookMixin), so the cube shows on it too. The test player has no cape texture offline, so the cape
-# draw itself is not exercised (the cape flag place is: Specials.Pre is posted on the legacy path).
+# mod binds the owner's head (SkullRenderCoremodHookMixin), so the cube shows on it too. The offline test player gets a cape texture (a wool
+# texture, set as the skin manager would) to draw the legacy cape; then the player turns invisible: alone it sees only its armour (1.7.10 sets the
+# pose only), on a team that sees friendly invisibles the mod's added renderModel (PLAYER_MODEL_RENDER) draws it see-through.
 # Checks: the model builds and exports; the player draws are replaced; no hook, draw or editor failure; shots of the front, the walk and the head.
 mods: 1.7.10 CustomPlayerModels-1.7.10-0.6.28a
 cmd /fill -6 148 -12 6 148 8 minecraft:stone
@@ -26,6 +27,23 @@ expect ^walking$ :: (function(){ mc.executeBlocking(function(){ mc.options.keyUp
 wait 15
 shot cpm-parts-walk
 expect ^stopped$ :: (function(){ mc.executeBlocking(function(){ mc.options.keyUp.setDown(false); }); return 'stopped'; })()
+expect ^cape true$ :: (function(){ var r='?'; mc.executeBlocking(function(){ var l=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge').wrap(mc.player); l.onSkinAvailable(Java.type('com.mojang.authlib.minecraft.MinecraftProfileTexture$Type').CAPE, new (Java.type('legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation'))('textures/blocks/wool_colored_blue.png')); r='cape '+l.hasCape(); mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_BACK); }); return r; })()
+wait 20
+shot cpm-parts-cape
+cmd /effect give @s minecraft:invisibility 600 0 true
+expect ^cam ok$ :: (function(){ mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT); return 'cam ok'; })()
+wait 20
+expect ^invisible true seen false$ :: (function(){ var l=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge').wrap(mc.player); return 'invisible '+l.isInvisible()+' seen '+!l.isInvisibleToPlayer(l); })()
+shot cpm-parts-invisible
+cmd /team add lcsee
+cmd /team modify lcsee seeFriendlyInvisibles true
+cmd /team join lcsee @s
+wait 20
+expect ^invisible true seen true$ :: (function(){ var l=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge').wrap(mc.player); return 'invisible '+l.isInvisible()+' seen '+!l.isInvisibleToPlayer(l); })()
+expect ^replaced [1-9][0-9]* of [1-9][0-9]*$ :: (function(){ var P=java.lang.System.getProperties(); return 'replaced '+P.get('lc.cpm.replaced').get()+' of '+P.get('lc.cpm.all').get(); })()
+shot cpm-parts-invisible-team
+cmd /effect clear @s minecraft:invisibility
+cmd /team leave @s
 expect ^cam ok$ :: (function(){ mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON); return 'cam ok'; })()
 cmd /tp @s 2.5 149 0.5 180 30
 wait 20

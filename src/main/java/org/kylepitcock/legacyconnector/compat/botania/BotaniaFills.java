@@ -166,9 +166,13 @@ public final class BotaniaFills {
 
     // ---- lexicon ----
 
-    /** {@code new RelicLexiconEntry(name, category, advancement)}: 1.7.10 ties such an entry to one of its achievements; an add-on's is always listed. */
+    /**
+     * {@code new RelicLexiconEntry(name, category, advancement)}: 1.7.10's relic entry, {@code RLexiconEntry}, listed once the player has an
+     * achievement; the advancement stands in as one (listed once the player has the advancement, as 1.12.2 lists it).
+     */
     public static Object create(String name, Object category, ResourceLocation advancement) {
-        return CrossReflect.create("vazkii.botania.common.lexicon.BLexiconEntry", name, category);
+        return CrossReflect.create("vazkii.botania.common.lexicon.RLexiconEntry", name, category,
+                CrossVersion.convert(advancement, legacyconnector.v1_7_10.net.minecraft.stats.Achievement.class));
     }
 
     /** {@code new PageCraftingRecipe(name, recipe id)}. */
