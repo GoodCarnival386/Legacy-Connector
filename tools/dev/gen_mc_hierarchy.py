@@ -3,11 +3,13 @@
 Minecraft 1.21.1 + NeoForge classes (build/moddev/artifacts/neoforge-*-merged.jar), so the 1.20.1 migration (Mc1201Migration) can tell whether a mod
 class below e.g. BlockEntity or a call on a ServerPlayer reaches a method declared on Player/LivingEntity without having the game jars at hand.
 
-usage: gen_mc_hierarchy.py <merged.jar> [out.tsv.gz]
+usage: gen_mc_hierarchy.py <merged.jar> [out.tsv.gz] [bus.jar ...]
+(the NeoForge event bus, net.neoforged:bus, is its own jar: without it every event's chain ends in an unknown Event, and rules that apply to
+"a class we cannot see" matched every event class)
 """
 import gzip, struct, sys, zipfile
 
-PREFIXES = ("net/minecraft/", "net/neoforged/neoforge/", "com/mojang/blaze3d/", "com/mojang/math/")
+PREFIXES = ("net/minecraft/", "net/neoforged/neoforge/", "net/neoforged/bus/", "com/mojang/blaze3d/", "com/mojang/math/")
 
 
 def parse(data):
@@ -48,19 +50,20 @@ def parse(data):
 
 
 def main():
-    jar = sys.argv[1]
+    jars = [sys.argv[1]] + sys.argv[3:]
     out = sys.argv[2] if len(sys.argv) > 2 else "loader/src/main/resources/legacyconnector/forward/1.20.1/mc-hierarchy.tsv.gz"
-    lines = []
-    with zipfile.ZipFile(jar) as z:
-        for name in z.namelist():
-            if not name.endswith(".class") or not name.startswith(PREFIXES):
-                continue
-            try:
-                this, sup, itfs = parse(z.read(name))
-            except Exception:
-                continue
-            lines.append(f"{this}\t{sup}\t{','.join(itfs)}")
-    lines.sort()
+    lines = set()
+    for jar in jars:
+        with zipfile.ZipFile(jar) as z:
+            for name in z.namelist():
+                if not name.endswith(".class") or not name.startswith(PREFIXES) or name.startswith("META-INF/"):
+                    continue
+                try:
+                    this, sup, itfs = parse(z.read(name))
+                except Exception:
+                    continue
+                lines.add(f"{this}\t{sup}\t{','.join(itfs)}")
+    lines = sorted(lines)
     with gzip.GzipFile(out, "wb", mtime=0) as f:
         f.write(("\n".join(lines) + "\n").encode())
     print(len(lines), "classes ->", out)
