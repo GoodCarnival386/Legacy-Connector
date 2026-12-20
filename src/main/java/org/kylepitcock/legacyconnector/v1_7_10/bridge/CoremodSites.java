@@ -406,6 +406,15 @@ public final class CoremodSites {
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockPane.class, ENTITY},
             "net/minecraft/block/BlockPane.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#head-cancel");
 
+    /**
+     * BlockLiquid.addCollisionBoxesToList (a coremod override; the game's own is inherited from Block): the hook adds boxes to the list, which stand in for
+     * the liquid's collision shape of that entity (a speedster running over water). Values: liquid, world, x, y, z, box, list, entity.
+     */
+    public static final Site LIQUID_BOXES = site("liquid collision boxes",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid.class, WORLD, int.class, int.class, int.class,
+                    legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.class, List.class, ENTITY},
+            "net/minecraft/block/BlockLiquid.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#head");
+
     /** BlockBasePressurePlate.updateTick, last thing. Values: plate, world, x, y, z. */
     public static final Site PLATE_TICK = site("pressure plate tick",
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockBasePressurePlate.class, WORLD, int.class, int.class, int.class},
@@ -1476,6 +1485,18 @@ public final class CoremodSites {
         legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB mask = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new net.minecraft.world.phys.AABB(pos).inflate(3.0));
         return FENCE_BOXES.cancels(block, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, entity)
                 ? shapeOf(boxes, pos) : null;
+    }
+
+    /** {@link #LIQUID_BOXES}: the boxes a hook put into the liquid's collision list for this entity, as a shape, or null (the game's own shape). */
+    public static net.minecraft.world.phys.shapes.VoxelShape liquidShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (!(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec) || ec.getEntity() == null
+                || !(getter instanceof net.minecraft.world.level.LevelAccessor level) || !LIQUID_BOXES.active()) return null;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity entity = EntityBridge.wrap(ec.getEntity());
+        List<Object> boxes = new ArrayList<>();
+        legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB mask = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new net.minecraft.world.phys.AABB(pos).inflate(3.0));
+        LIQUID_BOXES.fire(BlockBridge.legacyBlock(state), legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, entity);
+        return boxes.isEmpty() ? null : shapeOf(boxes, pos);
     }
 
     /** {@link #PLATE_TICK}. */
