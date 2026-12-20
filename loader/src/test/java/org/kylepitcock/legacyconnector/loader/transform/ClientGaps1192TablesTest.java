@@ -79,4 +79,14 @@ class ClientGaps1192TablesTest {
         org.junit.jupiter.api.Assertions.assertNotNull(c);
         assertEquals("doSpecialSpawn", c.helperName());
     }
+
+    /** ATM7 pack run: tklib's state builder subclass calls super.add; that super call must stay a super call (the helper's builder.add recursed). */
+    @Test
+    void stateBuilderAddRewritesOrdinaryCallsOnly() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String key = "net/minecraft/world/level/block/state/StateDefinition$Builder.add([Lnet/minecraft/world/level/block/state/properties/Property;)"
+                + "Lnet/minecraft/world/level/block/state/StateDefinition$Builder;";
+        assertNotNull(t.calls.get(key + "@virtual"), "ordinary calls go to the duplicate-property helper");
+        assertTrue(t.calls.get(key) == null && t.calls.get(key + "@special") == null, "a subclass's super.add is left alone");
+    }
 }

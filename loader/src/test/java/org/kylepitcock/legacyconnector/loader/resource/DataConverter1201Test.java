@@ -150,6 +150,21 @@ class DataConverter1201Test {
         assertEquals("other", conds.get(0).getAsJsonObject().get("modid").getAsString());
     }
 
+    /**
+     * A loot table a library guards with a top-level conditions list (its own reload hook skipped the table when one failed, such as a disabled module):
+     * NeoForge's conditions do it now. Pool conditions stay vanilla loot conditions.
+     */
+    @Test
+    void topLevelLootTableConditionsBecomeNeoForgeConditions() {
+        JsonObject out = one("data/m/loot_tables/chests/x.json",
+                "{\"conditions\":[{\"type\":\"m:module\",\"module\":\"adventure\"}],\"pools\":[{\"rolls\":1,\"conditions\":[{\"condition\":"
+                        + "\"minecraft:random_chance\",\"chance\":0.5}],\"entries\":[]}]}",
+                "data/m/loot_table/chests/x.json").getAsJsonObject();
+        assertFalse(out.has("conditions"));
+        assertEquals("m:module", out.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals(1, out.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("conditions").size());
+    }
+
     /** A fishing table's location check on biomes 1.18 removed or renamed: 1.21.1 would fail the whole table on the removed id. */
     @Test
     void removedVanillaBiomesNeverMatchAndRenamedOnesGetTheirNewId() {

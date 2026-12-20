@@ -62,6 +62,8 @@ public final class FixedFunctionSource {
         s.append("// texture coordinates has GL's current coordinate (0, 0, 0, 1), which texture coordinate generation replaces\n");
         s.append("uniform mat4 LegacyTexA;\n");
         s.append("uniform mat4 LegacyTexB;\n");
+        s.append("// eye space to the frame's world axes (the camera rotation): the fog distance of a vertex the model-view placed, as GL measured it in eye space\n");
+        s.append("uniform mat4 LegacyEyeToWorld;\n");
         if (a.normal) {
             s.append("uniform vec3 Light0_Direction;\n");
             s.append("uniform vec3 Light1_Direction;\n");
@@ -96,7 +98,7 @@ public final class FixedFunctionSource {
         s.append("    gl_Position = ProjMat * eye;\n");
         s.append("    clipA = eye * LegacyClipA;\n");
         s.append("    clipB = (eye * LegacyClipB).xy;\n");
-        s.append("    vertexDistance = fog_distance(Position, FogShape);\n");
+        s.append("    vertexDistance = fog_distance((LegacyEyeToWorld * vec4(eye.xyz, 0.0)).xyz, FogShape);\n");
         s.append("    eyeDepth = abs(eye.z);\n");
         String color = a.color ? "Color" : "vec4(1.0)";
         if (a.normal) s.append("    vertexColor = LegacyShading.x > 0.5 ? legacy_light(Normal, ").append(color)
@@ -143,6 +145,7 @@ public final class FixedFunctionSource {
         uniform(s, "LegacyClipB", "matrix4x4", 16, NO_CLIP);
         uniform(s, "LegacyTexA", "matrix4x4", 16, IDENTITY);
         uniform(s, "LegacyTexB", "matrix4x4", 16, ZERO);
+        uniform(s, "LegacyEyeToWorld", "matrix4x4", 16, IDENTITY);
         if (a.normal) {
             uniform(s, "Light0_Direction", "float", 3, "[0,0,0]");
             uniform(s, "Light1_Direction", "float", 3, "[0,0,0]");

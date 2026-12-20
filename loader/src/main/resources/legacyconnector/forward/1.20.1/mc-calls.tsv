@@ -925,11 +925,13 @@ net/minecraft/world/item/ArmorItem	$get$knockbackResistance	()F	Round6Compat	arm
 # ArmorItem.defaultModifiers was the armour's modifier multimap (mods widen it and add their own attributes in the constructor); 1.21.1 holds a supplier
 net/minecraft/world/item/ArmorItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	Round6Compat	armorDefaultModifiers	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
 net/minecraft/world/item/ArmorItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	Round6Compat	setArmorDefaultModifiers	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
-# SwordItem and DiggerItem kept their main-hand modifiers in the same field; 1.21.1 keeps them in the item's attribute_modifiers component
+# SwordItem, DiggerItem and TridentItem kept their main-hand modifiers in the same field; 1.21.1 keeps them in the item's attribute_modifiers component
 net/minecraft/world/item/SwordItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	LegacyItemModifiers	get	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
 net/minecraft/world/item/SwordItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	LegacyItemModifiers	set	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
 net/minecraft/world/item/DiggerItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	LegacyItemModifiers	get	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
 net/minecraft/world/item/DiggerItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	LegacyItemModifiers	set	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
+net/minecraft/world/item/TridentItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	LegacyItemModifiers	get	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
+net/minecraft/world/item/TridentItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	LegacyItemModifiers	set	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
 
 net/minecraft/world/entity/Entity	$set$portalEntrancePos	(Lnet/minecraft/core/BlockPos;)V	Round6Compat	setPortalEntrancePos	-
 com/mojang/authlib/GameProfile	isComplete	()Z	Round6Compat	profileIsComplete	-
@@ -939,6 +941,8 @@ net/minecraft/world/item/SuspiciousStewItem	saveMobEffect	(Lnet/minecraft/world/
 net/minecraft/world/item/Tier	getTag	()Lnet/minecraft/tags/TagKey;	Round6Compat	tierTag
 net/minecraft/world/item/armortrim/ArmorTrim	innerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimInner
 net/minecraft/world/item/armortrim/ArmorTrim	outerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimOuter
+# ContainerOpenersCounter.getOpenCount(level, pos) (1.20.1, public through Forge's access transformer): 1.21.1 keeps only the player list behind it
+net/minecraft/world/level/block/entity/ContainerOpenersCounter	getOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I	Round6Compat	openCount
 net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;	Round6Compat	trimPaletteSuffixAsked
 net/minecraft/world/item/crafting/RecipeManager	$get$recipes	()Ljava/util/Map;	Round6Compat	recipes
 net/minecraft/world/item/crafting/RecipeManager	$set$recipes	(Ljava/util/Map;)V	Round6Compat	setRecipes
@@ -1176,6 +1180,9 @@ net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializ
 net/minecraft/world/item/crafting/Ingredient$TagValue	serialize	()Lcom/google/gson/JsonObject;	Round11Compat	tagValueSerialize	-
 net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	register	-
 net/minecraft/core/Registry	lifecycle	(Ljava/lang/Object;)Lcom/mojang/serialization/Lifecycle;	Round11Compat	lifecycle	-
+# Forge's mod_resources/mod_data pack held every mod's files; NeoForge's is an empty group with the mods as child packs: a mod opening it itself
+# (Selene's resource manager for Supplementaries' sign textures) gets one pack over the children (GroupPacks1201)
+net/minecraft/server/packs/repository/Pack	open	()Lnet/minecraft/server/packs/PackResources;@virtual	GroupPacks1201	open	-
 # A 1.20.1 mod's own data reads name the 1.20.1 folders (structures/, loot_tables/, tags/items/ ...): looked up in the 1.21.1 spelling first (PackPaths1201)
 net/minecraft/server/packs/resources/ResourceProvider	getResource	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	PackPaths1201	getResource	-
 net/minecraft/server/packs/resources/ResourceProvider	getResourceOrThrow	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/Resource;	PackPaths1201	getResourceOrThrow	-
@@ -2163,6 +2170,22 @@ net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	rende
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
 # Forge 1.20.1 Particle.shouldCull() of Minecraft's particle classes (super calls in mods' overrides, which mc-bridges turns into the render box): Forge's default
 net/minecraft/client/particle/Particle	shouldCull	()Z	MixinTargetCompat	particleShouldCull	(Lnet/minecraft/client/particle/Particle;)Z
+# mods' accessors/invokers of members 1.21.1 renamed or reshaped: Forge FireBlock.tryCatchFire (1.21.1 checkBurnOut), BoatItem.getBoat (1.21.1 also takes
+# the stack and player), BlockBehaviour.drops (a loot table key), SuspiciousStewItem.listPotionEffects (a component), PlayerInfo.textureLocations (a skin record),
+# TemptingSensor.temptations (an item predicate)
+net/minecraft/world/level/block/FireBlock	tryCatchFire	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;ILnet/minecraft/core/Direction;)V	Members1201Compat	fireTryCatchFire
+net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	Members1201Compat	boatItemGetBoat
+net/minecraft/world/level/block/state/BlockBehaviour	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	blockDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/level/block/state/BlockBehaviour	$set$drops	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	blockSetDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/item/SuspiciousStewItem	listPotionEffects	(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;)V	Members1201Compat	suspiciousStewEffects
+# 1.20.1 Item fields that are default components in 1.21.1, written through mods' accessors: kept until the default components are built (ItemComponentFields1201)
+net/minecraft/world/item/Item	$set$maxStackSize	(I)V	ItemComponentFields1201	setMaxStackSize	(Lnet/minecraft/world/item/Item;I)V
+net/minecraft/world/item/Item	$set$maxDamage	(I)V	ItemComponentFields1201	setMaxDamage	(Lnet/minecraft/world/item/Item;I)V
+net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	setFireResistant	(Lnet/minecraft/world/item/Item;Z)V
+net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
+net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
+net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	mobSetLootTable	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/resources/ResourceLocation;)V
@@ -2187,8 +2210,9 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Ln
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
 net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-
-# a property a vanilla super class adds itself since (LeavesBlock waterlogged, 1.19) added again by the mod: skipped, not "duplicate property"
-net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;	StateBuilders1201	add	-
+# a property a vanilla super class adds itself since (LeavesBlock waterlogged, 1.19) added again by the mod: skipped, not "duplicate property". Ordinary calls
+# only: a builder subclass's super.add (tklib's ComponentStateBuilder) went to the helper, whose builder.add landed in the override again (stack overflow)
+net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;@virtual	StateBuilders1201	add	-
 # Sheets.addWoodType from a mod constructor loaded Sheets before the registries ("Sheets loaded too early"): kept until client setup
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
@@ -2200,3 +2224,18 @@ net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTar
 net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-
 # 1.21.1 getItemPredicate answers ItemPredicateArgument.Result (a Predicate<ItemStack>); a call or method reference with the 1.20.1 descriptor links to it
 net/minecraft/commands/arguments/item/ItemPredicateArgument	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Ljava/util/function/Predicate;	=	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;
+# SmithingMenu.selectedRecipe: the recipe in 1.20.1, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
+net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingRecipe;	MenuFields1201	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingRecipe;
+net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/world/item/crafting/SmithingRecipe;)V	MenuFields1201	setSelectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;Lnet/minecraft/world/item/crafting/SmithingRecipe;)V
+# ApplyBonusCount.enchantment (a Holder now) and the HUD's Gui.screenWidth/screenHeight (gone: the window's scaled size) for mixin shadows (ShadowFields1201)
+net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	$get$enchantment	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	ShadowFields1201	bonusEnchantment	(Lnet/minecraft/world/level/storage/loot/functions/ApplyBonusCount;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;
+net/minecraft/client/gui/Gui	$get$screenWidth	()I	ShadowFields1201	guiScreenWidth	(Ljava/lang/Object;)I
+net/minecraft/client/gui/Gui	$get$screenHeight	()I	ShadowFields1201	guiScreenHeight	(Ljava/lang/Object;)I
+# soft-linked 1.19.2/1.20.1 members (ATM8 link survey)
+net/minecraft/client/renderer/blockentity/SignRenderer	getWoodType	(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	signWoodType	-
+net/minecraft/util/Mth	clamp	(BBB)B	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	clamp	-
+net/minecraft/world/entity/ItemBasedSteering	$get$boostTimeTotal	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	boostTimeTotal	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	hasSoulSpeed	-
+com/mojang/blaze3d/systems/RenderSystem	glBindBuffer	(ILjava/util/function/IntSupplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindBuffer	-
+net/minecraft/world/damagesource/CombatTracker	getMob	()Lnet/minecraft/world/entity/LivingEntity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	combatTrackerMob	-
+net/minecraft/world/level/block/Fallable	getHurtsEntitySelector	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	fallableHurtsEntitySelector	(Ljava/lang/Object;)Ljava/util/function/Predicate;

@@ -1,0 +1,12 @@
+# 1.19.2 F3 text drawn by a mod: it injects at the head of drawGameInformation / drawSystemInformation and draws its own columns. 1.21.1's render
+# lambda no longer calls them; the layer routes its two renderLines calls through them again (DebugScreenOverlayDrawPathMixin). The shot shows
+# the mod's coloured module text instead of vanilla's grey lines.
+# Run: SEARCH_EXTRA=<atm8 pack mods folder> tools/dev/verify-client.sh betterf31192-f3text
+mods: 1.19.2 cloth-config-8
+mods: 1.19.2 BetterF3-4
+world: minecraft:flat
+wait 40
+expect ^F3 shown=true handlers=[1-9].*$ :: (function(){var o=mc.getDebugOverlay();if(!o.showDebugScreen())o.toggleOverlay();var n=0;var ms=o.getClass().getDeclaredMethods();var names=[];for(var i=0;i<ms.length;i++){var m=ms[i].getName();if(m.indexOf('renderLeftText')>=0||m.indexOf('renderRightText')>=0){n++;names.push(m);}}var r='F3 shown='+o.showDebugScreen()+' handlers='+n+' ~ '+names.join(',');log.info('SCENARIO '+r);return r;})()
+wait 10
+shot betterf3-f3
+logabsent (?i)Exception.*betterf3

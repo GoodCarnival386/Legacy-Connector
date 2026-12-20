@@ -409,7 +409,8 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ImcHooks.beforeDelivery(mod.legacyId);
         org.kylepitcock.legacyconnector.core.crossversion.CrossImc.imcStarting("1.7.10", mod.legacyId);
         var messages = FMLInterModComms.mcc$drain(mod.legacyId);
-        // FML posts the event to every mod, with or without messages
+        // FML 7.10 posted the IMCEvent to every mod, messages or not (Loader.initializeMods: distributeStateMessage(IMCEvent.class)); mods set
+        // themselves up in their IMC handler (an API that other mods' messages register into)
         dispatch(mod, new FMLInterModComms.IMCEvent(messages));
         org.kylepitcock.legacyconnector.core.crossversion.CrossImc.imcDone("1.7.10", mod.legacyId);
     }

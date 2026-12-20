@@ -108,6 +108,11 @@ public final class InjectionRepair {
             return new Outcome(Kind.DEAD, null, List.of(), why);
         }
 
+        /** Kept, but proven to apply nowhere unless another mixin supplies the target (the reason goes to the report). */
+        static Outcome silent(String why) {
+            return new Outcome(Kind.KEEP, null, List.of(), why);
+        }
+
         static Outcome repair(String selector, List<ParamAlignment.Insert> inserts) {
             return new Outcome(Kind.REPAIR, selector, inserts, null);
         }
@@ -285,6 +290,11 @@ public final class InjectionRepair {
                     case KEEP -> {
                         counts.unproven++;
                         kept.add(sel);
+                        if (eff.reason != null) {
+                            // a silent drop: Mixin finds no such method in the class and the mod's config asks for no injection count
+                            counts.notes.add("Mixin " + id + ": injection into " + sel + " applies nowhere in 1.21.1: " + eff.reason);
+                            counts.droppedTargets.add("silent\t" + (eff.target != null ? eff.target : sel) + "\t" + eff.reason + "\t" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
+                        }
                     }
                     case REPAIR -> {
                         counts.repaired++;
@@ -541,18 +551,27 @@ public final class InjectionRepair {
             if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
             AnnotationNode at = singleAt(a);
             Integer index = intValue(a, "index");
-            if (at == null || index == null) continue;
+            if (at == null) continue;
             String target = string(at, "target");
             Matcher m = SELECTOR.matcher(sel);
-            if (target == null || !m.matches() || m.group(3) == null) continue;
+            if (target == null || !m.matches()) continue;
+            // a name-only selector: the refmap's descriptor picks the row, when the call moves into a method the layer adds (E row)
+            List<String> hs = hints.getOrDefault(a, List.of());
+            String desc = m.group(3) != null ? m.group(3) : hs.size() == 1 ? hs.get(0) : null;
+            if (desc == null) continue;
             List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
             for (String owner : owners) {
-                TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), m.group(3), target);
+                TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
                 if (s == null) continue;
+                if (m.group(3) == null && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
                 int open = s.atNew().indexOf('(');
                 if (open < 0) continue;
                 Type[] args = Type.getArgumentTypes(s.atNew().substring(open));
-                if (index < 0 || index >= args.length || !args[index].equals(modified)) continue;
+                if (index == null) {
+                    // without an index Mixin picks the argument by its type: the same pick only when the call keeps its arguments
+                    int oldOpen = target.indexOf('(');
+                    if (oldOpen < 0 || !java.util.Arrays.equals(Type.getArgumentTypes(target.substring(oldOpen)), args)) continue;
+                } else if (index < 0 || index >= args.length || !args[index].equals(modified)) continue;
                 String prefix = m.group(1) == null ? "" : m.group(1);
                 setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
                 setString(at, "target", s.atNew());
@@ -583,8 +602,9 @@ public final class InjectionRepair {
         String desc = m.group(3) != null ? m.group(3) : hint;
         if (desc == null) return false;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        Integer oldOrdinal = intValue(at, "ordinal");
         for (String owner : owners) {
-            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
             if (s == null || !s.newDesc().equals(desc)) continue;
             boolean renamed = !s.newName().equals(m.group(2));
             if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
@@ -599,6 +619,18 @@ public final class InjectionRepair {
                     break;
                 }
                 if (!"-".equals(s.ordinal())) at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+            }
+            if (s.shift() != null) {
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"shift".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+                if (!"BEFORE".equals(s.shift())) {
+                    if (at.values == null) at.values = new ArrayList<>();
+                    at.values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", s.shift()}));
+                }
             }
             TargetRemap.captureAt(a, s);
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
@@ -1419,7 +1451,18 @@ public final class InjectionRepair {
             if (moved != null) return moved;
             return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         }
-        if (lk.declared().isEmpty()) return Outcome.KEEP; // only inherited (Mixin does not inject there) or the chain is unknown: nothing provable
+        if (lk.declared().isEmpty()) {
+            // only inherited (Mixin does not inject there) or the chain is unknown. A method the class declared in 1.20.1 and only inherits now (1.19.2
+            // Player.getDimensions; 1.21.1 LivingEntity.getDimensions is final) follows a table row naming the one that does its work; without one the
+            // injection applies nowhere unless another mixin adds the method there
+            if (lk.chainComplete() && !lk.chain().isEmpty()) {
+                Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a) : null;
+                if (moved != null) return moved;
+                if (TargetRemap.emulated(owner, name).isEmpty())
+                    return Outcome.silent(owner.replace('/', '.') + " only inherits " + name + " (Mixin injects only into methods a class declares)").at(owner + "." + name + (desc != null ? desc : hint != null ? hint : ""));
+            }
+            return Outcome.KEEP;
+        }
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
         for (String d : lk.declared()) if (!Boolean.TRUE.equals(idx.isStatic(owner, name, d)) || (handler.access & Opcodes.ACC_STATIC) != 0) decl.add(d);

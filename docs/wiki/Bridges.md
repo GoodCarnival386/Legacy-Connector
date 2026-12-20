@@ -305,8 +305,8 @@ translated in place) meet through that modern object. One copy of a mod serves t
   sender gave (Blood Magic 1.7.10 sends its demons' bare names, which never matched their registered names in 1.7.10 either). Fuels,
   coolants, the painter lists and the other keys 1.12.2 still reads go through unchanged. Not carried over (logged): disabled recipe groups,
   a slice'n'splice recipe with an empty slot (1.12.2's reads exactly six inputs), and an enchantment that has no 1.12.2 counterpart of the
-  same name. 1.7.10 EnderIO passed its message key instead of the XML to the slice'n'splice parser, so `recipe:slicensplice` added nothing
-  there; it is translated as the sender meant it. ME and OpenComputers conduit names bind only when those modules load, as in 1.7.10.
+  same name. A deliberate difference from 1.7.10: 1.7.10 EnderIO passed its message key instead of the XML to the slice'n'splice parser, so
+  `recipe:slicensplice` added nothing there. 1.12.2 EnderIO reads the XML properly, so the message is translated as the sender meant it. ME and OpenComputers conduit names bind only when those modules load, as in 1.7.10.
   Both platforms post the IMC event to every mod, with or without messages, as FML does (1.12.2 EnderIO reads its recipe files there).
 - **Another version's coremods.** A coremod's hooks into a mod that the pack runs in another version's release go into that release
   (`transform/ForeignCoremods`, called from the locator's coremod patcher). For example, Incorporeal (1.12.2) hooks its corporea inhibitor

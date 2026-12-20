@@ -178,3 +178,11 @@ net/minecraft/core/RegistryAccess$Writable	org/kylepitcock/legacyconnector/v1_18
 # 1.19 merged the mob spawn packet into the entity spawn packet (it gained the head rotation): a mod that builds, reads or writes one, or
 # overrides Entity.recreateFromPacket with it, uses the entity packet (stage C maps the LivingEntity constructor, stage D the buffer forms)
 net/minecraft/network/protocol/game/ClientboundAddMobPacket	net/minecraft/network/protocol/game/ClientboundAddEntityPacket	hand
+# 1.19 moved the mineshaft pieces with the other structures and spelled the class MineshaftPieces (the generated rows match exact names only)
+net/minecraft/world/level/levelgen/structure/MineShaftPieces	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces	hand
+net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftCorridor	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftCorridor	hand
+net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftCrossing	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftCrossing	hand
+net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftPiece	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftPiece	hand
+net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftRoom	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftRoom	hand
+net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftStairs	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftStairs	hand
+net/minecraft/world/level/levelgen/feature/MineshaftFeature$Type	net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure$Type	hand

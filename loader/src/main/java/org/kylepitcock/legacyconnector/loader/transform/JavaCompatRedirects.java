@@ -4,7 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -450,6 +452,34 @@ public final class JavaCompatRedirects {
                 || !owner.startsWith("java/") && (owner.endsWith("Exception") || owner.endsWith("Error"));
     }
 
+    /**
+     * Method references to a redirected library method ({@code Property::getValue} in a lambda's bootstrap arguments) take the redirect the call
+     * would: a virtual method turned static becomes a static handle whose first parameter is the receiver (LambdaMetafactory accepts it, the
+     * lambda's own type is unchanged), a renamed method a handle of the new name. Super calls ({@code invokespecial}) stay, as for calls.
+     *
+     * @return the number of handles rewritten
+     */
+    static int redirectHandles(InvokeDynamicInsnNode indy) {
+        int count = 0;
+        for (int i = 0; i < indy.bsmArgs.length; i++) {
+            if (!(indy.bsmArgs[i] instanceof Handle h)) continue;
+            int tag = h.getTag();
+            if (tag != Opcodes.H_INVOKEVIRTUAL && tag != Opcodes.H_INVOKEINTERFACE && tag != Opcodes.H_INVOKESTATIC) continue;
+            MethodInsnNode target = INVOKES.get(h.getOwner() + "." + h.getName() + h.getDesc());
+            if (target == null) continue;
+            int newTag = switch (target.getOpcode()) {
+                case Opcodes.INVOKESTATIC -> Opcodes.H_INVOKESTATIC;
+                case Opcodes.INVOKEVIRTUAL -> tag == Opcodes.H_INVOKESTATIC ? -1 : Opcodes.H_INVOKEVIRTUAL;
+                case Opcodes.INVOKEINTERFACE -> tag == Opcodes.H_INVOKESTATIC ? -1 : Opcodes.H_INVOKEINTERFACE;
+                default -> -1;
+            };
+            if (newTag < 0) continue;
+            indy.bsmArgs[i] = new Handle(newTag, target.owner, target.name, target.desc, target.itf);
+            count++;
+        }
+        return count;
+    }
+
     /** @return number of rewritten call sites */
     public static int apply(ClassNode node) {
         if (runsOutsideTheGame(node.name)) return 0;
@@ -457,6 +487,10 @@ public final class JavaCompatRedirects {
         for (MethodNode method : node.methods) {
             InsnList insns = method.instructions;
             for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof InvokeDynamicInsnNode indy) {
+                    count += redirectHandles(indy);
+                    continue;
+                }
                 if (insn instanceof MethodInsnNode call && typedToArray(method, call)) {
                     count++;
                     continue;

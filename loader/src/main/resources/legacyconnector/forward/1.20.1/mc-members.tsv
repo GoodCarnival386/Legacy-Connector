@@ -145,3 +145,8 @@ net/minecraft/world/level/saveddata/maps/MapItemSavedData	z	:*	centerZ
 # 1.21 made the frame timer DeltaTracker.Timer: partialTick is deltaTickResidual, tickDelta is deltaTicks (lastMs and msPerTick kept their names)
 net/minecraft/client/Timer	partialTick	:F	deltaTickResidual
 net/minecraft/client/Timer	tickDelta	:F	deltaTicks
+# 1.20.1 ChunkMap.viewDistance is serverViewDistance (camera mixins shadow it)
+net/minecraft/server/level/ChunkMap	viewDistance	:I	serverViewDistance
+# 1.20.1 MouseHandler.lastMouseEventTime is lastHandleMovementTime (Hexerei's turnPlayer mixin shadows it); LocateCommand.ERROR_FAILED is ERROR_STRUCTURE_NOT_FOUND
+net/minecraft/client/MouseHandler	lastMouseEventTime	:D	lastHandleMovementTime
+net/minecraft/server/commands/LocateCommand	ERROR_FAILED	:Lcom/mojang/brigadier/exceptions/DynamicCommandExceptionType;	ERROR_STRUCTURE_NOT_FOUND

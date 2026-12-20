@@ -61,6 +61,11 @@ public final class GlFixed1165 {
         unit().on[coord.ordinal()] = true;
     }
 
+    /** Whether the active unit generates {@code coord} ({@code glIsEnabled(GL_TEXTURE_GEN_*)}). */
+    public static boolean texGenEnabled(TexGen1165 coord) {
+        return unit().on[coord.ordinal()];
+    }
+
     public static void disableTexGen(TexGen1165 coord) {
         unit().on[coord.ordinal()] = false;
     }

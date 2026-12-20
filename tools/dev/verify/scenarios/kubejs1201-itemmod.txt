@@ -1,0 +1,11 @@
+# KubeJS's item modification (startup script ItemEvents.modification) writes 1.20.1 Item fields through accessors of its Item mixin: maxStackSize,
+# isFireResistant, rarity, foodProperties. 1.21.1 keeps them as default components; the accessors get bodies calling ItemComponentFields1201, which
+# keeps the writes until ModifyDefaultComponentsEvent. The data zip holds kubejs/startup_scripts/itemmod.js:
+#   ItemEvents.modification(event => { event.modify('minecraft:stick', item => { item.maxStackSize = 16; item.fireResistant = true;
+#     item.rarity = 'epic'; item.foodProperties = food => { food.hunger(3); food.saturation(0.5) } }) })
+mods: 1.20.1 kubejs-forge-2001.6.5
+mods: 1.20.1 rhino-forge-2001.2.3
+mods: 1.20.1 architectury-9.2.14-forge
+data: kubejs-itemmod-1201
+wait 40
+expect ^ITEMMOD stack=16 fire=true rarity=EPIC food=3 :: (function(){try{var I=Java.type('net.minecraft.world.item.Items');var DC=Java.type('net.minecraft.core.component.DataComponents');var c=I.STICK.components();var f=c.get(DC.FOOD);return 'ITEMMOD stack='+c.get(DC.MAX_STACK_SIZE)+' fire='+c.has(DC.FIRE_RESISTANT)+' rarity='+c.get(DC.RARITY)+' food='+(f==null?'none':f.nutrition());}catch(x){return 'ERR '+x;}})()
