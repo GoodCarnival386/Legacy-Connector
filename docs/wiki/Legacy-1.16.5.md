@@ -258,7 +258,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   ATM 6 jars (2026-12-20): JEI's ghost-ingredient drag, Building Gadgets' radial menu, Just Enough Resources, Mana and Artifice, Nature's Aura,
   HammerLib, Endertech, mcjtylib's TrueType font, Light Overlay, Psi (immediate mode); Applied Energistics' spatial sky, HammerLib, Light Overlay
   (lists); Mahou Tsukai (clip plane); PneumaticCraft (stipple). Scenarios `gl1165-immediate` (JER's arrow drawn, AE2's sky list compiled and
-  called; before, the JVM aborted at JER's `glBegin`) and `gl1165-clip-plane` (Mahou Tsukai's clip render type's setup and clear). Light colours reach the fixed-function programs and 1.16 GLSL; under an Iris shader pack (no fixed-function programs) a lit draw's
+  called; before, the JVM aborted at JER's `glBegin`), `gl1165-radial-menu` (Building Gadgets' mode menu) and `gl1165-clip-plane` (Mahou Tsukai's
+  clip render type's setup and clear). Any other raw call of a function the core profile does not have (`gl-removed.tsv`: LWJGL's compatibility
+  classes minus its core classes) that no row routes is skipped at translation (`GlRemoved1165Pass`: arguments dropped, the return type's
+  default answered, logged once per function with its caller by `GlRemoved1165`), so an unknown caller loses that call's effect instead of the game. Light colours reach the fixed-function programs and 1.16 GLSL; under an Iris shader pack (no fixed-function programs) a lit draw's
   vertex colours are scaled by GL's lighting with the mod's lights over the game's (`LightTint`), so the pack's programs show the tint on top of
   their own lighting (an approximation: the pack does not light with GL's light state).
 - Mixins into reshaped targets: a `@ModifyVariable` of a parameter 1.21.1 removed replaces the value where the row names the expression the new
