@@ -14,3 +14,8 @@ net/minecraft/client/gui/screens/options/controls/KeyBindsList$Entry	refreshEntr
 net/minecraft/world/level/chunk/ChunkGenerator	applyCarvers	(Lnet/minecraft/server/level/WorldGenRegion;JLnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;)V	org/kylepitcock/legacyconnector/v1_16_5/world/GeneratorBridge1165.defaultCarvers	-
 net/minecraft/world/level/chunk/ChunkGenerator	getMinY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/GeneratorBridge1165.getMinY	-
 net/minecraft/world/level/chunk/ChunkGenerator	addDebugScreenInfo	(Ljava/util/List;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/world/GeneratorBridge1165.addDebugScreenInfo	-
+# --- 1.16 chunk generators: the steps 1.16's base generator answered for one that never wrote its own (1.18 made them abstract): spawnOriginalMobs
+# spawned nothing, getGenDepth was 256, getSeaLevel 63. Without them a generator that inherited them throws AbstractMethodError in its chunk step.
+net/minecraft/world/level/chunk/ChunkGenerator	spawnOriginalMobs	(Lnet/minecraft/server/level/WorldGenRegion;)V	org/kylepitcock/legacyconnector/v1_16_5/world/GeneratorBridge1165.spawnOriginalMobs	-
+net/minecraft/world/level/chunk/ChunkGenerator	getGenDepth	()I	org/kylepitcock/legacyconnector/v1_16_5/world/GeneratorBridge1165.getGenDepth	-
+net/minecraft/world/level/chunk/ChunkGenerator	getSeaLevel	()I	org/kylepitcock/legacyconnector/v1_16_5/world/GeneratorBridge1165.getSeaLevel	-

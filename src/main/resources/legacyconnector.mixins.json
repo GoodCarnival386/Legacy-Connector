@@ -411,7 +411,7 @@
     "ItemStackLegacyNbtMixin",
     "BlockLootSupplierMixin",
     "JigsawStructureLegacyVillageMixin",
-    "PlaceCommandLegacyStructureMixin",
+    "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin",
     "ServerLevelBlockFamilyMixin",
     "LevelChunkBlockFamilyMixin",
     "LevelBlockInterceptionB173Mixin",
