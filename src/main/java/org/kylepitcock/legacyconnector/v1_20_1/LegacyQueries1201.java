@@ -21,7 +21,8 @@ import org.slf4j.LoggerFactory;
  * burns {@code level * 4} seconds). The method itself answers 0, so without such an injection nothing changes. {@code hasAquaAffinity} is asked by
  * {@code Player.getDigSpeed} underwater ({@code PlayerAquaAffinityLegacy1201Mixin}); {@code ServerPlayer.createEndPlatform} by the End portal
  * ({@code EndPortalBlockEndPlatformLegacy1201Mixin}); {@code LivingEntity.getMobType} by the heal/harm and effect checks
- * ({@code LivingEntityMobTypeLegacy1201Mixin}) and {@code MiscCompat.getMobType}.
+ * ({@code LivingEntityMobTypeLegacy1201Mixin}), Smite and Bane of Arthropods ({@code EntityPredicateLegacyMobType1201Mixin}) and
+ * {@code MiscCompat.getMobType}.
  */
 public final class LegacyQueries1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector");
@@ -137,8 +138,12 @@ public final class LegacyQueries1201 {
      * its own): a mod's injection made it undead.
      */
     public static boolean legacyUndead(LivingEntity entity) {
-        return !(entity instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobTypeSource)
-                && mobType(entity) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType.UNDEAD;
+        return legacyMobType(entity) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType.UNDEAD;
+    }
+
+    /** 1.20.1's {@code getMobType()} for an entity whose class does not answer it itself (null for one that does, or when the method fails). */
+    public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType legacyMobType(LivingEntity entity) {
+        return entity instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobTypeSource ? null : mobType(entity);
     }
 
     private static synchronized Method mobTypeMethod() {

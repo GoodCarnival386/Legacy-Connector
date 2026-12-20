@@ -203,7 +203,13 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
   arguments: the inflation on every box 1.16 inflated (`VillagerModel`, `EndermanModel` except the head, `SkeletonModel`), the slime cube's texture
   offset, and the illager's and drowned's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, `DrownedModel`, which mods extend);
-  `ChickenModel()`, `ArmorStandModel(inflate)` and the armour-stand armour model's texture size are adapted too. Not seen in a game client.
+  `ChickenModel()`, `ArmorStandModel(inflate)` and the armour-stand armour model's texture size are adapted too. The texture size a 1.16 model
+  constructor set (`super(0, 0, 64, 64)` of a `BipedModel` subclass, a vanilla model's 64 x 64 or 128 x 64) is the size the subclass's own
+  `new ModelRenderer(this, u, v)` parts are cut for (`Parts1165.bake` remembers it on the baked root's parts, `Parts1165.size` reads it back); before,
+  such parts fell back to 1.16's default 64 x 32 and sampled the wrong half of the texture (Twilight Forest's minotaur and troll were drawn with holes).
+  Seen in a client: scenario `models1165-twilight` (Twilight Forest 1.16.5: deer, bighorn sheep, boar, kobold, redcap, minotaur, skeleton druid,
+  troll, plus the 1.16 zombie/skeleton models), plain and under Sodium + Iris. Forge 36 asked `isLayered`/`getLayerModels` only when drawing an
+  item (`ForgeHooksClient.drawItemLayered`); block models chose their quads per layer in `getQuads`, so translated block models keep that path.
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
 - Fog: exponential fog is exact in 1.16 render types, 1.16 GLSL programs, the game's core shaders and Sodium's terrain shader: the frame's linear
