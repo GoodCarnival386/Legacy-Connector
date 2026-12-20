@@ -612,6 +612,8 @@
     "ClientParticleCoremodHookMixin",
     "PlayerRendererSneakCoremodHookMixin",
     "CameraSneakCoremodHookMixin",
+    "BlockAndTintGetterSkyLightHookMixin",
+    "RenderChunkRegionLevelAccess",
     "PlayerSwapLocalMixin",
     "PlayerSwapRemoteMixin",
     "PlayerSwapAbstractClientMixin",

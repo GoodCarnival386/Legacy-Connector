@@ -656,6 +656,23 @@ public final class CoremodSites {
                     ? n.doubleValue() / drop : 1.0D;
         }
 
+        /**
+         * World.getSkyBlockTypeBrightness, its result (the stored light of one type at a block), as hooks answer it (Fisk's Superheroes darkens the sky
+         * light inside its shadow domes). Values: light, world, light type, x, y, z. 1.21 reads the client's light through
+         * {@code BlockAndTintGetter.getBrightness} (chunk meshing, entity light; Sodium's level slice has its own); the hooks answer the sky light there.
+         * ChunkCache's hooks of the same method name a class the coremod adds to ChunkCache and come back to this one.
+         */
+        public static final Site SKY_LIGHT = site("sky light", new Class<?>[] {int.class, WORLD, legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.class,
+                int.class, int.class, int.class}, "net/minecraft/world/World.func_72925_a(Lnet/minecraft/world/EnumSkyBlock;III)I#tail").returns(int.class);
+
+        /** {@link #SKY_LIGHT}: the client's sky light at a block as the hooks answer it. */
+        public static int skyLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int light) {
+            if (level == null || !level.isClientSide() || !SKY_LIGHT.active()) return light;
+            return SKY_LIGHT.modify(0, light, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level),
+                    legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, pos.getX(), pos.getY(), pos.getZ()) instanceof Number n
+                    ? Math.max(0, Math.min(15, n.intValue())) : light;
+        }
+
         private static final String PARTICLES = "net/minecraft/client/particle/EffectRenderer.";
         /**
          * EffectRenderer.renderParticles: the step from one unlit layer to the next, answered by hooks (Fisk's Superheroes draws its own layer 4 there and
