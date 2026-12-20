@@ -2,6 +2,7 @@
 // (also after a copy and a save/load round trip) and the spell selection the mouse wheel sends must change the selected spell.
 // run: cat lib.js wizardry-1201-workbench.js > run.js; ./gradlew runServerSubTest -PselfTests=false -PautostopTicks=200 -PserverTickScriptFrom=60 -PserverTickScript=<abs run.js>
 function out(s) { log.info("SERVERSCRIPT: " + s); }
+function tg(st) { return T("org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemStackNbt").getTag(st); }
 function rl(s) { return T("net.minecraft.resources.ResourceLocation").parse(s); }
 if (tick == 0) {
   try {
@@ -38,18 +39,18 @@ if (tick == 0) {
     menu.broadcastChanges();
     menu.onApplyButtonPressed(sp);
     var w2 = menu.getSlot(C.CENTRE_SLOT).getItem();
-    out("after apply: spells " + H.getSpells(w2) + " tag=" + w2.getTag());
+    out("after apply: spells " + H.getSpells(w2) + " tag=" + tg(w2));
     var cp = w2.copy();
-    out("copy spells " + H.getSpells(cp) + " tag=" + cp.getTag());
+    out("copy spells " + H.getSpells(cp) + " tag=" + tg(cp));
     var prov = server.registryAccess();
     var saved = w2.save(prov);
     out("saved " + saved);
     var back = IS.parse(prov, saved).orElse(IS.EMPTY);
-    out("reloaded spells " + H.getSpells(back) + " tag=" + back.getTag());
+    out("reloaded spells " + H.getSpells(back) + " tag=" + tg(back));
     // what the client would be sent: the slot's remote copy must differ from the changed stack
     out("selected before " + H.getCurrentSpell(w2));
     w2.getItem().selectNextSpell(w2);
-    out("selected after next " + H.getCurrentSpell(w2) + " tag=" + w2.getTag());
+    out("selected after next " + H.getCurrentSpell(w2) + " tag=" + tg(w2));
     // the wand in the player's hand, selection through the packet's server handler
     sp.setItemInHand(T("net.minecraft.world.InteractionHand").MAIN_HAND, w2);
     out("main hand spells " + H.getSpells(sp.getMainHandItem()) + " wandInUse " + T("com.binaris.wizardry.api.content.util.EntityUtil").getWandInUse(sp));
