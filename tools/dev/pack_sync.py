@@ -14,6 +14,7 @@ name does not have yet (never overwrites: a test run's own settings win).
 Prints one line: "pack <n> jars, <copied> copied, <removed> removed, set <hash>"; the hash names the mod set (paths and sizes), so a kept
 test world can be tied to it.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse, hashlib, io, os, shutil, sys, zipfile
 from pathlib import Path
 

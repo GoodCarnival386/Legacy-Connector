@@ -510,6 +510,7 @@
     "GlStateManagerHookRender1122bMixin",
     "HttpTextureHookRender1122bMixin",
     "ItemInHandRendererHookRender1122bMixin",
+    "ItemInHandRendererCustomUseAction1122Mixin",
     "MultiPlayerGameModeHookRender1122bMixin",
     "RenderSystemHookRender1122bMixin",
     "SplashManagerHookRender1122bMixin",

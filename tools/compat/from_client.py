@@ -14,6 +14,7 @@ Earlier "client" entries of the same mod and version are replaced; a mod rated i
 (works > partial > loads > fails). Player reports and maintainer entries outrank these on the site unless a newer in-game entry
 exists (see merge() in docs/assets/site.js), startup-test (corpus) entries rank below them. The file is compacted afterwards (compact_mods.py).
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import compact_mods  # noqa: E402

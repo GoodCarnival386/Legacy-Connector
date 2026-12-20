@@ -15,6 +15,7 @@ Test runs must not touch the desktop. NEEDS_SHADERPACK names mods that only act 
 (EuphoriaPatcher copies a download link to the system clipboard when the Complementary pack is missing, with no setting to stop it): such a
 jar is copied only when the game folder (the parent of <game-mods-dir>) has a matching entry in shaderpacks/.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import json
 import os
 import re
