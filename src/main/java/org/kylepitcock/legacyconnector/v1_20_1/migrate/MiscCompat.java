@@ -1316,6 +1316,18 @@ public final class MiscCompat {
         static final java.lang.reflect.Field FIELD = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
                 net.minecraft.world.entity.ai.goal.TemptGoal.class, "items");
     }
+
+    /**
+     * 1.19.2/1.20.1 {@code goal.items = ingredient}: what tempts the mob from then on (the field holds a {@code Predicate<ItemStack>} in 1.21.1; the
+     * ingredient is one). Remembered, so a later read answers the same ingredient.
+     */
+    public static void setTemptItems(net.minecraft.world.entity.ai.goal.TemptGoal goal, Ingredient ingredient) {
+        try {
+            TemptItems.FIELD.set(goal, ingredient);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("TemptGoal.items", e);
+        }
+    }
     private static final java.util.Map<java.util.function.Predicate<?>, Ingredient> TEMPT_INGREDIENTS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
