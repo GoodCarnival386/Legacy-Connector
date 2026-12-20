@@ -49,8 +49,14 @@ public final class LegacyScriptTags {
     /** Translates a 1.20.1 script's source lines in place; {@code location} names the script in the log. Returns the literals rewritten. */
     public static int translate(String location, String[] lines) {
         if (lines == null || !enabled()) return 0;
+        // the scripts' literals now name the converted (c:) tags: KubeJS's recipe hook sees the recipes' tags under those names too, or a script
+        // that compares a recipe's tag with its literal ("forge:pollen", read as "c:pollen") never matches the legacy view's "forge:pollen"
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRecipeJson1201.modernTagsFor(KUBEJS_CLASSES);
         return translate(location, lines, LegacyScriptTags::mapTag);
     }
+
+    /** The internal-name prefix of KubeJS's classes (its recipe hook is a mixin among them). */
+    static final String KUBEJS_CLASSES = "dev/latvian/mods/kubejs/";
 
     private static String mapTag(String forgeId) {
         net.minecraft.resources.ResourceLocation r = net.minecraft.resources.ResourceLocation.tryParse(forgeId);

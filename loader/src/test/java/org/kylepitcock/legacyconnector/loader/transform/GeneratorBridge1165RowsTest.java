@@ -88,6 +88,10 @@ class GeneratorBridge1165RowsTest {
         assertNotNull(method(node, "codec", "()Lcom/mojang/serialization/MapCodec;"), "codec (stage D)");
         assertNotNull(method(node, "getMinY", "()I"), "getMinY default");
         assertNotNull(method(node, "addDebugScreenInfo", "(Ljava/util/List;" + RS + "Lnet/minecraft/core/BlockPos;)V"), "addDebugScreenInfo default");
+        // 1.16's base generator answered these; 1.18 made them abstract: the generator that inherited them gets 1.16's answers, its own stays alone
+        assertNotNull(method(node, "spawnOriginalMobs", "(" + R + ")V"), "spawnOriginalMobs default");
+        assertNotNull(method(node, "getGenDepth", "()I"), "getGenDepth default");
+        assertEquals(1, node.methods.stream().filter(m -> m.name.equals("getSeaLevel") && m.desc.equals("()I")).count(), "the mod's getSeaLevel, no default beside it");
         // the steps whose new body is a helper reach the mod's method through the interfaces the class now implements
         assertTrue(node.interfaces.containsAll(List.of(BRIDGE + "$Fill", BRIDGE + "$Carvers", BRIDGE + "$Column")), node.interfaces.toString());
         // the mod's own 1.16 methods stay

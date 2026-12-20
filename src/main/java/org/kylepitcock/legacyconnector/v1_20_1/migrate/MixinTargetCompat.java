@@ -65,6 +65,16 @@ public final class MixinTargetCompat {
         return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
     }
 
+    /** The {@code DataFixer} parameter 1.21.1 dropped ({@code PrimaryLevelData.parse}): the game's data fixer, which 1.20.1 passed there. */
+    public static com.mojang.datafixers.DataFixer dataFixer() {
+        return net.minecraft.util.datafix.DataFixers.getDataFixer();
+    }
+
+    /** The {@code LevelVersion} parameter 1.21.1 dropped from {@code PrimaryLevelData.parse}: read from the level data, as 1.20.1's caller did. */
+    public static net.minecraft.world.level.storage.LevelVersion levelVersion(com.mojang.serialization.Dynamic<?> levelData) {
+        return net.minecraft.world.level.storage.LevelVersion.parse(levelData);
+    }
+
     /** An {@code int} parameter 1.21.1 dropped (a tick count such as {@code ChatComponent.addMessage}'s): zero. */
     public static int zeroInt() {
         return 0;
@@ -818,5 +828,10 @@ public final class MixinTargetCompat {
         float was = original instanceof Number n ? n.floatValue() : 0.0F;
         int now = whole instanceof Number n ? n.intValue() : (int) was;
         return was + (now - (int) was);
+    }
+
+    /** The {@code hasNectar} flag 1.20.1's {@code BeehiveBlockEntity.addOccupant(bee, hasNectar)} was given: the bee's own (1.21.1 asks the bee). */
+    public static boolean beeHasNectar(net.minecraft.world.entity.Entity bee) {
+        return bee instanceof net.minecraft.world.entity.animal.Bee b && b.hasNectar();
     }
 }

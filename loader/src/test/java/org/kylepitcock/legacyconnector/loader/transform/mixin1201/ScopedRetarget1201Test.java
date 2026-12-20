@@ -220,4 +220,41 @@ class ScopedRetarget1201Test {
         assertFalse(InjectionRepair.scopedInject(a, List.of(FONT), OLD.substring(OLD.indexOf('(')), "test", new InjectionRepair.Counts()));
         assertEquals(List.of("drawInternal"), value(a, "method"));
     }
+
+    @Test
+    void aRedirectOfThePlayersSectionInGetPlayersMovesIntoTheLayersMethod() {
+        // a camera mod's shape: @Redirect(method = "getPlayers", at = ServerPlayer.getLastSectionPos), name-only (the refmap gives the descriptor)
+        String map = "net/minecraft/server/level/ChunkMap";
+        String call = "Lnet/minecraft/server/level/ServerPlayer;getLastSectionPos()Lnet/minecraft/core/SectionPos;";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getPlayers")), "at", at));
+        assertTrue(InjectionRepair.scopedCall(a, List.of(map), "(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;", "test",
+                new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$playerSection(Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/core/SectionPos;"), value(a, "method"));
+        assertEquals(call, value(at, "target"));
+        // another call in getPlayers stays
+        AnnotationNode other = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        other.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/server/level/ServerPlayer;isSpectator()Z"));
+        AnnotationNode b = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        b.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getPlayers")), "at", other));
+        assertFalse(InjectionRepair.scopedCall(b, List.of(map), "(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;", "test",
+                new InjectionRepair.Counts()));
+        assertEquals(List.of("getPlayers"), value(b, "method"));
+    }
+
+    @Test
+    void anInjectAtThePlayersSectionInGetPlayersMovesToBothTrackingChecks() {
+        // a camera mod adding the players who view the chunk elsewhere: @Inject(method = "getPlayers", at = getLastSectionPos, locals captured)
+        String map = "net/minecraft/server/level/ChunkMap";
+        AnnotationNode a = inject("getPlayers", "Lnet/minecraft/server/level/ServerPlayer;getLastSectionPos()Lnet/minecraft/core/SectionPos;");
+        assertTrue(InjectionRepair.scopedInject(a, List.of(map), "(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;", "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("getPlayers"), value(a, "method"));
+        List<?> points = (List<?>) value(a, "at");
+        assertEquals(2, points.size());
+        assertEquals("Lnet/minecraft/server/level/ChunkMap;isChunkOnTrackedBorder(Lnet/minecraft/server/level/ServerPlayer;II)Z",
+                value((AnnotationNode) points.get(0), "target"));
+        assertEquals("Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z", value((AnnotationNode) points.get(1), "target"));
+    }
 }

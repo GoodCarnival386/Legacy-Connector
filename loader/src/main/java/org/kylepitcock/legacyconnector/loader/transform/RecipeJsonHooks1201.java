@@ -7,6 +7,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -37,7 +38,7 @@ final class RecipeJsonHooks1201 implements Opcodes {
             if (!targetsApply(m.visibleAnnotations) && !targetsApply(m.invisibleAnnotations)) continue;
             Type[] args = Type.getArgumentTypes(m.desc);
             if (args.length == 0 || !MAP.equals(args[0].getDescriptor())) continue;
-            if (wrap(m)) wrapped++;
+            if (wrap(m, node.name)) wrapped++;
         }
         return wrapped;
     }
@@ -67,7 +68,8 @@ final class RecipeJsonHooks1201 implements Opcodes {
         return NAMES.contains(s);
     }
 
-    private static boolean wrap(MethodNode m) {
+    /** {@code owner}: the mixin class, handed to the view (a hook whose mod reads tags under their 1.21.1 names keeps them so). */
+    private static boolean wrap(MethodNode m, String owner) {
         if (m.instructions == null || m.instructions.size() == 0) return false;
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof MethodInsnNode c && c.owner.equals(HELPER)) return false; // already wrapped
@@ -75,7 +77,8 @@ final class RecipeJsonHooks1201 implements Opcodes {
         int slot = (m.access & ACC_STATIC) != 0 ? 0 : 1;
         InsnList enter = new InsnList();
         enter.add(new VarInsnNode(ALOAD, slot));
-        enter.add(new MethodInsnNode(INVOKESTATIC, HELPER, "enter", "(" + MAP + ")" + MAP, false));
+        enter.add(new LdcInsnNode(owner));
+        enter.add(new MethodInsnNode(INVOKESTATIC, HELPER, "enter", "(" + MAP + "Ljava/lang/String;)" + MAP, false));
         enter.add(new VarInsnNode(ASTORE, slot));
         m.instructions.insert(enter);
         for (AbstractInsnNode in : m.instructions.toArray()) {
@@ -86,7 +89,7 @@ final class RecipeJsonHooks1201 implements Opcodes {
             exit.add(new MethodInsnNode(INVOKESTATIC, HELPER, "exit", "(" + MAP + ")V", false));
             m.instructions.insertBefore(in, exit);
         }
-        m.maxStack = Math.max(m.maxStack, 2) + 1;
+        m.maxStack = Math.max(m.maxStack, 2) + 2;
         return true;
     }
 
