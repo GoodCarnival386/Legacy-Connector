@@ -433,10 +433,57 @@ final class Datagen1201 {
                 stats.methods += before - n.methods.size();
             }
         }
+        // a shell's static initializer that builds a shell whose constructor throws (one under another jar's class: a recipe builder
+        // that keeps a static dummy instance of itself, extending another mod's builder) would fail the class's initialization, and with it the
+        // static helpers run-time code still calls (its recipe serializers' JSON readers): the instance becomes null
+        Set<String> throwingShells = new HashSet<>();
+        for (ClassNode n : nodes) {
+            if (datagen.contains(n.name) && n.superName != null && !n.superName.equals("java/lang/Object")) throwingShells.add(n.name);
+        }
+        if (!throwingShells.isEmpty()) {
+            for (ClassNode n : nodes) {
+                if (!datagen.contains(n.name)) continue;
+                for (MethodNode m : n.methods) {
+                    if (m.name.equals("<clinit>") && nullShellConstructions(m, throwingShells) > 0) stats.lose(n.name, "<clinit> (shell instance left null)");
+                }
+            }
+        }
         } finally {
             VIEW.remove();
         }
         return stats;
+    }
+
+    /**
+     * Replaces each {@code NEW S; DUP; args; INVOKESPECIAL S.<init>} of a class in {@code shells} with a null of the same stack shape: the {@code NEW} becomes
+     * {@code ACONST_NULL} and the constructor call pops its arguments and the duplicate. Returns the number replaced.
+     */
+    static int nullShellConstructions(MethodNode m, Set<String> shells) {
+        if (m.instructions == null) return 0;
+        java.util.ArrayDeque<AbstractInsnNode> news = new java.util.ArrayDeque<>();
+        java.util.Map<AbstractInsnNode, AbstractInsnNode> pairs = new java.util.LinkedHashMap<>();
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW) news.push(t);
+            else if (in instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.name.equals("<init>")) {
+                // the matching NEW is the latest one of the same class not yet paired (javac nests them like brackets)
+                AbstractInsnNode match = null;
+                for (AbstractInsnNode n : news) if (((TypeInsnNode) n).desc.equals(mi.owner)) { match = n; break; }
+                if (match == null) continue;
+                news.remove(match);
+                if (shells.contains(mi.owner) && match.getNext() != null && match.getNext().getOpcode() == Opcodes.DUP) pairs.put(match, mi);
+            }
+        }
+        for (var e : pairs.entrySet()) {
+            m.instructions.set(e.getKey(), new InsnNode(Opcodes.ACONST_NULL));
+            MethodInsnNode call = (MethodInsnNode) e.getValue();
+            org.objectweb.asm.tree.InsnList pops = new org.objectweb.asm.tree.InsnList();
+            Type[] args = Type.getArgumentTypes(call.desc);
+            for (int i = args.length - 1; i >= 0; i--) pops.add(new InsnNode(args[i].getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+            pops.add(new InsnNode(Opcodes.POP));
+            m.instructions.insert(call, pops);
+            m.instructions.remove(call);
+        }
+        return pairs.size();
     }
 
     /** The jar's data generation classes (fixed point of {@link #isDatagenClass}); a class in {@code keep} never is one. */
