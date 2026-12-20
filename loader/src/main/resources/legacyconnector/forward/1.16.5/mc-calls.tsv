@@ -2992,6 +2992,8 @@ net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	tick	()V	org/k
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	tick	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickFurnaceDefault
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickBeehive
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickBeehiveDefault
+net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickChest
+net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	tickChestDefault
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTime
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTimeDefault
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	burn	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceBurn

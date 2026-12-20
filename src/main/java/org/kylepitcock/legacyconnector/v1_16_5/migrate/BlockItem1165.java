@@ -349,6 +349,21 @@ public final class BlockItem1165 {
         if (level != null && !level.isClientSide) BeehiveBlockEntity.serverTick(level, hive.getBlockPos(), hive.getBlockState(), hive);
     }
 
+    /** {@code chest.tick()} called on a chest: its own 1.16 tick, or the default one. */
+    public static void tickChest(net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+        if (chest instanceof TickableBlockEntity1165 own) own.tick();
+        else tickChestDefault(chest);
+    }
+
+    /**
+     * 1.16's own {@code chest.tick()} (a subclass's {@code super.tick()}): the lid's animation on the client. The viewer count 1.16 also checked here
+     * every 200 ticks is 1.21.1's scheduled recheck, which runs on its own.
+     */
+    public static void tickChestDefault(net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+        Level level = chest.getLevel();
+        if (level != null && level.isClientSide) net.minecraft.world.level.block.entity.ChestBlockEntity.lidAnimateTick(level, chest.getBlockPos(), chest.getBlockState(), chest);
+    }
+
     /** A 1.16 furnace subclass that overrides {@code getTotalCookTime()} (1.21.1 asks a private static method; the furnace mixin asks this). */
     public interface OwnCookTime {
         int getTotalCookTime();
