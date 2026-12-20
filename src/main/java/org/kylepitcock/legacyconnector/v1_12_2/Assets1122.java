@@ -2506,7 +2506,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * each. 1.12's mesh definition chose the model itself and the chosen model's overrides still applied (a TF2 knife's backstab pose, a bow's
      * pull stages); the game resolves the overrides of the model it was given only once, so a variant model's own overrides are flattened into
      * the wrapper. Entries match with {@code >=} and the last match wins, so a variant's own entries follow its base entry and come before the
-     * next variant's: the order the model's own list had in 1.12.
+     * next variant's: the order the model's own list had in 1.12. Entries that choose by the mesh property are left out: they are another
+     * item's mesh wrapper (a block group's items share one mesh definition whose variants name each other's item models, Mekanism's basic
+     * blocks and machines), whose choice belongs to that item; flattening them nested every wrapper in every other, millions of entries per item.
      */
     static void addMeshOverride(JsonArray overrides, JsonObject predicate, String target, Map<String, Supplier<byte[]>> out, int depth) {
         JsonObject override = new JsonObject();
@@ -2520,6 +2522,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (!element.isJsonObject()) continue;
             JsonObject nested = element.getAsJsonObject();
             if (!nested.has("model") || !nested.get("model").isJsonPrimitive() || !nested.has("predicate") || !nested.get("predicate").isJsonObject()) continue;
+            if (nested.getAsJsonObject("predicate").has(MESH_PROPERTY.toString())) continue;
             String model = nested.get("model").getAsString();
             int colon = model.indexOf(':');
             String ns = colon < 0 ? "minecraft" : Ids.namespace(model.substring(0, colon));
