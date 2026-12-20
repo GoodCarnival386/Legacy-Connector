@@ -1178,6 +1178,9 @@ net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializ
 net/minecraft/world/item/crafting/Ingredient$TagValue	serialize	()Lcom/google/gson/JsonObject;	Round11Compat	tagValueSerialize	-
 net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	register	-
 net/minecraft/core/Registry	lifecycle	(Ljava/lang/Object;)Lcom/mojang/serialization/Lifecycle;	Round11Compat	lifecycle	-
+# Forge's mod_resources/mod_data pack held every mod's files; NeoForge's is an empty group with the mods as child packs: a mod opening it itself
+# (Selene's resource manager for Supplementaries' sign textures) gets one pack over the children (GroupPacks1201)
+net/minecraft/server/packs/repository/Pack	open	()Lnet/minecraft/server/packs/PackResources;@virtual	GroupPacks1201	open	-
 # A 1.20.1 mod's own data reads name the 1.20.1 folders (structures/, loot_tables/, tags/items/ ...): looked up in the 1.21.1 spelling first (PackPaths1201)
 net/minecraft/server/packs/resources/ResourceProvider	getResource	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	PackPaths1201	getResource	-
 net/minecraft/server/packs/resources/ResourceProvider	getResourceOrThrow	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/Resource;	PackPaths1201	getResourceOrThrow	-
