@@ -303,10 +303,11 @@ final class Mixin1201 {
                 if (list == null) continue;
                 for (AnnotationNode a : list) {
                     if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
-                    Boolean moves = moves(rows, m, a);
-                    if (moves == null) return null;
-                    if (moves) moving = true;
-                    else staying = true;
+                    // an injector of several methods of which only some moved (ExpandAbility's swimming redirect of attack, checkMovementStatistics and
+                    // tryToStartFallFlying): the copy takes the moved selectors, the original keeps the others
+                    List<String> movedHere = movingSelectors(rows, m, a);
+                    if (!movedHere.isEmpty()) moving = true;
+                    if (movedHere.size() < org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a).size()) staying = true;
                 }
             }
         }
@@ -316,7 +317,10 @@ final class Mixin1201 {
         for (MethodNode m : node.methods) members |= hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations);
         if (!staying && !members) return null;
         var r = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.copy(node, node.name + "$Moved",
-                (m, a) -> Boolean.TRUE.equals(moves(rows, m, a)) ? org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a) : null, targets);
+                (m, a) -> {
+                    List<String> movedHere = movingSelectors(rows, m, a);
+                    return movedHere.isEmpty() ? null : movedHere;
+                }, targets);
         if (r.refused() != null) {
             st.repair.notes.add("Mixin " + node.name + ": injectors of methods 1.21.1 moved to another class are not split off: the handler " + r.refused());
             return null;
@@ -327,12 +331,23 @@ final class Mixin1201 {
             boolean left = false;
             for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (list == null) continue;
+                List<AnnotationNode> gone = new ArrayList<>();
                 for (AnnotationNode a : list) {
                     if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
-                    if (Boolean.TRUE.equals(moves(rows, m, a))) had = true;
-                    else left = true;
+                    List<String> all = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a);
+                    List<String> movedHere = movingSelectors(rows, m, a);
+                    if (!movedHere.isEmpty()) had = true;
+                    if (movedHere.size() < all.size()) left = true;
+                    if (movedHere.isEmpty()) continue;
+                    if (movedHere.size() == all.size()) {
+                        gone.add(a);
+                        continue;
+                    }
+                    List<Object> keep = new ArrayList<>(all);
+                    keep.removeAll(movedHere);
+                    for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, keep);
                 }
-                list.removeIf(a -> org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a) && Boolean.TRUE.equals(moves(rows, m, a)));
+                list.removeAll(gone);
             }
             if (had && !left) movedHandlers.add(m);
         }
@@ -376,14 +391,14 @@ final class Mixin1201 {
     }
 
     /** Whether every selector of the injector names a moved method (true), none does (false), or some do (null: not split). */
-    private static Boolean moves(List<String[]> rows, MethodNode m, AnnotationNode a) {
-        List<String> selectors = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a);
-        int found = 0;
-        for (String n : selectors) {
+    /** The selectors of an injector that name methods 1.21.1 moved to another class. */
+    private static List<String> movingSelectors(List<String[]> rows, MethodNode m, AnnotationNode a) {
+        List<String> out = new ArrayList<>();
+        for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
             int paren = n.indexOf('(');
-            if (movedRow(rows, paren < 0 ? n : n.substring(0, paren), paren < 0 ? null : n.substring(paren), m.desc) != null) found++;
+            if (movedRow(rows, paren < 0 ? n : n.substring(0, paren), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
         }
-        return found == 0 ? Boolean.FALSE : found == selectors.size() ? Boolean.TRUE : null;
+        return out;
     }
 
     private static List<String> movedSelectors(ClassNode copy) {
@@ -408,7 +423,10 @@ final class Mixin1201 {
         List<String> targets = targets(mixin);
         if (targets.size() == 1) {
             // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
-            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null) standInBeforeMove(node, targets.get(0), st, t);
+            // (only a class with injectors can move: a pure accessor class of an owner with a moved method takes the usual path)
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null && hasInjector(node)) {
+                standInBeforeMove(node, targets.get(0), st, t);
+            }
             String moved = retargetMovedMethod(node, mixin, targets.get(0), st, h);
             if (moved == RETARGETED) {
                 st.shadowsRetargeted++;
@@ -2214,6 +2232,7 @@ final class Mixin1201 {
         List<MethodNode> goneMethods = new java.util.ArrayList<>();
         Set<MethodNode> handlers = new java.util.LinkedHashSet<>();
         Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
+        List<String> missing = new java.util.ArrayList<>();   // the shadows named in the notes, so a dropped injector says which member it lacked
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             String was = Type.getType(f.desc).getClassName();
@@ -2245,12 +2264,18 @@ final class Mixin1201 {
                 goneFields.add(f);
                 continue;
             }
-            if (classifyUsers(u, users, handlers, stubbed)) goneFields.add(f);
+            if (classifyUsers(u, users, handlers, stubbed)) {
+                goneFields.add(f);
+                missing.add(f.name + " (" + was + ")");
+            }
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
-            if (classifyUsers(u, users, handlers, stubbed)) goneMethods.add(s);
+            if (classifyUsers(u, users, handlers, stubbed)) {
+                goneMethods.add(s);
+                missing.add(s.name + s.desc);
+            }
         }
         stubbed.removeAll(handlers);
         node.fields.removeAll(goneFields);
@@ -2268,7 +2293,8 @@ final class Mixin1201 {
             stubToDefault(m);
             notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
         }
-        for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has");
+        for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
+                + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
     }
 
@@ -3211,6 +3237,15 @@ final class Mixin1201 {
                 }
             }
         }
+    }
+
+    private static boolean hasInjector(ClassNode node) {
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (AnnotationNode a : list) if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) return true;
+            }
+        }
+        return false;
     }
 
     /** {@link #retargetMovedMethod}: the class now targets the new owner. */

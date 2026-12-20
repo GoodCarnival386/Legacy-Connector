@@ -15,4 +15,9 @@ public final class SmithingMenu1192 {
     public static SmithingTransformRecipe selectedRecipe(SmithingMenu menu) {
         return MenuFields1201.selectedRecipe(menu) instanceof SmithingTransformRecipe recipe ? recipe : null;
     }
+
+    /** A write of the 1.19.2 field: the menu keeps the recipe's holder ({@link MenuFields1201#setSelectedRecipe}). */
+    public static void setSelectedRecipe(SmithingMenu menu, SmithingTransformRecipe recipe) {
+        MenuFields1201.setSelectedRecipe(menu, recipe);
+    }
 }
