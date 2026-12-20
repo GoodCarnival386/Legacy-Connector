@@ -175,7 +175,9 @@ public final class CoremodClientSites {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (cameraFailures > 5 || e.getCamera().getEntity() != player || player == null || player.isSpectator()) return;
         if (CoremodSites.Client.CAMERA_END.active()) {
-            org.joml.Matrix4f m = drawnTurn(() -> CoremodSites.Client.CAMERA_END.fire((float) e.getPartialTick()), "camera orientation");
+            var legacy = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            var renderer = legacy == null ? null : legacy.entityRenderer;
+            org.joml.Matrix4f m = drawnTurn(() -> CoremodSites.Client.CAMERA_END.fire((float) e.getPartialTick(), renderer), "camera orientation");
             if (m != null) {
                 m.getEulerAnglesZYX(EULER);
                 e.setRoll(e.getRoll() + (float) Math.toDegrees(EULER.z));
@@ -196,7 +198,6 @@ public final class CoremodClientSites {
         }
     }
 
-    /** The turn a camera hook draws with GL calls, or null when it drew none (or failed). */
     /**
      * {@link CoremodSites.Client#PROJECTION_TURN} and {@link CoremodSites.Client#VIEW_SHIFT}: the transform the site's hooks draw with GL calls, or null
      * when they draw none (or fail). Captured in the model view mode whatever mode legacy code left set (between frames a mod's renderer may leave the
@@ -221,8 +222,10 @@ public final class CoremodClientSites {
         }
     }
 
+    /** The turn a camera hook draws with GL calls (in the model view mode, as {@link #drawnBy}), or null when it drew none (or failed). */
     private static org.joml.Matrix4f drawnTurn(Runnable hook, String what) {
         com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
+        int mode = RenderContext.modelViewMode();
         RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         try {
             hook.run();
@@ -234,6 +237,7 @@ public final class CoremodClientSites {
             return null;
         } finally {
             RenderContext.end();
+            RenderContext.restoreMatrixMode(mode);
         }
     }
 
