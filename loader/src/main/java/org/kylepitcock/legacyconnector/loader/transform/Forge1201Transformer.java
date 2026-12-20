@@ -1846,6 +1846,8 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        // a mixin of a stand-in that casts it to the mod's accessor of the stood-in class's old superclass: the accessor also targets the stand-in
+        StandInAccessors1201.apply(nodes, mixinStats.repair.notes);
         Mixin1201.droppedClassNames(nodes, mixinStats);
         {
             // a duck mixin onto a library class mixins cannot reach (1.18's Matrix4f is JOML's now): its interface methods as static copies (DuckMixins1201)

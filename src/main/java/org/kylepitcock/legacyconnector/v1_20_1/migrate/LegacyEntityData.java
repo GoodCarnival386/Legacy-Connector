@@ -64,6 +64,27 @@ public final class LegacyEntityData {
 
     private static final java.util.Set<String> REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * {@code define} on an entity that already exists, for an id its data does not hold: 1.16's {@code EntityDataManager.define} added the entry at any
+     * time, and mods defined their data on vanilla entities in an {@code EntityConstructing} handler whose class reserves the ids in its static
+     * initializer, so the first entity is built before the ids exist (Pixelmon 9's player data). The entity's data grows by the entry, with the value as
+     * its default; true when it was added here, false when the id is already there (the caller sets it).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean defineLate(SynchedEntityData data, EntityDataAccessor<?> accessor, Object value) {
+        int id = accessor.id();
+        if (id < 0 || value == null) return false;
+        synchronized (data) {
+            SynchedEntityData.DataItem<?>[] items = data.itemsById;
+            if (id < items.length && items[id] != null) return false;
+            SynchedEntityData.DataItem<?>[] grown = id < items.length ? items : java.util.Arrays.copyOf(items, id + 1);
+            grown[id] = new SynchedEntityData.DataItem(accessor, value);
+            if (grown != items) ((org.kylepitcock.legacyconnector.mixin.SynchedEntityDataItemsAccess) data).legacyconnector$setItemsById(grown);
+        }
+        if (DIAG) org.slf4j.LoggerFactory.getLogger("LegacyConnector/EntityData").info("defined id {} late", id);
+        return true;
+    }
+
     private static Object defaultOf(EntityDataSerializer<?> s) {
         if (s == EntityDataSerializers.BYTE) return (byte) 0;
         if (s == EntityDataSerializers.INT) return 0;

@@ -114,7 +114,7 @@ public final class CoremodAdditionMixins {
     /**
      * {@code ownTransformer}: the change was made by a transformer of the jar being translated; then the added methods of a class that got no interface are
      * applied as well (a coremod that adds an override or a helper method that its own hooks or mod code call). {@code shimHasClass}: the shim has the class.
-     * {@code shimHas}: the shim class declares a method of that (SRG or legacy) name; such a method is left alone.
+     * {@code shimHas}: the shim class declares a method of that (SRG or legacy) name; such a method is left alone (never copied).
      */
     static ClassNode mixin(ClassNode before, ClassNode after, String pkg, Set<String> jarClasses, Set<String> done, boolean ownTransformer, boolean shimHasClass,
             Predicate<String> shimHas) {
@@ -152,7 +152,10 @@ public final class CoremodAdditionMixins {
         mixin.invisibleAnnotations = new ArrayList<>(List.of(target));
         for (MethodNode m : after.methods) {
             if (oldMethods.contains(m.name + m.desc) || m.name.startsWith("<") || (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
-            if (methodsOnly && shimHas.test(m.name)) continue;
+            // a method the shim class declares itself is never copied, also beside an added interface: Mixin would take an added override of the
+            // same signature as an implicit overwrite and drop the shim's legacy implementation (its hook is replayed at the place the hook scan
+            // lists for it, CoremodHookDiscovery.inherited)
+            if (shimHas.test(m.name)) continue;
             if (!done.add(before.name + " " + m.name + m.desc)) continue;
             MethodNode copy = new MethodNode((m.access & ~(Opcodes.ACC_FINAL | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC, m.name, m.desc, m.signature,
                     m.exceptions == null ? null : m.exceptions.toArray(new String[0]));

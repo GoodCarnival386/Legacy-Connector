@@ -61,13 +61,13 @@ public final class DimensionRegistrationsB173 {
         if(registered==null&&level!=null&&!level.dimension().equals(Level.NETHER)&&!level.dimension().equals(Level.OVERWORLD))return world.dimension;
         var registration=REGISTRATIONS.get(id);
         if(registration==null)return world.dimension;
-        var minecraft=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();var previousWorld=minecraft.world;
+        var minecraft=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();var previousWorld=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$get$world(minecraft);
         var actor=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$currentPlayerContext();
         try(var context=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$context(world,actor!=null&&actor.world==world?actor:null)){
             Dimension provider=registration.original.getWorldProvider();
             if(provider==null)throw new IllegalStateException("Cannot construct registered dimension provider "+registration.original.number);
             world.dimension=provider;provider.setWorld(world);return provider;
-        }finally{minecraft.world=previousWorld;}
+        }finally{legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$set$world(minecraft,previousWorld);}
     }
     public static Dimension provider(int id){
         var server=net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();

@@ -1,0 +1,57 @@
+# ATM7 (1.18.2) behaviour checks in a real window for four layer fixes:
+#  - a model wrapper's super.getQuads through a self: bridge: Connected Glass panes in a row are meshed (no AbstractMethodError) and drawn joined;
+#  - a @Redirect moved into a subclass (ExpandAbility's swimming redirect of Player.isInWater in checkMovementStatistics, ServerPlayer's in 1.21.1):
+#    the redirect is merged and the player's water movement statistics still count while swimming;
+#  - a name-only @Inject into a layer stand-in (Enhanced Celestials' append_loot_tables hook of LootTables.apply): its pool is added to the vanilla
+#    mineshaft chest table, so a seeded roll with luck draws its diamond pickaxe (vanilla's mineshaft chest has none);
+#  - KubeJS 1802 scripts' forge: tag literals in the converted c: spelling: a server script's shapeless recipe of '#forge:ingots/iron' resolves to
+#    iron ingots after /reload (the script is written by the scenario; startup scripts go through the same ScriptFile.load hook).
+# The jars are the user's (gitignored); run quiet, off the system drive:
+#   JAR_ROOT=<folder with run-perfmods> SEARCH_EXTRA="<ATM7 jar folder>" VERIFY_CLIENT_DIR=<data drive>/verify-client tools/dev/verify-client.sh atm7checks1182
+mods: 1.18.2 connectedglass-1.1.11-forge-mc1.18
+mods: 1.18.2 supermartijn642corelib-1.1.17-forge-mc1.18
+mods: 1.18.2 supermartijn642configlib-1.1.8-forge-mc1.18
+mods: 1.18.2 fusion-1.1.1-forge-mc1.18
+mods: 1.18.2 expandability-6.0.0
+mods: 1.18.2 Enhanced_Celestials-forge-1.18.2-2.0.7
+mods: 1.18.2 kubejs-forge-1802.5.5-build.569
+mods: 1.18.2 rhino-forge-1802.2.1-build.255
+mods: 1.18.2 architectury-4.11.93-forge
+world: minecraft:flat
+wait 100
+expect ^connectedglass expandability enhancedcelestials kubejs$ :: ['connectedglass','expandability','enhancedcelestials','kubejs'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
+cmd /time set day
+cmd /weather clear
+# 1. Connected Glass: a row of clear panes and one of scratched panes, a clear glass block between; the panes join east/west
+cmd /fill 1 -60 -4 7 -59 -4 connectedglass:clear_glass_pane
+cmd /fill 1 -58 -4 7 -58 -4 connectedglass:scratched_glass_pane
+cmd /setblock 8 -60 -4 connectedglass:clear_glass
+cmd /tp @s 4.5 -60 1.5 facing 4.5 -59 -4
+wait 20
+# survival only on the ground (the spawn is high above the flat world)
+cmd /gamemode survival @s
+wait 40
+expect east=true.*west=true :: String(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(4, -60, -4)))
+shot atm7checks-glass-panes
+# 2. ExpandAbility: the redirect merged into ServerPlayer; swimming forward counts water movement
+expect ^merged$ :: (function(){ var ms=Java.type('net.minecraft.server.level.ServerPlayer').class.getDeclaredMethods(); for (var i=0; i<ms.length; i++) if (String(ms[i].getName()).indexOf('setInWater') >= 0) return 'merged'; return 'not merged'; })()
+cmd /fill -6 -63 8 6 -59 30 minecraft:water
+cmd /tp @s 0.5 -61 10.5 facing 0.5 -61 30
+wait 20
+js (function(){ var S=Java.type('net.minecraft.stats.Stats'); var p=server.getPlayerList().getPlayers().get(0); var st=p.getStats(); var n=st.getValue(S.CUSTOM.get(S.SWIM_ONE_CM)) + st.getValue(S.CUSTOM.get(S.WALK_UNDER_WATER_ONE_CM)) + st.getValue(S.CUSTOM.get(S.WALK_ON_WATER_ONE_CM)); java.lang.System.setProperty('lc.water0', String(n)); return 'water ' + n; })()
+walk forward 40 sprint
+shot atm7checks-swimming
+expect ^water moved \d+ cm, swim \d+$ :: (function(){ var S=Java.type('net.minecraft.stats.Stats'); var p=server.getPlayerList().getPlayers().get(0); var st=p.getStats(); var n=st.getValue(S.CUSTOM.get(S.SWIM_ONE_CM)) + st.getValue(S.CUSTOM.get(S.WALK_UNDER_WATER_ONE_CM)) + st.getValue(S.CUSTOM.get(S.WALK_ON_WATER_ONE_CM)); var d=n - Number(java.lang.System.getProperty('lc.water0')); return d > 100 ? 'water moved ' + d + ' cm, swim ' + st.getValue(S.CUSTOM.get(S.SWIM_ONE_CM)) : 'water moved only ' + d; })()
+# 3. Enhanced Celestials: its appended pool is in the mineshaft chest table beside vanilla's three; a seeded roll with luck 100 (its pool has bonus_rolls 1) draws its pickaxe
+expect ^pools ([4-9]|\d\d) items \d+ pickaxe yes$ :: (function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'), RK=Java.type('net.minecraft.resources.ResourceKey'), R=Java.type('net.minecraft.core.registries.Registries'); var t=server.reloadableRegistries().getLootTable(RK.create(R.LOOT_TABLE, RL.parse('minecraft:chests/abandoned_mineshaft'))); var f=t.getClass().getDeclaredField('pools'); f.setAccessible(true); var pools=f.get(t).size(); var LP=Java.type('net.minecraft.world.level.storage.loot.LootParams'), P=Java.type('net.minecraft.world.level.storage.loot.parameters.LootContextParams'), PS=Java.type('net.minecraft.world.level.storage.loot.parameters.LootContextParamSets'), V=Java.type('net.minecraft.world.phys.Vec3'); var params=new LP.Builder(server.overworld()).withParameter(P.ORIGIN, V.ZERO).withLuck(100).create(PS.CHEST); var items=t.getRandomItems(params, 12345); var pick=false; for (var i=0; i<items.size(); i++) if (String(items.get(i).getItem()) === 'minecraft:diamond_pickaxe') pick=true; return 'pools ' + pools + ' items ' + items.size() + ' pickaxe ' + (pick ? 'yes' : 'no'); })()
+# 4. KubeJS 1802: a server script names an ingredient by its Forge tag; after /reload the recipe's ingredient is iron ingots (c:ingots/iron)
+js (function(){ var F=java.nio.file.Files, P=java.nio.file.Paths; F.createDirectories(P.get('kubejs/server_scripts')); F.write(P.get('kubejs/server_scripts/lc_forge_tags.js'), new java.lang.String("onEvent('recipes', event => {\n  event.shapeless('minecraft:diamond', ['#forge:ingots/iron', '#forge:ingots/iron']).id('kubejs:lc_forge_tag_probe')\n})\n").getBytes('UTF-8')); return 'written'; })()
+cmd /reload
+wait 200
+expect lc_forge_tags\.js:2: Forge tag literal '#?forge:ingots/iron' -> '#?c:ingots/iron' :: (function(){ var s=String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get('logs/latest.log')))); var i=s.indexOf('lc_forge_tags.js:2: Forge tag literal'); return i < 0 ? 'no rewrite logged' : s.substring(i, s.indexOf('\n', i)); })()
+expect ^iron_ingot$ :: (function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var r=server.getRecipeManager().byKey(RL.parse('kubejs:lc_forge_tag_probe')); if (!r.isPresent()) return 'no recipe'; var st=r.get().value().getIngredients().get(0).getItems(); var out=[]; for (var i=0; i<st.length; i++) out.push(String(st[i].getItem()).replace('minecraft:', '')); return out.join(' '); })()
+logabsent Mixin apply for mod (expandability|enhancedcelestials|connectedglass|legacyconnector) failed
+logabsent AbstractMethodError
+logabsent Legacy 1.18.2 mod '(connectedglass|expandability|enhancedcelestials|kubejs)' cannot run here
+logabsent Legacy loot table hook|A legacy loot table hook failed|Legacy loot table hooks failed
+logabsent ClassCastException

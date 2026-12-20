@@ -220,12 +220,13 @@ final class Mixin1201 {
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         ClassNode moved = splitMoved(node, st);
-        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st);
+        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
         List<String> selectors = movedSelectors(moved);
         applyOne(moved, srg, h, t, st, forge);
         guardDataFix(moved, st);
+        guardLootHooks(moved, st);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -239,6 +240,62 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /** The layer's stand-ins of the loot data: a legacy hook there must never empty the loot tables after it ({@link #guardLootHooks}). */
+    static final Set<String> LOOT_STAND_INS = Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+
+    /**
+     * Each {@code @Inject} handler (void) of a mixin whose targets are all loot stand-ins ({@link #LOOT_STAND_INS}: 1.19.2's LootTables, 1.20.1's
+     * LootDataManager) runs in a try/catch ({@code LootHookGuard1201}): when its first parameter is the tables' JSON map, a deep copy is taken before the body,
+     * and when the body throws the map is put back from it; the failure is logged once per handler with the mod's mixin, and the load goes on. Other
+     * injectors (a @Redirect of the parse loop) are left as they are: skipping their work would drop tables; the stand-in's own fallback covers them.
+     * Returns the number guarded.
+     */
+    static int guardLootHooks(ClassNode node, Stats st) {
+        List<String> targets = targetsOf(node);
+        if (targets.isEmpty() || !LOOT_STAND_INS.containsAll(targets)) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            boolean inject = false;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (AnnotationNode a : list) inject |= "Lorg/spongepowered/asm/mixin/injection/Inject;".equals(a.desc);
+            }
+            if (!inject || m.instructions.size() == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) continue;
+            if (!Type.getReturnType(m.desc).equals(Type.VOID_TYPE)) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            boolean isStatic = (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
+            int first = isStatic ? 0 : 1;
+            boolean map = args.length > 0 && args[0].getSort() == Type.OBJECT && args[0].getInternalName().equals("java/util/Map");
+            int snap = m.maxLocals;
+            m.maxLocals = snap + 1;
+            String guard = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LootHookGuard1201";
+            org.objectweb.asm.tree.InsnList before = new org.objectweb.asm.tree.InsnList();
+            if (map) {
+                before.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
+                before.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, guard, "snapshot", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            } else before.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            before.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ASTORE, snap));
+            org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
+                    handler = new org.objectweb.asm.tree.LabelNode();
+            before.add(start);
+            m.instructions.insert(before);
+            m.instructions.add(end);
+            m.instructions.add(handler);
+            m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(node.name.replace('/', '.') + "." + m.name));
+            if (map) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
+            else m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, snap));
+            m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, guard, "failed",
+                    "(Ljava/lang/Throwable;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", false));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+            if (m.tryCatchBlocks == null) m.tryCatchBlocks = new ArrayList<>();
+            m.tryCatchBlocks.add(new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
+            m.maxStack = Math.max(m.maxStack, 4);
+            n++;
+        }
+        if (n > 0) st.repair.notes.add("Mixin " + node.name + ": " + n + " loot table hook(s) guarded: a failure is logged once and the tables stay as they were before the hook");
+        return n;
     }
 
     /** Vanilla's data fixing: a legacy handler there must never fail vanilla's own load ({@link #guardDataFix}). */
