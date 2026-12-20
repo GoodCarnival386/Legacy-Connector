@@ -391,6 +391,7 @@
     "LevelChunkLegacyTicker1165Mixin",
     "LevelChunkTickerAccess",
     "FurnaceCookTime1165Mixin",
+    "MapItemCustomData1165Mixin",
     "BlockEntityTypeNoBlocks1165Mixin",
     "ItemToolTypes1165Mixin",
     "TreeReplace1165Mixin",

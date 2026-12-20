@@ -128,6 +128,11 @@ public final class Packets1165 {
      * {@code IOException}; a packet with neither is left as it is.
      */
     public static void read(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.FriendlyByteBuf buf) {
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundMapItemDataPacket map) {
+            // the map packet is a record: an empty one of 1.16's is filled through MapPackets1165, a full one keeps its values
+            if (MapPackets1165.placeholder(map)) MapPackets1165.read(map, buf);
+            return;
+        }
         java.lang.reflect.Method own = own(packet.getClass(), "read");
         if (own != null) {
             call(own, packet, buf);
@@ -150,6 +155,10 @@ public final class Packets1165 {
     }
 
     public static void write(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.FriendlyByteBuf buf) {
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundMapItemDataPacket map) {
+            MapPackets1165.write(map, buf);
+            return;
+        }
         java.lang.reflect.Method own = own(packet.getClass(), "write");
         if (own != null) {
             call(own, packet, buf);
