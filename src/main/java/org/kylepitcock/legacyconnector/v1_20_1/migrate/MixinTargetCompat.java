@@ -293,6 +293,30 @@ public final class MixinTargetCompat {
         return details.reason();
     }
 
+    /** 1.18.2's {@code ServerLevel} constructor took the dimension type's holder; 1.21.1 takes the level stem holding it. */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> stemTypeHolder(net.minecraft.world.level.dimension.LevelStem stem) {
+        return stem == null ? null : stem.type();
+    }
+
+    /**
+     * 1.18.2's {@code SurfaceSystem} constructor took the noise registry, the world seed and the random algorithm; 1.21.1 takes a {@code RandomState}
+     * and its positional random factory. The registry is the server's, the seed the world's (the random state does not keep it; 0 without a server).
+     */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noiseRegistry(Object randomState) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.NOISE);
+    }
+
+    public static long worldSeed(Object randomState) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? 0L : server.getWorldData().worldGenOptions().seed();
+    }
+
+    public static net.minecraft.world.level.levelgen.WorldgenRandom.Algorithm randomAlgorithm(net.minecraft.world.level.levelgen.PositionalRandomFactory factory) {
+        return factory instanceof net.minecraft.world.level.levelgen.XoroshiroRandomSource.XoroshiroPositionalRandomFactory
+                ? net.minecraft.world.level.levelgen.WorldgenRandom.Algorithm.XOROSHIRO : net.minecraft.world.level.levelgen.WorldgenRandom.Algorithm.LEGACY;
+    }
+
     /** 1.20.1 passed a {@code Potion}, 1.21.1 passes its holder ({@code PotionBrewing.Builder.addMix}). */
     public static net.minecraft.world.item.alchemy.Potion potionHolderOf(net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> potion) {
         return potion == null ? null : potion.value();
