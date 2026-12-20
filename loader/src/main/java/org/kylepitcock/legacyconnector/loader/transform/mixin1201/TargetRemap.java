@@ -354,6 +354,18 @@ public final class TargetRemap {
     /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
     private static final Map<String, List<String>> EMULATED = new HashMap<>();
 
+    /** {@code E} rows: the access the layer's mixin gives each put-back method ("owner.name" + desc to public, protected, package, private or layer). */
+    private static final Map<String, String> EMULATED_ACCESS = new HashMap<>();
+
+    /**
+     * The access of a method the layer's mixin puts back on {@code owner} ({@code E} row): "public", "protected", "package", "private" or "layer" (the
+     * layer's own method); null when {@code owner.name+desc} is not a put-back method or its row names none.
+     */
+    public static synchronized String emulatedAccess(String owner, String name, String desc) {
+        load();
+        return EMULATED_ACCESS.get(owner + "." + name + desc);
+    }
+
     /**
      * Descriptors of {@code owner.name} that the layer's mixins add to the 1.21.1 class ({@code E} rows: 1.20.1 methods 1.21.1 removed, put back so that mods'
      * injections into them still have a target); empty when none.
@@ -497,7 +509,16 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {
-                    EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (f.length > 4 && f[4].trim().equals("static") ? " static" : ""));
+                    boolean isStatic = false;
+                    String access = null;
+                    for (int i = 4; i < f.length; i++) {
+                        for (String flag : f[i].trim().split(" ")) {
+                            if (flag.equals("static")) isStatic = true;
+                            else if (flag.equals("public") || flag.equals("protected") || flag.equals("package") || flag.equals("private") || flag.equals("layer")) access = flag;
+                        }
+                    }
+                    EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (isStatic ? " static" : ""));
+                    if (access != null) EMULATED_ACCESS.put(f[1] + "." + f[2] + f[3].trim(), access);
                     continue;
                 }
                 if (f.length < 6) continue;

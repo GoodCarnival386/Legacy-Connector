@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
  */
 @Mixin(value = Player.class, priority = 100)
 public abstract class PlayerStandingEyeHeightLegacy1192Mixin {
-    private float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+    public float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
         return org.kylepitcock.legacyconnector.v1_19_2.migrate.EyeHeight1192.standard(pose);
     }
 }

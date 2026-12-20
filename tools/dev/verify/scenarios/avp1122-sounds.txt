@@ -1,0 +1,9 @@
+# #337 AVP 1.12.2: each AVP mob's hurt and death sounds are its own (the reporter heard marines with the alien hurt sound). Spawns every
+# avp living entity type far apart, asks its hurt and death sound, and logs them; the marine must answer avp:marine.hurt / avp:marine.death.
+mods: 1.12.2 aliensvspredator-7.0.0.81
+mods: 1.12.2 mdxlib-4.0.0.35
+cmd /fill -4 148 -4 4 148 4 minecraft:grass_block
+cmd /tp @s 0.5 149 0.5 0 20
+cmd /gamerule doMobSpawning false
+wait 40
+expect ^SOUNDS .*marine=avp:marine\.hurt/avp:marine\.death.* :: (function(){var r="SOUNDS";server.executeBlocking(function(){try{var R=Java.type("net.minecraft.core.registries.BuiltInRegistries");var lvl=server.overworld();var DS=lvl.damageSources().generic();var LE=Java.type("net.minecraft.world.entity.LivingEntity");var hurt=LE.class.getDeclaredMethod("getHurtSound",Java.type("net.minecraft.world.damagesource.DamageSource").class);hurt.setAccessible(true);var death=LE.class.getDeclaredMethod("getDeathSound");death.setAccessible(true);var it=R.ENTITY_TYPE.keySet().iterator();var n=0;while(it.hasNext()){var id=it.next();if(id.getNamespace()!="avp")continue;var e=null;try{e=R.ENTITY_TYPE.get(id).create(lvl);}catch(x){}if(e==null||!(e instanceof LE))continue;e.setPos(1000+n*4,200,1000);n++;var h=null,d=null;try{h=hurt.invoke(e,DS);}catch(x){h="err"}try{d=death.invoke(e);}catch(x){d="err"}r+=" "+id.getPath()+"="+(h==null?"null":h.getLocation?h.getLocation():h)+"/"+(d==null?"null":d.getLocation?d.getLocation():d);}}catch(e){r+=" err "+e;}});log.info(r);return r;})()
