@@ -113,6 +113,38 @@ class ModelData1182PassTest {
         assertEquals(ModelData1182Pass.BOX, call.owner);
     }
 
+    @Test
+    void listCopiedIntoAModelDataArrayBoxesItsElements() {
+        // list.toArray(new IModelData[0]): the array type is the final ModelData now, a mod's own data cannot be stored in it
+        ClassNode user = cls("x/SmartModel");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "combine", "(Ljava/util/List;)[Ljava/lang/Object;", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        m.instructions.add(new TypeInsnNode(Opcodes.ANEWARRAY, MD));
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "java/util/List", "toArray", "([Ljava/lang/Object;)[Ljava/lang/Object;", true);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        // an array of another type is left alone
+        MethodNode other = new MethodNode(Opcodes.ACC_PUBLIC, "names", "(Ljava/util/List;)[Ljava/lang/Object;", null, null);
+        other.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        other.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        other.instructions.add(new TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/String"));
+        MethodInsnNode plain = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "java/util/List", "toArray", "([Ljava/lang/Object;)[Ljava/lang/Object;", true);
+        other.instructions.add(plain);
+        other.instructions.add(new InsnNode(Opcodes.ARETURN));
+        user.methods.add(m);
+        user.methods.add(other);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(user);
+        assertTrue(ModelData1182Pass.apply(user, h) > 0);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals(ModelData1182Pass.BOX, call.owner);
+        assertEquals("(Ljava/util/Collection;[Ljava/lang/Object;)[Ljava/lang/Object;", call.desc);
+        assertFalse(call.itf);
+        assertEquals(Opcodes.INVOKEINTERFACE, plain.getOpcode());
+        assertEquals("java/util/List", plain.owner);
+    }
+
     private static AbstractInsnNode last(MethodNode m, Class<?> type) {
         AbstractInsnNode found = null;
         for (AbstractInsnNode insn : m.instructions) if (type.isInstance(insn)) found = insn;
