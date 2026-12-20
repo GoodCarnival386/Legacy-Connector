@@ -1862,7 +1862,9 @@ org/lwjgl/opengl/GL11	glDeleteLists	(II)V	org/kylepitcock/legacyconnector/v1_16_
 org/lwjgl/opengl/GL11	glIsList	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glIsList	-
 com/mojang/blaze3d/vertex/Tesselator	end	()V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	tesselatorEnd	-
 # raw user clip planes (gone from the core profile): kept in eye space and drawn by the fixed-function programs of 1.16 render types (GlFixed1165);
-# glEnable/glDisable of other capabilities stay GL's; glShadeModel and glLineStipple are remembered (smooth, solid: what the shaders draw)
+# glEnable/glDisable/glIsEnabled: fog and texture generation switch the layer's state, the other fixed-function capabilities (alpha test, lighting,
+# stipples, 1D/2D texturing, ...) are remembered as RenderSystem's no-ops are (RawGl1165.fixedFunction), core ones stay GL's;
+# glShadeModel and glLineStipple are remembered (smooth, solid: what the shaders draw)
 org/lwjgl/opengl/GL11	glClipPlane	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	clipPlane	-
 org/lwjgl/opengl/GL11	glClipPlane	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	clipPlane	-
 org/lwjgl/opengl/GL11	glEnable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glEnable	-

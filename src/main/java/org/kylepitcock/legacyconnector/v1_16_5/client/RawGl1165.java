@@ -6,6 +6,7 @@ import org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.TexGen1165;
 
 /**
  * The GL 1.x matrix, colour and texture unit calls 1.16 mods make through the raw LWJGL classes ({@code GL11.glMatrixMode}, {@code glLoadMatrixf},
@@ -25,16 +26,70 @@ public final class RawGl1165 {
      * ({@link GlFixed1165#clipEnable}: in the core profile they would switch on clip distances no 1.21.1 shader writes); any other capability is GL's.
      */
     public static void glEnable(int cap) {
-        if (!GlFixed1165.clipEnable(cap, true)) org.lwjgl.opengl.GL11.glEnable(cap);
+        if (GlFixed1165.clipEnable(cap, true) || fixedFunction(cap, true)) return;
+        org.lwjgl.opengl.GL11.glEnable(cap);
     }
 
     public static void glDisable(int cap) {
-        if (!GlFixed1165.clipEnable(cap, false)) org.lwjgl.opengl.GL11.glDisable(cap);
+        if (GlFixed1165.clipEnable(cap, false) || fixedFunction(cap, false)) return;
+        org.lwjgl.opengl.GL11.glDisable(cap);
     }
 
     public static boolean glIsEnabled(int cap) {
         if (cap >= 0x3000 && cap <= 0x3005) return GlFixed1165.clipEnabled(cap - 0x3000);
+        if (cap == GL_FOG) return !Render1165.fogOff();
+        if (cap >= GL_TEXTURE_GEN_S && cap <= GL_TEXTURE_GEN_Q) return GlFixed1165.texGenEnabled(TexGen1165.values()[cap - GL_TEXTURE_GEN_S]);
+        if (fixedFunctionCap(cap)) return ENABLED.contains(cap);
         return org.lwjgl.opengl.GL11.glIsEnabled(cap);
+    }
+
+    static final int GL_FOG = 0x0B60, GL_TEXTURE_GEN_S = 0x0C60, GL_TEXTURE_GEN_Q = 0x0C63;
+
+    /** The fixed-function capabilities a 1.16 mod switched with raw calls, as {@code glIsEnabled} answers them (GL's initial state: all off). */
+    private static final java.util.Set<Integer> ENABLED = new java.util.HashSet<>();
+
+    /**
+     * A capability the core profile does not have (GL_INVALID_ENUM there): fog and texture generation switch the layer's state as 1.16's
+     * {@code RenderSystem} switches did; the rest (alpha test, lighting and its lights, colour material, normalize, rescale normal, the stipples,
+     * point smoothing, the evaluator maps, 1D/2D texturing) are what the render types and the fixed-function programs decide, as 1.16's
+     * {@code RenderSystem.enableAlphaTest()} and the like are no-ops here; they are remembered for {@code glIsEnabled}. False for a core capability.
+     */
+    static boolean fixedFunction(int cap, boolean on) {
+        if (cap == GL_FOG) {
+            if (on) Render1165.enableFog();
+            else Render1165.noFog();
+            return true;
+        }
+        if (cap >= GL_TEXTURE_GEN_S && cap <= GL_TEXTURE_GEN_Q) {
+            TexGen1165 coord = TexGen1165.values()[cap - GL_TEXTURE_GEN_S];
+            if (on) GlFixed1165.enableTexGen(coord);
+            else GlFixed1165.disableTexGen(coord);
+            return true;
+        }
+        if (!fixedFunctionCap(cap)) return false;
+        if (on) ENABLED.add(cap);
+        else ENABLED.remove(cap);
+        return true;
+    }
+
+    static boolean fixedFunctionCap(int cap) {
+        return switch (cap) {
+            case 0x0BC0, // GL_ALPHA_TEST
+                 0x0B50, // GL_LIGHTING
+                 0x0B57, // GL_COLOR_MATERIAL
+                 0x0BA1, // GL_NORMALIZE
+                 0x803A, // GL_RESCALE_NORMAL
+                 0x0B24, // GL_LINE_STIPPLE
+                 0x0B42, // GL_POLYGON_STIPPLE
+                 0x0B10, // GL_POINT_SMOOTH
+                 0x0D80, // GL_AUTO_NORMAL
+                 0x0DE0, // GL_TEXTURE_1D
+                 0x0DE1 // GL_TEXTURE_2D
+                    -> true;
+            default -> (cap >= 0x4000 && cap <= 0x4007) // GL_LIGHT0..7
+                    || (cap >= 0x0D90 && cap <= 0x0D98) // GL_MAP1_*
+                    || (cap >= 0x0DB0 && cap <= 0x0DB8); // GL_MAP2_*
+        };
     }
 
     /** Raw {@code glShadeModel}: the shade model is gone from the core profile; the shaders interpolate (GL_SMOOTH). Remembered for {@code glGetInteger}. */

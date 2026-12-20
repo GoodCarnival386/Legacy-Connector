@@ -148,6 +148,19 @@ public final class FixedFunctionPrograms {
         shader.safeGetUniform("LegacyFog").set((float) mode, start, end, density);
         shader.safeGetUniform("LegacyFogColor").set(r, g, b, 1.0F);
         shader.safeGetUniform("LegacyFogDistance").set(frameDistance ? 1.0F : 0.0F);
+        shader.safeGetUniform("LegacyEyeToWorld").set(eyeToWorld());
+    }
+
+    /**
+     * Eye space to the frame's world axes: the camera's rotation (the level's view matrix is its conjugate, {@code GameRenderer.renderLevel}). GL
+     * measured fog in eye space, so a vertex the model-view matrix placed (a legacy {@code glTranslate}, a display list in world coordinates) is
+     * fogged by its distance from the eye; the frame's {@code FogShape} is taken in world axes, as the core shaders take a camera-relative
+     * position. Vertices given camera-relative under the view rotation measure as before.
+     */
+    static Matrix4f eyeToWorld() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.gameRenderer == null) return new Matrix4f();
+        return new Matrix4f().rotation(mc.gameRenderer.getMainCamera().rotation());
     }
 
     /** Diffuse lighting by the normals, the lightmap and the overlay (formats without the attribute ignore the switch). */
