@@ -239,15 +239,45 @@ public final class LevelChunks1165 {
         }
     }
 
+    /** The chunk packet 1.21.1's client chunk cache is reading on this thread: its position and the consumer of its block entities. */
+    private record Packet(int x, int z, java.util.function.Consumer<net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {}
+
+    private static final ThreadLocal<Packet> PACKET = new ThreadLocal<>();
+
+    /** Marks the chunk packet the client chunk cache starts to read (ClientChunkCachePacketBlockEntitiesMixin); answers the one it interrupts. */
+    public static Object enterPacket(int x, int z,
+            java.util.function.Consumer<net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {
+        Packet previous = PACKET.get();
+        PACKET.set(new Packet(x, z, blockEntities));
+        return previous;
+    }
+
+    /** Ends {@link #enterPacket}. */
+    public static void leavePacket(Object previous) {
+        if (previous instanceof Packet p) PACKET.set(p);
+        else PACKET.remove();
+    }
+
+    /**
+     * The block entities of the chunk packet being read for this chunk position, as 1.21.1's consumer (nothing when no packet of that chunk is being
+     * read: a mod that fills a chunk of its own from data it made, as 1.16 left block entities to the caller).
+     */
+    static java.util.function.Consumer<net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData.BlockEntityTagOutput> packetBlockEntities(
+            net.minecraft.world.level.ChunkPos pos) {
+        Packet p = PACKET.get();
+        return p != null && p.x() == pos.x && p.z() == pos.z && p.blockEntities() != null ? p.blockEntities() : output -> {};
+    }
+
     /**
      * 1.16's {@code chunk.replaceWithPacketData(biomes, buf, tag, sectionMask)} (a mod's own client chunk cache): 1.21.1's read of the same packet data
-     * (every section; the mask is gone), then the biomes from the 1.16 container. 1.16 left the packet's block entities to its caller; 1.21.1 hands them
-     * to a consumer the 1.16 call does not have, so none are added here.
+     * (every section; the mask is gone), then the biomes from the 1.16 container. 1.16's network handler added the packet's block entities after the
+     * cache's call; 1.21.1 hands them only to the consumer of the client chunk cache's call, so when this runs inside that call for the same chunk
+     * (a mod's cache that answers in place of the game's), that consumer adds them as 1.21.1's own read would.
      */
     public static void replaceWithPacketData(net.minecraft.world.level.chunk.LevelChunk chunk,
             org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes, net.minecraft.network.FriendlyByteBuf buf,
             net.minecraft.nbt.CompoundTag tag, int sectionMask) {
-        chunk.replaceWithPacketData(buf, tag, output -> {});
+        chunk.replaceWithPacketData(buf, tag, packetBlockEntities(chunk.getPos()));
         fillBiomes(chunk, biomes);
     }
 

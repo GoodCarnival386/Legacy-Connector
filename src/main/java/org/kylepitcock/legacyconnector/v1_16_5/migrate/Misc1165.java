@@ -290,10 +290,13 @@ public final class Misc1165 {
     }
 
     /**
-     * {@code DeferredWorkQueue.runLater(work)} (Forge 36, from a parallel setup event): Forge 37 made the queue per event ({@code enqueueWork}). The work
-     * runs now, on the caller's thread; the future reports how it ended.
+     * {@code DeferredWorkQueue.runLater(work)} (Forge 36, from a parallel setup event): the work joined the stage's queue, which ran on the main thread
+     * after the parallel handlers (a map mod makes its framebuffers there). Forge 37 made the queue per event ({@code enqueueWork}), so the
+     * work goes to the event the handler runs in; called outside one, it runs now. The future reports how it ended.
      */
     public static CompletableFuture<Void> runLater(Runnable work) {
+        net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.currentParallelEvent();
+        if (event != null) return event.enqueueWork(work);
         try {
             work.run();
             return CompletableFuture.completedFuture(null);
