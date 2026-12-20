@@ -211,6 +211,37 @@ public final class Round6Compat {
         return trim.innerTexture(ArmorCompat.holder(material));
     }
 
+    private static volatile java.lang.invoke.MethodHandle isOwnContainer;
+
+    /**
+     * 1.20.1 {@code ContainerOpenersCounter.getOpenCount(level, pos)} (private then, made public by Forge's access transformer; 1.21.1 keeps only the
+     * list behind it): the players within five blocks of the container whose open menu is this counter's container ({@code isOwnContainer}), as 1.20.1
+     * counted them. A subclass's own {@code recheckOpeners} asks it.
+     */
+    public static int openCount(net.minecraft.world.level.block.entity.ContainerOpenersCounter counter, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos) {
+        java.lang.invoke.MethodHandle own = isOwnContainer;
+        if (own == null) {
+            try {
+                own = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.level.block.entity.ContainerOpenersCounter.class,
+                        java.lang.invoke.MethodHandles.lookup()).findVirtual(net.minecraft.world.level.block.entity.ContainerOpenersCounter.class,
+                        "isOwnContainer", java.lang.invoke.MethodType.methodType(boolean.class, net.minecraft.world.entity.player.Player.class));
+                isOwnContainer = own;
+            } catch (ReflectiveOperationException e) {
+                return 0;
+            }
+        }
+        java.lang.invoke.MethodHandle test = own;
+        return level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.player.Player.class),
+                new net.minecraft.world.phys.AABB(pos).inflate(5.0), p -> {
+                    try {
+                        return (boolean) test.invoke(counter, p);
+                    } catch (Throwable t) {
+                        return false;
+                    }
+                }).size();
+    }
+
     /**
      * The same as the put-back 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} answers, mods' injections into it included (a 1.20.1 mixin's
      * own call of it, through its shadow); 1.21.1's answer when the put-back is absent.

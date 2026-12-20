@@ -939,6 +939,8 @@ net/minecraft/world/item/SuspiciousStewItem	saveMobEffect	(Lnet/minecraft/world/
 net/minecraft/world/item/Tier	getTag	()Lnet/minecraft/tags/TagKey;	Round6Compat	tierTag
 net/minecraft/world/item/armortrim/ArmorTrim	innerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimInner
 net/minecraft/world/item/armortrim/ArmorTrim	outerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimOuter
+# ContainerOpenersCounter.getOpenCount(level, pos) (1.20.1, public through Forge's access transformer): 1.21.1 keeps only the player list behind it
+net/minecraft/world/level/block/entity/ContainerOpenersCounter	getOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I	Round6Compat	openCount
 net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;	Round6Compat	trimPaletteSuffixAsked
 net/minecraft/world/item/crafting/RecipeManager	$get$recipes	()Ljava/util/Map;	Round6Compat	recipes
 net/minecraft/world/item/crafting/RecipeManager	$set$recipes	(Ljava/util/Map;)V	Round6Compat	setRecipes
@@ -2163,6 +2165,16 @@ net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	rende
 net/neoforged/neoforge/client/extensions/IDimensionSpecialEffectsExtension	renderClouds	(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)Z	MissingMembersClient1201	effectsRenderClouds	-
 # Forge 1.20.1 Particle.shouldCull() of Minecraft's particle classes (super calls in mods' overrides, which mc-bridges turns into the render box): Forge's default
 net/minecraft/client/particle/Particle	shouldCull	()Z	MixinTargetCompat	particleShouldCull	(Lnet/minecraft/client/particle/Particle;)Z
+# mods' accessors/invokers of members 1.21.1 renamed or reshaped: Forge FireBlock.tryCatchFire (1.21.1 checkBurnOut), BoatItem.getBoat (1.21.1 also takes
+# the stack and player), BlockBehaviour.drops (a loot table key), SuspiciousStewItem.listPotionEffects (a component), PlayerInfo.textureLocations (a skin record),
+# TemptingSensor.temptations (an item predicate)
+net/minecraft/world/level/block/FireBlock	tryCatchFire	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;ILnet/minecraft/core/Direction;)V	Members1201Compat	fireTryCatchFire
+net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	Members1201Compat	boatItemGetBoat
+net/minecraft/world/level/block/state/BlockBehaviour	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	blockDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/world/level/block/state/BlockBehaviour	$set$drops	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	blockSetDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/item/SuspiciousStewItem	listPotionEffects	(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;)V	Members1201Compat	suspiciousStewEffects
+net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	mobSetLootTable	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/resources/ResourceLocation;)V

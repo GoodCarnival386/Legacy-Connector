@@ -159,6 +159,21 @@ public final class Round15ClientCompat {
 
     private static Field texturesByName;
 
+    /**
+     * 1.20.1 {@code PlayerInfo.textureLocations} (skin, cape and elytra texture by profile texture type, read through a mod's accessor or field access):
+     * 1.21.1 keeps them in the player's skin record; a map of the ones it has.
+     */
+    public static java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type, ResourceLocation> playerTextureLocations(
+            net.minecraft.client.multiplayer.PlayerInfo info) {
+        java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type, ResourceLocation> map =
+                new java.util.EnumMap<>(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.class);
+        net.minecraft.client.resources.PlayerSkin skin = info.getSkin();
+        if (skin.texture() != null) map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN, skin.texture());
+        if (skin.capeTexture() != null) map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.CAPE, skin.capeTexture());
+        if (skin.elytraTexture() != null) map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.ELYTRA, skin.elytraTexture());
+        return map;
+    }
+
     /** {@code TextureAtlas.getTextureLocations()}: the names of the stitched sprites. */
     @SuppressWarnings("unchecked")
     public static Set<ResourceLocation> atlasLocations(TextureAtlas atlas) {
