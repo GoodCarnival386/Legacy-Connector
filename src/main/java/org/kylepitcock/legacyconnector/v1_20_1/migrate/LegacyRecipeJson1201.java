@@ -31,7 +31,7 @@ public final class LegacyRecipeJson1201 {
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     /** {@code -Dlegacyconnector.legacyRecipeView=false}: legacy hooks get the 1.21.1 recipes as they are (for comparing runs). */
-    private static final boolean ENABLED = !"false".equals(System.getProperty("legacyconnector.legacyRecipeView"));
+    private static final boolean ENABLED = !"false".equals(org.kylepitcock.legacyconnector.core.flags.Flags.LEGACY_RECIPE_VIEW.get());
 
     /** The recipes in the legacy shape, with the real map and what each entry looked like when the hook got it. */
     public static final class View extends HashMap<ResourceLocation, JsonElement> {
