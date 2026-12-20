@@ -140,16 +140,155 @@ public class CompatBufferBuilder implements VertexConsumer {
     // of the vertex is passed (nextElement) or a whole buffer is handed over (putBulkData(ByteBuffer)). Elements other than position, colour, UV0, overlay,
     // light and normal are dropped (APPROXIMATION).
 
-    /** The opaque sort state of 1.20.1's {@code getSortState()}: this builder keeps none (sorting happens on the mesh in 1.21.1). */
-    public static final class SortState {}
+    // ---- 1.20.1 quad sorting ------------------------------------------------------------------------------------------------------
+    // 1.20.1: setQuadSorting(sorting) on a QUADS batch, then end() wrote the index buffer through putSortedQuadIndices(indexType), which sorted
+    // sortingPoints (the quad centres) and wrote six indices per quad through intConsumer(offset, type). getSortState() kept the batch so that
+    // restoreSortState(state) + setQuadSorting(new) + end() gave the same quads with new indices (a preview re-sorted as the camera moves).
+    // 1.21.1 sorts a finished mesh (MeshData.sortQuads) by asking a VertexSorting for the quad order; the sorting handed to it here runs
+    // putSortedQuadIndices, so a subclass that overrides it (a preview drawn front to back) decides the order, as it did in 1.20.1.
 
-    /** {@code getSortState()}: an empty state (quad sorting happens on the finished mesh, see {@link #drawWithRenderType}). */
-    public SortState getSortState() {
-        return new SortState();
+    /** 1.20.1 {@code BufferBuilder.mode}: the mode of the last {@code begin} (or of the restored sort state). */
+    public VertexFormat.Mode mode;
+    /** 1.20.1 {@code BufferBuilder.sorting}: the sorting set by {@link #setQuadSorting} for this batch; null when unsorted. */
+    public VertexSorting sorting;
+    /** 1.20.1 {@code BufferBuilder.sortingPoints}: the quad centres being sorted (set while {@link #putSortedQuadIndices} runs). */
+    public Vector3f[] sortingPoints;
+    /** 1.20.1 {@code BufferBuilder.nextElementByte}: the offset handed to {@link #intConsumer}; the indices are collected, so it is always 0. */
+    public int nextElementByte;
+
+    private SortState sortState;
+    private SortState restored;
+    private it.unimi.dsi.fastutil.ints.IntArrayList sortedIndices;
+    private static boolean warnedOddIndices;
+
+    /**
+     * 1.20.1's {@code BufferBuilder.SortState}: the vertices of a sorted batch, kept so that {@link #restoreSortState} can sort them again. The vertex
+     * data is copied when the batch ends, so a state asked for before {@code end()} (as 1.20.1 code did) holds the batch once it has ended.
+     */
+    public static final class SortState {
+        MeshData.DrawState drawState;
+        java.nio.ByteBuffer vertices;
+        Vector3f[] points;
+        VertexSorting sorting;
     }
 
-    /** {@code restoreSortState(state)}: nothing to restore. */
-    public void restoreSortState(SortState state) {}
+    /** {@code getSortState()}: the state of this batch (filled with its vertices when the batch ends sorted). */
+    public SortState getSortState() {
+        if (sortState == null) sortState = new SortState();
+        sortState.sorting = sorting;
+        return sortState;
+    }
+
+    /**
+     * {@code restoreSortState(state)}: the next {@link #end()} answers the state's vertices again, sorted by the sorting set after this call (1.20.1 wrote
+     * only new indices; 1.21.1's {@code VertexBuffer.upload} takes a whole mesh, so the vertices are uploaded again). A state that holds no vertices
+     * restores nothing.
+     */
+    public void restoreSortState(SortState state) {
+        if (state == null || state.vertices == null || own == null) return;
+        if (real != null) discard();
+        restored = state;
+        mode = state.drawState.mode();
+        format = state.drawState.format();
+        sortingPoints = state.points;
+        sorting = state.sorting;
+        sortState = null;
+    }
+
+    /** 1.20.1 {@code setQuadSorting(sorting)}: the quads of this batch are sorted when it ends (QUADS batches only, as in 1.20.1). */
+    public void setQuadSorting(VertexSorting sorting) {
+        if (mode == VertexFormat.Mode.QUADS) this.sorting = sorting;
+    }
+
+    /** 1.20.1 {@code putSortedQuadIndices(indexType)}: sorts {@link #sortingPoints} and writes six indices per quad (overridable, as in 1.20.1). */
+    public void putSortedQuadIndices(VertexFormat.IndexType indexType) {
+        if (sortingPoints == null || sorting == null) throw new IllegalStateException("Sorting state uninitialized");
+        int[] order = sorting.sort(sortingPoints);
+        it.unimi.dsi.fastutil.ints.IntConsumer out = intConsumer(nextElementByte, indexType);
+        int stride = mode.primitiveStride;
+        for (int quad : order) {
+            out.accept(quad * stride);
+            out.accept(quad * stride + 1);
+            out.accept(quad * stride + 2);
+            out.accept(quad * stride + 2);
+            out.accept(quad * stride + 3);
+            out.accept(quad * stride);
+        }
+    }
+
+    /** 1.20.1 {@code intConsumer(offset, indexType)}: where {@link #putSortedQuadIndices} writes its indices (collected, then handed to the mesh). */
+    public it.unimi.dsi.fastutil.ints.IntConsumer intConsumer(int offset, VertexFormat.IndexType indexType) {
+        return index -> {
+            if (sortedIndices != null) sortedIndices.add(index);
+        };
+    }
+
+    /** Sorts the quads of a finished mesh through {@link #putSortedQuadIndices} and keeps the batch for {@link #getSortState}. */
+    private void sortFinished(MeshData mesh) {
+        SortState keep = sortState;
+        if (keep != null) {
+            java.nio.ByteBuffer src = mesh.vertexBuffer();
+            java.nio.ByteBuffer copy = java.nio.ByteBuffer.allocateDirect(src.remaining()).order(java.nio.ByteOrder.nativeOrder());
+            copy.put(src.duplicate());
+            copy.flip();
+            keep.vertices = copy;
+            keep.drawState = mesh.drawState();
+            keep.sorting = sorting;
+        }
+        VertexSorting legacy = sorting;
+        VertexFormat.IndexType indexType = mesh.drawState().indexType();
+        mesh.sortQuads(own, centroids -> {
+            sortingPoints = centroids;
+            if (keep != null) keep.points = centroids;
+            int[] order = quadOrder(centroids, indexType, legacy);
+            return order;
+        });
+    }
+
+    private int[] quadOrder(Vector3f[] centroids, VertexFormat.IndexType indexType, VertexSorting legacy) {
+        sortedIndices = new it.unimi.dsi.fastutil.ints.IntArrayList(centroids.length * 6);
+        nextElementByte = 0;
+        try {
+            putSortedQuadIndices(indexType);
+            int[] order = quadOrder(sortedIndices, centroids.length, mode.primitiveStride);
+            if (order != null) return order;
+            if (!warnedOddIndices) {
+                warnedOddIndices = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("{}.putSortedQuadIndices wrote indices that are not six per quad; "
+                        + "its quads are sorted by the batch's sorting instead (APPROXIMATION)", getClass().getName());
+            }
+            return legacy.sort(centroids);
+        } finally {
+            sortedIndices = null;
+        }
+    }
+
+    /**
+     * The quad order behind indices written as 1.20.1 wrote them (quad {@code q}: {@code q*s, q*s+1, q*s+2, q*s+2, q*s+3, q*s}, one run per quad); null
+     * when the indices have another shape, which a 1.21.1 index buffer built from a quad order cannot express.
+     */
+    static int[] quadOrder(it.unimi.dsi.fastutil.ints.IntList indices, int quads, int stride) {
+        if (indices.size() != quads * 6) return null;
+        int[] order = new int[quads];
+        for (int k = 0; k < quads; k++) {
+            int base = indices.getInt(k * 6);
+            if (base % stride != 0 || indices.getInt(k * 6 + 1) != base + 1 || indices.getInt(k * 6 + 2) != base + 2
+                    || indices.getInt(k * 6 + 3) != base + 2 || indices.getInt(k * 6 + 4) != base + 3 || indices.getInt(k * 6 + 5) != base) return null;
+            int quad = base / stride;
+            if (quad >= quads) return null;
+            order[k] = quad;
+        }
+        return order;
+    }
+
+    /** The mesh of a restored sort state: its vertices copied into this builder's memory. */
+    private MeshData rebuild(SortState state) {
+        java.nio.ByteBuffer src = state.vertices.duplicate();
+        int bytes = src.remaining();
+        long to = own.reserve(bytes);
+        org.lwjgl.system.MemoryUtil.memCopy(org.lwjgl.system.MemoryUtil.memAddress(src), to, bytes);
+        return new MeshData(own.build(), state.drawState);
+    }
 
     private byte[] raw;
     private int rawElement;
@@ -304,6 +443,8 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     public void begin(VertexFormat.Mode mode, VertexFormat format) {
         this.format = format;
+        this.mode = mode;
+        this.restored = null;
         this.rawElement = 0;
         this.vertexCount = 0;
         if (real != null) throw new IllegalStateException("Already building!", beganAt);
@@ -329,15 +470,30 @@ public class CompatBufferBuilder implements VertexConsumer {
             finished = null;
             return m;
         }
-        BufferBuilder b = real;
-        if (b == null) throw new IllegalStateException("BufferBuilder not started");
-        real = null;
-        return b.build();
+        MeshData mesh;
+        if (restored != null) {
+            mesh = rebuild(restored);
+            restored = null;
+        } else {
+            BufferBuilder b = real;
+            if (b == null) throw new IllegalStateException("BufferBuilder not started");
+            real = null;
+            mesh = b.build();
+        }
+        try {
+            if (mesh != null && sorting != null && own != null && mesh.drawState().mode() == VertexFormat.Mode.QUADS) sortFinished(mesh);
+        } finally {
+            // 1.20.1's end() reset the batch's sorting
+            sorting = null;
+            sortingPoints = null;
+            sortState = null;
+        }
+        return mesh;
     }
 
     /** {@code BufferBuilder.endOrDiscardIfEmpty()}: the mesh, or null when nothing was written (1.21.1's {@code build()} answers null for an empty mesh, and frees it). */
     public MeshData endOrDiscardIfEmpty() {
-        return real == null && finished == null ? null : end();
+        return real == null && finished == null && restored == null ? null : end();
     }
 
     /** {@code BufferBuilder.building()} (the 1.20.1 spelling of {@link #isBuilding}). */
@@ -402,6 +558,10 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     public void discard() {
         real = null;
+        restored = null;
+        sorting = null;
+        sortingPoints = null;
+        sortState = null;
         if (own != null) own.discard();
     }
 
@@ -521,12 +681,6 @@ public class CompatBufferBuilder implements VertexConsumer {
     public void clear() {
         discard();
     }
-
-    /**
-     * {@code BufferBuilder.setQuadSorting(VertexSorting)}: 1.21.1 sorts a translucent mesh when it is built or uploaded, so the sorting is only remembered
-     * (APPROXIMATION: the quads of a mod-built translucent batch keep their written order).
-     */
-    public void setQuadSorting(com.mojang.blaze3d.vertex.VertexSorting sorting) {}
 
     /** {@code DefaultedVertexConsumer.defaultColor(r, g, b, a)}: a colour for the vertices that write none (applied by {@link #endVertex}). */
     public void defaultColor(int r, int g, int b, int a) {

@@ -546,6 +546,11 @@ public final class InjectionRepair {
                 changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
                 continue;
             }
+            if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc)) {
+                List<String> hs = hints.getOrDefault(a, List.of());
+                changed |= scopedCall(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
+                continue;
+            }
             if (!MODIFY_ARG.equals(a.desc)) continue;
             List<Object> methods = stringList(a, "method");
             if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
@@ -604,8 +609,14 @@ public final class InjectionRepair {
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         Integer oldOrdinal = intValue(at, "ordinal");
         for (String owner : owners) {
-            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
-            if (s == null || !s.newDesc().equals(desc)) continue;
+            TargetRemap.Scoped s = null;
+            for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target, oldOrdinal)) {
+                if (r.newDesc().equals(desc)) {
+                    s = r;
+                    break;
+                }
+            }
+            if (s == null) continue;
             boolean renamed = !s.newName().equals(m.group(2));
             if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc()) && !hostDeclares(owner, s.newName())) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
@@ -633,7 +644,10 @@ public final class InjectionRepair {
                         + " (1.21.1 hands the method what the old one built there; the captured locals come from its parameters)");
                 return true;
             }
-            setString(at, "target", s.atNew());
+            // several new points ("a|b"): 1.21.1 reaches one of them where 1.20.1 made the old call (the two branches of a condition); the copies
+            // for the other points are made once the ordinal and shift below are set
+            String[] points = s.atNew().split("\\|");
+            setString(at, "target", points[0]);
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
                     if (!"ordinal".equals(at.values.get(i))) continue;
@@ -655,6 +669,7 @@ public final class InjectionRepair {
                     at.values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", s.shift()}));
                 }
             }
+            if (points.length > 1) addPoints(a, at, points);
             TargetRemap.captureAt(a, s);
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
             if (toCall) {
@@ -673,6 +688,58 @@ public final class InjectionRepair {
             return true;
         }
         return false;
+    }
+
+    /**
+     * A {@code @Redirect}, {@code @WrapOperation} or {@code @ModifyExpressionValue} of a call 1.21.1's method no longer makes, where the layer's own
+     * mixin puts back a method that makes the same call ({@code S} row naming an {@code E} method, the same call as new point): the selector moves to
+     * that method, the call and the handler stay as they are (1.20.1 {@code ChunkMap.getPlayers} asked each player's {@code getLastSectionPos}, which
+     * camera mods redirect; 1.21.1 asks the player's tracking view, and the layer asks the put-back method for the section where that view says no).
+     */
+    static boolean scopedCall(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        AnnotationNode at = singleAt(a);
+        String target = at == null ? null : string(at, "target");
+        Matcher m = SELECTOR.matcher(sel);
+        if (target == null || !m.matches()) return false;
+        String desc = m.group(3) != null ? m.group(3) : hint;
+        if (desc == null) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        for (String owner : owners) {
+            TargetRemap.Scoped s = null;
+            for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target)) {
+                if (!r.newName().equals(m.group(2)) && r.atNew().equals(target) && TargetRemap.emulated(owner, r.newName()).contains(r.newDesc())) {
+                    s = r;
+                    break;
+                }
+            }
+            if (s == null) continue;
+            String prefix = m.group(1) == null ? "" : m.group(1);
+            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            counts.notes.add("Mixin " + id + ": " + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " into " + sel + " at " + target
+                    + " moved with its call to " + s.newName() + s.newDesc() + " (the layer makes the old call there)");
+            return true;
+        }
+        return false;
+    }
+
+    /** Makes the injector's single {@code at} a list of points: {@code at} itself at the first target, a copy of it at each other. */
+    private static void addPoints(AnnotationNode a, AnnotationNode at, String[] targets) {
+        List<AnnotationNode> all = new ArrayList<>();
+        all.add(at);
+        for (int t = 1; t < targets.length; t++) {
+            AnnotationNode copy = new AnnotationNode(at.desc);
+            copy.values = at.values == null ? new ArrayList<>() : new ArrayList<>(at.values);
+            setString(copy, "target", targets[t]);
+            all.add(copy);
+        }
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if ("at".equals(a.values.get(i))) {
+                a.values.set(i + 1, all);
+                return;
+            }
+        }
     }
 
     /**

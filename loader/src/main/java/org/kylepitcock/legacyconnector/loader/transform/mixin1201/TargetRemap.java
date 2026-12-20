@@ -318,6 +318,30 @@ public final class TargetRemap {
         }
         return null;
     }
+
+    /**
+     * Every {@code S} row for that point, in table order: one 1.20.1 call may have a row that moves an {@code @Inject} inside the method and another that
+     * moves a {@code @Redirect} of the call into a put-back method.
+     */
+    public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget) {
+        return scopedAll(owner, name, desc, atTarget, null);
+    }
+
+    /** As {@link #scoped(String, String, String, String, Integer)}, every matching row. */
+    public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget, Integer ordinal) {
+        load();
+        List<Scoped> out = new ArrayList<>();
+        if (atTarget == null) return out;
+        String t = atTarget.startsWith("L") || atTarget.indexOf('.') < 0 || atTarget.indexOf('.') > atTarget.indexOf('(') && atTarget.indexOf('(') >= 0 ? atTarget
+                : "L" + atTarget.substring(0, atTarget.indexOf('.')) + ";" + atTarget.substring(atTarget.indexOf('.') + 1);
+        for (Scoped s : SCOPED) {
+            if (!s.owner.equals(owner) || !s.name.equals(name) || !s.oldDesc.equals(desc) || !t.startsWith(s.atPrefix)) continue;
+            if (s.oldOrdinal != null && !s.oldOrdinal.equals(ordinal)) continue;
+            out.add(s);
+        }
+        return out;
+    }
+
     /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
     private static final Map<String, List<String>> EMULATED = new HashMap<>();
 
