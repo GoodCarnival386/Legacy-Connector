@@ -1687,5 +1687,3 @@ net/minecraft/client/gui/screens/Screen	openLink	(Ljava/net/URI;)V	org/kylepitco
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderModel	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IZLnet/minecraft/client/model/Model;FFFLnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	armorRenderModel	-
 # NoiseBasedChunkGenerator.noises (1.19.2 the generator kept the noise registry; a subclass codec's getter hands it back): the server's registry
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$noises	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Invokers1192	noiseGeneratorNoises	-
-# DebugScreenOverlay.drawChart(PoseStack, FrameTimer, x, width, left): the 1.21.1 chart on the pose's graphics (ClientInvokers1192)
-net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FrameTimer;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-
