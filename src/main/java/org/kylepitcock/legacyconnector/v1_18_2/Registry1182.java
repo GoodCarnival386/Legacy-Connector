@@ -63,6 +63,10 @@ public final class Registry1182 {
         // biomes: data in 1.21.1, no RegisterEvent; their legacy event goes out at the end, into the 1.19.2 built-in registry stand-in (data pack files)
         TYPES.put(Registries.BIOME, net.minecraft.world.level.biome.Biome.class);
         TYPES.put(WORLD_TYPES, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class);
+        // Forge 36's world type registry (Registries1165, the layer's legacyconnector:world_type_1165, spelled out so this class does not initialize it):
+        // a 1.16 mod's RegistryEvent.Register<ForgeWorldType> registers into it, and its types become world presets (WorldTypePresets1165)
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "world_type_1165")),
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.ForgeWorldType1165.class);
         // Forge 36's surface builder registry: no registry in 1.21.1, only its legacy event (SurfaceBuilders1165)
         TYPES.put(org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.KEY, org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class);
         // Forge 36/37's decorator registry (Features1171.DECORATOR_KEY, spelled out so this class does not initialize Features1171): mods filed their
