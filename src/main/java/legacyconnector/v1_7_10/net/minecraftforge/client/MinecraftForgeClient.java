@@ -73,9 +73,22 @@ public class MinecraftForgeClient {
 
     /** Gives the main render target a stencil buffer (on the render thread; from another thread, at its next frame). */
     private static void mcc$ensureStencil() {
-        if (mcc$stencilRequested) return;
+        if (mcc$stencilRequested || net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
         mcc$stencilRequested = true;
-        Runnable enable = () -> {
+        if (!mcc$Stencil.request()) mcc$stencilRequested = false;
+    }
+
+    /** The client-only part, in its own class: a dedicated server never loads it, nor verifies this class against the render target. */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private static final class mcc$Stencil {
+        static boolean request() {
+            if (net.minecraft.client.Minecraft.getInstance() == null) return false;
+            if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) enable();
+            else com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(mcc$Stencil::enable);
+            return true;
+        }
+
+        private static void enable() {
             try {
                 var target = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
                 if (target != null && !target.isStencilEnabled()) target.enableStencil();
@@ -84,13 +97,7 @@ public class MinecraftForgeClient {
             } catch (Throwable t) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Framebuffer").warn("Could not give the main render target a stencil buffer", t);
             }
-        };
-        if (net.minecraft.client.Minecraft.getInstance() == null) {
-            mcc$stencilRequested = false;
-            return;
         }
-        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) enable.run();
-        else com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(enable::run);
     }
 
     public static void releaseStencilBit(int bit) {
