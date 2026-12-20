@@ -115,10 +115,14 @@ shot atm7-tinkers-pickaxe
 # Blue Skies' Everdawn generates with its own noise settings (its surface rules implement 1.18.2's codec(): KeyDispatch1182), not the overworld's;
 # a dimension made in code is written as LC's seeded wrapper, so the check reads the generator it built for this world's seed
 expect ^everdawn blue_skies:everdawn$ :: (function(){ var K=Java.type('net.minecraft.resources.ResourceKey'); var R=Java.type('net.minecraft.core.registries.Registries'); var lvl=server.getLevel(K.create(R.DIMENSION, Java.type('net.minecraft.resources.ResourceLocation').parse('blue_skies:everdawn'))); if (lvl == null) return 'no everdawn level'; var gen=lvl.getChunkSource().getGenerator(); if (gen instanceof Java.type('org.kylepitcock.legacyconnector.core.worldgen.SeededChunkGenerator')) gen=gen.forSeed(lvl.getSeed()); if (!(gen instanceof Java.type('net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator'))) return 'everdawn generator ' + gen.getClass().getName(); var key=gen.generatorSettings().unwrapKey(); return 'everdawn ' + (key.isPresent() ? String(key.get().location()) : 'inline settings'); })()
-cmd /execute in blue_skies:everdawn run tp @s 0.5 220 0.5
-wait 5
-look 0 90
-wait 600
+# the rotation goes with the teleport: a change of dimension makes a new client player, which takes the server's rotation
+cmd /execute in blue_skies:everdawn run tp @s 0.5 220 0.5 0 50
+wait 400
+# onto the surface: from y 220 the ground is past the test's render distance and fog
+cmd /spreadplayers 0.5 0.5 0 1 false @s
+wait 20
+cmd /tp @s ~ ~1 ~ 0 35
+wait 200
 shot atm7-everdawn
 expect ^everdawn terrain [0-9]+$ :: (function(){ var H=Java.type('net.minecraft.world.level.levelgen.Heightmap$Types'); var p=mc.player; if (String(mc.level.dimension().location()) != 'blue_skies:everdawn') return 'not in everdawn: ' + mc.level.dimension().location(); var h=mc.level.getHeight(H.WORLD_SURFACE, Math.floor(p.getX()), Math.floor(p.getZ())); return h > mc.level.getMinBuildHeight() + 1 ? 'everdawn terrain ' + h : 'no terrain under the player'; })()
 logabsent Legacy mod productivebees's feature
