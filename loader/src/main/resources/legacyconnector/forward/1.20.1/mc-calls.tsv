@@ -2227,5 +2227,6 @@ net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/
 net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/world/item/crafting/SmithingRecipe;)V	MenuFields1201	setSelectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;Lnet/minecraft/world/item/crafting/SmithingRecipe;)V
 # ApplyBonusCount.enchantment (a Holder now) and the HUD's Gui.screenWidth/screenHeight (gone: the window's scaled size) for mixin shadows (ShadowFields1201)
 net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	$get$enchantment	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	ShadowFields1201	bonusEnchantment	(Lnet/minecraft/world/level/storage/loot/functions/ApplyBonusCount;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;
+net/minecraft/client/gui/GuiGraphics	$get$blitOffset	()F	ShadowFields1201	guiBlitOffset	(Ljava/lang/Object;)F
 net/minecraft/client/gui/Gui	$get$screenWidth	()I	ShadowFields1201	guiScreenWidth	(Ljava/lang/Object;)I
 net/minecraft/client/gui/Gui	$get$screenHeight	()I	ShadowFields1201	guiScreenHeight	(Ljava/lang/Object;)I

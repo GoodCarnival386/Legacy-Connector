@@ -457,6 +457,8 @@
   ],
   "client": [
     "ItemBlockRenderTypesLegacy1182Mixin",
+    "BufferUploaderLegacy1182Mixin",
+    "HumanoidArmorLayerLegacy1182Mixin",
     "ModelBakerImplAccessor",
     "ModelManagerUnlistedAssetsMixin",
     "SpriteSourceListUnlistedMixin",
