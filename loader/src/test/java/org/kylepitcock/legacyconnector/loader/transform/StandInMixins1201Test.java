@@ -49,4 +49,26 @@ class StandInMixins1201Test {
         assertFalse(StandInMixins1201.adapt(mixin("somethingElse"), List.of(STAND_IN)));
         assertFalse(StandInMixins1201.adapt(mixin(null), List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Other")));
     }
+
+    /** An accessor interface (an {@code @Accessor} of the old class's private counter): its method becomes a default method that asks the stand-in. */
+    @Test
+    void accessorInterfaceForwardsAsADefaultMethod() {
+        ClassNode n = new ClassNode();
+        n.name = "lib/mixin/accessor/BufferBuilderAccessor";
+        n.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        MethodNode get = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "catnip$getVertices", "()I", null, null);
+        AnnotationNode accessor = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        accessor.values = new ArrayList<>(List.of("value", "vertices"));
+        get.visibleAnnotations = new ArrayList<>(List.of(accessor));
+        n.methods.add(get);
+        assertTrue(StandInMixins1201.adapt(n, List.of(STAND_IN)));
+        MethodNode m = n.methods.get(0);
+        assertEquals(0, m.access & Opcodes.ACC_ABSTRACT, "a default method now");
+        assertTrue(m.visibleAnnotations.isEmpty(), "Mixin no longer generates it from the target's field");
+        MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c) call = c;
+        assertNotNull(call);
+        assertEquals(STAND_IN, call.owner);
+        assertEquals("writtenVertices", call.name);
+    }
 }

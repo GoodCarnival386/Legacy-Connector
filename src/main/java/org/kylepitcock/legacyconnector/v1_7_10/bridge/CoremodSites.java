@@ -44,6 +44,8 @@ public final class CoremodSites {
     /** A discovered hook call: where, and the static method. */
     /** The loader's op column for a head hook that returns on false (CoremodHookDiscovery.RETURNS_ON_FALSE). */
     static final String RETURNS_ON_FALSE = "ifne_return";
+    /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
+    static final String INSTANCE = "instance:";
 
     record Listed(String site, String owner, String name, String desc, String op) {}
 
@@ -74,9 +76,12 @@ public final class CoremodSites {
             "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#after:f2d",
             "net/minecraft/entity/projectile/EntityThrowable.func_70071_h_()V#after:invokevirtual net/minecraft/entity/projectile/EntityThrowable.func_70185_h()F");
 
-    /** FoodStats.onUpdate: the ticks between two natural heals (80). Values: player, ticks. */
+    /**
+     * FoodStats.onUpdate: the ticks between two natural heals (the first 80; the second, between two starvation hits, is
+     * {@code CoremodSitesFood.STARVATION_RATE}: a coremod that patches both gets each hook called once, at its own place). Values: player, ticks.
+     */
     public static final Site HEAL_RATE = site("natural healing rate", new Class<?>[] {PLAYER, int.class},
-            "net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
+            "=net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
 
     /** MinecraftServer.run: the milliseconds of one tick (50). Value: milliseconds. */
     public static final Site TICK_MILLIS = site("server tick length", new Class<?>[] {long.class},
@@ -1033,8 +1038,13 @@ public final class CoremodSites {
      * method over (block loops, an entity search per call) then ran several times per entity and tick, and a few hundred items or mobs stalled the
      * server for seconds. The hook answers the movement queries; the others keep the game's own answer, as they kept vanilla's in 1.7.10.
      */
+    /** Whether an entity's movement is collecting its collisions on this thread ({@link #movement}). */
+    static boolean inMovement() {
+        return IN_MOVEMENT.get() != null;
+    }
+
     public static void movement(boolean start) {
-        if (!COLLISION_BOXES.listed()) return;
+        if (!COLLISION_BOXES.listed() && !CoremodSitesCollision.EXTRA_BOXES.listed()) return;
         if (start) IN_MOVEMENT.set(Boolean.TRUE);
         else IN_MOVEMENT.remove();
     }
@@ -1151,6 +1161,13 @@ public final class CoremodSites {
             return cancel;
         }
 
+        /** Calls every hook; true when one answered false (a hook after which the patched method gave up: "may this happen" asked of the mod). */
+        public boolean vetoes(Object... values) {
+            boolean veto = false;
+            for (Bound b : bound()) if (!b.combiner && Boolean.FALSE.equals(call(b, values))) veto = true;
+            return veto;
+        }
+
         /** Calls every hook, ignoring results. */
         public void fire(Object... values) {
             for (Bound b : bound()) if (!b.combiner) call(b, values);
@@ -1238,6 +1255,18 @@ public final class CoremodSites {
             return null;
         }
 
+        /**
+         * The type a hook here declares for offered value {@code index}, when it is narrower than the place's (null otherwise): a place that offers
+         * {@code Object} for a value the patched class built itself (an object of the coremod's own API, made from the game's numbers) makes it of this type.
+         */
+        public Class<?> typeOf(int index) {
+            for (Bound b : bound()) {
+                if (b.combiner) continue;
+                for (int i = 0; i < b.from.length; i++) if (b.from[i] == index && b.narrowed[i] != null && b.narrowed[i] != offered[index]) return b.narrowed[i];
+            }
+            return null;
+        }
+
         /** The result of the first hook (one that stands in for a call), or {@code fallback} when it failed. */
         public Object replace(Object fallback, Object... values) {
             for (Bound b : bound()) {
@@ -1275,7 +1304,7 @@ public final class CoremodSites {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
                 if (!INDEX.usable(l, viaFallback)) continue;
-                Class<?> joins = plain ? null : combines(l.desc);
+                Class<?> joins = plain || l.op.startsWith(INSTANCE) ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
             }
@@ -1452,11 +1481,14 @@ public final class CoremodSites {
             CoremodSitesClientGui.touch();
             CoremodSitesShader.touch();
             CoremodSitesSprite.touch();
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch(); // the lightmap places, shared with 1.12.2
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
         CoremodSitesGen.touch(); // generation and block updates
         CoremodSitesPlants.touch(); // the random tick of the vanilla plants
+        CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
+        CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
@@ -1524,10 +1556,12 @@ public final class CoremodSites {
                 LOG.debug("Coremod hook {}.{}: the class is not loaded (its mod is not in this pack any more)", className, l.name);
                 return null;
             }
+            // an instance hook: the method is called on what the coremod's static getter answers (asked at every call: a singleton made late)
+            boolean instance = l.op.startsWith(INSTANCE);
             String[] params = parameters(l.desc);
             Method method = null;
             for (Method m : owner.getDeclaredMethods()) {
-                if (!Modifier.isStatic(m.getModifiers()) || !m.getName().equals(l.name) || m.getParameterCount() != params.length) continue;
+                if (Modifier.isStatic(m.getModifiers()) == instance || !m.getName().equals(l.name) || m.getParameterCount() != params.length) continue;
                 boolean same = true;
                 for (int i = 0; i < params.length && same; i++) same = legacyName(m.getParameterTypes()[i]).equals(params[i]);
                 if (same) {
@@ -1539,7 +1573,7 @@ public final class CoremodSites {
                 // older versions: a parameter class the forward layer renamed; the only static method of that name and size is the hook
                 int n = 0;
                 for (Method m : owner.getDeclaredMethods()) {
-                    if (Modifier.isStatic(m.getModifiers()) && m.getName().equals(l.name) && m.getParameterCount() == params.length && n++ == 0) method = m;
+                    if (Modifier.isStatic(m.getModifiers()) != instance && m.getName().equals(l.name) && m.getParameterCount() == params.length && n++ == 0) method = m;
                 }
                 if (n != 1) method = null;
             }
@@ -1586,13 +1620,43 @@ public final class CoremodSites {
             method.setAccessible(true);
             // fixed arity: a varargs hook (RandomPatches' particle hook ends in int...) would otherwise take its array as one element to collect
             MethodHandle handle = MethodHandles.lookup().unreflect(method).asFixedArity();
+            if (instance) {
+                MethodHandle getter = getter(l.op.substring(INSTANCE.length()), owner);
+                if (getter == null) {
+                    LOG.debug("Coremod hook {}.{}{}: the getter {} of its receiver was not found", className, l.name, l.desc, l.op);
+                    return null;
+                }
+                handle = MethodHandles.foldArguments(handle, getter.asType(MethodType.methodType(owner)));
+            }
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
-            return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method, from, offered), l.op);
+            return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method, from, offered),
+                    instance ? "" : l.op);
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
         }
+    }
+
+    /** The static no-argument method {@code <owner>.<name>()<desc>} (owner in internal form) that answers an instance hook's receiver, or null. */
+    private static MethodHandle getter(String spec, Class<?> receiver) throws IllegalAccessException {
+        int paren = spec.indexOf('(');
+        int dot = paren < 0 ? -1 : spec.lastIndexOf('.', paren);
+        if (dot <= 0 || !spec.startsWith("()", paren)) return null;
+        Class<?> owner;
+        try {
+            owner = Class.forName(spec.substring(0, dot).replace('/', '.'), true, receiver.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
+        String name = spec.substring(dot + 1, paren);
+        for (Method m : owner.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers()) && m.getName().equals(name) && m.getParameterCount() == 0 && receiver.isAssignableFrom(m.getReturnType())) {
+                m.setAccessible(true);
+                return MethodHandles.lookup().unreflect(m);
+            }
+        }
+        return null;
     }
 
     /** The 1.7.10 name of a translated parameter type, as descriptors spell it ({@code F}, {@code net/minecraft/entity/Entity}, {@code [I}). */
