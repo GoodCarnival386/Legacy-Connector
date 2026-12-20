@@ -138,3 +138,8 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderListItems	(Lcom/
 net/minecraft/world/entity/LivingEntity	createLootContext	(ZLnet/minecraft/world/damagesource/DamageSource;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	dropFromLootTable	(Lnet/minecraft/world/damagesource/DamageSource;Z)V	-	self:org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192.dropFromLootTable:org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192$EntityLoot	-
 # a mod's own toast component drew in render(PoseStack); 1.21.1 calls render(GuiGraphics)
 net/minecraft/client/gui/components/toasts/ToastComponent	render	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	render	(Lnet/minecraft/client/gui/GuiGraphics;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0	-	-
+# 1.19.2 item-steered riding (Steer1192): a steerable mob's travelWithInput and getSteeringSpeed, reached by the ItemSteerable.travel helper
+net/minecraft/world/entity/ItemSteerable	travelWithInput	(Lnet/minecraft/world/phys/Vec3;)V	-	-	-	mark:org/kylepitcock/legacyconnector/v1_19_2/migrate/Steer1192$Travel	-
+net/minecraft/world/entity/ItemSteerable	getSteeringSpeed	()F	-	-	-	mark:org/kylepitcock/legacyconnector/v1_19_2/migrate/Steer1192$Speed	-
+# a 1.19.2 mount's getControllingPassenger() (typed Entity; 1.19.4 typed it LivingEntity, so 1.21.1 never asked the override: nobody could steer it)
+net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControllingPassenger	()Lnet/minecraft/world/entity/LivingEntity;	-	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.livingController	-
