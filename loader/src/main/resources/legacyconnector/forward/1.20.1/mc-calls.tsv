@@ -47,6 +47,11 @@ net/minecraft/world/entity/ai/attributes/AttributeInstance	getAttribute	()Lnet/m
 net/minecraft/world/entity/ai/attributes/AttributeInstance	getModifier	(Ljava/util/UUID;)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;	HolderCompat	getModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeInstance	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z	HolderCompat	hasModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeInstance	removeModifier	(Ljava/util/UUID;)V	HolderCompat	removeModifier	-
+# a modifier made from a mod's subclass (ModifierSubclasses1201) is added with, and read as, the amount its source computes then
+net/minecraft/world/entity/ai/attributes/AttributeInstance	addTransientModifier	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	addTransient	(Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V
+net/minecraft/world/entity/ai/attributes/AttributeInstance	addPermanentModifier	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	addPermanent	(Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V
+net/minecraft/world/entity/ai/attributes/AttributeModifier	getAmount	()D	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	amount	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D
+net/minecraft/world/entity/ai/attributes/AttributeModifier	amount	()D	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttributeModifier1201	amount	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeModifier	getName	()Ljava/lang/String;	HolderCompat	modifierName	-
 net/minecraft/world/entity/ai/attributes/AttributeSupplier$Builder	add	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier$Builder;	HolderCompat	add	-
