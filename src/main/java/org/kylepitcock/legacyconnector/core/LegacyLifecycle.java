@@ -394,6 +394,29 @@ public final class LegacyLifecycle {
         return RUNNING;
     }
 
+    private static final Map<String, java.util.function.Supplier<LegacyModRecord>> ACTIVE_BY_FAMILY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A family's own active mod, which its event bus sets for each handler it runs (registry events, game events). */
+    public static void registerActive(String family, java.util.function.Supplier<LegacyModRecord> active) {
+        ACTIVE_BY_FAMILY.put(family, active);
+    }
+
+    /**
+     * The legacy mod of a family other than {@code family} whose code runs now: the one in its lifecycle step ({@link #running}), else the one
+     * whose handler another family's event bus runs (a 1.12.2 add-on registering its 1.7.10 parent mod's flowers in its own registry event).
+     * Null when a mod of {@code family} runs its step, or no other family's mod is active.
+     */
+    public static LegacyModRecord activeOutside(String family) {
+        LegacyModRecord running = RUNNING;
+        if (running != null) return family.equals(LegacyMods.family(running.version)) ? null : running;
+        for (Map.Entry<String, java.util.function.Supplier<LegacyModRecord>> e : ACTIVE_BY_FAMILY.entrySet()) {
+            if (e.getKey().equals(family)) continue;
+            LegacyModRecord active = e.getValue().get();
+            if (active != null) return active;
+        }
+        return null;
+    }
+
     private static void phase(List<LegacyModRecord> mods, String name, Phase phase) {
         long phaseStart = System.nanoTime();
         StringBuilder perMod = new StringBuilder();

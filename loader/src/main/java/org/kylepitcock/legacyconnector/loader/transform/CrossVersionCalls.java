@@ -196,7 +196,10 @@ public final class CrossVersionCalls {
         return (node.access & Opcodes.ACC_INTERFACE) != 0;
     }
 
+    static final String HYBRID = "org/kylepitcock/legacyconnector/core/crossversion/Hybrid";
+
     private void run() {
+        markHybrid();
         List<MethodNode> original = new ArrayList<>(node.methods);
         for (MethodNode m : original) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
@@ -210,6 +213,18 @@ public final class CrossVersionCalls {
         }
         addBridges(original);
         node.methods.addAll(helpers);
+    }
+
+    /**
+     * A legacy mod's class whose superclass is another version's class (a 1.12.2 add-on's block extending a 1.7.10 mod's block) is marked
+     * {@code Hybrid}: its objects keep their identity when this version's game code is handed them (they travel as a view and convert back,
+     * {@code CrossVersion}), and this version's registries register them through their own version's. Only the class whose superclass crosses is
+     * marked; its subclasses inherit the mark. Native 1.21.1 callers are not marked.
+     */
+    private void markHybrid() {
+        if (modern || isInterface() || node.superName == null || foreignFamily(node.superName) == null) return;
+        if (node.interfaces.contains(HYBRID)) return;
+        node.interfaces.add(HYBRID);
     }
 
     private static final String REFLECT = "org/kylepitcock/legacyconnector/core/crossversion/CrossReflect";
@@ -367,15 +382,18 @@ public final class CrossVersionCalls {
         if (classVersion() < Opcodes.V1_5) return;
         boolean touches = false;
         for (AbstractInsnNode insn : m.instructions) {
-            if (insn instanceof TypeInsnNode t && insn.getOpcode() != Opcodes.NEW && insn.getOpcode() != Opcodes.ANEWARRAY) touches |= foreignFamily(t.desc) != null;
+            // a hybrid made here (Botania Tweaks' replacement blocks, kept in a map of its own version's blocks) travels as its view too
+            if (insn instanceof TypeInsnNode t && insn.getOpcode() == Opcodes.NEW) touches |= hybrid(t.desc);
+            else if (insn instanceof TypeInsnNode t && insn.getOpcode() != Opcodes.ANEWARRAY) touches |= foreignFamily(t.desc) != null;
             else if (insn instanceof InvokeDynamicInsnNode i && i.bsm.getOwner().equals(CALLS)) touches = true;
             else if (insn instanceof MethodInsnNode mi) touches |= foreignFamily(mi.owner) != null;
+            else if (insn instanceof FieldInsnNode fi) touches |= foreignFamily(fi.owner) != null;
         }
         for (Type t : Type.getArgumentTypes(m.desc)) touches |= t.getSort() == Type.OBJECT && foreignFamily(t.getInternalName()) != null;
         boolean changed = false;
         for (AbstractInsnNode insn : m.instructions.toArray()) {
             if (!(insn instanceof TypeInsnNode t) || insn.getOpcode() != Opcodes.INSTANCEOF && insn.getOpcode() != Opcodes.CHECKCAST || t.desc.startsWith("[")) continue;
-            if (foreignFamily(t.desc) == null && !implemented.contains(unrelocated(t.desc)) && !(touches && viewed(t.desc))) continue;
+            if (foreignFamily(t.desc) == null && !implemented.contains(unrelocated(t.desc)) && !(touches && viewed(t.desc)) && !hybrid(t.desc)) continue;
             InsnList code = new InsnList();
             code.add(new LdcInsnNode(Type.getObjectType(t.desc)));
             if (insn.getOpcode() == Opcodes.INSTANCEOF) {
@@ -411,6 +429,18 @@ public final class CrossVersionCalls {
         int base = m.maxLocals, most = 0;
         for (int i = 0; i < code.length; i++) {
             if (frames[i] == null) continue;
+            if (code[i].getOpcode() == Opcodes.AASTORE) {
+                // into an array of this version's game type ({@code new Block[] {liar}} for registerAll): the value travels as its view
+                int top = frames[i].getStackSize() - 1;
+                Type array = frames[i].getStack(top - 2).getType();
+                if (array != null && array.getSort() == Type.ARRAY && array.getDimensions() == 1 && strays(frames[i].getStack(top), array.getElementType())) {
+                    InsnList in = new InsnList();
+                    convert(in, array.getElementType());
+                    m.instructions.insertBefore(code[i], in);
+                    checks++;
+                }
+                continue;
+            }
             List<Type> wanted = consumed(code[i], m);
             if (wanted == null) continue;
             int first = -1, below = frames[i].getStackSize() - wanted.size();
@@ -527,6 +557,31 @@ public final class CrossVersionCalls {
         }
     }
 
+    private final Map<String, Boolean> hybrids = new HashMap<>();
+
+    /**
+     * A class of this version's mods whose superclass chain reaches another version's class ({@link #markHybrid}): this version's code holds
+     * its objects as views, and a cast to it gets the object back ({@code (BlockRedStringLiar) name(new BlockRedStringLiar(...), ...)}).
+     */
+    private boolean hybrid(String cls) {
+        if (modern || cls.startsWith("[")) return false;
+        Boolean known = hybrids.get(cls);
+        if (known != null) return known;
+        boolean crosses = false;
+        String n = cls;
+        for (int depth = 0; depth < 32 && n != null; depth++) {
+            if (!hierarchy.isLocal(n) && !hierarchy.isPeer(n)) {
+                crosses = depth > 0 && foreignFamily(n) != null;
+                break;
+            }
+            var info = hierarchy.find(n);
+            if (info == null) break;
+            n = info.superName;
+        }
+        hybrids.put(cls, crosses);
+        return crosses;
+    }
+
     private boolean viewed(String cls) {
         if (modern) {
             for (String v : VIEWED_MODERN) if (cls.equals(v) || hierarchy.isSubclassOf(cls, v)) return true;
@@ -554,6 +609,15 @@ public final class CrossVersionCalls {
             fam = ancestorFamily(mi.owner); // inherited from another version's class
         }
         if (fam == null && fills.fillsMember(mi.owner, mi.name)) fam = version.family(); // a filled class whose member needs the fill's code
+        if (mi.getOpcode() == Opcodes.INVOKESPECIAL && !mi.name.equals("<init>")) {
+            // a hybrid's super call to its own version's name of a vanilla method reaches the parent's version of it (super.update() of a
+            // 1.12.2 tile on a 1.7.10 mod's tile is that tile's updateEntity())
+            String parent = counterpartName(mi, fam != null ? fam : ancestorFamily(mi.owner));
+            if (parent != null) {
+                mi.name = parent;
+                if (fam == null) fam = ancestorFamily(mi.owner);
+            }
+        }
         if (fam == null || !kindDiffers(mi) && !ownTypes(mi.desc) && !opaque(mi.desc) && !absent(mi.owner, mi.name, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC)) return;
         target = fam;
         Type[] args = Type.getArgumentTypes(mi.desc);
@@ -740,6 +804,7 @@ public final class CrossVersionCalls {
             skipped++;
             return;
         }
+        if (filledSuperConstructor(m, mi, fam)) return;
         Type[] from = Type.getArgumentTypes(mi.desc);
         Type[] to = Type.getArgumentTypes(mapped);
         int base = m.maxLocals;
@@ -760,6 +825,45 @@ public final class CrossVersionCalls {
         m.maxLocals = base + size;
         m.maxStack += 2;
         superConstructors++;
+    }
+
+    /**
+     * {@code super(args)} into another version's class that has no constructor of that many parameters, but a no-argument one and a fill
+     * ({@link CrossFillTable}, {@code <init>}): the no-argument constructor runs, then the fill's {@code superInit(this, args)} does what the
+     * missing constructor did (1.12.2's {@code WrappedInventoryBase(spark)} over 1.7.10 Botania's {@code WrappedInventoryBase()}).
+     */
+    private boolean filledSuperConstructor(MethodNode m, MethodInsnNode mi, LegacyVersion fam) {
+        String plain = unrelocated(mi.owner);
+        ClassNode parent = foreign.get(plain);
+        if (parent == null || !fills.fillsMember(plain, "<init>") || classVersion() < Opcodes.V1_7) return false;
+        Type[] from = Type.getArgumentTypes(mi.desc);
+        boolean shaped = false, plainOne = false;
+        for (MethodNode c : parent.methods) {
+            if (!c.name.equals("<init>")) continue;
+            if (Type.getArgumentTypes(c.desc).length == from.length) shaped = true;
+            if (c.desc.equals("()V")) plainOne = true;
+        }
+        if (shaped || !plainOne) return false;
+        int base = m.maxLocals, size = 0;
+        int[] slots = new int[from.length];
+        for (int i = 0; i < from.length; i++) {
+            slots[i] = base + size;
+            size += from[i].getSize();
+        }
+        InsnList before = new InsnList();
+        for (int i = from.length - 1; i >= 0; i--) before.add(new VarInsnNode(from[i].getOpcode(Opcodes.ISTORE), slots[i]));
+        m.instructions.insertBefore(mi, before);
+        InsnList after = new InsnList();
+        after.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 0; i < from.length; i++) after.add(new VarInsnNode(from[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        int kind = SPECIAL | familyBits(version.family()) << 8 | familyBits(fam) << 12;
+        after.add(new InvokeDynamicInsnNode("cross", "(L" + node.name + ";" + mi.desc.substring(1), BOOTSTRAP, mi.owner, "<init>", kind));
+        m.instructions.insert(mi, after);
+        mi.desc = "()V";
+        m.maxLocals = base + size;
+        m.maxStack += 2;
+        superConstructors++;
+        return true;
     }
 
     /** Converts the value on the stack to {@code target} ({@code CrossVersion.convert}, then a cast). */
@@ -788,6 +892,50 @@ public final class CrossVersionCalls {
             bridges++;
         }
         addShapeBridges(original, declared, fam);
+        addCounterparts(original, declared, fam);
+    }
+
+    /**
+     * Vanilla methods a hybrid's own version names or shapes otherwise than its parent's version (jar names): parent family, the parent version's
+     * name and descriptor, the own version's. The parent's version calls its own (the 1.7.10 world ticks {@code updateEntity}, a 1.7.10 block
+     * makes its tile with {@code createNewTileEntity}); the run time folds the arguments ({@code core.crossversion.CrossFold}: a metadata value
+     * and the receiver block's state, {@code SELF_STATE} and {@code STATE_TO_META}).
+     */
+    static final String[][] COUNTERPARTS = {
+            {"1.7.10", "createNewTileEntity", "(Lnet/minecraft/world/World;I)Lnet/minecraft/tileentity/TileEntity;",
+                    "createTileEntity", "(Lnet/minecraft/world/World;Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/tileentity/TileEntity;"},
+            {"1.7.10", "createTileEntity", "(Lnet/minecraft/world/World;I)Lnet/minecraft/tileentity/TileEntity;",
+                    "createTileEntity", "(Lnet/minecraft/world/World;Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/tileentity/TileEntity;"},
+            {"1.7.10", "updateEntity", "()V", "update", "()V"},
+    };
+
+    /**
+     * For a hybrid class (one of this jar whose superclass chain reaches another version's class): a method under the parent version's name and
+     * shape that calls the class's own override of a vanilla method its version names otherwise ({@link #COUNTERPARTS}).
+     */
+    private void addCounterparts(List<MethodNode> original, Set<String> declared, LegacyVersion fam) {
+        if (classVersion() < Opcodes.V1_7 || !hybrid(node.name)) return;
+        for (String[] c : COUNTERPARTS) {
+            if (!c[0].equals(fam.id())) continue;
+            for (MethodNode m : original) {
+                if (!m.name.equals(c[3]) || (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_ABSTRACT | Opcodes.ACC_BRIDGE)) != 0) continue;
+                if (!plain(m.desc).equals(c[4])) continue;
+                String linked = linkDesc.apply(fam, c[2]);
+                if (!declared.add(c[1] + linked)) continue;
+                MethodNode b = shapeBridge(m, linked);
+                b.name = c[1];
+                node.methods.add(b);
+                bridges++;
+            }
+        }
+    }
+
+    /** The parent version's name of a super call to a counterpart ({@link #COUNTERPARTS}) of a hybrid class, or null. */
+    private String counterpartName(MethodInsnNode mi, LegacyVersion fam) {
+        if (fam == null || !hybrid(node.name)) return null;
+        String desc = plain(mi.desc);
+        for (String[] c : COUNTERPARTS) if (c[0].equals(fam.id()) && c[3].equals(mi.name) && c[4].equals(desc)) return c[1];
+        return null;
     }
 
     /**

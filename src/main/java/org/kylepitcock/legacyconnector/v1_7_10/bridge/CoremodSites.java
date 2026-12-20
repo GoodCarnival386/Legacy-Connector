@@ -673,16 +673,55 @@ public final class CoremodSites {
             if (!SIDE_RENDERED.active()) return drawn;
             legacyconnector.v1_7_10.net.minecraft.block.Block block = BlockBridge.legacyBlock(state);
             if (block == null || !BASE_SIDE_RULE.get(block.getClass())) return drawn;
-            return SIDE_RENDERED.modify(0, drawn, block, BlockAccessView.of(level), neighbour.getX(), neighbour.getY(), neighbour.getZ(),
+            return meshing(SIDE_RENDERED, drawn, block, BlockAccessView.of(level), neighbour.getX(), neighbour.getY(), neighbour.getZ(),
                     face.get3DDataValue()) instanceof Boolean b ? b : drawn;
         }
 
         /** {@link #SKY_LIGHT}: the client's sky light at a block as the hooks answer it. */
         public static int skyLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int light) {
             if (level == null || !level.isClientSide() || !SKY_LIGHT.active()) return light;
-            return SKY_LIGHT.modify(0, light, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level),
+            return meshing(SKY_LIGHT, light, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level),
                     legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, pos.getX(), pos.getY(), pos.getZ()) instanceof Number n
                     ? Math.max(0, Math.min(15, n.intValue())) : light;
+        }
+
+        /** Serializes the calls of places that chunk meshing threads reach ({@link #SKY_LIGHT}, {@link #SIDE_RENDERED}). */
+        private static final Object MESHING_LOCK = new Object();
+        /** Until when (System.currentTimeMillis) such places answer their own value off the client thread after a hook failed there. */
+        private static volatile long meshingPausedUntil;
+        private static volatile long meshingLastLog;
+
+        /**
+         * A place 1.7.10 reached only on the client thread (it meshed chunks there) that 1.21's meshing threads (vanilla's and Sodium's) now reach: its
+         * hooks run one call at a time, so two threads never walk (and clean up) a mod's map at once; a hook that fails off the client thread makes the
+         * place answer its own value there for 10 s (a map another thread was changing; logged at most once a minute). Value 0 is the place's own answer.
+         */
+        static Object meshing(Site site, Object... values) {
+            boolean clientThread = isClientThread();
+            if (!clientThread && System.currentTimeMillis() < meshingPausedUntil) return values[0];
+            synchronized (MESHING_LOCK) {
+                int before = site.failureCount();
+                Object own = values[0];
+                Object answer = site.modify(0, values);
+                if (clientThread || site.failureCount() == before) return answer;
+                long now = System.currentTimeMillis();
+                meshingPausedUntil = now + 10_000L;
+                if (now - meshingLastLog > 60_000L) {
+                    meshingLastLog = now;
+                    LOG.warn("A coremod hook failed on a chunk meshing thread ({}); its place answers its own value there for 10 s", site.label);
+                }
+                return own;
+            }
+        }
+
+        /** Whether the meshing place is in a pause (tests). */
+        public static boolean meshingPaused() {
+            return System.currentTimeMillis() < meshingPausedUntil;
+        }
+
+        private static boolean isClientThread() {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc == null || mc.isSameThread();
         }
 
         private static final String PARTICLES = "net/minecraft/client/particle/EffectRenderer.";
@@ -875,6 +914,20 @@ public final class CoremodSites {
                 "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125")
                 .returns(double.class);
 
+        /**
+         * RenderBiped.doRender: how far a sneaking biped mob is drawn lower (0.125; a size mod scales it). Place: the shim's RenderBiped.doRender, which
+         * draws legacy biped mobs as 1.7.10 did. Values: the entity, the offset.
+         */
+        public static final Site BIPED_SNEAK_OFFSET = site("sneaking biped render offset", new Class<?>[] {LIVING, double.class},
+                "net/minecraft/client/renderer/entity/RenderBiped.func_76986_a(Lnet/minecraft/entity/EntityLiving;DDDFF)V#const:0.125")
+                .returns(double.class);
+
+        /** {@link #BIPED_SNEAK_OFFSET}: how far a sneaking legacy biped mob is drawn lower (0.125 without a hook). */
+        public static double bipedSneakOffset(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+            if (!BIPED_SNEAK_OFFSET.active()) return 0.125;
+            return BIPED_SNEAK_OFFSET.modify(1, entity, 0.125) instanceof Number n && Double.isFinite(n.doubleValue()) ? n.doubleValue() : 0.125;
+        }
+
         /** {@link #SNEAK_RENDER_OFFSET}: the factor for the modern crouch offset (1 without a hook). */
         public static double sneakRenderFactor(net.minecraft.world.entity.player.Player player) {
             if (!SNEAK_RENDER_OFFSET.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return 1.0;
@@ -892,6 +945,20 @@ public final class CoremodSites {
         /** GuiInventory.drawEntityOnScreen: the x the entity is drawn at. Values: x, y (the feet), the entity. */
         public static final Site INVENTORY_ENTITY_X = site("inventory entity x", new Class<?>[] {int.class, int.class, LIVING},
                 GUI_ENTITY + "#before:ldc 50.0").returns(float.class);
+        /**
+         * GuiInventory.drawEntityOnScreen, right after the scale: how far a hook moves the model (glTranslatef(0, answer, 0); Fisk's Superheroes answers
+         * yOffset - 1.62, 0 for the local player). 1.7.10 then moved it by the entity's yOffset (eye-level posY), which 1.21's feet-level origin needs
+         * no more, so the whole answer is added to the post-scale model translation. Values: x, y (the feet), the entity.
+         */
+        public static final Site INVENTORY_ENTITY_LIFT = site("inventory entity lift", new Class<?>[] {int.class, int.class, LIVING},
+                GUI_ENTITY + "#after:invokestatic org/lwjgl/opengl/GL11.glScalef(FFF)V").returns(float.class);
+
+        /** {@link #INVENTORY_ENTITY_LIFT}: the model lift a hook answers (0 without one). */
+        public static float inventoryLift(net.minecraft.world.entity.LivingEntity entity, float x, float feetY) {
+            if (!INVENTORY_ENTITY_LIFT.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return 0.0F;
+            return INVENTORY_ENTITY_LIFT.replace(0.0F, Math.round(x), Math.round(feetY), view) instanceof Number n && Float.isFinite(n.floatValue()) ? n.floatValue() : 0.0F;
+        }
+
         /** {@link #INVENTORY_ENTITY_SCALE}. */
         public static float inventoryScale(net.minecraft.world.entity.LivingEntity entity, int scale) {
             if (!INVENTORY_ENTITY_SCALE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return scale;
@@ -1427,6 +1494,11 @@ public final class CoremodSites {
         private final boolean any;
         private volatile Bound[] hooks;
         private int failures;
+
+        /** How many hook calls here have failed (each failure falls back to the place's own value). */
+        public int failureCount() {
+            return failures;
+        }
         private Class<?> result;
         private boolean plain;
         private String constant;
@@ -1818,6 +1890,7 @@ public final class CoremodSites {
         CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
         CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
+        CoremodSitesNet.touch(); // the play connection: world info, join, close, block and chunk packets, respawn, model parts
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
         // real key; it resolves again so the hook runs at one place only

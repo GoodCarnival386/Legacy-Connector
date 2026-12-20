@@ -1416,6 +1416,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
                 // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.apply(node);
+                // 1.18.2: a mod interface's abstract getRegistryName() that Forge 40's Item/Block implemented for the mod's subclass
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.implementInterfaceEntryMethods(node, hierarchy);
                 // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
                 // 1.16.5: renderer constructors take a provider context instead of the dispatcher
@@ -1424,6 +1426,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's subclass of a game class whose 1.16 constructor 1.17 removed extends the class below that still has it
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += SuperStandIn1165Pass.apply(node);
+                // 1.16.5: a raw OpenGL call the core profile does not have and no row routes is skipped (LWJGL aborted the JVM at it)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += GlRemoved1165Pass.apply(node);
                 // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
@@ -1830,6 +1834,11 @@ public final class Forge1201Transformer {
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
         Mixin1201.droppedClassNames(nodes, mixinStats);
+        {
+            // a duck mixin onto a library class mixins cannot reach (1.18's Matrix4f is JOML's now): its interface methods as static copies (DuckMixins1201)
+            int ducks = DuckMixins1201.apply(nodes, tables().calls, node -> migrated.merge(node, 1, Integer::sum));
+            if (ducks > 0) result.notes.add("Mixins onto library classes (JOML): " + ducks + " interface method(s) and call site(s) answered by static copies of the mixin's methods");
+        }
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);

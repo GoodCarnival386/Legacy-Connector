@@ -27,6 +27,27 @@ public final class CrossImc {
 
     private static final List<Entry> SINKS = new CopyOnWriteArrayList<>();
 
+    /**
+     * A message whose format changed between the sender's and the receiver's release of the receiving mod (1.7.10 EnderIO's
+     * {@code recipe:alloysmelter} XML, which 1.12.2 EnderIO no longer reads): the translator carries it out in the receiver's terms.
+     */
+    public interface Translator {
+        /**
+         * @param value the sender's own value (a String, or the sender version's NBT compound or stack)
+         * @return true when the message was handled (it is then not delivered as is)
+         */
+        boolean translate(String key, Object value, String sender);
+    }
+
+    private record Translation(String fromFamily, String toFamily, String modId, Translator translator) {}
+
+    private static final List<Translation> TRANSLATORS = new CopyOnWriteArrayList<>();
+
+    /** Messages from mods of {@code fromFamily} to {@code modId} (any case) hosted at {@code toFamily} go through {@code translator} first. */
+    public static void registerTranslator(String fromFamily, String toFamily, String modId, Translator translator) {
+        TRANSLATORS.add(new Translation(fromFamily, toFamily, modId.toLowerCase(java.util.Locale.ROOT), translator));
+    }
+
     private CrossImc() {}
 
     public static void register(String family, Sink sink) {
@@ -57,6 +78,14 @@ public final class CrossImc {
             if (LegacyMods.family(record.version).equals(LegacyMods.family(family))) continue;
             target = LegacyMods.family(record.version);
             String to = record.legacyId;
+            for (Translation t : TRANSLATORS) {
+                if (!t.fromFamily.equals(LegacyMods.family(family)) || !t.toFamily.equals(target) || !t.modId.equals(to.toLowerCase(java.util.Locale.ROOT))) continue;
+                try {
+                    if (t.translator.translate(key, value, sender)) return true;
+                } catch (RuntimeException | LinkageError e) {
+                    LOG.warn("Legacy Connector: message {} from {} to {} could not be translated for {}", key, sender, to, target, e);
+                }
+            }
             for (Entry e : SINKS) {
                 if (!e.family.equals(target)) continue;
                 e.sink.deliver(to, key, portable, sender);
@@ -71,6 +100,21 @@ public final class CrossImc {
                 net.neoforged.fml.InterModComms.sendTo(sender, id, key, () -> v);
                 return true;
             }
+        }
+        return false;
+    }
+
+    /**
+     * A message to {@code modId} of {@code family}, straight to that version's queue (a translator's rewritten message). {@code value} is a
+     * String, a modern CompoundTag or a modern ItemStack.
+     *
+     * @return true when the queue took it
+     */
+    public static boolean deliver(String family, String modId, String key, Object value, String sender) {
+        for (Entry e : SINKS) {
+            if (!e.family.equals(family)) continue;
+            e.sink.deliver(modId, key, value, sender);
+            return true;
         }
         return false;
     }

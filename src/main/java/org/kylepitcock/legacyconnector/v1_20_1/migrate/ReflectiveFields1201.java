@@ -31,6 +31,10 @@ public final class ReflectiveFields1201 {
             if (standIn != null && standIn.getDeclaringClass() == org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.class
                     && standIn.getName().equals(name))
                 return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(standIn, instance);
+            // a removed game field with an access row (a 1.18.2 carver's replaceableBlocks): its helper, before NeoForge's lookup logs the missing name
+            // as an error the layer then reports as the mod's failure, although the row answers it
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
+            if (accessor != null) return accessor.get(instance);
         }
         try {
             return net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(cls, instance, name);
@@ -47,7 +51,7 @@ public final class ReflectiveFields1201 {
     }
 
     /** Whether {@code cls} or a super class declares a field {@code name}. */
-    private static boolean hasField(Class<?> cls, String name) {
+    static boolean hasField(Class<?> cls, String name) {
         for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) if (f.getName().equals(name)) return true;
         }

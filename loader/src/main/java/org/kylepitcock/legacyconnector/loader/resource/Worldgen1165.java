@@ -164,6 +164,21 @@ final class Worldgen1165 {
      * any, or a bare id (no biome filter: the mod places it itself). Null when it is no 1.16 form (a 1.21.1 configured feature, a mod's own type) or cannot be
      * converted.
      */
+    /**
+     * A 1.16/1.17 configured decorator ({@code {"type": ..., "config": ...}}) that 1.16 code decodes itself (a decorator inside its own
+     * decorator's configuration): its placement modifiers as a JSON array, or null when the input is not one.
+     */
+    static String configuredDecorator(String json) {
+        JsonElement in;
+        try {
+            in = com.google.gson.JsonParser.parseString(json);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (!(in instanceof JsonObject o) || !o.has("type")) return null;
+        return GSON.toJson(new Context(Map.of(), new DataConverter1201.Stats(), true).decorator(o));
+    }
+
     static String configuredFeature(String json) {
         JsonElement in;
         try {
@@ -322,6 +337,16 @@ final class Worldgen1165 {
                 return new Placed(new JsonPrimitive(vanilla), new JsonArray());
             }
             if (!(cf instanceof JsonObject o)) return null;
+            // a placed feature already in 1.18+ form (an entry 1.16 code took from a 1.21.1 feature and wrote back): its feature and placement
+            if (!o.has("type") && o.has("feature") && o.get("placement") instanceof JsonArray placement) {
+                JsonElement inner = o.get("feature");
+                if (!(inner instanceof JsonObject)) return new Placed(inner, placement.deepCopy());
+                Placed p = convert(inner);
+                if (p == null) return null;
+                JsonArray mods = placement.deepCopy();
+                mods.addAll(p.placement());
+                return new Placed(p.feature(), mods);
+            }
             String type = withNamespace(str(o, "type"));
             JsonObject config = o.get("config") instanceof JsonObject c ? c : new JsonObject();
             if (type.equals("minecraft:decorated") || type.equals("minecraft:decorated_flower")) {

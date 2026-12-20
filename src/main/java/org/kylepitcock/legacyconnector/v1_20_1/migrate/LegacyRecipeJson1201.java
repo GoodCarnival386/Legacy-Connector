@@ -99,6 +99,14 @@ public final class LegacyRecipeJson1201 {
      */
     static void settle(JsonElement edited, JsonElement original, String role) {
         if (edited instanceof JsonObject o && original instanceof JsonObject orig) {
+            if ((role == null || !NOT_ITEM_ROLES.contains(role)) && isItemStack(orig) && orig.get("item") instanceof JsonPrimitive wasItem
+                    && o.get("item") instanceof JsonPrimitive item && item.isString()) {
+                // a result with the layer's alias (both keys, as the view showed it): the key the hook changed wins, and the two stay equal
+                JsonElement id = o.get("id");
+                if (!item.getAsString().equals(wasItem.getAsString()) || !(id instanceof JsonPrimitive)) o.add("id", item);
+                else if (!id.getAsString().equals(orig.get("id").getAsString())) o.add("item", id);
+                return;
+            }
             if ((role == null || !NOT_ITEM_ROLES.contains(role)) && isItemStack(orig) && !orig.has("item") && o.get("item") instanceof JsonPrimitive item
                     && item.isString()) {
                 String was = orig.get("id").getAsString();
@@ -125,20 +133,9 @@ public final class LegacyRecipeJson1201 {
         if (json instanceof JsonObject o) {
             JsonObject copy = null;
             boolean stack = isItemStack(o) && (role == null || !NOT_ITEM_ROLES.contains(role));
-            boolean aliased = stack && o.has("item");
+            // a result the layer's alias gave the 1.20.1 "item" beside "id" keeps both: a codec the hook parses with may know only "id" (a mod's
+            // own recipe type, read through a 1.21.1 stack codec), and settle keeps the two equal when the hook edits one of them
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-                if (aliased && e.getKey().equals("id")) {
-                    // the layer's alias put the 1.20.1 "item" beside "id" for readers of results; a legacy hook edits "item", so "id" must not
-                    // stay behind to win over its edit
-                    if (copy == null) {
-                        copy = new JsonObject();
-                        for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
-                            if (earlier.getKey().equals(e.getKey())) break;
-                            copy.add(earlier.getKey(), earlier.getValue());
-                        }
-                    }
-                    continue;
-                }
                 String key = stack && e.getKey().equals("id") ? "item" : e.getKey();
                 JsonElement value = e.getKey().equals("tag") && e.getValue() instanceof JsonPrimitive p && p.isString()
                         ? legacyTag(p) : toLegacy(e.getValue(), e.getKey());

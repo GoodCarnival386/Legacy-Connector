@@ -1015,6 +1015,8 @@ public final class CoremodSitesWorld {
             java.util.Map.entry("net/minecraft/client/network/NetHandlerPlayClient.func_147259_a(Lnet/minecraft/network/play/server/S14PacketEntity;)V#replace:func_149062_c()B", "1.21's client skips server moves of entities it controls itself (isControlledByLocalInstance, ridden mounts)"),
             java.util.Map.entry("net/minecraft/client/entity/EntityClientPlayerMP.func_110318_g()V#replace:func_110319_bJ()F", "1.21 sends the riding jump for any PlayerRideableJumping vehicle (no horse cast to crash on)"),
             java.util.Map.entry("net/minecraft/client/audio/SoundManager.<init>(Lnet/minecraft/client/audio/SoundHandler;Lnet/minecraft/client/settings/GameSettings;)V#replace:newArrayList()Ljava/util/ArrayList;", "1.21's sound engine skips unknown and empty sounds instead of failing on null"),
+            // a switch for the void fog particles near bedrock: 1.21 has none (1.8 removed them), so the switched-off result already holds
+            java.util.Map.entry("net/minecraft/world/WorldType.hasVoidParticles(Z)Z#const:1", "1.21 draws no void fog particles (removed in 1.8): nothing to switch off"),
             // pre-1.7 only (1.4.7 to 1.6.4 lists, classes renamed to 1.7.10's): a numeric-id clash reporter in the id-taking Block constructor
             java.util.Map.entry("net/minecraft/block/Block.<init>(ILnet/minecraft/block/material/Material;)V#replace:<init>()V", "blocks are registered by name in 1.21; the layer's numeric-id facade hands out ids that never clash"));
 

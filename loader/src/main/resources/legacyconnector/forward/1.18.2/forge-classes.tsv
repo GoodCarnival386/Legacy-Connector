@@ -18,6 +18,8 @@ net/minecraftforge/client/event/ScreenEvent$InitScreenEvent	net/minecraftforge/c
 net/minecraftforge/client/event/ScreenEvent$InitScreenEvent$Pre	net/minecraftforge/client/event/ScreenEvent$Init$Pre	hand
 net/minecraftforge/client/event/ScreenEvent$InitScreenEvent$Post	net/minecraftforge/client/event/ScreenEvent$Init$Post	hand
 net/minecraftforge/client/event/ScreenEvent$DrawScreenEvent	net/minecraftforge/client/event/ScreenEvent$Render	hand
+# Forge 41 renamed the effect list size event; its result (compact or not) is a flag since then (GuiEvents1182.onPotionSize)
+net/minecraftforge/client/event/ScreenEvent$PotionSizeEvent	net/minecraftforge/client/event/ScreenEvent$RenderInventoryMobEffects	hand
 net/minecraftforge/client/event/ScreenEvent$DrawScreenEvent$Pre	net/minecraftforge/client/event/ScreenEvent$Render$Pre	hand
 net/minecraftforge/client/event/ScreenEvent$DrawScreenEvent$Post	net/minecraftforge/client/event/ScreenEvent$Render$Post	hand
 net/minecraftforge/client/event/ScreenEvent$BackgroundDrawnEvent	net/minecraftforge/client/event/ScreenEvent$BackgroundRendered	hand

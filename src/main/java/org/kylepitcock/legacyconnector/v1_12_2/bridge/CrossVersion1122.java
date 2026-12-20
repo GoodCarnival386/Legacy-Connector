@@ -14,6 +14,29 @@ public final class CrossVersion1122 {
 
     public static void install() {
         materials();
+        CrossVersion.registerEvents(F, new CrossVersion.Events() {
+            @Override
+            public Class<?> base() {
+                return legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.class;
+            }
+
+            @Override
+            public boolean post(Object event) {
+                return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post((legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event) event);
+            }
+
+            @Override
+            public Object carrier(Object foreign, java.util.function.Predicate<Object> home) {
+                return new CrossEvent1122(foreign, home);
+            }
+        });
+        CrossVersion.register(F, "dispenser", legacyconnector.v1_12_2.net.minecraft.dispenser.IBehaviorDispenseItem.class,
+                net.minecraft.core.dispenser.DispenseItemBehavior.class,
+                o -> o instanceof Dispensers1122.ModernBehavior m ? m.modern
+                        : legacyconnector.v1_12_2.net.minecraft.dispenser.IBehaviorDispenseItem.mcc$modern((legacyconnector.v1_12_2.net.minecraft.dispenser.IBehaviorDispenseItem) o),
+                o -> new Dispensers1122.ModernBehavior((net.minecraft.core.dispenser.DispenseItemBehavior) o));
+        CrossVersion.registerView(F, "block", HybridBlock1122::new);
+        CrossVersion.registerView(F, "tileentity", HybridTile1122::new);
         CrossVersion.register(F, "itemstack", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, net.minecraft.world.item.ItemStack.class,
                 o -> Stacks1122.toModern((legacyconnector.v1_12_2.net.minecraft.item.ItemStack) o),
                 o -> Stacks1122.fromModern(modernStack(o)));
@@ -32,6 +55,10 @@ public final class CrossVersion1122 {
         CrossVersion.register(F, "entity", legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, net.minecraft.world.entity.Entity.class,
                 o -> ((legacyconnector.v1_12_2.net.minecraft.entity.Entity) o).mcc$entity,
                 o -> EntityBridge1122.wrap((net.minecraft.world.entity.Entity) o));
+        // a thrown entity: 1.12.2 Botania's lenses take the burst as an EntityThrowable, also a 1.7.10 Botania burst (EntityBridge1122.throwable)
+        CrossVersion.register(F, "throwable", legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityThrowable.class, net.minecraft.world.entity.Entity.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.entity.Entity) o).mcc$entity,
+                o -> EntityBridge1122.throwable((net.minecraft.world.entity.Entity) o));
         CrossVersion.register(F, "nbt", legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.class, net.minecraft.nbt.CompoundTag.class,
                 o -> ((legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound) o).mcc$modern(),
                 o -> new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound((net.minecraft.nbt.CompoundTag) o));
@@ -261,5 +288,27 @@ public final class CrossVersion1122 {
         } catch (RuntimeException e) {
             return legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.WHITE;
         }
+    }
+
+    /** A 1.12.2 item by registry name at a meta as its modern item, or null (declared version bridges bind to these). */
+    public static net.minecraft.world.item.Item bridgeItem(String namespace, String path, int meta) {
+        var item = Registries1122.ITEMS.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(namespace, path));
+        if (item == null) return null;
+        java.util.Map<Integer, net.minecraft.world.item.Item> variants = ItemBridge1122.variants(item);
+        if (variants != null && !variants.isEmpty()) return variants.get(meta);
+        return meta == 0 ? ItemBridge1122.modern(item, 0) : null;
+    }
+
+    /**
+     * A modern stack's 1.12.2 {@code namespace:path:meta}, the name 1.12.2 mods' data look it up by, or null. Another version's item gets its
+     * 1.12.2 stand-in, which joins the 1.12.2 registry here so the name resolves.
+     */
+    public static String itemName(net.minecraft.world.item.ItemStack modern) {
+        if (modern == null || modern.isEmpty()) return null;
+        var stack = Stacks1122.fromModern(modern);
+        if (stack == null || stack.isEmpty()) return null;
+        if (Registries1122.ITEMS.getID(stack.getItem()) < 0) return null;
+        var name = stack.getItem().getRegistryName();
+        return name == null ? null : name.getNamespace() + ":" + name.getResourcePath() + ":" + stack.getMetadata();
     }
 }

@@ -79,9 +79,21 @@ public final class Carvers1182 {
         return REPLACEABLE.isEmpty() ? null : REPLACEABLE.get(carver);
     }
 
-    /** {@code carver.canReplaceBlock(state)} (1.18.2): the carver's own set, else the overworld's carvable blocks. */
+    /** {@code carver.canReplaceBlock(state)} (1.18.2): the carver's own set, else the overworld's carvable blocks; a game carver's set adds to those. */
     public static boolean canReplaceBlock(WorldCarver<?> carver, BlockState state) {
         Set<Block> blocks = replaceableOf(carver);
-        return blocks != null ? blocks.contains(state.getBlock()) : state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES);
+        if (blocks == null || isGameCarver(carver) && state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)) {
+            return state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES);
+        }
+        return blocks.contains(state.getBlock());
+    }
+
+    /**
+     * Whether the carver is one of the game's own (cave, canyon, nether cave). Its 1.18.2 set was the default list, which a mod read and widened with its
+     * own stone (All the Modium's ancient stone); the read answers no list here, so a set written for it only adds to what the configuration carves.
+     */
+    public static boolean isGameCarver(WorldCarver<?> carver) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.CARVER.getKey(carver);
+        return id != null && "minecraft".equals(id.getNamespace());
     }
 }

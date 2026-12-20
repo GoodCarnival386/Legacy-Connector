@@ -273,6 +273,11 @@ public final class DataConverter1201 {
         return Worldgen1165.configuredFeature(json);
     }
 
+    /** A 1.16/1.17 configured decorator JSON as the JSON array of its 1.21.1 placement modifiers, null when it is not one (runtime codec). */
+    public static String configuredDecorator1165(String json) {
+        return Worldgen1165.configuredDecorator(json);
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
@@ -401,6 +406,8 @@ public final class DataConverter1201 {
         String[] parts = np.split("/", 4);
         String dir = parts.length > 2 ? parts[2] : "";
         if (!model && np.startsWith("data/") && root.isJsonObject()) globalConditions(root.getAsJsonObject(), c);
+        // a loot table has no top-level conditions of its own (vanilla's sit on pools and entries); a library's list there guarded the whole table
+        if (!model && dir.equals("loot_table") && root.isJsonObject()) conditionList(root.getAsJsonObject(), "conditions", c);
         if (model) {
             if (root.isJsonObject()) vanillaTextureRenames(root.getAsJsonObject(), c);
             if (root.isJsonObject()) multiLayerToComposite(root.getAsJsonObject(), c);
@@ -1358,11 +1365,16 @@ public final class DataConverter1201 {
      * entries join it (all must pass, as before). Only a list of condition objects (each with a {@code type}) counts.
      */
     static void globalConditions(JsonObject o, Ctx c) {
-        if (!(o.get("global_conditions") instanceof JsonArray list) || list.isEmpty()) return;
+        conditionList(o, "global_conditions", c);
+    }
+
+    /** A top-level list of condition objects under {@code key} joins {@code neoforge:conditions} (all must pass). */
+    private static void conditionList(JsonObject o, String key, Ctx c) {
+        if (!(o.get(key) instanceof JsonArray list) || list.isEmpty()) return;
         for (JsonElement e : list) {
             if (!(e instanceof JsonObject cond) || !(cond.get("type") instanceof JsonPrimitive t) || !t.isString()) return;
         }
-        o.remove("global_conditions");
+        o.remove(key);
         JsonArray conditions = o.get("neoforge:conditions") instanceof JsonArray existing ? existing : new JsonArray();
         conditions.addAll(list);
         o.add("neoforge:conditions", conditions);
@@ -1892,8 +1904,8 @@ public final class DataConverter1201 {
                         && location.get("biome").getAsJsonPrimitive().isString()) {
                     location.add("biomes", location.remove("biome"));
                     c.hit("advancement_location_biomes");
-                    absentVanillaBiome(location, c);
                 }
+                if (location.has("biomes")) vanillaBiomes(location, c);
             }
             advancementLocationPredicates(value, c);
         }
@@ -1928,28 +1940,42 @@ public final class DataConverter1201 {
         }
     }
 
-    /** Minecraft 1.21.1's biomes. */
-    static final Set<String> VANILLA_BIOMES = Set.of("badlands", "bamboo_jungle", "basalt_deltas", "beach", "birch_forest", "cherry_grove",
-            "cold_ocean", "crimson_forest", "dark_forest", "deep_cold_ocean", "deep_dark", "deep_frozen_ocean", "deep_lukewarm_ocean", "deep_ocean",
-            "desert", "dripstone_caves", "end_barrens", "end_highlands", "end_midlands", "eroded_badlands", "flower_forest", "forest", "frozen_ocean",
-            "frozen_peaks", "frozen_river", "grove", "ice_spikes", "jagged_peaks", "jungle", "lukewarm_ocean", "lush_caves", "mangrove_swamp",
-            "meadow", "mushroom_fields", "nether_wastes", "ocean", "old_growth_birch_forest", "old_growth_pine_taiga", "old_growth_spruce_taiga",
-            "plains", "river", "savanna", "savanna_plateau", "small_end_islands", "snowy_beach", "snowy_plains", "snowy_slopes", "snowy_taiga",
-            "soul_sand_valley", "sparse_jungle", "stony_peaks", "stony_shore", "sunflower_plains", "swamp", "taiga", "the_end", "the_void",
-            "warm_ocean", "warped_forest", "windswept_forest", "windswept_gravelly_hills", "windswept_hills", "windswept_savanna", "wooded_badlands");
-
     /**
-     * A location predicate's {@code biomes} naming a vanilla biome that does not exist ({@code minecraft:deep_warm_ocean}, a name from before 1.18):
-     * 1.20.1 kept the biome as a key and the predicate never matched; 1.21.1 resolves the name and fails the whole file (a fishing loot table
-     * lost every entry). An empty biome list matches nothing, as before.
+     * A location predicate's vanilla biome ids that 1.21.1 does not have: a renamed one gets its new id, a removed one is left out. Up to 1.20.1 the
+     * predicate held a biome key that was never looked up, so a removed biome simply never matched; 1.21.1 resolves the list and fails the whole file
+     * (a fishing loot table naming {@code minecraft:deep_warm_ocean}). Left out of the list, it still never matches; an emptied list matches nothing.
      */
-    static void absentVanillaBiome(JsonObject location, Ctx c) {
-        JsonElement b = location.get("biomes");
-        if (!isString(b)) return;
-        String name = b.getAsString();
-        if (!name.startsWith("minecraft:") || VANILLA_BIOMES.contains(name.substring("minecraft:".length()))) return;
-        location.add("biomes", new JsonArray());
-        c.hit("legacy_predicate_absent_biome");
+    static void vanillaBiomes(JsonObject o, Ctx c) {
+        JsonElement b = o.get("biomes");
+        if (isString(b)) {
+            String id = id(b.getAsString());
+            String now = VanillaBiomes.current(id);
+            if (now == null) {
+                o.add("biomes", new JsonArray());
+                c.hit("removed_vanilla_biome");
+            } else if (!now.equals(id)) {
+                o.addProperty("biomes", now);
+                c.hit("renamed_vanilla_biome");
+            }
+        } else if (b != null && b.isJsonArray()) {
+            JsonArray out = new JsonArray();
+            boolean changed = false;
+            for (JsonElement x : b.getAsJsonArray()) {
+                String id = isString(x) ? id(x.getAsString()) : null;
+                String now = id == null ? null : VanillaBiomes.current(id);
+                if (id != null && now == null) {
+                    changed = true;
+                    c.hit("removed_vanilla_biome");
+                } else if (id != null && !now.equals(id)) {
+                    out.add(now);
+                    changed = true;
+                    c.hit("renamed_vanilla_biome");
+                } else {
+                    out.add(x);
+                }
+            }
+            if (changed) o.add("biomes", out);
+        }
     }
 
     /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
@@ -1964,8 +1990,8 @@ public final class DataConverter1201 {
         if (o.has("biome") && !o.has("biomes") && isString(o.get("biome"))) {
             o.addProperty("biomes", id(o.remove("biome").getAsString()));
             c.hit("legacy_predicate_location");
-            absentVanillaBiome(o, c);
         }
+        if (o.has("biomes")) vanillaBiomes(o, c);
         for (String old : new String[] {"feature", "structure"}) {
             if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
                 String name = id(o.remove(old).getAsString().toLowerCase(java.util.Locale.ROOT));

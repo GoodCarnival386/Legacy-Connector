@@ -912,6 +912,16 @@ net/minecraft/core/WritableRegistry	fieldOf	(Ljava/lang/String;)Lcom/mojang/seri
 net/minecraft/core/Registry	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165	registryOptionalFieldOf	(Lnet/minecraft/core/Registry;Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;
 net/minecraft/core/Registry	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165	registryOptionalFieldOf	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;
 net/minecraft/core/Registry	listOf	()Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165	registryListOf	(Lnet/minecraft/core/Registry;)Lcom/mojang/serialization/Codec;
+# a vanilla biome looked up by its 1.16 name (data-file biome lists): 1.18 renamed many; the shared table gives the 1.21.1 name (biome registries only)
+net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	getOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
+net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	get	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
+net/minecraft/core/Registry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	containsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
+net/minecraft/core/MappedRegistry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	getOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
+net/minecraft/core/MappedRegistry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	get	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
+net/minecraft/core/MappedRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	containsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
+net/minecraft/core/WritableRegistry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	getOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
+net/minecraft/core/WritableRegistry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	get	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
+net/minecraft/core/WritableRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeNames1165	containsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
 net/minecraft/core/DefaultedRegistry	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165	registryOptionalFieldOf	(Lnet/minecraft/core/Registry;Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;
 net/minecraft/core/DefaultedRegistry	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165	registryOptionalFieldOf	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;
 net/minecraft/core/DefaultedRegistry	listOf	()Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165	registryListOf	(Lnet/minecraft/core/Registry;)Lcom/mojang/serialization/Codec;
@@ -1236,7 +1246,7 @@ net/minecraft/world/entity/LivingEntity	canStandOnFluid	(Lnet/minecraft/world/le
 
 # batch accessors-and-members (2026-12-18, round 4, wide rows): 1.16 members 1.17+ made private, retyped or dropped; a mod's mixin accessor or invoker
 # of one takes the same row (Mixin1201 stand-ins): spawner activation, delay and potentials, furnace canBurn, Mob.lootTable, LevelRenderer.skyFormat,
-# LivingEntity.flyingSpeed (kept on the entity, answers getFlyingSpeed), a write of Item.category
+# a write of Item.category (LivingEntity.flyingSpeed: forward/1.19.2, for 1.16-1.19.2 jars)
 net/minecraft/world/level/BaseSpawner	isNearPlayer	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	isNearPlayer
 net/minecraft/world/level/BaseSpawner	delay	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	delay
 net/minecraft/world/level/BaseSpawner	$get$spawnPotentials	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	spawnPotentials
@@ -1245,8 +1255,6 @@ net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	mobLootTable
 net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setMobLootTable
 net/minecraft/client/renderer/LevelRenderer	$get$skyFormat	()Lcom/mojang/blaze3d/vertex/VertexFormat;	org/kylepitcock/legacyconnector/v1_16_5/client/Sky1165	skyFormat
-net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
-net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setFlyingSpeed
 net/minecraft/world/item/Item	$set$category	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Tabs1192	setItemCategory
 
 # batch entity-members (2026-12-18, round 4, wide rows): Entity.killed (void) is 1.19's boolean killedEntity (the answer of a super call is dropped);
@@ -1823,6 +1831,9 @@ org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(Ljava/nio/IntBuffer;
 org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
 # raw GL 1.x matrix stacks, current colour and active unit (2026-12-19): the model-view, projection and texture matrices the layer keeps for
 # 1.16's RenderSystem calls, the shader colour, GlStateManager's active unit (RawGl1165)
+# MatrixStack.push()/pop(): a new entry per push and none reused, as 1.16 did, so a matrix a mod keeps past the pop stays its own (PoseStack1165)
+com/mojang/blaze3d/vertex/PoseStack	pushPose	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PoseStack1165	push	-
+com/mojang/blaze3d/vertex/PoseStack	popPose	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PoseStack1165	pop	-
 # raw immediate mode and display lists (gone from the core profile: LWJGL aborted the JVM): collected and drawn as client arrays (Immediate1165),
 # recorded and replayed (DisplayLists1165); a tesselator draw while a list compiles is recorded into it
 org/lwjgl/opengl/GL11	glBegin	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glBegin	-

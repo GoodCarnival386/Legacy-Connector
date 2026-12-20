@@ -126,6 +126,32 @@ class PickerTest(unittest.TestCase):
             self.assertEqual(picker.pick("1.12.2", "Bar", roots)[0], "ok")  # a version folder still wins
             self.assertEqual(picker.pick("lib", "cbcmodernwarfare", roots_for(t, [("pack", [])]), os.path.join(t, "pack"))[0], "ok")
 
+    def test_a_jar_name_pins_that_exact_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["CodeChickenCore-1.7.10-1.0.7.47-universal.jar"]), ("b", ["CodeChickenCore-1.7.10-1.0.7.48-universal.jar"])])
+            st, path, _ = picker.pick("1.7.10", "CodeChickenCore-1.7.10-1.0.7.48-universal.jar", roots)
+            self.assertEqual(st, "ok")
+            self.assertTrue(path.endswith("CodeChickenCore-1.7.10-1.0.7.48-universal.jar"), path)
+
+    def test_a_pinned_jar_absent_with_another_build_present_is_setup(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["CodeChickenLib-1.7.10-1.1.3.140-universal.jar"])])
+            st, _, note = picker.pick("1.7.10", "CodeChickenLib-1.7.10-1.1.3.138-universal.jar", roots)
+            self.assertEqual(st, "setup")
+            self.assertIn("CodeChickenLib-1.7.10-1.1.3.140-universal.jar", note)
+
+    def test_another_minecraft_versions_build_is_not_drift(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["journeymap-1.7.10-5.1.4p2-unlimited.jar"])])
+            st, _, _ = picker.pick("1.12.2", "journeymap-1.12.2-5.5.5b7.jar", roots)
+            self.assertEqual(st, "missing")
+
+    def test_a_pinned_jar_with_nothing_like_it_is_missing(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["Other-1.0.jar"])])
+            st, _, _ = picker.pick("1.7.10", "Traincraft-4.4.1_021.jar", roots)
+            self.assertEqual(st, "missing")
+
     def test_beta_173_is_not_confused_with_a_mod_version(self):
         self.assertIsNone(picker.infer("mowziesmobs-1.7.3.jar"))
         self.assertEqual(picker.infer("Y:/r/test-mods-b173/Aether_1.7.3_v1.01.zip"), "b1.7.3")

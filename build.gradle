@@ -154,6 +154,8 @@ neoForge {
             if (project.hasProperty('msptLog')) systemProperty 'legacyconnector.msptLog', project.property('msptLog')
             if (project.hasProperty('memoryLog')) systemProperty 'legacyconnector.memoryLog', 'true'
             if (project.hasProperty('keepIdPrefixes')) systemProperty 'legacyconnector.keepIdPrefixes', project.property('keepIdPrefixes') // ids the old way (item./tile. kept), to test older worlds
+            // -PcrossFitEveryGap: log every reference that keeps a mod from counting as loaded for another version's mods (CrossVersionFit)
+            if (project.hasProperty('crossFitEveryGap')) systemProperty 'legacyconnector.crossFitEveryGap', 'true'
             if (project.hasProperty('softlinkStrict')) systemProperty 'legacyconnector.softlink', 'strict'
             // -PneiDump: "NEI DUMP" lines after the block self test: each NEI -> JEI handler's recipe count (with fluids) and catalysts, the crafting stations
             if (project.hasProperty('neiDump')) systemProperty 'legacyconnector.neiDump', 'true'

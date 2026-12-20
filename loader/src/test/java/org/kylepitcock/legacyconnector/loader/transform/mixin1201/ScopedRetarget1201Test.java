@@ -63,6 +63,35 @@ class ScopedRetarget1201Test {
                 new InjectionRepair.Counts()));
     }
 
+    private static final String STACK = "net/minecraft/world/item/ItemStack";
+    private static final String TOOLTIP = "getTooltipLines(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;)Ljava/util/List;";
+    private static final String NAMES_AT = "L" + STACK + ";appendEnchantmentNames(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V";
+    private static final String NAMES = "lc$enchantmentNames(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V";
+
+    /** A tooltip mod changes the enchantment list 1.20.1's tooltip passed to appendEnchantmentNames: the layer's put-back method makes that call. */
+    @Test
+    void theEnchantmentNamesCallOfTheTooltipMovesIntoTheLayersMethod() {
+        MethodNode tagHandler = new MethodNode(1, "hide", "(Lnet/minecraft/nbt/ListTag;)Lnet/minecraft/nbt/ListTag;", null, null);
+        AnnotationNode full = modifyArg(TOOLTIP, NAMES_AT, 1);
+        assertTrue(InjectionRepair.scopedRetarget(tagHandler, List.of(full), List.of(STACK), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of(NAMES), value(full, "method"));
+        assertEquals(NAMES_AT, value((AnnotationNode) value(full, "at"), "target"));
+        // a name-only selector (the refmap gives the descriptor) moves too, and then names the layer's method in full
+        MethodNode linesHandler = new MethodNode(1, "lines", "(Ljava/util/List;)Ljava/util/List;", null, null);
+        AnnotationNode named = modifyArg("getTooltipLines", NAMES_AT, 0);
+        String desc = TOOLTIP.substring(TOOLTIP.indexOf('('));
+        assertTrue(InjectionRepair.scopedRetarget(linesHandler, List.of(named), List.of(STACK), java.util.Map.of(named, List.of(desc)), "test",
+                new InjectionRepair.Counts()));
+        assertEquals(List.of(NAMES), value(named, "method"));
+        // without an index (Mixin picks the argument by its type) it moves too: the call keeps its arguments
+        AnnotationNode byType = modifyArg(TOOLTIP, NAMES_AT, null);
+        assertTrue(InjectionRepair.scopedRetarget(tagHandler, List.of(byType), List.of(STACK), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of(NAMES), value(byType, "method"));
+        // without the refmap's descriptor nothing is proven
+        AnnotationNode bare = modifyArg("getTooltipLines", NAMES_AT, 0);
+        assertFalse(InjectionRepair.scopedRetarget(linesHandler, List.of(bare), List.of(STACK), "test", new InjectionRepair.Counts()));
+    }
+
     private static final String SERVER = "net/minecraft/server/network/ServerGamePacketListenerImpl";
     private static final String PACKET = "(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V";
     private static final String HOOK = "Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload("

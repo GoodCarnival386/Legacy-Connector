@@ -80,6 +80,11 @@ final class LiveItemTag extends CompoundTag {
         ItemStackNbt.attachShared(stack, this);
     }
 
+    /** The stack this view reads and writes. */
+    ItemStack stack() {
+        return stack;
+    }
+
     private boolean shows(String key) {
         return shown != null && SHOWN_KEYS.contains(key);
     }
@@ -319,6 +324,22 @@ final class LiveItemTag extends CompoundTag {
     public void putLongArray(String key, java.util.List<Long> value) {
         super.putLongArray(key, value);
         settle();
+    }
+
+    /**
+     * A plain tag with what this view reads: its own keys, the component keys it shows and the routed numbers ({@code Damage}...). For code that must not
+     * see the view's class (a JSON serializer picks its adapter by the exact class, and a reflective one would walk into the stack).
+     */
+    CompoundTag plain() {
+        CompoundTag out = new CompoundTag();
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>(getAllKeys());
+        if (shown != null) keys.addAll(shown.getAllKeys());
+        keys.addAll(java.util.Arrays.asList(ROUTED));
+        for (String k : keys) {
+            Tag t = get(k);
+            if (t != null) out.put(k, t.copy());
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ reads

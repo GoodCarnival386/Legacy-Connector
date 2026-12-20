@@ -150,6 +150,37 @@ class DataConverter1201Test {
         assertEquals("other", conds.get(0).getAsJsonObject().get("modid").getAsString());
     }
 
+    /**
+     * A loot table a library guards with a top-level conditions list (its own reload hook skipped the table when one failed, such as a disabled module):
+     * NeoForge's conditions do it now. Pool conditions stay vanilla loot conditions.
+     */
+    @Test
+    void topLevelLootTableConditionsBecomeNeoForgeConditions() {
+        JsonObject out = one("data/m/loot_tables/chests/x.json",
+                "{\"conditions\":[{\"type\":\"m:module\",\"module\":\"adventure\"}],\"pools\":[{\"rolls\":1,\"conditions\":[{\"condition\":"
+                        + "\"minecraft:random_chance\",\"chance\":0.5}],\"entries\":[]}]}",
+                "data/m/loot_table/chests/x.json").getAsJsonObject();
+        assertFalse(out.has("conditions"));
+        assertEquals("m:module", out.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals(1, out.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("conditions").size());
+    }
+
+    /** A fishing table's location check on biomes 1.18 removed or renamed: 1.21.1 would fail the whole table on the removed id. */
+    @Test
+    void removedVanillaBiomesNeverMatchAndRenamedOnesGetTheirNewId() {
+        JsonObject out = one("data/m/loot_tables/gameplay/fishing/deep.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:cod"}],
+                 "conditions":[{"condition":"minecraft:alternative","terms":[{"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_warm_ocean"}}]},
+                               {"condition":"minecraft:location_check","predicate":{"biomes":["minecraft:deep_lukewarm_ocean","minecraft:mountains",
+                                "minecraft:desert_hills","m:own"]}}]}]}
+                """, "data/m/loot_table/gameplay/fishing/deep.json").getAsJsonObject();
+        JsonArray conds = out.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("conditions");
+        JsonObject nested = conds.get(0).getAsJsonObject().getAsJsonArray("terms").get(0).getAsJsonObject();
+        assertEquals(new JsonArray(), nested.getAsJsonObject("predicate").get("biomes"), nested.toString());
+        JsonArray kept = conds.get(1).getAsJsonObject().getAsJsonObject("predicate").getAsJsonArray("biomes");
+        assertEquals("[\"minecraft:deep_lukewarm_ocean\",\"minecraft:windswept_hills\",\"m:own\"]", kept.toString());
+    }
+
     @Test
     void forgeFoldersMoveToNeoForge() {
         assertEquals("data/m/neoforge/biome_modifier/x.json", DataConverter1201.mapPath("data/m/forge/biome_modifier/x.json"));
