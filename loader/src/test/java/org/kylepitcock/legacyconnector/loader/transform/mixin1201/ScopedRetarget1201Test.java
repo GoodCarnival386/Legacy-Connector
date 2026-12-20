@@ -64,6 +64,30 @@ class ScopedRetarget1201Test {
                 new InjectionRepair.Counts()));
     }
 
+    /** The loom's cast of the result's item for the preview colour moved from containerChanged to renderBg: a @Redirect of it moves along. */
+    @Test
+    void aRedirectOfTheLoomsBannerItemCallMovesToRenderBg() {
+        String loom = "net/minecraft/client/gui/screens/inventory/LoomScreen";
+        String getItem = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", getItem, "ordinal", 0));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("containerChanged")), "at", at));
+        MethodNode handler = new MethodNode(1, "containerChanged", "(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Item;", null, null);
+        assertTrue(InjectionRepair.scopedRetarget(handler, List.of(a), List.of(loom), java.util.Map.of(a, List.of("()V")), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V"), value(a, "method"));
+        assertEquals(getItem, value(at, "target"));
+        assertEquals(0, value(at, "ordinal"));
+        // another call in containerChanged stays where it is
+        AnnotationNode at2 = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at2.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"));
+        AnnotationNode other = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        other.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("containerChanged")), "at", at2));
+        assertFalse(InjectionRepair.scopedRetarget(handler, List.of(other), List.of(loom), java.util.Map.of(other, List.of("()V")), "test",
+                new InjectionRepair.Counts()));
+        assertEquals(List.of("containerChanged"), value(other, "method"));
+    }
+
     private static final String STACK = "net/minecraft/world/item/ItemStack";
     private static final String TOOLTIP = "getTooltipLines(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;)Ljava/util/List;";
     private static final String NAMES_AT = "L" + STACK + ";appendEnchantmentNames(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V";

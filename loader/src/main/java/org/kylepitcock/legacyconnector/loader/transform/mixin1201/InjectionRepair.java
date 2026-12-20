@@ -546,6 +546,11 @@ public final class InjectionRepair {
                 changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
                 continue;
             }
+            if (REDIRECT.equals(a.desc)) {
+                List<String> hs = hints.getOrDefault(a, List.of());
+                changed |= scopedRedirect(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
+                continue;
+            }
             if (!MODIFY_ARG.equals(a.desc)) continue;
             List<Object> methods = stringList(a, "method");
             if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
@@ -581,6 +586,46 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /**
+     * A {@code @Redirect} of a call 1.21.1 still makes, but in another method of the same class ({@code S} row whose new call is the old one): the
+     * selector moves to that method and the point takes the row's ordinal there. The handler keeps its signature, since the call is the same. 1.18.2
+     * {@code LoomScreen.containerChanged} cast the result's item to {@code BannerItem} for the preview's base colour; 1.21.1 casts it in {@code renderBg}.
+     */
+    static boolean scopedRedirect(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        AnnotationNode at = singleAt(a);
+        String target = at == null ? null : string(at, "target");
+        Matcher m = SELECTOR.matcher(sel);
+        if (target == null || !m.matches()) return false;
+        String desc = m.group(3) != null ? m.group(3) : hint;
+        if (desc == null) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        Integer oldOrdinal = intValue(at, "ordinal");
+        for (String owner : owners) {
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
+            if (s == null || !s.atNew().equals(target)) continue;
+            if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
+            String prefix = m.group(1) == null ? "" : m.group(1);
+            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (s.ordinal() != null) {
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"ordinal".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+                if (!"-".equals(s.ordinal())) {
+                    if (at.values == null) at.values = new ArrayList<>();
+                    at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+                }
+            }
+            counts.notes.add("Mixin " + id + ": @Redirect in " + sel + " moved with its call to " + s.newName() + s.newDesc());
+            return true;
+        }
+        return false;
     }
 
     /**
