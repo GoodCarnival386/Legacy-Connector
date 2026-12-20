@@ -143,7 +143,7 @@ public final class ItemBridge {
 
 
     /** 1.7.10 runtime classes of vanilla items whose declared type is less specific (mods cast to these). */
-    private static final Map<String, String> RUNTIME_CLASSES = Map.ofEntries(
+    static final Map<String, String> RUNTIME_CLASSES = Map.ofEntries(
             Map.entry("apple", "ItemFood"),
             Map.entry("baked_potato", "ItemFood"),
             Map.entry("bed", "ItemBed"),
@@ -298,6 +298,8 @@ public final class ItemBridge {
         return declared;
     }
 
+    private static final java.util.Set<String> WITHOUT_WRAPPER = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @SuppressWarnings("unchecked")
     public static synchronized <T extends Item> T vanilla(String legacyName, Class<T> type) {
         String full = legacyName.indexOf(':') < 0 ? "minecraft:" + legacyName : legacyName;
@@ -310,6 +312,8 @@ public final class ItemBridge {
             try {
                 c = cls.getConstructor(VanillaInfo.class);
             } catch (NoSuchMethodException e) {
+                // a hand-written legacy class without the wrapper constructor must not turn into a plain Item unnoticed (mods' instanceof checks fail)
+                if (cls != type && WITHOUT_WRAPPER.add(cls.getName())) LOG.warn("Vanilla item {} needs {} but it has no VanillaInfo constructor: a plain {} is used", full, cls.getName(), type.getName());
                 c = type.getConstructor(VanillaInfo.class);
             }
             T item = c.newInstance(new VanillaInfo(full, id, null));
