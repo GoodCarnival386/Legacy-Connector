@@ -266,3 +266,5 @@ net/minecraft/world/effect/MobEffect	getAttributeModifierValue	(ILnet/minecraft/
 # BoatItem.getBoat(level, hit) (G-114; private in both versions, opened by the mod's access transformer): 1.21.1's is private with the stack and
 # player added; BoatItemLegacyBoat1201Mixin asks the override in use (a mod's own boat entity in place of a vanilla boat)
 net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	-	mark:LegacyBoatSource	-
+# EditBox.tick() (G-47): 1.21.1's edit box has no tick; a screen's box.tick() call (ClientCompat.editBoxTick) runs a mod box's own override
+net/minecraft/client/gui/components/EditBox	tick	()V	tick	()V	-	mark:LegacyTickingEditBox	-
