@@ -533,6 +533,8 @@ public final class Platform1122 implements LegacyPlatform {
     public void registryEvents() {
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS));
+        // hybrid blocks swapped into an older parent's fields that no 1.12.2 registry took (the parent's 1.12.2 release registered them itself)
+        org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.registerUnclaimedHybrids();
         injectObjectHolders(); // Forge fills the holders after each registry event: item registration reads block holders
         // Forge registers the enabled universal bucket during the item registry event.
         org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.registerForgeBucket();

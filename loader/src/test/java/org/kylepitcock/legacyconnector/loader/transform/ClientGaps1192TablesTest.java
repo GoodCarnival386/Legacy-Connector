@@ -38,21 +38,27 @@ class ClientGaps1192TablesTest {
         assertTrue(Mc1201Tables.get().defaults.stream().noneMatch(d -> d.helper().startsWith(CG)));
     }
 
-    /** ATM7 run 19: ToastControl's component filled the 1.19.2 slot array with its own instances and drew in render(PoseStack). */
+    /**
+     * ATM7 run 19: ToastControl's 1.18.2 component filled the five-slot array with its own instances and drew in render(PoseStack). 1.19.2 already has
+     * 1.21.1's slot ranges (its ToastControl builds instances with (toast, firstSlotIndex, slotCount)), so only 1.18.2 jars take the stand-in; both keep
+     * the component's render bridge.
+     */
     @Test
     void aLegacyToastComponentKeepsItsSlotsAndRender() {
         String ti = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192";
+        String slot = "net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance";
         for (String source : new String[] {"1.18.2", "1.19.2"}) {
             Mc1201Tables t = Mc1201Tables.forSource(source);
-            assertTrue(t.classes.containsValue(ti) || java.util.List.of(ti).contains(t.classes.get("net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance")),
-                    source + ": the old slot class becomes the stand-in");
+            boolean old = source.equals("1.18.2");
+            assertEquals(old, ti.equals(t.classes.get(slot)), source + ": the old slot class becomes the stand-in only before 1.19.2");
             Mc1201Tables.Call visible = t.calls.get("net/minecraft/client/gui/components/toasts/ToastComponent.$get$visible()[L" + ti + ";");
-            org.junit.jupiter.api.Assertions.assertNotNull(visible, source + ": the slot array field");
-            assertEquals("visible", visible.helperName());
+            assertEquals(old, visible != null, source + ": the five-slot array field");
+            if (old) assertEquals("visible", visible.helperName());
             assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/gui/components/toasts/ToastComponent") && b.oldName().equals("render")
                     && b.oldDesc().equals("(Lcom/mojang/blaze3d/vertex/PoseStack;)V") && b.newDesc().equals("(Lnet/minecraft/client/gui/GuiGraphics;)V")), source + ": render bridge");
         }
     }
+
 
     /** ATM7 pack run 25: CTM (1.18.2) reflects ItemModelMesherForge.locations; the class is 1.21.1's item model shaper for every jar up to 1.20.1. */
     @Test

@@ -857,4 +857,41 @@ public final class MixinTargetCompat {
     public static boolean beeHasNectar(net.minecraft.world.entity.Entity bee) {
         return bee instanceof net.minecraft.world.entity.animal.Bee b && b.hasNectar();
     }
+
+    /** The fortune level 1.20.1 Forge's shears passed to {@code onSheared(player, stack, level, pos, fortune)}: the stack's Fortune enchantment. */
+    public static int shearFortune(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level) {
+        if (stack == null || stack.isEmpty() || level == null) return 0;
+        return level.registryAccess().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(net.minecraft.world.item.enchantment.Enchantments.FORTUNE))
+                .map(stack::getEnchantmentLevel).orElse(0);
+    }
+
+    /**
+     * 1.20.1's {@code DiggerItem.isCorrectToolForDrops} with another tier than the item's own (a mod changed what {@code getTier()} answered there): the
+     * blocks that tier cannot drop say no, otherwise the tool's rules that make blocks drop decide.
+     */
+    public static boolean correctForTier(net.minecraft.world.item.Tier tier, net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+        if (tier == null || state.is(tier.getIncorrectBlocksForDrops())) return false;
+        net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
+        if (tool == null) return false;
+        for (net.minecraft.world.item.component.Tool.Rule rule : tool.rules()) {
+            if (rule.correctForDrops().orElse(false) && state.is(rule.blocks())) return true;
+        }
+        return false;
+    }
+
+    /** The {@code int} slot 1.20.1's single-item container methods ({@code setItem(slot, stack)}, {@code removeItem(slot, count)}) took: always 0. */
+    public static int slotZero() {
+        return 0;
+    }
+
+    /** 1.21.1's gravity ({@code getDefaultGravity()}, a {@code double}) as 1.20.1's {@code getGravity()} {@code float}. Null stays null. */
+    public static Object gravityToFloat(Object gravity) {
+        return gravity instanceof Number n ? (Object) n.floatValue() : null;
+    }
+
+    /** The reverse of {@link #gravityToFloat}: the handler's {@code float} as 1.21.1's {@code double}. */
+    public static Object gravityToDouble(Object gravity, Object original) {
+        return gravity instanceof Number n ? (Object) n.doubleValue() : null;
+    }
 }

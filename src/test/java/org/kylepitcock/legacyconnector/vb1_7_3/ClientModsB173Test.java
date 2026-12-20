@@ -1,0 +1,81 @@
+package org.kylepitcock.legacyconnector.vb1_7_3;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.ByteBuffer;
+import java.util.Random;
+
+import legacyconnector.vb1_7_3.net.minecraft.client.Minecraft;
+import legacyconnector.vb1_7_3.net.minecraft.world.chunk.Chunk;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** What Beta client mods read: the Minecraft instance by its obfuscated field, their own GL textures in captured frames, chunk queries. */
+class ClientModsB173Test {
+    @BeforeAll static void bootstrap() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    private static final class Scoped extends Minecraft {}
+
+    /** {@code Minecraft.class.getDeclaredField("a").get(null)} (an item list mod's way to the game) answers the instance of the running hook. */
+    @Test void theObfuscatedInstanceFieldAnswersTheScopedInstance() throws Exception {
+        var field = org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "a");
+        field.setAccessible(true);
+        assertSame(Minecraft.mcc$instance(), field.get(null));
+        var scoped = new Scoped();
+        Object[] seen = new Object[1];
+        Minecraft.mcc$scope(scoped, () -> {
+            try { seen[0] = field.get(null); } catch (IllegalAccessException e) { throw new AssertionError(e); }
+        });
+        assertSame(scoped, seen[0]);
+        assertSame(Minecraft.mcc$instance(), field.get(null), "the base instance again once the hook returned");
+        // the readable name resolves too, and a name Beta's Minecraft never had still fails
+        assertNotNull(org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "INSTANCE"));
+        assertThrows(NoSuchFieldException.class, () -> org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "zzz"));
+    }
+
+    /** A texture the mod filled itself (a minimap image) is drawn in a captured frame by location, with an immutable pixel snapshot. */
+    @Test void aRawTextureBoundInACaptureCarriesItsPixels() {
+        int name = RawGlB173.genTexture();
+        try (var scope = RendererContextB173.open(path -> null, (draw, texture) -> {})) {
+            RawGlB173.bind(name);
+            ByteBuffer pixels = ByteBuffer.allocateDirect(8);
+            pixels.put(new byte[]{(byte) 255, 0, 0, (byte) 255, 0, (byte) 255, 0, (byte) 128}).flip();
+            RawGlB173.texImage(0, 2, 1, 6408, pixels, null);
+            RawGlB173.bind(name);
+            var location = RendererContextB173.texture();
+            assertTrue(RawGlB173.isRaw(location));
+            var first = RawGlB173.snapshot(location);
+            assertNotNull(first);
+            assertEquals(2, first.width());
+            assertArrayEquals(new int[]{0xFFFF0000, 0x8000FF00}, first.argb());
+
+            ByteBuffer blue = ByteBuffer.allocateDirect(4);
+            blue.put(new byte[]{0, 0, (byte) 255, (byte) 255}).flip();
+            RawGlB173.texSubImage(0, 0, 0, 1, 1, 6408, blue, null);
+            RawGlB173.bind(name);
+            var second = RawGlB173.snapshot(location);
+            assertTrue(second.version() > first.version());
+            assertEquals(0xFF0000FF, second.argb()[0]);
+            assertEquals(0xFFFF0000, first.argb()[0], "a snapshot already captured keeps its pixels");
+        } finally {
+            RawGlB173.deleteTexture(name);
+        }
+        assertNull(RawGlB173.snapshot(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector",
+                "b173_raw/" + (name - 0x40000000))));
+    }
+
+    /** Beta's slime-chunk random, seeded from the chunk position as Beta seeded it (minimaps mark slime chunks with it). */
+    @Test void theSlimeRandomIsSeededAsInBeta() {
+        var chunk = new Chunk(null, 3, -2);
+        long expected = (long) (3 * 3 * 4987142) + (long) (3 * 5947611) + (long) (-2 * -2) * 4392871L + (long) (-2 * 389711) ^ 987234911L;
+        assertEquals(new Random(expected).nextInt(10), chunk.getSlimeRandom(987234911L).nextInt(10));
+        assertEquals(new Random(expected).nextLong(), chunk.getSlimeRandom(987234911L).nextLong());
+    }
+}
