@@ -86,6 +86,22 @@ class ModelData1182PassTest {
         assertEquals(0, ModelData1182Pass.apply(plain, h));
     }
 
+    @Test
+    void aCastToTheOldInterfaceBoxesTheValue() {
+        // Framed Blocks: (IModelData) data.getData(SUB) holds the mod's own ModelDataMap subclass, and the old interface is the final ModelData now
+        ClassNode user = cls("x/DoubleModel");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "sub", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, MD));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        user.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(user);
+        assertTrue(ModelData1182Pass.apply(user, h) > 0);
+        assertEquals(List.of("ModelDataBox1182.box"), calls(m));
+        assertEquals(Opcodes.CHECKCAST, m.instructions.get(2).getOpcode(), "the box comes before the cast");
+    }
+
     private static List<String> calls(MethodNode m) {
         List<String> out = new ArrayList<>();
         for (AbstractInsnNode insn : m.instructions) {

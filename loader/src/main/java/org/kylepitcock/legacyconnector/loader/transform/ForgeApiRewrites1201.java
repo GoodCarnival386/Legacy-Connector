@@ -324,8 +324,10 @@ public final class ForgeApiRewrites1201 {
     }
 
     static final String FACADE_EVENTS = "legacyconnector/v1_20_1/net/minecraftforge/";
-    /** Forge Event's cancel flag methods ({@code @event.} rules), which also apply to a forward stage's stand-in events. */
-    private static final java.util.Set<String> CANCEL_METHODS = java.util.Set.of("setCanceled", "isCanceled", "isCancelable");
+    /** Forge Event's cancel flag methods and getPhase ({@code @event.} rules), which also apply to a forward stage's stand-in events. */
+    private static final java.util.Set<String> CANCEL_METHODS = java.util.Set.of("setCanceled", "isCanceled", "isCancelable",
+            // Forge's Event.getPhase() (JourneyMap's HUD handler asks it on RenderGameOverlayEvent.PostLayer): NeoForge's Event and no stand-in has it
+            "getPhase");
     static final String CANCELABLE = "Lnet/minecraftforge/eventbus/api/Cancelable;";
     static final String CANCELLABLE_EVENT = "net/neoforged/bus/api/ICancellableEvent";
 
