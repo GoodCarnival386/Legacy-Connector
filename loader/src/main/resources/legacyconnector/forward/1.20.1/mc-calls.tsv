@@ -1682,6 +1682,8 @@ java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
