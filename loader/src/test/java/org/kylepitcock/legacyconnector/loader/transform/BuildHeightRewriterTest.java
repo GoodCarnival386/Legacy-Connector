@@ -404,4 +404,29 @@ class BuildHeightRewriterTest implements Opcodes {
                 ALOAD + " 0", String.valueOf(GETFIELD), String.valueOf(LDC), String.valueOf(DCMPL), String.valueOf(IFLE),
                 String.valueOf(RETURN)), ops(m));
     }
+
+    /** Billund's {@code getStud}: {@code gridY = (y - ((y % 5) + 5) % 5) / 5; if (gridY < 0) return} asks the world's bottom; the remainder local is left alone. */
+    @Test
+    void blockCoordinateDerivedByDivisionIsComparedWithTheBottom() {
+        ClassNode n = node();
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "(L" + WORLD + ";III)V");
+        m.maxLocals = 8;
+        // mod (slot 4) = ((y % 5) + 5) % 5
+        m.visitVarInsn(ILOAD, 2); m.visitInsn(ICONST_5); m.visitInsn(IREM); m.visitInsn(ICONST_5); m.visitInsn(IADD); m.visitInsn(ICONST_5); m.visitInsn(IREM);
+        m.visitVarInsn(ISTORE, 4);
+        // gridY (slot 5) = (y - mod) / 5
+        m.visitVarInsn(ILOAD, 2); m.visitVarInsn(ILOAD, 4); m.visitInsn(ISUB); m.visitInsn(ICONST_5); m.visitInsn(IDIV);
+        m.visitVarInsn(ISTORE, 5);
+        Label l = new Label();
+        m.visitVarInsn(ILOAD, 4); m.visitJumpInsn(IFLT, l);
+        m.visitVarInsn(ILOAD, 5); m.visitJumpInsn(IFLT, l);
+        m.visitInsn(RETURN);
+        m.visitLabel(l);
+        m.visitInsn(RETURN);
+        assertEquals(1, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10));
+        List<String> o = ops(m);
+        assertEquals(true, o.contains(helperCall("bottom")), o.toString());
+        // the remainder's own sign test stays a sign test
+        assertEquals(true, o.contains(IFLT + ""), o.toString());
+    }
 }
