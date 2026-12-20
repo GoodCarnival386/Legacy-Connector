@@ -71,6 +71,21 @@ class LegacyRecipeJson1201Test {
         assertEquals(3, real.size());
     }
 
+    /** The layer's alias puts "item" beside "id" in every result; the hook edits "item", and its edit must win. */
+    @Test
+    void anAliasedResultShowsOnlyItemAndTheEditWins() {
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("thermal:parts/lead_gear"), json("{\"type\":\"minecraft:crafting_shaped\",\"key\":{\"#\":{\"tag\":\"c:ingots/lead\"}},"
+                + "\"pattern\":[\"#\"],\"result\":{\"id\":\"thermal:lead_gear\",\"count\":1,\"item\":\"thermal:lead_gear\"}}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        JsonObject result = view.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
+        assertFalse(result.has("id"), "the legacy file had no id");
+        result.addProperty("item", "alltheores:lead_gear");
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
+        assertEquals("alltheores:lead_gear", back.get("id").getAsString());
+    }
+
     @Test
     void ingredientsKeepTheirItemKeyAndUnmappedTagsStay() {
         JsonObject o = json("{\"ingredients\":[{\"item\":\"minecraft:stick\"},{\"tag\":\"minecraft:planks\"}],\"result\":{\"id\":\"minecraft:torch\","

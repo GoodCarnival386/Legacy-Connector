@@ -30,6 +30,8 @@ public final class LegacyRecipeJson1201 {
     private LegacyRecipeJson1201() {}
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    /** {@code -Dlegacyconnector.legacyRecipeView=false}: legacy hooks get the 1.21.1 recipes as they are (for comparing runs). */
+    private static final boolean ENABLED = !"false".equals(System.getProperty("legacyconnector.legacyRecipeView"));
 
     /** The recipes in the legacy shape, with the real map and what each entry looked like when the hook got it. */
     public static final class View extends HashMap<ResourceLocation, JsonElement> {
@@ -63,7 +65,7 @@ public final class LegacyRecipeJson1201 {
     /** Called on entry of a legacy recipe hook with its recipe map: the map it works on from there. */
     @SuppressWarnings("unchecked")
     public static Map<ResourceLocation, JsonElement> enter(Map<ResourceLocation, JsonElement> recipes) {
-        if (recipes == null || recipes instanceof View) return recipes;
+        if (recipes == null || recipes instanceof View || !ENABLED) return recipes;
         try {
             return new View(recipes);
         } catch (RuntimeException e) {
@@ -88,7 +90,20 @@ public final class LegacyRecipeJson1201 {
         if (json instanceof JsonObject o) {
             JsonObject copy = null;
             boolean stack = isItemStack(o);
+            boolean aliased = stack && o.has("item");
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                if (aliased && e.getKey().equals("id")) {
+                    // the layer's alias put the 1.20.1 "item" beside "id" for readers of results; a legacy hook edits "item", so "id" must not
+                    // stay behind to win over its edit
+                    if (copy == null) {
+                        copy = new JsonObject();
+                        for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
+                            if (earlier.getKey().equals(e.getKey())) break;
+                            copy.add(earlier.getKey(), earlier.getValue());
+                        }
+                    }
+                    continue;
+                }
                 String key = stack && e.getKey().equals("id") ? "item" : e.getKey();
                 JsonElement value = e.getKey().equals("tag") && e.getValue() instanceof JsonPrimitive p && p.isString()
                         ? legacyTag(p) : toLegacy(e.getValue());
@@ -118,11 +133,16 @@ public final class LegacyRecipeJson1201 {
         return json;
     }
 
-    /** A 1.21.1 item stack: an {@code id} string next to nothing but {@code count} and {@code components}. */
+    /**
+     * A 1.21.1 item stack: an {@code id} string next to nothing but {@code count} and {@code components}, and the 1.20.1 {@code item} and {@code nbt}
+     * the layer's alias adds beside them ({@code RecipeCompat.addLegacyResultKeys}).
+     */
     private static boolean isItemStack(JsonObject o) {
-        if (!(o.get("id") instanceof JsonPrimitive id) || !id.isString() || o.has("item")) return false;
-        for (String key : o.keySet()) if (!key.equals("id") && !key.equals("count") && !key.equals("components")) return false;
-        return true;
+        if (!(o.get("id") instanceof JsonPrimitive id) || !id.isString()) return false;
+        for (String key : o.keySet()) {
+            if (!key.equals("id") && !key.equals("count") && !key.equals("components") && !key.equals("item") && !key.equals("nbt")) return false;
+        }
+        return !o.has("item") || o.get("item") instanceof JsonPrimitive item && item.isString();
     }
 
     /** A {@code c:} tag back to the {@code forge:} tag the loader maps to it, when there is one; otherwise unchanged. */
