@@ -100,6 +100,8 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Ljava/util/function/C
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
 # 1.20.1 EnchantmentHelper.hasAquaAffinity(entity): asked by Player.getDigSpeed underwater (PlayerAquaAffinityLegacy1201Mixin)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static
+# 1.20.1 ServerPlayer.createEndPlatform(level, spawn): a player's End platform (EndPortalBlockEndPlatformLegacy1201Mixin)
+E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z

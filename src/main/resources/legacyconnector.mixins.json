@@ -38,6 +38,8 @@
     "CommandsValidateDeferMixin",
     "LegacyQueryMethodsMixin",
     "PlayerAquaAffinityLegacy1201Mixin",
+    "ServerPlayerEndPlatformLegacy1201Mixin",
+    "EndPortalBlockEndPlatformLegacy1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",
