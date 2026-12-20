@@ -907,11 +907,46 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Set<String> otherModTargets = java.util.concurrent.ConcurrentHashMap.newKeySet();
             // the loaded transformer sets, readable without the lock: a class already run (the hierarchy scan read it) is answered from there
             var coremodsReady = new java.util.concurrent.ConcurrentHashMap<LegacyVersion, org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers>();
+            // loads one API flavour's coremod transformers (caller holds the lock)
+            java.util.function.Function<LegacyVersion, org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers> coremodsFor = api -> {
+                var transformers = coremods.get(api);
+                if (transformers == null) {
+                    if (captureThaumcraftFix && api == LegacyVersion.V1_12_2) {
+                        transformers = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
+                                null, true, org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence::captureClass,
+                                (plugin, loader) -> org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.captureLate(plugin, loader, present), libraryKeep);
+                        transformers.observeOnly(org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.select(loading));
+                    } else {
+                        transformers = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
+                                null, false, className -> true, null, libraryKeep);
+                    }
+                    coremods.put(api, transformers);
+                    coremodsReady.put(api, transformers);
+                    // Coremods' hooks in Minecraft's own classes: listed once per translation for the run time (CoremodSites)
+                    if (!transformers.isEmpty()) {
+                        Set<String> versions = new java.util.TreeSet<>();
+                        for (LegacyJar j : loading) {
+                            if (j.coreModClass != null && !j.coreModClass.isBlank() && org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(j.version)
+                                    && org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(j.version) == api) versions.add(j.version.id());
+                        }
+                        for (String mc : versions) {
+                            Path list = coremodHooks.get(mc);
+                            if (list == null) continue;
+                            Path vanilla = org.kylepitcock.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
+                            if (vanilla != null) org.kylepitcock.legacyconnector.loader.transform.CoremodHookScan.write(transformers, vanilla,
+                                    org.kylepitcock.legacyconnector.loader.transform.ForgeJar.patches(gameDir, LibraryBridges.readConfig(modsDir), mc), list, mc);
+                        }
+                    }
+                }
+                return transformers;
+            };
+            var foreignCoremods = new org.kylepitcock.legacyconnector.loader.transform.ForeignCoremods(loading, () -> runtimeResource(runtimeJar, CROSS_FILLS));
             transformer.patcher((jar, name, bytes) -> {
                 if (!org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(jar.version)) return bytes;
                 LegacyVersion api = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(jar.version);
                 var ready = coremodsReady.get(api);
-                if (ready != null) {
+                // (a class other versions' coremods may hook takes the locked path below, where those run too)
+                if (ready != null && foreignCoremods.others(api, jar.path, name).isEmpty()) {
                     byte[] known = ready.remembered(name, bytes);
                     if (known != null) {
                         if (known != bytes && (jar.coreModClass == null || jar.coreModClass.isBlank()) && otherModTargets.add(jar.fileName())) {
@@ -922,36 +957,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
                 // Legacy coremod transformers keep their own state and were written for one thread: one class at a time.
                 synchronized (coremods) {
-                    var transformers = coremods.get(api);
-                    if (transformers == null) {
-                        if (captureThaumcraftFix && api == LegacyVersion.V1_12_2) {
-                            transformers = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
-                                    null, true, org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence::captureClass,
-                                    (plugin, loader) -> org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.captureLate(plugin, loader, present), libraryKeep);
-                            transformers.observeOnly(org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.select(loading));
-                        } else {
-                            transformers = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
-                                    null, false, className -> true, null, libraryKeep);
-                        }
-                        coremods.put(api, transformers);
-                        coremodsReady.put(api, transformers);
-                        // Coremods' hooks in Minecraft's own classes: listed once per translation for the run time (CoremodSites)
-                        if (!transformers.isEmpty()) {
-                            Set<String> versions = new java.util.TreeSet<>();
-                            for (LegacyJar j : loading) {
-                                if (j.coreModClass != null && !j.coreModClass.isBlank() && org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(j.version)
-                                        && org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(j.version) == api) versions.add(j.version.id());
-                            }
-                            for (String mc : versions) {
-                                Path list = coremodHooks.get(mc);
-                                if (list == null) continue;
-                                Path vanilla = org.kylepitcock.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
-                                if (vanilla != null) org.kylepitcock.legacyconnector.loader.transform.CoremodHookScan.write(transformers, vanilla,
-                                        org.kylepitcock.legacyconnector.loader.transform.ForgeJar.patches(gameDir, LibraryBridges.readConfig(modsDir), mc), list, mc);
-                            }
-                        }
-                    }
+                    var transformers = coremodsFor.apply(api);
                     byte[] patched = transformers.apply(jar.path, name, bytes);
+                    // another version's coremods hook into this class where their mods use it as their own (ForeignCoremods)
+                    for (LegacyVersion other : foreignCoremods.others(api, jar.path, name)) {
+                        var theirs = coremodsFor.apply(other);
+                        if (theirs != null && !theirs.isEmpty()) patched = foreignCoremods.apply(other, theirs, name, patched, jar.fileName());
+                    }
                     // A coremod that extends another mod's class (Logistics Pipes into Thermal Dynamics): the structural change is part of the class from here on, so
                     // the jar's translation, link check and peers see it; the jar's cache entry is keyed by the whole set's digest, which includes the coremod's jar.
                     if (patched != bytes && (jar.coreModClass == null || jar.coreModClass.isBlank()) && otherModTargets.add(jar.fileName())) {

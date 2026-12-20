@@ -312,6 +312,8 @@ public final class TileEntityBridge {
 
     /** A legacy view over a vanilla or foreign block entity (a fresh one; the cached one is TileEntityBridge.legacyAt). */
     public static TileEntity viewOf(net.minecraft.world.level.block.entity.BlockEntity be) {
+        // a block entity hosting a 1.7.10 tile is that tile (a 1.12.2 add-on's tile built on a 1.7.10 mod's, met through its 1.12.2 view)
+        if (be instanceof LegacyBlockEntity own && own.legacy() != null) return own.legacy();
         LegacyBlockEntity foreign = org.kylepitcock.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
         if (foreign != null) return foreign.legacy();
         return view(be);
