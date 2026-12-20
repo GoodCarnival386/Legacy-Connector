@@ -23,6 +23,25 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    When one is, the hook method of the translated mod is bound (parameters by type, to the values the place offers) and applied as cancel, notify, modify or
    replace. A helper of the mod's own at the site (`(ZZ)Z`, `(FF)F`...) combines the hook's answer with the vanilla value.
    - 1.7.10 places: `CoremodSites` (with `CoremodHooks` for the DragonAPI crafting and smelting hooks, which live under `compat/`); `CoremodSitesWorld`, `CoremodSitesMobs` (mob attributes and spawn setup, villager and item sounds, legacy path requests, pane connections), `CoremodSitesClient` (sounds, music, chat, options, slot drawing of hosted legacy GUIs) and `CoremodSitesGen` (the shim's biome layers and generators, sky and precipitation checks, grass spread). Over the local 1.7.10 sets every hook is now replayed, native, or documented with its reason (`tools/dev/agent-tasks/coremod-sites-1710.md`, round 8: 154 of 245 hook methods replayed, 7 places documented; round 8 added `CoremodSitesServer`, `CoremodSitesClientGui`, `CoremodSitesRender` and `CoremodSitesBlockRender`). A key for one occurrence of a repeated place is written `=key@n`; a bare `key@n` never matches.
+   - 1.7.10 camera places (`CoremodClientSites`, `ViewportEvent.ComputeCameraAngles`): a hook at the end of `EntityRenderer.orientCamera` turns the view in world
+     space (its GL rotation is added to roll, yaw and pitch); a hook right before `orientCamera` (in `setupCameraTransform`) turns it in view space, before
+     the camera's own pitch and yaw, so the rotation is composed with the camera's angles exactly and split back into roll, pitch and yaw (Fisk's Superheroes'
+     flight bank and camera shake; client scenario `fisk1710-heropack`).
+   - 1.7.10 plant growth places (`CoremodSitesPlants`): the random tick of crops, stems, cocoa, nether wart, sugar cane, cactus, saplings and mushrooms asks
+     a hook whether the plant may grow and tells it when it grew (AppleCore, answered by mods such as Hunger Overhaul). Which vanilla conditions ALLOW passes
+     is the patched 1.7.10 tick's, per plant (light and chance of crops, stems and saplings; the chance of cocoa, nether wart and mushrooms; none for sugar
+     cane and cactus); vanilla plants go through `PlantGrowthHookMixin` (NeoForge's `canCropGrow`), `PlantLightHookMixin` (the light read of crops and stems), `SaplingGrowthHookMixin` and
+     `MushroomGrowthHookMixin`, a legacy mod's own plant through the shim's `updateTick` (client scenario `applecore1710-growth`).
+   - 1.7.10 hunger places (`CoremodSitesFood`): a coremod that reworks hunger (AppleCore) rewrites `FoodStats.onUpdate` around its hooks: ALLOW/DEFAULT/DENY
+     in front of the exhaustion, heal and starvation conditions, the deltas read off the objects its hooks answer with, an exhaustion limit from a hook
+     (compared with "at least"), and a starvation timer of its own (the field it added, which its API reaches by reflection: `CoremodState`). While such
+     a hook is listed `FoodDataTickHook1710Mixin` runs that patched tick over 1.21.1's food data (`CoremodSitesFood.run`); 1.21.1's saturated heal, which
+     1.7.10 did not have, stays the game's. A hook object the patched code built from the game's numbers (`new FoodValues(food, modifier)`) is made
+     with the hook's own parameter type (`Site.typeOf`). Eating: `FoodData.eat` (both forms) asks the food-added hook, `Player.eat` takes the
+     patched `addStats(food item, stack)` way (a vanilla food's legacy view is an `ItemFood`), the cake, the peaceful heal and the item use length have
+     places of their own (`FoodDataEatHook1710Mixin`, `PlayerFoodHook1710Mixin`, `CakeEatHookMixin`, `LivingUseLengthHookMixin`). The two 80s of
+     `onUpdate` are two places (`HEAL_RATE`, `STARVATION_RATE`, keys with `=`): a coremod that patches both gets each hook once (the heal rate place
+     used to take both and chain them). Client scenario `applecore1710-hunger`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

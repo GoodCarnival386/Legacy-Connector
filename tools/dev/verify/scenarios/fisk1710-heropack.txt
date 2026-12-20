@@ -42,6 +42,40 @@ expect ^double tap$ :: (function(){var k=mc.options.keyJump;var t=new java.lang.
 wait 40
 expect ^flying client true server true air true$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var EB=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var F=cl.loadClass('com.fiskmods.heroes.common.data.var.Vars').getField('FLYING').get(null);return 'flying client '+F.get(EB.wrap(mc.player))+' server '+F.get(EB.wrap(server.getPlayerList().getPlayers().get(0)))+' air '+(mc.player.getY()>150.5);}catch(x){return 'flying err '+x;}})()
 shot flight-up
+# Steering and boost (#151): Fisk's travel hook flies the player along the look (yaw and pitch); the sprint key boosts it. A boosted turn banks
+# the camera: Fisk's coremod turns the view with GL calls right before EntityRenderer.orientCamera (FlightMouseManager's roll, camera shake),
+# a place that had no equivalent (the camera never banked).
+look 180 0
+wait 5
+expect ^mark n$ :: (function(){var p=mc.player;java.lang.System.getProperties().put('lc.p',[p.getX(),p.getY(),p.getZ()]);return 'mark n';})()
+walk forward 20
+wait 2
+expect ^north true :: (function(){var p=mc.player;var a=java.lang.System.getProperties().get('lc.p');var dx=p.getX()-a[0],dy=p.getY()-a[1],dz=p.getZ()-a[2];java.lang.System.getProperties().put('lc.d.north',Math.sqrt(dx*dx+dy*dy+dz*dz));return 'north '+(dz<-5&&Math.abs(dx)<1)+' dx '+dx.toFixed(1)+' dy '+dy.toFixed(1)+' dz '+dz.toFixed(1);})()
+look 90 0
+wait 5
+expect ^mark w$ :: (function(){var p=mc.player;java.lang.System.getProperties().put('lc.p',[p.getX(),p.getY(),p.getZ()]);return 'mark w';})()
+walk forward 20
+wait 2
+expect ^west true :: (function(){var p=mc.player;var a=java.lang.System.getProperties().get('lc.p');var dx=p.getX()-a[0],dy=p.getY()-a[1],dz=p.getZ()-a[2];java.lang.System.getProperties().put('lc.d.west',Math.sqrt(dx*dx+dy*dy+dz*dz));return 'west '+(dx<-5&&Math.abs(dz)<1)+' dx '+dx.toFixed(1)+' dy '+dy.toFixed(1)+' dz '+dz.toFixed(1);})()
+look 180 -45
+wait 5
+expect ^mark u$ :: (function(){var p=mc.player;java.lang.System.getProperties().put('lc.p',[p.getX(),p.getY(),p.getZ()]);return 'mark u';})()
+walk forward 20
+wait 2
+expect ^up true :: (function(){var p=mc.player;var a=java.lang.System.getProperties().get('lc.p');var dx=p.getX()-a[0],dy=p.getY()-a[1],dz=p.getZ()-a[2];java.lang.System.getProperties().put('lc.d.up',Math.sqrt(dx*dx+dy*dy+dz*dz));return 'up '+(dy>2&&dz<-2)+' dx '+dx.toFixed(1)+' dy '+dy.toFixed(1)+' dz '+dz.toFixed(1);})()
+look 180 0
+wait 5
+expect ^mark b$ :: (function(){var p=mc.player;java.lang.System.getProperties().put('lc.p',[p.getX(),p.getY(),p.getZ()]);return 'mark b';})()
+walk forward 20 sprint
+wait 2
+expect ^boost true :: (function(){var p=mc.player;var a=java.lang.System.getProperties().get('lc.p');var dx=p.getX()-a[0],dy=p.getY()-a[1],dz=p.getZ()-a[2];java.lang.System.getProperties().put('lc.d.boost',Math.sqrt(dx*dx+dy*dy+dz*dz));return 'boost '+(java.lang.System.getProperties().get('lc.d.boost')>2*java.lang.System.getProperties().get('lc.d.north'))+' dx '+dx.toFixed(1)+' dy '+dy.toFixed(1)+' dz '+dz.toFixed(1);})()
+expect ^banking :: (function(){var cam=mc.gameRenderer.getMainCamera();var o=mc.options;var max=[0];var t=new java.lang.Thread(function(){o.keyUp.setDown(true);o.keySprint.setDown(true);for(var i=0;i<60;i++){mc.execute(function(){mc.player.setYRot(mc.player.getYRot()+3);var r=Math.abs(cam.getRoll());if(r>max[0])max[0]=r;});java.lang.Thread.sleep(25);}o.keyUp.setDown(false);o.keySprint.setDown(false);java.lang.System.getProperties().put('lc.bank',max[0]);});t.setDaemon(true);t.start();return 'banking';})()
+wait 60
+expect ^bank true :: (function(){var r=java.lang.System.getProperties().get('lc.bank');return 'bank '+(r!=null&&r>1)+' max roll '+(r==null?'none':r.toFixed(2));})()
+shot flight-bank
+# back over the platform before the suit comes off (the flight above went far and high)
+cmd /tp @s 0.5 149.5 0.5 180 10
+wait 10
 cmd /clear @s
 wait 40
 expect ^flying client false server false air (true|false)$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var EB=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var F=cl.loadClass('com.fiskmods.heroes.common.data.var.Vars').getField('FLYING').get(null);return 'flying client '+F.get(EB.wrap(mc.player))+' server '+F.get(EB.wrap(server.getPlayerList().getPlayers().get(0)))+' air '+(mc.player.getY()>150.5);}catch(x){return 'flying err '+x;}})()

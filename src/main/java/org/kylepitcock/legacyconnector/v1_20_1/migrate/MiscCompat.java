@@ -135,6 +135,30 @@ public final class MiscCompat {
         return new float[] {(c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F};
     }
 
+    /** Forge's {@code forge:dyes/<colour>} item tags, in colour id order (read beside NeoForge's {@code c:dyes/<colour>}). */
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] FORGE_DYES = forgeDyeTags();
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] forgeDyeTags() {
+        var colours = net.minecraft.world.item.DyeColor.values();
+        var tags = new net.minecraft.tags.TagKey[colours.length];
+        for (var c : colours) tags[c.getId()] = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("forge", "dyes/" + c.getName()));
+        return tags;
+    }
+
+    /**
+     * Forge 1.16.5-1.20.1 {@code DyeColor.getColor(ItemStack)}: a dye item's own colour, else the first colour (by id) whose dye tag holds the item.
+     * NeoForge 1.21.1 answers only for {@code DyeItem}s, so an item a pack adds to a colour's dye tag (ink sac in {@code dyes/black}) had no colour.
+     */
+    public static net.minecraft.world.item.DyeColor dyeColorOf(ItemStack stack) {
+        if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) return dye.getDyeColor();
+        for (var colour : net.minecraft.world.item.DyeColor.values()) {
+            if (stack.is(colour.getTag()) || stack.is(FORGE_DYES[colour.getId()])) return colour;
+        }
+        return null;
+    }
+
     public static Component readComponent(FriendlyByteBuf buf) {
         return fromJson(buf.readUtf(262144));
     }
@@ -297,6 +321,28 @@ public final class MiscCompat {
     /** {@code ModList.getModObjectById(id)} of 1.20.1: the mod instance of the container. */
     public static java.util.Optional<?> modObjectById(net.neoforged.fml.ModList list, String id) {
         return list.getModContainerById(id).map(legacyconnector.v1_20_1.ForgeApi1201::modContainerGetMod);
+    }
+
+    /**
+     * {@code IModInfo.getVersion()} called by a legacy mod: the version the mod declared. NeoForge refuses a version that does not start with a digit
+     * ({@code "v1.10.1"}), so the loader wrote a valid one and kept the declared one under {@code legacyConnectorVersion} in the same {@code [[mods]]}
+     * entry; Forge 36 to 47 parsed the declared one (a version that is not numeric is all qualifier), and mods read it back
+     * ({@code getVersion().getQualifier()}).
+     */
+    public static org.apache.maven.artifact.versioning.ArtifactVersion modVersion(net.neoforged.neoforgespi.language.IModInfo info) {
+        try {
+            var file = info.getOwningFile();
+            if (file != null) {
+                for (var mod : file.getConfig().getConfigList("mods")) {
+                    if (!info.getModId().equals(mod.<String>getConfigElement("modId").orElse(null))) continue;
+                    var declared = mod.<String>getConfigElement("legacyConnectorVersion");
+                    if (declared.isPresent()) return new org.apache.maven.artifact.versioning.DefaultArtifactVersion(declared.get());
+                }
+            }
+        } catch (RuntimeException e) {
+            // a mod file without a readable config: the version NeoForge has
+        }
+        return info.getVersion();
     }
 
     /** {@code ItemStackLinkedSet.createTypeAndTagSet()} of 1.20.1: a set of stacks compared by item and tag (1.21.1: item and components). */
@@ -600,6 +646,45 @@ public final class MiscCompat {
             return;
         }
         ingredientItemsToNetwork(ingredient, buf);
+    }
+
+    /**
+     * A translated {@code FriendlyByteBuf.Reader} (a {@code StreamDecoder} now) where 1.20.1 code keeps it as the {@code Function<FriendlyByteBuf, T>} it
+     * extended (a network layer's message table): a function that decodes ({@code ValueAdapters1201}). A function stays itself; null stays null.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.function.Function readerAsFunction(Object value) {
+        if (value == null || value instanceof java.util.function.Function<?, ?>) return (java.util.function.Function) value;
+        if (value instanceof net.minecraft.network.codec.StreamDecoder decoder) return buf -> decoder.decode(buf);
+        return (java.util.function.Function) value;
+    }
+
+    /** A translated {@code FriendlyByteBuf.Writer} (a {@code StreamEncoder} now) kept as the {@code BiConsumer<FriendlyByteBuf, T>} it extended. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.function.BiConsumer writerAsBiConsumer(Object value) {
+        if (value == null || value instanceof java.util.function.BiConsumer<?, ?>) return (java.util.function.BiConsumer) value;
+        if (value instanceof net.minecraft.network.codec.StreamEncoder encoder) return (buf, v) -> encoder.encode(buf, v);
+        return (java.util.function.BiConsumer) value;
+    }
+
+    /**
+     * Vanilla's {@code PortalForcer} where 1.20.1 code hands it on as the {@code ITeleporter} Forge made it ({@code ValueAdapters1201}): a teleporter with
+     * the vanilla placement that says it is the vanilla one, as Forge's forcer did. A teleporter stays itself; null stays null.
+     */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter teleporterOf(Object value) {
+        if (value == null || value instanceof legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter) {
+            return (legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter) value;
+        }
+        if (value instanceof net.minecraft.world.level.portal.PortalForcer forcer) return new VanillaTeleporter(forcer);
+        return (legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter) value;
+    }
+
+    /** The vanilla portal forcer as Forge 1.20.1's teleporter: every method keeps its vanilla default. */
+    record VanillaTeleporter(net.minecraft.world.level.portal.PortalForcer forcer) implements legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter {
+        @Override
+        public boolean isVanilla() {
+            return true;
+        }
     }
 
     /** Count marker of a 1.21.1 custom ingredient written in its own form ({@link Ingredient#CONTENTS_STREAM_CODEC}). */

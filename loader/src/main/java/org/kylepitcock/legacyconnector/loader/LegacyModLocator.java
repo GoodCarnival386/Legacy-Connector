@@ -2666,27 +2666,76 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     static byte[] devRuntimeDigest() {
         String folders = System.getProperty("fml.modFolders");
         if (folders == null || folders.isBlank()) return null;
-        MessageDigest md = SplitPackageResolver.sha256();
-        boolean any = false;
         long started = System.nanoTime();
+        java.util.List<Path> dirs = new java.util.ArrayList<>();
         for (String entry : folders.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
             int sep = entry.indexOf("%%");
             if (sep < 0 || !entry.substring(0, sep).equals("legacyconnector")) continue;
             Path dir = Path.of(entry.substring(sep + 2));
-            if (!Files.isDirectory(dir)) continue;
+            if (Files.isDirectory(dir)) dirs.add(dir);
+        }
+        if (dirs.isEmpty()) return null;
+        // reading every class file of the build costs ~3 s per launch; the names, sizes and modification times of the files (one directory
+        // walk, no reads) key a remembered digest beside the first folder, so only a rebuilt runtime is read and hashed again
+        MessageDigest stat = SplitPackageResolver.sha256();
+        java.util.List<java.util.List<Path>> lists = new java.util.ArrayList<>();
+        for (Path dir : dirs) {
             try (var files = Files.walk(dir)) {
-                for (Path f : (Iterable<Path>) files.filter(Files::isRegularFile).sorted()::iterator) {
+                java.util.List<Path> list = files.filter(Files::isRegularFile).sorted().toList();
+                lists.add(list);
+                for (Path f : list) {
+                    var attrs = Files.readAttributes(f, java.nio.file.attribute.BasicFileAttributes.class);
+                    stat.update((dir.relativize(f).toString().replace('\\', '/') + '\0' + attrs.size() + '\0' + attrs.lastModifiedTime().toMillis() + '\n')
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: cannot list runtime folder {}", dir, e);
+                lists.add(java.util.List.of());
+            }
+        }
+        String statKey = java.util.HexFormat.of().formatHex(stat.digest());
+        Path memo = dirs.get(0).toAbsolutePath().getParent() == null ? null
+                : dirs.get(0).toAbsolutePath().getParent().resolve(".legacyconnector-runtime-digest-" + dirs.get(0).getFileName());
+        if (memo != null) {
+            try {
+                if (Files.isRegularFile(memo)) {
+                    String[] parts = Files.readString(memo, StandardCharsets.UTF_8).trim().split(" ");
+                    if (parts.length == 2 && parts[0].equals(statKey)) {
+                        LOG.info("Legacy Connector: development runtime unchanged since its last hash (checked in {} ms)", (System.nanoTime() - started) / 1_000_000);
+                        return java.util.HexFormat.of().parseHex(parts[1]);
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: cannot read {}", memo, e);
+            }
+        }
+        MessageDigest md = SplitPackageResolver.sha256();
+        boolean any = false;
+        for (int i = 0; i < dirs.size(); i++) {
+            Path dir = dirs.get(i);
+            try {
+                for (Path f : lists.get(i)) {
                     md.update(dir.relativize(f).toString().replace('\\', '/').getBytes(StandardCharsets.UTF_8));
                     md.update(Files.readAllBytes(f));
                 }
-                any = true;
+                if (!lists.get(i).isEmpty()) any = true;
             } catch (IOException | RuntimeException e) {
                 LOG.debug("Legacy Connector: cannot hash runtime folder {}", dir, e);
             }
         }
         if (!any) return null;
+        byte[] digest = md.digest();
+        if (memo != null) {
+            try {
+                Path tmp = memo.resolveSibling(memo.getFileName() + "." + ProcessHandle.current().pid() + ".tmp");
+                Files.writeString(tmp, statKey + " " + java.util.HexFormat.of().formatHex(digest), StandardCharsets.UTF_8);
+                Files.move(tmp, memo, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: cannot write {}", memo, e);
+            }
+        }
         LOG.info("Legacy Connector: development runtime hashed for the translation cache in {} ms", (System.nanoTime() - started) / 1_000_000);
-        return md.digest();
+        return digest;
     }
 
     /** Inspections of the mod archives started in parallel by {@link #prefetchInspections}; each is taken once. */

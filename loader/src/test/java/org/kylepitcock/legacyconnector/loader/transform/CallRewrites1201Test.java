@@ -69,6 +69,28 @@ class CallRewrites1201Test {
     }
 
     @Test
+    void aPostOnTheConcreteBusClassAnswersWhetherTheEventWasCancelled() {
+        for (String[] c : new String[][] {{"net/neoforged/bus/api/IEventBus", "true"}, {"net/neoforged/bus/EventBus", "false"}}) {
+            MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "fire",
+                    "(L" + c[0] + ";Lnet/neoforged/bus/api/Event;)Z", null, null);
+            method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            method.instructions.add(new MethodInsnNode(Boolean.parseBoolean(c[1]) ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, c[0], "post",
+                    "(Lnet/neoforged/bus/api/Event;)Z", Boolean.parseBoolean(c[1])));
+            method.instructions.add(new InsnNode(Opcodes.IRETURN));
+            ClassNode node = node("example/Poster", method);
+
+            assertEquals(1, CallRewrites1201.apply(node), c[0]);
+            MethodInsnNode rewritten = (MethodInsnNode) method.instructions.get(2);
+            assertEquals(Opcodes.INVOKESTATIC, rewritten.getOpcode());
+            assertEquals(CallRewrites1201.HELPERS, rewritten.owner);
+            assertEquals("post", rewritten.name);
+            assertEquals("(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/bus/api/Event;)Z", rewritten.desc);
+            assertFalse(rewritten.itf);
+        }
+    }
+
+    @Test
     void removedEquipmentSlotLookupCallsCompatibilityHelper() {
         String type = "net/minecraft/world/entity/EquipmentSlot$Type";
         String slot = "net/minecraft/world/entity/EquipmentSlot";

@@ -1164,6 +1164,7 @@ public final class Forge1201Transformer {
         int palladiumLegacyCheckboxClassesDropped = 0;
         int scalaPickles = 0;
         java.util.concurrent.atomic.AtomicInteger collapsedTypeTests = new java.util.concurrent.atomic.AtomicInteger();
+        int interfaceFlagsFixed = 0;
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1226,6 +1227,13 @@ public final class Forge1201Transformer {
         }
         // event classes of the jar, and of the other jars of the set (a library's events that this jar's listeners cancel: Balm's screen events)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers = peers;
+        // compound ingredient subclasses of the jar and of the other jars of the set (a library's, used by its dependents)
+        java.util.function.Predicate<String> compoundSubs = n -> {
+            if (compoundSubclasses.contains(n)) return true;
+            if (setPeers == null || jarClasses.contains(n)) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
+            return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
+        };
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
@@ -1311,7 +1319,8 @@ public final class Forge1201Transformer {
             stringsMapped += mapSrgStrings(node);
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
-            int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
+            int viaCalls = CallRewrites1201.apply(node, compoundSubs);
+            viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
@@ -1383,6 +1392,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.apply(node);
                 // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
+                // a legacy mod's "are OptiFine shaders on?" probe is answered from Iris (only classes that ask it)
+                viaCalls += OptiFineShaderProbes.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
                 // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry
@@ -1419,6 +1430,8 @@ public final class Forge1201Transformer {
             viaCalls += shape.apply(node, hierarchy);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
+            // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
+            viaCalls += SubscriberAccess1201.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
@@ -1851,6 +1864,10 @@ public final class Forge1201Transformer {
                     }
                 }
             }
+            // a call keeps the class/interface kind its compiler saw; where the host type changed kind (kind-changes.tsv) or another jar's class is the
+            // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
+            // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
+            interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
                 // the stack at branch targets changed: frames are computed again
@@ -1924,6 +1941,7 @@ public final class Forge1201Transformer {
                 result.notes.add("Kept-code check failed: " + ex);
             }
         }
+        if (interfaceFlagsFixed > 0) result.notes.add("Interface flags: " + interfaceFlagsFixed + " call(s) whose owner is the other kind (class / interface) on 1.21.1 corrected");
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;
@@ -3045,6 +3063,9 @@ public final class Forge1201Transformer {
      * and FML 4 stops the launch on them. A valid value stays as written; a leading {@code v} goes; anything else gets a {@code 0-} prefix, an empty
      * one {@code 0.0.0-legacy}.
      */
+    /** Key of a {@code [[mods]]} entry holding the version as the mod declared it, when {@link #modVersion} changed it (NeoForge ignores the key). */
+    public static final String LEGACY_VERSION_KEY = "legacyConnectorVersion";
+
     static String modVersion(String value, String jarVersion) {
         String v = value;
         Matcher ph = TOML_PLACEHOLDER.matcher(v);
@@ -3165,6 +3186,10 @@ public final class Forge1201Transformer {
                 if (fixed != null) {
                     out.append(m.group(1)).append("version").append(m.group(3)).append('"').append(fixed.replace("\\", "\\\\").replace("\"", "\\\""))
                             .append("\" # made valid for NeoForge by Legacy Connector (was ").append(quoted.group(2)).append(")\n");
+                    // the version Forge gave the mod's code (IModInfo.getVersion(), MiscCompat.modVersion): FML filled ${file.jarVersion} only
+                    String legacy = jarVersion == null ? quoted.group(2) : quoted.group(2).replace("${file.jarVersion}", jarVersion);
+                    out.append(m.group(1)).append(LEGACY_VERSION_KEY).append("=\"").append(legacy.replace("\\", "\\\\").replace("\"", "\\\""))
+                            .append("\"\n");
                     continue;
                 }
             }

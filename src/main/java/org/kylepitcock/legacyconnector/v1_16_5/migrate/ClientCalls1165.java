@@ -530,6 +530,18 @@ public final class ClientCalls1165 {
     }
 
     /**
+     * Forge 36 to 40's {@code setRenderLayer(fluid, type)}, at any time like the block setters (NeoForge's own refuses after client loading). Only a
+     * chunk layer, as NeoForge's setter requires.
+     */
+    public static void setFluidRenderLayer(net.minecraft.world.level.material.Fluid fluid, net.minecraft.client.renderer.RenderType type) {
+        com.google.common.base.Preconditions.checkArgument(type.getChunkLayerId() >= 0,
+                "The argument must be a valid chunk render type returned by RenderType#chunkBufferLayers().");
+        synchronized (net.minecraft.client.renderer.ItemBlockRenderTypes.class) {
+            net.minecraft.client.renderer.ItemBlockRenderTypes.TYPE_BY_FLUID.put(fluid, type);
+        }
+    }
+
+    /**
      * Forge 36's {@code IForgeBakedModel.getBakedModel()} (Forge 37 made it private): the model itself, Forge 36's default, unless the model's class
      * declares the method (a wrapper answering the model it wraps).
      */
@@ -709,6 +721,8 @@ public final class ClientCalls1165 {
         boolean minecrafts = !OWN_RENDER_MODEL.get(dispatcher.getClass())
                 || org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.pending(dispatcher, RENDER_MODEL_KEY);
         if (minecrafts && state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
+        // a section mesher that tesselates models itself drew Minecraft's part already (DispatcherSections1165): only the mod's own draw is added
+        if (minecrafts && org.kylepitcock.legacyconnector.v1_16_5.client.DispatcherSections1165.inPass()) return true;
         dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(),
                 data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, Render1165.getRenderLayer());
         return true;
@@ -718,6 +732,11 @@ public final class ClientCalls1165 {
     private static final String RENDER_MODEL_KEY = "renderModel(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;"
             + "Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;"
             + "Lnet/neoforged/neoforge/client/model/data/ModelData;)Z";
+
+    /** Whether a dispatcher (a mod's subclass) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
+    public static boolean ownsRenderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
+        return OWN_RENDER_MODEL.get(dispatcher.getClass());
+    }
 
     /** Whether a dispatcher class (a mod's) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
     private static final ClassValue<Boolean> OWN_RENDER_MODEL = new ClassValue<>() {

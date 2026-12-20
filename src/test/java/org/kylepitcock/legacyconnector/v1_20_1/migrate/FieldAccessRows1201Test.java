@@ -69,6 +69,10 @@ class FieldAccessRows1201Test {
         assertEquals(5, egg.background);
         Round7Compat.setPrivateValue(Egg.class, egg, 6, "color1");
         assertEquals(6, egg.background);
+        // the stage D setPrivateValue row's helper (the one translated mods call) too
+        StairBases1201.setPrivateValue(Egg.class, egg, 7, "color1");
+        assertEquals(7, egg.background);
+        Round7Compat.setPrivateValue(Egg.class, egg, 6, "color1");
         // two lookups of two fields: each copy stands for its own
         var name = Round7Compat.findField(Egg.class, "nameId");
         assertEquals(6, legacyconnector.v1_20_1.Early1201.fieldGet(color1, egg));

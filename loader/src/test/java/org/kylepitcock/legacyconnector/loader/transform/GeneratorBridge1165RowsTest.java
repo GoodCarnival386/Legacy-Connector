@@ -113,9 +113,9 @@ class GeneratorBridge1165RowsTest {
         MethodInsnNode helper = calls.stream().filter(c -> c.owner.equals(BRIDGE)).findFirst().orElse(null);
         assertNotNull(helper, calls.stream().map(c -> c.owner + "." + c.name).toList().toString());
         assertEquals(Opcodes.INVOKESTATIC, helper.getOpcode());
-        assertEquals("fillFromNoise", helper.name);
+        // a super call runs the step above the mod's generator classes, not the class's own bridged override (GeneratorBridge1165.superStep)
+        assertEquals("superFillFromNoise", helper.name);
         assertEquals("(L" + CG + ";" + LA + SM + CA + ")V", helper.desc);
-        // the bridge added to the class hands a marked super call on to vanilla's step instead of back into the override
         assertTrue(calls.stream().anyMatch(c -> c.name.equals("enter")), "super call marked");
         assertNotNull(method(node, "fillFromNoise", "(Lnet/minecraft/world/level/levelgen/blending/Blender;" + RS + SM + CA + ")Ljava/util/concurrent/CompletableFuture;"));
     }

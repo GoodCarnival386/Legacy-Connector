@@ -123,11 +123,11 @@ public final class BlockRender1165 {
         TntMinecartRenderer.renderWhiteSolidBlock(Minecraft.getInstance().getBlockRenderer(), state, pose, buffers, light, white);
     }
 
-    /** Forge 36 {@code RenderTypeLookup.setRenderLayer(fluid, predicate)}: the first chunk layer the predicate accepts (NeoForge keeps one per fluid). */
+    /** Forge 36 {@code RenderTypeLookup.setRenderLayer(fluid, predicate)}: the first chunk layer the predicate accepts (NeoForge keeps one per fluid), at any time. */
     public static void setRenderLayer(Fluid fluid, Predicate<RenderType> predicate) {
         for (RenderType type : RenderType.chunkBufferLayers()) {
             if (predicate.test(type)) {
-                ItemBlockRenderTypes.setRenderLayer(fluid, type);
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.ClientCalls1165.setFluidRenderLayer(fluid, type);
                 return;
             }
         }

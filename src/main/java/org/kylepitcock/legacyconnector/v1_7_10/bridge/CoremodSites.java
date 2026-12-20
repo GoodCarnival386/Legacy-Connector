@@ -74,9 +74,12 @@ public final class CoremodSites {
             "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#after:f2d",
             "net/minecraft/entity/projectile/EntityThrowable.func_70071_h_()V#after:invokevirtual net/minecraft/entity/projectile/EntityThrowable.func_70185_h()F");
 
-    /** FoodStats.onUpdate: the ticks between two natural heals (80). Values: player, ticks. */
+    /**
+     * FoodStats.onUpdate: the ticks between two natural heals (the first 80; the second, between two starvation hits, is
+     * {@code CoremodSitesFood.STARVATION_RATE}: a coremod that patches both gets each hook called once, at its own place). Values: player, ticks.
+     */
     public static final Site HEAL_RATE = site("natural healing rate", new Class<?>[] {PLAYER, int.class},
-            "net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
+            "=net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
 
     /** MinecraftServer.run: the milliseconds of one tick (50). Value: milliseconds. */
     public static final Site TICK_MILLIS = site("server tick length", new Class<?>[] {long.class},
@@ -433,9 +436,13 @@ public final class CoremodSites {
                 BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#head");
         public static final Site ANGLES_POST = site("biped model pose (end)", MODEL, BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#tail");
 
-        /** EntityPlayerSP.onLivingUpdate, after the keyboard was read. Values: player, its movement input. */
+        /**
+         * EntityPlayerSP.onLivingUpdate, right after the keyboard was read (MovementInput.updatePlayerMoveState), before the slowdown of an item in use.
+         * Values: player, its movement input. The second key is the one hook lists written before the loader found the real anchor carry.
+         */
         public static final Site MOVEMENT_INPUT = site("movement input",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP.class, legacyconnector.v1_7_10.net.minecraft.util.MovementInput.class},
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:invokevirtual net/minecraft/util/MovementInput.func_78898_a()V",
                 "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:aload 0");
         /** Minecraft.rightClickMouse, first thing: true drops the click. */
         public static final Site USE_CLICK = site("right click", new Class<?>[0], "net/minecraft/client/Minecraft.func_147121_ag()V#head-cancel");
@@ -536,6 +543,13 @@ public final class CoremodSites {
         /** EntityRenderer.updateFogColor: the fog colour as a hook gives it. Value: world. */
         public static final Site FOG_COLOR_HOOK = site("fog colour", new Class<?>[] {WORLD}, ER + "func_78466_h(F)V#after:astore 9")
                 .returns(legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
+        /**
+         * EntityRenderer.setupCameraTransform, right before orientCamera (after the nausea wobble's last GL rotation): hooks turn the view with GL calls before
+         * the camera's own pitch and yaw, a turn in view space (a flight bank, a camera shake). Values: the renderer, partial tick.
+         */
+        public static final Site CAMERA_START = site("camera orientation (start)",
+                new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class, float.class},
+                ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/opengl/GL11.glRotatef(FFFF)V");
         /** EntityRenderer.orientCamera, last thing: hooks rotate the view (GL calls). Value: partial tick. */
         public static final Site CAMERA_END = site("camera orientation (end)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
         /** PlayerControllerMP.getBlockReachDistance, last thing. Values: distance, the controller (always null here). */
@@ -1227,6 +1241,18 @@ public final class CoremodSites {
             return null;
         }
 
+        /**
+         * The type a hook here declares for offered value {@code index}, when it is narrower than the place's (null otherwise): a place that offers
+         * {@code Object} for a value the patched class built itself (an object of the coremod's own API, made from the game's numbers) makes it of this type.
+         */
+        public Class<?> typeOf(int index) {
+            for (Bound b : bound()) {
+                if (b.combiner) continue;
+                for (int i = 0; i < b.from.length; i++) if (b.from[i] == index && b.narrowed[i] != null && b.narrowed[i] != offered[index]) return b.narrowed[i];
+            }
+            return null;
+        }
+
         /** The result of the first hook (one that stands in for a call), or {@code fallback} when it failed. */
         public Object replace(Object fallback, Object... values) {
             for (Bound b : bound()) {
@@ -1445,6 +1471,8 @@ public final class CoremodSites {
         CoremodSitesWorld.touch(); // the second part of the catalog
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
         CoremodSitesGen.touch(); // generation and block updates
+        CoremodSitesPlants.touch(); // the random tick of the vanilla plants
+        CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its

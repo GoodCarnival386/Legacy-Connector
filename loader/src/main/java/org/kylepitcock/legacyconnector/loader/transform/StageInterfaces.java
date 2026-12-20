@@ -175,6 +175,10 @@ public final class StageInterfaces {
         }
         for (MethodNode m : node.methods) {
             if (m.instructions == null) continue;
+            // javac typed a merge of such an interface with a class as Object (the verifier took any reference for an interface): a frame that the JVM now
+            // rejects where the value goes back as the type, a class now (FTB Quests' `cond ? new TextComponent(..) : (MutableComponent) EMPTY`, returned as
+            // MutableComponent: VerifyError). A method with frames that names one of the types gets its frames computed again
+            if (namesAnyWithFrames(m, classes)) n++;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call) {
                     if (!call.itf || !classes.contains(call.owner)) continue;
@@ -192,6 +196,27 @@ public final class StageInterfaces {
             }
         }
         return n;
+    }
+
+    /** Whether {@code m} has stack map frames and names one of {@code classes} in its descriptor or an instruction's type or descriptor. */
+    static boolean namesAnyWithFrames(MethodNode m, Set<String> classes) {
+        boolean frames = false;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null && !frames; insn = insn.getNext()) frames = insn instanceof org.objectweb.asm.tree.FrameNode;
+        if (!frames) return false;
+        if (mentions(m.desc, classes)) return true;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            String text = insn instanceof MethodInsnNode c ? c.owner + c.desc
+                    : insn instanceof org.objectweb.asm.tree.FieldInsnNode f ? f.desc
+                    : insn instanceof org.objectweb.asm.tree.TypeInsnNode t ? t.desc
+                    : insn instanceof InvokeDynamicInsnNode d ? d.desc : null;
+            if (text != null && mentions(text, classes)) return true;
+        }
+        return false;
+    }
+
+    private static boolean mentions(String text, Set<String> classes) {
+        for (String c : classes) if (text.contains(c)) return true;
+        return false;
     }
 
     /**

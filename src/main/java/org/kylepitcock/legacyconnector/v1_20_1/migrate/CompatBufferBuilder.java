@@ -37,7 +37,14 @@ public class CompatBufferBuilder implements VertexConsumer {
     public CompatBufferBuilder(int capacity) {
         this.tesselator = null;
         this.own = new ByteBufferBuilder(Math.max(capacity, 256));
+        this.modOwned = true;
     }
+
+    /**
+     * The mod made this builder for itself ({@code new BufferBuilder(capacity)}): it reads the vertices back in the format it began with (a model captured on
+     * the CPU, replayed vertex by vertex), so a shader pack renderer must not widen that format (see {@code IrisState.unextended}).
+     */
+    private boolean modOwned;
 
     private CompatBufferBuilder(Tesselator tesselator) {
         this.tesselator = tesselator;
@@ -301,7 +308,9 @@ public class CompatBufferBuilder implements VertexConsumer {
         this.vertexCount = 0;
         if (real != null) throw new IllegalStateException("Already building!", beganAt);
         if (DIAG) beganAt = new Throwable("previous begin");
-        real = tesselator != null ? tesselator.begin(mode, format) : new BufferBuilder(own, mode, format);
+        if (tesselator != null) real = tesselator.begin(mode, format);
+        else if (modOwned) real = org.kylepitcock.legacyconnector.compat.IrisState.unextended(() -> new BufferBuilder(own, mode, format));
+        else real = new BufferBuilder(own, mode, format);
     }
 
     /** The tesselator this builder belongs to ({@code Tesselator.getBuilder()}), or null for a private builder. */

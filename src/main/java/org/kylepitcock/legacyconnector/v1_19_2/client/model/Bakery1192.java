@@ -52,12 +52,14 @@ public final class Bakery1192 {
     // --- ATM8 client gaps
     /**
      * The baker of the bake in progress, else (a mod's handler of the baking events, which 1.19.2 handed the bakery: a model built there asks it for its
-     * parts) a baker over that bakery, its sprites from the atlases the reload has stitched by then. Null bakery outside baking: as {@link #baker()}.
+     * parts) a baker over that bakery, its sprites from the atlases the reload has stitched by then (the bake's texture getter, {@code BakeTextures}). Null bakery outside baking: as {@link #baker()}.
      */
     public static ModelBaker baker(ModelBakery bakery) {
         ModelBaker baker = BAKER.get();
         if (baker != null || bakery == null) return baker != null ? baker : baker();
-        return bakery.new ModelBakerImpl((location, material) -> material.sprite(), ModelBakery.MISSING_MODEL_VARIANT);
+        // the sprites: the bake's own texture getter while a legacy bake handler runs (BakeTextures; the model manager installs the new atlases only
+        // after the bake, so material.sprite() would throw "atlas is not initialized"), the installed atlas otherwise
+        return bakery.new ModelBakerImpl((location, material) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.sprite(material), ModelBakery.MISSING_MODEL_VARIANT);
     }
     // --- END ATM8 client gaps
 

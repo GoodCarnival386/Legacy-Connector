@@ -30,6 +30,18 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
             "net/minecraftforge/common/crafting/PartialNBTIngredient", "isPartialIngredient",
             "net/neoforged/neoforge/common/crafting/PartialNBTIngredient", "isPartialIngredient");
 
+    private static final String MODEL_DATA_BOX = "org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelDataBox1182";
+
+    /**
+     * Forge 36/40 model data classes that forward stage B folds onto 1.21.1's one {@code ModelData} class, to the test's {@code (Object)Z} method in
+     * {@code ModelDataBox1182}: {@code ModelDataMap} (data built with properties) and {@code EmptyModelData} (the empty instance) were different
+     * classes, and a model that answers only part of its quads for one of them (the part the block entity draws itself) would see every
+     * {@code ModelData}, the empty one included, as a map.
+     */
+    static final Map<String, String> MODEL_DATA_TESTS = Map.of(
+            "net/minecraftforge/client/model/data/ModelDataMap", "isModelDataMap",
+            "net/minecraftforge/client/model/data/EmptyModelData", "isEmptyModelData");
+
     /** The class as the jar names it to the layer's stand-in subclass of {@code Ingredient} its class literal names. */
     static final Map<String, String> LITERALS = Map.of(
             "net/minecraftforge/common/crafting/StrictNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyStrictNBTIngredient",
@@ -50,6 +62,12 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
         return mv == null ? null : new MethodVisitor(Opcodes.ASM9, mv) {
             @Override
             public void visitTypeInsn(int opcode, String type) {
+                String modelData = opcode == Opcodes.INSTANCEOF ? MODEL_DATA_TESTS.get(type) : null;
+                if (modelData != null) {
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, MODEL_DATA_BOX, modelData, "(Ljava/lang/Object;)Z", false);
+                    count.incrementAndGet();
+                    return;
+                }
                 String test = opcode == Opcodes.INSTANCEOF ? TESTS.get(type) : null;
                 if (test == null) {
                     super.visitTypeInsn(opcode, type);

@@ -280,6 +280,27 @@ public final class ClientGaps1192 {
      * {@code IItemDecorator.render(graphics, font, stack, x, y)} of a Forge 43 decorator, whose {@code render(font, stack, x, y, blitOffset)} drew through
      * the render system's model-view matrix: the graphics' pose (the container offset 1.21.1 keeps there) is applied to it around the call.
      */
+    /**
+     * A 1.19.2 item decorator written as a lambda or method reference (its class is made at run time, so no bridge method can be added): the adapter
+     * passes this as the old {@code blitOffset}. It applies the graphics' pose to the model view, as {@link #decorate} does for a decorator class;
+     * {@link #endLambdaDecoration} restores it after the call.
+     */
+    public static float beginLambdaDecoration(GuiGraphics graphics) {
+        Gui1192.pose(graphics);
+        var mv = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        mv.pushMatrix();
+        mv.mul(graphics.pose().last().pose());
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        return 200.0F;
+    }
+
+    /** The result of a lambda decorator: the model view {@link #beginLambdaDecoration} changed goes back first. */
+    public static boolean endLambdaDecoration(boolean drawn) {
+        com.mojang.blaze3d.systems.RenderSystem.getModelViewStack().popMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        return drawn;
+    }
+
     public static boolean decorate(Object self, GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {
         if (!(self instanceof LegacyItemDecorator1192 d)) return false;
         Gui1192.pose(graphics);

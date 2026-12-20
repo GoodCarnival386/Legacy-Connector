@@ -4,14 +4,26 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootDataType;
 import net.minecraft.world.level.storage.loot.LootTable;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** 1.16's {@code LootTableManager.tables}: a library copies the map, adds its tables and sets it back while the tables load. */
 class LegacyLootDataTables1165Test {
+    /** Loot tables read the registries: without the bootstrap the first registry access poisons them for every later test of this JVM. */
+    @BeforeAll
+    static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     void tablesAddedThroughThe116MapAreRegistered() throws Exception {
         LegacyLootData data = new LegacyLootData();

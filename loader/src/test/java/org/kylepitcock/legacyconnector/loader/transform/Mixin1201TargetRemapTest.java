@@ -392,6 +392,20 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void injectionsIntoThe1192AtlasPointsStayOnTheLayerCopies_textureAtlasLegacyPoints() {
+        // 1.19.2 TextureAtlas.getLoadedSprites and the per-texture lambda of getBasicSpriteInfos: the layer puts both back (E rows)
+        ClassNode n = mixin("m/TextureAtlasMixin", "net/minecraft/client/renderer/texture/TextureAtlas");
+        handler(n, "loaded", "(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/client/renderer/texture/Stitcher;I" + CIR + ")V",
+                "getLoadedSprites(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/client/renderer/texture/Stitcher;I)Ljava/util/List;");
+        handler(n, "info", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Queue;" + CI + ")V",
+                "lambda$getBasicSpriteInfos$2(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Queue;)V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertNotNull(find(n, "loaded"));
+        assertNotNull(find(n, "info"));
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature
@@ -583,6 +597,19 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(1, calls(w, "registryKey"));
         assertTrue(selector(w).startsWith("loadContentsFromManager"), selector(w));
         assertEquals(0, st.repair.dropped);
+    }
+
+    /** Forge's onFinalizeSpawn(mob, level, difficulty, type, data, tag) is NeoForge's finalizeMobSpawn without the tag: kept, moved there. */
+    @Test
+    void renamedAndTagDropped_eventHooksOnFinalizeSpawn() {
+        String args = "Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;"
+                + "Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;";
+        ClassNode n = mixin("m/EventHooksMixin", "net/neoforged/neoforge/event/EventHooks");
+        handler(n, "onSpawn", "(" + args + "Lnet/minecraft/nbt/CompoundTag;" + CIR + ")V", "onFinalizeSpawn");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).startsWith("finalizeMobSpawn(" + args + ")")),
+                "an injection into finalizeMobSpawn");
     }
 
     /** setViewDistance is setServerViewDistance in 1.21.1, same parameter. */

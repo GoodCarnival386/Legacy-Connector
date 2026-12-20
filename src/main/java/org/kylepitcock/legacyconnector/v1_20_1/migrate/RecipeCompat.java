@@ -851,6 +851,9 @@ public final class RecipeCompat {
                     try {
                         recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own);
                     } catch (RuntimeException e) {
+                        // a singleplayer client of this game's own server: Forge 1.20.1 handed it the server's recipe and never ran the reader
+                        Object local = isPlaceholder(id) ? null : LocalRecipes1201.fallback(id, serializer.getClass().getName(), LocalRecipes1201.localServer(), e);
+                        if (local instanceof Recipe kept) return kept;
                         // the recipe and serializer by name: the packet error alone does not say which of thousands of recipes it was
                         // with the recipe's bytes as sent, so a writer/reader mismatch can be read off the report
                         throw new io.netty.handler.codec.DecoderException("Legacy recipe " + id + " (serializer " + serializer.getClass().getName()
@@ -869,7 +872,9 @@ public final class RecipeCompat {
                 io.netty.buffer.ByteBuf bytes = io.netty.buffer.Unpooled.buffer();
                 try {
                     var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
-                    own.writeResourceLocation(networkId(recipe));
+                    net.minecraft.resources.ResourceLocation sentId = networkId(recipe);
+                    own.writeResourceLocation(sentId);
+                    if (!isPlaceholder(sentId)) LocalRecipes1201.written(sentId, recipe, LocalRecipes1201.localServer());
                     if (to != null) invoke(to, serializer, own, recipe);
                     else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking, cookingWithCategory(serializer));
                     else requireInherited(inherited, serializer).encode(own, recipe);

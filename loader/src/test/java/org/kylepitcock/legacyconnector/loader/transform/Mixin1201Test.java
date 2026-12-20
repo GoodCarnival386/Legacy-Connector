@@ -1228,6 +1228,25 @@ class Mixin1201Test implements Opcodes {
                 st.instanceStandIns.get("m/SpecAccessor.getChildConfig()Lcom/electronwill/nightconfig/core/Config;"));
     }
 
+    /** A mod's own title screen reads 1.20.1's TitleScreen.warningLabel (field and class gone in 1.21.1): the accessor answers through the helper (null). */
+    @Test
+    void anAccessorOfTheGoneTitleWarningLabelGoesToTheHelper() {
+        String label = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningLabel1201;";
+        ClassNode n = mixin("m/TitleScreenAccessor", "net/minecraft/client/gui/screens/TitleScreen");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getWarningLabel", "()" + label, null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "warningLabel"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientCompat|titleWarningLabel|(Lnet/minecraft/client/gui/screens/TitleScreen;)" + label,
+                st.instanceStandIns.get("m/TitleScreenAccessor.getWarningLabel()" + label));
+    }
+
     @Test
     void aMixinOfALayerStandInThatKeepsTheOldMembersIsKept() {
         // the loot data manager stand-in keeps elements/typeKeys/apply, so a library's mixin adding loot tables in code still applies

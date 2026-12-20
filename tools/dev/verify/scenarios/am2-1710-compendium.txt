@@ -40,6 +40,18 @@ shot frame-progress
 wait 400
 expect ^frames watched 0 client arsmagica2:arcanecompendium$ :: (function(){try{var cl=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').class.getClassLoader();var AM=cl.loadClass('am2.AMCore');var p=AM.getField('proxy').get(null);var w=p.getClass().getField('itemFrameWatcher').get(p);var W=cl.loadClass('am2.ItemFrameWatcher');var wf=W.getDeclaredField('watchedFrames');wf.setAccessible(true);var n=wf.get(w).size();var IF=Java.type('net.minecraft.world.entity.decoration.ItemFrame');var AABB=Java.type('net.minecraft.world.phys.AABB');var l=mc.level.getEntitiesOfClass(IF.class,new AABB(-5,140,-5,5,160,5));return 'frames watched '+n+' client '+(l.size()>0?l.get(0).getItem().getItem():'none');}catch(x){return 'frames err '+x;}})()
 shot frame-done
+# 5. the movement input place (EntityPlayerSP.onLivingUpdate right after MovementInput.updatePlayerMoveState): AM2 swaps the keys there; under its
+#    Scramble Synapses effect the forward key walks the player backward (facing north, z grows instead of shrinking).
+cmd /clear @s
+cmd /tp @s 0.5 149 -1.5 180 0
+wait 10
+expect ^scrambled arsmagica2:\S+$ :: (function(){var out='not run';server.executeBlocking(function(){try{var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=R.MOB_EFFECT.keySet().iterator();var key=null;while(it.hasNext()){var k=it.next();if(k.toString().toLowerCase().indexOf('scramble')>=0)key=k;}if(key==null){out='no effect';return;}var p=server.getPlayerList().getPlayers().get(0);var MEI=Java.type('net.minecraft.world.effect.MobEffectInstance');p.addEffect(new MEI(R.MOB_EFFECT.getHolder(key).get(),400));out='scrambled '+key;}catch(e){out='error '+e;}});return out;})()
+wait 10
+expect ^marked$ :: (function(){var S=Java.type('java.lang.System');S.setProperty('lc.am2z',''+mc.player.getZ());return 'marked';})()
+walk forward 10
+wait 5
+expect ^backward true :: (function(){var dz=mc.player.getZ()-parseFloat(Java.type('java.lang.System').getProperty('lc.am2z'));return 'backward '+(dz>0.5)+' dz '+dz.toFixed(2);})()
+cmd /effect clear @s
 cmd /item replace entity @s armor.feet with arsmagica2:enderboots
 cmd /gamemode survival
 wait 10

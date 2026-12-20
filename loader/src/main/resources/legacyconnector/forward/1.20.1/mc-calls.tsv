@@ -130,6 +130,7 @@ net/minecraft/world/level/block/Block	playerWillDestroy	(Lnet/minecraft/world/le
 net/minecraft/world/phys/AABB	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V	=args	RemovedCalls1201.blockX@0,RemovedCalls1201.blockY@0,RemovedCalls1201.blockZ@0,RemovedCalls1201.blockX@1,RemovedCalls1201.blockY@1,RemovedCalls1201.blockZ@1	(DDDDDD)V
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier
 net/minecraft/world/item/DyeColor	getTextureDiffuseColors	()[F	MiscCompat	dyeColors
+net/minecraft/world/item/DyeColor	getColor	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;	MiscCompat	dyeColorOf	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;
 net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	HolderCompat	getEnchantments
 net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V	HolderCompat	setEnchantments
 net/minecraft/world/item/ItemStack	enchant	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;I)V	HolderCompat	enchant
@@ -1073,6 +1074,8 @@ net/neoforged/fml/config/ModConfig	getHandler	()Llegacyconnector/v1_20_1/net/min
 net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network/FriendlyByteBuf;Ljava/lang/Object;)V	MiscCompat	serializerWrite	-
 net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	MiscCompat	serializerRead	-
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
+# the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
+net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	MiscCompat	modVersion	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -1605,6 +1608,7 @@ net/minecraft/world/entity/projectile/DragonFireball	<init>	(Lnet/minecraft/worl
 net/minecraft/world/level/Explosion	getDamageSource	()Lnet/minecraft/world/damagesource/DamageSource;	ExplosionCompat	getDamageSource	-
 net/minecraft/world/level/Explosion	addBlockDrops	(Lit/unimi/dsi/fastutil/objects/ObjectArrayList;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V	ExplosionCompat	addBlockDrops	-
 net/minecraft/network/protocol/game/ClientboundExplodePacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V@special	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+net/minecraft/network/protocol/game/ClientboundExplodePacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V@virtual	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
 net/minecraft/network/protocol/game/ClientboundExplodePacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
 # ProjectileImpactEvent.ImpactResult (an enum of Forge 1.20.1) is the migrate class LegacyImpactResult (mc-classes.tsv); handlers set it per event, a copy of the arrow tick reads it back
 net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResultNullable	-
@@ -1652,6 +1656,8 @@ java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isA
 net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer
 # ConcretePowderBlock.concrete: the solid BlockState in 1.20.1, the Block in 1.21.1 (Create reads it through an accessor for its washing recipes)
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
+# TitleScreen.warningLabel: 1.21.1 shows no warning label, so a mod reading it (an accessor of its own title screen) gets null, as 1.20.1 answered on 64-bit Java
+net/minecraft/client/gui/screens/TitleScreen	$get$warningLabel	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningLabel1201;	ClientCompat	titleWarningLabel	-
 # LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
 net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
 # a subclass of Forge's strict NBT ingredient (1.18.2 NBTIngredient, ATM7: Placebo) calls its (ItemStack) constructor, keyed by the mapped owner (mc-classes: StrictNBTIngredient -> Ingredient, which never had that constructor): 1.21.1 builds the Ingredient on a data component ingredient
@@ -1682,6 +1688,8 @@ java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
@@ -2158,6 +2166,10 @@ net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecra
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-
+# A mod's ReloadableResourceManager.registerReloadListener off the render thread (client setup runs on reload workers): handed to the game thread
+net/minecraft/server/packs/resources/ReloadableResourceManager	registerReloadListener	(Lnet/minecraft/server/packs/resources/PreparableReloadListener;)V	ReloadListeners1201	register	-
 # 1.20.1 FilePackResources.file (1.21.1: in the pack's SharedZipFileAccess): a mixin's shadow of it reads the pack's zip file
 net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTargetCompat	filePackFile	-
 net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-
+# 1.21.1 getItemPredicate answers ItemPredicateArgument.Result (a Predicate<ItemStack>); a call or method reference with the 1.20.1 descriptor links to it
+net/minecraft/commands/arguments/item/ItemPredicateArgument	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Ljava/util/function/Predicate;	=	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;

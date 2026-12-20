@@ -6,10 +6,17 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.SpriteLoader;
+import net.minecraft.client.renderer.texture.Stitcher;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
@@ -20,10 +27,16 @@ import net.minecraft.server.packs.resources.ResourceMetadata;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.textures.SpriteContentsConstructor;
 import org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin;
+import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAtlasPoints1192;
+import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAtlasSprite1192;
+import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySpriteInfo1192;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.sugar.Local;
 
 /**
  * Puts back 1.20.1's {@code SpriteLoader.loadSprite(location, resource)} (mixin-targets.tsv E row), the static method that read one texture of an
@@ -34,6 +47,11 @@ import org.spongepowered.asm.mixin.injection.At;
  * <p>
  * Atlases read sprites through the copy only when a legacy mod's mixin was applied to the sprite loader ({@link LegacyMixinPlugin#LEGACY_SPRITE_LOADER});
  * otherwise 1.21.1's loader runs unchanged.
+ * <p>
+ * When a legacy mixin applied to the atlas itself ({@link LegacyMixinPlugin#LEGACY_TEXTURE_ATLAS}), the loader also goes through 1.19.2's atlas points
+ * that {@code TextureAtlasLegacy1192Mixin} puts back: each texture's frame size is the one 1.19.2's per-texture step queued (mixins there set a texture
+ * type's frame layout), and the stitched sprites are what 1.19.2's {@code getLoadedSprites} answers (mixins there put their own sprite classes in the
+ * list; such a sprite takes the place of the one it replaced, {@link LegacyAtlasSprite1192#adopt}).
  */
 @Mixin(value = SpriteLoader.class, priority = 100)
 public abstract class SpriteLoaderLegacy1201Mixin {
@@ -42,7 +60,25 @@ public abstract class SpriteLoaderLegacy1201Mixin {
     @Unique
     private static final Logger LC$LOGGER = LogUtils.getLogger();
 
-    /** The sprite being read on this thread: {metadata the atlas asks for (ResourceMetadata), the constructor it was given}. */
+    /** The atlas this loader stitches (1.19.2's points are on it), when it was made for one. */
+    @Unique
+    @Nullable
+    private TextureAtlas lc$atlas;
+
+    @Inject(method = "create(Lnet/minecraft/client/renderer/texture/TextureAtlas;)Lnet/minecraft/client/renderer/texture/SpriteLoader;", at = @At("RETURN"),
+            require = 0)
+    private static void lc$rememberAtlas(TextureAtlas atlas, CallbackInfoReturnable<SpriteLoader> cir) {
+        if (Boolean.getBoolean(LegacyMixinPlugin.LEGACY_TEXTURE_ATLAS)) ((SpriteLoaderLegacy1201Mixin) (Object) cir.getReturnValue()).lc$atlas = atlas;
+    }
+
+    /** 1.19.2's atlas points, when a legacy mixin applied to the atlas this loader stitches. */
+    @Unique
+    @Nullable
+    private LegacyAtlasPoints1192 lc$legacyAtlas() {
+        return lc$atlas instanceof LegacyAtlasPoints1192 points ? points : null;
+    }
+
+    /** The sprite being read on this thread: {metadata the atlas asks for (ResourceMetadata), the constructor it was given, 1.19.2's atlas points or null}. */
     @Unique
     private static final ThreadLocal<Object[]> LC$SPRITE = new ThreadLocal<>();
 
@@ -50,7 +86,8 @@ public abstract class SpriteLoaderLegacy1201Mixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/atlas/SpriteResourceLoader;create(Ljava/util/Collection;)Lnet/minecraft/client/renderer/texture/atlas/SpriteResourceLoader;"),
             require = 0)
     private SpriteResourceLoader lc$legacyLoader(Collection<MetadataSectionSerializer<?>> sections, Operation<SpriteResourceLoader> original) {
-        if (!LC$LEGACY) return original.call(sections);
+        LegacyAtlasPoints1192 atlas = lc$legacyAtlas();
+        if (!LC$LEGACY && atlas == null) return original.call(sections);
         return (location, resource, constructor) -> {
             ResourceMetadata metadata;
             try {
@@ -60,7 +97,7 @@ public abstract class SpriteLoaderLegacy1201Mixin {
                 return null;
             }
             Object[] outer = LC$SPRITE.get();
-            LC$SPRITE.set(new Object[] {metadata, constructor});
+            LC$SPRITE.set(new Object[] {metadata, constructor, atlas});
             try {
                 return loadSprite(location, resource);
             } finally {
@@ -78,12 +115,55 @@ public abstract class SpriteLoaderLegacy1201Mixin {
         NativeImage nativeimage = lc$image(location, resource);
         if (nativeimage == null) return null;
         FrameSize framesize = animationmetadatasection.calculateFrameSize(nativeimage.getWidth(), nativeimage.getHeight());
+        framesize = lc$legacyFrameSize(location, resource, framesize);
+        if (framesize == null) {
+            nativeimage.close();
+            return null;
+        }
         if (Mth.isMultipleOf(nativeimage.getWidth(), framesize.width()) && Mth.isMultipleOf(nativeimage.getHeight(), framesize.height()))
             return lc$create(location, framesize, nativeimage);
         LC$LOGGER.error("Image {} size {},{} is not multiple of frame size {},{}", location, nativeimage.getWidth(), nativeimage.getHeight(),
                 framesize.width(), framesize.height());
         nativeimage.close();
         return null;
+    }
+
+    /**
+     * The frame size 1.19.2's per-texture step queued for the texture (legacy mixins there set a texture type's frame layout), when the atlas has
+     * legacy mixins; null when 1.19.2 skipped the texture.
+     */
+    @Unique
+    @Nullable
+    private static FrameSize lc$legacyFrameSize(ResourceLocation location, Resource resource, FrameSize framesize) {
+        Object[] sprite = LC$SPRITE.get();
+        if (sprite == null || !(sprite[2] instanceof LegacyAtlasPoints1192 atlas)) return framesize;
+        LegacySpriteInfo1192 info = atlas.legacyconnector$spriteInfo(location, resource);
+        return info == null ? null : new FrameSize(info.width, info.height);
+    }
+
+    /**
+     * The stitched sprites, through 1.19.2's {@code getLoadedSprites} when the atlas has legacy mixins: a sprite a mixin put in another's place in the
+     * list replaces it (under the replaced sprite's name).
+     */
+    @WrapOperation(method = "stitch(Ljava/util/List;ILjava/util/concurrent/Executor;)Lnet/minecraft/client/renderer/texture/SpriteLoader$Preparations;",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/SpriteLoader;getStitchedSprites(Lnet/minecraft/client/renderer/texture/Stitcher;II)Ljava/util/Map;"),
+            require = 0)
+    private Map<ResourceLocation, TextureAtlasSprite> lc$loadedSprites(SpriteLoader self, Stitcher<SpriteContents> stitcher, int width, int height,
+            Operation<Map<ResourceLocation, TextureAtlasSprite>> original, @Local(argsOnly = true) int mipLevel) {
+        Map<ResourceLocation, TextureAtlasSprite> stitched = original.call(self, stitcher, width, height);
+        LegacyAtlasPoints1192 atlas = lc$legacyAtlas();
+        if (atlas == null) return stitched;
+        List<TextureAtlasSprite> before = new ArrayList<>(stitched.values());
+        List<TextureAtlasSprite> after = atlas.legacyconnector$loadedSprites(new ArrayList<>(before), stitcher, mipLevel);
+        if (after == null || after.size() != before.size()) return stitched;
+        Map<ResourceLocation, TextureAtlasSprite> out = new HashMap<>(stitched);
+        for (int i = 0; i < before.size(); i++) {
+            TextureAtlasSprite was = before.get(i), now = after.get(i);
+            if (now == null || now == was) continue;
+            if (now instanceof LegacyAtlasSprite1192 legacy) legacy.adopt(was);
+            out.put(was.contents().name(), now);
+        }
+        return out;
     }
 
     /** The sprite's metadata: the sections the atlas asks for, or the animation section alone (a legacy call outside an atlas load). */
