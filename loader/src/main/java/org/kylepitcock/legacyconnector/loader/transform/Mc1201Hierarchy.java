@@ -63,6 +63,11 @@ public final class Mc1201Hierarchy {
         return this;
     }
 
+    /** The other jars' classes of the mod set ({@link #peers(Map)}). */
+    public Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerClasses() {
+        return peers;
+    }
+
     public Mc1201Hierarchy peers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) {
         this.peers = peers == null ? Map.of() : peers;
         return this;

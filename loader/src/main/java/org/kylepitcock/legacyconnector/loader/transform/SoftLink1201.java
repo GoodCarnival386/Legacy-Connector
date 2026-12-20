@@ -150,11 +150,36 @@ public final class SoftLink1201 implements Opcodes {
                 if (n.interfaces != null) mixinSupers.computeIfAbsent(t, k -> new LinkedHashSet<>()).addAll(n.interfaces);
                 Set<String> ms = mixinMethods.computeIfAbsent(t, k -> new HashSet<>());
                 for (MethodNode m : n.methods) {
-                    if (m.name.startsWith("<") || has(m.visibleAnnotations, SHADOW) || has(m.invisibleAnnotations, SHADOW)) continue;
+                    if (m.name.startsWith("<") || shadow(m)) continue;
                     ms.add(m.name + m.desc);
                 }
             }
         }
+        // the methods the other jars' mixins add (an add-on calls KubeJS's Player.kjs$getData(), which KubeJS's own mixin puts on Player). Only those
+        // exact methods: a peer's interfaces would make every member asked through them "unknown" (the peer records hold few members), which leaves
+        // a missing member unpatched
+        for (var info : hierarchy.peerClasses().values()) {
+            if (info.mixinTargets.isEmpty() || info.mixinMethods.isEmpty() || mod.containsKey(info.name)) continue;
+            for (String t : info.mixinTargets) mixinMethods.computeIfAbsent(t, k -> new HashSet<>()).addAll(info.mixinMethods);
+        }
+    }
+
+    /**
+     * A method a mixin class adds to its target under its own name: none of Mixin's annotations, or only {@code @Unique}. Injector handlers are merged
+     * under other names, {@code @Overwrite} replaces a method the target has, accessors and invokers stand for target members.
+     */
+    static boolean addedByMixin(MethodNode m) {
+        if (m.name.startsWith("<") || (m.access & ACC_ABSTRACT) != 0) return false;
+        for (List<AnnotationNode> as : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (as == null) continue;
+            for (AnnotationNode a : as) if (a.desc.startsWith("Lorg/spongepowered/") && !a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;")) return false;
+        }
+        return true;
+    }
+
+    /** A {@code @Shadow} member of a mixin: it names the target's, it adds nothing. */
+    static boolean shadow(MethodNode m) {
+        return has(m.visibleAnnotations, SHADOW) || has(m.invisibleAnnotations, SHADOW);
     }
 
     private static boolean has(List<AnnotationNode> as, String desc) {

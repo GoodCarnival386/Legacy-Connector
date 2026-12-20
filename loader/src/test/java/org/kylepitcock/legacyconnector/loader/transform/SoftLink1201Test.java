@@ -140,6 +140,32 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
+    void aMethodAnotherJarsMixinAddsToAGameClassLinks() {
+        // an add-on calls KubeJS's Player.kjs$getData(), which KubeJS's PlayerMixin declares (no Mixin annotation): the call stays; a member the
+        // peer mixin does not add is still missing
+        var mixin = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/mixin/BaseMixin", "java/lang/Object", List.of("lib/BaseKJS"), ACC_PUBLIC);
+        mixin.mixinTargets = List.of(BASE);
+        mixin.mixinMethods = Set.of("kjs$data()Ljava/lang/Object;");
+        Mc1201Hierarchy h = new Mc1201Hierarchy().peers(Map.of(mixin.name, mixin));
+        ClassNode c = cls("addon/User", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(L" + BASE + ";)V", null, null);
+        c.methods.add(m);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, BASE, "kjs$data", "()Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, BASE, "kjs$other", "()Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        h.add(c);
+        SoftLink1201 s = new SoftLink1201(List.of(c), h);
+        s.apply(c);
+        assertTrue(has(m, INVOKEVIRTUAL, "kjs$data"));
+        assertFalse(has(m, INVOKEVIRTUAL, "kjs$other"));
+        assertEquals(Set.of(BASE + ".kjs$other()Ljava/lang/Object;"), s.stats.missingMethods);
+    }
+
+    @Test
     void membersInheritedFromAnotherLegacyJarAreNeverJudgedMissing() {
         // GTCEu: GTRegistrate extends its nested Registrate's AbstractRegistrate, which a mixin of GTCEu targets; merequester: a part reads AE2's
         // inherited static MODEL_BASE. The peer records list only the members migration tables name, so neither member is known here: both stay.
