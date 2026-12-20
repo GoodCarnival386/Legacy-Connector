@@ -39,13 +39,13 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * biome configs) made none at all before, and a registrar that builds a mod's noise settings from that mod's blocks finds them registered by the
  * mod's own block handler (Structure Gel and Blue Skies' Everbright). A handler that does not ask for those registries ignores them, as on Forge.
  * <p>
- * Forge posted every registry other than blocks and items after those two (blocks, items, then the rest by name). A handler that only reads the
- * event's key, to time work it queued at the block event (the loader routes such reads through {@link #timingKey}: a 1.19.2 block-set library builds
- * its wood types and registers every mod's queued wood-type blocks and items when the fluid event comes), ran on Forge once all blocks and items
- * were there. NeoForge posts fluids, sound and game events before blocks: the handler found no modded blocks and an empty queue, and the blocks
- * queued after it were never registered (a decoration mod's hanging signs, one per wood type). Such a handler gets a placeholder key at an event Forge posted after
- * items and the event again, with its real key, once the item event is through. Handlers that register through the event keep NeoForge's
- * place (translated fluid blocks need their fluid at construction).
+ * Forge posted the block event first. A handler that only reads the event's key, to time work it queued at the block event (the loader routes such
+ * reads through {@link #timingKey}: a 1.19.2 block-set library builds its wood types from the registered blocks and registers every mod's queued
+ * wood-type blocks when the fluid event comes, and their items at the item event), ran on Forge once all blocks were there. NeoForge posts fluids,
+ * sound and game events before blocks: the handler found no modded blocks and an empty queue, and the blocks queued after it were never registered
+ * (a decoration mod's hanging signs, one per wood type). Such a handler gets a placeholder key at an event that comes before the block event, and the
+ * event again, with its real key, once every handler had the block event (before the item event, like the held mob effects). Handlers that register
+ * through the event keep NeoForge's place (translated fluid blocks need their fluid at construction).
  */
 public final class RegisterOrder1201 {
     private RegisterOrder1201() {}
@@ -79,21 +79,20 @@ public final class RegisterOrder1201 {
     private static final ThreadLocal<Consumer<Event>> CURRENT = new ThreadLocal<>();
     /** The key a timing read gets for an event its handler has again later: equal to no registry's key. */
     static final ResourceKey<? extends Registry<?>> HELD_KEY = ResourceKey.createRegistryKey(
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "held_until_items"));
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "held_until_blocks"));
 
     /**
      * The key of a register event, for a translated handler that reads nothing else of it (see the class comment): the real key, except at an event
-     * Forge posted after blocks and items that comes before the item event: then a placeholder, and the handler gets the event again after the
-     * item event.
+     * that comes before the block event: then a placeholder, and the handler gets the event again once every handler had the block event.
      */
     public static ResourceKey<? extends Registry<?>> timingKey(RegisterEvent event) {
         ResourceKey<? extends Registry<?>> key = event.getRegistryKey();
         Consumer<Event> current = CURRENT.get();
-        if (current == null || key.equals(Registries.BLOCK) || key.equals(Registries.ITEM)) return key;
+        if (current == null || key.equals(Registries.BLOCK)) return key;
         synchronized (LOCK) {
-            if (itemsSeen) return key;
-            for (Held h : HELD_FOR_ITEMS) if (h.listener() == current && h.key().equals(key)) return HELD_KEY;
-            HELD_FOR_ITEMS.add(new Held(current, key, activeContainer()));
+            if (blocksSeen || released) return key;
+            for (Held h : HELD) if (h.listener() == current && h.key().equals(key)) return HELD_KEY;
+            HELD.add(new Held(current, key, activeContainer()));
         }
         return HELD_KEY;
     }

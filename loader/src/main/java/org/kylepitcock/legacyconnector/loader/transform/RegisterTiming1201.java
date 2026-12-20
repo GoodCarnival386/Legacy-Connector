@@ -10,10 +10,10 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
- * A register event handler that reads nothing of the event but its key uses the event as a clock: Forge posted every registry other than blocks and
- * items after those two, so such a handler that waits for, say, the fluid event ran once every block and item was registered (a block-set library of 1.19.2
- * builds its wood types and registers the blocks and items other mods queued at the block event then). NeoForge posts fluids, sound and game events before blocks.
- * Each such key read becomes {@code RegisterOrder1201.timingKey}, which gives the handler that event again after the item event (see that class).
+ * A register event handler that reads nothing of the event but its key uses the event as a clock: Forge posted the block event first, so such a
+ * handler that waits for, say, the fluid event ran once every block was registered (a block-set library of 1.19.2 builds its wood types and registers
+ * the blocks other mods queued at the block event then). NeoForge posts fluids, sound and game events before blocks. Each such key read becomes
+ * {@code RegisterOrder1201.timingKey}, which gives the handler that event again after the block event (see that class).
  * <p>
  * Only a method whose every use of its {@code RegisterEvent} parameter is a {@code getRegistryKey()} call on it, and which calls no {@code register}
  * method itself, qualifies: a handler that registers through the event or a registry, or hands the event on, keeps NeoForge's place.
