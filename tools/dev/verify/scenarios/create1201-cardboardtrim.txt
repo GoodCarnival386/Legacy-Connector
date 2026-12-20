@@ -1,0 +1,14 @@
+# A 1.20.1 mixin injects at the head of ArmorTrim.innerTexture/outerTexture(ArmorMaterial) to give trims on the mod's cardboard armor their own
+# textures (its lambda asks the shadowed getColorPaletteSuffix(ArmorMaterial)). 1.21.1 takes the material's registry entry and made the suffix a static
+# of both entries: the handler gets the 1.20.1 material back and the shadow call a helper with the same answer. Trimmed cardboard armor answers the
+# mod's trim textures; shot: third person, gold-trimmed cardboard chestplate and leggings.
+mods: 1.20.1 create-1.20.1-6
+wait 40
+cmd /item replace entity @p armor.chest with create:cardboard_chestplate[trim={material:"minecraft:gold",pattern:"minecraft:coast"}]
+cmd /item replace entity @p armor.legs with create:cardboard_leggings[trim={material:"minecraft:gold",pattern:"minecraft:coast"}]
+cmd /item replace entity @p weapon.mainhand with minecraft:air
+wait 20
+expect TRIM item=create:cardboard_chestplate outer=create:\S+ inner=create:\S+ :: (function(){try{var ES=Java.type('net.minecraft.world.entity.EquipmentSlot');var DC=Java.type('net.minecraft.core.component.DataComponents');var st=mc.player.getItemBySlot(ES.CHEST);var tr=st.get(DC.TRIM);var m=st.getItem().getMaterial();var legs=mc.player.getItemBySlot(ES.LEGS);return 'TRIM item='+Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM.getKey(st.getItem())+' outer='+tr.outerTexture(m)+' inner='+legs.get(DC.TRIM).innerTexture(legs.getItem().getMaterial());}catch(e){return 'ERR '+e;}})()
+expect cam=ok :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);return 'cam=ok';})()
+wait 20
+shot cardboard-trim
