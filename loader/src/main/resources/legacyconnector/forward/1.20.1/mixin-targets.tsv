@@ -104,6 +104,9 @@ R	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	getSkin
 M	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	()Lnet/minecraft/client/resources/PlayerSkin;		Z	retOld=MixinTargetCompat.capeLoadedOfSkin,retNew=MixinTargetCompat.skinWithCapeLoaded
 # pure renames of methods with an unchanged descriptor (Yarn-style names that Forge mods of Fabric lineage carry, and 1.21.1 renames)
 R	net/minecraft/client/renderer/block/model/ItemOverrides	apply	resolve
+# RegistrySetBuilder$BuildState.reportRemainingUnreferencedValues reported unreferenced keys, then orphaned values; 1.21.1 split it, and the first add
+# (ordinal 0, the unreferenced key) is in reportNotCollectedHolders
+R	net/minecraft/core/RegistrySetBuilder$BuildState	reportRemainingUnreferencedValues	reportNotCollectedHolders
 R	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	getPathTypeFromState
 R	net/minecraft/world/entity/LivingEntity	isClimbing	onClimbable
 R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackground
