@@ -135,6 +135,25 @@ class PalladiumMixinCompat1201Test implements Opcodes {
     }
 
     @Test
+    void scoreboardHandlerKeepsWorkingWhenTheGenericMigrationAlreadyMadeTheDisplayLookupStatic() {
+        ClassNode node = new ClassNode();
+        node.name = "net/threetag/palladium/mixin/ServerScoreboardMixin";
+        String oldSet = "(IL" + OBJECTIVE + ";" + CI + ")V";
+        MethodNode setDisplay = new MethodNode(ACC_PUBLIC, "setDisplayObjective", oldSet, null, null);
+        setDisplay.instructions.add(new VarInsnNode(ALOAD, 0));
+        setDisplay.instructions.add(new VarInsnNode(ILOAD, 1));
+        setDisplay.instructions.add(new MethodInsnNode(INVOKESTATIC,
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201", "getDisplayObjective",
+                "(Lnet/minecraft/world/scores/Scoreboard;I)L" + OBJECTIVE + ";", false));
+        setDisplay.instructions.add(new InsnNode(POP));
+        setDisplay.instructions.add(new InsnNode(RETURN));
+        node.methods.add(setDisplay);
+        PalladiumMixinCompat1201.apply(node);
+        assertTrue(hasCall(setDisplay, INVOKEVIRTUAL, "net/minecraft/world/scores/Scoreboard",
+                "getDisplayObjective", "(L" + SLOT + ";)L" + OBJECTIVE + ";"));
+    }
+
+    @Test
     void playerListScoreboardReplayUsesPlayerScoreEntriesAndTheNewScorePacket() {
         ClassNode node = new ClassNode();
         node.name = "net/threetag/palladium/mixin/PlayerListMixin";
