@@ -43,8 +43,9 @@ public interface IForgeRegistry<V> extends Iterable<V> {
     /** Forge 1.18.2's {@code getRegistrySuperType()}: the class of the registry's entries (Object for a registry the layer has no class for). */
     @SuppressWarnings("unchecked")
     default Class<V> getRegistrySuperType() {
-        Class<?> type = org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(getRegistryKey());
-        if (type == null) org.kylepitcock.legacyconnector.v1_18_2.Registry1182.untyped(getRegistryKey());
+        net.minecraft.resources.ResourceKey<?> key = legacyconnector.v1_20_1.ForgeApiTail1201.registrationKey(getRegistryKey());
+        Class<?> type = org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf((net.minecraft.resources.ResourceKey) key);
+        if (type == null) org.kylepitcock.legacyconnector.v1_18_2.Registry1182.untyped((net.minecraft.resources.ResourceKey) key);
         return (Class<V>) (type != null ? type : Object.class);
     }
 

@@ -419,10 +419,16 @@ public final class Render1165 {
         event.addListener(widget);
     }
 
-    /** Forge 36 {@code ForgeHooksClient.handlePerspective(model, transform, pose)}: the model's own transform (right hand, as Forge 36 had no hand). */
+    /**
+     * Forge 36-40 {@code ForgeHooksClient.handlePerspective(model, transform, pose)}: applies the model's own {@code ItemTransforms} entry for the
+     * context to the stack (right hand, as Forge 36-40 had no hand) and returns the model. It never asked the model again: a model's own
+     * {@code handlePerspective} calls it with {@code this} (Silent Gear's tools), and going through {@code handleCameraTransforms} came back into that
+     * override forever (a StackOverflowError on the first tool drawn).
+     */
     public static net.minecraft.client.resources.model.BakedModel handlePerspective(net.minecraft.client.resources.model.BakedModel model,
             ItemDisplayContext context, PoseStack pose) {
-        return net.neoforged.neoforge.client.ClientHooks.handleCameraTransforms(pose, model, context, false);
+        model.getTransforms().getTransform(context).apply(false, pose);
+        return model;
     }
 
     /** {@code BlockEntityRenderDispatcher.getFont()}: the game's font. */

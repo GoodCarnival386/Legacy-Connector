@@ -28,6 +28,8 @@ final class Forge1201Client {
 
     static void init(IEventBus modBus) {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMapDecorationRenderers::register);
+        // the client's tags arrive before login since 1.20.2; legacy mods waiting for login plus tags (JEI) get them again after it
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.ClientTagsAfterLogin1201.install();
         boolean flightDiagnosticsEnabled = PalladiumFlightDebugCompat.isEnabled();
         if (flightDiagnosticsEnabled) {
             // This observer is owned by Legacy Connector, not by PalladiumCore's translated nested jar.

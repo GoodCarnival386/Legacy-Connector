@@ -961,13 +961,16 @@ final class Mixin1201 {
         if (name == null) name = invokerTargetName(m.name);
         if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) return false;
         Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
-        if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null) return false;
+        if (rule == null || rule.helper().startsWith("=")) return false;
         if (!Boolean.FALSE.equals(hasMember(target, name + m.desc, true, h, new java.util.HashSet<>()))) return false; // the host has it: Mixin applies the invoker
         String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
         Type[] args = Type.getArgumentTypes(m.desc);
         StringBuilder d = new StringBuilder("(L").append(target).append(';');
         for (Type t : args) d.append(t.getDescriptor());
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
+        // a row that spells the helper's descriptor out takes the invoker only when it is that same receiver-first shape (Botania's
+        // AccessorLivingEntity.callCreateLootContext, row LivingEntity.createLootContext -> Loot1192.entityLootContext(LivingEntity, boolean, DamageSource))
+        if (rule.helperDesc() != null && !rule.helperDesc().equals(d.toString())) return false;
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
         st.standInInstanceTests.putIfAbsent(mixinClass, target);
