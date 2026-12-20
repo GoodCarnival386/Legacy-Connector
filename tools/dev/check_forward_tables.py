@@ -16,6 +16,7 @@ Reports two kinds of problems:
 Existing problems are frozen in tools/dev/forward-tables-baseline.txt: the check fails only on a problem that is not listed there, and
 reports listed problems that are gone (run with --update to drop them from the baseline; the list is meant to shrink, not grow).
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import os, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

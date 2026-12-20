@@ -70,6 +70,9 @@ public final class Mc1201Hierarchy {
 
     /** Adds the classes of the jar being translated. */
     public Mc1201Hierarchy add(ClassNode node) {
+        // a copy of a library the game ships (JOML, Guava...) bundled in a jar is dropped and served by the game's own: it is not a class of the mod, so
+        // the call rows of the host's version of that library apply (one bundled JOML in a set kept every other jar's JOML rows from matching)
+        if (LegacyJarTransformer.isProvidedLibrary(node.name)) return this;
         mod.put(node.name, node);
         return this;
     }

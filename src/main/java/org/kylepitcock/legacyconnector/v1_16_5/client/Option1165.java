@@ -37,6 +37,32 @@ public abstract class Option1165 {
             },
             (o, option) -> option.genericValueLabel(net.minecraft.network.chat.CommonComponents.optionStatus(o.ambientOcclusion().get())));
 
+    /** 1.16's {@code AbstractOption.FRAMERATE_LIMIT}: 10 to 260 (260 shows as unlimited). */
+    public static final ProgressOption1165 FRAMERATE_LIMIT = new ProgressOption1165("options.framerateLimit", 10.0, 260.0, 10.0F,
+            o -> (double) o.framerateLimit().get(),
+            (o, v) -> o.framerateLimit().set(Math.max(10, Math.min(260, v.intValue()))),
+            (o, option) -> option.genericValueLabel(o.framerateLimit().get() >= 260
+                    ? Component.translatable("options.framerateLimit.max") : Component.literal(Integer.toString(o.framerateLimit().get()))));
+
+    /** 1.16's {@code AbstractOption.USE_FULLSCREEN}: on/off over the window's fullscreen state. */
+    public static final BooleanOption1165 USE_FULLSCREEN = new BooleanOption1165("options.fullscreen", o -> o.fullscreen().get(), (o, v) -> o.fullscreen().set(v));
+
+    /** The widgets the list's rows were built with ({@code OptionsRowList.findOption}), per list and option. */
+    private static final java.util.Map<net.minecraft.client.gui.components.OptionsList, java.util.Map<Option1165, AbstractWidget>> BUILT =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static AbstractWidget build(net.minecraft.client.gui.components.OptionsList list, Option1165 option, int width) {
+        AbstractWidget w = option.createButton(net.minecraft.client.Minecraft.getInstance().options, 0, 0, width);
+        BUILT.computeIfAbsent(list, k -> new java.util.IdentityHashMap<>()).put(option, w);
+        return w;
+    }
+
+    /** {@code optionsRowList.findOption(option)}: the widget made for the option, or null. */
+    public static AbstractWidget findOption(net.minecraft.client.gui.components.OptionsList list, Option1165 option) {
+        java.util.Map<Option1165, AbstractWidget> m = BUILT.get(list);
+        return m == null ? null : m.get(option);
+    }
+
     private final Component caption;
     private Optional<List<FormattedCharSequence>> toolTip = Optional.empty();
 
@@ -85,14 +111,14 @@ public abstract class Option1165 {
     /** {@code optionsRowList.addBig(option)}: the option's widget, full width, on a row of its own; answers the row's index as 1.16 did. */
     public static int addBig(net.minecraft.client.gui.components.OptionsList list, Option1165 option) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        list.addSmall(option.createButton(mc.options, 0, 0, 310), null);
+        list.addSmall(build(list, option, 310), null);
         return list.children().size() - 1;
     }
 
     /** {@code optionsRowList.addSmall(left, right)}: two half-width widgets on one row ({@code right} may be null). */
     public static void addSmall(net.minecraft.client.gui.components.OptionsList list, Option1165 left, Option1165 right) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        list.addSmall(left.createButton(mc.options, 0, 0, 150), right == null ? null : right.createButton(mc.options, 0, 0, 150));
+        list.addSmall(build(list, left, 150), right == null ? null : build(list, right, 150));
     }
 
     /** {@code optionsRowList.addSmall(options)}: two per row. */

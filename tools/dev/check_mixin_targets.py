@@ -6,6 +6,7 @@ check_mixin_wrap_types.py cannot see that. With --any (what `./gradlew check` ru
 is missing only logs a warning at boot (MixinSelfCheck), and a wrong target of a guard (the model containment) went unnoticed until a client run. Needs the dev jar (`./gradlew compileJava` makes it) and a JDK 21 javap.
 Run: py -3 tools/dev/check_mixin_targets.py [--jar <neoforge-<version>.jar or -merged.jar>] [--any] [name-fragment ...]   (exit 1 on a problem)
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import glob, os, re, shutil, subprocess, sys, collections
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")

@@ -721,6 +721,7 @@ net/minecraft/server/packs/resources/ReloadableResourceManager	add	(Lnet/minecra
 net/minecraft/client/gui/components/OptionsList	addBig	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)I	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addBig	-
 net/minecraft/client/gui/components/OptionsList	addSmall	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addSmall	-
 net/minecraft/client/gui/components/OptionsList	addSmall	([Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addSmall	-
+net/minecraft/client/gui/components/OptionsList	findOption	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)Lnet/minecraft/client/gui/components/AbstractWidget;	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	findOption	-
 
 # rendering leftovers (session mc1165-render, 2026-12-17): fog, attribute stack, projection, threads and smaller fixed-function calls (GlState1165,
 # Projection1165); fog equation and density are remembered only, the attribute stack restores 1.16.5's push masks (GlAttributes1165)

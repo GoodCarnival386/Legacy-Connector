@@ -13,6 +13,7 @@ which is a failure of the corpus, not of the mod. The jars are only for the offl
 temporary folder, never commit or redistribute them. Jars already in the folder are skipped, so a re-run only fetches new ones.
 Projects listed in tools/compat/probe-exclude.txt are left out of the ranking download (not of --slug).
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse, hashlib, json, pathlib, sys, time, urllib.parse, urllib.request
 
 API = "https://api.modrinth.com/v2"
