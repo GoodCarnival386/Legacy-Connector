@@ -12,7 +12,7 @@ var BL_BIR = Java.type("net.minecraft.core.registries.BuiltInRegistries");
 var BL_AABB = Java.type("net.minecraft.world.phys.AABB");
 function blOut(s) { log.info("BLSLUDGE: " + s); }
 function blLevel() { return server.getLevel(BL_RK.create(BL_Registries.DIMENSION, BL_RL.parse("thebetweenlands:betweenlands"))); }
-var blPos = null, blPlayer = null;
+if (typeof blPos === "undefined") { blPos = null; blPlayer = null; }
 function blRun(label, fn) { try { fn(); } catch (e) { blOut(label + " threw " + e + (e.printStackTrace ? "" : "")); } }
 if (tick == 20) blRun("find", function () {
   var lvl = blLevel();
@@ -39,7 +39,7 @@ if (tick == 40 && blPos != null) blRun("teleport", function () {
   var y = lvl.getHeight(Java.type("net.minecraft.world.level.levelgen.Heightmap$Types").MOTION_BLOCKING_NO_LEAVES, blPos[0], blPos[1]);
   blOut("surface y=" + y);
   blPlayer.teleportTo(lvl, blPos[0] + 0.5, y + 1, blPos[1] + 0.5, 0.0, 0.0);
-  blPlayer.setGameMode(Java.type("net.minecraft.world.level.GameType").SPECTATOR);
+  blPlayer.setGameMode(Java.type("net.minecraft.world.level.GameType").CREATIVE);
   blOut("player in " + blPlayer.level().dimension().location() + " at " + blPlayer.blockPosition());
 });
 function blCounts() {
