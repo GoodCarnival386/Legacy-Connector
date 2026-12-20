@@ -171,7 +171,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A mod's override of `Entity.remove()`/`remove(boolean)` answers 1.21.1's `remove(RemovalReason)` (a bridge; not checked in a game client); a mod's
   `remove(false)` and the game's own removal reasons both reach it, and its super call removes the entity as the game does.
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
-- `ForgeWorldType`: a mod's world type loads but is not offered on the create-world screen (1.21.1 presets are data; their generator needs a codec).
+- `ForgeWorldType`: a mod's world type is a world preset (`legacyconnector:forge_world_type_1165`, a generator made per seed); its Customize screen
+  (`ForgeWorldTypeScreens.registerFactory`) is not offered yet.
 - A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as a modifier that keeps the position.
 - A register asked for by class keeps the provisional registry key in any `ResourceKey` the mod read from it before `makeRegistry(name)` named it
   (holders it handed out and `RegistryObject.of(name, Class, modid)` lookups take the real key; no 1.16 jar of the survey reads such a key).
@@ -361,6 +362,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   one made from the 1.16 sampling and slides.
 - Forge's `BiomeLoadingEvent.setDepth`/`setScale` reach the terrain of noise settings the loader approximated from 1.16 (`terrain_1165`); vanilla
   1.21.1 terrain has no per-biome depth.
+- Architectury's biome depth and scale hooks (`setDepth`/`setScale` of its biome modification API) change nothing in the overworld: a 1.21.1 biome
+  has no depth or scale, and the density functions see only x, y and z. Mod dimensions on the approximated 1.16 terrain keep the effect, as above.
+  No mod of the survey uses these hooks.
+- A replaced chunk status (Create's `FULL` worker, `/create util chunk unload`) does not run under C2ME's chunk system rewrite, which schedules the
+  steps itself; without C2ME it runs (see "Chunk statuses" under Server runs). C2ME is used here only in development tests.
 - `StructureTemplate.placeInWorldChunk` places within the bounding box `setChunkPos` gave (the chunk's column), like 1.16; without `setChunkPos` it places
   the whole template.
 - A command argument type a mod registers in common setup (after the registries froze) under an id or class that is not a constant in its code
