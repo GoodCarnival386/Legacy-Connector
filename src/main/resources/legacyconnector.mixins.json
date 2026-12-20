@@ -591,6 +591,8 @@
     "ClientLevelViewHookMixin",
     "LightTextureBrightnessHookMixin",
     "GameRendererViewHookMixin",
+    "PlayerRendererHookMixin",
+    "InventoryScreenEntityHookMixin",
     "ClientLevelSkyDarkenHookMixin",
     "CameraZoomHookMixin",
     "ClientCoremodSitesMixin1710",
