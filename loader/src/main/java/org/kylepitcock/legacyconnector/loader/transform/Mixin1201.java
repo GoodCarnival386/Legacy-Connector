@@ -559,6 +559,7 @@ final class Mixin1201 {
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
+        renameOwnCopiesOfPutBacks(node, targets, st.repair.notes);
         // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
         for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
@@ -2477,6 +2478,47 @@ final class Mixin1201 {
         int op = in.getOpcode();
         return in instanceof org.objectweb.asm.tree.LdcInsnNode || op >= org.objectweb.asm.Opcodes.ACONST_NULL && op <= org.objectweb.asm.Opcodes.DCONST_1
                 || op == org.objectweb.asm.Opcodes.BIPUSH || op == org.objectweb.asm.Opcodes.SIPUSH;
+    }
+
+    /**
+     * A plain method of a legacy mixin (no Mixin annotation) with the name and descriptor of a method 1.21.1 no longer has but the layer puts back
+     * ({@code E} row): in the old game it replaced the target's own method (a mod's copy of a private renderer method). The layer's put-back is merged
+     * by a mixin of its own, and Mixin cannot attach a second plain method over a method another mixin added ("Meta method ... not located"), which
+     * fails every class the target loads with. The mod's copy gets a name of its own and the mixin's own calls follow it, so the mod keeps drawing
+     * with its copy and every other caller reaches the put-back. Returns the methods renamed.
+     */
+    static int renameOwnCopiesOfPutBacks(ClassNode node, List<String> targets, List<String> notes) {
+        if (targets.size() != 1) return 0;
+        String target = targets.get(0);
+        McMembers1201.Members mm = McMembers1201.get(target);
+        if (mm == null) return 0;
+        int renamed = 0;
+        for (MethodNode m : node.methods) {
+            if (m.name.startsWith("<") || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            if (hasMixinAnnotation(m.visibleAnnotations) || hasMixinAnnotation(m.invisibleAnnotations)) continue;
+            if (mm.methods().contains(m.name + m.desc)
+                    || !org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(target, m.name).contains(m.desc)) continue;
+            String was = m.name, now = "lc$own$" + m.name;
+            for (MethodNode other : node.methods) if (other.name.equals(now) && other.desc.equals(m.desc)) now = null;
+            if (now == null) continue;
+            for (MethodNode u : node.methods) {
+                if (u.instructions == null) continue;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : u.instructions) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(was) && mi.desc.equals(m.desc)) mi.name = now;
+                }
+            }
+            m.name = now;
+            renamed++;
+            notes.add("Mixin " + node.name + ": its own copy of " + target + "." + was + m.desc + " (a method the layer puts back) is " + now
+                    + " now, called by the mixin's own code; other callers reach the put-back");
+        }
+        return renamed;
+    }
+
+    private static boolean hasMixinAnnotation(List<AnnotationNode> list) {
+        if (list == null) return false;
+        for (AnnotationNode a : list) if (a.desc.startsWith("Lorg/spongepowered/asm/mixin/") || a.desc.startsWith("Lcom/llamalad7/mixinextras/")) return true;
+        return false;
     }
 
     /**
