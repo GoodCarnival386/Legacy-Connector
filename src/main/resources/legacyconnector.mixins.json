@@ -39,6 +39,7 @@
     "LegacyQueryMethodsMixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",
+    "LevelAddBlockEntity1165Mixin",
     "BucketUse1201Mixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
