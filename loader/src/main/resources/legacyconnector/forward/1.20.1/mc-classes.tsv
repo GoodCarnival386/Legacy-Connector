@@ -237,3 +237,4 @@ com/mojang/authlib/exceptions/UserMigratedException	org/kylepitcock/legacyconnec
 com/mojang/blaze3d/platform/MemoryTracker	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMemoryTracker
 # packets (round 10, fork B): 1.20.2 moved the disconnect packet to the common protocol (same constructor)
 net/minecraft/network/protocol/game/ClientboundDisconnectPacket	net/minecraft/network/protocol/common/ClientboundDisconnectPacket
+net/minecraft/client/gui/screens/multiplayer/WarningScreen	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen

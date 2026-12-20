@@ -2306,6 +2306,9 @@ public final class Forge1201Transformer {
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());
         if (mapDecorations != null) outResources.put(MapDecorations1201.RESOURCE, mapDecorations);
+        // handlers of mixins into 1.20.1's loot Serializer classes (dropped: 1.21.1 has none): the runtime's loot codecs call them
+        byte[] lootSerializerHooks = LootSerializerMixins1201.apply(outClasses);
+        if (lootSerializerHooks != null) outResources.put(LootSerializerMixins1201.RESOURCE, lootSerializerHooks);
         // shape methods of the jar's blocks asked without a real level (a culling cache built for every state): an unloaded block's shape, not a failed reload
         java.util.List<String> shapeGuarded = ShapeGuard1201.apply(outClasses);
         if (!shapeGuarded.isEmpty()) result.notes.add("Shape guard: " + shapeGuarded.size() + " class(es) answer an unloaded block's shape when a shape method fails without a level");

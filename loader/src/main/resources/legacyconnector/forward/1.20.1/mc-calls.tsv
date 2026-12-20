@@ -2132,6 +2132,7 @@ net/minecraft/world/item/BundleItem	getContents	(Lnet/minecraft/world/item/ItemS
 net/minecraft/world/level/NaturalSpawner	canSpawnAtBody	(Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z	MissingMembers1201	canSpawnAtBody	-
 net/minecraft/world/level/block/StemBlock	getFruit	()Lnet/minecraft/world/level/block/Block;	MissingMembers1201	stemFruit	-
 net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraft/core/RegistryAccess;)V	MissingMembers1201	updateRegistryTags	-
+net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	MissingMembers1201	loadResources	-
 net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	MissingMembersClient1201	screenFactory	-
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-

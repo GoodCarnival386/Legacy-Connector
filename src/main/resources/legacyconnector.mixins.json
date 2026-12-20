@@ -181,6 +181,8 @@
     "CommonModLoaderSubscribers1201Mixin",
     "ClientSetupDone1182Mixin",
     "ReloadableServerRegistriesLegacyLoot1201Mixin",
+    "LootCodecLegacySerializerHooks1201Mixin",
+    "LootConditionCodecLegacySerializerHooks1201Mixin",
     "ReloadableServerRegistriesLegacyTables1192Mixin",
     "BlockEntityTypeExtraBlocksMixin",
     "EntityTypeDimensionsAccessor",

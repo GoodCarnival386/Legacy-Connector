@@ -118,3 +118,4 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key	java/la
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$AmbientMobProvider	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpellParticle$MobProvider	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton$Builder	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	net/minecraft/client/gui/screens/Screen

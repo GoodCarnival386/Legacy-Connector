@@ -64,6 +64,24 @@ public final class MissingMembers1201 {
         resources.updateRegistryTags();
     }
 
+    /**
+     * 1.20.1 {@code ReloadableServerResources.loadResources(manager, access, features, commands, level, background, game)}: 1.21.1 takes the layered
+     * registry access, from which it loads the reloadable (loot) layer itself. The access the caller loaded against is every layer below the reloadable
+     * one, so it becomes the static layer and the layers above stay empty.
+     */
+    public static java.util.concurrent.CompletableFuture<net.minecraft.server.ReloadableServerResources> loadResources(
+            net.minecraft.server.packs.resources.ResourceManager manager, net.minecraft.core.RegistryAccess.Frozen access,
+            net.minecraft.world.flag.FeatureFlagSet features, net.minecraft.commands.Commands.CommandSelection commands, int functionLevel,
+            java.util.concurrent.Executor background, java.util.concurrent.Executor game) {
+        return net.minecraft.server.ReloadableServerResources.loadResources(manager, layeredOf(access), features, commands, functionLevel, background, game);
+    }
+
+    /** A layered registry access whose static layer is {@code access} (the layers above it empty). */
+    static net.minecraft.core.LayeredRegistryAccess<net.minecraft.server.RegistryLayer> layeredOf(net.minecraft.core.RegistryAccess.Frozen access) {
+        return new net.minecraft.core.LayeredRegistryAccess<>(java.util.List.of(net.minecraft.server.RegistryLayer.values()))
+                .replaceFrom(net.minecraft.server.RegistryLayer.STATIC, access);
+    }
+
     /** 1.20.1 {@code HolderLookup.filterElements(predicate)}: 1.21.1 offers it on registry lookups, which every lookup a mod is handed is. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.core.HolderLookup filterElements(net.minecraft.core.HolderLookup lookup, java.util.function.Predicate predicate) {
