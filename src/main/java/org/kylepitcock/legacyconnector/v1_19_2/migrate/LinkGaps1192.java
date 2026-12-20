@@ -658,4 +658,71 @@ public final class LinkGaps1192 {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.respawnPacket(type, dimension, seed, mode, previous, debug, flat,
                 keepAll ? net.minecraft.network.protocol.game.ClientboundRespawnPacket.KEEP_ALL_DATA : 0, deathPos, 0);
     }
+
+    // ---- batch B: visible members of the ATM8 link survey
+
+    /** 1.19.2 {@code LocateCommand.showLocateResult(...)} without the search time 1.19.4 added; 1.21.1 only logs that time. */
+    public static int locateResult(net.minecraft.commands.CommandSourceStack source,
+            net.minecraft.commands.arguments.ResourceOrTagKeyArgument.Result<?> result, BlockPos from,
+            Pair<BlockPos, ? extends Holder<?>> found, String key, boolean absoluteY) {
+        return net.minecraft.server.commands.LocateCommand.showLocateResult(source, result, from, found, key, absoluteY, java.time.Duration.ZERO);
+    }
+
+    /**
+     * 1.19.2 {@code Mob.canCutCorner(type)} (1.20 moved it to PathNavigation): not through fire, other danger or a walkable door. 1.19.2 also named
+     * DANGER_CACTUS, which 1.20 folded into DANGER_OTHER, so the rule is the same. Kept as the rule itself, not a call on the mob's navigation, which
+     * may be the very mod class asking.
+     */
+    public static boolean canCutCorner(net.minecraft.world.entity.Mob mob, net.minecraft.world.level.pathfinder.PathType type) {
+        return type != net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE && type != net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER
+                && type != net.minecraft.world.level.pathfinder.PathType.WALKABLE_DOOR;
+    }
+
+    /** 1.19.2 {@code SingleItemRecipeBuilder.stonecutting(ingredient, result)}: 1.19.4 added the recipe book category; stone cutting is building blocks. */
+    public static net.minecraft.data.recipes.SingleItemRecipeBuilder stonecutting(net.minecraft.world.item.crafting.Ingredient ingredient,
+            net.minecraft.world.level.ItemLike result) {
+        return net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(ingredient, net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, result);
+    }
+
+    /** 1.19.2 {@code SignBlockEntity.messages}: the sign's one side, now its front text (unfiltered). */
+    public static net.minecraft.network.chat.Component[] signMessages(net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+        return sign.getFrontText().getMessages(false);
+    }
+
+    /** 1.19.2 {@code DoorBlock.playSound(level, pos, open)}: the door type's open or close sound, as 1.21.1's private method plays it, with no source. */
+    public static void doorSound(net.minecraft.world.level.block.DoorBlock door, net.minecraft.world.level.Level level, BlockPos pos, boolean open) {
+        level.playSound(null, pos, open ? door.type().doorOpen() : door.type().doorClose(), SoundSource.BLOCKS, 1.0F,
+                level.getRandom().nextFloat() * 0.1F + 0.9F);
+    }
+
+    /**
+     * 1.19.2 {@code new PackSelectionScreen(lastScreen, repository, output, dir, title)}: 1.21.1 takes a Path and no last screen, and its onClose only
+     * commits; 1.19.2's onClose committed (the output) and then went back to the last screen, so the output does both.
+     */
+    public static net.minecraft.client.gui.screens.packs.PackSelectionScreen packScreen(net.minecraft.client.gui.screens.Screen last,
+            net.minecraft.server.packs.repository.PackRepository repository,
+            java.util.function.Consumer<net.minecraft.server.packs.repository.PackRepository> output, File dir, net.minecraft.network.chat.Component title) {
+        return new net.minecraft.client.gui.screens.packs.PackSelectionScreen(repository, r -> {
+            output.accept(r);
+            Minecraft.getInstance().setScreen(last);
+        }, dir.toPath(), title);
+    }
+
+    /** 1.19.2 {@code PlaceRecipe.placeRecipe(..., recipe, ...)}: 1.21.1 takes the recipe's holder and only reads the recipe from it. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void placeRecipe(net.minecraft.recipebook.PlaceRecipe place, int width, int height, int output,
+            net.minecraft.world.item.crafting.Recipe recipe, java.util.Iterator ingredients, int max) {
+        place.placeRecipe(width, height, output, new net.minecraft.world.item.crafting.RecipeHolder<>(
+                ResourceLocation.fromNamespaceAndPath("legacyconnector", "placed_recipe"), recipe), ingredients, max);
+    }
+
+    /**
+     * 1.19.2 {@code RecipeHolder.awardUsedRecipes(player)} (the interface is RecipeCraftingHolder now): 1.21.1 also passes the items crafted from, for the
+     * crafting trigger; a holder that is a container gives its own items.
+     */
+    public static void awardUsedRecipes(net.minecraft.world.inventory.RecipeCraftingHolder holder, net.minecraft.world.entity.player.Player player) {
+        List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+        if (holder instanceof net.minecraft.world.Container c) for (int i = 0; i < c.getContainerSize(); i++) items.add(c.getItem(i));
+        holder.awardUsedRecipes(player, items);
+    }
 }

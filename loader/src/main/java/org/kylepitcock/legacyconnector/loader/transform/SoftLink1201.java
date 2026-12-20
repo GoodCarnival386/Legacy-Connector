@@ -304,6 +304,9 @@ public final class SoftLink1201 implements Opcodes {
                 Res nat = method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
                 if (nat == Res.FOUND) return nat;
             } else if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
+            // a method the layer's own mixins put back on a game class (E rows of mixin-targets.tsv): present at run time
+            if (method && mm != null && key.indexOf('(') > 0 && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap
+                    .emulated(owner, key.substring(0, key.indexOf('('))).contains(key.substring(key.indexOf('(')))) return Res.FOUND;
         }
         Res result = Res.MISSING;
         if (n == null && McMembers1201.get(owner) == null && NativeClasses1201.info(owner) == null) {
