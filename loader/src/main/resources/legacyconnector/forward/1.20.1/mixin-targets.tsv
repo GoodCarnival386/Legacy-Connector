@@ -125,6 +125,11 @@ E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyco
 # Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
 # classes that do not declare it (IngredientSerializerLegacy1201Mixin)
 E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
+# Forge 1.20.1 AbstractFurnaceBlockEntity.getCapability(cap, side) / invalidateCaps() / reviveCaps() (a mod gives furnaces another capability):
+# put back by FurnaceCapabilitiesLegacy1201Mixin; NeoForge asks the furnace types through Forge1201Runtime
+E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getCapability	(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;
+E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	invalidateCaps	()V
+E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	reviveCaps	()V
 # 1.20.1 ServerPlayer.getExitPortal(level, exitPos, isNether, border): the nether portal a player arrives at (1.21.1: NetherPortalBlock.getExitPortal
 # searches); asked for players before that search (ServerPlayerExitPortalLegacy1201Mixin, NetherPortalBlockExitPortalLegacy1201Mixin)
 E	net/minecraft/server/level/ServerPlayer	getExitPortal	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/level/border/WorldBorder;)Ljava/util/Optional;
