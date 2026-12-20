@@ -54,6 +54,16 @@ class ClientGaps1192TablesTest {
         }
     }
 
+    /** ATM7 client run 18: Blue Skies' Crogre (1.18.2) read LivingEntity.flyingSpeed, a field until 1.19.2; the rows were in the 1.16.5 stage only. */
+    @Test
+    void flyingSpeedIsTranslatedForEveryJarUpTo1192() {
+        for (String source : new String[] {"1.16.5", "1.18.2", "1.19.2"}) {
+            Mc1201Tables t = Mc1201Tables.forSource(source);
+            assertEquals("flyingSpeed", t.calls.get("net/minecraft/world/entity/LivingEntity.$get$flyingSpeed()F").helperName(), source);
+            assertEquals("setFlyingSpeed", t.calls.get("net/minecraft/world/entity/LivingEntity.$set$flyingSpeed(F)V").helperName(), source);
+        }
+    }
+
     @Test
     void doSpecialSpawnOfForge43PostsTheFinalizeEvent() {
         Mc1201Tables.Call c = Mc1201Tables.forSource("1.19.2").calls.get("net/neoforged/neoforge/event/EventHooks.doSpecialSpawn(Lnet/minecraft/world/entity/Mob;"
