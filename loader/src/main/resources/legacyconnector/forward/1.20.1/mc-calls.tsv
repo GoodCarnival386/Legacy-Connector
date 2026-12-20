@@ -476,6 +476,7 @@ net/minecraft/world/item/ItemStack	equals	(Lnet/minecraft/world/item/ItemStack;Z
 net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	getEntries	()Lnet/neoforged/neoforge/common/util/MutableHashedLinkedMap;	RoundCompat	tabEntries	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasFrostWalker	(Lnet/minecraft/world/entity/LivingEntity;)Z	RoundCompat	hasFrostWalker	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getFireAspect	-
+net/minecraft/world/item/armortrim/ArmorTrim	appendUpgradeHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	ApiCompat	appendUpgradeHoverText	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getKnockbackBonus	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasBindingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasBindingCurse	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasVanishingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasVanishingCurse	-

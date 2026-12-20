@@ -666,7 +666,8 @@ final class Mixin1201 {
      * A private method of a mixin that replaces a private method of its 1.21.1 target ({@code @Overwrite}, or a copy without annotation, which Mixin also
      * merges as an overwrite): Mixin refuses an overwrite narrower than its target ("cannot reduce visibility"), and an access transformer of any jar in the
      * game may widen the target at run time, which the translation cannot see. The overwrite is made public: never narrower than the target, and the
-     * method that replaces the target carries its own access either way. Returns the number widened.
+     * method that replaces the target carries its own access either way. A method the layer puts back ({@code E} row) instead gets the access its row
+     * names. Returns the number widened.
      */
     static int widenPrivateOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx) {
         if (targets.size() != 1 || !idx.hasClass(targets.get(0)) || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
@@ -684,9 +685,22 @@ final class Mixin1201 {
             if (other) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null || lk.gone() || !lk.declared().contains(m.desc)) continue;
-            // a method the layer's own mixin puts back (E row) keeps the access the layer gives it, which no access transformer changes; a wider overwrite
-            // would make Mixin upgrade that method's visibility, which it looks up in the class's original members and does not find (startup crash)
-            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), m.name).contains(m.desc)) continue;
+            // a method the layer's own mixin puts back (E row) has the access its row gives, which no access transformer changes: the overwrite takes
+            // exactly that one. Wider, Mixin would upgrade the put-back's visibility, which it looks up in the class's original members and does not find
+            // (startup crash); narrower, Mixin refuses to reduce it
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), m.name).contains(m.desc)) {
+                String access = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess(targets.get(0), m.name, m.desc);
+                int flag = access == null ? org.objectweb.asm.Opcodes.ACC_PRIVATE : switch (access) {
+                    case "public" -> org.objectweb.asm.Opcodes.ACC_PUBLIC;
+                    case "protected" -> org.objectweb.asm.Opcodes.ACC_PROTECTED;
+                    case "package" -> 0;
+                    default -> org.objectweb.asm.Opcodes.ACC_PRIVATE;
+                };
+                if (flag == org.objectweb.asm.Opcodes.ACC_PRIVATE) continue;
+                m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_PUBLIC)) | flag;
+                widened++;
+                continue;
+            }
             m.access = (m.access & ~org.objectweb.asm.Opcodes.ACC_PRIVATE) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
             widened++;
         }
