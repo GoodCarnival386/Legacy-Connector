@@ -49,6 +49,7 @@
     "MobEffectNoCounterLegacyMixin",
     "ArmorTrimUpgradeHoverLegacy1201Mixin",
     "ItemStackUpgradeHoverLegacy1201Mixin",
+    "ArmorTrimPaletteLegacy1201Mixin",
     "NetherPortalBlockExitPortalLegacy1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",

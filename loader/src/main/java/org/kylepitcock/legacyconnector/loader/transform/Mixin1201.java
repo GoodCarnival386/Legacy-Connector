@@ -2417,7 +2417,12 @@ final class Mixin1201 {
         if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode s : node.methods) {
-            if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations)) continue;
+            // a method only the layer puts back (E row) is merged by a mixin of its own, which a shadow cannot attach to (Mixin looks for it in the
+            // class as it was): such a shadow still goes through the call row, whose helper asks the put-back
+            boolean putBackOnly = McMembers1201.get(target) != null && !McMembers1201.get(target).methods().contains(s.name + s.desc)
+                    && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(target, s.name).contains(s.desc);
+            if (!putBackOnly && !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Mc1201Tables.Call call = null;
             List<String> owners = new ArrayList<>();
             owners.add(target);
