@@ -56,6 +56,16 @@ class CarverReplaceablesReflection1165Test {
         java.lang.reflect.Field field = Round7Compat.findField(WorldCarver.class, "replaceableBlocks");
         Set<Block> viaField = (Set<Block>) legacyconnector.v1_20_1.Early1201.fieldGet(field, WorldCarver.CAVE);
         assertTrue(viaField.contains(Blocks.STONE), "findField + get: " + viaField);
+        Set<Block> original = new HashSet<>(read);
+        try {
+            writes(read, field);
+        } finally {
+            // the game carver's set is shared state: other tests read it as 1.16's
+            Carvers1165.setReplaceableBlocks(WorldCarver.CAVE, original);
+        }
+    }
+
+    private static void writes(Set<Block> read, java.lang.reflect.Field field) throws Exception {
 
         // the usual widening: the set read, plus the mod's stone, written back
         Set<Block> widened = new HashSet<>(read);
