@@ -54,6 +54,24 @@ if (tick == 0) {
     // the wand in the player's hand, selection through the packet's server handler
     sp.setItemInHand(T("net.minecraft.world.InteractionHand").MAIN_HAND, w2);
     out("main hand spells " + H.getSpells(sp.getMainHandItem()) + " wandInUse " + T("com.binaris.wizardry.api.content.util.EntityUtil").getWandInUse(sp));
+    // the packet path the client's Apply button and the spell wheel use: ControlInputPacketC2S.handleServer(server, player)
+    var CT = T("com.binaris.wizardry.core.networking.c2s.ControlInputPacketC2S$ControlType");
+    var PK = T("com.binaris.wizardry.core.networking.c2s.ControlInputPacketC2S");
+    var wand2 = new IS(BR.ITEM.get(rl("ebwizardry:wand_advanced")), 1);
+    var menu2 = new C(2, sp.getInventory(), be);
+    menu2.getSlot(C.CENTRE_SLOT).set(wand2);
+    var book2 = U.setSpell(new IS(BR.ITEM.get(rl("ebwizardry:spell_book")), 1), Services.REGISTRY_UTIL.getSpell(rl("ebwizardry:ignite")));
+    menu2.getSlot(0).set(book2);
+    sp.containerMenu = menu2;
+    new PK(CT.APPLY_BUTTON).handleServer(server, sp);
+    out("packet apply: wand " + H.getSpells(menu2.getSlot(C.CENTRE_SLOT).getItem()));
+    var buf = new (T("net.minecraft.network.FriendlyByteBuf"))(T("io.netty.buffer.Unpooled").buffer());
+    new PK(CT.NEXT_SPELL_KEY).encode(buf);
+    var dec = new PK(buf);
+    out("packet roundtrip ok " + dec);
+    sp.setItemInHand(T("net.minecraft.world.InteractionHand").MAIN_HAND, menu2.getSlot(C.CENTRE_SLOT).getItem());
+    new PK(CT.NEXT_SPELL_KEY).handleServer(server, sp);
+    out("packet next: selected " + H.getCurrentSpell(sp.getMainHandItem()));
   } catch (e) {
     var s = "" + e;
     try { var st = e.getStackTrace ? e.getStackTrace() : e.javaException.getStackTrace(); for (var i = 0; i < st.length && i < 12; i++) s += "\n   at " + st[i]; } catch (x) {}
