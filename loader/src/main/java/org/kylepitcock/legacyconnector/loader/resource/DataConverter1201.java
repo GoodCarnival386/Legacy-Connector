@@ -1843,6 +1843,7 @@ public final class DataConverter1201 {
                     location.add("biomes", location.remove("biome"));
                     c.hit("advancement_location_biomes");
                 }
+                if (location.has("biomes")) vanillaBiomes(location, c);
             }
             advancementLocationPredicates(value, c);
         }
@@ -1877,6 +1878,58 @@ public final class DataConverter1201 {
         }
     }
 
+    /** Vanilla biomes 1.18 renamed: their 1.21.1 id. */
+    static final Map<String, String> RENAMED_BIOMES = Map.ofEntries(Map.entry("minecraft:mountains", "minecraft:windswept_hills"),
+            Map.entry("minecraft:snowy_tundra", "minecraft:snowy_plains"), Map.entry("minecraft:jungle_edge", "minecraft:sparse_jungle"),
+            Map.entry("minecraft:giant_tree_taiga", "minecraft:old_growth_pine_taiga"), Map.entry("minecraft:giant_spruce_taiga", "minecraft:old_growth_spruce_taiga"),
+            Map.entry("minecraft:wooded_mountains", "minecraft:windswept_forest"), Map.entry("minecraft:gravelly_mountains", "minecraft:windswept_gravelly_hills"),
+            Map.entry("minecraft:shattered_savanna", "minecraft:windswept_savanna"), Map.entry("minecraft:wooded_badlands_plateau", "minecraft:wooded_badlands"),
+            Map.entry("minecraft:tall_birch_forest", "minecraft:old_growth_birch_forest"), Map.entry("minecraft:stone_shore", "minecraft:stony_shore"),
+            Map.entry("minecraft:nether", "minecraft:nether_wastes"));
+    /** Vanilla biomes 1.18 removed without a successor (merged into their neighbours by the new terrain). */
+    static final Set<String> REMOVED_BIOMES = Set.of("minecraft:deep_warm_ocean", "minecraft:mountain_edge", "minecraft:desert_hills", "minecraft:wooded_hills",
+            "minecraft:taiga_hills", "minecraft:jungle_hills", "minecraft:birch_forest_hills", "minecraft:dark_forest_hills", "minecraft:snowy_taiga_hills",
+            "minecraft:giant_tree_taiga_hills", "minecraft:giant_spruce_taiga_hills", "minecraft:tall_birch_hills", "minecraft:badlands_plateau",
+            "minecraft:desert_lakes", "minecraft:snowy_mountains", "minecraft:swamp_hills", "minecraft:taiga_mountains", "minecraft:snowy_taiga_mountains",
+            "minecraft:modified_jungle", "minecraft:modified_jungle_edge", "minecraft:modified_badlands_plateau", "minecraft:modified_wooded_badlands_plateau",
+            "minecraft:modified_gravelly_mountains", "minecraft:shattered_savanna_plateau", "minecraft:bamboo_jungle_hills", "minecraft:mushroom_field_shore");
+
+    /**
+     * A location predicate's vanilla biome ids that 1.21.1 does not have: a renamed one gets its new id, a removed one is left out. Up to 1.20.1 the
+     * predicate held a biome key that was never looked up, so a removed biome simply never matched; 1.21.1 resolves the list and fails the whole file
+     * (a fishing loot table naming {@code minecraft:deep_warm_ocean}). Left out of the list, it still never matches; an emptied list matches nothing.
+     */
+    static void vanillaBiomes(JsonObject o, Ctx c) {
+        JsonElement b = o.get("biomes");
+        if (isString(b)) {
+            String id = id(b.getAsString());
+            if (REMOVED_BIOMES.contains(id)) {
+                o.add("biomes", new JsonArray());
+                c.hit("removed_vanilla_biome");
+            } else if (RENAMED_BIOMES.containsKey(id)) {
+                o.addProperty("biomes", RENAMED_BIOMES.get(id));
+                c.hit("renamed_vanilla_biome");
+            }
+        } else if (b != null && b.isJsonArray()) {
+            JsonArray out = new JsonArray();
+            boolean changed = false;
+            for (JsonElement x : b.getAsJsonArray()) {
+                String id = isString(x) ? id(x.getAsString()) : null;
+                if (id != null && REMOVED_BIOMES.contains(id)) {
+                    changed = true;
+                    c.hit("removed_vanilla_biome");
+                } else if (id != null && RENAMED_BIOMES.containsKey(id)) {
+                    out.add(RENAMED_BIOMES.get(id));
+                    changed = true;
+                    c.hit("renamed_vanilla_biome");
+                } else {
+                    out.add(x);
+                }
+            }
+            if (changed) o.add("biomes", out);
+        }
+    }
+
     /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
     private static final Map<String, String> FEATURE_STRUCTURES = Map.of(
             "minecraft:village", "#minecraft:village", "minecraft:mineshaft", "#minecraft:mineshaft", "minecraft:ocean_ruin", "#minecraft:ocean_ruin",
@@ -1890,6 +1943,7 @@ public final class DataConverter1201 {
             o.addProperty("biomes", id(o.remove("biome").getAsString()));
             c.hit("legacy_predicate_location");
         }
+        if (o.has("biomes")) vanillaBiomes(o, c);
         for (String old : new String[] {"feature", "structure"}) {
             if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
                 String name = id(o.remove(old).getAsString().toLowerCase(java.util.Locale.ROOT));
