@@ -264,6 +264,24 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    /** An affix library adds protection at RETURN of 1.20.1 getDamageProtection(armor, source) -> int; 1.21.1 takes the entity and answers a float. */
+    @Test
+    void armorFromTheEntityAndAWholeNumberReturn_enchantmentHelperGetDamageProtection() {
+        ClassNode n = mixin("m/ProtectionMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        String old = "(Ljava/lang/Iterable;Lnet/minecraft/world/damagesource/DamageSource;)I";
+        MethodNode h = handler(n, "prot", "(Ljava/lang/Iterable;Lnet/minecraft/world/damagesource/DamageSource;" + CIR + ")V", "getDamageProtection" + old);
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "prot$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;"
+                + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "armorOf"));
+        assertEquals(1, calls(w, "wholeProtection"));
+        assertEquals(1, calls(w, "protectionWithFraction"));
+        assertEquals(0, st.repair.dropped);
+    }
+
     @Test
     void damageBonusOfAMobTypeIsTheDamageAgainstTheTarget_enchantmentHelperGetDamageBonus() {
         ClassNode n = mixin("m/EnchantmentHelperMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
