@@ -1474,6 +1474,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live == null) return;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return;
         live.sendBlockUpdated(modern(pos), StatesBridge1122.toModern(oldState), StatesBridge1122.toModern(newState), flags);
+        mcc$saveTileChunk(live, pos);
+    }
+
+    /**
+     * 1.12 saved every chunk that held entities on save-all ({@code Chunk.needsSaving}), so a tile entity changed without markDirty still
+     * reached the disk when the mod told clients about it. 1.21 saves only chunks marked unsaved: a notification at a tile entity marks its chunk.
+     */
+    private static void mcc$saveTileChunk(Level live, BlockPos pos) {
+        if (!(live instanceof ServerLevel sl)) return;
+        net.minecraft.core.BlockPos mp = modern(pos);
+        var chunk = sl.getChunkSource().getChunkNow(mp.getX() >> 4, mp.getZ() >> 4);
+        if (chunk != null && chunk.getBlockEntity(mp) != null) chunk.setUnsaved(true);
     }
 
     /**
