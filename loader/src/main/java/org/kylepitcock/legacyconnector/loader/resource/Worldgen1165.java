@@ -114,7 +114,8 @@ final class Worldgen1165 {
     /**
      * 1.16/1.17 template pools: a feature pool element named a configured feature, 1.18's names a placed feature. One the jar converted to a placed
      * feature of the same id stays; any other (a mod's configured feature registered in code, a vanilla one) becomes an inline placed feature of
-     * that configured feature without placement, which is what 1.16 placed there.
+     * that configured feature without placement, which is what 1.16 placed there. Element weights out of 1.18's range 1..150 (which rejects the pool)
+     * are made to fit: an element of weight 0, never picked in 1.16, is left out; a larger weight is kept at 150.
      */
     static Map<String, byte[]> featurePoolElements(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
         Map<String, byte[]> out = null;
@@ -123,13 +124,35 @@ final class Worldgen1165 {
             JsonObject o = parse(e.getValue());
             if (o == null || !(o.get("elements") instanceof JsonArray elements)) continue;
             boolean changed = false;
-            for (JsonElement entry : elements) {
-                if (entry instanceof JsonObject eo && eo.get("element") instanceof JsonObject el) changed |= featureElement(el, entries);
+            boolean inlined = false;
+            for (java.util.Iterator<JsonElement> it = elements.iterator(); it.hasNext();) {
+                JsonElement entry = it.next();
+                if (!(entry instanceof JsonObject eo)) continue;
+                // 1.16 put an element in the pool's list weight times: weight 0 was never picked. 1.18 limits a weight to 1..150 and rejects the whole
+                // pool (and so the world's registries) otherwise: such an element is left out, a weight above 150 kept at 150
+                if (eo.get("weight") instanceof JsonPrimitive w && w.isNumber()) {
+                    int weight = w.getAsInt();
+                    if (weight < 1) {
+                        it.remove();
+                        changed = true;
+                        stats.add("worldgen_1165_pool_weight_zero_dropped");
+                        continue;
+                    }
+                    if (weight > 150) {
+                        eo.addProperty("weight", 150);
+                        changed = true;
+                        stats.add("worldgen_1165_pool_weight_capped");
+                    }
+                }
+                if (eo.get("element") instanceof JsonObject el && featureElement(el, entries)) {
+                    changed = true;
+                    inlined = true;
+                }
             }
             if (!changed) continue;
             if (out == null) out = new LinkedHashMap<>(entries);
             out.put(e.getKey(), json(o));
-            stats.add("worldgen_1165_pool_feature_inline");
+            if (inlined) stats.add("worldgen_1165_pool_feature_inline");
         }
         return out == null ? entries : out;
     }
