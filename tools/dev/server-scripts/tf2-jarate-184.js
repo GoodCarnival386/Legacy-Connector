@@ -9,14 +9,14 @@ if (typeof J === "undefined") {
   J.player = realPlayer("Tester");
   J.player.teleportTo(0.5, 149, 0.5);
   J.player.setGameMode(T("net.minecraft.world.level.GameType").SURVIVAL);
-  cmd("give Tester " + (typeof ITEM === "undefined" ? "rafradek_tf2_weapons:jar{Type:\"jarate\"}" : ITEM));
+  cmd("give Tester " + (typeof ITEM === "undefined" ? "rafradek_tf2_weapons:jar[minecraft:custom_data={Type:\"jarate\"}]" : ITEM));
   "setup";
 } else {
   J.n++;
   var out = "";
   if (J.n == 40) {
     var inv = J.player.getInventory(); var s = null;
-    for (var i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty() && ("" + inv.getItem(i).getItem()).indexOf("rafradek") >= 0) { s = inv.getItem(i); inv.selected = i < 9 ? i : 0; if (i >= 9) { inv.setItem(0, s); } break; }
+    for (var i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty() && ("" + T("net.minecraft.core.registries.BuiltInRegistries").ITEM.getKey(inv.getItem(i).getItem())).indexOf("rafradek") >= 0) { s = inv.getItem(i); inv.selected = i < 9 ? i : 0; if (i >= 9) { inv.setItem(0, s); } break; }
     out += "stack=" + s + " before=" + census();
     if (s) { var r = J.player.gameMode.useItem(J.player, server.overworld(), J.player.getMainHandItem(), T("net.minecraft.world.InteractionHand").MAIN_HAND); out += " use=" + r; }
   }
