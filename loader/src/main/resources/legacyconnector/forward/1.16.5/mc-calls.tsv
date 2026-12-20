@@ -1272,6 +1272,7 @@ net/minecraft/world/entity/animal/AbstractFish	checkFishSpawnRules	(Lnet/minecra
 net/minecraft/world/level/block/entity/BannerPattern	create	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	create
 net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	byHash
 net/minecraft/world/level/block/entity/BannerPattern	getHashname	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hashname
+net/minecraft/world/level/block/entity/BannerPattern	$get$hasPatternItem	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hasPatternItem	(Lnet/minecraft/world/level/block/entity/BannerPattern;)Z
 
 # batch tempt-and-effect-colour (2026-12-18, round 4, wide rows): TemptGoal.shouldFollowItem (a mod goal's override is asked by shouldFollow);
 # entityData set/get in 1.16 code, so the DATA_EFFECT_COLOR_ID stand-in key becomes the effect particle list (Entities1165)

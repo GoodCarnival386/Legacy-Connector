@@ -52,6 +52,38 @@ public final class BannerData1165 {
         return made != null && made.hash() != null ? made.hash() : org.kylepitcock.legacyconnector.v1_20_1.migrate.Round9Compat.hashname(pattern);
     }
 
+    /** Vanilla's patterns that need a pattern item, for a question asked before any world's registries exist. */
+    private static final java.util.Set<String> VANILLA_ITEM_PATTERNS = java.util.Set.of("flower", "creeper", "skull", "mojang", "globe", "piglin", "flow", "guster");
+
+    /**
+     * 1.16-1.19.2 {@code BannerPattern.hasPatternItem} (a field of the enum, later of the registered pattern): the loom needs a pattern item for it. 1.21.1
+     * keeps that in the {@code no_item_required} tag, which holds the patterns without an item; a mod's own pattern answers what it was made with.
+     * Mods sort patterns by it (Supplementaries' leather armor pattern textures are the patterns with an item).
+     */
+    public static boolean hasPatternItem(BannerPattern pattern) {
+        if (pattern == null) return false;
+        Made made = MADE.get(pattern.assetId());
+        if (made != null) return made.hasItem();
+        try {
+            net.minecraft.core.RegistryAccess access = null;
+            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null) access = server.registryAccess();
+            else if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) access = BannersClient1165.levelRegistries();
+            if (access != null) {
+                net.minecraft.core.Registry<BannerPattern> registry = access.registryOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
+                var key = registry.getResourceKey(pattern);
+                if (key.isEmpty()) {
+                    // an equal record (a mod kept a pattern it built from the built-in list): look it up by its asset id
+                    for (var entry : registry.entrySet()) if (entry.getValue().equals(pattern)) { key = java.util.Optional.of(entry.getKey()); break; }
+                }
+                if (key.isPresent()) return !registry.getHolderOrThrow(key.get()).is(net.minecraft.tags.BannerPatternTags.NO_ITEM_REQUIRED);
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            // no registry yet: vanilla's list below
+        }
+        return "minecraft".equals(pattern.assetId().getNamespace()) && VANILLA_ITEM_PATTERNS.contains(pattern.assetId().getPath());
+    }
+
     private static final Map<ResourceLocation, String> VANILLA_NAMES = new ConcurrentHashMap<>();
 
     /**

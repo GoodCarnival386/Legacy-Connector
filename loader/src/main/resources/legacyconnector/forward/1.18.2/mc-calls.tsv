@@ -687,3 +687,5 @@ net/minecraft/world/level/block/Block	pushEntitiesUp	(Lnet/minecraft/world/level
 net/minecraft/server/MinecraftServer	$get$registryHolder	()Lnet/minecraft/core/RegistryAccess$Frozen;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ShadowFields1182	registryHolder	(Lnet/minecraft/server/MinecraftServer;)Lnet/minecraft/core/RegistryAccess$Frozen;
 # LoomScreen.resultBannerPatterns: pairs with the base layer first (1.21.1: BannerPatternLayers without it); a mixin shadow reads the old list
 net/minecraft/client/gui/screens/inventory/LoomScreen	$get$resultBannerPatterns	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/client/LoomShadows1182	resultBannerPatterns	(Lnet/minecraft/client/gui/screens/inventory/LoomScreen;)Ljava/util/List;
+# BannerPattern.hasPatternItem (a field up to 1.19.2): 1.21.1 keeps it in the no_item_required tag (BannerData1165)
+net/minecraft/world/level/block/entity/BannerPattern	$get$hasPatternItem	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hasPatternItem	(Lnet/minecraft/world/level/block/entity/BannerPattern;)Z
