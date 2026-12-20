@@ -38,11 +38,55 @@ class ClientGaps1192TablesTest {
         assertTrue(Mc1201Tables.get().defaults.stream().noneMatch(d -> d.helper().startsWith(CG)));
     }
 
+    /** ATM7 run 19: ToastControl's component filled the 1.19.2 slot array with its own instances and drew in render(PoseStack). */
+    @Test
+    void aLegacyToastComponentKeepsItsSlotsAndRender() {
+        String ti = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192";
+        for (String source : new String[] {"1.18.2", "1.19.2"}) {
+            Mc1201Tables t = Mc1201Tables.forSource(source);
+            assertTrue(t.classes.containsValue(ti) || java.util.List.of(ti).contains(t.classes.get("net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance")),
+                    source + ": the old slot class becomes the stand-in");
+            Mc1201Tables.Call visible = t.calls.get("net/minecraft/client/gui/components/toasts/ToastComponent.$get$visible()[L" + ti + ";");
+            org.junit.jupiter.api.Assertions.assertNotNull(visible, source + ": the slot array field");
+            assertEquals("visible", visible.helperName());
+            assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/gui/components/toasts/ToastComponent") && b.oldName().equals("render")
+                    && b.oldDesc().equals("(Lcom/mojang/blaze3d/vertex/PoseStack;)V") && b.newDesc().equals("(Lnet/minecraft/client/gui/GuiGraphics;)V")), source + ": render bridge");
+        }
+    }
+
+    /** ATM7 pack run 25: CTM (1.18.2) reflects ItemModelMesherForge.locations; the class is 1.21.1's item model shaper for every jar up to 1.20.1. */
+    @Test
+    void itemModelMesherForgeIsTheShaperForEveryInPlaceJar() {
+        for (String source : new String[] {"1.18.2", "1.19.2", "1.20.1"}) {
+            assertEquals("net/minecraft/client/renderer/ItemModelShaper", Mc1201Tables.forSource(source).classes.get("net/neoforged/neoforge/client/ItemModelMesherForge"), source);
+        }
+    }
+
+    /** ATM7 client run 18: Blue Skies' Crogre (1.18.2) read LivingEntity.flyingSpeed, a field until 1.19.2; the rows were in the 1.16.5 stage only. */
+    @Test
+    void flyingSpeedIsTranslatedForEveryJarUpTo1192() {
+        for (String source : new String[] {"1.16.5", "1.18.2", "1.19.2"}) {
+            Mc1201Tables t = Mc1201Tables.forSource(source);
+            assertEquals("flyingSpeed", t.calls.get("net/minecraft/world/entity/LivingEntity.$get$flyingSpeed()F").helperName(), source);
+            assertEquals("setFlyingSpeed", t.calls.get("net/minecraft/world/entity/LivingEntity.$set$flyingSpeed(F)V").helperName(), source);
+        }
+    }
+
     @Test
     void doSpecialSpawnOfForge43PostsTheFinalizeEvent() {
         Mc1201Tables.Call c = Mc1201Tables.forSource("1.19.2").calls.get("net/neoforged/neoforge/event/EventHooks.doSpecialSpawn(Lnet/minecraft/world/entity/Mob;"
                 + "Lnet/minecraft/world/level/LevelAccessor;FFFLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)Z");
         org.junit.jupiter.api.Assertions.assertNotNull(c);
         assertEquals("doSpecialSpawn", c.helperName());
+    }
+
+    /** ATM7 pack run: tklib's state builder subclass calls super.add; that super call must stay a super call (the helper's builder.add recursed). */
+    @Test
+    void stateBuilderAddRewritesOrdinaryCallsOnly() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String key = "net/minecraft/world/level/block/state/StateDefinition$Builder.add([Lnet/minecraft/world/level/block/state/properties/Property;)"
+                + "Lnet/minecraft/world/level/block/state/StateDefinition$Builder;";
+        assertNotNull(t.calls.get(key + "@virtual"), "ordinary calls go to the duplicate-property helper");
+        assertTrue(t.calls.get(key) == null && t.calls.get(key + "@special") == null, "a subclass's super.add is left alone");
     }
 }

@@ -576,6 +576,10 @@ public final class Platform1122 implements LegacyPlatform {
         injectObjectHolders();
         if (!MISSING_HOLDERS.isEmpty()) LOG.warn("Object holders with nothing registered under their name: {}", MISSING_HOLDERS);
         injectItemStackHolders(); // Forge injects these after all registry events, before init
+        // declared version bridges: another version's old names of a hosted 1.12.2 mod get its items
+        org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.registerItems("1.12.2",
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122::bridgeItem);
+        org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2");
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -725,6 +729,7 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.compat.Compat1122.beforeFluids();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.register();
         org.kylepitcock.legacyconnector.compat.Compat1122.afterFluids();
+        org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2"); // the subtypes are complete by now
         org.kylepitcock.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
         if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
         org.kylepitcock.legacyconnector.compat.waila.Waila1122.processPlugins();

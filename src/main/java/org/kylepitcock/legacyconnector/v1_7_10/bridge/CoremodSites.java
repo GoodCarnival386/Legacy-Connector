@@ -279,6 +279,41 @@ public final class CoremodSites {
             "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpell\"", "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpellAmbient\"")
             .returns(String.class);
 
+    /**
+     * Entity.getShadowSize, its result (half the entity's height; Render.renderShadow measured the shadow from posY plus it), as hooks answer it (Fisk's
+     * Superheroes scales it by a hero's size). Values: size, entity. The shim's Entity.getShadowSize (hosted entities) and the shadow source of the
+     * other entities ({@link #shadowShift}).
+     */
+    public static final Site SHADOW_SIZE = site("shadow size", new Class<?>[] {float.class, ENTITY}, "net/minecraft/entity/Entity.func_70053_R()F#tail")
+            .returns(float.class);
+
+    /**
+     * {@link #SHADOW_SIZE} for an entity that is not a hosted 1.7.10 one: how far the hooks move its shadow source (their answer minus the size they
+     * were given), 0 without hooks.
+     */
+    public static double shadowShift(net.minecraft.world.entity.Entity entity) {
+        if (!SHADOW_SIZE.active()) return 0.0D;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity view = EntityBridge.wrap(entity);
+        if (view == null) return 0.0D;
+        float size = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$height(view) / 2.0F;
+        return SHADOW_SIZE.modify(0, size, view) instanceof Number n && Float.isFinite(n.floatValue()) ? n.floatValue() - size : 0.0D;
+    }
+
+    private static final String SPAWN_PARTICLE = "net/minecraft/client/renderer/RenderGlobal.func_72726_b(Ljava/lang/String;DDDDDD)Lnet/minecraft/client/particle/EntityFX;";
+    /**
+     * RenderGlobal.doSpawnParticle, a spell particle made: the factor its size is multiplied by, from the particle's name (Fisk's Superheroes reads a hero's
+     * size from the potion particle name its POTION_PARTICLE_NAME hook gave). Value: the name. Used for the potion effect particles of
+     * {@link #POTION_PARTICLE_NAME}, scaled in the client's particle engine.
+     */
+    public static final Site POTION_PARTICLE_SCALE = site("potion particle scale", new Class<?>[] {String.class},
+            SPAWN_PARTICLE + "#after:invokespecial net/minecraft/client/particle/EntitySpellParticleFX.<init>(Lnet/minecraft/world/World;DDDDDD)V").returns(float.class);
+    /**
+     * RenderGlobal.doSpawnParticle, the block of a "blockcrack_" / "blockdust_" particle read: false from a hook drops the particle (sprint and fall
+     * particles of that block). Value: the block. The client's block and dust pillar particles.
+     */
+    public static final Site BLOCK_PARTICLE = site("block particle", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.Block.class},
+            SPAWN_PARTICLE + "#after:istore 24");
+
     /** EntityPlayer.getArmorVisibility: the share of armour pieces worn (what mobs see of the player), as the hook answers it. Values: amount, player. */
     public static final Site ARMOR_VISIBILITY = site("armour visibility", new Class<?>[] {float.class, PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_82243_bO()F#after:fdiv").returns(float.class);
@@ -585,6 +620,137 @@ public final class CoremodSites {
                 "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
                 .returns(float.class);
 
+        /**
+         * EntityPlayerSP.onLivingUpdate: how far sneaking lowers the player's eyes (ySize 0.2), as hooks answer it. Values: drop, player. 1.21 lowers
+         * the camera by the crouching pose's eye height; that drop is scaled by the hooks' answer over 0.2.
+         */
+        public static final Site SNEAK_EYE_DROP = site("sneaking eye drop", new Class<?>[] {double.class, LIVING},
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:ldc 0.2").returns(double.class);
+
+        /** {@link #SNEAK_EYE_DROP}: the eye height the camera moves to for the local player while it crouches. */
+        public static float sneakEyeHeight(net.minecraft.world.entity.Entity entity, float eyeHeight) {
+            if (!SNEAK_EYE_DROP.active() || !(entity instanceof net.minecraft.client.player.LocalPlayer player) || !player.isCrouching()) return eyeHeight;
+            double factor = sneakFactor(SNEAK_EYE_DROP, 0.2D, player);
+            if (factor == 1.0D) return eyeHeight;
+            float standing = player.getEyeHeight(net.minecraft.world.entity.Pose.STANDING);
+            return (float) (standing - (standing - eyeHeight) * factor);
+        }
+
+        private static double sneakFactor(Site site, double drop, net.minecraft.world.entity.LivingEntity entity) {
+            return site.modify(0, drop, EntityBridge.wrap(entity)) instanceof Number n && Double.isFinite(n.doubleValue()) && n.doubleValue() >= 0.0D
+                    ? n.doubleValue() / drop : 1.0D;
+        }
+
+        /**
+         * World.getSkyBlockTypeBrightness, its result (the stored light of one type at a block), as hooks answer it (Fisk's Superheroes darkens the sky
+         * light inside its shadow domes). Values: light, world, light type, x, y, z. 1.21 reads the client's light through
+         * {@code BlockAndTintGetter.getBrightness} (chunk meshing, entity light; Sodium's level slice has its own); the hooks answer the sky light there.
+         * ChunkCache's hooks of the same method name a class the coremod adds to ChunkCache and come back to this one.
+         */
+        public static final Site SKY_LIGHT = site("sky light", new Class<?>[] {int.class, WORLD, legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.class,
+                int.class, int.class, int.class}, "net/minecraft/world/World.func_72925_a(Lnet/minecraft/world/EnumSkyBlock;III)I#tail").returns(int.class);
+
+        /**
+         * Block.shouldSideBeRendered (the base method, tail): whether a face shows, as hooks answer it (Fisk's Superheroes shows the faces a phasing
+         * player looks through). Values: answer, block, world, x, y, z of the neighbour, side. The shim's Block.shouldSideBeRendered, and 1.21's face
+         * culling ({@code Block.shouldRenderFace}, Sodium's occlusion cache) for blocks whose legacy class keeps the base method.
+         */
+        public static final Site SIDE_RENDERED = site("block side rendered", new Class<?>[] {boolean.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class,
+                legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class},
+                "net/minecraft/block/Block.func_149646_a(Lnet/minecraft/world/IBlockAccess;IIII)Z#tail").returns(boolean.class);
+
+        /** Legacy block classes that keep the base shouldSideBeRendered (the one the coremods patched). */
+        private static final ClassValue<Boolean> BASE_SIDE_RULE = new ClassValue<>() {
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                return !org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(type, "shouldSideBeRendered");
+            }
+        };
+
+        /** {@link #SIDE_RENDERED} for 1.21's face culling: whether the face of {@code state} toward {@code neighbour} is drawn. */
+        public static boolean sideRendered(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+                net.minecraft.core.BlockPos neighbour, net.minecraft.core.Direction face, boolean drawn) {
+            if (!SIDE_RENDERED.active()) return drawn;
+            legacyconnector.v1_7_10.net.minecraft.block.Block block = BlockBridge.legacyBlock(state);
+            if (block == null || !BASE_SIDE_RULE.get(block.getClass())) return drawn;
+            return meshing(SIDE_RENDERED, drawn, block, BlockAccessView.of(level), neighbour.getX(), neighbour.getY(), neighbour.getZ(),
+                    face.get3DDataValue()) instanceof Boolean b ? b : drawn;
+        }
+
+        /** {@link #SKY_LIGHT}: the client's sky light at a block as the hooks answer it. */
+        public static int skyLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int light) {
+            if (level == null || !level.isClientSide() || !SKY_LIGHT.active()) return light;
+            return meshing(SKY_LIGHT, light, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level),
+                    legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, pos.getX(), pos.getY(), pos.getZ()) instanceof Number n
+                    ? Math.max(0, Math.min(15, n.intValue())) : light;
+        }
+
+        /** Serializes the calls of places that chunk meshing threads reach ({@link #SKY_LIGHT}, {@link #SIDE_RENDERED}). */
+        private static final Object MESHING_LOCK = new Object();
+        /** Until when (System.currentTimeMillis) such places answer their own value off the client thread after a hook failed there. */
+        private static volatile long meshingPausedUntil;
+        private static volatile long meshingLastLog;
+
+        /**
+         * A place 1.7.10 reached only on the client thread (it meshed chunks there) that 1.21's meshing threads (vanilla's and Sodium's) now reach: its
+         * hooks run one call at a time, so two threads never walk (and clean up) a mod's map at once; a hook that fails off the client thread makes the
+         * place answer its own value there for 10 s (a map another thread was changing; logged at most once a minute). Value 0 is the place's own answer.
+         */
+        static Object meshing(Site site, Object... values) {
+            boolean clientThread = isClientThread();
+            if (!clientThread && System.currentTimeMillis() < meshingPausedUntil) return values[0];
+            synchronized (MESHING_LOCK) {
+                int before = site.failureCount();
+                Object own = values[0];
+                Object answer = site.modify(0, values);
+                if (clientThread || site.failureCount() == before) return answer;
+                long now = System.currentTimeMillis();
+                meshingPausedUntil = now + 10_000L;
+                if (now - meshingLastLog > 60_000L) {
+                    meshingLastLog = now;
+                    LOG.warn("A coremod hook failed on a chunk meshing thread ({}); its place answers its own value there for 10 s", site.label);
+                }
+                return own;
+            }
+        }
+
+        /** Whether the meshing place is in a pause (tests). */
+        public static boolean meshingPaused() {
+            return System.currentTimeMillis() < meshingPausedUntil;
+        }
+
+        private static boolean isClientThread() {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc == null || mc.isSameThread();
+        }
+
+        private static final String PARTICLES = "net/minecraft/client/particle/EffectRenderer.";
+        /**
+         * EffectRenderer.renderParticles: the step from one unlit layer to the next, answered by hooks (Fisk's Superheroes draws its own layer 4 there and
+         * steps over the lit layer 3). With such a hook, particles of layers past 3 keep their own list and the unlit pass goes up to the last list, as the
+         * mods' patched loop did. Value: the layer just drawn. Answer: the next one.
+         */
+        public static final Site PARTICLE_NEXT_LAYER = site("particle layer step", new Class<?>[] {int.class},
+                PARTICLES + "func_78874_a(Lnet/minecraft/entity/Entity;F)V#after:invokestatic org/lwjgl/opengl/GL11.glAlphaFunc(IF)V").returns(int.class);
+        /** EffectRenderer.renderParticles, a layer's batch started: hooks bind the texture of their own layers. Value: the layer. */
+        public static final Site PARTICLE_LAYER_TEXTURE = site("particle layer texture", new Class<?>[] {int.class},
+                PARTICLES + "func_78874_a(Lnet/minecraft/entity/Entity;F)V#after:invokevirtual net/minecraft/client/renderer/Tessellator.func_78382_b()V");
+        /** EffectRenderer.getStatistics: the particle count shown, from hooks (every layer counted). Value: the layer lists. */
+        public static final Site PARTICLE_COUNT = site("particle count", new Class<?>[] {java.util.List[].class},
+                PARTICLES + "func_78869_b()Ljava/lang/String;#replace:size()I").returns(int.class);
+
+        /** The client made a particle: scales it when it is the potion particle a {@link CoremodSites#POTION_PARTICLE_SCALE} hook sized. */
+        public static void particleMade(net.minecraft.core.particles.ParticleOptions options, net.minecraft.client.particle.Particle particle) {
+            if (scaledOptions == null || options != scaledOptions) return;
+            scaledOptions = null;
+            if (particle != null) particle.scale(scale);
+        }
+
+        /** {@link #PARTICLE_NEXT_LAYER}: the unlit layer after {@code layer} (the next index without a hook). */
+        public static int nextParticleLayer(int layer) {
+            return PARTICLE_NEXT_LAYER.active() && PARTICLE_NEXT_LAYER.modify(0, layer) instanceof Number n && n.intValue() > layer ? n.intValue() : layer + 1;
+        }
+
         private static final String ITEM_ICON = "net/minecraft/entity/player/EntityPlayer.func_70620_b(Lnet/minecraft/item/ItemStack;I)Lnet/minecraft/util/IIcon;";
         /**
          * EntityPlayer.getItemIcon, the bow drawn by the player: the use time from which the fully drawn icon shows (18 ticks), passed through hooks (a hero
@@ -765,6 +931,20 @@ public final class CoremodSites {
         /** GuiInventory.drawEntityOnScreen: the x the entity is drawn at. Values: x, y (the feet), the entity. */
         public static final Site INVENTORY_ENTITY_X = site("inventory entity x", new Class<?>[] {int.class, int.class, LIVING},
                 GUI_ENTITY + "#before:ldc 50.0").returns(float.class);
+        /**
+         * GuiInventory.drawEntityOnScreen, right after the scale: how far a hook moves the model (glTranslatef(0, answer, 0); Fisk's Superheroes answers
+         * yOffset - 1.62, 0 for the local player). 1.7.10 then moved it by the entity's yOffset (eye-level posY), which 1.21's feet-level origin needs
+         * no more, so the whole answer is added to the post-scale model translation. Values: x, y (the feet), the entity.
+         */
+        public static final Site INVENTORY_ENTITY_LIFT = site("inventory entity lift", new Class<?>[] {int.class, int.class, LIVING},
+                GUI_ENTITY + "#after:invokestatic org/lwjgl/opengl/GL11.glScalef(FFF)V").returns(float.class);
+
+        /** {@link #INVENTORY_ENTITY_LIFT}: the model lift a hook answers (0 without one). */
+        public static float inventoryLift(net.minecraft.world.entity.LivingEntity entity, float x, float feetY) {
+            if (!INVENTORY_ENTITY_LIFT.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return 0.0F;
+            return INVENTORY_ENTITY_LIFT.replace(0.0F, Math.round(x), Math.round(feetY), view) instanceof Number n && Float.isFinite(n.floatValue()) ? n.floatValue() : 0.0F;
+        }
+
         /** {@link #INVENTORY_ENTITY_SCALE}. */
         public static float inventoryScale(net.minecraft.world.entity.LivingEntity entity, int scale) {
             if (!INVENTORY_ENTITY_SCALE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return scale;
@@ -975,10 +1155,30 @@ public final class CoremodSites {
 
     /** {@link #POTION_PARTICLE_NAME}: the particle the game picked, or the one the hook named instead. */
     public static net.minecraft.core.particles.ParticleOptions potionParticle(net.minecraft.world.entity.LivingEntity entity, net.minecraft.core.particles.ParticleOptions original) {
-        if (!POTION_PARTICLE_NAME.active()) return original;
-        if (!(POTION_PARTICLE_NAME.modify(1, EntityBridge.wrap(entity), "mobSpell") instanceof String name) || name.equals("mobSpell") || name.equals("mobSpellAmbient")) return original;
-        net.minecraft.core.particles.ParticleOptions named = SoundBridge.particle(name, 0.0, 0.0, 0.0);
-        return named != null ? named : original;
+        scaledOptions = null;
+        String name = POTION_PARTICLE_NAME.active() && POTION_PARTICLE_NAME.modify(1, EntityBridge.wrap(entity), "mobSpell") instanceof String s ? s : "mobSpell";
+        net.minecraft.core.particles.ParticleOptions chosen = original;
+        if (!name.equals("mobSpell") && !name.equals("mobSpellAmbient")) {
+            net.minecraft.core.particles.ParticleOptions named = SoundBridge.particle(name, 0.0, 0.0, 0.0);
+            if (named != null) chosen = named;
+        }
+        if (POTION_PARTICLE_SCALE.active() && entity.level().isClientSide() && POTION_PARTICLE_SCALE.modify(0, name) instanceof Number n
+                && n.floatValue() != 1.0F && Float.isFinite(n.floatValue()) && n.floatValue() > 0.0F) {
+            scaledOptions = chosen;
+            scale = n.floatValue();
+        }
+        return chosen;
+    }
+
+    /** The potion particle {@link #potionParticle} just chose on the client, to be scaled when the particle engine makes it (client thread only). */
+    static net.minecraft.core.particles.ParticleOptions scaledOptions;
+    static float scale;
+
+    /** {@link #BLOCK_PARTICLE}: whether a hook drops a block or dust pillar particle of this state. */
+    public static boolean blockParticleDropped(net.minecraft.core.particles.ParticleOptions options) {
+        if (!(options instanceof net.minecraft.core.particles.BlockParticleOption block) || !BLOCK_PARTICLE.active()) return false;
+        if (block.getType() != net.minecraft.core.particles.ParticleTypes.BLOCK && block.getType() != net.minecraft.core.particles.ParticleTypes.DUST_PILLAR) return false;
+        return BLOCK_PARTICLE.vetoes(BlockBridge.legacyBlock(block.getState()));
     }
 
     /** {@link #ARMOR_VISIBILITY}. */
@@ -1280,6 +1480,11 @@ public final class CoremodSites {
         private final boolean any;
         private volatile Bound[] hooks;
         private int failures;
+
+        /** How many hook calls here have failed (each failure falls back to the place's own value). */
+        public int failureCount() {
+            return failures;
+        }
         private Class<?> result;
         private boolean plain;
         private String constant;

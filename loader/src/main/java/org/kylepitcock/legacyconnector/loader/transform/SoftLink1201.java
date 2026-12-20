@@ -90,7 +90,7 @@ public final class SoftLink1201 implements Opcodes {
         /** What a stand-in field does for this mod: its reads give the default value, its writes are dropped (an mc-calls row needs a $set$ form for those). */
         private String fieldEffect(String field) {
             boolean written = writtenFields.contains(field), read = readFields.contains(field) || !written;
-            return read && written ? "read and written: reads give the default value, writes are dropped"
+            return read && written ? "read and written: reads give the default value (an array: empty), writes are dropped"
                     : written ? "written only: writes are dropped" : "reads give the default value";
         }
 
@@ -1143,7 +1143,7 @@ public final class SoftLink1201 implements Opcodes {
         return l;
     }
 
-    /** A missing field: a read leaves the default value, a write is dropped (receiver and value popped). */
+    /** A missing field: a read leaves the default value (an array: an empty one), a write is dropped (receiver and value popped). */
     private static InsnList field(FieldInsnNode fi) {
         InsnList l = new InsnList();
         Type t = Type.getType(fi.desc);
@@ -1169,6 +1169,24 @@ public final class SoftLink1201 implements Opcodes {
      * mod passes to {@code ItemStack.is(TagKey)}, which throws.
      */
     private static void readDefault(InsnList l, FieldInsnNode fi, Type t) {
+        if (t.getSort() == Type.ARRAY) {
+            // an empty array, not null: the mod's loops, length checks and Arrays.fill (1.18.2's ToastComponent.visible array, a List since 1.20)
+            // run on nothing instead of throwing
+            l.add(new InsnNode(ICONST_0));
+            Type element = Type.getType(t.getDescriptor().substring(1));
+            l.add(switch (element.getSort()) {
+                case Type.BOOLEAN -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_BOOLEAN);
+                case Type.CHAR -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_CHAR);
+                case Type.BYTE -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_BYTE);
+                case Type.SHORT -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_SHORT);
+                case Type.INT -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_INT);
+                case Type.FLOAT -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_FLOAT);
+                case Type.LONG -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_LONG);
+                case Type.DOUBLE -> new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_DOUBLE);
+                default -> new org.objectweb.asm.tree.TypeInsnNode(ANEWARRAY, element.getSort() == Type.ARRAY ? element.getDescriptor() : element.getInternalName());
+            });
+            return;
+        }
         if (!fi.desc.equals("Lnet/minecraft/tags/TagKey;")) {
             l.add(defaultValue(t));
             return;

@@ -44,6 +44,10 @@ public final class BotaniaFills {
 
     /** Called once before 1.12.2 mods are set up, when the hosted version serves them. */
     public static void install() {
+        // 1.12.2 Botania's red strings face where 1.7.10's metadata points (EnumFacing index = ForgeDirection ordinal): Incorporeal's liar and
+        // any other add-on string draw with their own blockstate files
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.HybridStates1122.registerParent("vazkii.botania.common.block.string.BlockRedString",
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.HybridStates1122.byIndex(legacyconnector.v1_12_2.compat.botania.BotaniaStateProps.FACING));
         network = new SimpleNetworkWrapper("botania_addons");
         network.registerMessage(PacketJump.class, PacketJump.class, 0, Side.SERVER);
         network.registerMessage(PacketBotaniaEffect.class, PacketBotaniaEffect.class, 1, Side.CLIENT);
@@ -63,6 +67,16 @@ public final class BotaniaFills {
     /** {@code new RecipeElvenTrade(outputs, inputs)}: 1.7.10's trade has one output. */
     public static Object create(ItemStack[] outputs, Object[] inputs) {
         return CrossReflect.create("vazkii.botania.api.recipe.RecipeElvenTrade", outputs[0], CrossVersion.adapt(inputs, "1.7.10"));
+    }
+
+    /** {@code new TinyPotatoRenderEvent(tile, name, x, y, z, partialTicks, destroyStage)}: 1.7.10's event has no destroy stage. */
+    public static Object create(Object tile, String name, double x, double y, double z, float partialTicks, int destroyStage) {
+        return CrossReflect.create("vazkii.botania.api.item.TinyPotatoRenderEvent", tile, name, x, y, z, partialTicks);
+    }
+
+    /** {@code super(spark)} of a corporea inventory wrapper: 1.7.10's base takes no spark and leaves its field to the subclass. */
+    public static void superInit(Object wrapper, Object spark) {
+        CrossReflect.set(wrapper, "spark", spark);
     }
 
     public static Object registerElvenTradeRecipe(ItemStack[] outputs, Object[] inputs) {
@@ -153,14 +167,41 @@ public final class BotaniaFills {
     }
 
     public static Object create(String name, List<?> recipes) {
-        if (recipes.isEmpty() || !(recipes.getFirst() instanceof ResourceLocation))
+        // the call site hands the list over adapted to 1.7.10 (Object and collection arguments are), so its ids may be either version's
+        if (recipes.isEmpty() || !(recipes.getFirst() instanceof ResourceLocation || recipes.getFirst() instanceof legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation))
             return CrossReflect.create("vazkii.botania.common.lexicon.page.PageCraftingRecipe", name, recipes);
         return CrossReflect.create("vazkii.botania.common.lexicon.page.PageCraftingRecipe", name,
-                new PageRecipes(recipes.stream().map(r -> ((ResourceLocation) r).mcc$modern()).toList()));
+                new PageRecipes(recipes.stream().map(r -> ((ResourceLocation) CrossVersion.convert(r, ResourceLocation.class)).mcc$modern()).toList()));
     }
 
     public static Object craftingRecipePage(Object handler, String name, ResourceLocation recipe) {
         return create(name, recipe);
+    }
+
+    // ---- VanillaPacketDispatcher ----
+
+    /**
+     * {@code VanillaPacketDispatcher.dispatchTEToNearbyPlayers(TileEntity)} as 1.12.2 Botania has it, for a 1.12.2 add-on's tile: its update
+     * packet to the players watching its chunk (the block update sends the block entity's update packet, the tile's own). 1.7.10 Botania's takes
+     * only 1.7.10 tiles; a hybrid tile (an add-on tile on a 1.7.10 Botania tile) goes there.
+     */
+    public static void dispatchTEToNearbyPlayers(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile) {
+        if (tile == null) return;
+        if (tile instanceof org.kylepitcock.legacyconnector.core.crossversion.Hybrid.View view) {
+            CrossReflect.callStatic("vazkii.botania.api.internal.VanillaPacketDispatcher", "dispatchTEToNearbyPlayers", view.mcc$hybrid());
+            return;
+        }
+        World world = tile.getWorld();
+        if (world == null || world.isRemote) return;
+        BlockPos pos = tile.getPos();
+        IBlockState state = world.getBlockState(pos);
+        world.notifyBlockUpdate(pos, state, state, 3);
+    }
+
+    public static void dispatchTEToNearbyPlayers(World world, BlockPos pos) {
+        if (world == null || pos == null) return;
+        legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile = world.getTileEntity(pos);
+        if (tile != null) dispatchTEToNearbyPlayers(tile);
     }
 
     // ---- handlers and helpers ----
@@ -389,6 +430,11 @@ public final class BotaniaFills {
 
     public static VertexFormat POSITION_TEX_LMAP() {
         return new VertexFormat().addElement(DefaultVertexFormats.POSITION_3F).addElement(DefaultVertexFormats.TEX_2F).addElement(DefaultVertexFormats.TEX_2S);
+    }
+
+    /** 1.12.2's {@code ClientProxy.POSITION_TEX_LMAP_NORMAL}: {@link #POSITION_TEX_LMAP} with a normal (Incorporeal's tinkerer spark renderer). */
+    public static VertexFormat POSITION_TEX_LMAP_NORMAL() {
+        return new VertexFormat(POSITION_TEX_LMAP()).addElement(DefaultVertexFormats.NORMAL_3B);
     }
 
     // ---- 1.7.10 Botania calls an add-on's implementation ----

@@ -87,6 +87,7 @@ public final class StageInterfaces {
                     for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                         String[] f = l.strip().split("\\s+");
                         if (f.length >= 2 && !f[0].startsWith("#")) out.put(f[0], f[1]);
+                        if (f.length >= 3 && !f[0].startsWith("#") && f[2].equals("wraps")) WRAPS.add(f[0]);
                     }
                 } catch (IOException e) {
                     throw new IllegalStateException("Corrupt table " + stage.resource(UNINTERFACES), e);
@@ -97,6 +98,12 @@ public final class StageInterfaces {
     }
 
     private static final Map<String, Map<String, String>> ADAPTERS = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * Interfaces whose adapter wraps an instance of the interface (third column {@code wraps}): 1.16's chunk, which mods implemented to wrap another
+     * chunk. The adapter's constructor takes it, and {@link #adopt} passes the mod constructor's first parameter of that type (none: the adapter's
+     * no-argument constructor).
+     */
+    private static final Set<String> WRAPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * A mod class (directly below Object) that implemented an interface which is an abstract class now extends the layer's adapter for it, so it still is
@@ -106,8 +113,13 @@ public final class StageInterfaces {
     static int adopt(ClassNode node, Map<String, String> adapters) {
         if (adapters.isEmpty() || node.interfaces == null || (node.access & Opcodes.ACC_INTERFACE) != 0 || !"java/lang/Object".equals(node.superName)) return 0;
         String adapter = null;
-        for (String i : node.interfaces) if (adapters.containsKey(i)) adapter = adapters.get(i);
+        String iface = null;
+        for (String i : node.interfaces) if (adapters.containsKey(i)) {
+            adapter = adapters.get(i);
+            iface = i;
+        }
         if (adapter == null) return 0;
+        boolean wraps = WRAPS.contains(iface);
         node.superName = adapter;
         for (MethodNode m : node.methods) {
             if (!m.name.equals("<init>") || m.instructions == null) continue;
@@ -117,10 +129,26 @@ public final class StageInterfaces {
                 while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
                 if (prev != null && prev.getOpcode() == Opcodes.DUP) continue;   // new Object() inside the constructor
                 call.owner = adapter;
+                int slot = wraps ? parameterOf(m, iface) : -1;
+                if (slot >= 0) {
+                    m.instructions.insertBefore(call, new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, slot));
+                    call.desc = "(L" + iface + ";)V";
+                    m.maxStack = Math.max(m.maxStack, 2);
+                }
                 break;
             }
         }
         return 1;
+    }
+
+    /** The local slot of the method's first parameter of type {@code owner}, or -1. */
+    static int parameterOf(MethodNode m, String owner) {
+        int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (org.objectweb.asm.Type t : org.objectweb.asm.Type.getArgumentTypes(m.desc)) {
+            if (t.getSort() == org.objectweb.asm.Type.OBJECT && t.getInternalName().equals(owner)) return slot;
+            slot += t.getSize();
+        }
+        return -1;
     }
 
     /** For the classes that became interfaces on the way from {@code source}: the class that took their place, where the table names one. */

@@ -382,6 +382,43 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(List.of("value", "setFlammable"), inv.values);
     }
 
+    /**
+     * 1.20.1 EnchantmentHelper.selectEnchantment(random, stack, level, treasure); 1.21 passes the candidate enchantments instead. An enchanting overhaul's
+     * overwrite moves, its treasure flag read from the candidates; an inject into the same method is not wrapped (that would empty the stream the original
+     * body reads), so it drops as before (row flag overwriteOnly).
+     */
+    @Test
+    void overwriteOnlyRowMovesTheOverwriteAndLeavesInjectorsAlone_selectEnchantment() {
+        String old = "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;";
+        String now = "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;ILjava/util/stream/Stream;)Ljava/util/List;";
+        ClassNode n = mixin("m/EnchantingMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode o = new MethodNode(ACC_PUBLIC | ACC_STATIC, "selectEnchantment", old, null, null);
+        o.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        o.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        o.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        n.methods.add(o);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        MethodNode moved = n.methods.stream().filter(m -> m.name.equals("selectEnchantment") && m.desc.equals(now)).findFirst().orElse(null);
+        assertNotNull(moved, "an overwrite in the 1.21.1 shape");
+        assertTrue(java.util.stream.StreamSupport.stream(moved.instructions.spliterator(), false)
+                .anyMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("treasureOf")), "the flag comes from the candidates");
+        assertNotNull(n.methods.stream().filter(m -> m.name.equals("legacyconnector$overwritten$selectEnchantment") && m.desc.equals(old)).findFirst()
+                .orElse(null), "the mod's body keeps the old shape");
+
+        var row = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.method("net/minecraft/world/item/enchantment/EnchantmentHelper",
+                "selectEnchantment", old);
+        assertNotNull(row);
+        assertTrue(row.overwriteOnly());
+        ClassNode inj = mixin("m/EnchantingInject", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode h = new MethodNode(ACC_PRIVATE | ACC_STATIC, "pick", "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ"
+                + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", null, null);
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        inj.methods.add(h);
+        assertTrue(!org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.wrap(inj, h,
+                new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;"), row), "no wrapper reads the stream before the original");
+    }
+
     @Test
     void overwriteOfAReSignedTargetMovesToTheNewShape() {
         // 1.20.1 CombatRules.getDamageAfterAbsorb(damage, armor, toughness); 1.21.1 adds the entity and the damage source (an M row maps 1,3,4)

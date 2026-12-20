@@ -1396,7 +1396,13 @@ For a fresh single-target run, use:
 ```text
 python tools/dev/test_b173_one.py buildcraft-client-A-core-2.1.1_b173.zip --label buildcraft-core-211 --run
 python tools/dev/test_b173_one.py "PlasticCraft_(v2.1.3)_b173.zip" --root minecraft/ --label plasticcraft-213 --run
+python tools/dev/test_b173_one.py "Millenaire0.9.zip!Millénaire 0.9/Put in mods folder/millenaire0.9.zip" --label millenaire-09 \
+    --data "Millénaire 0.9/Put in minecraft folder/" --level minecraft:normal --run
 ```
+
+`--data <folder>` copies the part of the outer archive a mod's readme puts in the minecraft folder into the game directory (empty folders
+included: Millénaire lists `buildingplans/custom`, which it never creates). `--level minecraft:normal` replaces the flat test world for
+mods whose work happens in world generation (the flat world runs no decoration, so their generators never run).
 
 Set `JAVA_HOME` to JDK 21 first. The runner stages only the selected payload into a new `run-b173-single/` directory, checks source
 hashes, binds the headless server to loopback on an ephemeral port, and writes `audit-manifest.json` and `test.log`. It does not change
@@ -1538,7 +1544,43 @@ reviewed dependencies. Archives that are nested or rooted (BuildCraft's module z
 PremiumWood's `Add-to-minecraft.jar/`, ScotTools' `add-to-minecraft-jar/`, Portal Gun's `Server/Vanilla/`) must be staged by their root as
 `tools/dev/test_b173_one.py` does; dropping a whole archive into `mods/b1.7.3/` mixes builds (Portal Gun's two server builds then fail with a
 duplicate `canDespawn`, GuiAPI as a mod set shadows the shim's own GuiAPI with `VerifyError`). Jar-mod archives that replace vanilla classes
-(Fringe Lands, Single Player Commands, Millenaire) have no ModLoader entry point and are not testable this way.
+(Fringe Lands, Single Player Commands) have no ModLoader entry point and are not testable this way. Millénaire 0.9 is a mods-folder zip
+with a `mod_Millenaire` entry point plus a data folder (see `--data` above); the 0.9 archive has no vanilla-class edits.
+
+### Millénaire 0.9 alone (2026-12-20)
+
+Run alone on a normal world with its data folder (server self test, not in a game client): spawn preparation completes and its own
+generator builds a village (`New village generated at -512/0/16`, town hall and lumberman hut placed by its building plans); 3 blocks,
+31 items, every villager type hosted with its original renderer. Three generic loader fixes came from it:
+
+- **Byte height loops.** Beta heights fit a byte, so mods counted them in `byte` loops; Millénaire's world-info scan runs
+  `for (byte y = ...; y <= min(baseline + 25, 127); y++)`, which can never pass 127 and wraps to -128 forever once the modern terrain puts
+  a village baseline above 102. `ByteLoopCounter` keeps such a counter as an int when its step jumps straight back to a header comparing it
+  (nothing changes below 128; a byte wrapped on purpose elsewhere keeps its narrowing). Before the fix the world stopped at 51% spawn
+  preparation.
+- **`AddRenderer` on a dedicated server.** `ClientOnlyMethodGuard` returned at once from methods that reach a client class on every path,
+  which included ModLoader's `AddRenderer(Map)` whenever it builds a shim model (`new ModelBiped()`); the server then captured no
+  renderer and hosted none of the mod's mobs, so a client would register entity types the server lacks. `AddRenderer` is no longer
+  guarded (the layer calls it on both sides; constructing the models needs no client).
+- **MCP package in generic signatures.** A mod built in MCP's `net.minecraft.src` and moved to the default package by its release
+  obfuscator keeps `net/minecraft/src/<Class>` in generic signatures; those now name the mod's own moved class instead of 29 synthesized
+  stand-ins (Millénaire: 36 synthesized classes down to 7; the rest are MCP names of vanilla classes, also signature-only).
+
+### Screens, models and renderers on a dedicated server (2026-12-20)
+
+The client-method guard (2026-12-09) also emptied the drawing methods of Beta mods' own screens, entity models and entity renderers
+on a dedicated server. The Beta host drives exactly those there: an original screen runs as a server GUI session (its drawing calls
+become frames for the player's client), and an original model or renderer is drawn there to capture its geometry. Mo' Creatures 2.12.2
+then failed its model, GUI-session and renderer self tests (no parts captured, no drawing commands). A Beta class whose superclass
+chain reaches the shim's `Screen`, `EntityModel` or `EntityRenderer` is no longer guarded; other client uses (the `Minecraft` singleton's
+player, particles) still are. Suite `b173-mocreatures` (the inner `MoCreatures.zip` of the 2.12.2 archive as a flat file) keeps it
+covered. Server self test only, not run in a game client.
+
+Client scenario `b173-millenaire-village` (hidden window; jars and data as flat files in `suite-jars-older/b1.7.3`, passed through
+`SEARCH_EXTRA`): Millénaire alone on a normal world. It finds a villager the village spawned, counts the village's built blocks around
+it, checks that the client draws the villager through the hosted-animal renderer, and takes shots (the villager with the mod's own name
+tag and activity, "Resting"; the village from above and from inside). PASS on 2026-12-20. The village behaviour (work, trade, building
+over time) is not checked yet.
 
 | Set | Before | After |
 |---|---|---|
@@ -1566,7 +1608,7 @@ is synthesized, so a mod's chest subclass gets a null block entity (Pfaeff); (4)
 unverified here: BabyAnimals, NetherCraft, Fossil, Zeppelin, Dragon); (5) Portal Gun `mod_PortalGun.getInstance()` is null during block callbacks;
 (6) an unregistered legacy `Biome` instance in a mod dimension falls back with one logged failure (Labyrinths).
 
-Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
+Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`, or a folder of flat jars passed as `SEARCH_EXTRA`: a suite line names one jar, so a nested or rooted archive goes in as the payload `test_b173_one.py` stages, resources included; Aether's Phoenix bow test fails on a jar without the archive's textures. b173-redpower stays jar-missing: no Beta RedPower build is downloadable); `verify.py`
 reports `b173Mod`, `b173Blk`, `b173CbF` (failed legacy callbacks) and `b173TstF` (self tests that logged `TEST failed`). The stub list was regenerated
 (`tools/compat/probe.py <dir> --mc b1.7.3 --json raw.json --dry-run --no-history`, then `tools/dev/agent-tasks/make_stub_list.py b1.7.3 raw.json`):
 placeholders 2686 to 2528, unlinkable members 296 unchanged.

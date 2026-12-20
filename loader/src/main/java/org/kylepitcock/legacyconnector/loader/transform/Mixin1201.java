@@ -747,7 +747,10 @@ final class Mixin1201 {
             // Forge's chunk-keyed model data cache; NeoForge keys it by section (a read-only lookup view)
             Map.entry("net/neoforged/neoforge/client/model/data/ModelDataManager.modelDataCache", "modelDataCacheOf"),
             // Forge's StrictNBTIngredient.stack (the class maps onto Ingredient): the stack of a LegacyStrictNBTIngredient subclass, else the ingredient's first item
-            Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"));
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.stack", "strictIngredientStack"),
+            // Forge's PartialNBTIngredient.nbt / items (that class maps onto Ingredient too): the partial ingredient's data and items
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.nbt", "partialIngredientNbt"),
+            Map.entry("net/minecraft/world/item/crafting/Ingredient.items", "partialIngredientItems"));
 
     /**
      * Stood-in fields whose 1.21.1 owner stands for a narrower 1.20.1 class: "owner.field" to the static {@code (Object)Z} test that {@code instanceof} of the
@@ -755,7 +758,9 @@ final class Mixin1201 {
      * would pass): it asks for the strict data-component ingredient or a 1.20.1 subclass ({@code Round6Compat.isStrictIngredient}).
      */
     static final Map<String, String> STAND_IN_INSTANCE_TESTS = Map.of(
-            "net/minecraft/world/item/crafting/Ingredient.stack", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isStrictIngredient");
+            "net/minecraft/world/item/crafting/Ingredient.stack", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isStrictIngredient",
+            "net/minecraft/world/item/crafting/Ingredient.nbt", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isPartialIngredient",
+            "net/minecraft/world/item/crafting/Ingredient.items", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat#isPartialIngredient");
 
     /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
@@ -961,13 +966,16 @@ final class Mixin1201 {
         if (name == null) name = invokerTargetName(m.name);
         if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) return false;
         Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
-        if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null) return false;
+        if (rule == null || rule.helper().startsWith("=")) return false;
         if (!Boolean.FALSE.equals(hasMember(target, name + m.desc, true, h, new java.util.HashSet<>()))) return false; // the host has it: Mixin applies the invoker
         String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
         Type[] args = Type.getArgumentTypes(m.desc);
         StringBuilder d = new StringBuilder("(L").append(target).append(';');
         for (Type t : args) d.append(t.getDescriptor());
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
+        // a row that spells the helper's descriptor out takes the invoker only when it is that same receiver-first shape (Botania's
+        // AccessorLivingEntity.callCreateLootContext, row LivingEntity.createLootContext -> Loot1192.entityLootContext(LivingEntity, boolean, DamageSource))
+        if (rule.helperDesc() != null && !rule.helperDesc().equals(d.toString())) return false;
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
         st.standInInstanceTests.putIfAbsent(mixinClass, target);
@@ -2417,7 +2425,12 @@ final class Mixin1201 {
         if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode s : node.methods) {
-            if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations)) continue;
+            // a method only the layer puts back (E row) is merged by a mixin of its own, which a shadow cannot attach to (Mixin looks for it in the
+            // class as it was): such a shadow still goes through the call row, whose helper asks the put-back
+            boolean putBackOnly = McMembers1201.get(target) != null && !McMembers1201.get(target).methods().contains(s.name + s.desc)
+                    && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(target, s.name).contains(s.desc);
+            if (!putBackOnly && !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Mc1201Tables.Call call = null;
             List<String> owners = new ArrayList<>();
             owners.add(target);

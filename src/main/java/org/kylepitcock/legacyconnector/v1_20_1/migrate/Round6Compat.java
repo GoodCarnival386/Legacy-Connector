@@ -211,6 +211,75 @@ public final class Round6Compat {
         return trim.innerTexture(ArmorCompat.holder(material));
     }
 
+    private static volatile java.lang.invoke.MethodHandle isOwnContainer;
+
+    /**
+     * 1.20.1 {@code ContainerOpenersCounter.getOpenCount(level, pos)} (private then, made public by Forge's access transformer; 1.21.1 keeps only the
+     * list behind it): the players within five blocks of the container whose open menu is this counter's container ({@code isOwnContainer}), as 1.20.1
+     * counted them. A subclass's own {@code recheckOpeners} asks it.
+     */
+    public static int openCount(net.minecraft.world.level.block.entity.ContainerOpenersCounter counter, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos) {
+        java.lang.invoke.MethodHandle own = isOwnContainer;
+        if (own == null) {
+            try {
+                own = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.level.block.entity.ContainerOpenersCounter.class,
+                        java.lang.invoke.MethodHandles.lookup()).findVirtual(net.minecraft.world.level.block.entity.ContainerOpenersCounter.class,
+                        "isOwnContainer", java.lang.invoke.MethodType.methodType(boolean.class, net.minecraft.world.entity.player.Player.class));
+                isOwnContainer = own;
+            } catch (ReflectiveOperationException e) {
+                return 0;
+            }
+        }
+        java.lang.invoke.MethodHandle test = own;
+        return level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.player.Player.class),
+                new net.minecraft.world.phys.AABB(pos).inflate(5.0), p -> {
+                    try {
+                        return (boolean) test.invoke(counter, p);
+                    } catch (Throwable t) {
+                        return false;
+                    }
+                }).size();
+    }
+
+    /**
+     * The same as the put-back 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} answers, mods' injections into it included (a 1.20.1 mixin's
+     * own call of it, through its shadow); 1.21.1's answer when the put-back is absent.
+     */
+    public static String trimPaletteSuffixAsked(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        java.lang.reflect.Method m = paletteSuffix;
+        if (m == null && !paletteSuffixMissing) {
+            try {
+                m = net.minecraft.world.item.armortrim.ArmorTrim.class.getDeclaredMethod("getColorPaletteSuffix", LegacyArmorMaterial.class);
+                m.setAccessible(true);
+                paletteSuffix = m;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                paletteSuffixMissing = true;
+            }
+        }
+        if (m != null) {
+            try {
+                return (String) m.invoke(trim, material);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // as 1.21.1 answers
+            }
+        }
+        return trimPaletteSuffix(trim, material);
+    }
+
+    private static volatile java.lang.reflect.Method paletteSuffix;
+    private static volatile boolean paletteSuffixMissing;
+
+    /**
+     * 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} (an instance method then): the trim material's palette for that armor material, its
+     * override for it or else its asset name. 1.21.1's is a private static of the trim material and armor material entries with the same answer.
+     */
+    public static String trimPaletteSuffix(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        net.minecraft.world.item.armortrim.TrimMaterial trimMaterial = trim.material().value();
+        String s = material == null ? null : trimMaterial.overrideArmorMaterials().get(ArmorCompat.holder(material));
+        return s != null ? s : trimMaterial.assetName();
+    }
+
     /** {@code ArmorTrim.outerTexture(material)} for a 1.20.1 armor material. */
     public static ResourceLocation trimOuter(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
         return trim.outerTexture(ArmorCompat.holder(material));
@@ -428,6 +497,51 @@ public final class Round6Compat {
         if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyStrictNBTIngredient) return true;
         return ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
                 && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && d.isStrict();
+    }
+
+    /**
+     * Forge's {@code PartialNBTIngredient.nbt} (read through a mod's accessor; the class maps onto Ingredient): the data a stack must contain. A
+     * 1.20.1 subclass keeps its own; the partial data-component ingredient this layer makes answers its components as 1.20.1 data, the custom data
+     * component's contents at the top level as Forge's tag held them. Any other ingredient: an empty tag.
+     */
+    public static net.minecraft.nbt.CompoundTag partialIngredientNbt(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient l) return l.legacyconnector$nbt() == null ? new net.minecraft.nbt.CompoundTag() : l.legacyconnector$nbt().copy();
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
+                && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
+            net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
+            for (java.util.Map.Entry<net.minecraft.core.component.DataComponentType<?>, java.util.Optional<?>> e : d.components().asPatch().entrySet()) {
+                if (e.getValue().isPresent()) put(out, e.getKey(), e.getValue().get());
+            }
+            return out;
+        }
+        return new net.minecraft.nbt.CompoundTag();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void put(net.minecraft.nbt.CompoundTag out, net.minecraft.core.component.DataComponentType<T> type, Object value) {
+        com.mojang.serialization.Codec<T> codec = type.codec();
+        if (codec == null) return;
+        net.minecraft.core.HolderLookup.Provider registries = MigrateContext.registries();
+        com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops = registries == null ? net.minecraft.nbt.NbtOps.INSTANCE
+                : registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        codec.encodeStart(ops, (T) value).result().ifPresent(tag -> {
+            if (type == net.minecraft.core.component.DataComponents.CUSTOM_DATA && tag instanceof net.minecraft.nbt.CompoundTag ct) out.merge(ct);
+            else out.put(String.valueOf(net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), tag);
+        });
+    }
+
+    /** Forge's {@code PartialNBTIngredient.items} (a mod's accessor): the items the ingredient takes. */
+    public static java.util.Set<net.minecraft.world.item.Item> partialIngredientItems(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient l) return l.legacyconnector$items();
+        java.util.Set<net.minecraft.world.item.Item> out = new java.util.LinkedHashSet<>();
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i) {
+            if (i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
+                for (net.minecraft.core.Holder<net.minecraft.world.item.Item> h : d.items()) out.add(h.value());
+            } else {
+                for (net.minecraft.world.item.ItemStack s : i.getItems()) out.add(s.getItem());
+            }
+        }
+        return out;
     }
 
     /**

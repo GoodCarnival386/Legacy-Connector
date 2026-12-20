@@ -72,6 +72,41 @@ class PerspectiveStack1165Test {
         assertEquals(new Vector3f(1, 2, 3), pose.last().pose().getTranslation(new Vector3f()));
     }
 
+    /** A Forge 40 model whose own handlePerspective calls ForgeHooksClient.handlePerspective(this, ...) (Silent Gear's tools). */
+    static class SelfTransformingModel extends LegacyModel {
+        final net.minecraft.client.renderer.block.model.ItemTransforms transforms;
+
+        SelfTransformingModel(net.minecraft.client.renderer.block.model.ItemTransforms transforms) {
+            this.transforms = transforms;
+        }
+
+        @Override
+        public net.minecraft.client.renderer.block.model.ItemTransforms getTransforms() {
+            return transforms;
+        }
+
+        @Override
+        public BakedModel handlePerspective(ItemDisplayContext context, PoseStack pose) {
+            return org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.handlePerspective(this, context, pose);
+        }
+
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext context, PoseStack pose, boolean leftHand) {
+            return handlePerspective(context, pose); // the layer's bridge
+        }
+    }
+
+    @Test
+    void forgesHandlePerspectiveAppliesTheModelsTransformWithoutAskingItAgain() {
+        var gui = new net.minecraft.client.renderer.block.model.ItemTransform(new Vector3f(), new Vector3f(0.25F, 0.5F, 0.75F), new Vector3f(1, 1, 1));
+        var none = net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM;
+        var transforms = new net.minecraft.client.renderer.block.model.ItemTransforms(none, none, none, none, none, gui, none, none, com.google.common.collect.ImmutableMap.of());
+        SelfTransformingModel model = new SelfTransformingModel(transforms);
+        PoseStack pose = new PoseStack();
+        assertEquals(model, model.applyTransform(ItemDisplayContext.GUI, pose, false), "returns, the model itself");
+        assertEquals(new Vector3f(0.25F, 0.5F, 0.75F), pose.last().pose().getTranslation(new Vector3f()));
+    }
+
     @Test
     void aModernModelRunsOnTheCallersStack() {
         BakedModel model = modern();

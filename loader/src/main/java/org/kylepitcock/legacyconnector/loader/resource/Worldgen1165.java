@@ -158,6 +158,59 @@ final class Worldgen1165 {
     }
 
     /** The configured features and biomes of an old jar (see {@link #applyAll}). */
+    /**
+     * One 1.16 configured feature (JSON text, as a 1.16 mod decodes it with the configured feature codec at run time) in 1.21.1's form: the innermost
+     * feature, wrapped in the layer's {@code legacyconnector:decorated_1171} feature with the 1.16 decorators as placement modifiers when it had
+     * any, or a bare id (no biome filter: the mod places it itself). Null when it is no 1.16 form (a 1.21.1 configured feature, a mod's own type) or cannot be
+     * converted.
+     */
+    /**
+     * A 1.16/1.17 configured decorator ({@code {"type": ..., "config": ...}}) that 1.16 code decodes itself (a decorator inside its own
+     * decorator's configuration): its placement modifiers as a JSON array, or null when the input is not one.
+     */
+    static String configuredDecorator(String json) {
+        JsonElement in;
+        try {
+            in = com.google.gson.JsonParser.parseString(json);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (!(in instanceof JsonObject o) || !o.has("type")) return null;
+        return GSON.toJson(new Context(Map.of(), new DataConverter1201.Stats(), true).decorator(o));
+    }
+
+    static String configuredFeature(String json) {
+        JsonElement in;
+        try {
+            in = com.google.gson.JsonParser.parseString(json);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (!(in instanceof JsonObject o) || !isOldConfigured(o)) return null;
+        Placed p = new Context(Map.of(), new DataConverter1201.Stats(), true).convert(o);
+        if (p == null) return null;
+        if (p.placement().isEmpty() && p.feature() instanceof JsonObject f) return GSON.toJson(f);
+        JsonObject config = new JsonObject();
+        config.add("feature", p.feature());
+        config.add("placement", p.placement());
+        JsonObject out = new JsonObject();
+        out.addProperty("type", "legacyconnector:decorated_1171");
+        out.add("config", config);
+        return GSON.toJson(out);
+    }
+
+    /** Whether a configured feature is in 1.16's form: a decorated feature, or a vanilla type whose configuration 1.18 changed. */
+    private static boolean isOldConfigured(JsonObject o) {
+        String type = withNamespace(str(o, "type"));
+        if (type.equals("minecraft:decorated") || type.equals("minecraft:decorated_flower")) return true;
+        return type.startsWith("minecraft:") && OLD_CONFIG_TYPES.contains(type.substring("minecraft:".length()));
+    }
+
+    /** Vanilla feature types whose 1.16 configuration does not decode in 1.21.1 (the ones {@code feature} rewrites). */
+    private static final Set<String> OLD_CONFIG_TYPES = Set.of("ore", "no_surface_ore", "emerald_ore", "replace_single_block", "random_patch",
+            "flower", "no_bonemeal_flower", "random_selector", "simple_random_selector", "random_boolean_selector", "tree", "lake", "disk",
+            "ice_patch", "huge_fungus", "nether_forest_vegetation", "twisting_vines", "simple_block", "fossil");
+
     private static Map<String, byte[]> features(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
         Map<String, byte[]> out = new LinkedHashMap<>(entries);
         Context ctx = new Context(entries, stats);
@@ -236,10 +289,17 @@ final class Worldgen1165 {
         final DataConverter1201.Stats stats;
         final Map<String, Placed> done = new HashMap<>();
         final Set<String> busy = new HashSet<>();
+        /** Ids neither the jar's nor vanilla's stay as they are (a feature decoded at run time names features registered by then). */
+        final boolean keepUnknownIds;
 
         Context(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
+            this(entries, stats, false);
+        }
+
+        Context(Map<String, byte[]> entries, DataConverter1201.Stats stats, boolean keepUnknownIds) {
             this.entries = entries;
             this.stats = stats;
+            this.keepUnknownIds = keepUnknownIds;
         }
 
         /** The jar's configured feature {@code id}, converted; null when it does not exist or cannot be. */
@@ -269,6 +329,7 @@ final class Worldgen1165 {
                     return p.feature() instanceof JsonObject ? new Placed(new JsonPrimitive(id), p.placement()) : p;
                 }
                 String vanilla = vanillaConfigured(id);
+                if (vanilla == null && keepUnknownIds && !id.startsWith("minecraft:")) return new Placed(new JsonPrimitive(id), new JsonArray());
                 if (vanilla == null) {
                     stats.add("worldgen_1165_vanilla_feature_unmapped");
                     return null;
@@ -276,6 +337,16 @@ final class Worldgen1165 {
                 return new Placed(new JsonPrimitive(vanilla), new JsonArray());
             }
             if (!(cf instanceof JsonObject o)) return null;
+            // a placed feature already in 1.18+ form (an entry 1.16 code took from a 1.21.1 feature and wrote back): its feature and placement
+            if (!o.has("type") && o.has("feature") && o.get("placement") instanceof JsonArray placement) {
+                JsonElement inner = o.get("feature");
+                if (!(inner instanceof JsonObject)) return new Placed(inner, placement.deepCopy());
+                Placed p = convert(inner);
+                if (p == null) return null;
+                JsonArray mods = placement.deepCopy();
+                mods.addAll(p.placement());
+                return new Placed(p.feature(), mods);
+            }
             String type = withNamespace(str(o, "type"));
             JsonObject config = o.get("config") instanceof JsonObject c ? c : new JsonObject();
             if (type.equals("minecraft:decorated") || type.equals("minecraft:decorated_flower")) {

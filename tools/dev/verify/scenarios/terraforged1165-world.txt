@@ -1,0 +1,26 @@
+# TerraForged's world type (Forge 36's ForgeWorldType, a world preset here; WorldTypePresets1165): a world made with it generates with its own chunk
+# generator, which builds its terrain through 1.16's WorldGenRegion(level, chunks) and the generation region the layer gives it. The overworld's
+# generator is TerraForged's, the player's column has a surface, the surface around is decorated (TerraForged's feature manager), and no linkage failure is logged. Run quiet and off the system drive, e.g.
+#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/atm6 VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh terraforged1165-world
+mods: 1.16.5 TerraForged-1.16.5
+world: terraforged:terraforged
+cmd /gamemode creative @s
+wait 200
+expect ^generator .*terraforged.* :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ return 'generator ' + server.overworld().getChunkSource().getGenerator().forSeed(server.overworld().getSeed()).getClass().getName().toLowerCase(); } })).get(); })()
+expect ^surface [0-9]+ above [1-9] :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var lvl=server.overworld(); var p=server.getPlayerList().getPlayers().get(0).blockPosition(); var y=lvl.getHeight(Java.type('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING, p.getX(), p.getZ()); return 'surface ' + y + ' above ' + (y > lvl.getMinBuildHeight() + 1 ? 1 : 0); } })).get(); })()
+expect ^decorated [1-9] :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var lvl=server.overworld(); var p=server.getPlayerList().getPlayers().get(0).blockPosition(); var n=0; for (var x=-24; x<=24; x+=2) for (var z=-24; z<=24; z+=2) { var y=lvl.getHeight(Java.type('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING, p.getX()+x, p.getZ()+z); var st=lvl.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(p.getX()+x, y-1, p.getZ()+z)); var id=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(st.getBlock())); if (/leaves|log|grass$|fern|flower|bush|vine|snow$/.test(id) && id!='minecraft:grass_block') n++; } return 'decorated ' + n; } })).get(); })()
+# trees: TerraForged replaces the biomes' trees with its own templates (its tree feature files, decorated with its poisson decorator); some stand within 64 blocks
+expect ^trees [1-9] :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var lvl=server.overworld(); var p=server.getPlayerList().getPlayers().get(0).blockPosition(); var n=0; for (var x=-64; x<=64; x+=2) for (var z=-64; z<=64; z+=2) { var y=lvl.getHeight(Java.type('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING, p.getX()+x, p.getZ()+z); var st=lvl.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(p.getX()+x, y-1, p.getZ()+z)); var id=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(st.getBlock())); if (/leaves$|_log$/.test(id)) n++; } return 'trees ' + n; } })).get(); })()
+cmd /tp @s ~ ~ ~ 0 50
+wait 40
+shot terraforged-world
+logabsent IncompatibleClassChangeError
+logabsent NoSuchMethodError
+logabsent AbstractMethodError
+logabsent NoClassDefFoundError
+logabsent minecraft:worldgen/feature]: minecraft:decorated
+logabsent Can.t access registry ResourceKey\[minecraft:root / minecraft:(block|fluid)\]
+logabsent Detected setBlock in a far chunk
+logabsent Not a json array
+logabsent Failed to get element ResourceKey\[minecraft:worldgen/configured_feature
+logabsent Empty template list

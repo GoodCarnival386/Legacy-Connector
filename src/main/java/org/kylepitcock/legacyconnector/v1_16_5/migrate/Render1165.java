@@ -62,10 +62,12 @@ public final class Render1165 {
     // ------------------------------------------------------------------ color
 
     public static void color4f(float r, float g, float b, float a) {
+        if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, a)) return; // inside glBegin: the next vertices' colour
         RenderSystem.setShaderColor(r, g, b, a);
     }
 
     public static void color3f(float r, float g, float b) {
+        if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, 1.0F)) return;
         RenderSystem.setShaderColor(r, g, b, 1.0F);
     }
 
@@ -183,6 +185,11 @@ public final class Render1165 {
         }
         stack().identity();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    /** The matrix mode set last ({@code GL_MODELVIEW} at start), for an attribute push of {@code GL_TRANSFORM_BIT}. */
+    public static int currentMatrixMode() {
+        return matrixMode;
     }
 
     public static void matrixMode(int mode) {
@@ -412,10 +419,16 @@ public final class Render1165 {
         event.addListener(widget);
     }
 
-    /** Forge 36 {@code ForgeHooksClient.handlePerspective(model, transform, pose)}: the model's own transform (right hand, as Forge 36 had no hand). */
+    /**
+     * Forge 36-40 {@code ForgeHooksClient.handlePerspective(model, transform, pose)}: applies the model's own {@code ItemTransforms} entry for the
+     * context to the stack (right hand, as Forge 36-40 had no hand) and returns the model. It never asked the model again: a model's own
+     * {@code handlePerspective} calls it with {@code this} (Silent Gear's tools), and going through {@code handleCameraTransforms} came back into that
+     * override forever (a StackOverflowError on the first tool drawn).
+     */
     public static net.minecraft.client.resources.model.BakedModel handlePerspective(net.minecraft.client.resources.model.BakedModel model,
             ItemDisplayContext context, PoseStack pose) {
-        return net.neoforged.neoforge.client.ClientHooks.handleCameraTransforms(pose, model, context, false);
+        model.getTransforms().getTransform(context).apply(false, pose);
+        return model;
     }
 
     /** {@code BlockEntityRenderDispatcher.getFont()}: the game's font. */
