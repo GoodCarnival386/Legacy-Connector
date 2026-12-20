@@ -50,9 +50,12 @@ class StandInMixins1201Test {
         assertFalse(StandInMixins1201.adapt(mixin(null), List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Other")));
     }
 
-    /** An accessor interface (an {@code @Accessor} of the old class's private counter): its method becomes a default method that asks the stand-in. */
+    /**
+     * An accessor interface (an {@code @Accessor} of the old class's private counter): its method becomes an {@code @Invoker} of the stand-in's method, so
+     * the mixin stays an accessor mixin (Mixin refuses an interface mixin with default methods into a class: "is not an interface").
+     */
     @Test
-    void accessorInterfaceForwardsAsADefaultMethod() {
+    void accessorInterfaceBecomesAnInvokerOfTheStandIn() {
         ClassNode n = new ClassNode();
         n.name = "lib/mixin/accessor/BufferBuilderAccessor";
         n.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
@@ -63,12 +66,11 @@ class StandInMixins1201Test {
         n.methods.add(get);
         assertTrue(StandInMixins1201.adapt(n, List.of(STAND_IN)));
         MethodNode m = n.methods.get(0);
-        assertEquals(0, m.access & Opcodes.ACC_ABSTRACT, "a default method now");
-        assertTrue(m.visibleAnnotations.isEmpty(), "Mixin no longer generates it from the target's field");
-        MethodInsnNode call = null;
-        for (var in : m.instructions) if (in instanceof MethodInsnNode c) call = c;
-        assertNotNull(call);
-        assertEquals(STAND_IN, call.owner);
-        assertEquals("writtenVertices", call.name);
+        assertNotEquals(0, m.access & Opcodes.ACC_ABSTRACT, "still an accessor method");
+        assertEquals(1, m.visibleAnnotations.size(), "no longer an accessor of the old class's field");
+        AnnotationNode invoker = m.visibleAnnotations.get(0);
+        assertEquals("Lorg/spongepowered/asm/mixin/gen/Invoker;", invoker.desc);
+        assertEquals(List.of("value", "writtenVertices"), invoker.values);
+        assertEquals(0, m.instructions.size());
     }
 }
