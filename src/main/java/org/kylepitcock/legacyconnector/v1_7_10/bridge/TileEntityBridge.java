@@ -307,6 +307,23 @@ public final class TileEntityBridge {
         return view;
     }
 
+    /**
+     * The cached legacy view of a vanilla or foreign block entity for a block renderer (chunk meshing threads: no state is refreshed, the
+     * position and the client world are set so the view answers like the one {@link #legacyAt} gives). Null when no legacy view applies.
+     */
+    public static TileEntity renderViewOf(net.minecraft.world.level.block.entity.BlockEntity be, BlockPos pos) {
+        TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+        if (view == null) return null;
+        if (view.worldObj == null) {
+            var level = be.getLevel();
+            if (level != null) view.worldObj = World.mcc$wrap(level);
+        }
+        view.xCoord = pos.getX();
+        view.yCoord = pos.getY();
+        view.zCoord = pos.getZ();
+        return view;
+    }
+
     /** A legacy view over a vanilla or foreign block entity (a fresh one; the cached one is TileEntityBridge.legacyAt). */
     public static TileEntity viewOf(net.minecraft.world.level.block.entity.BlockEntity be) {
         return view(be);

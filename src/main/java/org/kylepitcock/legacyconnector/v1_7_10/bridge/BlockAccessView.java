@@ -94,7 +94,10 @@ public final class BlockAccessView implements IBlockAccess {
         // shape queries during generation: a region warns for each block whose block entity is not created yet
         var be = getter instanceof net.minecraft.world.level.LevelAccessor level ? TileEntityBridge.blockEntityAt(level, pos) : getter.getBlockEntity(pos);
         if (be == null && !(getter instanceof net.minecraft.world.level.LevelAccessor)) return detached(pos);
-        return be instanceof LegacyBlockEntity l ? l.legacy() : null;
+        if (be instanceof LegacyBlockEntity l) return l.legacy();
+        // a vanilla or another NeoForge mod's block entity (chest, barrel, hopper, machine): the same legacy view the world gives, so a renderer
+        // that asks "is the neighbour an IInventory" (RedPower's tubes draw an arm for each) sees it as the server side does
+        return be == null ? null : TileEntityBridge.renderViewOf(be, pos);
     }
 
     /** Detached tile entities handed to block renderers, by position and state (bounded: cleared when it grows). */
