@@ -926,7 +926,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 model.addProperty("parent", "minecraft:builtin/entity");
                 // a block drawn by its rendering handler is a cube in hands and as a drop (Thaumcraft's double slabs were 3 times too large)
                 model.add("display", builtinDisplay(item instanceof ItemBlock ib0 && isbrhIn3d(ib0.mcc$block()),
-                        legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item), full3d(item)));
+                        drawsHeld(item, meta), full3d(item)));
                 // flat sprites are lit from the front in slots, as item/generated is (side lighting left them dim)
                 // (an item renderer that draws a 3D block in slots keeps the side lighting; the icon it falls back to is flat)
                 if (!inventoryBlockRenderer(item, meta)) model.addProperty("gui_light", "front");
@@ -1045,6 +1045,27 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         if (isbrhCube) return BLOCK_DISPLAY.deepCopy();
         if (full3d && !itemRenderer) return HANDHELD_DISPLAY.deepCopy();
         return GENERATED_DISPLAY.deepCopy();
+    }
+
+    /**
+     * Whether the item's IItemRenderer draws the item in hands or as a drop (EQUIPPED, EQUIPPED_FIRST_PERSON, ENTITY). A renderer for the slot
+     * only (Caveworld's tools add their base tool and level to the icon) leaves the held item to the plain icon, which 1.7.10 posed by
+     * isFull3D like any tool: such an item must get item/handheld's transforms, not the flat ones of an item posing itself.
+     */
+    private static boolean drawsHeld(Item item, int meta) {
+        if (!legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item)) return false;
+        try {
+            var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta);
+            for (var type : new legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType[] {
+                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED,
+                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON,
+                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.ENTITY}) {
+                if (legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type) != null) return true;
+            }
+            return false;
+        } catch (RuntimeException | LinkageError e) {
+            return true;
+        }
     }
 
     private static boolean full3d(Item item) {
