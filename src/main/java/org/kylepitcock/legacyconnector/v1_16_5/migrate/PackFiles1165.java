@@ -12,7 +12,14 @@ import net.minecraft.server.packs.repository.PackSource;
  * {@link FolderPackResources1165}). Mods build them to hand to a pack finder; the pack id is the file's name, as 1.16's {@code getName()} answered.
  */
 public final class PackFiles1165 {
+    /** 1.16's FilePackResources.LOGGER was a log4j logger (1.21.1's is slf4j and package-private): the same logger name, log4j. */
+    private static final org.apache.logging.log4j.Logger FILE_PACK_LOGGER = org.apache.logging.log4j.LogManager.getLogger(FilePackResources.class);
+
     private PackFiles1165() {
+    }
+
+    public static org.apache.logging.log4j.Logger filePackLogger() {
+        return FILE_PACK_LOGGER;
     }
 
     /** 1.16's {@code super(file)} of a subclass, first argument of the host constructor: the pack named after its file. */

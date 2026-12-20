@@ -130,6 +130,7 @@ net/minecraft/world/level/block/Block	playerWillDestroy	(Lnet/minecraft/world/le
 net/minecraft/world/phys/AABB	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V	=args	RemovedCalls1201.blockX@0,RemovedCalls1201.blockY@0,RemovedCalls1201.blockZ@0,RemovedCalls1201.blockX@1,RemovedCalls1201.blockY@1,RemovedCalls1201.blockZ@1	(DDDDDD)V
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier
 net/minecraft/world/item/DyeColor	getTextureDiffuseColors	()[F	MiscCompat	dyeColors
+net/minecraft/world/item/DyeColor	getColor	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;	MiscCompat	dyeColorOf	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;
 net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	HolderCompat	getEnchantments
 net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V	HolderCompat	setEnchantments
 net/minecraft/world/item/ItemStack	enchant	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;I)V	HolderCompat	enchant
@@ -1654,6 +1655,8 @@ java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isA
 net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer
 # ConcretePowderBlock.concrete: the solid BlockState in 1.20.1, the Block in 1.21.1 (Create reads it through an accessor for its washing recipes)
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
+# TitleScreen.warningLabel: 1.21.1 shows no warning label, so a mod reading it (an accessor of its own title screen) gets null, as 1.20.1 answered on 64-bit Java
+net/minecraft/client/gui/screens/TitleScreen	$get$warningLabel	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningLabel1201;	ClientCompat	titleWarningLabel	-
 # LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
 net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
 # a subclass of Forge's strict NBT ingredient (1.18.2 NBTIngredient, ATM7: Placebo) calls its (ItemStack) constructor, keyed by the mapped owner (mc-classes: StrictNBTIngredient -> Ingredient, which never had that constructor): 1.21.1 builds the Ingredient on a data component ingredient
