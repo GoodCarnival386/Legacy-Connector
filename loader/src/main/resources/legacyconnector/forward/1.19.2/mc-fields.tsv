@@ -931,3 +931,5 @@ net/minecraft/client/resources/DefaultPlayerSkin	ALEX_SKIN_LOCATION	Lnet/minecra
 net/minecraft/data/worldgen/placement/TreePlacements	SNOW_TREE_PREDICATE	Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.snowTreePredicate
 # EntitySelectorParser.ORDER_ARBITRARY (gone in 1.20.5): leaves the order as found (LinkGaps1192.orderArbitrary)
 net/minecraft/commands/arguments/selector/EntitySelectorParser	ORDER_ARBITRARY	Ljava/util/function/BiConsumer;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.orderArbitrary
+# SoundEvent.CODEC was a codec of sound events by id until 1.19.2, of holders from 1.19.3 on (Selene's soft fluid codec)
+net/minecraft/sounds/SoundEvent	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.codec1192
