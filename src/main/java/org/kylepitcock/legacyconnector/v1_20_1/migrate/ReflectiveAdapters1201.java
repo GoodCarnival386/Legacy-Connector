@@ -76,11 +76,22 @@ public final class ReflectiveAdapters1201 {
 
     /** {@code chunkGenerator.codec()} as 1.20.1 and older answered it: a Codec (the receiver comes first, as Method.invoke hands it on). */
     public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(Object generator) {
-        return ((net.minecraft.world.level.chunk.ChunkGenerator) generator).codec().codec();
+        return mapCodecOf(net.minecraft.world.level.chunk.ChunkGenerator.class, generator);
     }
 
     public static com.mojang.serialization.Codec<?> biomeSourceCodec(Object source) {
-        return ((net.minecraft.world.level.biome.BiomeSource) source).codec().codec();
+        return mapCodecOf(net.minecraft.world.level.biome.BiomeSource.class, source);
+    }
+
+    /** The protected {@code codec()} of a generator or biome source, as the Codec view of its map codec. */
+    private static com.mojang.serialization.Codec<?> mapCodecOf(Class<?> owner, Object receiver) {
+        try {
+            java.lang.reflect.Method codec = owner.getDeclaredMethod("codec");
+            codec.setAccessible(true);
+            return ((com.mojang.serialization.MapCodec<?>) codec.invoke(receiver)).codec();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Legacy Connector: " + owner.getSimpleName() + ".codec() is not callable", e);
+        }
     }
 
     private static Method shapedStatic(String name, Class<?>[] params) throws NoSuchMethodException {
