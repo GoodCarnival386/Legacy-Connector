@@ -175,6 +175,28 @@ class NoiseSettings1165Test {
     }
 
     @Test
+    void aDimensionsOwnGridsForVanillaStructuresAreWrittenBesideIt() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        m.put("data/m/worldgen/noise_settings/other.json", SETTINGS.replace("\"structures\":{\"structures\":{}}",
+                "\"structures\":{\"stronghold\":{\"distance\":0,\"spread\":0,\"count\":0},\"structures\":{"
+                        + "\"minecraft:monument\":{\"spacing\":10,\"separation\":5,\"salt\":10387313},"
+                        + "\"minecraft:village\":{\"spacing\":32,\"separation\":8,\"salt\":10387312},"
+                        + "\"m:tower\":{\"spacing\":20,\"separation\":6,\"salt\":1}}}").getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, stats);
+        JsonObject grids = json(out.get("data/m/" + NoiseSettings1165.VANILLA_GRIDS_FOLDER + "/other.json"));
+        assertEquals(10, grids.getAsJsonObject("minecraft:monument").get("spacing").getAsInt());
+        assertEquals(5, grids.getAsJsonObject("minecraft:monument").get("separation").getAsInt());
+        assertEquals(0, grids.getAsJsonObject("minecraft:stronghold").get("count").getAsInt());
+        // 1.16's own village grid keeps 1.21's; a mod structure's grid becomes its structure set, not this
+        assertNull(grids.get("minecraft:village"));
+        assertNull(grids.get("m:tower"));
+        // settings that keep every 1.16 grid write nothing
+        assertNull(NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}"), new DataConverter1201.Stats())
+                .get("data/m/" + NoiseSettings1165.VANILLA_GRIDS_FOLDER + "/other.json"));
+    }
+
+    @Test
     void erodedBadlandsAndFrozenOceanBiomesJoinTheSurfaceExtensionTags() {
         Map<String, byte[]> m = new LinkedHashMap<>();
         m.put("data/m/worldgen/biome/hoodoos.json", "{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":\"minecraft:eroded_badlands\"}".getBytes(StandardCharsets.UTF_8));
