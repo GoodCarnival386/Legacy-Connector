@@ -2229,6 +2229,18 @@ net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/
 net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/world/item/crafting/SmithingRecipe;)V	MenuFields1201	setSelectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;Lnet/minecraft/world/item/crafting/SmithingRecipe;)V
 # ApplyBonusCount.enchantment (a Holder now) and the HUD's Gui.screenWidth/screenHeight (gone: the window's scaled size) for mixin shadows (ShadowFields1201)
 net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	$get$enchantment	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	ShadowFields1201	bonusEnchantment	(Lnet/minecraft/world/level/storage/loot/functions/ApplyBonusCount;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;
+# 1.18.2 HumanoidArmorLayer.renderModel(pose, buffers, light, foil, model, r, g, b, texture), put back by HumanoidArmorLayerLegacy1182Mixin (a shadow's call)
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderModel	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IZLnet/minecraft/client/model/Model;FFFLnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_18_2/client/ArmorLayers1182	renderModel	(Lnet/minecraft/client/renderer/entity/layers/HumanoidArmorLayer;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IZLnet/minecraft/client/model/Model;FFFLnet/minecraft/resources/ResourceLocation;)V
+# 1.18.2 SetWalkTargetFromBlockMemory fields (a behavior object then; SetWalkTargetFromBlockMemoryLegacy1182Mixin pairs one with each behavior create builds)
+net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	$get$memoryType	()Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/WalkTargets1182	memoryType	(Ljava/lang/Object;)Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;
+net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	$get$speedModifier	()F	org/kylepitcock/legacyconnector/v1_18_2/migrate/WalkTargets1182	speedModifier	(Ljava/lang/Object;)F
+net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	$get$closeEnoughDist	()I	org/kylepitcock/legacyconnector/v1_18_2/migrate/WalkTargets1182	closeEnoughDist	(Ljava/lang/Object;)I
+net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	$get$tooFarDistance	()I	org/kylepitcock/legacyconnector/v1_18_2/migrate/WalkTargets1182	tooFarDistance	(Ljava/lang/Object;)I
+net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	$get$tooLongUnreachableDuration	()I	org/kylepitcock/legacyconnector/v1_18_2/migrate/WalkTargets1182	tooLongUnreachableDuration	(Ljava/lang/Object;)I
+# BiomeGenerationSettings.features(): an unmodifiable list that is no ImmutableList (1.21.1 biome modifiers) reads as an ImmutableList copy, so a mod's
+# "replace an immutable list, then edit" path runs as before (BiomeFeatures1201)
+net/minecraft/world/level/biome/BiomeGenerationSettings	features	()Ljava/util/List;	BiomeFeatures1201	features	-
+net/minecraft/client/gui/GuiGraphics	$get$blitOffset	()F	ShadowFields1201	guiBlitOffset	(Ljava/lang/Object;)F
 net/minecraft/client/gui/Gui	$get$screenWidth	()I	ShadowFields1201	guiScreenWidth	(Ljava/lang/Object;)I
 net/minecraft/client/gui/Gui	$get$screenHeight	()I	ShadowFields1201	guiScreenHeight	(Ljava/lang/Object;)I
 # soft-linked 1.19.2/1.20.1 members (ATM8 link survey)
@@ -2239,3 +2251,10 @@ net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecr
 com/mojang/blaze3d/systems/RenderSystem	glBindBuffer	(ILjava/util/function/IntSupplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindBuffer	-
 net/minecraft/world/damagesource/CombatTracker	getMob	()Lnet/minecraft/world/entity/LivingEntity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	combatTrackerMob	-
 net/minecraft/world/level/block/Fallable	getHurtsEntitySelector	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	fallableHurtsEntitySelector	(Ljava/lang/Object;)Ljava/util/function/Predicate;
+# FrameTimer1201: Minecraft.getFrameTimer and MinecraftServer.getFrameTimer give the client's and the server's timer; DebugScreenOverlay.drawChart draws the 1.21.1 chart
+net/minecraft/client/Minecraft	getFrameTimer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	client	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;
+net/minecraft/server/MinecraftServer	getFrameTimer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	server	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;
+net/minecraft/client/server/IntegratedServer	getFrameTimer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	server	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;
+net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lnet/minecraft/client/gui/GuiGraphics;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-
+# (the PoseStack form is 1.19.2's, which reaches this stage with its own descriptor)
+net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-

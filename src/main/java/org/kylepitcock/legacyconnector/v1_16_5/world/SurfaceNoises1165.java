@@ -48,21 +48,50 @@ public final class SurfaceNoises1165 {
     }
 
     private static SurfaceNoise1165 makeGeneratorNoise(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator) {
-        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        long seed = server == null ? 0L : server.getWorldData().worldGenOptions().seed();
-        net.minecraft.world.level.levelgen.WorldgenRandom random = new net.minecraft.world.level.levelgen.WorldgenRandom(
-                new net.minecraft.world.level.levelgen.LegacyRandomSource(seed));
-        PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-15, 0));
-        PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-15, 0));
-        PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-7, 0));
         var settings = generator.generatorSettings();
         NoiseSettings1165.Legacy own = NoiseSettings1165.own(settings.value().noiseSettings());
         boolean simplex = own != null ? own.useSimplexSurfaceNoise()
                 : !settings.is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER)
                         && !settings.is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.CAVES);
+        return seeded(worldSeed(), simplex);
+    }
+
+    /** The running server's world seed (0 without a server). */
+    static long worldSeed() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? 0L : server.getWorldData().worldGenOptions().seed();
+    }
+
+    /** 1.16's surface noise of a noise generator seeded with {@code seed}, simplex or Perlin (see {@link #generatorNoise}). */
+    static SurfaceNoise1165 seeded(long seed, boolean simplex) {
+        net.minecraft.world.level.levelgen.WorldgenRandom random = new net.minecraft.world.level.levelgen.WorldgenRandom(
+                new net.minecraft.world.level.levelgen.LegacyRandomSource(seed));
+        PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-15, 0));
+        PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-15, 0));
+        PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-7, 0));
         Object noise = simplex ? new PerlinSimplexNoise(random, java.util.List.of(-3, -2, -1, 0))
                 : PerlinNoise.createLegacyForBlendedNoise(random, java.util.stream.IntStream.rangeClosed(-3, 0));
         return (x, y, yScale, yMax) -> value(noise, x, y, yScale, yMax);
+    }
+
+    private record Seeded(long seed, SurfaceNoise1165 noise) {}
+
+    private static volatile Seeded simplexForRules;
+    private static volatile Seeded perlinForRules;
+
+    /**
+     * The value 1.16's noise generator passed to a surface builder at block column x, z ({@code buildSurfaceAndBedrock}): its surface noise at a
+     * sixteenth of the position, the local x as the Perlin variant's y maximum, times 15. For the layer's rule that runs 1.16 builders (world seed).
+     */
+    public static double builderValue(boolean simplex, int x, int z) {
+        long seed = worldSeed();
+        Seeded s = simplex ? simplexForRules : perlinForRules;
+        if (s == null || s.seed() != seed) {
+            s = new Seeded(seed, seeded(seed, simplex));
+            if (simplex) simplexForRules = s;
+            else perlinForRules = s;
+        }
+        return s.noise().getSurfaceNoiseValue(x * 0.0625D, z * 0.0625D, 0.0625D, (x & 15) * 0.0625D) * 15.0D;
     }
 
     private static volatile java.lang.invoke.MethodHandle endHeight;
