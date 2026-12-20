@@ -57,6 +57,8 @@ net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	STRUCTURE_FEA
 # worldgen gaps of 2026-12-17, server run 1: Forge 36's world type and surface builder registries (Registries1165)
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	WORLD_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.worldTypes
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	SURFACE_BUILDERS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilders
+# STRUCTURE_FEATURES: every entry a 1.16/1.17 structure feature (a mod casts them); other structure types as views of their structures
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	STRUCTURE_FEATURES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatures1171.structureFeatures
 # worldgen gaps of 2026-12-17, server run 3: 1.16's surface builder registries (Registries1165)
 net/minecraft/data/BuiltinRegistries	CONFIGURED_SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.configuredSurfaceBuilders
 net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilderRegistry
@@ -126,6 +128,8 @@ net/minecraft/data/worldgen/SnowyVillagePools	START	Lnet/minecraft/world/level/l
 net/minecraft/data/worldgen/TaigaVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.taigaStart
 # world generation data round 3 (2026-12-17): 1.16's ConfiguredFeature.CODEC decoded Supplier<ConfiguredFeature>s (PoolElements1165)
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.configuredSupplierCodec
+# ConfiguredFeature.DIRECT_CODEC: 1.16 code decodes its own JSON in 1.16's form with plain ops (Features1165.directCodec converts it, adds the registries)
+net/minecraft/world/level/levelgen/feature/ConfiguredFeature	DIRECT_CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.directCodec
 # ModelBakery.STATIC_DEFINITIONS: 1.21.1 keeps the map private and immutable (BlockStateModelLoader); what mods add is kept, not loaded (RemovedFields1165)
 net/minecraft/client/resources/model/ModelBakery	STATIC_DEFINITIONS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.staticDefinitions
 # batch data-maps (2026-12-18, round 4, wide rows): 1.16 GiveGiftToHero.gifts (profession to loot table location); NeoForge gives the gifts

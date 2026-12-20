@@ -265,6 +265,14 @@ public final class DataConverter1201 {
      * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...}; anything else unchanged. Public: the runtime's {@code ConventionTags1201}
      * maps the tag keys a legacy mod builds in code with the same table.
      */
+    /**
+     * A 1.16 configured feature a mod decodes at run time (its own JSON, read with the configured feature codec), in 1.21.1's form, or null when it is
+     * no 1.16 form. The runtime calls it reflectively ({@code Features1165}).
+     */
+    public static String configuredFeature1165(String json) {
+        return Worldgen1165.configuredFeature(json);
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;

@@ -279,6 +279,26 @@ public final class CoremodSites {
             "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpell\"", "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpellAmbient\"")
             .returns(String.class);
 
+    /**
+     * Entity.getShadowSize, its result (half the entity's height; Render.renderShadow measured the shadow from posY plus it), as hooks answer it (Fisk's
+     * Superheroes scales it by a hero's size). Values: size, entity. The shim's Entity.getShadowSize (hosted entities) and the shadow source of the
+     * other entities ({@link #shadowShift}).
+     */
+    public static final Site SHADOW_SIZE = site("shadow size", new Class<?>[] {float.class, ENTITY}, "net/minecraft/entity/Entity.func_70053_R()F#tail")
+            .returns(float.class);
+
+    /**
+     * {@link #SHADOW_SIZE} for an entity that is not a hosted 1.7.10 one: how far the hooks move its shadow source (their answer minus the size they
+     * were given), 0 without hooks.
+     */
+    public static double shadowShift(net.minecraft.world.entity.Entity entity) {
+        if (!SHADOW_SIZE.active()) return 0.0D;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity view = EntityBridge.wrap(entity);
+        if (view == null) return 0.0D;
+        float size = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$height(view) / 2.0F;
+        return SHADOW_SIZE.modify(0, size, view) instanceof Number n && Float.isFinite(n.floatValue()) ? n.floatValue() - size : 0.0D;
+    }
+
     private static final String SPAWN_PARTICLE = "net/minecraft/client/renderer/RenderGlobal.func_72726_b(Ljava/lang/String;DDDDDD)Lnet/minecraft/client/particle/EntityFX;";
     /**
      * RenderGlobal.doSpawnParticle, a spell particle made: the factor its size is multiplied by, from the particle's name (Fisk's Superheroes reads a hero's
@@ -599,6 +619,71 @@ public final class CoremodSites {
         public static final Site HAND_SWING = site("first person swing", new Class<?>[] {float.class, LIVING, float.class},
                 "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
                 .returns(float.class);
+
+        /**
+         * EntityPlayerSP.onLivingUpdate: how far sneaking lowers the player's eyes (ySize 0.2), as hooks answer it. Values: drop, player. 1.21 lowers
+         * the camera by the crouching pose's eye height; that drop is scaled by the hooks' answer over 0.2.
+         */
+        public static final Site SNEAK_EYE_DROP = site("sneaking eye drop", new Class<?>[] {double.class, LIVING},
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:ldc 0.2").returns(double.class);
+
+        /** {@link #SNEAK_EYE_DROP}: the eye height the camera moves to for the local player while it crouches. */
+        public static float sneakEyeHeight(net.minecraft.world.entity.Entity entity, float eyeHeight) {
+            if (!SNEAK_EYE_DROP.active() || !(entity instanceof net.minecraft.client.player.LocalPlayer player) || !player.isCrouching()) return eyeHeight;
+            double factor = sneakFactor(SNEAK_EYE_DROP, 0.2D, player);
+            if (factor == 1.0D) return eyeHeight;
+            float standing = player.getEyeHeight(net.minecraft.world.entity.Pose.STANDING);
+            return (float) (standing - (standing - eyeHeight) * factor);
+        }
+
+        private static double sneakFactor(Site site, double drop, net.minecraft.world.entity.LivingEntity entity) {
+            return site.modify(0, drop, EntityBridge.wrap(entity)) instanceof Number n && Double.isFinite(n.doubleValue()) && n.doubleValue() >= 0.0D
+                    ? n.doubleValue() / drop : 1.0D;
+        }
+
+        /**
+         * World.getSkyBlockTypeBrightness, its result (the stored light of one type at a block), as hooks answer it (Fisk's Superheroes darkens the sky
+         * light inside its shadow domes). Values: light, world, light type, x, y, z. 1.21 reads the client's light through
+         * {@code BlockAndTintGetter.getBrightness} (chunk meshing, entity light; Sodium's level slice has its own); the hooks answer the sky light there.
+         * ChunkCache's hooks of the same method name a class the coremod adds to ChunkCache and come back to this one.
+         */
+        public static final Site SKY_LIGHT = site("sky light", new Class<?>[] {int.class, WORLD, legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.class,
+                int.class, int.class, int.class}, "net/minecraft/world/World.func_72925_a(Lnet/minecraft/world/EnumSkyBlock;III)I#tail").returns(int.class);
+
+        /**
+         * Block.shouldSideBeRendered (the base method, tail): whether a face shows, as hooks answer it (Fisk's Superheroes shows the faces a phasing
+         * player looks through). Values: answer, block, world, x, y, z of the neighbour, side. The shim's Block.shouldSideBeRendered, and 1.21's face
+         * culling ({@code Block.shouldRenderFace}, Sodium's occlusion cache) for blocks whose legacy class keeps the base method.
+         */
+        public static final Site SIDE_RENDERED = site("block side rendered", new Class<?>[] {boolean.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class,
+                legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class},
+                "net/minecraft/block/Block.func_149646_a(Lnet/minecraft/world/IBlockAccess;IIII)Z#tail").returns(boolean.class);
+
+        /** Legacy block classes that keep the base shouldSideBeRendered (the one the coremods patched). */
+        private static final ClassValue<Boolean> BASE_SIDE_RULE = new ClassValue<>() {
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                return !org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(type, "shouldSideBeRendered");
+            }
+        };
+
+        /** {@link #SIDE_RENDERED} for 1.21's face culling: whether the face of {@code state} toward {@code neighbour} is drawn. */
+        public static boolean sideRendered(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+                net.minecraft.core.BlockPos neighbour, net.minecraft.core.Direction face, boolean drawn) {
+            if (!SIDE_RENDERED.active()) return drawn;
+            legacyconnector.v1_7_10.net.minecraft.block.Block block = BlockBridge.legacyBlock(state);
+            if (block == null || !BASE_SIDE_RULE.get(block.getClass())) return drawn;
+            return SIDE_RENDERED.modify(0, drawn, block, BlockAccessView.of(level), neighbour.getX(), neighbour.getY(), neighbour.getZ(),
+                    face.get3DDataValue()) instanceof Boolean b ? b : drawn;
+        }
+
+        /** {@link #SKY_LIGHT}: the client's sky light at a block as the hooks answer it. */
+        public static int skyLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int light) {
+            if (level == null || !level.isClientSide() || !SKY_LIGHT.active()) return light;
+            return SKY_LIGHT.modify(0, light, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level),
+                    legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, pos.getX(), pos.getY(), pos.getZ()) instanceof Number n
+                    ? Math.max(0, Math.min(15, n.intValue())) : light;
+        }
 
         private static final String PARTICLES = "net/minecraft/client/particle/EffectRenderer.";
         /**

@@ -1566,6 +1566,16 @@ generator builds a village (`New village generated at -512/0/16`, town hall and 
   obfuscator keeps `net/minecraft/src/<Class>` in generic signatures; those now name the mod's own moved class instead of 29 synthesized
   stand-ins (Millénaire: 36 synthesized classes down to 7; the rest are MCP names of vanilla classes, also signature-only).
 
+### Screens, models and renderers on a dedicated server (2026-12-20)
+
+The client-method guard (2026-12-09) also emptied the drawing methods of Beta mods' own screens, entity models and entity renderers
+on a dedicated server. The Beta host drives exactly those there: an original screen runs as a server GUI session (its drawing calls
+become frames for the player's client), and an original model or renderer is drawn there to capture its geometry. Mo' Creatures 2.12.2
+then failed its model, GUI-session and renderer self tests (no parts captured, no drawing commands). A Beta class whose superclass
+chain reaches the shim's `Screen`, `EntityModel` or `EntityRenderer` is no longer guarded; other client uses (the `Minecraft` singleton's
+player, particles) still are. Suite `b173-mocreatures` (the inner `MoCreatures.zip` of the 2.12.2 archive as a flat file) keeps it
+covered. Server self test only, not run in a game client.
+
 | Set | Before | After |
 |---|---|---|
 | Somnia | 4 helper classes (`mod_Somnia_GuiBed`, ...) constructed as mods, `NoSuchMethodException`, 4 failed mods | 1 mod constructs, 0 failed |
@@ -1592,7 +1602,7 @@ is synthesized, so a mod's chest subclass gets a null block entity (Pfaeff); (4)
 unverified here: BabyAnimals, NetherCraft, Fossil, Zeppelin, Dragon); (5) Portal Gun `mod_PortalGun.getInstance()` is null during block callbacks;
 (6) an unregistered legacy `Biome` instance in a mod dimension falls back with one logged failure (Labyrinths).
 
-Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
+Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
 reports `b173Mod`, `b173Blk`, `b173CbF` (failed legacy callbacks) and `b173TstF` (self tests that logged `TEST failed`). The stub list was regenerated
 (`tools/compat/probe.py <dir> --mc b1.7.3 --json raw.json --dry-run --no-history`, then `tools/dev/agent-tasks/make_stub_list.py b1.7.3 raw.json`):
 placeholders 2686 to 2528, unlinkable members 296 unchanged.
