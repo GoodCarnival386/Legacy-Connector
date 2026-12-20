@@ -146,6 +146,7 @@ public final class LiveStacks1122 {
             }
             if (slots == null) map.put(owner, slots = new java.util.HashMap<>());
             slots.put(key, new Entry(slot, stack, slot.get()));
+            stack.mcc$shareCaps(slot.get());
         }
     }
 
@@ -168,7 +169,12 @@ public final class LiveStacks1122 {
                 if (now <= 0) e.slot.set(net.minecraft.world.item.ItemStack.EMPTY);
                 else current.setCount(Math.min(now, current.getMaxStackSize()));
             } else if (untouched) {
-                e.slot.set(Stacks1122.toModern(e.legacy));
+                var replacement = Stacks1122.toModern(e.legacy);
+                e.slot.set(replacement);
+                // Forge kept one ItemStack object (and its capability data) while a mod changed its tag in place; the replacement stack
+                // takes over the capability providers of the one it replaces (a mob's weapon forgot that it was held after every tick)
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.mcc$moveCaps(current, replacement);
+                e.legacy.mcc$shareCaps(replacement);
             }
         } catch (RuntimeException | LinkageError ex) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Stacks").debug("Writing a legacy stack back failed: {}", ex.toString());
