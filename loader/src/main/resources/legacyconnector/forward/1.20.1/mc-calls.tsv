@@ -995,6 +995,7 @@ net/minecraft/client/resources/model/ModelManager	getModel	(Lnet/minecraft/resou
 net/minecraft/client/renderer/block/BlockModelShaper	stateToModelLocation	(Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	ModelLocationCompat	stateToModelLocation	-
 net/minecraft/client/renderer/block/BlockModelShaper	stateToModelLocation	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	ModelLocationCompat	stateToModelLocation	-
 net/minecraft/client/renderer/ItemModelShaper	register	(Lnet/minecraft/world/item/Item;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V	ModelLocationCompat	registerItemModel	-
+net/minecraft/client/resources/model/ModelBakery	loadTopLevel	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V@virtual	ModelBakeryCompat	loadTopLevel	-
 net/neoforged/neoforge/client/event/ModelEvent$ModifyBakingResult	getModels	()Ljava/util/Map;	ModelLocationCompat	models	-
 net/neoforged/neoforge/client/event/ModelEvent$BakingCompleted	getModels	()Ljava/util/Map;	ModelLocationCompat	models	-
 # a legacy model location handed to a baker: #inventory reads models/item/<path>, a block state variant its top-level model (ModelBakerCalls1201)
