@@ -38,6 +38,18 @@ own API (IC2 macerator, Thermal pulverizer), which are not modern recipes. Input
 viewers' uses lookups) do see a custom legacy recipe's inputs: the recipe lists them from the legacy class (Forge's ore recipes,
 vanilla's shaped and shapeless lists, or a mod class's own input arrays and lists; not its output fields).
 
+## Vanilla recipes take legacy ore items (1.7.10)
+
+Forge 1.7.10 turned vanilla's crafting recipes into ore recipes at start-up (`OreDictionary.initVanillaEntries`): a recipe that asked
+for sticks, planks, stone, cobblestone, iron or gold ingots, diamonds, emeralds, redstone, glowstone, slime balls, glass or a dye took
+any item registered under `stickWood`, `plankWood`, `ingotIron`, `dyeBlue` and so on. Mods leaned on that: Extrabiomes XL's dyes
+were only usable through it. The layer does the same for the vanilla recipes in the generated pack (`VanillaOreRecipes1710`): an
+ingredient naming one of those items also accepts every legacy item a mod registered under its ore name; results and the vanilla
+items themselves are unchanged, and Forge's excluded outputs (lapis block, cookie, stone bricks and slabs, stone stairs, walls,
+wooden stairs, glass panes) keep their vanilla recipes. The four material dyes (ink sac, cocoa beans, lapis, bone meal) count as
+`dyeBlack`, `dyeBrown`, `dyeBlue`, `dyeWhite`. Logged at start-up ("Legacy ore items ... join N vanilla recipe(s)"). Test:
+client scenario `ebxl674-door-gate-dye` (a mod's black, blue and brown dye make wool).
+
 ## The same thing from different mods
 
 Packs used the ore dictionary to make two mods' copies of one thing interchangeable. With `oreDictionary.sameThings = true` the layer does that by itself for things that

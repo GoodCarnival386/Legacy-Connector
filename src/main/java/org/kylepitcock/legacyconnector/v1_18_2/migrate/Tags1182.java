@@ -88,4 +88,19 @@ public final class Tags1182 {
     public static net.minecraft.tags.TagKey<net.minecraft.world.level.levelgen.structure.Structure> structureTag(String name) {
         return tag(net.minecraft.core.registries.Registries.STRUCTURE, name);
     }
+
+    /**
+     * 1.18.2's {@code TagLoader.loadAndBuild(resources)} answered each tag as a {@code Tag}; 1.21.1's answers its values as a collection. A mod that read
+     * the values as tags (Tinkers' modifier tags: {@code GenericTagUtil.reverseTags}) failed with a ClassCastException and its reload listener lost its
+     * data. The values come back as tags, in their order.
+     */
+    public static <T> Map<ResourceLocation, Tag1171<T>> loadAndBuild(net.minecraft.tags.TagLoader<T> loader, net.minecraft.server.packs.resources.ResourceManager resources) {
+        return asTags(loader.loadAndBuild(resources));
+    }
+
+    static <T> Map<ResourceLocation, Tag1171<T>> asTags(Map<ResourceLocation, ? extends Collection<T>> built) {
+        Map<ResourceLocation, Tag1171<T>> out = new java.util.LinkedHashMap<>();
+        for (var e : built.entrySet()) out.put(e.getKey(), of(e.getValue()));
+        return out;
+    }
 }
