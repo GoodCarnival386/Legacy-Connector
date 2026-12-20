@@ -62,10 +62,12 @@ public final class Render1165 {
     // ------------------------------------------------------------------ color
 
     public static void color4f(float r, float g, float b, float a) {
+        if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, a)) return; // inside glBegin: the next vertices' colour
         RenderSystem.setShaderColor(r, g, b, a);
     }
 
     public static void color3f(float r, float g, float b) {
+        if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, 1.0F)) return;
         RenderSystem.setShaderColor(r, g, b, 1.0F);
     }
 

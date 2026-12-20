@@ -114,6 +114,40 @@ public final class ClientArrays1165 {
         NORMAL.size = 3;
     }
 
+    /** A copy of every array's state (vertex, colour, normal, texture units), for a draw of the layer's own between a mod's pointers. */
+    static Pointer[] save() {
+        Pointer[] live = arrays(), copy = new Pointer[live.length + 1];
+        for (int i = 0; i < live.length; i++) {
+            copy[i] = new Pointer();
+            copy[i].copy(live[i]);
+        }
+        copy[live.length] = new Pointer();
+        copy[live.length].size = clientActive;
+        return copy;
+    }
+
+    static void restore(Pointer[] saved) {
+        Pointer[] live = arrays();
+        for (int i = 0; i < live.length; i++) live[i].copy(saved[i]);
+        clientActive = saved[live.length].size;
+    }
+
+    /**
+     * Interleaved float vertices in client memory at {@code address}: position 3, colour 4, texture coordinate 2, normal 3 ({@link Immediate1165}),
+     * as the only arrays on (unit 0's texture coordinates when {@code textured}).
+     */
+    static void clientArrays(long address, int stride, boolean textured, boolean normals) {
+        for (Pointer p : arrays()) p.enabled = false;
+        VERTEX.set(3, GL_FLOAT, stride, address, 0);
+        VERTEX.enabled = true;
+        COLOR.set(4, GL_FLOAT, stride, address + 12, 0);
+        COLOR.enabled = true;
+        TEXCOORD[0].set(2, GL_FLOAT, stride, address + 28, 0);
+        TEXCOORD[0].enabled = textured;
+        NORMAL.set(3, GL_FLOAT, stride, address + 36, 0);
+        NORMAL.enabled = normals;
+    }
+
     // ------------------------------------------------------------------ vertex array objects
 
     /**
