@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /** {@code /enchant}'s item test asks the legacy view of the enchantment when a mixin changed it (1.20.1 asked {@code canEnchant}). */
-@Mixin(EnchantCommand.class)
+@Mixin(value = EnchantCommand.class, priority = 100)
 public abstract class EnchantmentViewsCommand1201Mixin {
     @WrapOperation(method = "enchant", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;supportsEnchantment(Lnet/minecraft/core/Holder;)Z"), require = 0)
     private static boolean legacyconnector$viewSupports(ItemStack stack, Holder<Enchantment> holder, Operation<Boolean> original) {

@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Damage bonus, damage protection and the post-attack hooks ask the legacy view of an enchantment a 1.19.2/1.20.1 mixin changed (1.20.1 asked
  * {@code getDamageBonus}, {@code getDamageProtection}, {@code doPostAttack}, {@code doPostHurt}). Entries without such a mixin are not touched.
  */
-@Mixin(Enchantment.class)
+@Mixin(value = Enchantment.class, priority = 100)
 public abstract class EnchantmentViewsCombat1201Mixin {
     @Unique
     private static final ThreadLocal<float[]> legacyconnector$before = ThreadLocal.withInitial(() -> new float[1]);

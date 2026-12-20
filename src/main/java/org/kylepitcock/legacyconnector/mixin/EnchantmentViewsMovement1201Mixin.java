@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The block-change point of a living entity, where 1.20.1 called {@code FrostWalkerEnchantment.onEntityMoved}: a 1.19.2/1.20.1 mixin of that method runs here,
  * after the entry's own {@code location_changed} effects ({@link LegacyEnchantmentViews#changedBlock}). Nothing is called without such a mixin.
  */
-@Mixin(LivingEntity.class)
+@Mixin(value = LivingEntity.class, priority = 100)
 public abstract class EnchantmentViewsMovement1201Mixin {
     @Inject(method = "onChangedBlock", at = @At("TAIL"), require = 0)
     private void legacyconnector$changedBlock(ServerLevel level, BlockPos pos, CallbackInfo ci) {
