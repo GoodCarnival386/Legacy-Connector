@@ -414,7 +414,11 @@
     "VanillaSwapEffectTick1122Mixin",
     "ServerMainFailedStartMixin",
     "MinecraftServerSpinMixin",
-    "AbstractVillagerClientOffers1201Mixin"
+    "AbstractVillagerClientOffers1201Mixin",
+    "PlantGrowthHookMixin",
+    "PlantLightHookMixin",
+    "SaplingGrowthHookMixin",
+    "MushroomGrowthHookMixin"
   ],
   "client": [
     "ModelBakerImplAccessor",

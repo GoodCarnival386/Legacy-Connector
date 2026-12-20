@@ -27,6 +27,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      space (its GL rotation is added to roll, yaw and pitch); a hook right before `orientCamera` (in `setupCameraTransform`) turns it in view space, before
      the camera's own pitch and yaw, so the rotation is composed with the camera's angles exactly and split back into roll, pitch and yaw (Fisk's Superheroes'
      flight bank and camera shake; client scenario `fisk1710-heropack`).
+   - 1.7.10 plant growth places (`CoremodSitesPlants`): the random tick of crops, stems, cocoa, nether wart, sugar cane, cactus, saplings and mushrooms asks
+     a hook whether the plant may grow and tells it when it grew (AppleCore, answered by mods such as Hunger Overhaul). Which vanilla conditions ALLOW passes
+     is the patched 1.7.10 tick's, per plant (light and chance of crops, stems and saplings; the chance of cocoa, nether wart and mushrooms; none for sugar
+     cane and cactus); vanilla plants go through `PlantGrowthHookMixin` (NeoForge's `canCropGrow`), `PlantLightHookMixin` (the light read of crops and stems), `SaplingGrowthHookMixin` and
+     `MushroomGrowthHookMixin`, a legacy mod's own plant through the shim's `updateTick` (client scenario `applecore1710-growth`).
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
