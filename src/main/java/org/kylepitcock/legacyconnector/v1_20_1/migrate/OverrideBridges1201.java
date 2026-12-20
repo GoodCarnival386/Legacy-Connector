@@ -45,6 +45,15 @@ public final class OverrideBridges1201 {
         return java.util.List.of(item).iterator();
     }
 
+    /**
+     * {@code ChangeOverTimeBlock.changeOverTime} of a class that overrides 1.20.1's {@code applyChangeOverTime}: 1.20.1's {@code onRandomTick}, the same
+     * chance roll 1.21.1 makes, then the mod's own step (a copper door that ages both halves, a hopper that keeps its contents).
+     */
+    public static void changeOverTime(Object block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.server.level.ServerLevel level,
+            net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextFloat() < 0.05688889F) ((LegacyChangeOverTime) block).applyChangeOverTime(state, level, pos, random);
+    }
+
     /** {@code Entity.igniteForTicks(ticks)}: the 1.20.1 override of {@code setSecondsOnFire(seconds)}, rounded up so a short fire still counts. */
     public static int secondsOfTicks(int ticks) {
         return ticks <= 0 ? ticks : (ticks + 19) / 20;
