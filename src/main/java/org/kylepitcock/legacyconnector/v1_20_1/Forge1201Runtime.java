@@ -296,6 +296,15 @@ public final class Forge1201Runtime {
             bridge(event, type, Capabilities.EnergyStorage.BLOCK, ForgeCapabilities.ENERGY);
             types++;
         }
+        // vanilla furnaces: Forge 1.20.1 let mods inject into their getCapability (put back by FurnaceCapabilitiesLegacy1201Mixin); what a mod adds
+        // there reaches NeoForge's fluid and energy lookups (the item handlers stay NeoForge's own: hoppers ask them often)
+        if (!modIds.isEmpty()) {
+            for (var type : java.util.List.of(net.minecraft.world.level.block.entity.BlockEntityType.FURNACE, net.minecraft.world.level.block.entity.BlockEntityType.BLAST_FURNACE,
+                    net.minecraft.world.level.block.entity.BlockEntityType.SMOKER)) {
+                bridge(event, type, Capabilities.FluidHandler.BLOCK, ForgeCapabilities.FLUID_HANDLER);
+                bridge(event, type, Capabilities.EnergyStorage.BLOCK, ForgeCapabilities.ENERGY);
+            }
+        }
         for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
             if (!modIds.contains(entry.getKey().location().getNamespace())) continue;
             var type = entry.getValue();
