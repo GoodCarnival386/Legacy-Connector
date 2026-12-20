@@ -55,6 +55,7 @@ jobs:
       - name: Probe
         env:
           LIMIT: ${{ inputs.limit || '700' }}
+          GAP_HEAP: 8g   # forward gap tasks (1.16.5-1.20.1): 400+ jars need more than the 3g default
         run: |
           chmod +x gradlew
           # Version recorded with the run. A release event keeps the release version; scheduled and manual runs probe master, which is usually
@@ -110,6 +111,7 @@ jobs:
         continue-on-error: true
         env:
           LIMIT: ${{ inputs.limit || '700' }}
+          GAP_HEAP: 8g   # forward gap tasks (1.16.5-1.20.1): 400+ jars need more than the 3g default
         run: |
           for MC in 1.19.2 1.18.2 1.17.1 1.16.5 1.11.2 1.7.2; do
             if [ "$MC" = "1.11.2" ] || [ "$MC" = "1.7.2" ]; then
