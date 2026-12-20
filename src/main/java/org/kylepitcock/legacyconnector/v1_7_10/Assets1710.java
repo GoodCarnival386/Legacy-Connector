@@ -232,6 +232,18 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * Post fired while the pack is generated, above, runs before any atlas exists.)
      */
     public static void postStitched() {
+        for (var atlas : new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap[] {blockAtlas}) {
+            if (atlas == null) continue;
+            for (var sprite : atlas.mcc$sprites().values()) {
+                // sprites of a mod's own class (MalisisIcon) compute their UVs from initSprite, which only the 1.7.10 stitcher called
+                if (sprite.getClass() == legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureAtlasSprite.class) continue;
+                try {
+                    sprite.mcc$initFromAtlas();
+                } catch (RuntimeException | LinkageError e) {
+                    LOG.debug("initSprite of {} failed: {}", sprite, e.toString());
+                }
+            }
+        }
         if (blockAtlas != null) postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post(blockAtlas));
         if (itemAtlas != null) postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post(itemAtlas));
     }
