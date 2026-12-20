@@ -51,6 +51,31 @@ public final class NoiseChunks1182 {
         return Generators1182.randomState(generator).surfaceSystem();
     }
 
+    /** Per surface system: the noises and random factories handed out, as the world's {@code RandomState} caches its own. */
+    private static final java.util.Map<SurfaceSystem, java.util.Map<Object, Object>> SURFACE_CACHE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static java.util.Map<Object, Object> surfaceCache(SurfaceSystem system) {
+        return SURFACE_CACHE.computeIfAbsent(system, s -> new java.util.concurrent.ConcurrentHashMap<>());
+    }
+
+    /**
+     * {@code surfaceSystem.getOrCreateNoise(key)} (1.18.2; mods' surface rules reached it through an access transformer): 1.19 moved it to
+     * {@code RandomState}. The surface system holds the positional random its random state made the noises from ({@code noiseRandom}), so the noise is
+     * the one {@code RandomState.getOrCreateNoise} returns: {@code Noises.instantiate(noises, random, key)}.
+     */
+    public static NormalNoise getOrCreateNoise(SurfaceSystem system, net.minecraft.resources.ResourceKey<NormalNoise.NoiseParameters> key) {
+        return (NormalNoise) surfaceCache(system).computeIfAbsent(key, k -> net.minecraft.world.level.levelgen.Noises.instantiate(
+                MigrateContext.registryOrVanilla(Registries.NOISE).asLookup(), system.noiseRandom, key));
+    }
+
+    /** {@code surfaceSystem.getOrCreateRandomFactor(id)} (1.18.2): {@code RandomState.getOrCreateRandomFactory} since 1.19, made from the same random. */
+    public static net.minecraft.world.level.levelgen.PositionalRandomFactory getOrCreateRandomFactor(SurfaceSystem system,
+            net.minecraft.resources.ResourceLocation id) {
+        return (net.minecraft.world.level.levelgen.PositionalRandomFactory) surfaceCache(system).computeIfAbsent(id,
+                k -> system.noiseRandom.fromHashOf(id).forkPositional());
+    }
+
     /** {@code noiseGenerator.noises} (1.18.2 field): the world's noise parameters. */
     public static Registry<NormalNoise.NoiseParameters> noises(ChunkGenerator generator) {
         return MigrateContext.registryOrVanilla(Registries.NOISE);
