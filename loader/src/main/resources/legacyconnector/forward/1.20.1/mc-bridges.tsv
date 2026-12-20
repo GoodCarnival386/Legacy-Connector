@@ -225,3 +225,26 @@ net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupant	(Lnet/mine
 # Item.canBeDepleted(): Forge 1.20.1's isDamageable(stack) default answered it (false: the item never wears down); 1.21.1 dropped it, so an override
 # returning false was never asked and the item wore out. LegacyDurability1201 asks the mod's override from ItemStack.isDamageableItem
 net/minecraft/world/item/Item	canBeDepleted	()Z	canBeDepleted	()Z	-	mark:LegacyDepletable	-
+# --- B3 overrides (atm9 G rows): 1.20.1 overrides 1.21.1 never called
+# SavedData.save(File) (G-12: a mod writing its data file itself)
+net/minecraft/world/level/saveddata/SavedData	save	(Ljava/io/File;)V	save	(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V	-	-	1
+# LivingEntity.getAttributeValue(Attribute) (G-37: summons and mobs answering their own attribute values)
+net/minecraft/world/entity/LivingEntity	getAttributeValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	getAttributeValue	(Lnet/minecraft/core/Holder;)D	OverrideBridges1201.attributeOf@0	-	-
+# RecipeBookComponent.setupGhostRecipe(Recipe, slots) (G-48: a recipe book's ghost layout of a mod's own grid)
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	setupGhostRecipe	(Lnet/minecraft/world/item/crafting/Recipe;Ljava/util/List;)V	setupGhostRecipe	(Lnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/List;)V	AbstractGaps1201.recipeValue@0,1	-	-
+# Entity.getTeam() answered a Team (G-61: summons on their owner's team)
+net/minecraft/world/entity/Entity	getTeam	()Lnet/minecraft/world/scores/Team;	getTeam	()Lnet/minecraft/world/scores/PlayerTeam;	-	OverrideBridges1201.playerTeam	-
+# Equipable.getEquipSound() answered a SoundEvent (G-63)
+net/minecraft/world/item/Equipable	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	getEquipSound	()Lnet/minecraft/core/Holder;	-	OverrideBridges1201.soundHolder	-
+# BlockEntity.saveToItem(ItemStack) (G-68: pick-block with the block entity's data)
+net/minecraft/world/level/block/entity/BlockEntity	saveToItem	(Lnet/minecraft/world/item/ItemStack;)V	saveToItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/HolderLookup$Provider;)V	-	-	1
+# ClientChunkCache.drop(x, z) (G-82: a client cache that keeps far chunks)
+net/minecraft/client/multiplayer/ClientChunkCache	drop	(II)V	drop	(Lnet/minecraft/world/level/ChunkPos;)V	OverrideBridges1201.chunkX@0,OverrideBridges1201.chunkZ@0	-	-
+# Crafting grids filled from the recipe book (G-86, G-87): handlePlacement took the recipe, addItemToSlot the ingredient iterator
+net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	handlePlacement	(ZLnet/minecraft/world/item/crafting/RecipeHolder;Lnet/minecraft/server/level/ServerPlayer;)V	0,AbstractGaps1201.recipeValue@1,2	-	-
+net/minecraft/recipebook/PlaceRecipe	addItemToSlot	(Ljava/util/Iterator;IIII)V	addItemToSlot	(Ljava/lang/Object;IIII)V	OverrideBridges1201.iteratorOf@0,1,2,3,4	-	-
+# Entity.setSecondsOnFire(seconds) (G-106: shots and entities that must not burn); 1.21.1 sets fire by ticks
+net/minecraft/world/entity/Entity	setSecondsOnFire	(I)V	igniteForTicks	(I)V	OverrideBridges1201.secondsOfTicks@0	-	-
+# DispenserBlock.dispenseFrom(level, pos) and getDispenseMethod(stack) (G-149, G-150: dispensers of a mod's own block entity type)
+net/minecraft/world/level/block/DispenserBlock	dispenseFrom	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	dispenseFrom	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V	0,2	-	-
+net/minecraft/world/level/block/DispenserBlock	getDispenseMethod	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/core/dispenser/DispenseItemBehavior;	getDispenseMethod	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/core/dispenser/DispenseItemBehavior;	1	-	-
