@@ -82,8 +82,34 @@ class EnchantmentListing1201Test {
         assertEquals("minecraft:fortune", info.get(LegacyEnchantment.of(fortune)));
         // with the world, the listing is the world's entries
         List<LegacyEnchantment> all = List.copyOf(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getValues());
-        assertEquals(List.of(id("protection"), id("fortune"), id("efficiency")), all.stream().map(LegacyEnchantment::wrappedId).toList());
+        // (vanilla's: another test of the JVM may have registered a legacy enchantment of its own, listed after)
+        assertEquals(List.of(id("protection"), id("fortune"), id("efficiency")), all.stream().map(LegacyEnchantment::wrappedId)
+                .filter(i -> i != null && i.getNamespace().equals("minecraft")).toList());
         assertNotNull(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getEntries().stream()
                 .filter(e -> e.getKey().location().equals(id("efficiency"))).findAny().orElse(null));
+    }
+
+    /**
+     * A mod's own object registered under an id the world's registry also has (Forge: a replacement of a vanilla enchantment) is what legacy code is
+     * handed for that id, as Forge's registry answered: a mixin's rebuilt {@code Map<Enchantment, Integer>} of an item's enchantments keys it, so a
+     * map the mod filled from the registry finds it again.
+     */
+    @Test
+    void aModsReplacementIsWhatTheRebuiltEnchantmentMapHolds() {
+        ResourceLocation probe = ResourceLocation.fromNamespaceAndPath("lctest", "replaced_sharpness");
+        LegacyEnchantment replacement = new LegacyEnchantment(LegacyEnchantment.Rarity.COMMON, LegacyEnchantmentCategory.WEAPON,
+                new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.MAINHAND});
+        if (!LegacyEnchantments.REGISTRY.containsKey(probe)) net.minecraft.core.Registry.register(LegacyEnchantments.REGISTRY, probe, replacement);
+        else replacement = LegacyEnchantments.REGISTRY.get(probe);
+        var vanilla = VanillaRegistries.createLookup().lookupOrThrow(Registries.ENCHANTMENT);
+        var enchantments = new MappedRegistry<>(Registries.ENCHANTMENT, com.mojang.serialization.Lifecycle.stable());
+        enchantments.register(ResourceKey.create(Registries.ENCHANTMENT, probe), vanilla.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS).value(),
+                RegistrationInfo.BUILT_IN);
+        enchantments.freeze();
+        var holder = enchantments.getHolderOrThrow(ResourceKey.create(Registries.ENCHANTMENT, probe));
+        var stack = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+        stack.set(holder, 3);
+        Map<LegacyEnchantment, Integer> map = MixinTargetCompat.enchantmentMap(stack.toImmutable());
+        assertEquals(Map.of(replacement, 3), map);
     }
 }
