@@ -121,3 +121,4 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton$Builder
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	net/minecraft/client/gui/screens/Screen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemInstance	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCriterionInstance
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemTrigger	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleCriterionTrigger
+org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	java/lang/Object
