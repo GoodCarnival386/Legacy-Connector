@@ -32,6 +32,11 @@ public abstract class LivingEntityFlyingSpeed1165Mixin implements Entities1165.F
         legacyconnector$flyingSpeed = speed;
     }
 
+    @Override
+    public float legacyconnector$writtenFlyingSpeed() {
+        return legacyconnector$flyingSpeed;
+    }
+
     @Inject(method = "getFlyingSpeed", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$legacyFlyingSpeed(CallbackInfoReturnable<Float> cir) {
         if (!Float.isNaN(legacyconnector$flyingSpeed)) cir.setReturnValue(legacyconnector$flyingSpeed);

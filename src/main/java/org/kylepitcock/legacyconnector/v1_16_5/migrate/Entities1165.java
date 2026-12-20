@@ -228,6 +228,9 @@ public final class Entities1165 {
         float legacyconnector$flyingSpeed();
 
         void legacyconnector$setFlyingSpeed(float speed);
+
+        /** The value a legacy mod wrote, or NaN when none is in force. */
+        float legacyconnector$writtenFlyingSpeed();
     }
 
     /** {@code living.flyingSpeed}: the entity's air speed now. */
