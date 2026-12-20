@@ -28,3 +28,5 @@ expect ^LENS lens=extrabotany:lenssmelt block=minecraft:air dropped=minecraft:st
 expect ^LIAR quaternary\.incorporeal\..*\.TileRedStringLiar@ :: (function(){var r="LIAR";server.executeBlocking(function(){try{var W=Java.type("legacyconnector.v1_7_10.net.minecraft.world.World").mcc$wrap(server.overworld());var t=W.getTileEntity(-2,149,0);r+=" "+java.util.Objects.toString(t);}catch(e){r+=" err "+e;}});log.info(r);return r;})()
 shot botania-on-1710-addons
 logabsent could not be created|crashed while ticking|failed while ticking
+# ExtraBotany's lens models draw botania:items/lens, 1.7.10 Botania's lensInside under its 1.12.2 name (cross-textures.tsv): not missing
+logabsent Missing textures in model (extrabotany|incorporeal|botania_tweaks):[a-z_]*lens

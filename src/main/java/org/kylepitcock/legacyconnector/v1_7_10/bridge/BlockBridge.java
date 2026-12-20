@@ -1085,6 +1085,16 @@ public final class BlockBridge {
 
     // ------------------------------------------------------------------ lookups
 
+    /**
+     * Makes {@code block} the answer to {@code GameRegistry.findBlock} for {@code legacyName} ("Mod:name"): a stand-in's block for a library
+     * hosted at another version ({@code StandIns}); its stacks come from {@code ItemBridge.aliasBlockItem}.
+     */
+    public static synchronized Block aliasName(String legacyName, Block block) {
+        BY_NAME.put(legacyName, block);
+        NAMES.putIfAbsent(block, legacyName);
+        return block;
+    }
+
     public static synchronized Block byName(String name) {
         String full = name.indexOf(':') < 0 ? "minecraft:" + name : name;
         Block b = BY_NAME.get(full);
