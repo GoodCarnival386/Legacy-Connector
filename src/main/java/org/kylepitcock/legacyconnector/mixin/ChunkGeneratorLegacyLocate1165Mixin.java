@@ -32,7 +32,8 @@ public abstract class ChunkGeneratorLegacyLocate1165Mixin {
         if (own != null) cir.setReturnValue(own.orElse(null));
     }
 
-    @WrapOperation(method = "createStructures", at = @At(value = "INVOKE",
+    // createStructures asks each structure set's placement inside its per-set lambda
+    @WrapOperation(method = "lambda$createStructures$14", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/structure/placement/StructurePlacement;isStructureChunk(Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;II)Z"),
             require = 0)
     private boolean legacyconnector$legacyStrongholds(StructurePlacement placement, ChunkGeneratorStructureState state, int chunkX, int chunkZ,
