@@ -962,6 +962,7 @@ public final class BlockBridge {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
         if (nonStoneHost(block) || groundByName(block, id.getPath()) != null) return;
+        if (storageNamed(block, id.getPath())) return; // a block of metal or gems is rock of the right hardness, but no ore (it gets no deepslate twin or ore background)
         try {
             if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;
             float hardness = block.getHardness(0);
@@ -971,6 +972,28 @@ public final class BlockBridge {
         }
         if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"))) return;
         registerDeepVariantUnchecked(block, adapter, id);
+    }
+
+    /**
+     * Whether the registry or unlocalized name says a storage block: "block" as a word ({@code blockUranium}, {@code uranium_block}, {@code tile.block.tin}),
+     * or as the start or end of a one-word lowercase name ({@code blockuraniumblock}, {@code tinblock}), or "storage".
+     */
+    static boolean storageNamed(Block block, String path) {
+        List<String> texts = new ArrayList<>();
+        texts.add(path);
+        try {
+            String n = block.getUnlocalizedName();
+            if (n != null) texts.add(n);
+        } catch (RuntimeException | LinkageError e) {
+            // the registry name alone
+        }
+        for (String text : texts) {
+            for (String word : text.replaceAll("([a-z0-9])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9]+")) {
+                if (word.equals("block") || word.equals("blocks") || word.equals("storage")) return true;
+                if (word.length() > 5 && (word.startsWith("block") || word.endsWith("block"))) return true;
+            }
+        }
+        return false;
     }
 
     private static final List<Block> DEEP_VARIANTS = new ArrayList<>();

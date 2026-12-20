@@ -25,8 +25,6 @@ public final class CoremodSitesPlants {
 
     private static final String TICK = ".func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V#";
     private static final String AFTER_BUSH = "after:invokespecial net/minecraft/block/BlockBush.func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V";
-    private static final Class<?> BLOCK = legacyconnector.v1_7_10.net.minecraft.block.Block.class;
-    private static final Class<?> WORLD = legacyconnector.v1_7_10.net.minecraft.world.World.class;
 
     /** Answers of the asking hook. */
     public static final int DENY = -1, DEFAULT = 0, ALLOW = 1;
@@ -55,6 +53,9 @@ public final class CoremodSitesPlants {
             this.askKey = method + askKey;
             this.grewKey = method + grewKey;
             String name = legacyClass.substring("Block".length()).toLowerCase(java.util.Locale.ROOT);
+            // class literals, not outer-class statics: reading an outer static here ran the outer initializer, which calls Plant.values() while $VALUES is still null
+            Class<?> BLOCK = legacyconnector.v1_7_10.net.minecraft.block.Block.class;
+            Class<?> WORLD = legacyconnector.v1_7_10.net.minecraft.world.World.class;
             this.allow = CoremodSites.site(name + " growth (may it grow)", new Class<?>[] {BLOCK, WORLD, int.class, int.class, int.class, java.util.Random.class},
                     method + askKey).returns(Object.class);
             this.grew = CoremodSites.site(name + " growth (it grew)", withMeta ? new Class<?>[] {BLOCK, WORLD, int.class, int.class, int.class, int.class}
@@ -63,17 +64,20 @@ public final class CoremodSitesPlants {
         }
     }
 
-    private static final boolean ANY;
+    /** Lazy, so initializing the outer class never runs while {@link Plant} is still initializing (a cycle left $VALUES null and poisoned the class). */
+    private static final class AnyHolder {
+        static final boolean ANY;
 
-    static {
-        boolean any = false;
-        for (Plant p : Plant.values()) any |= p.allow.listed() || p.grew.listed();
-        ANY = any;
+        static {
+            boolean any = false;
+            for (Plant p : Plant.values()) any |= p.allow.listed() || p.grew.listed();
+            ANY = any;
+        }
     }
 
     /** Whether any plant place has a hook (a vanilla plant's tick does nothing more without one). */
     public static boolean any() {
-        return ANY;
+        return AnyHolder.ANY;
     }
 
     /** Registers the places (for the report line). */
