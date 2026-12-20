@@ -443,6 +443,8 @@
   ],
   "client": [
     "ModelBakerImplAccessor",
+    "ModelManagerUnlistedAssetsMixin",
+    "SpriteSourceListUnlistedMixin",
     "TextureManagerLegacySheetsMixin",
     "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",

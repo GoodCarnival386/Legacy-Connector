@@ -989,22 +989,42 @@ public final class DataConverter1201 {
     private static final Map<String, String> VANILLA_PARENTS = Map.of("block/door_bottom", "block/door_bottom_left", "block/door_bottom_rh",
             "block/door_bottom_right", "block/door_top", "block/door_top_left", "block/door_top_rh", "block/door_top_right");
 
-    /** Vanilla textures a model may name that 1.20.3 to 1.21.1 renamed (1.21.1 has no texture under the old name); keys are paths without namespace. */
-    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass");
+    /**
+     * Vanilla textures a model may name that 1.20.2 to 1.21.1 moved (1.21.1 has no texture under the old name); keys are paths without namespace. The
+     * player skin moved under {@code entity/player/wide/} in 1.20.2.
+     */
+    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve");
+    /** Forge's textures that NeoForge ships under its own namespace ({@code forge:white}, the plain white sprite, is {@code neoforge:white}). */
+    private static final java.util.Set<String> LOADER_TEXTURES = java.util.Set.of("white", "block/milk_still", "block/milk_flowing", "item/mask/bucket_fluid",
+            "item/mask/bucket_fluid_cover", "item/mask/bucket_fluid_drip", "item/mask/bucket_fluid_cover_drip");
 
-    /** A model's {@code textures} entries naming a renamed vanilla texture ({@code minecraft:block/grass} or the bare {@code block/grass}) get the new name. */
+    /** The 1.21.1 name of a texture reference a 1.20.1-or-older model may use ({@code block/grass}, {@code minecraft:entity/steve}, {@code forge:white}), or null. */
+    public static String renamedTexture(String ref) {
+        if (ref.startsWith("forge:") && LOADER_TEXTURES.contains(ref.substring(6))) return "neoforge:" + ref.substring(6);
+        boolean prefixed = ref.startsWith("minecraft:");
+        String renamed = VANILLA_TEXTURES.get(prefixed ? ref.substring(10) : ref);
+        return renamed == null ? null : prefixed ? "minecraft:" + renamed : renamed;
+    }
+
+    /** A model's {@code textures} entries (also those of its loader's parts and children) naming a moved texture get the new name. */
     private static void vanillaTextureRenames(JsonObject model, Ctx c) {
-        if (!model.has("textures") || !model.get("textures").isJsonObject()) return;
-        JsonObject textures = model.getAsJsonObject("textures");
-        for (String k : new ArrayList<>(textures.keySet())) {
-            JsonElement v = textures.get(k);
-            if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) continue;
-            String s = v.getAsString();
-            boolean prefixed = s.startsWith("minecraft:");
-            String renamed = VANILLA_TEXTURES.get(prefixed ? s.substring(10) : s);
-            if (renamed == null) continue;
-            textures.addProperty(k, prefixed ? "minecraft:" + renamed : renamed);
-            c.hit("vanilla_texture");
+        for (Map.Entry<String, JsonElement> e : model.entrySet()) {
+            JsonElement v = e.getValue();
+            if (v.isJsonObject() && e.getKey().equals("textures")) {
+                JsonObject textures = v.getAsJsonObject();
+                for (String k : new ArrayList<>(textures.keySet())) {
+                    JsonElement t = textures.get(k);
+                    if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isString()) continue;
+                    String renamed = renamedTexture(t.getAsString());
+                    if (renamed == null) continue;
+                    textures.addProperty(k, renamed);
+                    c.hit("vanilla_texture");
+                }
+            } else if (v.isJsonObject()) {
+                vanillaTextureRenames(v.getAsJsonObject(), c);
+            } else if (v.isJsonArray() && !e.getKey().equals("elements")) {
+                for (JsonElement x : v.getAsJsonArray()) if (x.isJsonObject()) vanillaTextureRenames(x.getAsJsonObject(), c);
+            }
         }
     }
 
