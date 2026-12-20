@@ -69,7 +69,10 @@ public final class Round12Compat {
      */
     public static void doEnchantDamageEffects(Entity self, LivingEntity attacker, Entity target) {
         if (attacker == null || target == null || !(self.level() instanceof ServerLevel level)) return;
-        DamageSource source = self instanceof Projectile ? self.damageSources().mobProjectile(self, attacker) : self.damageSources().mobAttack(attacker);
+        // the hit being finished by a mod's override (LegacyEnchantDamageEffects): its own damage source
+        DamageSource hit = LegacyEnchantDamageEffects.HIT.get();
+        DamageSource source = hit != null && self == attacker ? hit
+                : self instanceof Projectile ? self.damageSources().mobProjectile(self, attacker) : self.damageSources().mobAttack(attacker);
         EnchantmentHelper.doPostAttackEffects(level, target, source);
     }
 

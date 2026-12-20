@@ -620,7 +620,71 @@ public final class NeiBridge {
         }
         Integer blank = BLANK.get(handler.getClass().getName());
         if (blank != null) LOG.info("NEI handler {}: {} recipe(s) with no resolvable stack left out ({} listed)", handler.getClass().getName(), blank, out.size());
-        return out;
+        return collapseVariants(out);
+    }
+
+    /**
+     * Recipes a handler lists once per subtype of one input (Thermal's sawmill: one per metadata of a log, 16 pages for one block) that map to the
+     * same modern items and give equal results are one recipe whose input slot lists every subtype, so a lookup of any of them still finds it.
+     */
+    static List<Recipe> collapseVariants(List<Recipe> recipes) {
+        if (recipes.size() < 2) return recipes;
+        Map<String, Integer> first = new java.util.LinkedHashMap<>();
+        List<Recipe> out = new ArrayList<>(recipes.size());
+        for (Recipe r : recipes) {
+            String key = shape(r);
+            Integer at = key == null ? null : first.get(key);
+            Recipe merged = at == null ? null : merged(out.get(at), r);
+            if (merged == null) {
+                // an exact repeat (the same recipe enumerated through another transfer id) or a recipe of another shape stays a recipe of its own
+                if (key != null && at == null) first.put(key, out.size());
+                out.add(r);
+                continue;
+            }
+            out.set(at, merged);
+        }
+        return out.size() == recipes.size() ? recipes : out;
+    }
+
+    /** What two recipes must share to be one: the handler, the exact outputs and other stacks, and the slots and items (not the components) of the inputs. */
+    private static String shape(Recipe r) {
+        StringBuilder b = new StringBuilder(r.handler().getClass().getName()).append('|');
+        for (Slot s : r.inputs()) {
+            if (!s.fluids().isEmpty()) return null;
+            b.append(s.x()).append(',').append(s.y()).append(':');
+            java.util.TreeSet<String> items = new java.util.TreeSet<>();
+            for (var st : s.stacks()) items.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()) + "x" + st.getCount());
+            b.append(items).append(';');
+        }
+        b.append('>');
+        for (List<Slot> group : List.of(r.outputs(), r.others())) {
+            for (Slot s : group) {
+                b.append(s.x()).append(',').append(s.y()).append(':');
+                for (var st : s.stacks()) b.append(st.getItem()).append('x').append(st.getCount()).append(st.getComponentsPatch()).append('/');
+                for (var f : s.fluids()) b.append(f.getFluid()).append('x').append(f.getAmount()).append(f.getComponentsPatch()).append('/');
+                b.append(';');
+            }
+            b.append('>');
+        }
+        return b.toString();
+    }
+
+    private static Recipe merged(Recipe a, Recipe b) {
+        List<Slot> inputs = new ArrayList<>(a.inputs().size());
+        boolean changed = false;
+        for (int i = 0; i < a.inputs().size(); i++) {
+            Slot x = a.inputs().get(i);
+            Slot y = b.inputs().get(i);
+            List<net.minecraft.world.item.ItemStack> stacks = new ArrayList<>(x.stacks());
+            for (var st : y.stacks()) {
+                if (stacks.stream().noneMatch(o -> net.minecraft.world.item.ItemStack.isSameItemSameComponents(o, st))) {
+                    stacks.add(st);
+                    changed = true;
+                }
+            }
+            inputs.add(new Slot(x.x(), x.y(), stacks, x.fluids()));
+        }
+        return changed ? new Recipe(inputs, a.outputs(), a.others(), a.handler(), a.index(), a.id()) : null;
     }
 
     /** Recipes left out of a category because they had no slot at all, by handler class (logged once per handler). */
@@ -1449,6 +1513,23 @@ public final class NeiBridge {
             }
         }
         return List.of();
+    }
+
+    /** The modern stack of the fluid drawn under the mouse ({@code x, y} in the handler's coordinates), or null. */
+    public static net.neoforged.neoforge.fluids.FluidStack fluidAt(Recipe recipe, int x, int y) {
+        var icons = FLUID_ICONS.get(recipe);
+        if (icons == null) return null;
+        for (var d : new ArrayList<>(icons)) {
+            if (!d.contains(x, y)) continue;
+            try {
+                var fluid = fluidOf(d.icon());
+                var modern = fluid == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.FluidBridge.modernOf(fluid);
+                if (modern != null && modern != net.minecraft.world.level.material.Fluids.EMPTY) return new net.neoforged.neoforge.fluids.FluidStack(modern, 1000);
+            } catch (RuntimeException | LinkageError e) {
+                // a fluid without a modern counterpart cannot be looked up
+            }
+        }
+        return null;
     }
 
     private static legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluidOf(legacyconnector.v1_7_10.net.minecraft.util.IIcon icon) {

@@ -476,6 +476,7 @@ net/minecraft/world/item/ItemStack	equals	(Lnet/minecraft/world/item/ItemStack;Z
 net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	getEntries	()Lnet/neoforged/neoforge/common/util/MutableHashedLinkedMap;	RoundCompat	tabEntries	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasFrostWalker	(Lnet/minecraft/world/entity/LivingEntity;)Z	RoundCompat	hasFrostWalker	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getFireAspect	-
+net/minecraft/world/item/armortrim/ArmorTrim	appendUpgradeHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	ApiCompat	appendUpgradeHoverText	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getKnockbackBonus	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasBindingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasBindingCurse	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasVanishingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasVanishingCurse	-
@@ -1899,6 +1900,8 @@ net/minecraft/world/food/FoodProperties	$get$effects	()Ljava/util/List;	LegacyFo
 # AbstractWidget's tooltip moved into a private WidgetTooltipHolder: a widget subclass reads its tooltip, and asks for 1.20.1's positioner
 net/minecraft/client/gui/components/AbstractWidget	$get$tooltip	()Lnet/minecraft/client/gui/components/Tooltip;	Members1201ClientCompat	tooltip	-
 net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	Members1201ClientCompat	createTooltipPositioner	-
+# a mod's accessor of ModelManager.bakedRegistry (Botania's tiny potato looks its models up by plain location: 1.21.1 keys them by ModelResourceLocation)
+net/minecraft/client/resources/model/ModelManager	$get$bakedRegistry	()Ljava/util/Map;	Members1201ClientCompat	bakedRegistry	(Lnet/minecraft/client/resources/model/ModelManager;)Ljava/util/Map;
 
 # member audit, part 2: the chest minecart/boat lootTable field and chest-vehicle save data of 1.20.1, ItemFrame.getFramedMapId(), the melee distance
 net/minecraft/world/entity/vehicle/AbstractMinecartContainer	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
@@ -2280,3 +2283,16 @@ net/minecraft/client/gui/screens/inventory/BookViewScreen	$get$bookAccess	()Lorg
 net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handlePlacement	(Lnet/minecraft/world/inventory/RecipeBookMenu;ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V
 net/minecraft/stats/RecipeBook	add	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	recipeBookAdd	(Lnet/minecraft/stats/RecipeBook;Lnet/minecraft/world/item/crafting/Recipe;)V
 net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	gameEventIs	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/tags/TagKey;)Z
+# members 1.19.2 and 1.20.1 share that 1.21.1 changed (ATM8 1.19.2 link survey, batch E): a pressure plate's sensitivity (now its block set type's),
+# a sapling's tree grower, a hive occupant with preset ticks, the raid leader banner, a trade's first cost and a tempt goal's items (both written)
+net/minecraft/world/level/block/PressurePlateBlock	$get$sensitivity	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	plateSensitivity	(Lnet/minecraft/world/level/block/PressurePlateBlock;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;
+net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupantWithPresetTicks	(Lnet/minecraft/world/entity/Entity;ZI)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupantWithPresetTicks	-
+net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
+net/minecraft/world/item/trading/MerchantOffer	$set$baseCostA	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostA	-
+net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/item/crafting/Ingredient;)V	MiscCompat	setTemptItems	-
+# 1.20.1 ContainerSingleItem defaults over slot 0 (1.21.1: getTheItem/removeTheItem/setTheItem); a call on any implementing class, unless the mod
+# declares the method itself (a respawn spawner block entity saved getFirstItem(), which was soft-linked to an empty stack)
+net/minecraft/world/ticks/ContainerSingleItem	getFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	firstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/ticks/ContainerSingleItem	removeFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	removeFirstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/ticks/ContainerSingleItem	setFirstItem	(Lnet/minecraft/world/item/ItemStack;)V	AbstractGaps1201	setFirstItem	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)V

@@ -31,15 +31,19 @@ public final class CofhGuiTanks {
         Object known = ACCESS.get(loader);
         if (known == null) {
             Object built = NONE;
-            try {
-                Class<?> gui = Class.forName("cofh.lib.gui.GuiBase", false, loader);
-                Class<?> base = Class.forName("cofh.lib.gui.element.ElementBase", false, loader);
-                Class<?> tank = Class.forName("cofh.lib.gui.element.ElementFluidTank", false, loader);
-                built = new Access(gui, tank, field(gui, "elements"), field(base, "posX"), field(base, "posY"), field(base, "sizeX"), field(base, "sizeY"),
-                        field(tank, "tank"));
-            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-                // not a CoFH install (or a version whose GUI classes are named differently)
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/JEI").debug("No CoFH GUI elements for {}: {}", loader, e.toString());
+            // 1.7.10 CoFH Lib (cofh.lib.gui.GuiBase) and 1.12.2 CoFH Core (cofh.core.gui.GuiContainerCore) name the same classes differently
+            for (String[] names : new String[][] {{"cofh.lib.gui.GuiBase", "cofh.lib.gui.element"}, {"cofh.core.gui.GuiContainerCore", "cofh.core.gui.element"}}) {
+                try {
+                    Class<?> gui = Class.forName(names[0], false, loader);
+                    Class<?> base = Class.forName(names[1] + ".ElementBase", false, loader);
+                    Class<?> tank = Class.forName(names[1] + ".ElementFluidTank", false, loader);
+                    built = new Access(gui, tank, field(gui, "elements"), field(base, "posX"), field(base, "posY"), field(base, "sizeX"), field(base, "sizeY"),
+                            field(tank, "tank"));
+                    break;
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                    // not this CoFH generation (or a version whose GUI classes are named differently)
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/JEI").debug("No CoFH GUI elements ({}) for {}: {}", names[0], loader, e.toString());
+                }
             }
             ACCESS.put(loader, built);
             known = built;
@@ -71,6 +75,18 @@ public final class CofhGuiTanks {
         for (RawGauge raw : rawGauges(gui)) {
             if (!(raw.legacyFluid() instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack legacy) || legacy.getFluid() == null) continue;
             FluidStack modern = FluidBridge.toModern(legacy);
+            if (modern == null || modern.isEmpty()) continue;
+            out.add(new Gauge(raw.x(), raw.y(), raw.width(), raw.height(), modern));
+        }
+        return out;
+    }
+
+    /** The gauges of a 1.12.2 screen that hold a fluid, as modern stacks (the tag of a potion fluid comes along). */
+    public static List<Gauge> gauges1122(legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiContainer gui) {
+        List<Gauge> out = new ArrayList<>();
+        for (RawGauge raw : rawGauges(gui)) {
+            if (!(raw.legacyFluid() instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack legacy) || legacy.getFluid() == null) continue;
+            FluidStack modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.toModern(legacy);
             if (modern == null || modern.isEmpty()) continue;
             out.add(new Gauge(raw.x(), raw.y(), raw.width(), raw.height(), modern));
         }

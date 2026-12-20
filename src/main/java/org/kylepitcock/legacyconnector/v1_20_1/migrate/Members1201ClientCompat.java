@@ -14,6 +14,14 @@ import net.minecraft.client.gui.screens.inventory.tooltip.MenuTooltipPositioner;
 public final class Members1201ClientCompat {
     private Members1201ClientCompat() {}
 
+    /**
+     * A mod's accessor of {@code ModelManager.bakedRegistry}, which 1.20.1 keyed by plain {@code ResourceLocation} (side-loaded models by their location):
+     * a view keyed that way that writes through to the 1.21.1 map keyed by {@code ModelResourceLocation} (standalone models for plain locations).
+     */
+    public static java.util.Map<?, ?> bakedRegistry(net.minecraft.client.resources.model.ModelManager manager) {
+        return ModelMapView1201.of(manager.bakedRegistry);
+    }
+
     /** A read of 1.20.1's {@code AbstractWidget.tooltip} field (a {@code Tooltip}; 1.21.1 keeps it in a private holder): the widget's tooltip, or null. */
     public static Tooltip tooltip(AbstractWidget widget) {
         return widget.getTooltip();

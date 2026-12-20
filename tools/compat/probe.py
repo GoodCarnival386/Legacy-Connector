@@ -212,6 +212,8 @@ def run_gap1201(jar_dir, out, keep_detail=None, mc="1.20.1"):
     listing.write_text(gap1201_targets(), encoding="utf-8")
     cmd = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q", task, f"-PtargetJars=@{listing.as_posix()}",
            f"-PgapJars={pathlib.Path(jar_dir).resolve()}", f"-PgapReport={report}", "-Pgap.translate=true"]
+    if os.environ.get("GAP_HEAP"):   # e.g. 8g: 480 jars did not fit the task's 3g default on the CI runner (OutOfMemoryError, 2026-12-14: no 1.20.1 result)
+        cmd.append("-Pgap.heap=" + os.environ["GAP_HEAP"])
     if os.environ.get("GAP1201_ASSUME_NATIVE"):   # e.g. mcjty/theoneprobe/api/,dev/emi/emi/api/,me/shedaniel/rei/ : API packages of libraries the pack gets as native 1.21.1 builds
         cmd.append("-Pgap.assumeNative=" + os.environ["GAP1201_ASSUME_NATIVE"])   # the report is of the jars AFTER the layer (facades, library bridges, renames)
     translated = os.environ.get("GAP1201_TRANSLATED_DIR") or str(tmp / "translated")   # the translated jars (what the layer leaves): the soft/hard scan reads them,

@@ -53,6 +53,8 @@ public class RenderPlayer extends RendererLivingEntity {
     protected void renderModel(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw,
             float pitch, float scale) {
         if (mcc$additionsOnly) return;
+        var hooks = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PLAYER_MODEL_RENDER;
+        if (hooks.active() && hooks.cancels(this, entity, swing, swingAmount, age, headYaw, pitch, scale)) return;
         super.renderModel(entity, swing, swingAmount, age, headYaw, pitch, scale);
     }
 

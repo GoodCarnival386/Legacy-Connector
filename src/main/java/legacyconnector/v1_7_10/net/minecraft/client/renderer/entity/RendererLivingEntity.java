@@ -136,9 +136,35 @@ public abstract class RendererLivingEntity extends Render {
         renderPassModel.render(entity, swing, swingAmount, age, headYaw, pitch, scale);
     }
 
+    /**
+     * 1.7.10's model draw: a visible entity is drawn; an invisible one the viewing player may still see (a teammate who sees friendly
+     * invisibles) is drawn see-through (alpha 0.15, blended, no depth writes); for anyone else only the model's pose is set.
+     */
     protected void renderModel(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
         bindEntityTexture(entity);
-        if (!entity.isInvisible()) mainModel.render(entity, swing, swingAmount, age, headYaw, pitch, scale);
+        if (!entity.isInvisible()) {
+            mainModel.render(entity, swing, swingAmount, age, headYaw, pitch, scale);
+            return;
+        }
+        var viewer = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
+        if (viewer == null || entity.isInvisibleToPlayer(viewer)) {
+            mainModel.setRotationAngles(swing, swingAmount, age, headYaw, pitch, scale, entity);
+            return;
+        }
+        RenderContext.push();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.15F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(770, 771);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glAlphaFunc(516, 0.003921569F);
+        try {
+            mainModel.render(entity, swing, swingAmount, age, headYaw, pitch, scale);
+        } finally {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3042);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glAlphaFunc(516, 0.1F);
+            RenderContext.pop();
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(true);
+        }
     }
 
     protected void renderLivingAt(EntityLivingBase entity, double x, double y, double z) {

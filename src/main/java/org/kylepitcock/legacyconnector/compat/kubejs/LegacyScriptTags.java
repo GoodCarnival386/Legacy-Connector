@@ -55,6 +55,47 @@ public final class LegacyScriptTags {
         return translate(location, lines, LegacyScriptTags::mapTag);
     }
 
+    /**
+     * KubeJS 1802 (Minecraft 1.18.2) keeps no source lines on its {@code ScriptFileInfo}: {@code ScriptFile.load} reads the whole script into one string and
+     * evaluates it. That string, translated as {@link #translate(String, String[])} translates lines; the same string when nothing was rewritten.
+     */
+    public static String translateSource(String location, String source) {
+        return translateSource(source, lines -> translate(location, lines));
+    }
+
+    static String translateSource(String source, java.util.function.ToIntFunction<String[]> translateLines) {
+        if (source == null) return null;
+        String[] lines = source.split("\n", -1);
+        return translateLines.applyAsInt(lines) == 0 ? source : String.join("\n", lines);
+    }
+
+    private static final ClassValue<java.lang.reflect.Field> LINES = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Field computeValue(Class<?> type) {
+            try {
+                java.lang.reflect.Field f = type.getField("lines");
+                return f.getType() == String[].class ? f : null;
+            } catch (NoSuchFieldException e) {
+                return null;
+            }
+        }
+    };
+
+    /** Whether a {@code ScriptFileInfo} class keeps the script's source lines (KubeJS 1902 and 2001), so its preload hook translates them. */
+    public static boolean keepsLines(Class<?> scriptFileInfo) {
+        return LINES.get(scriptFileInfo) != null;
+    }
+
+    /** The source lines of a {@code ScriptFileInfo} (KubeJS 1902 and 2001), or null (1802 has none). */
+    public static String[] linesOf(Object scriptFileInfo) {
+        java.lang.reflect.Field f = LINES.get(scriptFileInfo.getClass());
+        try {
+            return f == null ? null : (String[]) f.get(scriptFileInfo);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+    }
+
     /** The internal-name prefix of KubeJS's classes (its recipe hook is a mixin among them). */
     static final String KUBEJS_CLASSES = "dev/latvian/mods/kubejs/";
 

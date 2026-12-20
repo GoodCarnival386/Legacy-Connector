@@ -208,6 +208,13 @@ public final class Forge1201Runtime {
             if (item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == null) blockless.add(String.valueOf(BuiltInRegistries.ITEM.getKey(item)) + " (" + item.getClass().getName() + ")");
         }
         if (!blockless.isEmpty()) LOG.error("Block items without a block ({}): {}", blockless.size(), blockless);
+        // 1.20.1's SmithingTemplateItem named every template "item.minecraft.smithing_template" ("Smithing Template"); 1.21.1 names each by its own key, which a
+        // mod written for 1.20.1 never defined (Alex's Caves' Polarity template showed its translation key)
+        for (var entry : BuiltInRegistries.ITEM.entrySet()) {
+            if (modIds().contains(entry.getKey().location().getNamespace()) && entry.getValue() instanceof net.minecraft.world.item.SmithingTemplateItem template) {
+                org.kylepitcock.legacyconnector.core.pack.GeneratedTranslations.table("en_us").putIfAbsent(template.getDescriptionId(), "Smithing Template");
+            }
+        }
         LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
     }
 
