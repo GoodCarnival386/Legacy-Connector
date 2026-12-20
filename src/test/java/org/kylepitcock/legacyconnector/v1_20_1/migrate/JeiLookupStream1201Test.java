@@ -10,10 +10,21 @@ import java.util.stream.Stream;
 import mezz.jei.api.recipe.IRecipeLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** A 1.20.1 plugin streaming a vanilla JEI type casts each element to the recipe: holders are answered as their recipes, anything else as is. */
 class JeiLookupStream1201Test {
+    @BeforeAll
+    static void bootstrap() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        if (net.neoforged.fml.loading.LoadingModList.get() == null)
+            net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
 
     @Test
     void holdersOfTheLookupAreAnsweredAsTheirRecipes() {

@@ -65,6 +65,15 @@ public final class RegistrySuppliers1165 {
         return c;
     }
 
+    private static volatile Codec<Supplier<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList>> processorList;
+
+    /** 1.16's {@code StructureProcessorType.LIST_CODEC}: a processor list by id or inline, as a supplier (mods' feature configurations hold one). */
+    public static Codec<Supplier<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList>> processorListCodec() {
+        var c = processorList;
+        if (c == null) processorList = c = suppliers(net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType.LIST_CODEC);
+        return c;
+    }
+
     private static <T> Codec<Supplier<T>> suppliers(Codec<Holder<T>> codec) {
         return codec.xmap(HolderSupplier::new, RegistrySuppliers1165::holder);
     }

@@ -33,21 +33,32 @@ import org.objectweb.asm.tree.VarInsnNode;
  * call's meaning, is turned into the new call's ({@code (Object) -> Object}; 1.20.1's {@code Optional<Recipe>} of {@code getRecipeFor} is an
  * {@code Optional<RecipeHolder>} in 1.21.1, the same descriptor). A handler may also take arguments of the method it injects into after the operands
  * and the {@code Operation} (MixinExtras), or after the operands of a {@code @Redirect} (Mixin): the wrapper takes and passes them on.
+ * <p>
+ * A MixinExtras {@code @ModifyExpressionValue} of the old call needs no operands (column 8 may be {@code -}): the flags {@code val=Helper.method} (the new
+ * call's value to the old one's meaning, {@code (newType) -> oldType}) and {@code back=Helper.method} (the handler's answer and the new call's value to
+ * the value the method goes on with, {@code (oldType, newType) -> newType}) let it modify the new call's value: 1.20.1's Lure level of
+ * {@code getFishingSpeedBonus(stack)} is 1.21.1's seconds of {@code getFishingTimeReduction(level, stack, entity)}.
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
     static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
     static final String OPERATION = "com/llamalad7/mixinextras/injector/wrapoperation/Operation";
+    static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     static final java.util.Set<String> WRAP_WITH_CONDITION = java.util.Set.of("Lcom/llamalad7/mixinextras/injector/WrapWithCondition;",
             "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;");
 
     private CallShape1201() {}
 
     /** One {@code W} row. */
-    public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret) {
+    public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret,
+            String val, String back) {
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
             this(newOwner, newName, newDesc, operands, operation, scope, false, null);
+        }
+
+        public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret) {
+            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null);
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
@@ -65,6 +76,7 @@ public final class CallShape1201 {
      * (and, for {@code @WrapOperation}, the {@code Operation} after them).
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
+        if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
         if (!wrapOp && !condition && !REDIRECT.equals(annotation.desc)) return false;
@@ -151,6 +163,52 @@ public final class CallShape1201 {
         w.maxLocals = slot;
         w.maxStack = slot + 4;
         // the annotation moves to the wrapper, aimed at the new call
+        for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        TargetRemap.retire(handler);
+        setTarget(annotation, row.target());
+        if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
+        w.visibleAnnotations.add(annotation);
+        node.methods.add(w);
+        return true;
+    }
+
+    /**
+     * A {@code @ModifyExpressionValue} of the old call: a wrapper taking the new call's value (and the handler's trailing arguments of the injected
+     * method) converts it to the old meaning ({@code val}), asks the handler, and converts its answer back with the new value ({@code back}).
+     */
+    private static boolean wrapExpression(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
+        if (row.val() == null || row.back() == null) return false;
+        Type oldRet = Type.getReturnType(oldDesc);
+        Type newRet = Type.getReturnType(row.newDesc());
+        if (oldRet.getSort() == Type.VOID || newRet.getSort() == Type.VOID) return false;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length < 1 || !ha[0].equals(oldRet) || !Type.getReturnType(handler.desc).equals(oldRet)) return false;
+        List<Type> trailing = List.of(ha).subList(1, ha.length);
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        List<Type> wrapperArgs = new ArrayList<>();
+        wrapperArgs.add(newRet);
+        wrapperArgs.addAll(trailing);
+        String desc = Type.getMethodDescriptor(newRet, wrapperArgs.toArray(new Type[0]));
+        String name = handler.name + "$mcc1201call";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        int[] slots = new int[wrapperArgs.size()];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < wrapperArgs.size(); i++) {
+            slots[i] = slot;
+            slot += wrapperArgs.get(i).getSize();
+        }
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
+        if (!isStatic) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        w.instructions.add(new VarInsnNode(newRet.getOpcode(Opcodes.ILOAD), slots[0]));
+        w.instructions.add(helper(row.val(), "(" + newRet.getDescriptor() + ")" + oldRet.getDescriptor()));
+        for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[1 + i]));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        w.instructions.add(new VarInsnNode(newRet.getOpcode(Opcodes.ILOAD), slots[0]));
+        w.instructions.add(helper(row.back(), "(" + oldRet.getDescriptor() + newRet.getDescriptor() + ")" + newRet.getDescriptor()));
+        w.instructions.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        w.maxLocals = slot;
+        w.maxStack = slot + 4;
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         TargetRemap.retire(handler);
         setTarget(annotation, row.target());

@@ -229,6 +229,13 @@ public final class BlockBridge1122 {
         }
     }
 
+    /** A block whose modern block another version registered (a hybrid block's view, {@link HybridBlock1122}). */
+    static void bindModern(Block block, net.minecraft.world.level.block.Block modern) {
+        synchronized (MODERN) {
+            MODERN.put(block, modern);
+        }
+    }
+
     public static net.minecraft.world.level.block.Block modern(Block block) {
         synchronized (MODERN) {
             return MODERN.get(block);

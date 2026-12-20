@@ -237,12 +237,12 @@ public final class BiomeTerrain1165 {
     }
 
     public static float depth(String id) {
-        float[] t = BY_ID.get(id);
+        float[] t = recorded(id);
         return t != null && !Float.isNaN(t[0]) ? t[0] : infer(id)[0];
     }
 
     public static float scale(String id) {
-        float[] t = BY_ID.get(id);
+        float[] t = recorded(id);
         return t != null && !Float.isNaN(t[1]) ? t[1] : infer(id)[1];
     }
 

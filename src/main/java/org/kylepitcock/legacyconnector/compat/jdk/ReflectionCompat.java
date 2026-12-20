@@ -588,6 +588,15 @@ public final class ReflectionCompat {
             invokeVirtual(setter, field, target, value);
             return;
         }
+        if (value != null && !field.getType().isPrimitive() && !field.getType().isInstance(value)) {
+            // another legacy version's object, or its view, into this version's field (Botania Tweaks writing its replacement blocks, 1.12.2
+            // add-on classes extending 1.7.10 Botania's, into 1.7.10 Botania's ModBlocks): the object as this version's
+            try {
+                value = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.convert(value, field.getType());
+            } catch (RuntimeException e) {
+                // no conversion: the write fails as it would have
+            }
+        }
         try {
             field.set(target, value);
         } catch (IllegalAccessException e) {

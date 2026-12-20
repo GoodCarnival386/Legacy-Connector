@@ -86,6 +86,34 @@ class RegisterOrder1201Test {
     }
 
     /**
+     * A handler that reads only the event's key (the loader routes those reads through timingKey) and waits for the fluid event to register what it
+     * queued at the block event, as a 1.19.2 block-set library does: on Forge the fluid event came after blocks, and before items (the library
+     * registers the items of what it built then at the item event).
+     */
+    @Test
+    void aKeyOnlyHandlerHasTheFluidEventAgainAfterBlocksBeforeItems() {
+        List<String> queue = new ArrayList<>();
+        List<String> ran = new ArrayList<>();
+        Consumer<Event> clock = RegisterOrder1201.ordered(e -> {
+            if (worldgen(e)) return;
+            var key = RegisterOrder1201.timingKey((RegisterEvent) e);
+            if (key.equals(Registries.ITEM)) ran.add("items of " + String.join(",", ran));
+            if (!key.equals(Registries.FLUID)) return;
+            ran.addAll(queue);
+            queue.clear();
+        });
+        Consumer<Event> mod = RegisterOrder1201.ordered(e -> {
+            if (!worldgen(e) && ((RegisterEvent) e).getRegistryKey().equals(Registries.BLOCK)) queue.add("hanging_sign_oak");
+        });
+        for (var key : List.of(Registries.SOUND_EVENT, Registries.FLUID, Registries.BLOCK, Registries.ITEM, Registries.POTION)) {
+            RegisterEvent event = RegisterOrder1201.newEvent(key);
+            clock.accept(event);
+            mod.accept(event);
+        }
+        assertEquals(List.of("hanging_sign_oak", "items of hanging_sign_oak"), ran, "the fluid event came before the queued block, or after the item event");
+    }
+
+    /**
      * A library that answers the fluid event through a queue it fills at the block event (Forge posted fluids after blocks): its helper consumer
      * registered nothing at NeoForge's fluid event and is called once more after every handler had the block event.
      */

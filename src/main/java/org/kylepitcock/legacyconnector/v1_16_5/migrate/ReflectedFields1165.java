@@ -17,6 +17,8 @@ public final class ReflectedFields1165 {
     public static Object legacy$serverResources;
     /** Forge's {@code ItemStack.capNBT}; never holds a value. */
     public static Object capNBT;
+    /** Forge 36's {@code Item.toolClasses} (tool type -> level): the item's live map ({@code Harvest1165.toolClasses}). Never holds a value. */
+    public static Object toolClasses;
     // --- ATM8 client gaps
     /** Forge 1.17-1.19.2's {@code Screen.tooltipFont} (the font of the tooltip being drawn); reads as the game's font. Never holds a value. */
     public static Object tooltipFont;
@@ -53,7 +55,7 @@ public final class ReflectedFields1165 {
             new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /** Stand-ins of instance fields: a getter handle takes the object the mod read the field of. */
-    private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations");
+    private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations", "toolClasses");
 
     private ReflectedFields1165() {}
 
@@ -62,11 +64,12 @@ public final class ReflectedFields1165 {
         if (owner == null) return null;
         boolean server = "legacy$serverResources".equals(name) && MinecraftServer.class.isAssignableFrom(owner);
         boolean capNbt = "capNBT".equals(name) && net.minecraft.world.item.ItemStack.class.isAssignableFrom(owner);
+        boolean toolClasses = "toolClasses".equals(name) && net.minecraft.world.item.Item.class.isAssignableFrom(owner);
         boolean tooltip = "tooltipFont".equals(name) && extendsClass(owner, "net.minecraft.client.gui.screens.Screen");
         boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
         boolean itemModels = "locations".equals(name) && (owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper") || owner.getName().equals(REGISTRY_SHAPER));
         boolean flatStructures = "STRUCTURE_FEATURES".equals(name) && owner == net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.class;
-        if (!server && !capNbt && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
+        if (!server && !capNbt && !toolClasses && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
@@ -109,6 +112,7 @@ public final class ReflectedFields1165 {
         var accessor = ACCESSORS.get(field);
         if (accessor != null) return accessor.get(target);
         if (field.getName().equals("capNBT")) return null;
+        if (field.getName().equals("toolClasses")) return Harvest1165.toolClasses(target instanceof net.minecraft.world.item.Item i ? i : null);
         if (field.getName().equals("tooltipFont")) return ClientFont.font();
         if (field.getName().equals("blockRenderChecks")) return ClientRenderChecks.MAP;
         if (field.getName().equals("locations")) return ClientItemModels.MAP;

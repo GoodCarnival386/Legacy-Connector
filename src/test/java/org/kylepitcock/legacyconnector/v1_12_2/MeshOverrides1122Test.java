@@ -73,4 +73,21 @@ class MeshOverrides1122Test {
         assertEquals(1, overrides.size());
         assertEquals("meshtest:item/plain", overrides.get(0).getAsJsonObject().get("model").getAsString());
     }
+
+    @Test
+    void anotherItemsMeshWrapperIsNotFlattened() {
+        // a block group's items share one mesh definition: each variant names another item's model, itself a mesh wrapper
+        String mesh = Assets1122.MESH_PROPERTY.toString();
+        Map<String, Supplier<byte[]>> out = new HashMap<>();
+        put(out, "assets/meshtest/models/item/ore_a.json", "{\"parent\":\"meshtest:item/base_a\",\"overrides\":["
+                + "{\"predicate\":{\"" + mesh + "\":1},\"model\":\"meshtest:item/ore_a\"},"
+                + "{\"predicate\":{\"" + mesh + "\":2},\"model\":\"meshtest:item/ore_b\"}]}");
+        put(out, "assets/meshtest/models/item/ore_b.json", "{\"parent\":\"meshtest:item/base_b\",\"overrides\":["
+                + "{\"predicate\":{\"" + mesh + "\":1},\"model\":\"meshtest:item/ore_a\"},"
+                + "{\"predicate\":{\"" + mesh + "\":2},\"model\":\"meshtest:item/ore_b\"}]}");
+        JsonArray overrides = new JsonArray();
+        Assets1122.addMeshOverride(overrides, mesh(1), "meshtest:item/ore_a", out, 0);
+        Assets1122.addMeshOverride(overrides, mesh(2), "meshtest:item/ore_b", out, 0);
+        assertEquals(2, overrides.size(), "one entry per variant, no nesting of the other wrappers");
+    }
 }

@@ -43,3 +43,5 @@ net/neoforged/neoforge/client/ClientHooks.bossBarRenderPost(Lcom/mojang/blaze3d/
 net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension.getBuffer()Lnet/minecraft/network/FriendlyByteBuf;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.packetBuffer
 # ModList.isLoaded: a library installed with a different API than the 1.16.5 one reads as absent (#659)
 net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modListIsLoaded
+# Forge 36: a world type's "Customize" screen, kept with the type (ForgeWorldType1165.registerEditor)
+net/neoforged/neoforge/client/ForgeWorldTypeScreens.registerFactory(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165;Lorg/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165.registerEditor

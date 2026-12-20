@@ -141,6 +141,18 @@ public final class LegacyMods {
                 String target = dependencyTarget(part.substring(colon + 1));
                 LegacyModRecord other = byId.get(key(mod.version, target));
                 if (other == null) other = compatible(nodes, target, mod.version);
+                // an add-on of one version hosted on that mod of another (1.12.2 add-ons on 1.7.10 Botania through the cross-version
+                // linker): it still runs after the mod it requires, whose API it reaches; run first, it would start that API's class init
+                // with no mod of the API's version active, and a failed static init takes the mod and every add-on down
+                if (other == null) {
+                    other = otherFamily(nodes, target, mod.version);
+                    // the same for one it asked to run before (Botania Tweaks: required-before:botania): its 1.12.2 parent made its blocks in
+                    // static init, the hosted 1.7.10 release makes them in its own preInit, so the add-on reads them only after that
+                    if (other != null && before) {
+                        after = true;
+                        before = false;
+                    }
+                }
                 if (other == null || other == mod) continue;
 
                 LegacyModRecord from = after ? other : mod;
@@ -276,6 +288,15 @@ public final class LegacyMods {
             if (family(mod.version).equals(family(version))) fallback = mod;
         }
         return fallback;
+    }
+
+    /** A mod of that id in another runtime family (no mod of the caller's family has it): for ordering only, never for lookups. */
+    private static LegacyModRecord otherFamily(Iterable<LegacyModRecord> mods, String id, String version) {
+        if (id == null) return null;
+        for (LegacyModRecord mod : mods) {
+            if ((mod.legacyId.equalsIgnoreCase(id) || mod.modernId.equalsIgnoreCase(id)) && !family(mod.version).equals(family(version))) return mod;
+        }
+        return null;
     }
 
     public static synchronized LegacyModRecord byLegacyId(String id, String version) {

@@ -80,9 +80,14 @@ public class CraftingHelper {
         if (context != null) itemName = context.appendModId(itemName);
         Item item = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS
                 .getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(itemName));
-        if (item == null) throw new com.google.gson.JsonSyntaxException("Unknown item '" + itemName + "'");
         int data = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "data", 0);
         int count = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "count", 1);
+        if (item == null) {
+            // an add-on's name for another version's mod's item (its mod's 1.12.2 name)
+            ItemStack foreign = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.foreign(itemName, data, count);
+            if (foreign != null) return foreign;
+            throw new com.google.gson.JsonSyntaxException("Unknown item '" + itemName + "'");
+        }
         return new ItemStack(item, count, data == 32767 ? 0 : data);
     }
 

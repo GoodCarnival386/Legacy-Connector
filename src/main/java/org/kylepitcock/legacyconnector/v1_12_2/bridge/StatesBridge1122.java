@@ -53,6 +53,16 @@ public final class StatesBridge1122 {
                 return b.legacy().getDefaultState();
             }
         }
+        // another version's hybrid block (an add-on's block extending a 1.7.10 mod's): its view, which casts back to the add-on's block
+        HybridBlock1122 hybrid = HybridBlock1122.ofModern(state.getBlock());
+        if (hybrid != null) {
+            // the state its parent's 1.12.2 release made of that metadata (HybridStates1122), or the one plain state
+            try {
+                return hybrid.getStateFromMeta(org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.hostMeta(hybrid.mcc$hybrid(), state));
+            } catch (RuntimeException e) {
+                return hybrid.getDefaultState();
+            }
+        }
         IBlockState legacy = vanillaToLegacy(state);
         if (legacy != null) return legacy;
         Block vanilla = Vanilla1122.legacyBlockOf(state.getBlock());

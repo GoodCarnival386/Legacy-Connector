@@ -1336,7 +1336,9 @@ public abstract class Entity implements ICommandSender {
     }
 
     public float getShadowSize() {
-        return mcc$get$height(this) / 2.0F;
+        float size = mcc$get$height(this) / 2.0F;
+        var hooks = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.SHADOW_SIZE;
+        return hooks.active() && hooks.modify(0, size, this) instanceof Number n ? n.floatValue() : size;
     }
 
     public Vec3 getLookVec() {

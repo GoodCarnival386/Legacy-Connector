@@ -230,6 +230,43 @@ public final class Members1201Compat {
         mob.lootTable = table == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, table);
     }
 
+    /**
+     * Forge 1.20.1 {@code FireBlock.tryCatchFire(level, pos, chance, random, age, face)} (Forge's name of the burn-out step, a mod's invoker): 1.21.1
+     * names the same method, same parameters, {@code checkBurnOut}.
+     */
+    public static void fireTryCatchFire(net.minecraft.world.level.block.FireBlock fire, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+            int chance, net.minecraft.util.RandomSource random, int age, net.minecraft.core.Direction face) {
+        fire.checkBurnOut(level, pos, chance, random, age, face);
+    }
+
+    /**
+     * 1.20.1 {@code BoatItem.getBoat(level, hit)} (a mod's invoker): 1.21.1 also takes the item stack and player to apply the stack's entity data and name;
+     * a stack of the item itself and no player, so the boat is made as 1.20.1 made it.
+     */
+    public static net.minecraft.world.entity.vehicle.Boat boatItemGetBoat(net.minecraft.world.item.BoatItem item, net.minecraft.world.level.Level level,
+            net.minecraft.world.phys.HitResult hit) {
+        return item.getBoat(level, hit, new net.minecraft.world.item.ItemStack(item), null);
+    }
+
+    /** 1.20.1 {@code BlockBehaviour.drops} (the loot table id) written through a mod's accessor: 1.21.1 keeps the loot table key. */
+    public static void blockSetDrops(net.minecraft.world.level.block.state.BlockBehaviour block, net.minecraft.resources.ResourceLocation table) {
+        block.drops = table == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, table);
+    }
+
+    /** 1.20.1 {@code BlockBehaviour.drops} read through a mod's accessor: the loot table key's id (null while the block has not asked for it yet, as then). */
+    public static net.minecraft.resources.ResourceLocation blockDrops(net.minecraft.world.level.block.state.BlockBehaviour block) {
+        return block.drops == null ? null : block.drops.location();
+    }
+
+    /**
+     * 1.20.1 {@code SuspiciousStewItem.listPotionEffects(stack, consumer)} (private static, a mod's invoker): each effect of the stew, as an effect
+     * instance; 1.21.1 keeps them in the stack's suspicious stew effects component.
+     */
+    public static void suspiciousStewEffects(net.minecraft.world.item.ItemStack stack, java.util.function.Consumer<net.minecraft.world.effect.MobEffectInstance> consumer) {
+        for (net.minecraft.world.item.component.SuspiciousStewEffects.Entry e : stack.getOrDefault(net.minecraft.core.component.DataComponents.SUSPICIOUS_STEW_EFFECTS,
+                net.minecraft.world.item.component.SuspiciousStewEffects.EMPTY).effects()) consumer.accept(e.createEffectInstance());
+    }
+
     /** 1.20.1 {@code AbstractCauldronBlock.interactions} (the item map) read through a mod's accessor: 1.21.1 wraps the same map in a named record. */
     public static java.util.Map<net.minecraft.world.item.Item, net.minecraft.core.cauldron.CauldronInteraction> cauldronInteractions(net.minecraft.world.level.block.AbstractCauldronBlock block) {
         return block.interactions.map();

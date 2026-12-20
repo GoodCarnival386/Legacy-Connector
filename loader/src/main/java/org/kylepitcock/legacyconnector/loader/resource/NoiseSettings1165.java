@@ -600,6 +600,14 @@ final class NoiseSettings1165 {
             if (gen == null) continue;
             JsonObject source = gen.get("biome_source") instanceof JsonObject b ? b : new JsonObject();
             String dimId = idOf(d.getKey(), "dimension");
+            // a mod's own generator that carries 1.16's structure settings itself (its placement grids, no noise settings), as a field of its own or as
+            // its settings: the grids stand as well
+            modGrids(gen);
+            if (gen.get("settings") instanceof JsonObject own && !isOld(own) && own.get("structures") instanceof JsonObject) {
+                JsonObject wrapper = new JsonObject();
+                wrapper.add("structures", own);
+                modGrids(wrapper);
+            }
             if (gen.get("settings") instanceof JsonObject inline && isOld(inline)) {
                 Context ctx = context(dimId + "_settings", source, biomeFiles, entries, out, gen);
                 gen.add("settings", approximate(inline, ctx));
@@ -623,6 +631,7 @@ final class NoiseSettings1165 {
             count(c.getValue(), stats);
         }
         structureStarts(biomeFiles, allowed, out, stats);
+        modStructureSets(biomeFiles, out, stats);
         surfaceExtensions(biomeFiles, entries, out, stats);
         return out;
     }
@@ -681,6 +690,7 @@ final class NoiseSettings1165 {
      * 1.16 spacing differs from vanilla's keeps vanilla's: 1.21 spaces by structure set, for every dimension alike (counted).
      */
     private static void allow(Map<String, java.util.Set<String>> allowed, Context ctx, JsonObject settings, DataConverter1201.Stats stats) {
+        modGrids(settings);
         if ("average".equals(ctx.source())) return;   // the dimension's biomes are not known
         java.util.Set<String> names = new java.util.HashSet<>();
         if (settings.get("structures") instanceof JsonObject structures) {
@@ -705,6 +715,59 @@ final class NoiseSettings1165 {
         }
     }
 
+    /** The placement grids a dimension's settings give mods' structures, by structure id (the first dimension's grid for a structure in several). */
+    private static final ThreadLocal<Map<String, JsonObject>> MOD_GRIDS = ThreadLocal.withInitial(java.util.LinkedHashMap::new);
+
+    private static void modGrids(JsonObject settings) {
+        if (!(settings.get("structures") instanceof JsonObject structures) || !(structures.get("structures") instanceof JsonObject map)) return;
+        for (var e : map.entrySet()) {
+            String id = withNamespace(e.getKey());
+            if (!id.startsWith("minecraft:") && e.getValue() instanceof JsonObject grid && grid.has("spacing")) MOD_GRIDS.get().putIfAbsent(id, grid);
+        }
+    }
+
+    /**
+     * A mod structure whose placement grid a dimension's settings give (1.16's {@code structures} map, keyed by the structure feature) and that
+     * biomes start under the same id (the configured structure, registered in code under the feature's name): a structure set with that grid, a
+     * random spread as the layer makes from a grid registered in code. 1.21 spaces a structure set alike in every dimension; the structure's biomes
+     * keep it to the mod's dimensions. A structure set the layer makes from a grid registered in code has the same path and stands for the same
+     * structure.
+     */
+    private static void modStructureSets(Map<String, JsonObject> biomeFiles, Map<String, byte[]> out, DataConverter1201.Stats stats) {
+        Map<String, JsonObject> grids = MOD_GRIDS.get();
+        try {
+            if (grids.isEmpty()) return;
+            java.util.Set<String> started = new java.util.HashSet<>();
+            for (JsonObject b : biomeFiles.values()) {
+                if (b.get("starts") instanceof JsonArray a) for (JsonElement e : a) if (e.isJsonPrimitive()) started.add(withNamespace(e.getAsString()));
+            }
+            for (var g : grids.entrySet()) {
+                if (!started.contains(g.getKey())) continue;
+                String[] id = g.getKey().split(":", 2);
+                String path = "data/" + id[0] + "/worldgen/structure_set/" + id[1] + ".json";
+                if (out.containsKey(path)) continue;
+                JsonObject set = new JsonObject();
+                JsonArray structures = new JsonArray();
+                JsonObject entry = new JsonObject();
+                entry.addProperty("structure", g.getKey());
+                entry.addProperty("weight", 1);
+                structures.add(entry);
+                set.add("structures", structures);
+                JsonObject placement = new JsonObject();
+                placement.addProperty("type", "minecraft:random_spread");
+                int spacing = Math.max(1, intOf(g.getValue(), "spacing", 1));
+                placement.addProperty("spacing", spacing);
+                placement.addProperty("separation", Math.max(0, Math.min(intOf(g.getValue(), "separation", 0), spacing - 1)));
+                placement.addProperty("salt", intOf(g.getValue(), "salt", 0));
+                set.add("placement", placement);
+                out.put(path, GSON.toJson(set).getBytes(StandardCharsets.UTF_8));
+                stats.add("structure_sets_from_dimension_grid");
+            }
+        } finally {
+            grids.clear();
+        }
+    }
+
     /**
      * 1.16 biomes listed the configured structures that could start in them ({@code starts}); 1.21 structures list their biomes through a tag
      * instead. Each vanilla start of a biome file becomes the biome's entry in that structure's {@code has_structure} tag, unless a dimension the
@@ -724,8 +787,12 @@ final class NoiseSettings1165 {
                 String id = withNamespace(s.getAsString());
                 if (!id.startsWith("minecraft:")) {
                     // a mod's structure: registered in code, placed by the layer's structure set in the biomes of this tag
+                    // not required: a biome left out at load (a part 1.21.1 cannot read) must not void the others
                     JsonArray values = tags.computeIfAbsent(id, k -> new JsonArray());
-                    if (!values.contains(new com.google.gson.JsonPrimitive(b.getKey()))) values.add(b.getKey());
+                    JsonObject optional = new JsonObject();
+                    optional.addProperty("id", b.getKey());
+                    optional.addProperty("required", false);
+                    if (!values.contains(optional)) values.add(optional);
                     stats.add("structure_starts_tagged_mod");
                     continue;
                 }

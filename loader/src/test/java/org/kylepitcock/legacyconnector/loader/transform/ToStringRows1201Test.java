@@ -94,4 +94,11 @@ class ToStringRows1201Test implements Opcodes {
         assertEquals(ROUND + ".itemPath(Lnet/minecraft/world/item/Item;)Ljava/lang/String;",
                 target(migrate("net/minecraft/world/item/Item", "net/minecraft/world/item/Item", "toString", "()Ljava/lang/String;", INVOKESPECIAL)));
     }
+
+    /** 1.20.1's stack text was count and the item's path: a mod deduping results by it keeps one per item path. */
+    @Test
+    void stackToStringGoesToTheStackHelper() {
+        assertEquals(ROUND + ".stackName(Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;",
+                target(migrate("java/lang/Object", "net/minecraft/world/item/ItemStack", "toString", "()Ljava/lang/String;", INVOKEVIRTUAL)));
+    }
 }

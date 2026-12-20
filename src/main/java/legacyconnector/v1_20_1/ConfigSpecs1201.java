@@ -40,6 +40,31 @@ public final class ConfigSpecs1201 {
         try { java.nio.file.Files.deleteIfExists(probe); } catch (java.io.IOException ignored) { }
     }
 
+    /**
+     * Forge's {@code Builder.define(path, defaultValue)} with an enum constant as the default (SilentGear's {@code gear.dummyToolTier = Tiers.WOOD}). Its
+     * validator only accepts an object of the default's class, but the file stores the constant by name: read back it is a String, so every load
+     * found the config incorrect, corrected and saved it, and the file watcher reloaded the save (a correction every half second for as long as the
+     * game ran). Forge did the same; a value read back from the file was also a String where the mod expects the constant. An enum default is
+     * defined as {@code defineEnum} here, which accepts the name and answers the constant. A list default ({@code List.of()}) loops the same way: the
+     * file reads back another list class than the default's ({@code ArrayList}), so it is defined to accept any list. Any other default is defined as
+     * it was.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.neoforged.neoforge.common.ModConfigSpec.ConfigValue builderDefine(net.neoforged.neoforge.common.ModConfigSpec.Builder builder, String path,
+            Object defaultValue) {
+        if (defaultValue instanceof Enum e) return builder.defineEnum(path, e);
+        if (defaultValue instanceof java.util.List) return builder.define(path, defaultValue, o -> o instanceof java.util.List);
+        return builder.define(path, defaultValue);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.neoforged.neoforge.common.ModConfigSpec.ConfigValue builderDefine(net.neoforged.neoforge.common.ModConfigSpec.Builder builder,
+            java.util.List<String> path, Object defaultValue) {
+        if (defaultValue instanceof Enum e) return builder.defineEnum(path, e);
+        if (defaultValue instanceof java.util.List) return builder.define(path, defaultValue, o -> o instanceof java.util.List);
+        return builder.define(path, defaultValue);
+    }
+
     /** Forge 1.20.1 {@code ForgeConfigSpec.getRaw(path)}: the spec was a config wrapper over its value specs, so this is the spec entry at the path. */
     public static Object specGetRaw(net.neoforged.neoforge.common.ModConfigSpec spec, String path) {
         return spec.getSpec().getRaw(path);

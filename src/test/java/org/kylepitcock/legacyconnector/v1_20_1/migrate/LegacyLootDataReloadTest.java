@@ -151,4 +151,38 @@ class LegacyLootDataReloadTest {
         assertEquals(com.google.common.collect.Multimap.class, LegacyLootData.class.getDeclaredField("typeKeys").getType());
         assertEquals(void.class, LegacyLootData.class.getDeclaredMethod("apply", Map.class).getReturnType());
     }
+
+    /**
+     * A 1.19.2 hook at the end of {@code LootTables.apply(json, ...)} copies {@code tables} and adds a table its mod builds in code (a library's loot
+     * system): the step starts with a map to copy, and the added table reaches 1.21.1's parser as JSON; the JSON's own tables are parsed once.
+     */
+    @Test
+    void aTableAHookAddsInCodeReachesTheParser() {
+        ResourceLocation built = ResourceLocation.parse("test:built/in_code");
+        ResourceLocation fromJson = ResourceLocation.parse("test:chests/crate");
+        LegacyLootData step = new LegacyLootData() {
+            @Override
+            protected void apply(Map<ResourceLocation, com.google.gson.JsonElement> json, ResourceManager resources,
+                    net.minecraft.util.profiling.ProfilerFiller profiler) {
+                super.apply(json, resources, profiler);
+                // the hook: tables = new HashMap<>(tables); tables.put(id, table)
+                tables = new HashMap<>(tables);
+                tables.put(built, LootTable.lootTable().withPool(net.minecraft.world.level.storage.loot.LootPool.lootPool()
+                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(net.minecraft.world.item.Items.STONE))).build());
+            }
+        };
+        Map<ResourceLocation, com.google.gson.JsonElement> json = new HashMap<>();
+        json.put(fromJson, com.google.gson.JsonParser.parseString("{\"pools\":[]}"));
+        Map<ResourceLocation, com.google.gson.JsonElement> parsed = new HashMap<>();
+        Map<ResourceLocation, Integer> times = new HashMap<>();
+        LegacyLootData.run(step, json, (id, j) -> {
+            parsed.put(id, j);
+            times.merge(id, 1, Integer::sum);
+        }, resources(Map.of()), com.mojang.serialization.JsonOps.INSTANCE);
+        assertEquals(Set.of(fromJson, built), parsed.keySet());
+        assertEquals(1, times.get(fromJson));
+        assertTrue(parsed.get(built).toString().contains("minecraft:stone"), parsed.get(built).toString());
+        LootTable back = LootTable.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, parsed.get(built)).getOrThrow();
+        assertEquals(1, back.pools.size());
+    }
 }

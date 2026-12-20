@@ -31,6 +31,13 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
             "net/minecraftforge/common/crafting/PartialNBTIngredient", "isPartialIngredient",
             "net/neoforged/neoforge/common/crafting/PartialNBTIngredient", "isPartialIngredient");
 
+    /**
+     * 1.20.1 classes the class map turns into a narrower stand-in, to the test's {@code (Object)Z} method in {@link #ROUND6}: {@code BowlFoodItem}
+     * maps onto the layer's {@code LegacyBowlFoodItem}, but the vanilla soups and stews that were one are plain items in 1.21.1, so
+     * {@code x instanceof BowlFoodItem} answers what it answered in 1.20.1 ({@code Round6Compat.isBowlFood}), the vanilla ones included.
+     */
+    static final Map<String, String> NARROWED_TESTS = Map.of("net/minecraft/world/item/BowlFoodItem", "isBowlFood");
+
     private static final String MODEL_DATA_BOX = "org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelDataBox1182";
 
     /**
@@ -142,7 +149,7 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
                     count.incrementAndGet();
                     return;
                 }
-                String test = opcode == Opcodes.INSTANCEOF ? TESTS.get(type) : null;
+                String test = opcode == Opcodes.INSTANCEOF ? TESTS.getOrDefault(type, NARROWED_TESTS.get(type)) : null;
                 if (test == null) {
                     super.visitTypeInsn(opcode, type);
                     return;

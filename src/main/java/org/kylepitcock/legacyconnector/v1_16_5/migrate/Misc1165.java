@@ -330,6 +330,11 @@ public final class Misc1165 {
     }
 
     /** An int argument where 1.17 takes a float. */
+    /** {@code new LeaveVineDecorator()} of 1.16: vines on a leaf side when {@code nextInt(4) == 0}; 1.21.1's decorator takes that chance. */
+    public static float leaveVineProbability() {
+        return 0.25F;
+    }
+
     public static float toFloat(int value) {
         return value;
     }
@@ -565,6 +570,18 @@ public final class Misc1165 {
     /** {@code serverLevel.getEntities()} (a stream until 1.17). */
     public static Stream<Entity> entities(net.minecraft.server.level.ServerLevel level) {
         return java.util.stream.StreamSupport.stream(level.getAllEntities().spliterator(), false);
+    }
+
+    /**
+     * 1.16's {@code serverLevel.getEntities(type, predicate)}: a null type meant every entity of the level (1.16 tested {@code type == null ||
+     * entity.getType() == type}); 1.21.1's takes an entity type test, which must not be null.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.List<Entity> entitiesOfType(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.EntityType<?> type,
+            java.util.function.Predicate<? super Entity> predicate) {
+        net.minecraft.world.level.entity.EntityTypeTest test = type != null ? type
+                : net.minecraft.world.level.entity.EntityTypeTest.forClass(Entity.class);
+        return new java.util.ArrayList<>((java.util.List<Entity>) level.getEntities(test, (java.util.function.Predicate) predicate));
     }
 
     /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. */
