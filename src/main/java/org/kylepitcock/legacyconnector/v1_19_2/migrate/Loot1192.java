@@ -135,13 +135,16 @@ public final class Loot1192 {
     }
 
     /**
-     * {@code LootTables.serialize(table)}: the table as JSON, in the shape 1.19.2 code reads. 1.20.5 renamed a {@code minecraft:loot_table} entry's
-     * {@code name} to {@code value}; mods that walk the JSON (MineColonies' loot analyzer reads every entry's {@code name}) find it under the old key too.
+     * {@code LootTables.serialize(table)}: the table as JSON, in the shape 1.19.2 code reads ({@link
+     * org.kylepitcock.legacyconnector.v1_20_1.migrate.LootJson1201#toLegacy}: entry names, {@code set_nbt}, {@code looting_enchant}, ...), with the
+     * table entries' {@code name} also kept beside {@code value}. Code that walks the JSON itself reads the function and entry names it knows.
      */
     public static com.google.gson.JsonElement serialize(net.minecraft.world.level.storage.loot.LootTable table) {
         com.google.gson.JsonElement json = net.minecraft.world.level.storage.loot.LootTable.DIRECT_CODEC.encodeStart(
                 net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,
                         org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.provider()), table).getOrThrow();
+        json = org.kylepitcock.legacyconnector.v1_20_1.migrate.LootJson1201.toLegacy(json,
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLootDeserializers::componentsTag);
         legacyShape(json);
         return json;
     }
