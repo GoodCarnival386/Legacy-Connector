@@ -279,6 +279,21 @@ public final class CoremodSites {
             "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpell\"", "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpellAmbient\"")
             .returns(String.class);
 
+    private static final String SPAWN_PARTICLE = "net/minecraft/client/renderer/RenderGlobal.func_72726_b(Ljava/lang/String;DDDDDD)Lnet/minecraft/client/particle/EntityFX;";
+    /**
+     * RenderGlobal.doSpawnParticle, a spell particle made: the factor its size is multiplied by, from the particle's name (Fisk's Superheroes reads a hero's
+     * size from the potion particle name its POTION_PARTICLE_NAME hook gave). Value: the name. Used for the potion effect particles of
+     * {@link #POTION_PARTICLE_NAME}, scaled in the client's particle engine.
+     */
+    public static final Site POTION_PARTICLE_SCALE = site("potion particle scale", new Class<?>[] {String.class},
+            SPAWN_PARTICLE + "#after:invokespecial net/minecraft/client/particle/EntitySpellParticleFX.<init>(Lnet/minecraft/world/World;DDDDDD)V").returns(float.class);
+    /**
+     * RenderGlobal.doSpawnParticle, the block of a "blockcrack_" / "blockdust_" particle read: false from a hook drops the particle (sprint and fall
+     * particles of that block). Value: the block. The client's block and dust pillar particles.
+     */
+    public static final Site BLOCK_PARTICLE = site("block particle", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.Block.class},
+            SPAWN_PARTICLE + "#after:istore 24");
+
     /** EntityPlayer.getArmorVisibility: the share of armour pieces worn (what mobs see of the player), as the hook answers it. Values: amount, player. */
     public static final Site ARMOR_VISIBILITY = site("armour visibility", new Class<?>[] {float.class, PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_82243_bO()F#after:fdiv").returns(float.class);
@@ -599,6 +614,13 @@ public final class CoremodSites {
         /** EffectRenderer.getStatistics: the particle count shown, from hooks (every layer counted). Value: the layer lists. */
         public static final Site PARTICLE_COUNT = site("particle count", new Class<?>[] {java.util.List[].class},
                 PARTICLES + "func_78869_b()Ljava/lang/String;#replace:size()I").returns(int.class);
+
+        /** The client made a particle: scales it when it is the potion particle a {@link CoremodSites#POTION_PARTICLE_SCALE} hook sized. */
+        public static void particleMade(net.minecraft.core.particles.ParticleOptions options, net.minecraft.client.particle.Particle particle) {
+            if (scaledOptions == null || options != scaledOptions) return;
+            scaledOptions = null;
+            if (particle != null) particle.scale(scale);
+        }
 
         /** {@link #PARTICLE_NEXT_LAYER}: the unlit layer after {@code layer} (the next index without a hook). */
         public static int nextParticleLayer(int layer) {
@@ -995,10 +1017,30 @@ public final class CoremodSites {
 
     /** {@link #POTION_PARTICLE_NAME}: the particle the game picked, or the one the hook named instead. */
     public static net.minecraft.core.particles.ParticleOptions potionParticle(net.minecraft.world.entity.LivingEntity entity, net.minecraft.core.particles.ParticleOptions original) {
-        if (!POTION_PARTICLE_NAME.active()) return original;
-        if (!(POTION_PARTICLE_NAME.modify(1, EntityBridge.wrap(entity), "mobSpell") instanceof String name) || name.equals("mobSpell") || name.equals("mobSpellAmbient")) return original;
-        net.minecraft.core.particles.ParticleOptions named = SoundBridge.particle(name, 0.0, 0.0, 0.0);
-        return named != null ? named : original;
+        scaledOptions = null;
+        String name = POTION_PARTICLE_NAME.active() && POTION_PARTICLE_NAME.modify(1, EntityBridge.wrap(entity), "mobSpell") instanceof String s ? s : "mobSpell";
+        net.minecraft.core.particles.ParticleOptions chosen = original;
+        if (!name.equals("mobSpell") && !name.equals("mobSpellAmbient")) {
+            net.minecraft.core.particles.ParticleOptions named = SoundBridge.particle(name, 0.0, 0.0, 0.0);
+            if (named != null) chosen = named;
+        }
+        if (POTION_PARTICLE_SCALE.active() && entity.level().isClientSide() && POTION_PARTICLE_SCALE.modify(0, name) instanceof Number n
+                && n.floatValue() != 1.0F && Float.isFinite(n.floatValue()) && n.floatValue() > 0.0F) {
+            scaledOptions = chosen;
+            scale = n.floatValue();
+        }
+        return chosen;
+    }
+
+    /** The potion particle {@link #potionParticle} just chose on the client, to be scaled when the particle engine makes it (client thread only). */
+    static net.minecraft.core.particles.ParticleOptions scaledOptions;
+    static float scale;
+
+    /** {@link #BLOCK_PARTICLE}: whether a hook drops a block or dust pillar particle of this state. */
+    public static boolean blockParticleDropped(net.minecraft.core.particles.ParticleOptions options) {
+        if (!(options instanceof net.minecraft.core.particles.BlockParticleOption block) || !BLOCK_PARTICLE.active()) return false;
+        if (block.getType() != net.minecraft.core.particles.ParticleTypes.BLOCK && block.getType() != net.minecraft.core.particles.ParticleTypes.DUST_PILLAR) return false;
+        return BLOCK_PARTICLE.vetoes(BlockBridge.legacyBlock(block.getState()));
     }
 
     /** {@link #ARMOR_VISIBILITY}. */
