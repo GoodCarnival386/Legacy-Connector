@@ -330,6 +330,11 @@ public final class Misc1165 {
     }
 
     /** An int argument where 1.17 takes a float. */
+    /** {@code new LeaveVineDecorator()} of 1.16: vines on a leaf side when {@code nextInt(4) == 0}; 1.21.1's decorator takes that chance. */
+    public static float leaveVineProbability() {
+        return 0.25F;
+    }
+
     public static float toFloat(int value) {
         return value;
     }

@@ -67,6 +67,16 @@ public final class MiddleCompat {
         return new ItemStack(item, count);
     }
 
+    /**
+     * {@code Ingredient.of(ItemLike...)}: 1.20.1 made each item's stack with the constructor above, so a null item (a registry field read before the mod
+     * filled it, as a tool or armour material's repair item made at class load) was an empty stack the ingredient left out; 1.21.1's throws, and the
+     * failure takes the class that made it (and whatever registers through it) with it.
+     */
+    public static net.minecraft.world.item.crafting.Ingredient ingredientOf(net.minecraft.world.level.ItemLike... items) {
+        if (items == null) return net.minecraft.world.item.crafting.Ingredient.EMPTY;
+        return net.minecraft.world.item.crafting.Ingredient.of(java.util.Arrays.stream(items).map(MiddleCompat::newStack));
+    }
+
     /** {@code ItemStack.getAllEnchantments()}. */
     public static java.util.Map<LegacyEnchantment, Integer> getAllEnchantments(ItemStack stack) {
         // the gameplay enchantments, as the 1.20.1 method asked the item's hook (a tool adding levels through it); the stored ones without registries
