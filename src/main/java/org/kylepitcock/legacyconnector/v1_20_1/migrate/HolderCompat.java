@@ -488,6 +488,20 @@ public final class HolderCompat {
                             return method.invoke(LegacyEnchantments.REGISTRY, args);
                         }
                         net.minecraft.core.Registry<Enchantment> real = found.get();
+                        // numeric ids (a mod's packet writes getId(enchantment) and reads byId(id), as with 1.20.1's static registry): the wrapper
+                        // answers the id of the entry it stands for, and an id reads back as the wrapper (before: -1, the reader failed and the
+                        // client was disconnected)
+                        if (args != null && args.length == 1 && name.equals("getId") && args[0] instanceof LegacyEnchantment e) {
+                            ResourceLocation id = e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);
+                            Enchantment entry = id == null ? null : real.get(id);
+                            return entry == null ? -1 : real.getId(entry);
+                        }
+                        if (args != null && args.length == 1 && (name.equals("byId") || name.equals("byIdOrThrow")) && args[0] instanceof Integer n) {
+                            Enchantment entry = real.byId(n);
+                            LegacyEnchantment e = entry == null ? null : real.getResourceKey(entry).map(k -> LegacyEnchantments.lookupLegacy(k.location())).orElse(null);
+                            if (e != null || name.equals("byId")) return e;
+                            throw new IllegalArgumentException("No value with id " + n);
+                        }
                         if (args != null && args.length == 1) {
                             ResourceLocation id = idOf(args[0]);
                             if (id != null && name.equals("get")) return LegacyEnchantments.lookupLegacy(id);

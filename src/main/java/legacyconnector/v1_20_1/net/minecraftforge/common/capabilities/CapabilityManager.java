@@ -69,7 +69,28 @@ public final class CapabilityManager {
         ensureBuiltins();
         // Forge named a capability by the internal name of its type (a/b/IFoo$Bar, as Type.getInternalName gives it): mods key their own tables on getName()
         String type = internal(token.getType());
-        return (Capability<T>) CAPABILITIES.computeIfAbsent(type, Capability::new);
+        return (Capability<T>) CAPABILITIES.computeIfAbsent(type, name -> {
+            Capability<T> cap = new Capability<>(name);
+            if (!present(name, token.getClass().getClassLoader())) cap.mcc$absent();
+            return cap;
+        });
+    }
+
+    /** Whether a capability interface can be loaded (a missing one belongs to an optional mod that is not installed). */
+    private static boolean present(String internalName, ClassLoader loader) {
+        try {
+            Class.forName(internalName.replace('/', '.'), false, loader);
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** {@code RegisterCapabilitiesEvent.register(type)}: a capability waiting for its interface is registered now. */
+    static void registered(Class<?> type) {
+        ensureBuiltins();
+        Capability<?> cap = CAPABILITIES.get(internal(type.getName()));
+        if (cap != null) cap.mcc$register();
     }
 
     private static boolean builtins;

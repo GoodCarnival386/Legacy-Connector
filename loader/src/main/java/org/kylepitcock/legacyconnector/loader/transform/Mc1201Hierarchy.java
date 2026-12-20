@@ -63,6 +63,11 @@ public final class Mc1201Hierarchy {
         return this;
     }
 
+    /** The other jars' classes of the mod set ({@link #peers(Map)}). */
+    public Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerClasses() {
+        return peers;
+    }
+
     public Mc1201Hierarchy peers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) {
         this.peers = peers == null ? Map.of() : peers;
         return this;
@@ -346,6 +351,9 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyImageButton", "net/minecraft/client/gui/components/ImageButton"),
             Map.entry(MIG + "LegacyTextAndImageButton", "net/minecraft/client/gui/components/Button"),
             Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
+            Map.entry(MIG + "LegacyWarningScreen", "net/minecraft/client/gui/screens/Screen"),
+            Map.entry(MIG + "LegacyEnchantedItemInstance", MIG + "LegacyCriterionInstance"),
+            Map.entry(MIG + "LegacyEnchantedItemTrigger", MIG + "LegacySimpleCriterionTrigger"),
             // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
             Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
             Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"),

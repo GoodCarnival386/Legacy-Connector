@@ -126,8 +126,27 @@ def failed_mods_1201(text):
     return out
 
 
-def compare(baseline, metrics):
-    """baseline: {metric: value} or None. Returns (status, [regression strings])."""
+def unstable_metrics(suite, suites_dir=None):
+    """Metrics a suite file exempts from the comparison: lines '# unstable: <metric> - <reason>' (the reason is required). The value is still
+    measured and printed; every other metric of the suite is compared as usual."""
+    d = suites_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
+    out = set()
+    try:
+        with open(os.path.join(d, suite + ".txt"), encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"#\s*unstable:\s*([a-z0-9_]+)\s*(?:-|\u2014)\s*\S", line)
+                if m:
+                    out.add(m.group(1))
+    except OSError:
+        pass
+    return out
+
+
+def compare(baseline, metrics, unstable=()):
+    """baseline: {metric: value} or None. Returns (status, [regression strings]). Metrics in unstable are not compared."""
+    if unstable:
+        baseline = None if baseline is None else {k: v for k, v in baseline.items() if k not in unstable}
+        metrics = {k: v for k, v in metrics.items() if k not in unstable}
     regs = []
     if not metrics.get("reached_selftest"):
         regs.append("reached_selftest: baseline %s, measured 0" % (baseline or {}).get("reached_selftest", 1))
@@ -234,7 +253,7 @@ def main(argv):
         return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
-        status, regs = compare(base, load(argv[4], {}))
+        status, regs = compare(base, load(argv[4], {}), unstable_metrics(argv[3]))
         print(json.dumps({"status": status, "regressions": regs}))
         return 0
     if len(argv) >= 6 and argv[1] == "result-write":
@@ -290,11 +309,14 @@ def main(argv):
                 base[r["suite"]] = dict(r["metrics"], **floors)
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})
                 continue
-            status, regs = compare(base.get(r["suite"]), r["metrics"])
+            unstable = unstable_metrics(r["suite"])
+            status, regs = compare(base.get(r["suite"]), r["metrics"], unstable)
             if r.get("note"):
                 regs = regs + [r["note"]]
                 status = "FAIL"
-            rows.append({"suite": r["suite"], "status": status, "metrics": r["metrics"], "regressions": regs})
+            seen = ", ".join("%s %s" % (k, r["metrics"][k]) for k in sorted(unstable) if k in r["metrics"])
+            rows.append({"suite": r["suite"], "status": status, "metrics": r["metrics"], "regressions": regs,
+                         "note": ("measured, not compared (unstable): " + seen) if seen else None})
         if update:
             with open(baseline_path, "w", encoding="utf-8") as f:
                 json.dump(base, f, indent=1, sort_keys=True)

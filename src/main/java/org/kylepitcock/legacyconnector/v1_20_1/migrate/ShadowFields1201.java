@@ -36,6 +36,15 @@ public final class ShadowFields1201 {
         return holder == null ? null : LegacyEnchantments.legacy(holder);
     }
 
+    /**
+     * 1.19.2 {@code ItemRenderer.blitOffset} (a GUI item drew at z {@code 100 + blitOffset}; the shadow moved with the GUI item drawing to
+     * {@code GuiGraphics}): 1.21.1 draws a GUI item at pose z 150, so 50 puts what a mod draws "over the item" over it again (Supplementaries' quiver
+     * and ammo overlays).
+     */
+    public static float guiBlitOffset(Object graphics) {
+        return 50.0F;
+    }
+
     /** 1.20.1 {@code Gui.screenWidth}. */
     public static int guiScreenWidth(Object gui) {
         return Minecraft.getInstance().getWindow().getGuiScaledWidth();

@@ -1397,12 +1397,116 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     /** {@code CriteriaTriggers.INVENTORY_CHANGED = trigger} (a mod replacing the vanilla trigger): the vanilla trigger stays, see {@link #registerTrigger}. */
     public static void keepInventoryChangedTrigger(net.minecraft.advancements.critereon.InventoryChangeTrigger trigger) {
-        keptVanillaTrigger("inventory_changed", trigger);
+        keepReplacement(net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED, trigger, "inventory_changed");
     }
 
     /** {@code CriteriaTriggers.ENCHANTED_ITEM = trigger}: as {@link #keepInventoryChangedTrigger}. */
     public static void keepEnchantedItemTrigger(net.minecraft.advancements.critereon.EnchantedItemTrigger trigger) {
-        keptVanillaTrigger("enchanted_item", trigger);
+        keepReplacement(net.minecraft.advancements.CriteriaTriggers.ENCHANTED_ITEM, trigger, "enchanted_item");
+    }
+
+    /**
+     * A mod's replacement of a vanilla trigger written to its {@code CriteriaTriggers} field (1.20.1: every caller then called it, and criteria of that
+     * type read their conditions through it): kept, so that criteria of the type bind to it ({@code CriterionLegacyReplacedTrigger1201Mixin}) and the
+     * vanilla trigger's calls reach it (the layer's mixin on the trigger). Registered under an id of its own (the vanilla id stays the vanilla trigger's).
+     */
+    private static void keepReplacement(net.minecraft.advancements.CriterionTrigger<?> vanilla, net.minecraft.advancements.CriterionTrigger<?> trigger, String name) {
+        if (trigger == null || trigger == vanilla) return;
+        REPLACED_TRIGGERS.put(vanilla, trigger);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "replaced/minecraft/" + name);
+        // the mod may have registered it already (CriteriaTriggers.register before the field write): a registry takes a value once
+        if (BuiltInRegistries.TRIGGER_TYPES.getKey((net.minecraft.advancements.CriterionTrigger) trigger) == null && !BuiltInRegistries.TRIGGER_TYPES.containsKey(id)) {
+            registerLate((net.minecraft.core.Registry) BuiltInRegistries.TRIGGER_TYPES, id, trigger);
+        }
+    }
+
+    /**
+     * The conditions codec of a criterion bound to a kept replacement: a 1.20.1 subclass of a vanilla trigger reads its conditions in its own
+     * {@code createInstance(json, player, context)} (the vanilla codec it inherits would drop its own keys); the instance it builds is written with the
+     * trigger's codec. Other replacements answer their own codec.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.mojang.serialization.Codec<?> replacementConditions(net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        com.mojang.serialization.Codec own = trigger.codec();
+        if (trigger instanceof LegacySimpleCriterionTrigger) return own;
+        java.lang.reflect.Method create = null;
+        for (Class<?> c = trigger.getClass(); c != null && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getName().equals("createInstance") && !m.isBridge() && p.length == 3 && p[0] == com.google.gson.JsonObject.class
+                        && p[1] == net.minecraft.advancements.critereon.ContextAwarePredicate.class && p[2] == LegacyDeserializationContext.class) {
+                    create = m;
+                    break;
+                }
+            }
+            if (create != null) break;
+        }
+        if (create == null) return own;
+        create.setAccessible(true);
+        final java.lang.reflect.Method createFinal = create;
+        ResourceLocation id = BuiltInRegistries.TRIGGER_TYPES.getKey(trigger);
+        com.mojang.serialization.Codec<Object> legacy = new com.mojang.serialization.Codec<>() {
+            @Override
+            public <U> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<Object, U>> decode(com.mojang.serialization.DynamicOps<U> ops, U input) {
+                try {
+                    com.google.gson.JsonObject json = CritCompat.asObject(ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input));
+                    net.minecraft.advancements.critereon.ContextAwarePredicate player = json.has("player")
+                            ? CritCompat.decode(net.minecraft.advancements.critereon.ContextAwarePredicate.CODEC, json.get("player")) : null;
+                    if (player == null) player = CritCompat.anyPlayer();
+                    Object instance = createFinal.invoke(trigger, json, player, new LegacyDeserializationContext(id));
+                    return com.mojang.serialization.DataResult.success(com.mojang.datafixers.util.Pair.of(instance, ops.empty()));
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                    return com.mojang.serialization.DataResult.error(() -> "Cannot read the conditions of replaced trigger " + trigger.getClass().getName() + ": " + cause);
+                }
+            }
+
+            @Override
+            public <U> com.mojang.serialization.DataResult<U> encode(Object input, com.mojang.serialization.DynamicOps<U> ops, U prefix) {
+                return own.encode(input, ops, prefix);
+            }
+        };
+        return legacy;
+    }
+
+    /** Vanilla triggers a mod replaced through the {@code CriteriaTriggers} field (1.20.1), to the replacement (a stand-in subclass, see below). */
+    private static final java.util.Map<net.minecraft.advancements.CriterionTrigger<?>, net.minecraft.advancements.CriterionTrigger<?>> REPLACED_TRIGGERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile LegacyEnchantedItemTrigger defaultEnchantedItem;
+
+    /**
+     * {@code CriteriaTriggers.ENCHANTED_ITEM = trigger} from a jar that extends the vanilla trigger ({@code SubclassStandIns1201}: its trigger is a
+     * {@link LegacyEnchantedItemTrigger}): kept as the replacement of the vanilla trigger, as the field held it in 1.20.1. Criteria of that type read
+     * their conditions through it and listen to it, and the vanilla trigger's calls reach it (layer mixins on {@code Criterion} and the trigger).
+     */
+    public static void keepLegacyEnchantedItemTrigger(LegacyEnchantedItemTrigger trigger) {
+        keepReplacement(net.minecraft.advancements.CriteriaTriggers.ENCHANTED_ITEM, trigger, "enchanted_item");
+    }
+
+    /**
+     * {@code CriteriaTriggers.ENCHANTED_ITEM} read by a jar that extends the vanilla trigger: the kept replacement, else a stand-in that forwards to the
+     * vanilla trigger.
+     */
+    public static LegacyEnchantedItemTrigger legacyEnchantedItemTrigger() {
+        net.minecraft.advancements.CriterionTrigger<?> kept = REPLACED_TRIGGERS.get(net.minecraft.advancements.CriteriaTriggers.ENCHANTED_ITEM);
+        if (kept instanceof LegacyEnchantedItemTrigger t) return t;
+        LegacyEnchantedItemTrigger d = defaultEnchantedItem;
+        if (d == null) {
+            d = new LegacyEnchantedItemTrigger() {
+                @Override
+                public void trigger(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack stack, int levels) {
+                    net.minecraft.advancements.CriteriaTriggers.ENCHANTED_ITEM.trigger(player, stack, levels);
+                }
+            };
+            defaultEnchantedItem = d;
+        }
+        return d;
+    }
+
+    /** The trigger a criterion of {@code trigger}'s type binds to: a kept replacement, else the trigger itself. */
+    public static net.minecraft.advancements.CriterionTrigger<?> replacedTrigger(net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        net.minecraft.advancements.CriterionTrigger<?> r = REPLACED_TRIGGERS.isEmpty() ? null : REPLACED_TRIGGERS.get(trigger);
+        return r != null ? r : trigger;
     }
 
     private static void keptVanillaTrigger(String name, Object trigger) {

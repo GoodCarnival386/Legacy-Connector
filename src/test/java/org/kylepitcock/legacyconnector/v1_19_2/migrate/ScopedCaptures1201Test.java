@@ -31,7 +31,8 @@ class ScopedCaptures1201Test {
         java.util.Map<String, String> reshaped = new java.util.HashMap<>();
         for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"))) {
             String[] f = l.split("\t");
-            if (l.startsWith("S\t") && f.length > 10 && !f[9].isBlank()) rows.add(f);
+            // a row to HEAD keeps its guard in column 9 and makes the locals from the parameters (TargetRemap.Scoped.fromParams): no locals to check
+            if (l.startsWith("S\t") && f.length > 10 && !f[9].isBlank() && !"HEAD".equals(f[7].trim())) rows.add(f);
             if (l.startsWith("M\t") && f.length > 4) reshaped.put(f[1] + "." + f[2] + f[3], f[4]);
         }
         assertFalse(rows.isEmpty());

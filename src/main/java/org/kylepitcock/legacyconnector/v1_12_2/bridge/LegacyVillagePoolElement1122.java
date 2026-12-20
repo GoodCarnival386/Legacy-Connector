@@ -297,6 +297,9 @@ public final class LegacyVillagePoolElement1122 extends StructurePoolElement {
         if (group.parts().isEmpty()) return false;
         StructureBoundingBox chunk = new StructureBoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
         Random rand = new Random(random.nextLong());
+        // village self test: the mod blocks this piece sets itself in this chunk (not what neighbouring chunks' features put in its box)
+        BoundingBox pieceBox = getBoundingBox(manager, offset, rotation);
+        var counted = org.kylepitcock.legacyconnector.core.worldgen.VillagePieceCount.before(level, pieceBox, box);
         // planned at PLAN_Y: down to the street the jigsaw put it on (the village's stand-ins too, which components may keep)
         for (StructureComponent c : group.list()) c.getBoundingBox().offset(0, -PLAN_Y, 0);
         int ground = group.parts().get(0).getBoundingBox().minY;
@@ -315,6 +318,7 @@ public final class LegacyVillagePoolElement1122 extends StructurePoolElement {
         } finally {
             WorldBridge1122.mcc$releaseRegion();
         }
+        org.kylepitcock.legacyconnector.core.worldgen.VillagePieceCount.after(level, offset, rotation, counted);
         return true;
     }
 

@@ -140,6 +140,43 @@ public final class LegacyQueries1201 {
         return endPlatform;
     }
 
+    private static Method gatewayTeleport;
+    private static boolean gatewayTeleportFailed;
+
+    /**
+     * 1.20.1's {@code TheEndGatewayBlockEntity.teleportEntity(level, pos, state, entity, gateway)} with mods' injections, run as the entity passes the
+     * gateway (the put-back method does nothing itself: 1.21.1 moves the entity through the transition the gateway answers). False when the method is
+     * absent or fails.
+     */
+    public static boolean gatewayTeleport(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.entity.Entity entity, net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway) {
+        Method m = gatewayTeleportMethod();
+        if (m == null) return false;
+        try {
+            m.invoke(null, level, pos, state, entity, gateway);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (!gatewayTeleportFailed) LOG.warn("1.20.1 TheEndGatewayBlockEntity.teleportEntity failed (reported once): {}", e.toString());
+            gatewayTeleportFailed = true;
+            gatewayTeleport = null;
+            return false;
+        }
+    }
+
+    private static synchronized Method gatewayTeleportMethod() {
+        if (gatewayTeleport != null || gatewayTeleportFailed) return gatewayTeleport;
+        try {
+            Method m = net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity.class.getDeclaredMethod("teleportEntity", net.minecraft.world.level.Level.class,
+                    BlockPos.class, net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.entity.Entity.class,
+                    net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity.class);
+            m.setAccessible(true);
+            gatewayTeleport = m;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            gatewayTeleportFailed = true;
+        }
+        return gatewayTeleport;
+    }
+
     /** 1.20.1's {@code LivingEntity.getMobType()} as mods' injections answer it; null when the method is absent or fails (the caller uses the tags). */
     public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType mobType(LivingEntity entity) {
         Method m = mobTypeMethod();

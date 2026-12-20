@@ -874,7 +874,8 @@ public final class LegacyJarTransformer {
         int crossCalls = 0, crossBridges = 0, crossSupers = 0, crossSkipped = 0, crossChecks = 0;
         for (ClassNode node : nodes.values()) {
             CrossVersionCalls.Result r = CrossVersionCalls.apply(node, version, crossVersionFit, hierarchy, shim, this::foreignDesc);
-            if (r.bridges() > 0) hierarchy.addLocal(ClassInfo.of(node));
+            // bridges, and the static helpers that stand for cross calls in class files older than Java 7, are members of the class from here on
+            if (r.bridges() > 0 || r.calls() > 0) hierarchy.addLocal(ClassInfo.of(node));
             crossCalls += r.calls();
             crossBridges += r.bridges();
             crossSupers += r.superConstructors();
