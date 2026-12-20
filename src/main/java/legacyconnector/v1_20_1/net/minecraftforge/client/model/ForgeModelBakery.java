@@ -37,6 +37,14 @@ public final class ForgeModelBakery {
         this.bakery = bakery;
     }
 
+    /**
+     * Forge 40's bakery (a {@code ModelBakery}) held the resource manager it loaded models from; mods read it through an accessor mixin on
+     * {@code ModelBakery} (Botania's {@code getResourceManager}), which reaches this through {@code AccessorCasts}. The game's resource manager.
+     */
+    public net.minecraft.server.packs.resources.ResourceManager getResourceManager() {
+        return Minecraft.getInstance().getResourceManager();
+    }
+
     /** The bakery as Forge 36 to 40 handed it out (the game's model bakery when {@code bakery} is null). */
     public static ForgeModelBakery of(ModelBakery bakery) {
         return new ForgeModelBakery(bakery);
