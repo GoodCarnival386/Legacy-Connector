@@ -23,6 +23,9 @@ net/minecraft/client/gui/components/toasts/SystemToast$SystemToastIds	net/minecr
 net/minecraft/world/item/FireworkRocketItem$Shape	net/minecraft/world/item/component/FireworkExplosion$Shape
 net/minecraft/network/protocol/game/ClientboundUpdateTagsPacket	net/minecraft/network/protocol/common/ClientboundUpdateTagsPacket
 net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection
+# the per-section rebuild task; its compile (put back by the layer, mixin-targets.tsv) answers the section compiler's results
+net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$RebuildTask	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask
+net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$RebuildTask$CompileResults	net/minecraft/client/renderer/chunk/SectionCompiler$Results
 net/minecraft/client/gui/screens/AccessibilityOptionsScreen	net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen
 net/minecraft/client/gui/screens/ChatOptionsScreen	net/minecraft/client/gui/screens/options/ChatOptionsScreen
 net/minecraft/client/gui/screens/LanguageSelectScreen	net/minecraft/client/gui/screens/options/LanguageSelectScreen

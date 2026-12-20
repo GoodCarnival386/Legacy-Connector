@@ -65,5 +65,13 @@ class FormatBridgeTest {
         VertexFormatElement own = VertexFormatElement.register(31, 0, VertexFormatElement.Type.FLOAT, VertexFormatElement.Usage.GENERIC, 2);
         VertexFormat extended = VertexFormat.builder().add("Position", VertexFormatElement.POSITION).add("Extra", own).build();
         org.junit.jupiter.api.Assertions.assertFalse(FormatBridge.convertible(DefaultVertexFormat.BLOCK, extended));
+        // such a format (Iris's ENTITY: NEW_ENTITY + its own) is built from the vanilla format it extends; a vanilla one has none
+        VertexFormat entity = VertexFormat.builder().add("Position", VertexFormatElement.POSITION).add("Color", VertexFormatElement.COLOR)
+                .add("UV0", VertexFormatElement.UV0).add("UV1", VertexFormatElement.UV1).add("UV2", VertexFormatElement.UV2)
+                .add("Normal", VertexFormatElement.NORMAL).padding(1).add("Extra", own).build();
+        assertEquals(DefaultVertexFormat.NEW_ENTITY, FormatBridge.vanillaBase(entity));
+        org.junit.jupiter.api.Assertions.assertTrue(FormatBridge.convertible(DefaultVertexFormat.BLOCK, FormatBridge.vanillaBase(entity)));
+        org.junit.jupiter.api.Assertions.assertNull(FormatBridge.vanillaBase(DefaultVertexFormat.NEW_ENTITY));
+        assertEquals(DefaultVertexFormat.POSITION, FormatBridge.vanillaBase(extended)); // kept only if the pack extends that draw into this format
     }
 }
