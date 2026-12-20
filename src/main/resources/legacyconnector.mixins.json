@@ -432,6 +432,7 @@
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
     "BlockGetterClipHookMixin",
+    "ButtonPressHookMixin",
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
     "MushroomGrowthHookMixin"
@@ -602,6 +603,8 @@
     "GameRendererViewHookMixin",
     "PlayerRendererHookMixin",
     "InventoryScreenEntityHookMixin",
+    "ClientClickKeysHookMixin",
+    "CreativeScrollHookMixin",
     "ClientLevelSkyDarkenHookMixin",
     "CameraZoomHookMixin",
     "ClientCoremodSitesMixin1710",

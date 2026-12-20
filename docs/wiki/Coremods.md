@@ -74,6 +74,12 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      so the hook comes after it). `RenderPlayer.doRender`'s sneak offset 0.125 -> `SNEAK_RENDER_OFFSET`, scaling the player renderer's crouch offset.
      `GuiInventory.drawEntityOnScreen`'s scale and x -> `INVENTORY_ENTITY_SCALE` / `INVENTORY_ENTITY_X` (`InventoryScreenEntityHookMixin`); its
      hook right after the scale has no place yet (it reads the player's `yOffset`, which the legacy player view keeps at 0). Client scenario `fisk1710-arm`.
+   - `Minecraft.runTick`'s reads of the attack and use keys answered by hooks (Fisk's Superheroes swaps the mouse buttons for some heroes) ->
+     `ATTACK_KEY` / `USE_KEY`, on the `keyAttack` / `keyUse` reads of 1.21's `handleKeybinds` (`ClientClickKeysHookMixin`). The creative
+     inventory's mouse wheel turn -> `CoremodSitesClientGui.CREATIVE_SCROLL`, on `mouseScrolled` (offering the screen's legacy view, which holds the
+     buttons mods added). Client scenario `fisk1710-input`.
+   - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
+     `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

@@ -141,6 +141,32 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aSetterOfAFieldWhoseTypeBecameASuperTypeIsReSignedAndItsCallersFollow() {
+        // 1.16 Template.size was a BlockPos; StructureTemplate.size is a Vec3i (BlockPos extends Vec3i): @Accessor setSize(BlockPos)
+        String template = "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate";
+        ClassNode n = mixin("m/TemplateAccess", template);
+        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        MethodNode set = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "setSize", "(Lnet/minecraft/core/BlockPos;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(set);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        List<String> done = Mixin1201.resignCompatibleAccessors(n, List.of(template), new Mc1201Hierarchy(), st);
+        assertEquals(1, done.size(), done.toString());
+        assertEquals("(Lnet/minecraft/core/Vec3i;)V", set.desc);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(template), new Mc1201Hierarchy()));
+        // a caller of the old shape
+        ClassNode caller = new ClassNode();
+        caller.name = "m/Sync";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "apply", "()V", null, null);
+        org.objectweb.asm.tree.MethodInsnNode call = new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEINTERFACE, n.name, "setSize",
+                "(Lnet/minecraft/core/BlockPos;)V", true);
+        use.instructions.add(call);
+        caller.methods.add(use);
+        assertTrue(Mixin1201.redirectStandIns(List.of(caller), st) > 0);
+        assertEquals("(Lnet/minecraft/core/Vec3i;)V", call.desc);
+    }
+
+    @Test
     void anInvokerWithoutAValueThatLostItsTargetGoesAndTheAccessorsStay() {
         // Balm's screen accessor: @Invoker callRenderSlot(PoseStack, Slot) (1.21.1: renderSlot(GuiGraphics, Slot)) beside @Accessor getImageWidth
         String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
