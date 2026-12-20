@@ -197,15 +197,92 @@ public final class GeneratorBridge1165 {
         return org.kylepitcock.legacyconnector.v1_18_2.world.structure.Generators1182.randomState(generator);
     }
 
+    // The 1.21.1 shapes of the steps, for super calls (superStep)
+    private static final java.lang.invoke.MethodType BUILD_SURFACE = java.lang.invoke.MethodType.methodType(void.class, WorldGenRegion.class,
+            StructureManager.class, RandomState.class, ChunkAccess.class);
+    private static final java.lang.invoke.MethodType FILL_FROM_NOISE = java.lang.invoke.MethodType.methodType(CompletableFuture.class, Blender.class,
+            RandomState.class, StructureManager.class, ChunkAccess.class);
+    private static final java.lang.invoke.MethodType APPLY_CARVERS = java.lang.invoke.MethodType.methodType(void.class, WorldGenRegion.class, long.class,
+            RandomState.class, net.minecraft.world.level.biome.BiomeManager.class, StructureManager.class, ChunkAccess.class,
+            net.minecraft.world.level.levelgen.GenerationStep.Carving.class);
+    private static final java.lang.invoke.MethodType APPLY_BIOME_DECORATION = java.lang.invoke.MethodType.methodType(void.class, WorldGenLevel.class,
+            ChunkAccess.class, StructureManager.class);
+    private static final java.lang.invoke.MethodType CREATE_BIOMES = java.lang.invoke.MethodType.methodType(CompletableFuture.class, RandomState.class,
+            Blender.class, StructureManager.class, ChunkAccess.class);
+    private static final java.lang.invoke.MethodType CREATE_STRUCTURES = java.lang.invoke.MethodType.methodType(void.class,
+            net.minecraft.core.RegistryAccess.class, ChunkGeneratorStructureState.class, StructureManager.class, ChunkAccess.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.class);
+
+    /** Per generator class and step: the implementation a 1.16 super call of the step reaches. */
+    private static final java.util.Map<String, java.lang.invoke.MethodHandle> ABOVE = new ConcurrentHashMap<>();
+
+    /**
+     * A 1.16 {@code super.step(...)} in a mod's generator. The loader gave each mod class that declares the 1.16 step the 1.21.1-shaped method, which
+     * runs the mod's 1.16 one; a virtual call of the 1.21.1 step from the super call would come back to the mod's override (on 1.16 it reached
+     * Minecraft's). The step runs as the class above the highest mod class declaring it has it ({@code NoiseChunkGenerator}'s for a noise generator),
+     * as a super call would; with no mod class declaring it, as a plain call.
+     */
+    private static Object superStep(net.minecraft.world.level.chunk.ChunkGenerator generator, String name, java.lang.invoke.MethodType type, Object... args) {
+        java.lang.invoke.MethodHandle h = ABOVE.computeIfAbsent(generator.getClass().getName() + "." + name + type.toMethodDescriptorString(),
+                k -> above(generator.getClass(), name, type));
+        Object[] all = new Object[args.length + 1];
+        all[0] = generator;
+        System.arraycopy(args, 0, all, 1, args.length);
+        try {
+            return h.invokeWithArguments(all);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    private static java.lang.invoke.MethodHandle above(Class<?> generatorClass, String name, java.lang.invoke.MethodType type) {
+        Class<?> top = null;
+        for (Class<?> c = generatorClass; c != null && !host(c); c = c.getSuperclass()) {
+            try {
+                if (c.getDeclaredMethod(name, type.parameterArray()).getReturnType() == type.returnType()) top = c;
+            } catch (NoSuchMethodException e) {
+                // not declared here
+            }
+        }
+        try {
+            if (top == null) {
+                return java.lang.invoke.MethodHandles.publicLookup().findVirtual(net.minecraft.world.level.chunk.ChunkGenerator.class, name, type);
+            }
+            java.lang.invoke.MethodHandles.Lookup lookup = java.lang.invoke.MethodHandles.privateLookupIn(top, java.lang.invoke.MethodHandles.lookup());
+            return lookup.findSpecial(top.getSuperclass(), name, type, top);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Legacy Connector: no " + name + " above the 1.16 generator class " + generatorClass.getName(), e);
+        }
+    }
+
+    /** Minecraft's and NeoForge's own classes end the walk: the mod's classes are below them. */
+    private static boolean host(Class<?> c) {
+        String n = c.getName();
+        return n.startsWith("net.minecraft.") || n.startsWith("net.neoforged.") || n.startsWith("java.");
+    }
+
     /** 1.16 {@code generator.buildSurfaceAndBedrock(region, chunk)}. */
     public static void buildSurfaceAndBedrock(net.minecraft.world.level.chunk.ChunkGenerator generator, WorldGenRegion region, ChunkAccess chunk) {
         generator.buildSurface(region, region.getLevel().structureManager().forWorldGenRegion(region), randomState(generator), chunk);
+    }
+
+    /** 1.16 {@code super.buildSurfaceAndBedrock(region, chunk)} ({@link #superStep}). */
+    public static void superBuildSurfaceAndBedrock(net.minecraft.world.level.chunk.ChunkGenerator generator, WorldGenRegion region, ChunkAccess chunk) {
+        superStep(generator, "buildSurface", BUILD_SURFACE, region, region.getLevel().structureManager().forWorldGenRegion(region), randomState(generator), chunk);
     }
 
     /** 1.16 {@code generator.fillFromNoise(level, structures, chunk)}: the chunk filled when it returns, as 1.16's. */
     public static void fillFromNoise(net.minecraft.world.level.chunk.ChunkGenerator generator, LevelAccessor level, StructureManager structures, ChunkAccess chunk) {
         Blender blender = level instanceof WorldGenRegion region ? Blender.of(region) : Blender.empty();
         generator.fillFromNoise(blender, randomState(generator), structures, chunk).join();
+    }
+
+    /** 1.16 {@code super.fillFromNoise(level, structures, chunk)} ({@link #superStep}): the chunk filled when it returns. */
+    public static void superFillFromNoise(net.minecraft.world.level.chunk.ChunkGenerator generator, LevelAccessor level, StructureManager structures, ChunkAccess chunk) {
+        Blender blender = level instanceof WorldGenRegion region ? Blender.of(region) : Blender.empty();
+        ((CompletableFuture<?>) superStep(generator, "fillFromNoise", FILL_FROM_NOISE, blender, randomState(generator), structures, chunk)).join();
     }
 
     /** 1.16 {@code generator.applyCarvers(seed, biomes, chunk, step)}: with the region of the carver step that runs it (none outside a step: nothing). */
@@ -219,15 +296,38 @@ public final class GeneratorBridge1165 {
         generator.applyCarvers(c.region(), seed, c.random() == null ? randomState(generator) : c.random(), biomes, c.structures(), chunk, step);
     }
 
+    /** 1.16 {@code super.applyCarvers(seed, biomes, chunk, step)} ({@link #superStep}). */
+    public static void superApplyCarvers(net.minecraft.world.level.chunk.ChunkGenerator generator, long seed, net.minecraft.world.level.biome.BiomeManager biomes,
+            ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
+        CarverStep c = CARVING.get();
+        if (c == null) {
+            if (FAILED.add("carvers-outside-step")) LOG.warn("A 1.16 mod carves a chunk outside the carver step; 1.21.1's carvers need the generation region, so nothing is carved");
+            return;
+        }
+        superStep(generator, "applyCarvers", APPLY_CARVERS, c.region(), seed, c.random() == null ? randomState(generator) : c.random(), biomes, c.structures(),
+                chunk, step);
+    }
+
     /** 1.16 {@code generator.applyBiomeDecoration(region, structures)}: the region's centre chunk, as 1.16 decorated. */
     public static void applyBiomeDecoration(net.minecraft.world.level.chunk.ChunkGenerator generator, WorldGenRegion region, StructureManager structures) {
         net.minecraft.world.level.ChunkPos centre = region.getCenter();
         generator.applyBiomeDecoration(region, region.getChunk(centre.x, centre.z), structures);
     }
 
+    /** 1.16 {@code super.applyBiomeDecoration(region, structures)} ({@link #superStep}). */
+    public static void superApplyBiomeDecoration(net.minecraft.world.level.chunk.ChunkGenerator generator, WorldGenRegion region, StructureManager structures) {
+        net.minecraft.world.level.ChunkPos centre = region.getCenter();
+        superStep(generator, "applyBiomeDecoration", APPLY_BIOME_DECORATION, region, region.getChunk(centre.x, centre.z), structures);
+    }
+
     /** 1.16 {@code generator.createBiomes(biomeRegistry, chunk)}. */
     public static void createBiomes(net.minecraft.world.level.chunk.ChunkGenerator generator, Registry<Biome> biomes, ChunkAccess chunk) {
         generator.createBiomes(randomState(generator), Blender.empty(), null, chunk).join();
+    }
+
+    /** 1.16 {@code super.createBiomes(biomeRegistry, chunk)} ({@link #superStep}). */
+    public static void superCreateBiomes(net.minecraft.world.level.chunk.ChunkGenerator generator, Registry<Biome> biomes, ChunkAccess chunk) {
+        ((CompletableFuture<?>) superStep(generator, "createBiomes", CREATE_BIOMES, randomState(generator), Blender.empty(), null, chunk)).join();
     }
 
     /** 1.16 {@code generator.createStructures(registries, structures, chunk, templates, seed)}: the level's structure state (it holds the seed). */
@@ -238,6 +338,16 @@ public final class GeneratorBridge1165 {
                 : level instanceof WorldGenRegion r ? r.getLevel() : null;
         if (server == null) return;
         generator.createStructures(registries, server.getChunkSource().getGeneratorState(), structures, chunk, templates);
+    }
+
+    /** 1.16 {@code super.createStructures(registries, structures, chunk, templates, seed)} ({@link #superStep}). */
+    public static void superCreateStructures(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.core.RegistryAccess registries,
+            StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, long seed) {
+        LevelAccessor level = levelOf(structures);
+        net.minecraft.server.level.ServerLevel server = level instanceof net.minecraft.server.level.ServerLevel s ? s
+                : level instanceof WorldGenRegion r ? r.getLevel() : null;
+        if (server == null) return;
+        superStep(generator, "createStructures", CREATE_STRUCTURES, registries, server.getChunkSource().getGeneratorState(), structures, chunk, templates);
     }
 
     /** {@code getMinY()} of a 1.16 generator: 1.16 worlds started at y 0. */
