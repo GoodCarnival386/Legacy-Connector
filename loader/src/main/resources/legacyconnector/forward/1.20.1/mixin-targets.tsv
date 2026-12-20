@@ -37,6 +37,10 @@ M	net/minecraft/world/entity/monster/WitherSkeleton	finalizeSpawn	(Lnet/minecraf
 R	net/neoforged/neoforge/event/EventHooks	onFinalizeSpawn	finalizeMobSpawn
 M	net/neoforged/neoforge/event/EventHooks	onFinalizeSpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;	0,1,2,3,4,MixinTargetCompat.nullTag@
 A	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;
+# 1.20.1 Minecraft.clearLevel(nextScreen) tore the client world down when leaving it (disconnect called it); 1.21.1 does that in
+# disconnect(nextScreen, keepResourcePacks) (its clearClientLevel only drops the level when the server reconfigures the connection)
+# (the two-argument one: every way out reaches it; the one-argument disconnect is skipped when leaving a server)
+M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	(Lnet/minecraft/client/gui/screens/Screen;Z)V	0		name=disconnect
 M	net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/MapItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/HangingEntityItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
@@ -98,6 +102,12 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server
 M	net/minecraft/server/level/ServerEntity	sendPairingData	(Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	MixinTargetCompat.packetSink@1
 # E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
+# 1.20.1 EnchantmentHelper.hasAquaAffinity(entity): asked by Player.getDigSpeed underwater (PlayerAquaAffinityLegacy1201Mixin)
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static
+# 1.20.1 ServerPlayer.createEndPlatform(level, spawn): a player's End platform (EndPortalBlockEndPlatformLegacy1201Mixin)
+E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+# 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
+E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
@@ -474,3 +484,8 @@ M	net/minecraft/client/renderer/block/model/BlockModel	bake	(Lnet/minecraft/clie
 # the trident's draw: 1.16 renderToBuffer(pose, buffer, light, overlay, 1, 1, 1, 1), 1.21.1's white default renderToBuffer(pose, buffer, light, overlay)
 # (ThrownTridentRenderer.render and BlockEntityWithoutLevelRenderer both call that one)
 A	net/minecraft/client/model/TridentModel	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V
+# 1.19.2 VibrationListener (a sculk sensor's, a warden's, a mob's own) is VibrationSystem$Listener since 1.19.4 (the 1.19.2 class is the stand-in
+# LegacyVibrationListener1192, whose own vibrations go through a VibrationSystem$Listener too): handleGameEvent(level, message) is handleGameEvent(level,
+# event, context, position); the handler gets the message rebuilt from them (no recipient: 1.21.1 does not hand the listener's owner over)
+C	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192	handleGameEvent	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener	-	handleGameEvent
+M	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener	handleGameEvent	(Lnet/minecraft/server/level/ServerLevel;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192;)Z	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192.sent@1+2+3

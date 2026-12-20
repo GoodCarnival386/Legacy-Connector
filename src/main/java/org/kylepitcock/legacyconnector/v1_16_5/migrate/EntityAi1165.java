@@ -238,6 +238,23 @@ public final class EntityAi1165 {
         return hook;
     }
 
+    /**
+     * A mod bobber's {@code super(level, player, x, y, z)} (an {@code =args} super call row): 1.16's client constructor made the bobber of the vanilla
+     * type and then placed it, so the subclass is built through {@code FishingHook(type, level)} and {@link #placeHook} does the rest.
+     */
+    public static EntityType<net.minecraft.world.entity.projectile.FishingHook> fishingBobberType() {
+        return EntityType.FISHING_BOBBER;
+    }
+
+    public static void placeHook(Object hook, Object player, double x, double y, double z) {
+        var h = (net.minecraft.world.entity.projectile.FishingHook) hook;
+        h.setOwner((Player) player);
+        h.setPos(x, y, z);
+        h.xo = x;
+        h.yo = y;
+        h.zo = z;
+    }
+
     /** {@code new LargeFireball(level, x, y, z, accelX, accelY, accelZ)}: at the position, moving along the acceleration (1.20.5's movement). */
     public static net.minecraft.world.entity.projectile.LargeFireball largeFireball(Level level, double x, double y, double z, double ax, double ay,
             double az) {

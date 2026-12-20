@@ -216,7 +216,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - 1.16 shader programs: a mod program draws only what goes through `BufferUploader.drawWithShader` while it is bound (immediate draws of the mod's
   own buffers); a render type whose shard binds the program draws with it only if the draw happens inside that shard's setup. `gl_Fog` carries
   GL's linear range, density and the fog colour; `gl_LightSource[0..1]` and `gl_LightModel` the game's two diffuse lights as 1.16 set them (0.6
-  diffuse, 0.4 ambient, directions in eye space); materials keep GL's initial values. Not seen in a game client.
+  diffuse, 0.4 ambient, directions in eye space); materials keep GL's initial values. Client run (2026-12-20, scenario `botania1165-shaders`,
+  with and without Sodium): Botania's ten programs (1.16 `ShaderLoader`, bound in the setup of its wrapped render types) load, and the creative
+  mana pool's surface and the pylons' glow draw with them. Before, none loaded: Botania registers its program loader on the client resource
+  manager from its constructor, and that registration was handed to the game thread, which ran it only after the initial reload had started; it
+  is now added at once when no reload runs (`ReloadListeners1201`). `gl_Fog` and the light uniforms in a mod's own GLSL are not checked there.
 - Fixed-function GL state without a core-profile equivalent (checked against the 1.16.5 jars of the ATM 6 pack and the Modrinth set, 2026-12-19):
   texture coordinate generation draws in 1.16 render types (object and eye linear, any unit 0 texture matrix); sphere, normal and reflection map
   generation and raw `GL11.glTexGen` calls do not. The one caller of those, Pixelmon's `Cubemap` (`GL_REFLECTION_MAP` on a cube map), is never
@@ -259,8 +263,15 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   for multipart blocks) answers the 1.21.1 draw calls: its `renderModel(..., Random, IModelData)`, `renderBlockDamage`, `renderFluid` and
   `renderBlock` overrides are called from `renderBatched`, `renderBreakingTexture`, `renderLiquid` and `renderSingleBlock`. Inside them
   `getRenderLayer()` is the layer being meshed, and their `super` calls reach Minecraft's own draw (marked, so they do not come back through the
-  bridge); a `super.renderModel` of a state that is not a model draws nothing, as 1.16's did. Sodium meshes
-  sections without the dispatcher, so these blocks are drawn in chunks without Sodium only. Not checked in a client.
+  bridge); a `super.renderModel` of a state that is not a model draws nothing, as 1.16's did. A section
+  mesher that tesselates models without the dispatcher (Sodium) runs NeoForge's `AddSectionGeometryEvent` renderers: while such a dispatcher is
+  installed, each section that mesher builds gets a pass (`DispatcherSections1165`) that walks the section as the vanilla compile does (MODEL
+  blocks, the model's render types and data, the seeded random) and calls the dispatcher with the layer set; what the override hands to Minecraft's
+  own draw (its parent dispatcher, a `super` call) is left out there, since the mesher drew those models. Sections the vanilla compile builds get no
+  such renderer (`SectionTask1165Mixin` marks its gathering), so nothing is drawn twice and empty sections still skip their region. The pass calls
+  the mod's dispatcher once per MODEL block and layer, as 1.16's chunk rebuild did. Client run (2026-12-20, scenario `cbmultipart1165-draw`): a
+  stone cover and a red alloy wire are drawn in the chunk with and without Sodium (before: only their outline under Sodium). Fluids a mod's
+  dispatcher draws itself (its `renderFluid` override) are still drawn only without Sodium.
 - `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
   conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
   never drawn and are left out. Not checked in a client.
