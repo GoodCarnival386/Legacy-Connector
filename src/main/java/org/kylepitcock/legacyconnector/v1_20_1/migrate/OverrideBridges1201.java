@@ -54,6 +54,21 @@ public final class OverrideBridges1201 {
         if (random.nextFloat() < 0.05688889F) ((LegacyChangeOverTime) block).applyChangeOverTime(state, level, pos, random);
     }
 
+    /**
+     * {@code IItemExtension.getFoodProperties(stack, entity)} of a class that overrides 1.20.1's {@code isEdible()} or {@code getFoodProperties()}: Forge
+     * 1.20.1's default answered {@code getFoodProperties()}, and eating asked {@code isEdible()} first. 1.21.1 reads the food component only, so an item
+     * that was food by its overrides alone could not be eaten (and one whose isEdible() said no still could).
+     */
+    public static net.minecraft.world.food.FoodProperties foodProperties(Object item, net.minecraft.world.item.ItemStack stack,
+            net.minecraft.world.entity.LivingEntity entity) {
+        if (item instanceof LegacyEdible edible && !edible.isEdible()) return null;
+        if (item instanceof LegacyFoodSource source) {
+            net.minecraft.world.food.FoodProperties food = source.getFoodProperties();
+            if (food != null) return food;
+        }
+        return stack.get(net.minecraft.core.component.DataComponents.FOOD);
+    }
+
     /** {@code Entity.igniteForTicks(ticks)}: the 1.20.1 override of {@code setSecondsOnFire(seconds)}, rounded up so a short fire still counts. */
     public static int secondsOfTicks(int ticks) {
         return ticks <= 0 ? ticks : (ticks + 19) / 20;
