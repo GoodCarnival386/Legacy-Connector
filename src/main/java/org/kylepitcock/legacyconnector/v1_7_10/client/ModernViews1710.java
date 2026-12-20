@@ -209,6 +209,11 @@ public final class ModernViews1710 {
     private static Screen slotScreen;
     private static GuiScreen slotView;
 
+    /** {@link #of} for code outside this package (coremod places that offer the screen's legacy view). */
+    public static GuiScreen openView(Screen s) {
+        return of(s);
+    }
+
     /** The stand-in of the screen open now (the same object while it stays open, so a mod's sub screen can return to it). */
     static synchronized GuiScreen of(Screen s) {
         if (slotScreen != s || slotView == null) {
