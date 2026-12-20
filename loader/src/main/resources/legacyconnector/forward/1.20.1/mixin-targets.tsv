@@ -124,6 +124,37 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Ljava/util/function/C
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
 # 1.20.1 EnchantmentHelper.hasAquaAffinity(entity): asked by Player.getDigSpeed underwater (PlayerAquaAffinityLegacy1201Mixin)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static
+# methods 1.20.1's classes declared that 1.21.1 only inherits (Mixin injects only into declared methods): the layer's mixins put them back, most as a
+# plain call of the inherited one. Swords and shears: getDestroySpeed, isCorrectToolForDrops (ToolMethodsLegacy1201Mixin); DiggerItem.isCorrectToolForDrops
+# with its getTier() call (DiggerItemTierLegacy1201Mixin). Put-backs whose body differs from 1.21.1's (Sheep, DiggerItem, the book items' useOn,
+# HangingEntity's read, ClientPacketListener.onDisconnect) take it only when a translated mixin hooks them (LegacyHookTargets), else 1.21.1's path
+E	net/minecraft/world/item/SwordItem	getDestroySpeed	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)F
+E	net/minecraft/world/item/SwordItem	isCorrectToolForDrops	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z
+E	net/minecraft/world/item/ShearsItem	getDestroySpeed	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)F
+E	net/minecraft/world/item/ShearsItem	isCorrectToolForDrops	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z
+E	net/minecraft/world/item/DiggerItem	isCorrectToolForDrops	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z
+# the book items' useOn with 1.20.1's locals and lectern test (BookUseOnLegacy1201Mixin)
+E	net/minecraft/world/item/WritableBookItem	useOn	(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;
+E	net/minecraft/world/item/WrittenBookItem	useOn	(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;
+# Forge 1.20.1's Sheep.onSheared(player, stack, level, pos, fortune) with its body; 1.21.1's four-argument one asks it only when a translated mixin hooks it, else runs 1.21.1's shear (SheepShearedLegacy1201Mixin, LegacyHookTargets)
+E	net/minecraft/world/entity/animal/Sheep	onSheared	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List;
+E	net/minecraft/world/entity/animal/Sheep	onSheared	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;
+# AbstractMinecart.destroy(source) (MinecartDestroyLegacy1201Mixin), SmallFireball.isPickable (SmallFireballPickableLegacy1201Mixin)
+E	net/minecraft/world/entity/vehicle/AbstractMinecart	destroy	(Lnet/minecraft/world/damagesource/DamageSource;)V
+E	net/minecraft/world/entity/projectile/SmallFireball	isPickable	()Z
+# HangingEntity.readAdditionalSaveData with 1.20.1's body, its log call included (HangingEntityLoadLegacy1201Mixin)
+E	net/minecraft/world/entity/decoration/HangingEntity	readAdditionalSaveData	(Lnet/minecraft/nbt/CompoundTag;)V
+# ClientPacketListener.onDisconnect(reason): the inherited work, then the JoinMultiplayerScreen 1.20.1 built (ClientPacketListenerDisconnectLegacy1201Mixin)
+E	net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V
+E	net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/DisconnectionDetails;)V
+# 1.20.1's Item.isCorrectToolForDrops(state) took no stack; 1.21.1's takes it first (where a class declares it: the put-backs above)
+M	net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z	1		name=isCorrectToolForDrops
+# 1.20.1's projectile getGravity() (float) is 1.21.1's getDefaultGravity() (double; Entity.getGravity() is final)
+M	net/minecraft/world/entity/projectile/ThrowableProjectile	getGravity	()F	()D		F	retOld=MixinTargetCompat.gravityToFloat,retNew=MixinTargetCompat.gravityToDouble,name=getDefaultGravity
+# 1.20.1's jukebox took the disc through Container.setItem(0, stack) / removeItem(0, count); 1.21.1 through setTheItem(stack) / splitTheItem(count)
+# (splitTheItem sets the empty stack through setTheItem)
+M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	setItem	(ILnet/minecraft/world/item/ItemStack;)V	(Lnet/minecraft/world/item/ItemStack;)V	MixinTargetCompat.slotZero@,0		name=setTheItem
+M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	removeItem	(II)Lnet/minecraft/world/item/ItemStack;	(I)Lnet/minecraft/world/item/ItemStack;	MixinTargetCompat.slotZero@,0		name=splitTheItem
 # 1.20.1 ServerPlayer.createEndPlatform(level, spawn): a player's End platform (EndPortalBlockEndPlatformLegacy1201Mixin)
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
 # 1.20.1 TheEndGatewayBlockEntity.teleportEntity(level, pos, state, entity, gateway): an entity passing a gateway (EndGatewayBlockTeleportLegacy1201Mixin)
@@ -143,6 +174,10 @@ S	net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/Chu
 E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
 # 1.19.2 ArmorStandItem.randomizePose(stand, random): an armor stand item's override point, called by useOn (ArmorStandItemRandomizePose1192Mixin)
 E	net/minecraft/world/item/ArmorStandItem	randomizePose	(Lnet/minecraft/world/entity/decoration/ArmorStand;Lnet/minecraft/util/RandomSource;)V
+# 1.19.2 Strider.travelWithInput / getMoveSpeed / getSteeringSpeed, removed with item-steered riding in 1.19.4 (StriderSteer1192Mixin)
+E	net/minecraft/world/entity/monster/Strider	travelWithInput	(Lnet/minecraft/world/phys/Vec3;)V
+E	net/minecraft/world/entity/monster/Strider	getMoveSpeed	()F
+E	net/minecraft/world/entity/monster/Strider	getSteeringSpeed	()F
 # Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
 # classes that do not declare it (IngredientSerializerLegacy1201Mixin)
 E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;

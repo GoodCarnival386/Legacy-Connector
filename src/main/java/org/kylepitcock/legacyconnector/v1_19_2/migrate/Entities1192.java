@@ -32,6 +32,20 @@ public final class Entities1192 {
         return net.minecraft.world.entity.Entity::setPos;
     }
 
+    /**
+     * A 1.19.2 call of {@code entity.getControllingPassenger()} (typed Entity; 1.19.4 typed it LivingEntity): the entity's controlling passenger
+     * (forward/1.19.2/mc-calls.tsv). The generated member table had matched it to 1.20's {@code getControlledVehicle} (the vehicle this entity steers,
+     * the other way round), so a mount's rider check answered null.
+     */
+    public static net.minecraft.world.entity.Entity controllingPassenger(net.minecraft.world.entity.Entity entity) {
+        return entity.getControllingPassenger();
+    }
+
+    /** A 1.19.2 mount's {@code getControllingPassenger()} answer as 1.21.1 asks it (forward/1.19.2/mc-bridges.tsv): only a living passenger steers. */
+    public static net.minecraft.world.entity.LivingEntity livingController(net.minecraft.world.entity.Entity controller) {
+        return controller instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
+
     // ------------------------------------------------------------------ armor: slot <-> type
 
     /** The armor type of a 1.19.2 slot (a slot that is no armor slot, as some mods pass, counts as the chest plate). */

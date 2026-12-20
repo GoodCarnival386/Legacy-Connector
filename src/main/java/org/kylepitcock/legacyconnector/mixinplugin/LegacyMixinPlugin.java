@@ -386,7 +386,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     IMixinInfo mixin = (IMixinInfo) entry;
                     String config = mixin.getConfig().getName();
                     if (config.startsWith(LEGACY_PREFIX)) AsmMixinMetadata.prepare(mixin);
-                    if (!translatedMixin && (config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config))) translatedMixin = true;
+                    boolean translated = config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config);
+                    if (translated) translatedMixin = true;
+                    // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
+                    if (translated && LegacyHookTargets.watched(name)) LegacyHookTargets.record(name, mixin.getClassNode(0));
                 }
                 if (translatedMixin) {
                     // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)

@@ -493,7 +493,29 @@ public final class BlockBridge {
         if (Hybrids1710.heldBack(block, name)) return;
         // a block of a numeric-id version that took another block's id (cleared, then constructed there) holds that block's place: no block of its own
         if (org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.adoptOnRegister(block)) return;
+        CONSTRUCTED_BY.put(block, constructingClass());
         registerLocked(block, itemClass, name, modId, itemArgs);
+    }
+
+    /**
+     * Per registered mod block, the mod class that made it (the first caller outside the block's own constructors and this layer: Botania's
+     * {@code ModBlocks}). Its static fields are what a mod's later release registered from (1.12.2 Botania's registry event registered what its
+     * {@code ModBlocks} fields held), which {@link Hybrids1710#registerUnclaimed} reads.
+     */
+    private static final java.util.Map<Block, Class<?>> CONSTRUCTED_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    private static Class<?> constructingClass() {
+        return WALKER.walk(frames -> frames.map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(c -> !Block.class.isAssignableFrom(c) && !c.getName().startsWith("legacyconnector.") && !c.getName().startsWith("org.kylepitcock.")
+                        && !c.getName().startsWith("java.") && !c.getName().startsWith("jdk."))
+                .findFirst().orElse(null));
+    }
+
+    /** The mod class that made {@code block} when it registered, or null. */
+    static Class<?> constructedBy(Block block) {
+        return block == null ? null : CONSTRUCTED_BY.get(block);
     }
 
     private static synchronized void registerLocked(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
