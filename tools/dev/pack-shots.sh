@@ -21,7 +21,8 @@ cd "$(dirname "$0")/../.." || exit 1
 ROOT="$(pwd)"
 [ -n "${PACK:-}" ] || { echo "PACK=<mods folder or instance folder> is required" >&2; exit 2; }
 [ -d "$PACK" ] || { echo "no such folder: $PACK" >&2; exit 2; }
-export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Java/jdk-21}"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINHOST=1 ;; *) WINHOST=0 ;; esac  # Linux/macOS: no cygpath or PowerShell
+[ "$WINHOST" = 1 ] && export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Java/jdk-21}"
 NAME="${NAME:-$(basename "$PACK" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')}"
 GAME="run-pack-$NAME"
 mkdir -p "$GAME/mods" "$GAME/config"
@@ -43,6 +44,7 @@ if [ "${BUILD:-}" = 1 ] || [ -n "$STALE_LOADER" ] || [ ! -s "$LAUNCH" ] || grep 
   echo "writing the launch command (one Gradle run)"
   # -PembeddedLibs: the legacy-era libraries (Scala 2.11...) are read from build/legacy-libs like the release jar's, not put on the class path,
   # where they clash with a pack's own copies ("Modules kotori_scala and scala.library export package scala.runtime")
+  mkdir -p build  # a fresh checkout has none yet
   ./gradlew writeScreenshotTestLaunch -PembeddedLibs --max-workers=2 -q > build/pack-shots-gradle.log 2>&1 || { echo "Gradle failed: build/pack-shots-gradle.log" >&2; exit 1; }
 fi
 
@@ -89,7 +91,8 @@ if [ -d "$GAME/saves/$world" ]; then echo "world: $world (kept, opened)"; else e
 # ---- memory: the heap plus 2 GB must be free
 HEAP="${HEAP:-10G}"
 need_mb=$(( ${HEAP%[Gg]} * 1024 + 2048 ))
-free_mb=$(powershell -NoProfile -Command "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)" 2>/dev/null | tr -d '\r')
+if [ "$WINHOST" = 1 ]; then free_mb=$(powershell -NoProfile -Command "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)" 2>/dev/null | tr -d '\r')
+else free_mb=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo 2>/dev/null); fi
 if [ -n "$free_mb" ] && [ "$free_mb" -lt "$need_mb" ]; then
   echo "only ${free_mb} MB free, the client needs about ${need_mb} MB (HEAP=$HEAP + 2 GB): not started" >&2; exit 3
 fi
@@ -116,9 +119,9 @@ for a in "${base[@]}"; do
   [ "$a" = "-cp" ] && cmd+=("${props[@]}")
   cmd+=("$a")
 done
-cmd[0]="$(cygpath -u "${cmd[0]}")"
+[ "$WINHOST" = 1 ] && cmd[0]="$(cygpath -u "${cmd[0]}")"
 # JAVA=<java executable> runs the client on another Java than the captured one (e.g. a newer JDK; Minecraft 1.21.1 needs 21 or later)
-[ -n "${JAVA:-}" ] && cmd[0]="$(cygpath -u "$JAVA")"
+[ -n "${JAVA:-}" ] && { if [ "$WINHOST" = 1 ]; then cmd[0]="$(cygpath -u "$JAVA")"; else cmd[0]="$JAVA"; fi; }
 cmd+=(--width "${WIDTH:-640}" --height "${HEIGHT:-360}")
 
 LOG="$GAME/logs/latest.log"
@@ -137,7 +140,7 @@ while kill -0 $jpid 2>/dev/null; do
   if [ -z "$gpid" ] && [ -f "$LOG" ]; then
     gpid=$(grep -a -o "Legacy Connector: process id [0-9]*" "$LOG" 2>/dev/null | head -1 | grep -o "[0-9]*$")
     # the user's programs stay responsive: the test client runs below normal priority
-    [ -n "$gpid" ] && powershell -NoProfile -Command "(Get-Process -Id $gpid).PriorityClass = 'BelowNormal'" >/dev/null 2>&1
+    if [ -n "$gpid" ]; then if [ "$WINHOST" = 1 ]; then powershell -NoProfile -Command "(Get-Process -Id $gpid).PriorityClass = 'BelowNormal'" >/dev/null 2>&1; else renice -n 5 -p "$gpid" >/dev/null 2>&1; fi; fi
   fi
   lines=$(grep -a -c -v -E "$PERIODIC" "$LOG" 2>/dev/null); lines=${lines:-0}   # grep -c prints 0 itself when nothing matches
   if [ "$lines" != "$last_lines" ]; then last_lines=$lines; last_change=$SECONDS; fi
@@ -151,7 +154,7 @@ while kill -0 $jpid 2>/dev/null; do
 done
 if kill -0 $jpid 2>/dev/null; then
   # only the process this run started (its logged process id), never one found by name
-  [ -n "$gpid" ] && powershell -NoProfile -Command "Stop-Process -Id $gpid -Force -ErrorAction SilentlyContinue" >/dev/null 2>&1
+  if [ -n "$gpid" ]; then if [ "$WINHOST" = 1 ]; then powershell -NoProfile -Command "Stop-Process -Id $gpid -Force -ErrorAction SilentlyContinue" >/dev/null 2>&1; else kill -9 "$gpid" 2>/dev/null; fi; fi
   kill $jpid 2>/dev/null
 fi
 wait $jpid 2>/dev/null

@@ -20,10 +20,29 @@ import net.minecraft.server.packs.resources.ResourceMetadata;
 public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
     private static final ResourceLocation NO_ATLAS = ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png");
 
+    /**
+     * 1.19.2's image fields, which a class writes when it shows another sprite's images (a sprite type that wraps the sprite the atlas loaded and copies
+     * its images, animation and position). The position fields ({@code u0}-{@code v1}) are the inherited ones; the images take effect in
+     * {@link #adopt}.
+     */
+    protected NativeImage[] mainImage;
+    protected SpriteContents.AnimatedTexture animatedTexture;
+
     protected LegacyAtlasSprite1192(TextureAtlas atlas, LegacySpriteInfo1192 info, int mipLevel, int atlasWidth, int atlasHeight, int x, int y,
             NativeImage image) {
         super(atlas == null ? NO_ATLAS : atlas.location(), new SpriteContents(info.name(), new FrameSize(info.width(), info.height()), image,
                 ResourceMetadata.EMPTY), atlasWidth, atlasHeight, x, y);
+    }
+
+    /**
+     * Called when this sprite takes the place of {@code original} in an atlas (a 1.19.2 mixin replaced it in {@code getLoadedSprites}): the images the
+     * class wrote become this sprite's contents. When they are the original's own images (1.19.2's copy of another sprite), this sprite takes the
+     * original's contents with their animation; otherwise the written images are uploaded for this sprite's frame.
+     */
+    public final void adopt(TextureAtlasSprite original) {
+        if (mainImage == null || mainImage == contents().byMipLevel) return;
+        if (original != null && mainImage == original.contents().byMipLevel) contents = original.contents();
+        else contents().byMipLevel = mainImage;
     }
 
     /** 1.19.2's upload of the sprite's images to the atlas: here the contents are uploaded by the atlas. */
