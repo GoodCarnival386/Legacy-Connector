@@ -2173,6 +2173,12 @@ net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet
 net/minecraft/world/level/block/state/BlockBehaviour	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	blockDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/world/level/block/state/BlockBehaviour	$set$drops	(Lnet/minecraft/resources/ResourceLocation;)V	Members1201Compat	blockSetDrops	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/resources/ResourceLocation;)V
 net/minecraft/world/item/SuspiciousStewItem	listPotionEffects	(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;)V	Members1201Compat	suspiciousStewEffects
+# 1.20.1 Item fields that are default components in 1.21.1, written through mods' accessors: kept until the default components are built (ItemComponentFields1201)
+net/minecraft/world/item/Item	$set$maxStackSize	(I)V	ItemComponentFields1201	setMaxStackSize	(Lnet/minecraft/world/item/Item;I)V
+net/minecraft/world/item/Item	$set$maxDamage	(I)V	ItemComponentFields1201	setMaxDamage	(Lnet/minecraft/world/item/Item;I)V
+net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	setFireResistant	(Lnet/minecraft/world/item/Item;Z)V
+net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
+net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
 net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
 net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
