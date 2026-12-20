@@ -1677,7 +1677,8 @@ client. What they needed, all generic:
 - **Beta names in reflection.** Mods read private game fields by their obfuscated Beta name (`Minecraft.class.getDeclaredField("a")` for
   the game instance; TooManyItems does this every tick). `Class.getDeclaredField`/`getField` on a Beta game class now resolve through
   Beta's own field list (`field-order.tsv`, as ModLoader's `getPrivateValue` already did). A shim field whose reflected value differs
-  from its declared one publishes a `mcc$reflect$<name>` stand-in: the instance field answers the instance of the running hook.
+  from its declared one publishes a `mcc$reflect$<name>` stand-in with a `mcc$get$` accessor: the instance field answers the instance of
+  the hook running on the reading thread, so a hook on the server thread never shows through to the client's screens.
 - **`Chunk.getLight` and `Chunk.getSlimeRandom`** (Rei's Minimap shades its map and marks slime chunks with them) were synthesized and
   returned null.
 - **Raw textures in captured frames.** A texture a mod fills itself (`glGenTextures` + `glTexImage2D`: Rei's map image) and binds
@@ -1692,8 +1693,24 @@ client. What they needed, all generic:
   `getPathToEntity` ended in the target's own block. Small melee mobs that strike only within their own reach (Clay Soldiers: 0.7 blocks)
   never hit. The chase now paths to the target's block.
 
-The run checks that Rei's map draws on the HUD (screenshot: terrain, water, compass marks, player arrow) and that Inventory Tweaks' sort
-key (R, its ModLoader key) merges three scattered cobblestone stacks. It also checks that TooManyItems' ModLoader hook runs with the
-inventory open and stays registered. TooManyItems' item panel does not show: TMI draws it from its own copy of `GuiContainer`, a base
-class edit the layer drops. Not checked: Inventory Tweaks' middle-click sort and its GUI buttons inside screens (the scenario harness
-cannot hold a physical mouse button), and Rei's map on a dedicated server.
+**TooManyItems' item panel (mod-specific).** TooManyItems draws its panel from its own copy of `GuiContainer` (`id.class`), a base class
+edit the layer drops. Of the 86 Beta archives surveyed locally, it is the only mod that ships a `GuiContainer` copy, and a generic replay
+would need Beta's own `GuiContainer` to diff against. So `compat/b173/TooManyItemsPanelB173` (keyed by the mod class `mod_TooManyItems`,
+removable) makes the copy's four calls into TMI's own code from the modern container screens: `new TMIController(screen, itemRenderer)`
+when one opens, `onEnterFrame` after it draws (in the GUI-corner translation the copy used), `onClick` before it handles a press, and
+`TMICompatibility.restoreCompetingMods` when it closes. TMI's own code draws the panel, keeps the item list and handles the clicks. The calls
+act for the integrated server player's legacy view: its world is not remote, so TMI gives items itself as in Beta single player. Changes
+are written back to the native player as for any Beta screen on this client. On a dedicated server's client the world is remote, and TMI
+sends its own `/give` chat command (not checked).
+
+The run checks:
+- Rei's map draws on the HUD (screenshot: terrain, water, compass marks, player arrow).
+- Inventory Tweaks merges three scattered cobblestone stacks twice: once with its sort key (R, its ModLoader key), once with a middle
+  click in the open inventory. The harness verb `forcebutton <n> on|off` holds a mouse button for `Mouse.isButtonDown`.
+- TooManyItems' ModLoader hook runs with the inventory open and stays registered. Its panel shows (screenshot), and a click on its first
+  item (with the pointer resting on it, as TMI marks the hovered item while drawing) gives a stack of 64 stone.
+
+Not checked: Inventory Tweaks' GUI buttons, Rei's map on a dedicated server, and TooManyItems on a dedicated server.
+Known limit: the Beta `Minecraft` instance's `world` field is shared by every thread, and hooks on the server thread and code on the client
+thread both write it. A client-side screen that reads `mc.theWorld` directly can see the other thread's world. TooManyItems' calls set their
+own context first.
