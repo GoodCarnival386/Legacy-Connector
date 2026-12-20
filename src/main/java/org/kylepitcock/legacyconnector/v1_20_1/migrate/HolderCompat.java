@@ -258,7 +258,41 @@ public final class HolderCompat {
             // 1.20.1's enchantments were static, so an instance made in a mod's setup (an IMC message) was valid: one by key, bound when read
             ResourceLocation id = e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);
             if (id == null) throw beforeAWorld;
-            return new net.minecraft.world.item.enchantment.EnchantmentInstance(new LazyEnchantmentHolder(e, id), level);
+            return preWorldInstance(new LazyEnchantmentHolder(e, id), level, e.rarity != null ? e.rarity.getWeight() : 1);
+        }
+    }
+
+    /**
+     * An enchantment instance made before a world exists. 1.21.1's constructor reads the weight from the enchantment's data ({@code holder.value()}),
+     * which only a loaded world has; the instance is built without it and carries what the constructor would store: the key-only holder, the level
+     * and the legacy enchantment's own weight (its 1.20.1 rarity). Readers that need the data reach it through the holder once a world exists.
+     */
+    static net.minecraft.world.item.enchantment.EnchantmentInstance preWorldInstance(Holder<Enchantment> holder, int level, int weight) {
+        try {
+            sun.misc.Unsafe u = PreWorld.UNSAFE;
+            Class<?> type = net.minecraft.world.item.enchantment.EnchantmentInstance.class;
+            var instance = (net.minecraft.world.item.enchantment.EnchantmentInstance) u.allocateInstance(type);
+            u.putObject(instance, u.objectFieldOffset(type.getField("enchantment")), holder);
+            u.putInt(instance, u.objectFieldOffset(type.getField("level")), level);
+            u.putObject(instance, u.objectFieldOffset(net.minecraft.util.random.WeightedEntry.IntrusiveBase.class.getDeclaredField("weight")),
+                    net.minecraft.util.random.Weight.of(Math.max(1, weight)));
+            return instance;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot build an enchantment instance before a world is loaded", e);
+        }
+    }
+
+    private static final class PreWorld {
+        static final sun.misc.Unsafe UNSAFE;
+
+        static {
+            try {
+                java.lang.reflect.Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+                f.setAccessible(true);
+                UNSAFE = (sun.misc.Unsafe) f.get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
         }
     }
 
