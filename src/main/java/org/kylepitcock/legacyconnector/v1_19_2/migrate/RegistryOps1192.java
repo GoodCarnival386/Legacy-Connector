@@ -100,6 +100,14 @@ public final class RegistryOps1192 {
         return stem.registries().compositeAccess();
     }
 
+    /** The server a mod's mixin last read the registries of (a server-constructor mixin, before the server is published). */
+    private static volatile java.lang.ref.WeakReference<net.minecraft.server.MinecraftServer> lastServer = new java.lang.ref.WeakReference<>(null);
+
+    /** Notes a server a legacy mod read the registries of, so its world data's settings find their dimension registry. */
+    public static void noteServer(net.minecraft.server.MinecraftServer server) {
+        if (server != null && lastServer.get() != server) lastServer = new java.lang.ref.WeakReference<>(server);
+    }
+
     /** The world stem a mod last asked for its registries (a server-constructor mixin reads the stem's registries, then its world data). */
     private static volatile net.minecraft.server.WorldStem lastStem;
     /** World generation settings handed out by {@link #worldGenSettings}, with the live dimension registry they stand for. */
@@ -116,6 +124,11 @@ public final class RegistryOps1192 {
         net.minecraft.server.WorldStem stem = lastStem;
         if (stem != null && stem.worldData() == data) {
             live = stem.registries().compositeAccess().registry(net.minecraft.core.registries.Registries.LEVEL_STEM).orElse(null);
+        }
+        if (live == null) {
+            // a server still in its constructor (not published yet) whose registries a mod's mixin read first
+            net.minecraft.server.MinecraftServer seen = lastServer.get();
+            if (seen != null && seen.getWorldData() == data) live = seen.registryAccess().registry(net.minecraft.core.registries.Registries.LEVEL_STEM).orElse(null);
         }
         if (live == null) {
             net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();

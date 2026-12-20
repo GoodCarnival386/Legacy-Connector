@@ -208,8 +208,18 @@ public final class EntityAi1165 {
         return net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level, spot, entity, pose) ? spot : null;
     }
 
-    /** {@code minecart.dropContentsWhenDead(drop)}: 1.17's removal reasons decide (a discarded cart keeps its contents); nothing to record. */
+    /**
+     * {@code minecart.dropContentsWhenDead(drop)}: kept on the cart; with false its {@code remove()} (here {@code discard()}, whose removal drops the
+     * contents) leaves the contents in place, as 1.16's did ({@code MinecartContainerDropFlag1165Mixin}). Mods that copy a cart into a new one
+     * clear it before removing the old cart, which otherwise duplicated the items.
+     */
     public static void dropContentsWhenDead(net.minecraft.world.entity.vehicle.AbstractMinecartContainer minecart, boolean drop) {
+        if (minecart instanceof DropContentsFlag flag) flag.legacyconnector$setDropContentsWhenDead(drop);
+    }
+
+    /** Implemented on {@code AbstractMinecartContainer} by {@code MinecartContainerDropFlag1165Mixin}. */
+    public interface DropContentsFlag {
+        void legacyconnector$setDropContentsWhenDead(boolean drop);
     }
 
     /** {@code hanging.getWidth()}: the width in pixels (a painting's variant, else the entity's box across its facing). */

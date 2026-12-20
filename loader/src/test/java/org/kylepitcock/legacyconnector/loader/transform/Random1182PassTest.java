@@ -117,6 +117,58 @@ class Random1182PassTest {
     }
 
     @Test
+    void shadowOfAMinecraftRandomFieldTakesTheRandomSource() {
+        // CC: Tweaked's BlockRenderDispatcherMixin: @Shadow Random random (a RandomSource since 1.19); an @At target of a Random call is rewritten too
+        needIndex();
+        ClassNode n = cls("x/DispatcherMixin", "java/lang/Object");
+        org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(org.objectweb.asm.Type.getObjectType("net/minecraft/client/renderer/block/BlockRenderDispatcher")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        org.objectweb.asm.tree.FieldNode f = new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "random", R, null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "use", "()V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, "x/DispatcherMixin", "random", R));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        assertTrue(Random1182Pass.shadowRandoms(n, new Mc1201Hierarchy()) > 0);
+        assertEquals(S, f.desc);
+        List<AbstractInsnNode> c = code(m);
+        assertEquals(S, ((org.objectweb.asm.tree.FieldInsnNode) c.get(1)).desc);
+        assertEquals("random", ((MethodInsnNode) c.get(2)).name);
+        assertEquals(H, ((MethodInsnNode) c.get(2)).owner);
+    }
+
+    @Test
+    void anOverwriteOfAMinecraftMethodTakesTheRandomSource_enchantmentHelperSelectEnchantment() {
+        // an enchanting mod overwrites selectEnchantment(Random, ItemStack, int, boolean): 1.19 takes a RandomSource there, so the overwrite must too
+        // to name the method it replaces (later stages then follow the method's own signature changes)
+        needIndex();
+        ClassNode n = cls("x/EnchantmentHelperMixin", "java/lang/Object");
+        org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(org.objectweb.asm.Type.getObjectType(
+                "net/minecraft/world/item/enchantment/EnchantmentHelper")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "selectEnchantment", "(" + R + "Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;",
+                null, null);
+        m.visibleAnnotations = new ArrayList<>(List.of(new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxLocals = 4;
+        n.methods.add(m);
+        assertEquals(1, Random1182Pass.injectHandlers(n, new Mc1201Hierarchy()));
+        assertEquals("(" + S + "Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;", m.desc);
+        List<AbstractInsnNode> c = code(m);
+        assertEquals(0, ((VarInsnNode) c.get(0)).var);
+        assertEquals(H, ((MethodInsnNode) c.get(1)).owner);
+        assertEquals(Opcodes.ASTORE, c.get(2).getOpcode());
+    }
+
+    @Test
     void injectHandlerIntoAModClassKeepsItsSignature() {
         ClassNode n = cls("x/OtherModMixin", "java/lang/Object");
         org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");

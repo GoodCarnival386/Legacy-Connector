@@ -222,8 +222,27 @@ public final class Worldgen1192 {
         return new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES);
     }
 
+    /** A value a mod's mixin of {@code OreFeatures} put in the field (BYG: the nether stone tag), read by every later legacy reader, as in 1.18.2-1.19.2. */
+    private static volatile RuleTest netherrack;
+
     public static RuleTest netherrack() {
-        return new BlockMatchTest(Blocks.NETHERRACK);
+        // 1.19.2 built the field in OreFeatures' static init, where such mixins run: the class is initialised before the first read
+        initOreFeatures();
+        RuleTest set = netherrack;
+        return set != null ? set : new BlockMatchTest(Blocks.NETHERRACK);
+    }
+
+    /** A write of 1.19.2's {@code OreFeatures.NETHERRACK} (a mixin's shadow). */
+    public static void setNetherrack(RuleTest test) {
+        netherrack = test;
+    }
+
+    private static void initOreFeatures() {
+        try {
+            Class.forName("net.minecraft.data.worldgen.features.OreFeatures", true, Worldgen1192.class.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError ignored) {
+            // the vanilla default below
+        }
     }
 
     public static RuleTest netherOreReplaceables() {

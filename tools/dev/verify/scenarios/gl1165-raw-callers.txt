@@ -1,0 +1,35 @@
+# 1.16.5 mods' raw GL 1.x calls (gone from the core profile; LWJGL aborted the JVM at the first one), each run through the mod's own code:
+# - Light Overlay draws its crosses with glBegin/glVertex3d/glEnd and caches them in display lists (Immediate1165, DisplayLists1165): switched on
+#   with list caching at night over unlit stone; its crosses must show (red or yellow pixels) and GL must report no error. Both of its paths are checked:
+#   immediate (useListWhileCaching off) and display lists, which hold world coordinates under the mod's glTranslated(-camera): GL fogged them by
+#   their eye distance (FixedFunctionPrograms.eyeToWorld; before, the list's crosses were fogged by their distance from the world origin, black).
+# - PneumaticCraft's minigun bullet traces (ClientEventHandler.drawBulletTraces2D) set glLineStipple (remembered, lines drawn solid).
+# - PneumaticCraft enables GL_LINE_STIPPLE, a capability the core profile lacks: the frame must end with no GL error (was GL_INVALID_ENUM).
+# - mcjtylib's TrueTypeFont.drawString runs its raw calls (glTexEnvf, glTexCoord2f/glVertex2f): no abort, no GL error. It draws nothing on 1.16
+#   either (its loadImage never uploads the glyph texture and the class has no glBegin), so no font pixels are expected.
+# Run quiet and off the system drive:
+#   NOPERF=1 SEARCH_EXTRA=<folder with the ATM 6 jars> VERIFY_CLIENT_DIR=<scratch> tools/dev/verify-client.sh gl1165-raw-callers
+mods: 1.16.5 light-overlay-5.8.1
+mods: 1.16.5 cloth-config-4.13.49
+mods: 1.16.5 architectury-1.28.48
+mods: 1.16.5 pneumaticcraft-repressurized-1.16.5
+mods: 1.16.5 mcjtylib-1.16
+cmd /fill -12 148 -12 12 148 12 minecraft:stone
+cmd /time set 18000
+cmd /gamerule doDaylightCycle false
+cmd /tp @s 0.5 149 0.5 0 60
+wait 40
+expect ^overlay on$ :: (function(){ var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(); var C=Java.type('java.lang.Class').forName('me.shedaniel.lightoverlay.common.forge.LightOverlay', true, L); var f=C.getDeclaredField('enabled'); f.setAccessible(true); f.set(null, true); C.getField('caching').set(null, true); C.getField('useListWhileCaching').set(null, false); return 'overlay on'; })()
+wait 80
+expect ^crosses ([1-9][0-9]*) gl 0$ :: (function(){ var GL11=Java.type('org.lwjgl.opengl.GL11'); var err=GL11.glGetError(); while (GL11.glGetError()!=0) {} var img=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()); var n=0; try { for (var y=0; y<img.getHeight(); y+=2) for (var x=0; x<img.getWidth(); x+=2) { var c=img.getPixelRGBA(x,y); var r=c&255, g=(c>>8)&255, b=(c>>16)&255; if (r > 150 && b < 80 && (g < 80 || g > 150)) n++; } } finally { img.close(); } return 'crosses ' + n + ' gl ' + err; })()
+shot gl1165-light-overlay-immediate
+expect ^lists$ :: (function(){ var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(); Java.type('java.lang.Class').forName('me.shedaniel.lightoverlay.common.forge.LightOverlay', true, L).getField('useListWhileCaching').set(null, true); return 'lists'; })()
+wait 20
+expect ^crosses ([1-9][0-9]*) gl 0$ :: (function(){ var GL11=Java.type('org.lwjgl.opengl.GL11'); var err=GL11.glGetError(); while (GL11.glGetError()!=0) {} var img=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()); var n=0; try { for (var y=0; y<img.getHeight(); y+=2) for (var x=0; x<img.getWidth(); x+=2) { var c=img.getPixelRGBA(x,y); var r=c&255, g=(c>>8)&255, b=(c>>16)&255; if (r > 150 && b < 80 && (g < 80 || g > 150)) n++; } } finally { img.close(); } return 'crosses ' + n + ' gl ' + err; })()
+shot gl1165-light-overlay
+expect ^overlay off$ :: (function(){ var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(); var C=Java.type('java.lang.Class').forName('me.shedaniel.lightoverlay.common.forge.LightOverlay', true, L); var f=C.getDeclaredField('enabled'); f.setAccessible(true); f.set(null, false); return 'overlay off'; })()
+expect ^armed$ :: (function(){ var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(); var K=Java.type('java.lang.Class'); var P=K.forName('me.desht.pneumaticcraft.client.event.ClientEventHandler', true, L); var I=Java.type('int').class; var traces=P.getDeclaredMethod('drawBulletTraces2D', I, I, I); traces.setAccessible(true); var T=K.forName('mcjty.lib.font.TrueTypeFont', true, L); var font=T.getConstructor(Java.type('java.awt.Font').class, Java.type('boolean').class).newInstance(new (Java.type('java.awt.Font'))('Serif', 1, 32), true); var draw=null; var ms=T.getMethods(); for (var i=0;i<ms.length;i++) if (ms[i].getName()=='drawString' && ms[i].getParameterCount()==7 && ms[i].getParameterTypes()[5]==Java.type('float').class) draw=ms[i]; if (draw == null) return 'no drawString'; var HUD={e:0}; var ev=Java.type('net.neoforged.neoforge.client.event.RenderGuiEvent$Post').class; Java.type('net.neoforged.neoforge.common.NeoForge').EVENT_BUS.addListener(Java.type('net.neoforged.bus.api.EventPriority').NORMAL, false, ev, function(e){ try { traces.invoke(null, -16711936, 160, 90); var F=Java.type('java.lang.Float'); draw.invoke(font, F.valueOf(20), F.valueOf(40), 'TTF 1165', F.valueOf(1), F.valueOf(1), F.valueOf(0), Java.to([1.0, 1.0, 0.0, 1.0], 'float[]')); } catch (x) { if (!HUD.e) { HUD.e=1; var c=x; while (c.getCause && c.getCause()) c=c.getCause(); log.warn('hud draw: ' + c); } } }); return 'armed'; })()
+wait 10
+expect ^hud gl 0 traces ([1-9][0-9]*) font ([0-9]+)$ :: (function(){ var GL11=Java.type('org.lwjgl.opengl.GL11'); var err=GL11.glGetError(); while (GL11.glGetError()!=0) {} var img=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()); var g=0, y2=0; try { for (var y=0; y<img.getHeight(); y++) for (var x=0; x<img.getWidth(); x++) { var c=img.getPixelRGBA(x,y); var r=c&255, gg=(c>>8)&255, b=(c>>16)&255; if (gg > 180 && r < 80 && b < 80) g++; if (r > 180 && gg > 180 && b < 80) y2++; } } finally { img.close(); } return 'hud gl ' + err + ' traces ' + g + ' font ' + y2; })()
+shot gl1165-raw-callers-hud
+logabsent FATAL ERROR in native method
