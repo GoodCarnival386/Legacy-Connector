@@ -969,6 +969,10 @@ com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Sche
 net/minecraft/world/level/storage/DimensionDataStorage	<init>	(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V	MiscCompat	dimensionDataStorage	-
 net/minecraft/world/item/Item	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
 net/minecraft/world/level/block/Block	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	blockRenderProperties	-
+# Forge 1.20.1's Item.renderProperties field (what getRenderPropertiesInternal answered; a mod's mixin on Item may set it at client setup):
+# NeoForge 1.21.1 keeps item client extensions in ClientExtensionsManager's map
+net/minecraft/world/item/Item	$get$renderProperties	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
+net/minecraft/world/item/Item	$set$renderProperties	(Ljava/lang/Object;)V	ApiCompatClient	setItemRenderProperties	-
 net/minecraft/world/level/block/StemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MiscCompat.stemFruitKey@0,MiscCompat.stemAttachedKey@0,MiscCompat.stemSeedKey@1,2;MiscCompat.stemSeedLater@1	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/item/SwordItem	getDamage	()F	MiscCompat	swordDamage	-
 net/minecraft/world/level/block/AttachedStemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MiscCompat.stemOfFruitKey@0,MiscCompat.stemFruitKey@0,MiscCompat.stemSeedKey@1,2;MiscCompat.stemSeedLater@1	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
@@ -1560,6 +1564,7 @@ net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/r
 # IntProvider.codec(min, max, codec) (bounds check around a provider codec) is validateCodec in 1.21.1, same arguments
 net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
+net/minecraft/world/entity/projectile/ThrownTrident	$set$tridentItem	(Lnet/minecraft/world/item/ItemStack;)V	Round19Compat	setTridentItem	-
 # TestFunction(batch, name, structure, rotation, maxTicks, setupTicks, required, requiredSuccesses, maxAttempts, function) is the 1.21.1 record constructor with manualOnly and skyAccess off (1.20.1 had neither) and the two counts in the record order; =args so a subclass's super call is rewritten too
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	=args	0,1,2,3,4,5,6,false,8,7,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
 # TestFunction is a record in 1.21.1: its 1.20.1 getters are the record accessors (a subclass that overrides one gets a bridge, mc-bridges.tsv)
@@ -2029,6 +2034,9 @@ net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/
 net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
 # GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
 net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShaderClient1201	get
+# GameRenderer.getBlockShader / getNewEntityShader (1.17-1.19.4's block and new_entity programs, removed in 1.20)
+net/minecraft/client/renderer/GameRenderer	getBlockShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	block
+net/minecraft/client/renderer/GameRenderer	getNewEntityShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	newEntity
 # 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
 # take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
 # data packs at run time). unlockedBy rows are per builder: each answers its own type.
