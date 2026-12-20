@@ -1373,6 +1373,7 @@ net/minecraft/client/resources/SkinManager	getInsecureSkinLocation	(Lcom/mojang/
 net/minecraft/client/player/LocalPlayer	getServerBrand	()Ljava/lang/String;	Round15ClientCompat	serverBrand	-
 net/minecraft/client/server/IntegratedServer	getAverageTickTime	()F	Round15ClientCompat	averageTickTime	-
 net/minecraft/client/renderer/LevelRenderer	$get$chunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	Round15ClientCompat	sectionDispatcher	-
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher	$get$freeBufferCount	()I	Round15ClientCompat	freeBufferCount	-
 net/minecraft/client/gui/screens/recipebook/GhostRecipe	getRecipe	()Lnet/minecraft/world/item/crafting/Recipe;	Round15ClientCompat	ghostRecipe	-
 net/minecraft/client/gui/screens/recipebook/RecipeButton	getRecipe	()Lnet/minecraft/world/item/crafting/Recipe;	Round15ClientCompat	buttonRecipe	-
 net/minecraft/client/multiplayer/MultiPlayerGameMode	handlePlaceRecipe	(ILnet/minecraft/world/item/crafting/Recipe;Z)V	Round15ClientCompat	handlePlaceRecipe	-
@@ -2279,3 +2280,11 @@ net/minecraft/client/gui/screens/inventory/BookViewScreen	$get$bookAccess	()Lorg
 net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handlePlacement	(Lnet/minecraft/world/inventory/RecipeBookMenu;ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V
 net/minecraft/stats/RecipeBook	add	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	recipeBookAdd	(Lnet/minecraft/stats/RecipeBook;Lnet/minecraft/world/item/crafting/Recipe;)V
 net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	gameEventIs	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/tags/TagKey;)Z
+# members 1.19.2 and 1.20.1 share that 1.21.1 changed (ATM8 1.19.2 link survey, batch E): a pressure plate's sensitivity (now its block set type's),
+# a sapling's tree grower, a hive occupant with preset ticks, the raid leader banner, a trade's first cost and a tempt goal's items (both written)
+net/minecraft/world/level/block/PressurePlateBlock	$get$sensitivity	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	plateSensitivity	(Lnet/minecraft/world/level/block/PressurePlateBlock;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;
+net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupantWithPresetTicks	(Lnet/minecraft/world/entity/Entity;ZI)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupantWithPresetTicks	-
+net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
+net/minecraft/world/item/trading/MerchantOffer	$set$baseCostA	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostA	-
+net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/item/crafting/Ingredient;)V	MiscCompat	setTemptItems	-

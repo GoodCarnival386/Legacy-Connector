@@ -49,15 +49,27 @@ public final class Render1182 {
         }
     }
 
-    // ---- render layers: Forge 40 told a block model which chunk layer it was meshing through a thread-local (MinecraftForgeClient.getRenderType);
-    // 1.21.1 passes it to getQuads. The bridge of the old getQuads (mc-bridges.tsv) records it here before it calls the mod's model.
+    // ---- render layers: Forge 36/40 told a block model which chunk layer it was meshing through a thread-local (MinecraftForgeClient.getRenderLayer /
+    // getRenderType); 1.21.1 passes it to getQuads. The bridge of the old getQuads (mc-bridges.tsv) sets it around its call of the mod's model.
     private static final ThreadLocal<net.minecraft.client.renderer.RenderType> LAYER = new ThreadLocal<>();
 
-    /** Bridge argument of {@code getQuads(state, side, rand, data, renderType)}: records the layer, answers the model data. */
-    public static net.neoforged.neoforge.client.model.data.ModelData layer(net.neoforged.neoforge.client.model.data.ModelData data,
-            net.minecraft.client.renderer.RenderType layer) {
-        LAYER.set(layer);
-        return data;
+    /**
+     * The 1.21.1 {@code getQuads(state, side, rand, data, renderType)} of a model that declares Forge 36/40's four-argument one: the render type is
+     * the current layer while the mod's method runs (Forge set it around each chunk layer it meshed), and the one before is back after. The game's
+     * section compile and Sodium's meshing both ask once per render type of the block, so a multi-layer model hands each layer only its own quads.
+     */
+    public static java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(Object model, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.core.Direction side, net.minecraft.util.RandomSource random, Object data, net.minecraft.client.renderer.RenderType layer) {
+        net.minecraft.client.renderer.RenderType before = LAYER.get();
+        if (layer == null) LAYER.remove();
+        else LAYER.set(layer);
+        try {
+            return ((LegacyQuads1182) model).getQuads(state, side, Random1182.random(random),
+                    data instanceof net.neoforged.neoforge.client.model.data.ModelData d ? d : net.neoforged.neoforge.client.model.data.ModelData.EMPTY);
+        } finally {
+            if (before == null) LAYER.remove();
+            else LAYER.set(before);
+        }
     }
 
     /** {@code MinecraftForgeClient.getRenderType()}: the layer being meshed on this thread, or null (items, entities: every layer). */
@@ -65,9 +77,10 @@ public final class Render1182 {
         return LAYER.get();
     }
 
-    /** {@code ForgeHooksClient.setRenderType(layer)}: mods that mesh blocks themselves set it around their calls. */
+    /** {@code ForgeHooksClient.setRenderType(layer)}: mods that mesh blocks themselves set it around their calls (null clears it). */
     public static void setLayer(net.minecraft.client.renderer.RenderType layer) {
-        LAYER.set(layer);
+        if (layer == null) LAYER.remove();
+        else LAYER.set(layer);
     }
 
     /** A call of the old {@code model.getQuads(state, side, rand, data)}: the layer is the current one, as in Forge 40. */
