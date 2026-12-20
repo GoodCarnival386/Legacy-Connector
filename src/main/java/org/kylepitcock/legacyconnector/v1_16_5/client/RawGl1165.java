@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
+import org.kylepitcock.legacyconnector.core.glsl.LineStipple;
 import org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165;
@@ -43,6 +44,7 @@ public final class RawGl1165 {
         return org.lwjgl.opengl.GL11.glIsEnabled(cap);
     }
 
+    static final int GL_LINE_STIPPLE = 0x0B24;
     static final int GL_FOG = 0x0B60, GL_TEXTURE_GEN_S = 0x0C60, GL_TEXTURE_GEN_Q = 0x0C63;
 
     /** The fixed-function capabilities a 1.16 mod switched with raw calls, as {@code glIsEnabled} answers them (GL's initial state: all off). */
@@ -50,7 +52,7 @@ public final class RawGl1165 {
 
     /**
      * A capability the core profile does not have (GL_INVALID_ENUM there): fog and texture generation switch the layer's state as 1.16's
-     * {@code RenderSystem} switches did; the rest (alpha test, lighting and its lights, colour material, normalize, rescale normal, the stipples,
+     * {@code RenderSystem} switches did, and the line stipple is applied to the line draws ({@link LineStipple}); the rest (alpha test, lighting and its lights, colour material, normalize, rescale normal, the stipples,
      * point smoothing, the evaluator maps, 1D/2D texturing) are what the render types and the fixed-function programs decide, as 1.16's
      * {@code RenderSystem.enableAlphaTest()} and the like are no-ops here; they are remembered for {@code glIsEnabled}. False for a core capability.
      */
@@ -67,6 +69,7 @@ public final class RawGl1165 {
             return true;
         }
         if (!fixedFunctionCap(cap)) return false;
+        if (cap == GL_LINE_STIPPLE) LineStipple.enable(on);
         if (on) ENABLED.add(cap);
         else ENABLED.remove(cap);
         return true;
@@ -99,14 +102,10 @@ public final class RawGl1165 {
 
     static int shadeModel = 0x1D01; // GL_SMOOTH
 
-    /** Raw {@code glLineStipple}: gone from the core profile; the factor and pattern are remembered, lines draw solid. */
+    /** Raw {@code glLineStipple}: gone from the core profile; line draws made while the stipple is on are cut by it ({@link LineStipple}). */
     public static void glLineStipple(int factor, short pattern) {
-        lineStippleFactor = factor;
-        lineStipplePattern = pattern;
+        LineStipple.set(factor, pattern);
     }
-
-    static int lineStippleFactor = 1;
-    static short lineStipplePattern = (short) 0xFFFF;
 
     public static void glPushAttrib(int mask) {
         GlAttributes1165.push(mask);

@@ -258,7 +258,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `glDeleteLists`) record the immediate batches and tesselator draws made while compiling and draw them again when called, under the caller's
   matrices and state (`DisplayLists1165`; state changes made while compiling are not recorded). Raw `glClipPlane` with `glEnable(GL_CLIP_PLANEn)`
   is kept in eye space and clips in the fixed-function programs of 1.16 render types (`GlFixed1165.clip`; a draw a core shader makes, as under an
-  Iris shader pack, is not clipped). `glShadeModel` and `glLineStipple` are remembered only: the shaders draw smooth, solid lines. Callers in the
+  Iris shader pack, is not clipped). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
+  GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
+  along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
+  (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. `glShadeModel`
+  is remembered only: the shaders draw smooth. Callers in the
   ATM 6 jars (2026-12-20): JEI's ghost-ingredient drag, Building Gadgets' radial menu, Just Enough Resources, Mana and Artifice, Nature's Aura,
   HammerLib, Endertech, mcjtylib's TrueType font, Light Overlay, Psi (immediate mode); Applied Energistics' spatial sky, HammerLib, Light Overlay
   (lists); Mahou Tsukai (clip plane); PneumaticCraft (stipple). Scenarios `gl1165-immediate` (JER's arrow drawn, AE2's sky list compiled and
