@@ -1465,10 +1465,15 @@ public final class InjectionRepair {
         // a name-only selector without a refmap: the table may know the one old signature the handler's parameters belong to
         // a handler capturing locals takes the table's row only when the row says the new body kept the old locals (Entry.keepsLocals)
         String remapOld = old;
-        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))) && callbackFits(voidCb, d))) {
+        // a refmap descriptor 1.21.1 does not declare and no row names (it still holds a type of an earlier version whose stand-in the handler
+        // takes: 1.19.2 GameEvent$Message in a refmap of a mixin that moved to 1.21.1's VibrationSystem$Listener): the handler's parameters decide, as without a refmap
+        boolean staleHint = desc == null && old != null && !lk.declared().contains(old) && TargetRemap.method(owner, name, old, idx.allSupers(owner)) == null;
+        if ((old == null || staleHint) && !captured.isEmpty() && !lk.declared().isEmpty() && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))) && callbackFits(voidCb, d))) {
             String unique = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
-            if (!localsCapture) old = unique;
-            remapOld = unique;
+            if (unique != null || !staleHint) {
+                if (!localsCapture) old = unique;
+                remapOld = unique;
+            }
         }
         if (remapOld != null) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments

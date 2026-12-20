@@ -1221,6 +1221,14 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   as NeoForge's `ModsButton` does. Its factory sizes the indicator with `init(minecraft, width, height)` (1.20.1's `resize` did that; 1.21.1's
   `resize` no longer sets the screen's game). 1.20.1's `TitleScreen.warningLabel` (the 32-bit Java notice, gone in 1.21.1 with its class) reads as
   null through an accessor (`$get$warningLabel` row; the class is `LegacyWarningLabel1201`). Client scenario `aether1201-title`.
+- **Underwater mining.** 1.20.1's `EnchantmentHelper.hasAquaAffinity(entity)` (`LegacyQueryMethodsMixin`; 1.21.1's Aqua Affinity raises the
+  submerged mining speed attribute instead) answers whether that attribute is already 1 or more. `Player.getDigSpeed` asks it at the underwater
+  multiplier (`PlayerAquaAffinityLegacy1201Mixin`, `LegacyQueries1201`): when a mod's injection answers true the multiplier is at least 1. Without
+  one nothing changes. Client scenario `artifacts1201-sinking`.
+- **End platform.** 1.20.1's `ServerPlayer.createEndPlatform(level, spawn)` built the obsidian platform a player arriving in the End stands on;
+  1.21.1 builds it for every entity in `EndPortalBlock.getPortalDestination`. The method is back (`ServerPlayerEndPlatformLegacy1201Mixin`, body:
+  1.21.1's platform) and a player's platform goes through it (`EndPortalBlockEndPlatformLegacy1201Mixin`), so a mod's injection that builds its own
+  platform runs. Other entities get 1.21.1's. Client scenario `betterendisland1201-platform`.
 - **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
   (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
   owner model's name.
