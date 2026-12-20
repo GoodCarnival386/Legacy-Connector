@@ -112,4 +112,29 @@ class EnchantmentListing1201Test {
         Map<LegacyEnchantment, Integer> map = MixinTargetCompat.enchantmentMap(stack.toImmutable());
         assertEquals(Map.of(replacement, 3), map);
     }
+
+    /**
+     * Before a world exists (a mod's common setup filling a map from the registry), a mod's replacement of a vanilla enchantment is listed for that
+     * id, not the stand-in: a lookup by name answers the replacement, so the map must hold the same object.
+     */
+    @Test
+    void beforeAWorldAModsReplacementIsListedForItsVanillaId() {
+        ResourceLocation replaced = id("luck_of_the_sea");
+        LegacyEnchantment replacement;
+        if (!LegacyEnchantments.REGISTRY.containsKey(replaced)) {
+            replacement = new LegacyEnchantment(LegacyEnchantment.Rarity.RARE, LegacyEnchantmentCategory.FISHING_ROD,
+                    new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.MAINHAND});
+            net.minecraft.core.Registry.register(LegacyEnchantments.REGISTRY, replaced, replacement);
+        } else {
+            replacement = LegacyEnchantments.REGISTRY.get(replaced);
+        }
+        // in the game a lookup by name (ForgeRegistries.ENCHANTMENTS.getValue) answers the legacy registry's entry
+        LegacyEnchantment byName = LegacyEnchantments.REGISTRY.get(replaced);
+        Map<LegacyEnchantment, String> filled = new HashMap<>();
+        for (LegacyEnchantment e : LegacyEnchantments.all()) filled.put(e, "info");
+        assertTrue(filled.containsKey(byName), "the entry a lookup by name answers is a key of the map filled from the listing");
+        assertTrue(LegacyEnchantments.all().stream().anyMatch(e -> e == replacement), "the replacement itself is listed");
+        assertEquals(1, LegacyEnchantments.allIds().stream().filter(replaced::equals).count(), "its id once");
+        assertEquals(LegacyEnchantments.all().size(), LegacyEnchantments.allIds().size(), "no second entry for the id");
+    }
 }

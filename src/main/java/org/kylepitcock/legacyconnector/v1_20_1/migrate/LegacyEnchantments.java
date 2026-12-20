@@ -335,7 +335,8 @@ public final class LegacyEnchantments {
      * legacy mods' own. The legacy registry holds only the latter (1.21.1 enchantments are data of a world), so a mod that walks the registry (an
      * enchanting table choosing from it, a config written per enchantment) saw no vanilla enchantment. With the registries of a running reload or world:
      * each of its entries (a legacy mod's own object for its id, else the entry's view), then any legacy entry it does not hold yet. With none: vanilla's
-     * ids as stand-ins bound to the world's entries once one exists, then the legacy mods' own.
+     * ids (a legacy mod's own object for the id, as with a world, else a stand-in bound to the world's entry once one exists), then the legacy mods'
+     * own. A mod that keys a map by this listing before a world exists then finds the same objects a lookup by name answers.
      */
     public static java.util.List<LegacyEnchantment> all() {
         java.util.LinkedHashMap<ResourceLocation, LegacyEnchantment> out = new java.util.LinkedHashMap<>();
@@ -345,7 +346,10 @@ public final class LegacyEnchantments {
         } catch (RuntimeException e) {
             // no registries at all: the stand-ins below
         }
-        if (out.isEmpty()) for (ResourceLocation id : vanillaIds()) out.put(id, LegacyEnchantment.ofId(id));
+        if (out.isEmpty()) for (ResourceLocation id : vanillaIds()) {
+            LegacyEnchantment mine = REGISTRY.get(id);
+            out.put(id, mine != null ? mine : LegacyEnchantment.ofId(id));
+        }
         for (var e : REGISTRY.entrySet()) out.putIfAbsent(e.getKey().location(), e.getValue());
         return java.util.List.copyOf(out.values());
     }
