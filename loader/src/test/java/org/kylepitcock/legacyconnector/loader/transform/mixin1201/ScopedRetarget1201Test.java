@@ -105,6 +105,21 @@ class ScopedRetarget1201Test {
     }
 
     @Test
+    void anInjectorAfterTheUnbreakableTagReadMovesToTheComponentCheck_itemStackIsDamageableItem() {
+        // a modifier that makes a damageable stack unbreakable: INVOKE_ASSIGN getTag() in isDamageableItem (name-only, refmap gives ()Z);
+        // 1.21.1 asks has(UNBREAKABLE), ordinal 1, at that place
+        String stack = "net/minecraft/world/item/ItemStack";
+        AnnotationNode a = inject("isDamageableItem", "L" + stack + ";getTag()Lnet/minecraft/nbt/CompoundTag;");
+        AnnotationNode at = (AnnotationNode) value(a, "at");
+        at.values.set(1, "INVOKE_ASSIGN");
+        assertTrue(InjectionRepair.scopedInject(a, List.of(stack), "()Z", "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("isDamageableItem"), value(a, "method"));
+        assertEquals("L" + stack + ";has(Lnet/minecraft/core/component/DataComponentType;)Z", value(at, "target"));
+        assertEquals("INVOKE_ASSIGN", value(at, "value"));
+        assertEquals(1, value(at, "ordinal"));
+    }
+
+    @Test
     void aNameOnlySelectorIsNotRenamedToAMethodTheLayerDoesNotAdd() {
         // drawInBatch is a 1.21.1 method, not an E row: a name-only selector keeps its name (the refmap still maps it)
         AnnotationNode a = inject("drawInternal", OLD_AT);

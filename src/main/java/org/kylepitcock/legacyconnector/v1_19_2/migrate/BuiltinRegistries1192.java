@@ -351,7 +351,8 @@ public final class BuiltinRegistries1192 {
             Optional<? extends Holder.Reference<?>> entry = ((net.minecraft.core.HolderLookup.RegistryLookup) lookup.get()).get(ResourceKey.create((ResourceKey) registry, id));
             if (entry.isEmpty() || !entry.get().isBound()) return null;
             Object value = entry.get().value();
-            VANILLA_NAMES.put(value, id);
+            if (VANILLA_NAMES.put(value, id) == null && value instanceof net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool pool)
+                Pools1192.handedOut(pool, id);
             return value;
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("1.19.2 {} {}: the game's own entry could not be read before a world", registry.location(), id, e);

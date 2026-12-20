@@ -75,6 +75,35 @@ public final class WorldgenData1165 {
         own.addAll(copy);
     }
 
+    private static volatile java.lang.reflect.Field rawTemplates;
+
+    /**
+     * 1.16's {@code pool.rawTemplates}, the pool's weighted element list, which 1.16 mods opened and added to (with an element in {@code templates} for
+     * each weight). 1.21.1's is the codec's immutable list; the pool gets a mutable copy, kept, so what a mod adds is in the pool as on 1.16.
+     */
+    @SuppressWarnings("unchecked")
+    public static List<com.mojang.datafixers.util.Pair<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement, Integer>> poolRawTemplates(
+            StructureTemplatePool pool) {
+        try {
+            java.lang.reflect.Field f = rawTemplates;
+            if (f == null) {
+                f = StructureTemplatePool.class.getDeclaredField("rawTemplates");
+                f.setAccessible(true);
+                rawTemplates = f;
+            }
+            synchronized (pool) {
+                List<com.mojang.datafixers.util.Pair<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement, Integer>> list =
+                        (List<com.mojang.datafixers.util.Pair<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement, Integer>>) f.get(pool);
+                if (list instanceof java.util.ArrayList) return list;
+                list = new java.util.ArrayList<>(list);
+                f.set(pool, list);
+                return list;
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("StructureTemplatePool.rawTemplates", e);
+        }
+    }
+
     public static StructureTemplatePool plainsStart() {
         return villageStart("plains");
     }
