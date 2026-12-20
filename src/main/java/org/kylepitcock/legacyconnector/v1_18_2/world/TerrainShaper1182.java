@@ -5,8 +5,9 @@ import net.minecraft.world.level.levelgen.NoiseRouterData;
 /**
  * 1.18.2's {@code TerrainShaper} (gone in 1.19: its splines became density functions, {@code overworld/offset} and so on). Only vanilla's shapers are
  * known: the overworld's (amplified or not), whose density functions 1.21.1 still registers, and the flat ones of the caves, floating islands, nether
- * and end ({@code TerrainProvider}), whose splines were constants. A shaper built from a mod's own splines is not supported (its constructor is not
- * bridged).
+ * and end ({@code TerrainProvider}), whose splines were constants, and a mod's shaper built from constant splines ({@code new TerrainShaper(
+ * CubicSpline.constant(..), ..)}, as Twilight Forest's dimensions do). A mod's shaper with varying splines is not supported: those splines read
+ * 1.18.2's {@code TerrainShaper.Point}, which has no 1.21.1 counterpart.
  */
 public final class TerrainShaper1182 {
     /** Overworld shaper: 1.21.1's overworld density functions. */
@@ -29,6 +30,17 @@ public final class TerrainShaper1182 {
         this.offset = offset;
         this.factor = factor;
         this.jaggedness = jaggedness;
+    }
+
+    /** {@code new TerrainShaper(offset, factor, jaggedness)}: a shaper of constant splines. */
+    public TerrainShaper1182(net.minecraft.util.CubicSpline<?, ?> offset, net.minecraft.util.CubicSpline<?, ?> factor,
+            net.minecraft.util.CubicSpline<?, ?> jaggedness) {
+        this(CONSTANT, false, constant(offset, "offset"), constant(factor, "factor"), constant(jaggedness, "jaggedness"));
+    }
+
+    private static float constant(net.minecraft.util.CubicSpline<?, ?> spline, String which) {
+        if (spline instanceof net.minecraft.util.CubicSpline.Constant<?, ?> c) return c.value();
+        throw new UnsupportedOperationException("a 1.18.2 TerrainShaper with a varying " + which + " spline is not supported (only constant splines)");
     }
 
     public int kind() {

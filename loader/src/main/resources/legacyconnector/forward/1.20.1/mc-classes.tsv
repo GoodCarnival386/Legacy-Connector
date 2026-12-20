@@ -135,6 +135,8 @@ net/minecraft/world/effect/MobEffectInstance$FactorData	org/kylepitcock/legacyco
 net/minecraft/server/packs/repository/Pack$Info	net/minecraft/server/packs/repository/Pack$Metadata
 net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess
 net/minecraft/client/gui/screens/inventory/BookViewScreen$WrittenBookAccess	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess
+# 1.20.1 TitleScreen.WarningLabel (the 32-bit Java notice under the title buttons; 1.21.1 dropped both): mods' own title screens read it through an accessor
+net/minecraft/client/gui/screens/TitleScreen$WarningLabel	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningLabel1201
 net/minecraft/client/gui/screens/inventory/BookViewScreen$WritableBookAccess	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess
 net/minecraft/world/item/enchantment/DigDurabilityEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment
 net/minecraft/world/item/enchantment/ArrowPiercingEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowPiercingEnchantment

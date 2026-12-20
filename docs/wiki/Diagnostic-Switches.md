@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-198 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+200 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (32)
+### Debug (33)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -39,6 +39,7 @@ How they behave:
 | `legacyconnector.frameStallMs` | int | `1000` | runtime | Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). |
 | `legacyconnector.genTiming` | flag | `false` | runtime | 1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate). |
 | `legacyconnector.keepDatagen` | flag | `false` | loader | 1.20.1: keeps the datagen code of a jar in place to measure its unresolved references. |
+| `legacyconnector.legacyRecipeView` | toggle | `true` | runtime | false: legacy recipe JSON hooks (a mixin on RecipeManager.apply of a 1.20.1 or older mod) get the 1.21.1-shaped recipes instead of their own version's shape (for comparing runs). |
 | `legacyconnector.mc125.unresolved` | path | `unset` | loader | 1.2.5: writes the unresolved names of the jar translation to this file. |
 | `legacyconnector.memoryLog` | flag | `false` | runtime | Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. |
 | `legacyconnector.msptLog` | int | `0` | runtime | Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). |
@@ -52,7 +53,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (74)
+### Test (75)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -123,6 +124,7 @@ How they behave:
 | `legacyconnector.standinsDir` | path | `unset` | loader | Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them). |
 | `legacyconnector.testWindow` | string | `hidden` | runtime | Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window. |
 | `legacyconnector.tileRoundTrip` | string | empty | runtime | place: tile entities with an inventory get a stack and are listed; check: a second run over the same world verifies them. |
+| `legacyconnector.villageTestAlways` | flag | `false` | runtime | Runs the village self test even when no legacy mod registered a village creation handler (it is skipped then, with an all-zero summary). |
 | `legacyconnector.worldGenSelfTest` | flag | `false` | runtime | Beta 1.7.3 world generation self test diagnostics. |
 | `legacyconnector.zsCorpus` | string | `unset` | runtime | Folder of MineTweaker/CraftTweaker scripts the ZenScript corpus tests translate and run (ZenCorpusTest, ZenCorpusRunTest); unset means test-mods-zs, and a missing folder skips those tests. |
 | `legacytest.autostop` | flag | `false` | runtime | Marks an unattended test run (the fixture mod stops the server; implies the real-level guard). |

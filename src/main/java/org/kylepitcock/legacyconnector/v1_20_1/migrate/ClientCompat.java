@@ -466,6 +466,11 @@ public final class ClientCompat {
     }
 
     /** WolfModel.createBodyLayer() of 1.20.1: 1.21.1 builds the wolf layer from createMeshDefinition(CubeDeformation.NONE), 64x32, as LayerDefinitions does. */
+    /** 1.20.1's {@code TitleScreen.warningLabel}: 1.21.1 shows no warning label under the title buttons (1.20.1 made one only on 32-bit Java). */
+    public static LegacyWarningLabel1201 titleWarningLabel(net.minecraft.client.gui.screens.TitleScreen screen) {
+        return null;
+    }
+
     public static net.minecraft.client.model.geom.builders.LayerDefinition wolfBodyLayer() {
         return net.minecraft.client.model.geom.builders.LayerDefinition.create(
                 net.minecraft.client.model.WolfModel.createMeshDefinition(net.minecraft.client.model.geom.builders.CubeDeformation.NONE), 64, 32);

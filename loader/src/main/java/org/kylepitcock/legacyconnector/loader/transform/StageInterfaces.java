@@ -155,7 +155,43 @@ public final class StageInterfaces {
 
     /** Fixes the calls and handles of one class (names already the host's); returns how many changed. */
     static int apply(ClassNode node, String source) {
-        return reparent(node, successors(source)) + apply(node, of(source)) + adopt(node, adaptersOf(source)) + applyClasses(node, classesOf(source));
+        return reparent(node, successors(source)) + apply(node, of(source)) + mixinOnClass(node, classesOf(source)) + adopt(node, adaptersOf(source))
+                + applyClasses(node, classesOf(source));
+    }
+
+    /**
+     * An interface mixin whose targets are all interfaces that became classes ({@code @Mixin(MutableComponent.class)} adding default methods, KubeJS's
+     * {@code ComponentKJS}): Mixin takes only a class mixin for a class target ("@Mixin target type mismatch: ... is not an interface"), so the mixin is
+     * rejected, its methods never reach the target, and every caller of them fails ({@code NoSuchMethodError} on {@code click}). It becomes an abstract
+     * class below Object with the same interfaces: default methods are ordinary methods, abstract (shadow) methods stay abstract, and its calls on itself
+     * lose the interface flag. Returns 1 when it changed.
+     */
+    static int mixinOnClass(ClassNode node, Set<String> classes) {
+        if (classes.isEmpty() || (node.access & Opcodes.ACC_INTERFACE) == 0 || !Mixin1201.isMixin(node)) return 0;
+        java.util.List<String> targets = Mixin1201.targetsOf(node);
+        if (targets.isEmpty() || !classes.containsAll(targets)) return 0;
+        node.access &= ~Opcodes.ACC_INTERFACE;
+        node.access |= Opcodes.ACC_ABSTRACT;
+        node.superName = "java/lang/Object";
+        for (MethodNode m : node.methods) {
+            // interface members were implicitly public; a private method stays private
+            if ((m.access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) == 0 && (m.access & Opcodes.ACC_ABSTRACT) == 0) m.access |= Opcodes.ACC_PUBLIC;
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof MethodInsnNode call) {
+                    if (!call.itf || !call.owner.equals(node.name)) continue;
+                    call.itf = false;
+                    if (call.getOpcode() == Opcodes.INVOKEINTERFACE) call.setOpcode(Opcodes.INVOKEVIRTUAL);
+                } else if (insn instanceof InvokeDynamicInsnNode indy) {
+                    for (int i = 0; i < indy.bsmArgs.length; i++) {
+                        if (!(indy.bsmArgs[i] instanceof Handle h) || !h.isInterface() || !h.getOwner().equals(node.name)) continue;
+                        int tag = h.getTag() == Opcodes.H_INVOKEINTERFACE ? Opcodes.H_INVOKEVIRTUAL : h.getTag();
+                        indy.bsmArgs[i] = new Handle(tag, h.getOwner(), h.getName(), h.getDesc(), false);
+                    }
+                }
+            }
+        }
+        return 1;
     }
 
     /**
@@ -175,6 +211,10 @@ public final class StageInterfaces {
         }
         for (MethodNode m : node.methods) {
             if (m.instructions == null) continue;
+            // javac typed a merge of such an interface with a class as Object (the verifier took any reference for an interface): a frame that the JVM now
+            // rejects where the value goes back as the type, a class now (FTB Quests' `cond ? new TextComponent(..) : (MutableComponent) EMPTY`, returned as
+            // MutableComponent: VerifyError). A method with frames that names one of the types gets its frames computed again
+            if (namesAnyWithFrames(m, classes)) n++;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call) {
                     if (!call.itf || !classes.contains(call.owner)) continue;
@@ -192,6 +232,27 @@ public final class StageInterfaces {
             }
         }
         return n;
+    }
+
+    /** Whether {@code m} has stack map frames and names one of {@code classes} in its descriptor or an instruction's type or descriptor. */
+    static boolean namesAnyWithFrames(MethodNode m, Set<String> classes) {
+        boolean frames = false;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null && !frames; insn = insn.getNext()) frames = insn instanceof org.objectweb.asm.tree.FrameNode;
+        if (!frames) return false;
+        if (mentions(m.desc, classes)) return true;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            String text = insn instanceof MethodInsnNode c ? c.owner + c.desc
+                    : insn instanceof org.objectweb.asm.tree.FieldInsnNode f ? f.desc
+                    : insn instanceof org.objectweb.asm.tree.TypeInsnNode t ? t.desc
+                    : insn instanceof InvokeDynamicInsnNode d ? d.desc : null;
+            if (text != null && mentions(text, classes)) return true;
+        }
+        return false;
+    }
+
+    private static boolean mentions(String text, Set<String> classes) {
+        for (String c : classes) if (text.contains(c)) return true;
+        return false;
     }
 
     /**

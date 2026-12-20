@@ -1321,6 +1321,9 @@ public final class ForgeApi1201 {
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
         // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
         if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
+        // a generic event Forge posted on the mod bus only (Forge 40's registry events), listened to on the game bus: Forge's game bus took the listener and
+        // never called it (Titanium subscribes its registry handlers on either bus); NeoForge's game bus refuses it
+        if (net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(type) && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
             // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
@@ -1863,6 +1866,9 @@ public final class ForgeApi1201 {
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         builder.mcc$runCreate(reg.key());
         typeForLegacyEvent(reg.key(), builder);
+        // an @ObjectHolder without a registry name (Forge until 1.18.2) picks the registry by the field's type: a registry made here is one of them
+        // (Common Capabilities' IngredientComponent.ITEMSTACK, read in its common setup). RegistryBuilder.create() recorded it; this path did not
+        if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), reg);
         return () -> ForgeRegistryWrapper.of(reg);
     }
 

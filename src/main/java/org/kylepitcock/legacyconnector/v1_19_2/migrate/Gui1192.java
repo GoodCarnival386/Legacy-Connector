@@ -687,4 +687,13 @@ public final class Gui1192 {
     public static PoseStack overlayPose(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent event) {
         return pose(event.getGuiGraphics());
     }
+
+    /**
+     * {@code screen.renderFloatingItem(stack, x, y, altText)} (the dragged item under the cursor): 1.20 takes the {@code GuiGraphics} first; the same
+     * call of the 1.16.5 chain does the work.
+     */
+    public static void renderFloatingItem(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
+            net.minecraft.world.item.ItemStack stack, int x, int y, String altText) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.ScreenCalls1165.renderFloatingItem(screen, stack, x, y, altText);
+    }
 }

@@ -25,6 +25,7 @@ public final class StairBases1201 {
     /** {@code ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name)} of a translated mod (stage D row: 1.20.1 and older). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setPrivateValue(Class cls, Object instance, Object value, String name) {
+        instance = ReflectiveFields1201.receiver(instance);
         if (RecipeFields1201.set(instance, value, name)) return;   // RecipeManager.recipes / byName, fields 1.21.1 does not have
         if ("stateSupplier".equals(name) && instance instanceof StairBlock stair && value instanceof Supplier<?> supplier) {
             synchronized (PENDING) {
@@ -33,7 +34,15 @@ public final class StairBases1201 {
             return;
         }
         if (ReflectiveFields1201.setVirtual(cls, instance, value, name)) return;
-        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name);
+        try {
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            // a field 1.21.1 no longer has: the setter of its access row, as a direct write and the reflective read get (a 1.18.2 carver's
+            // replaceableBlocks, widened with a mod's stone by reflection)
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
+            if (accessor == null) throw e;
+            accessor.set(instance, value);
+        }
     }
 
     /** Writes the base of every held stair whose supplier answers now; the others wait for the next call. */

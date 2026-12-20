@@ -25,8 +25,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A Forge 1.18.2 {@link IModelGeometry1182} as a NeoForge {@link IUnbakedGeometry}. It is baked with no bakery (null); its bakery calls reach the baker of
- * the bake in progress ({@code v1_19_2.client.model.Bakery1192}, forward stage C rows).
+ * A Forge 1.18.2 {@link IModelGeometry1182} as a NeoForge {@link IUnbakedGeometry}. It is baked with the bakery its baker belongs to ({@code Bakery1192.bakeryOf}); its bakery
+ * calls reach the baker of the bake in progress ({@code v1_19_2.client.model.Bakery1192}, forward stage C rows).
  */
 public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.18.2");
@@ -54,7 +54,8 @@ public final class Geometry1182 implements IUnbakedGeometry<Geometry1182> {
         if (legacy == null) return fallbackModel(context, spriteGetter, overrides);
         try {
             BakedModel baked = org.kylepitcock.legacyconnector.v1_19_2.client.model.Bakery1192.with(baker,
-                    () -> legacy.bake(new Configuration(context), null, spriteGetter, modelState, overrides, location(context)));
+                    () -> legacy.bake(new Configuration(context), org.kylepitcock.legacyconnector.v1_19_2.client.model.Bakery1192.bakeryOf(baker), spriteGetter,
+                            modelState, overrides, location(context)));
             return baked != null ? baked : fallbackModel(context, spriteGetter, overrides);
         } catch (Throwable t) {
             if (LOGGED_FAILURES.add(legacy.getClass().getName() + ":bake:" + t.getClass().getName())) {

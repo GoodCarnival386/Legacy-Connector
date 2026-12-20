@@ -10,6 +10,7 @@
 # itself instead of a Gradle run of its own (~35 s each). The ticks left after the self tests run at full speed (-PautostopSprint).
 # VERIFY_GRADLE=1: a Gradle run per suite as before; VERIFY_SPRINT=0: no sprint. 1.2.5 suites (-Pmappings125) always run through Gradle.
 # Env: VERIFY_COPY (folders copied into each run folder, e.g. a pack's kubejs/), GRADLE_EXTRA (extra Gradle arguments, e.g. "-Pjfr=C:/tmp/a.jfr -PmsptLog=600 -PmemoryLog"), JAR_ROOT (main checkout holding the gitignored jar folders), AUTOSTOP (ticks, default 700), SUITE_TIMEOUT (seconds, default 900).
+# VERIFY_JOBS (suites at once, default 1; each takes one of the machine's server slots: use 3 only where there is memory for three servers).
 set -u
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
@@ -116,6 +117,66 @@ if [ -z "${VERIFY_FAKE:-}" ] && [ "${VERIFY_GRADLE:-}" != 1 ]; then
     echo "writeServerSubTestLaunch failed (build/devtools/verify-launch-gradle.log): one Gradle run per suite" >&2
   fi
 fi
+# one suite's server run and result (after its jars are picked): run_suite <suite> <index> <suite file> <chosen-jars file> <parallel|alone>
+run_suite() {
+  local s="$1" idx="$2" file="$3" chosen="$4" mode="$5" D glog gpid start timedout note lt c e ver j kv
+  D="run-verify/$s"
+  rm -rf "$D/mods" "$D/world" "$D/config" "$D/crash-reports" "$D/logs" "$D/.legacyconnector/cache"
+  mkdir -p "$D/mods" "$D/logs"
+  cp -f "$chosen" "$D/logs/verify-jars.txt"
+  for e in "${jars[@]}"; do
+    ver="${e%%|*}"; j="${e#*|}"
+    if [ "$ver" = "lib" ]; then cp -f "$j" "$D/mods/"; else mkdir -p "$D/mods/$ver"; cp -f "$j" "$D/mods/$ver/"; fi
+  done
+  # VERIFY_COPY: folders copied into the run folder as they are (a pack's kubejs/ or config/), so the pack's own files are never edited
+  for c in ${VERIFY_COPY:-}; do [ -d "$c" ] && { rm -rf "$D/$(basename "$c")"; cp -r "$c" "$D/"; }; done
+  [ -f "$JAR_ROOT/run-subtest/eula.txt" ] && cp -f "$JAR_ROOT/run-subtest/eula.txt" "$D/eula.txt" || echo "eula=true" > "$D/eula.txt"
+  if [ -f "$JAR_ROOT/run-subtest/server.properties" ]; then
+    sed -e "s/^server-port=.*/server-port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^query.port=.*/query.port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^rcon.port=.*/rcon.port=$((${VERIFY_PORT_BASE:-25570}+100+idx))/" \
+        -e "s/^level-seed=.*/level-seed=1710/" "$JAR_ROOT/run-subtest/server.properties" > "$D/server.properties"
+  else
+    printf 'server-port=%s\nlevel-seed=1710\nonline-mode=false\n' $((${VERIFY_PORT_BASE:-25570}+idx)) > "$D/server.properties"
+  fi
+  # a suite file may name the world type of its world: a line `# level-type: <preset id>` (world type suites, tools/dev/agent-tasks/world-types.md)
+  lt="$(grep -m1 -E '^# level-type:' "$file" | sed -e 's/^# level-type:[[:space:]]*//' -e 's/[[:space:]]*$//' | tr -d '\r')"
+  if [ -n "$lt" ]; then sed -i '/^level-type=/d' "$D/server.properties"; echo "level-type=${lt//:/\\:}" >> "$D/server.properties"; fi
+  # the dimension self test of big packs blocks the main thread for longer than the 60 s watchdog: never let it kill the test run
+  sed -i '/^max-tick-time=/d' "$D/server.properties"; echo "max-tick-time=-1" >> "$D/server.properties"
+
+  glog="build/devtools/verify-$s-gradle.log"
+  [ -n "${VERIFY_NOLOCK:-}" ] || take_slot
+  if [ -n "${LEGACYCONNECTOR_SHARED_CACHE:-}" ]; then echo "shared translation cache: $LEGACYCONNECTOR_SHARED_CACHE"; fi  # passed to the game as -Dlegacyconnector.sharedCache by build.gradle
+  if [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
+    # the game directory is the working directory (the program arguments say --gameDir .); MSYS must not rewrite the Windows arguments
+    mapfile -t cmd < <(tr -d '\r' < "$LAUNCH")
+    cmd[0]="$(cygpath -u "${cmd[0]}")"
+    ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null)
+      MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
+  else
+    ./gradlew runServerSubTest "-PsubTestDir=$D" "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${extra[@]+"${extra[@]}"} ${GRADLE_EXTRA:-} > "$glog" 2>&1 &
+  fi
+  gpid=$!
+  start=$SECONDS; timedout=""
+  while kill -0 $gpid 2>/dev/null; do
+    if [ $((SECONDS-start)) -ge "$TIMEOUT" ]; then timedout="timed out after ${TIMEOUT}s"; break; fi
+    sleep 5
+  done
+  if [ -n "$timedout" ]; then if [ "$mode" = parallel ]; then kill $gpid 2>/dev/null; else kill_server; sleep 5; kill $gpid 2>/dev/null; fi; fi
+  wait $gpid 2>/dev/null
+  [ "$mode" = parallel ] || kill_server
+  drop_slot
+
+  # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
+  "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" > "build/devtools/verify-$s-metrics.json"
+  note=""; [ -n "$timedout" ] && note="$timedout"
+  "$PY" - "$s" "build/devtools/verify-$s-metrics.json" "$note" > "$RESULTS.$s.tmp" <<'PYEOF'
+import json, sys
+print(json.dumps({"suite": sys.argv[1], "metrics": json.load(open(sys.argv[2])), **({"note": sys.argv[3]} if sys.argv[3] else {})}))
+PYEOF
+  emit "$s" "$(cat "$RESULTS.$s.tmp")"; rm -f "$RESULTS.$s.tmp"
+}
+
+JOBS="${VERIFY_JOBS:-1}"
 idx=0
 for s in "${names[@]}"; do
   idx=$((idx+1))
@@ -146,63 +207,19 @@ for s in "${names[@]}"; do
   if [ -n "$setup" ]; then echo "  SETUP: ambiguous jar pick for:$setup (see the NOTE lines above; fix the suite file)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"${setup# }\"}"; continue; fi
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 
-  D="run-verify/$s"
-  rm -rf "$D/mods" "$D/world" "$D/config" "$D/crash-reports" "$D/logs" "$D/.legacyconnector/cache"
-  mkdir -p "$D/mods" "$D/logs"
-  cp -f "$chosen" "$D/logs/verify-jars.txt"
-  for e in "${jars[@]}"; do
-    ver="${e%%|*}"; j="${e#*|}"
-    if [ "$ver" = "lib" ]; then cp -f "$j" "$D/mods/"; else mkdir -p "$D/mods/$ver"; cp -f "$j" "$D/mods/$ver/"; fi
-  done
-  # VERIFY_COPY: folders copied into the run folder as they are (a pack's kubejs/ or config/), so the pack's own files are never edited
-  for c in ${VERIFY_COPY:-}; do [ -d "$c" ] && { rm -rf "$D/$(basename "$c")"; cp -r "$c" "$D/"; }; done
-  [ -f "$JAR_ROOT/run-subtest/eula.txt" ] && cp -f "$JAR_ROOT/run-subtest/eula.txt" "$D/eula.txt" || echo "eula=true" > "$D/eula.txt"
-  if [ -f "$JAR_ROOT/run-subtest/server.properties" ]; then
-    sed -e "s/^server-port=.*/server-port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^query.port=.*/query.port=$((${VERIFY_PORT_BASE:-25570}+idx))/" -e "s/^rcon.port=.*/rcon.port=$((${VERIFY_PORT_BASE:-25570}+100+idx))/" \
-        -e "s/^level-seed=.*/level-seed=1710/" "$JAR_ROOT/run-subtest/server.properties" > "$D/server.properties"
-  else
-    printf 'server-port=%s\nlevel-seed=1710\nonline-mode=false\n' $((${VERIFY_PORT_BASE:-25570}+idx)) > "$D/server.properties"
-  fi
-  # a suite file may name the world type of its world: a line `# level-type: <preset id>` (world type suites, tools/dev/agent-tasks/world-types.md)
-  lt="$(grep -m1 -E '^# level-type:' "$file" | sed -e 's/^# level-type:[[:space:]]*//' -e 's/[[:space:]]*$//' | tr -d '\r')"
-  if [ -n "$lt" ]; then sed -i '/^level-type=/d' "$D/server.properties"; echo "level-type=${lt//:/\\:}" >> "$D/server.properties"; fi
-  # the dimension self test of big packs blocks the main thread for longer than the 60 s watchdog: never let it kill the test run
-  sed -i '/^max-tick-time=/d' "$D/server.properties"; echo "max-tick-time=-1" >> "$D/server.properties"
-
   # Minecraft 1.2.5 is on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
   extra=(); for e in "${jars[@]}"; do [ "${e%%|*}" = "1.2.5" ] && extra=("-Pmappings125"); done
-  glog="build/devtools/verify-$s-gradle.log"
-  [ -n "${VERIFY_NOLOCK:-}" ] || take_slot
-  if [ -n "${LEGACYCONNECTOR_SHARED_CACHE:-}" ]; then echo "shared translation cache: $LEGACYCONNECTOR_SHARED_CACHE"; fi  # passed to the game as -Dlegacyconnector.sharedCache by build.gradle
-  if [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
-    # the game directory is the working directory (the program arguments say --gameDir .); MSYS must not rewrite the Windows arguments
-    mapfile -t cmd < <(tr -d '\r' < "$LAUNCH")
-    cmd[0]="$(cygpath -u "${cmd[0]}")"
-    ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null)
-      MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
+  # VERIFY_JOBS=N: up to N suites at once, each with its own server slot and port (only where there is memory for N servers).
+  # A suite that needs a Gradle run of its own (1.2.5) runs alone: stopping a Gradle-started server stops every server of this checkout.
+  if [ "$JOBS" -gt 1 ] && [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
+    while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n 2>/dev/null || sleep 1; done
+    run_suite "$s" "$idx" "$file" "$chosen" parallel &
   else
-    ./gradlew runServerSubTest "-PsubTestDir=$D" "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${extra[@]+"${extra[@]}"} ${GRADLE_EXTRA:-} > "$glog" 2>&1 &
+    wait
+    run_suite "$s" "$idx" "$file" "$chosen" alone
   fi
-  gpid=$!
-  start=$SECONDS; timedout=""
-  while kill -0 $gpid 2>/dev/null; do
-    if [ $((SECONDS-start)) -ge "$TIMEOUT" ]; then timedout="timed out after ${TIMEOUT}s"; break; fi
-    sleep 5
-  done
-  if [ -n "$timedout" ]; then kill_server; sleep 5; kill $gpid 2>/dev/null; fi
-  wait $gpid 2>/dev/null
-  kill_server
-  drop_slot
-
-  # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
-  "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" > "build/devtools/verify-$s-metrics.json"
-  note=""; [ -n "$timedout" ] && note="$timedout"
-  "$PY" - "$s" "build/devtools/verify-$s-metrics.json" "$note" > "$RESULTS.tmp" <<'PYEOF'
-import json, sys
-print(json.dumps({"suite": sys.argv[1], "metrics": json.load(open(sys.argv[2])), **({"note": sys.argv[3]} if sys.argv[3] else {})}))
-PYEOF
-  emit "$s" "$(cat "$RESULTS.tmp")"; rm -f "$RESULTS.tmp"
 done
+wait
 
 # the table covers every named suite, those finished earlier in a resumed run included
 "$PY" tools/dev/verify/verify.py collect "$RDIR" "$RUN_ID" "${names[@]}" > "$RESULTS"

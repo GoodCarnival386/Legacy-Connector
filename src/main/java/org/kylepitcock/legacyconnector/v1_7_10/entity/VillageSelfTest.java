@@ -26,6 +26,14 @@ public final class VillageSelfTest {
 
     private static void run(MinecraftServer server) {
         var log = LoggerFactory.getLogger("LegacyConnector/VillageTest");
+        // generating and scanning a dozen villages takes ~40 s; with no legacy village handler there is nothing of a mod to find in them
+        // (the summary line keeps its shape, all zeros, for the suite metrics; -Dlegacyconnector.villageTestAlways=true runs it anyway)
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.creationHandlers().isEmpty()
+                && !org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyVillages1122.anyHandler()
+                && !org.kylepitcock.legacyconnector.core.flags.Flags.VILLAGE_TEST_ALWAYS.on()) {
+            log.info("VILLAGE TEST SUMMARY: 0 villages, 0 legacy pieces, 0 blocks of mods in them, 0 overlapping, 0 away from a street, 0 vanilla buildings (skipped: no legacy village handler registered)");
+            return;
+        }
         ServerLevel level = server.overworld();
         BlockPos found = level.findNearestMapStructure(StructureTags.VILLAGE, level.getSharedSpawnPos(), 60, false);
         if (found == null) {
@@ -153,7 +161,18 @@ public final class VillageSelfTest {
                 var grown = new net.minecraft.world.level.levelgen.structure.BoundingBox(box.minX() - 1, box.minY() - 8, box.minZ() - 1, box.maxX() + 1, box.maxY() + 8, box.maxZ() + 1);
                 for (var s : streets) if (s.intersects(grown)) beside = true;
                 int overlapping = 0;
-                for (var o : all) if (o != p && o.getBoundingBox().intersects(box)) overlapping++;
+                java.util.List<String> overlapped = new java.util.ArrayList<>();
+                for (var o : all) {
+                    if (o == p || !o.getBoundingBox().intersects(box)) continue;
+                    // the water tiles under a village with legacy buildings (VillageAdditions.beard) place nothing: only their box
+                    // guides the terrain adaptation, so a building over them overlaps nothing
+                    if (o instanceof org.kylepitcock.legacyconnector.core.worldgen.LegacyMarkerPiece) continue;
+                    overlapping++;
+                    var ob = o.getBoundingBox();
+                    String what = o instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece ope ? ope.getElement().toString() : o.getClass().getSimpleName();
+                    if (overlapped.size() < 8) overlapped.add(what + " " + ob.minX() + " " + ob.minY() + " " + ob.minZ() + " to " + ob.maxX() + " " + ob.maxY() + " " + ob.maxZ());
+                }
+                if (overlapping > 0) log.info("VILLAGE TEST: {} overlaps: {}", element, overlapped);
                 pieces++;
                 for (int n : ns.values()) modBlocks += n;
                 overlaps += overlapping;

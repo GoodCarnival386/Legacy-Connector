@@ -56,4 +56,16 @@ public final class NetworkHooks {
     public static boolean isVanillaConnection(net.minecraft.network.Connection connection) {
         return false;
     }
+
+    /**
+     * Forge's {@code validatePacketDirection(packetDirection, expectedDirection, connection)} (Forge 37 to 47; a mod's own network handler asks it, Kiwi
+     * does for each message): a packet that arrived the other way than its message declares ends the connection, as Forge did.
+     */
+    public static void validatePacketDirection(NetworkDirection packetDirection, java.util.Optional<NetworkDirection> expectedDirection,
+            net.minecraft.network.Connection connection) {
+        if (packetDirection != expectedDirection.orElse(packetDirection)) {
+            connection.disconnect(net.minecraft.network.chat.Component.literal("Illegal packet received, terminating connection"));
+            throw new IllegalStateException("Invalid packet received, aborting connection");
+        }
+    }
 }

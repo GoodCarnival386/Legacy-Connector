@@ -30,6 +30,11 @@ public final class ReflectiveAdapters1201 {
             if (owner == ModConfig.class && "fireEvent".equals(name) && params.length == 1
                     && params[0] == legacyconnector.v1_20_1.net.minecraftforge.fml.config.IConfigEvent.class)
                 return ReflectiveAdapters1201.class.getMethod("fireEvent", ModConfig.class, Object.class);
+            // Forge's private static ConfigTracker.openConfig(config, basePath): a mod that resets a server config deletes its file and opens it again
+            // through it (FML 4's takes a third path, the default configs)
+            if (owner == net.neoforged.fml.config.ConfigTracker.class && "openConfig".equals(name) && params.length == 2 && params[0] == ModConfig.class
+                    && params[1] == Path.class)
+                return ReflectiveAdapters1201.class.getMethod("openConfig", Object.class, ModConfig.class, Path.class);
             if (owner == legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class && "setupConfigFile".equals(name) && params.length == 3
                     && params[0] == ModConfig.class && params[1] == Path.class && params[2] == ConfigFormat.class)
                 return ReflectiveAdapters1201.class.getMethod("setupConfigFile", legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class,
@@ -118,6 +123,32 @@ public final class ReflectiveAdapters1201 {
     public static void fireEvent(ModConfig config, Object event) {
         if (config == null) return;
         net.neoforged.fml.ModList.get().getModContainerById(config.getModId()).ifPresent(c -> FacadeCompat.dispatchConfigEvent(c, event));
+    }
+
+    /**
+     * {@code ConfigTracker.openConfig(config, basePath)} (Forge 1.19-1.20.1, private static; the receiver argument is the {@code null} of the static
+     * call): opens the config's file under the base path, made from the default configs or the spec's defaults when it is missing. Forge kept server
+     * configs in the world's {@code serverconfig} folder, the path such a caller passes; FML 4 keeps them where it opened them (the config folder), so a
+     * config that was open before is opened in its own folder again, and the default configs folder is offered as FML 4's server load does.
+     */
+    public static void openConfig(Object staticReceiver, ModConfig config, Path basePath) throws ReflectiveOperationException {
+        Path base = basePath;
+        try {
+            Path open = config.getLoadedConfig() == null ? null : config.getFullPath().getParent();
+            if (open != null) base = open;
+        } catch (IllegalStateException inMemory) {
+            // the defaults NeoForge gives before a world loads have no file: the caller's folder
+        }
+        Method open = net.neoforged.fml.config.ConfigTracker.class.getDeclaredMethod("openConfig", ModConfig.class, Path.class, Path.class);
+        open.setAccessible(true);
+        Path defaults = config.getType() == ModConfig.Type.SERVER
+                ? net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(net.neoforged.fml.loading.FMLConfig.defaultConfigPath()) : null;
+        try {
+            open.invoke(null, config, base, defaults);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw e;
+        }
     }
 
     /** The members a marker handed out by {@link #missing} stands for (weak identity keys: each lookup gets its own copy of the marker). */

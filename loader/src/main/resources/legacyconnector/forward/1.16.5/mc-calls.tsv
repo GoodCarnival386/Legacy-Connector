@@ -1427,6 +1427,7 @@ net/minecraft/util/random/WeightedEntry$Wrapper	$get$model	()Lnet/minecraft/clie
 # NeoForge's setters refuse after client loading. The layer writes the same per-block set itself (ClientCalls1165.setBlockRenderLayer)
 net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setFluidRenderLayer	-
 # rendering round 8: Forge 36's model bake event came after the atlases were installed; a sprite looked up in a bake handler comes from the bake (BakeTextures)
 net/minecraft/client/resources/model/Material	sprite	()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_20_1/migrate/BakeTextures	sprite	-
 net/minecraft/client/Minecraft	getTextureAtlas	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_20_1/migrate/BakeTextures	textureAtlas	-
@@ -1509,6 +1510,11 @@ java/lang/reflect/AccessibleObject	setAccessible	(Z)V	org/kylepitcock/legacyconn
 java/lang/reflect/Method	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Method;Z)V
 java/lang/reflect/Field	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Field;Z)V
 java/lang/reflect/Constructor	setAccessible	(Z)V	org/kylepitcock/legacyconnector/compat/jdk/ReflectionCompat	setAccessible	(Ljava/lang/reflect/Constructor;Z)V
+# Forge 36 loaded every mod through one TransformingClassLoader, so Class.getResource(AsStream) of a library class found any mod's file
+# (Citadel reads /assets/<mod>/models/tabula/*.tbl of the mod that uses it); a module's class finds only its own module's files, so the call
+# falls back to the whole loader (ResourceCompat, as JavaCompatRedirects does for 1.7.10/1.12.2; Forge 37+ jars were already modules)
+java/lang/Class	getResourceAsStream	(Ljava/lang/String;)Ljava/io/InputStream;	org/kylepitcock/legacyconnector/compat/jdk/ResourceCompat	getResourceAsStream	(Ljava/lang/Class;Ljava/lang/String;)Ljava/io/InputStream;
+java/lang/Class	getResource	(Ljava/lang/String;)Ljava/net/URL;	org/kylepitcock/legacyconnector/compat/jdk/ResourceCompat	getResource	(Ljava/lang/Class;Ljava/lang/String;)Ljava/net/URL;
 # 1.16 GUI calls (GuiLists1165): an options row list built with its own size, the recipe book of 1.16 (narrow flag, removed(), PoseStack rendering)
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	initVisuals	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	initVisuals	-
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	removed	-

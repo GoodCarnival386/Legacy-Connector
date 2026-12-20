@@ -12,3 +12,6 @@ wait 60
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/panoptic-audit.js").normalize().toAbsolutePath())); "loaded"
 expect ^panoptic block [1-9][0-9]* item [1-9][0-9]* .*untranslated 0 zero-hardness-stairs 0 errors 0 namespaces .*botania :: panopticAudit()
 logabsent net\.mokich\.panoptic\.\S*(Exception|Error)|Panoptic.*(Exception|threw)
+# every hosted entity type names itself by its own key (EntityType caches its description id on first use: asked before registration, it kept
+# the defaulted registry's entity.minecraft.pig, and every hosted mob read "Pig")
+expect ^entity types [1-9][0-9]* misnamed 0 :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var U=Java.type('net.minecraft.Util');var n=0,bad=[];R.ENTITY_TYPE.keySet().forEach(function(k){if(k.getNamespace()=='minecraft')return;n++;var d=R.ENTITY_TYPE.get(k).getDescriptionId();if(d!=U.makeDescriptionId('entity',k))bad.push(k+'='+d);});return 'entity types '+n+' misnamed '+bad.length+(bad.length?' '+bad.slice(0,5).join(' '):'');})()

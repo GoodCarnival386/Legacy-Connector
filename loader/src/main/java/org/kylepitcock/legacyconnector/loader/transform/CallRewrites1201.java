@@ -95,6 +95,9 @@ public final class CallRewrites1201 {
     private static final Map<String, String[]> STATICS = Map.of(
             "net/neoforged/bus/api/IEventBus.post(Lnet/neoforged/bus/api/Event;)Z",
             new String[] {"post", "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/bus/api/Event;)Z"},
+            // the same call on Forge's concrete bus class (a mod that made its own EventBus, e.g. through BusBuilder, and calls it directly)
+            "net/neoforged/bus/EventBus.post(Lnet/neoforged/bus/api/Event;)Z",
+            new String[] {"post", "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/bus/api/Event;)Z"},
             "net/minecraft/server/level/ServerPlayer.awardRecipesByKey([Lnet/minecraft/resources/ResourceLocation;)V",
             new String[] {"awardRecipesByKey", "(Lnet/minecraft/server/level/ServerPlayer;[Lnet/minecraft/resources/ResourceLocation;)V"});
 

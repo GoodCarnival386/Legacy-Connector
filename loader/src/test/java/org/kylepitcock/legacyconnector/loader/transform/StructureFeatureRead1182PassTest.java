@@ -108,6 +108,29 @@ class StructureFeatureRead1182PassTest {
         assertEquals(StructureFeatureRead1182Pass.STRUCTURE, ((TypeInsnNode) node.methods.get(0).instructions.get(3)).desc);
     }
 
+    /** ATM7 full-perf run: Supplementaries' adventurer map trade casts each holder's value to the stand-in and asks its biomes (vanilla's jigsaw threw). */
+    @Test
+    void aStructureMethodCalledOnACastValueIsCalledOnAStructure() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/MapTrade";
+        node.superName = "java/lang/Object";
+        String set = "Lnet/minecraft/core/HolderSet;";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Ljava/lang/Object;)" + set, null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, StructureFeatureRead1182Pass.STAND_IN));
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, StructureFeatureRead1182Pass.STAND_IN, "biomes", "()" + set, false);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        assertEquals(1, StructureFeatureRead1182Pass.relaxCasts(node));
+        assertEquals(StructureFeatureRead1182Pass.STRUCTURE, ((TypeInsnNode) m.instructions.get(1)).desc);
+        assertEquals(StructureFeatureRead1182Pass.STRUCTURE, call.owner);
+    }
+
     @Test
     void aCastFeedingAStandInParameterStays() {
         ClassNode node = withStartQuery(false);

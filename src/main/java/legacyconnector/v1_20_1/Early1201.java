@@ -59,6 +59,8 @@ public final class Early1201 {
         if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
             return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.get(field, target);
         }
+        // a stand-in for a game object (Forge 40's model bakery): the field is read of the object behind it
+        if (target != null && !field.getDeclaringClass().isInstance(target)) target = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveFields1201.receiver(target);
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);
@@ -267,7 +269,7 @@ public final class Early1201 {
 
     /** Classes {@code ReflectiveAdapters1201} answers lookups on, by name: loading the adapters (and their game classes) for any other owner would be early. */
     private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder", "net.neoforged.neoforge.registries.GameData",
-            "net.neoforged.fml.config.ModConfig", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
+            "net.neoforged.fml.config.ModConfig", "net.neoforged.fml.config.ConfigTracker", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
 
     /**
      * {@code Class.getDeclaredMethod} in mod code: a Forge 1.20.1 method that NeoForge 1.21.1 does not have and that mods reach by reflection is answered

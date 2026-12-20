@@ -1164,6 +1164,7 @@ public final class Forge1201Transformer {
         int palladiumLegacyCheckboxClassesDropped = 0;
         int scalaPickles = 0;
         java.util.concurrent.atomic.AtomicInteger collapsedTypeTests = new java.util.concurrent.atomic.AtomicInteger();
+        int interfaceFlagsFixed = 0;
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1220,6 +1221,8 @@ public final class Forge1201Transformer {
         mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
+        // casts to the jar's accessor-only mixins, for objects of layer stand-ins that are not the mixin's target (AccessorCasts1201)
+        Set<String> accessorMixins = AccessorCasts1201.accessorMixins(nodes);
         Set<String> modifierSubclasses = new HashSet<>();
         for (ClassNode node : nodes) {
             jarClasses.add(node.name);
@@ -1362,7 +1365,10 @@ public final class Forge1201Transformer {
             // a mod event whose own interface asks for Forge's isCanceled/setCanceled (NeoForge's Event has neither)
             if (modEvents.test(node.name)) viaCalls += ForgeApiRewrites1201.addEventContract(node, hierarchy);
             viaCalls += AttachGuards1201.apply(node, jarClasses);
+            viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
+            // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
+            viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += ForgeApiRewrites1201.providerCasts(node);
@@ -1401,6 +1407,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.apply(node);
                 // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
+                // a legacy mod's "are OptiFine shaders on?" probe is answered from Iris (only classes that ask it)
+                viaCalls += OptiFineShaderProbes.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
                 // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry
@@ -1437,6 +1445,8 @@ public final class Forge1201Transformer {
             viaCalls += shape.apply(node, hierarchy);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
+            // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
+            viaCalls += SubscriberAccess1201.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
@@ -1869,6 +1879,10 @@ public final class Forge1201Transformer {
                     }
                 }
             }
+            // a call keeps the class/interface kind its compiler saw; where the host type changed kind (kind-changes.tsv) or another jar's class is the
+            // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
+            // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
+            interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
                 // the stack at branch targets changed: frames are computed again
@@ -1942,6 +1956,7 @@ public final class Forge1201Transformer {
                 result.notes.add("Kept-code check failed: " + ex);
             }
         }
+        if (interfaceFlagsFixed > 0) result.notes.add("Interface flags: " + interfaceFlagsFixed + " call(s) whose owner is the other kind (class / interface) on 1.21.1 corrected");
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;

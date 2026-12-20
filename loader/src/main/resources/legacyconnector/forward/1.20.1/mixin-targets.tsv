@@ -32,6 +32,29 @@ M	net/minecraft/world/entity/monster/WitherSkeleton	dropCustomDeathLoot	(Lnet/mi
 M	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;	0,1,2,3,MixinTargetCompat.nullTag@
 M	net/minecraft/world/entity/monster/AbstractSkeleton	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;	0,1,2,3,MixinTargetCompat.nullTag@
 M	net/minecraft/world/entity/monster/WitherSkeleton	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;	0,1,2,3,MixinTargetCompat.nullTag@
+# Forge 1.20.1 ForgeEventFactory.onFinalizeSpawn(mob, level, difficulty, type, data, tag) fired the event and called mob.finalizeSpawn; NeoForge 1.21.1
+# EventHooks.finalizeMobSpawn(mob, level, difficulty, type, data) does both (no tag); an @At on the call it makes takes the 4-argument finalizeSpawn
+R	net/neoforged/neoforge/event/EventHooks	onFinalizeSpawn	finalizeMobSpawn
+M	net/neoforged/neoforge/event/EventHooks	onFinalizeSpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;	0,1,2,3,4,MixinTargetCompat.nullTag@
+A	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;
+# 1.20.1 Minecraft.clearLevel(nextScreen) tore the client world down when leaving it (disconnect called it); 1.21.1 does that in
+# disconnect(nextScreen, keepResourcePacks) (its clearClientLevel only drops the level when the server reconfigures the connection)
+# (the two-argument one: every way out reaches it; the one-argument disconnect is skipped when leaving a server)
+M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	(Lnet/minecraft/client/gui/screens/Screen;Z)V	0		name=disconnect
+# Forge 1.20.1 VanillaInventoryCodeHooks.getItemHandler(level, x, y, z, side) found the item handler a hopper or dropper works with (block entities only; mods
+# add entities at its Optional.empty()); NeoForge 1.21.1 getItemHandlerAt: same parameters and answer, block capability first, then automation entities
+R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemHandlerAt
+# ItemStack.isSameItemSameTags(a, b) (same item, equal NBT) is 1.21.1 isSameItemSameComponents(a, b) (same item, equal data components): call sites
+# such as Inventory.findSlotMatchingItem keep the same call, so @At targets move to it
+A	net/minecraft/world/item/ItemStack	isSameItemSameTags	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItemSameComponents	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# A call of BlockEntity.load(tag) (a block entity reading saved data: structure placement, /data, falling blocks, BlockEntity.loadStatic) is a call of
+# loadWithComponents(tag, registries) at the same places in 1.21.1 (the R row above is for injections into load itself, whose body is loadAdditional)
+A	net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	loadWithComponents	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
+# StructureBlockEntity.loadStructure(level, unlimited, template) built the place settings and called StructureTemplate.placeInWorld; 1.21.1 private
+# placeStructure(level, template) does that part (the size check moved to its callers, so it is the unlimited case: the flag reads true). Name and
+# descriptor picked exactly: 1.21.1 has a public
+# placeStructure(ServerLevel) too
+M	net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;ZLnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)Z	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)V	0,MixinTargetCompat.trueFlag@,1	Z	name=placeStructure
 M	net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/MapItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/HangingEntityItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
@@ -93,6 +116,18 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server
 M	net/minecraft/server/level/ServerEntity	sendPairingData	(Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	MixinTargetCompat.packetSink@1
 # E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
+# 1.20.1 EnchantmentHelper.hasAquaAffinity(entity): asked by Player.getDigSpeed underwater (PlayerAquaAffinityLegacy1201Mixin)
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static
+# 1.20.1 ServerPlayer.createEndPlatform(level, spawn): a player's End platform (EndPortalBlockEndPlatformLegacy1201Mixin)
+E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+# 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
+E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
+# Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
+# classes that do not declare it (IngredientSerializerLegacy1201Mixin)
+E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
+# 1.20.1 ServerPlayer.getExitPortal(level, exitPos, isNether, border): the nether portal a player arrives at (1.21.1: NetherPortalBlock.getExitPortal
+# searches); asked for players before that search (ServerPlayerExitPortalLegacy1201Mixin, NetherPortalBlockExitPortalLegacy1201Mixin)
+E	net/minecraft/server/level/ServerPlayer	getExitPortal	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/level/border/WorldBorder;)Ljava/util/Optional;
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
@@ -173,6 +208,14 @@ M	net/minecraft/world/level/levelgen/feature/TreeFeature	place	(Lnet/minecraft/w
 M	net/minecraft/world/level/levelgen/feature/ChorusPlantFeature	place	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;)Z	(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.level@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.generator@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.random@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.origin@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.noneConfig@0
 M	net/minecraft/world/level/levelgen/feature/AbstractHugeMushroomFeature	place	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/HugeMushroomFeatureConfiguration;)Z	(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.level@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.generator@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.random@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.origin@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.mushroomConfig@0
 M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;F)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.viewPose@0,2
+# 1.16 setupRender(camera, frustum, hasCapturedFrustum, frameId, isSpectator): 1.18 dropped the frame number (mods that begin their frame at its head, instancing renderers)
+M	net/minecraft/client/renderer/LevelRenderer	setupRender	(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZIZ)V	(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZZ)V	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.frameId@,3
+# renderChunkLayer(type, pose, camX, camY, camZ[, projection]) is renderSectionLayer(type, camX, camY, camZ, frustumMatrix, projection) since 1.20.5: the pose stack
+# carried the view rotation, which 1.21.1 passes as the frustum matrix (mods that draw their own geometry after each section layer, instancing renderers;
+# the 1.16 row also binds the textures 1.16 left there: MixinTargets1165.chunkLayerPose)
+R	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	renderSectionLayer
+M	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDD)V	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.chunkLayerPose@4,1,2,3
+M	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.viewPose@4,1,2,3,5
 # --- work points 1.21.1 moved into codecs, records and registries; the layer puts the old method back (E/K, mixins Legacy*MethodsMixin) and calls it there
 E	net/minecraft/world/level/block/entity/BeehiveBlockEntity	removeIgnoredBeeTags	(Lnet/minecraft/nbt/CompoundTag;)V	static
 E	net/minecraft/world/level/block/entity/BeehiveBlockEntity	setBeeReleaseData	(ILnet/minecraft/world/entity/animal/Bee;)V	static
@@ -263,6 +306,9 @@ R	net/minecraft/resources/RegistryDataLoader	loadRegistryContents	loadContentsFr
 # 1.20.1 Entity.canEnterPose(Pose) (the free-space check of a pose change) is Player.canPlayerFitWithinBlocksAndEntitiesWhen in 1.21.1: the layer puts the
 # old method back on Entity (EntityPose1201Mixin) and the player's check asks it, so injections into it run where they ran
 E	net/minecraft/world/entity/Entity	canEnterPose	(Lnet/minecraft/world/entity/Pose;)Z
+# 1.16 World.addBlockEntity(TileEntity): every block entity entering the level (placed, or in a chunk that loads); 1.17 moved the work into the chunk.
+# The layer puts the method back on Level (LevelAddBlockEntity1165Mixin) and asks it from addFreshBlockEntities, so injections into it run where they ran
+E	net/minecraft/world/level/Level	addBlockEntity	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Z
 # --- 2026-12-18 (atm8/atm9 losses): methods 1.21.1 renamed with the same work, and @At calls it makes in another shape
 # TextureAtlas.reload(Preparations) is upload(Preparations); NeoForge's early-window NoVizFallback.fallback is windowHandoff (same parameters)
 R	net/minecraft/client/renderer/texture/TextureAtlas	reload	upload
@@ -458,3 +504,8 @@ M	net/minecraft/client/renderer/block/model/BlockModel	bake	(Lnet/minecraft/clie
 # the trident's draw: 1.16 renderToBuffer(pose, buffer, light, overlay, 1, 1, 1, 1), 1.21.1's white default renderToBuffer(pose, buffer, light, overlay)
 # (ThrownTridentRenderer.render and BlockEntityWithoutLevelRenderer both call that one)
 A	net/minecraft/client/model/TridentModel	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V
+# 1.19.2 VibrationListener (a sculk sensor's, a warden's, a mob's own) is VibrationSystem$Listener since 1.19.4 (the 1.19.2 class is the stand-in
+# LegacyVibrationListener1192, whose own vibrations go through a VibrationSystem$Listener too): handleGameEvent(level, message) is handleGameEvent(level,
+# event, context, position); the handler gets the message rebuilt from them (no recipient: 1.21.1 does not hand the listener's owner over)
+C	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192	handleGameEvent	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener	-	handleGameEvent
+M	net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener	handleGameEvent	(Lnet/minecraft/server/level/ServerLevel;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192;)Z	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192.sent@1+2+3

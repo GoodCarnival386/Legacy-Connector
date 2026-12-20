@@ -45,6 +45,7 @@ public final class ContainedGeometry1201 {
     public static IUnbakedGeometry<?> read(IGeometryLoader<?> loader, JsonObject json, JsonDeserializationContext context) {
         String mod = ownerOf(loader);
         if (mod == null) return loader.read(json, context);
+        DeferredUnbakedModel1201.enter();
         try {
             return loader.read(json, context);
         } catch (JsonParseException e) {
@@ -52,6 +53,8 @@ public final class ContainedGeometry1201 {
         } catch (RuntimeException | LinkageError | StackOverflowError e) {
             lost(mod, loader, "reading a model", e);
             throw new JsonParseException("model loader " + loader.getClass().getName() + " of " + mod + " failed: " + e, e);
+        } finally {
+            DeferredUnbakedModel1201.exit();
         }
     }
 
@@ -98,6 +101,10 @@ public final class ContainedGeometry1201 {
         String cls = source.getClass().getName();
         String detail = cls + " threw while " + step + " (" + e + "); that model is the missing model, the reload goes on";
         LegacyProblems.record(LegacyProblems.Kind.MISSING_MODEL, mod, cls + " " + step + " " + e.getClass().getName(), detail);
-        LOG.warn("Mod '{}': {}", mod, detail);
+        // the first failure of each model class and exception carries its stack (the cause is in the mod's code or in what the layer gave it)
+        if (STACKS_LOGGED.add(cls + ":" + step + ":" + e.getClass().getName())) LOG.warn("Mod '{}': {}", mod, detail, e);
+        else LOG.warn("Mod '{}': {}", mod, detail);
     }
+
+    private static final java.util.Set<String> STACKS_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 }

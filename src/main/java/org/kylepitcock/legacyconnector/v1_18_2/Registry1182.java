@@ -328,6 +328,9 @@ public final class Registry1182 {
             postLegacy(key, modIds, LATE_PHASES);
             afterDispatch(key);
         }
+        // Forge filled @ObjectHolder fields after each registry's event. A late part posted after the last RegisterEvent (a mod's own registry,
+        // Common Capabilities' ingredient components) had no fill until load complete, after the mod's common setup read the field (null)
+        org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.inject();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

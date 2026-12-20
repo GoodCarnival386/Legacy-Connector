@@ -96,4 +96,18 @@ public final class ClientHooks1182 {
                 overlay == null ? null : atlas.getSprite(overlay),
         };
     }
+
+    /** Forge 37 to 40's {@code ForgeModelBakery.getSpecialModels()}, an instance method: the models mods asked for with {@code addSpecialModel}. */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> specialModels(legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery bakery) {
+        return legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.specialModels();
+    }
+
+    /**
+     * Forge 40's {@code ModelBakery.resourceManager} (1.21.1's bakery loads from prepared model maps and keeps none): the game's resource manager, which
+     * the bakery read from. Answers an accessor mixin of it (Botania's {@code getResourceManager}, mc-calls {@code $get$resourceManager}). Takes any
+     * object: the receiver may be the layer's {@code ForgeModelBakery}, which stands in for Forge 40's subclass and is not a {@code ModelBakery}.
+     */
+    public static net.minecraft.server.packs.resources.ResourceManager resourceManager(Object bakery) {
+        return net.minecraft.client.Minecraft.getInstance().getResourceManager();
+    }
 }

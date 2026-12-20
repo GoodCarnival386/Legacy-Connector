@@ -44,6 +44,8 @@ public final class CoremodSites {
     /** A discovered hook call: where, and the static method. */
     /** The loader's op column for a head hook that returns on false (CoremodHookDiscovery.RETURNS_ON_FALSE). */
     static final String RETURNS_ON_FALSE = "ifne_return";
+    /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
+    static final String INSTANCE = "instance:";
 
     record Listed(String site, String owner, String name, String desc, String op) {}
 
@@ -74,9 +76,12 @@ public final class CoremodSites {
             "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#after:f2d",
             "net/minecraft/entity/projectile/EntityThrowable.func_70071_h_()V#after:invokevirtual net/minecraft/entity/projectile/EntityThrowable.func_70185_h()F");
 
-    /** FoodStats.onUpdate: the ticks between two natural heals (80). Values: player, ticks. */
+    /**
+     * FoodStats.onUpdate: the ticks between two natural heals (the first 80; the second, between two starvation hits, is
+     * {@code CoremodSitesFood.STARVATION_RATE}: a coremod that patches both gets each hook called once, at its own place). Values: player, ticks.
+     */
     public static final Site HEAL_RATE = site("natural healing rate", new Class<?>[] {PLAYER, int.class},
-            "net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
+            "=net/minecraft/util/FoodStats.func_75118_a(Lnet/minecraft/entity/player/EntityPlayer;)V#const:80");
 
     /** MinecraftServer.run: the milliseconds of one tick (50). Value: milliseconds. */
     public static final Site TICK_MILLIS = site("server tick length", new Class<?>[] {long.class},
@@ -433,9 +438,13 @@ public final class CoremodSites {
                 BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#head");
         public static final Site ANGLES_POST = site("biped model pose (end)", MODEL, BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#tail");
 
-        /** EntityPlayerSP.onLivingUpdate, after the keyboard was read. Values: player, its movement input. */
+        /**
+         * EntityPlayerSP.onLivingUpdate, right after the keyboard was read (MovementInput.updatePlayerMoveState), before the slowdown of an item in use.
+         * Values: player, its movement input. The second key is the one hook lists written before the loader found the real anchor carry.
+         */
         public static final Site MOVEMENT_INPUT = site("movement input",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP.class, legacyconnector.v1_7_10.net.minecraft.util.MovementInput.class},
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:invokevirtual net/minecraft/util/MovementInput.func_78898_a()V",
                 "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:aload 0");
         /** Minecraft.rightClickMouse, first thing: true drops the click. */
         public static final Site USE_CLICK = site("right click", new Class<?>[0], "net/minecraft/client/Minecraft.func_147121_ag()V#head-cancel");
@@ -462,6 +471,12 @@ public final class CoremodSites {
         public static final Site NIGHT_VISION_ACTIVE = site("night vision (light map)", new Class<?>[] {boolean.class},
                 "net/minecraft/client/renderer/EntityRenderer.func_78472_g(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70644_a(Lnet/minecraft/potion/Potion;)Z")
                 .returns(boolean.class);
+        /**
+         * EntityRenderer.getNightVisionBrightness, first thing: whether the night vision effect counts. A hook that answers false gives the amount without the
+         * effect (nothing, then the amount hooks). Value: the player.
+         */
+        public static final Site NIGHT_VISION_GATE = site("night vision (has the effect)", new Class<?>[] {PLAYER},
+                "net/minecraft/client/renderer/EntityRenderer.func_82830_a(Lnet/minecraft/entity/player/EntityPlayer;F)F#after:aload 1").returns(boolean.class);
         /** EntityRenderer.getNightVisionBrightness. Values: amount, player, partial tick. */
         public static final Site NIGHT_VISION_AMOUNT = site("night vision amount", new Class<?>[] {float.class, PLAYER, float.class},
                 "net/minecraft/client/renderer/EntityRenderer.func_82830_a(Lnet/minecraft/entity/player/EntityPlayer;F)F#after:aload 1",
@@ -514,6 +529,12 @@ public final class CoremodSites {
             return NIGHT_VISION_ACTIVE.active() ? Boolean.TRUE.equals(NIGHT_VISION_ACTIVE.modify(0, active)) : active;
         }
 
+        /** {@link #NIGHT_VISION_GATE}: whether the player's night vision effect counts. */
+        public static boolean nightVisionCounts(net.minecraft.world.entity.LivingEntity entity) {
+            if (!NIGHT_VISION_GATE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return true;
+            return !NIGHT_VISION_GATE.vetoes(view);
+        }
+
         /** {@link #NIGHT_VISION_AMOUNT}. */
         public static float nightVisionAmount(net.minecraft.world.entity.LivingEntity entity, float amount, float partialTick) {
             if (!NIGHT_VISION_AMOUNT.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return amount;
@@ -523,6 +544,29 @@ public final class CoremodSites {
         private static final String ER = "net/minecraft/client/renderer/EntityRenderer.";
 
         /** Minecraft.runTick, after the pick block key was handled. */
+        /**
+         * Minecraft.runTick: every read of the attack key ({@code keyBindAttack}) while it handles the mouse buttons; a hook answers the key that counts
+         * (Fisk's Superheroes swaps attack and use for some heroes). Place: the reads of {@code keyAttack} in 1.21's {@code handleKeybinds}. Value: the key.
+         */
+        public static final Site ATTACK_KEY = site("attack key read", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class},
+                MC + "func_71407_l()V#after:getfield net/minecraft/client/settings/GameSettings.field_74312_F Lnet/minecraft/client/settings/KeyBinding;")
+                .returns(legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class);
+        /** Minecraft.runTick: every read of the use key ({@code keyBindUseItem}), as {@link #ATTACK_KEY}. Value: the key. */
+        public static final Site USE_KEY = site("use key read", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class},
+                MC + "func_71407_l()V#after:getfield net/minecraft/client/settings/GameSettings.field_74313_G Lnet/minecraft/client/settings/KeyBinding;")
+                .returns(legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.class);
+
+        /** {@link #ATTACK_KEY} and {@link #USE_KEY}: the modern key mapping of the legacy key a hook answers ({@code key} without a hook or view). */
+        public static net.minecraft.client.KeyMapping clickKey(Site site, net.minecraft.client.KeyMapping key) {
+            if (!site.active()) return key;
+            var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            var settings = mc == null ? null : legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(mc);
+            if (settings == null) return key;
+            var legacy = site == ATTACK_KEY ? settings.keyBindAttack : settings.keyBindUseItem;
+            if (legacy == null || legacy.mcc$modern() != key) return key;
+            return site.modify(0, legacy) instanceof legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding answer ? answer.mcc$modern() : key;
+        }
+
         public static final Site PICK_BLOCK = site("pick block key", new Class<?>[0], MC + "func_71407_l()V#after:invokespecial net/minecraft/client/Minecraft.func_147112_ai()V");
         /** EntityRenderer.updateCameraAndRender: a hook answering true takes the mouse look over (the game's own turning is left out). */
         public static final Site MOUSE_OVERRIDE = site("mouse look override", new Class<?>[0], ER + "func_78480_b(F)V#after:ifeq");
@@ -543,8 +587,47 @@ public final class CoremodSites {
         public static final Site CAMERA_START = site("camera orientation (start)",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class, float.class},
                 ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/opengl/GL11.glRotatef(FFFF)V");
-        /** EntityRenderer.orientCamera, last thing: hooks rotate the view (GL calls). Value: partial tick. */
-        public static final Site CAMERA_END = site("camera orientation (end)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code gluPerspective} (the projection matrix): hooks turn the projection with GL calls, outside
+         * every view transform (an upside-down view). Place: the projection matrix of 1.21's {@code renderLevel}, before the hurt and bob transforms are
+         * multiplied in, as 1.7.10 multiplied them in the model view after it. Value: partial tick.
+         */
+        public static final Site PROJECTION_TURN = site("projection turn", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/util/glu/Project.gluPerspective(FFFF)V");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code setupViewBobbing} (inside its view bobbing check): hooks move the view with GL calls after
+         * the bob. Place: after 1.21's {@code bobView} in {@code renderLevel}, on the same pose stack. Value: partial tick.
+         */
+        public static final Site VIEW_SHIFT = site("view shift after bobbing", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78475_f(F)V");
+        /**
+         * EntityRenderer.setupViewBobbing: the player's walked distance as the bob reads it (both reads of distanceWalkedModified and the one of
+         * prevDistanceWalkedModified; a size mod scales the stride). Place: the same three reads ({@code walkDist}, {@code walkDistO}) in 1.21's
+         * {@code bobView}. Values: the distance, the player, partial tick.
+         */
+        public static final Site VIEW_BOB_DISTANCE = site("view bob walked distance", new Class<?>[] {float.class, PLAYER, float.class},
+                ER + "func_78475_f(F)V#after:getfield net/minecraft/entity/player/EntityPlayer.field_70140_Q F",
+                ER + "func_78475_f(F)V#after:getfield net/minecraft/entity/player/EntityPlayer.field_70141_P F").returns(float.class);
+        /**
+         * EntityRenderer.setupViewBobbing: the sideways sway factor (0.5) and the height of the bob ({@code Math.abs} of the first translation). Place: the
+         * same constant and the first {@code Math.abs} of 1.21's {@code bobView}. Values: the value, the player, partial tick.
+         */
+        public static final Site VIEW_BOB_AMOUNT = site("view bob amount", new Class<?>[] {float.class, PLAYER, float.class},
+                ER + "func_78475_f(F)V#after:ldc 0.5",
+                "=" + ER + "func_78475_f(F)V#after:invokestatic java/lang/Math.abs(F)F").returns(float.class);
+        /**
+         * EntityRenderer.orientCamera, last thing (or right after its call in setupCameraTransform): hooks rotate the view (GL calls). Values: partial tick,
+         * the renderer.
+         */
+        public static final Site CAMERA_END = site("camera orientation (end)",
+                new Class<?>[] {float.class, legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class}, ER + "func_78467_g(F)V#tail",
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78467_g(F)V");
+
+        /** {@link #VIEW_BOB_DISTANCE} and {@link #VIEW_BOB_AMOUNT}. */
+        public static float viewBob(Site site, net.minecraft.world.entity.player.Player player, float value, float partialTick) {
+            if (!site.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return value;
+            return ((Number) site.modify(0, value, view, partialTick)).floatValue();
+        }
         /** PlayerControllerMP.getBlockReachDistance, last thing. Values: distance, the controller (always null here). */
         public static final Site BLOCK_REACH = site("block reach distance",
                 new Class<?>[] {float.class, legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP.class},
@@ -586,6 +669,54 @@ public final class CoremodSites {
         public static final Site FIRST_PERSON_ARM = site("first person arm", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
                 "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head-cancel");
+        /**
+         * RenderPlayer.renderFirstPersonArm, first thing, the other way round: a hook that answers false leaves the game's own arm out, the method goes
+         * on after it (Fisk's Superheroes draws a suit's arm there). Values: the player renderer, the player.
+         */
+        public static final Site FIRST_PERSON_ARM_DRAWS = site("first person arm (whether the game draws it)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(boolean.class);
+        /** RenderPlayer.renderFirstPersonArm, last thing (after the arm is drawn). Values: the player renderer, the player. */
+        public static final Site FIRST_PERSON_ARM_END = site("first person arm (end)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#tail");
+
+        /**
+         * RenderPlayer.doRender: how far a sneaking player is drawn lower (0.125; a size mod scales it). Place: 1.21's crouch offset of the player renderer
+         * (2/16 times the player's scale), scaled by the hook's answer over 0.125. Values: the player, the offset.
+         */
+        public static final Site SNEAK_RENDER_OFFSET = site("sneaking player render offset", new Class<?>[] {PLAYER, double.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125")
+                .returns(double.class);
+
+        /** {@link #SNEAK_RENDER_OFFSET}: the factor for the modern crouch offset (1 without a hook). */
+        public static double sneakRenderFactor(net.minecraft.world.entity.player.Player player) {
+            if (!SNEAK_RENDER_OFFSET.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return 1.0;
+            return ((Number) SNEAK_RENDER_OFFSET.modify(1, view, 0.125)).doubleValue() / 0.125;
+        }
+
+        private static final String GUI_ENTITY = "net/minecraft/client/gui/inventory/GuiInventory.func_147046_a(IIIFFLnet/minecraft/entity/EntityLivingBase;)V";
+        /**
+         * GuiInventory.drawEntityOnScreen: the size the entity is drawn at (each argument of its glScalef; a size mod keeps a giant in the box). Place:
+         * the scale 1.21's {@code renderEntityInInventoryFollowsAngle} starts from (before it divides by the entity's own scale). Values: the scale, the
+         * entity.
+         */
+        public static final Site INVENTORY_ENTITY_SCALE = site("inventory entity scale", new Class<?>[] {int.class, LIVING},
+                GUI_ENTITY + "#before:iload 2", GUI_ENTITY + "#before:invokestatic org/lwjgl/opengl/GL11.glScalef(FFF)V").returns(float.class);
+        /** GuiInventory.drawEntityOnScreen: the x the entity is drawn at. Values: x, y (the feet), the entity. */
+        public static final Site INVENTORY_ENTITY_X = site("inventory entity x", new Class<?>[] {int.class, int.class, LIVING},
+                GUI_ENTITY + "#before:ldc 50.0").returns(float.class);
+        /** {@link #INVENTORY_ENTITY_SCALE}. */
+        public static float inventoryScale(net.minecraft.world.entity.LivingEntity entity, int scale) {
+            if (!INVENTORY_ENTITY_SCALE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return scale;
+            return ((Number) INVENTORY_ENTITY_SCALE.modify(0, scale, view)).floatValue();
+        }
+
+        /** {@link #INVENTORY_ENTITY_X}. */
+        public static float inventoryX(net.minecraft.world.entity.LivingEntity entity, float x, float feetY) {
+            if (!INVENTORY_ENTITY_X.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return x;
+            return ((Number) INVENTORY_ENTITY_X.modify(0, Math.round(x), Math.round(feetY), view)).floatValue();
+        }
 
         /** {@link #LIMB_SWING_RENDER} and {@link #LIMB_AMOUNT_RENDER}. */
         public static float limb(Site site, net.minecraft.world.entity.LivingEntity entity, float value) {
@@ -1029,8 +1160,13 @@ public final class CoremodSites {
      * method over (block loops, an entity search per call) then ran several times per entity and tick, and a few hundred items or mobs stalled the
      * server for seconds. The hook answers the movement queries; the others keep the game's own answer, as they kept vanilla's in 1.7.10.
      */
+    /** Whether an entity's movement is collecting its collisions on this thread ({@link #movement}). */
+    static boolean inMovement() {
+        return IN_MOVEMENT.get() != null;
+    }
+
     public static void movement(boolean start) {
-        if (!COLLISION_BOXES.listed()) return;
+        if (!COLLISION_BOXES.listed() && !CoremodSitesCollision.EXTRA_BOXES.listed()) return;
         if (start) IN_MOVEMENT.set(Boolean.TRUE);
         else IN_MOVEMENT.remove();
     }
@@ -1147,6 +1283,13 @@ public final class CoremodSites {
             return cancel;
         }
 
+        /** Calls every hook; true when one answered false (a hook after which the patched method gave up: "may this happen" asked of the mod). */
+        public boolean vetoes(Object... values) {
+            boolean veto = false;
+            for (Bound b : bound()) if (!b.combiner && Boolean.FALSE.equals(call(b, values))) veto = true;
+            return veto;
+        }
+
         /** Calls every hook, ignoring results. */
         public void fire(Object... values) {
             for (Bound b : bound()) if (!b.combiner) call(b, values);
@@ -1234,6 +1377,18 @@ public final class CoremodSites {
             return null;
         }
 
+        /**
+         * The type a hook here declares for offered value {@code index}, when it is narrower than the place's (null otherwise): a place that offers
+         * {@code Object} for a value the patched class built itself (an object of the coremod's own API, made from the game's numbers) makes it of this type.
+         */
+        public Class<?> typeOf(int index) {
+            for (Bound b : bound()) {
+                if (b.combiner) continue;
+                for (int i = 0; i < b.from.length; i++) if (b.from[i] == index && b.narrowed[i] != null && b.narrowed[i] != offered[index]) return b.narrowed[i];
+            }
+            return null;
+        }
+
         /** The result of the first hook (one that stands in for a call), or {@code fallback} when it failed. */
         public Object replace(Object fallback, Object... values) {
             for (Bound b : bound()) {
@@ -1271,7 +1426,7 @@ public final class CoremodSites {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
                 if (!INDEX.usable(l, viaFallback)) continue;
-                Class<?> joins = plain ? null : combines(l.desc);
+                Class<?> joins = plain || l.op.startsWith(INSTANCE) ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
             }
@@ -1448,10 +1603,14 @@ public final class CoremodSites {
             CoremodSitesClientGui.touch();
             CoremodSitesShader.touch();
             CoremodSitesSprite.touch();
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch(); // the lightmap places, shared with 1.12.2
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
         CoremodSitesGen.touch(); // generation and block updates
+        CoremodSitesPlants.touch(); // the random tick of the vanilla plants
+        CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
+        CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
@@ -1519,10 +1678,12 @@ public final class CoremodSites {
                 LOG.debug("Coremod hook {}.{}: the class is not loaded (its mod is not in this pack any more)", className, l.name);
                 return null;
             }
+            // an instance hook: the method is called on what the coremod's static getter answers (asked at every call: a singleton made late)
+            boolean instance = l.op.startsWith(INSTANCE);
             String[] params = parameters(l.desc);
             Method method = null;
             for (Method m : owner.getDeclaredMethods()) {
-                if (!Modifier.isStatic(m.getModifiers()) || !m.getName().equals(l.name) || m.getParameterCount() != params.length) continue;
+                if (Modifier.isStatic(m.getModifiers()) == instance || !m.getName().equals(l.name) || m.getParameterCount() != params.length) continue;
                 boolean same = true;
                 for (int i = 0; i < params.length && same; i++) same = legacyName(m.getParameterTypes()[i]).equals(params[i]);
                 if (same) {
@@ -1534,7 +1695,7 @@ public final class CoremodSites {
                 // older versions: a parameter class the forward layer renamed; the only static method of that name and size is the hook
                 int n = 0;
                 for (Method m : owner.getDeclaredMethods()) {
-                    if (Modifier.isStatic(m.getModifiers()) && m.getName().equals(l.name) && m.getParameterCount() == params.length && n++ == 0) method = m;
+                    if (Modifier.isStatic(m.getModifiers()) != instance && m.getName().equals(l.name) && m.getParameterCount() == params.length && n++ == 0) method = m;
                 }
                 if (n != 1) method = null;
             }
@@ -1581,13 +1742,43 @@ public final class CoremodSites {
             method.setAccessible(true);
             // fixed arity: a varargs hook (RandomPatches' particle hook ends in int...) would otherwise take its array as one element to collect
             MethodHandle handle = MethodHandles.lookup().unreflect(method).asFixedArity();
+            if (instance) {
+                MethodHandle getter = getter(l.op.substring(INSTANCE.length()), owner);
+                if (getter == null) {
+                    LOG.debug("Coremod hook {}.{}{}: the getter {} of its receiver was not found", className, l.name, l.desc, l.op);
+                    return null;
+                }
+                handle = MethodHandles.foldArguments(handle, getter.asType(MethodType.methodType(owner)));
+            }
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
-            return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method, from, offered), l.op);
+            return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method, from, offered),
+                    instance ? "" : l.op);
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
         }
+    }
+
+    /** The static no-argument method {@code <owner>.<name>()<desc>} (owner in internal form) that answers an instance hook's receiver, or null. */
+    private static MethodHandle getter(String spec, Class<?> receiver) throws IllegalAccessException {
+        int paren = spec.indexOf('(');
+        int dot = paren < 0 ? -1 : spec.lastIndexOf('.', paren);
+        if (dot <= 0 || !spec.startsWith("()", paren)) return null;
+        Class<?> owner;
+        try {
+            owner = Class.forName(spec.substring(0, dot).replace('/', '.'), true, receiver.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
+        String name = spec.substring(dot + 1, paren);
+        for (Method m : owner.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers()) && m.getName().equals(name) && m.getParameterCount() == 0 && receiver.isAssignableFrom(m.getReturnType())) {
+                m.setAccessible(true);
+                return MethodHandles.lookup().unreflect(m);
+            }
+        }
+        return null;
     }
 
     /** The 1.7.10 name of a translated parameter type, as descriptors spell it ({@code F}, {@code net/minecraft/entity/Entity}, {@code [I}). */
