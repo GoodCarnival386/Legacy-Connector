@@ -133,7 +133,42 @@ public class Loader {
         }
         // A modern mod of the same id is not the legacy one: legacy integrations call the legacy API (ChromatiCraft registered its
         // Forestry bee frame for ATM10's modern Forestry and failed on the missing forestry.api classes). Bridged APIs are above.
+        // Last: a loaded mod's display name, which FML never matched (see ModDisplayNames: the layer deliberately differs here).
+        String byName = mcc$idForDisplayName(modname);
+        if (byName != null && !byName.equals(modname)) {
+            var active = LegacyModContainer1710.active();
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.ModDisplayNames.logMatch(active == null ? null : active.getModId(), modname, byName);
+            return isModLoaded(byName);
+        }
         return false;
+    }
+
+    /** Display name -> mod id of the mods hosted on this shim and the coremods' containers, rebuilt when that set changes. */
+    private static volatile Map<String, String> mcc$namesIndex = Map.of();
+    private static volatile long mcc$namesStamp = -1L;
+
+    /**
+     * The mod id of the one loaded mod (hosted on this shim, or a coremod's container) whose display name is exactly {@code name}; null when
+     * none or several carry it. O(1) once the mods are constructed (mods look up thousands of absent names).
+     */
+    private static String mcc$idForDisplayName(String name) {
+        // the containers appear while the mods are constructed: until then the index is rebuilt on each call, afterwards once per state
+        LoaderState state = mcc$state;
+        long stamp = ((long) state.ordinal() << 32) | MCC$CORE_CONTAINERS.size();
+        Map<String, String> index = mcc$namesIndex;
+        if (stamp != mcc$namesStamp || state.ordinal() <= LoaderState.CONSTRUCTING.ordinal()) {
+            Map<String, String> idToName = new LinkedHashMap<>();
+            for (LegacyModRecord r : LegacyMods.ordered()) {
+                if (r.platformData instanceof LegacyModContainer1710) idToName.putIfAbsent(r.legacyId, r.name());
+            }
+            for (ModContainer c : MCC$CORE_CONTAINERS) if (c.getModId() != null) idToName.putIfAbsent(c.getModId(), c.getName());
+            index = org.kylepitcock.legacyconnector.v1_7_10.bridge.ModDisplayNames.index(idToName);
+            mcc$namesIndex = index;
+            mcc$namesStamp = stamp;
+        }
+        // an id match was answered by the checks before isModLoaded's fallback: only a display-name match counts here
+        String id = org.kylepitcock.legacyconnector.v1_7_10.bridge.ModDisplayNames.resolve(name, java.util.Set.of(), index);
+        return id == null || id.equalsIgnoreCase(name) ? null : id;
     }
 
     /** Minecraft's entry in the mod list. */
@@ -211,7 +246,11 @@ public class Loader {
             ModContainer c = super.get(key);
             if (c != null || !(key instanceof String s)) return c;
             for (var e : entrySet()) if (e.getKey().equalsIgnoreCase(s)) return e.getValue();
-            return isModLoaded(s) ? pseudo(s) : null;
+            if (!isModLoaded(s)) return null;
+            // a display name isModLoaded accepted: the named mod's own container
+            String byName = mcc$idForDisplayName(s);
+            ModContainer named = byName == null ? null : super.get(byName);
+            return named != null ? named : pseudo(s);
         }
 
         @Override
