@@ -212,6 +212,21 @@ class Datagen1201Test implements Opcodes {
         assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
     }
 
+    /** An enum in a package called datagen is a type of the mod used at run time (Supplementaries' wood types): its values() casts an array of the enum and stays. */
+    @Test
+    void enumValuesInDatagenPackageIsKept() {
+        ClassNode wood = cls("m/datagen/types/WoodTypes", "java/lang/Enum");
+        wood.access |= ACC_ENUM | ACC_FINAL;
+        MethodNode values = method(wood, ACC_PUBLIC | ACC_STATIC, "values", "()[Lm/datagen/types/WoodTypes;", null, null);
+        values.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, "[Lm/datagen/types/WoodTypes;", "clone", "()Ljava/lang/Object;", false));
+        ClassNode provider = cls("m/datagen/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
+        int before = values.instructions.size();
+
+        Datagen1201.apply(List.of(wood, provider));
+
+        assertEquals(before, values.instructions.size());
+    }
+
     @Test
     void runtimeRecipeInDatagenPackageIsKept() {
         ClassNode recipe = cls("m/datagen/custom/ClearRecipe", "net/minecraft/world/item/crafting/ShapelessRecipe");

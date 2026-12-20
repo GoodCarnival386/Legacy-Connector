@@ -893,7 +893,7 @@ public final class Mc1201Hierarchy {
 
     private void collect(String name, List<String> out, Set<String> seen) {
         if (name == null || !seen.add(name)) return;
-        if (!mod.containsKey(name) && !peers.containsKey(name)) out.add(name);
+        if (!mod.containsKey(name) && (!peers.containsKey(name) || LegacyJarTransformer.isProvidedLibrary(name))) out.add(name); // a peer's bundled JOML is the game's JOML
         for (String s : supers(name)) collect(s, out, seen);
     }
 }
