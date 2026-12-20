@@ -35,4 +35,15 @@ class PlayerInfo1192Test {
         assertEquals(40L, PlayerInfo1192.getHealthBlinkTime(info));
         assertEquals(5L, PlayerInfo1192.getLastHealthTime(info));
     }
+
+    /** The tab list frame id a heart renderer stores on an entry reads back for that entry only (0 before it is set). */
+    @Test
+    void theRenderVisibilityIdIsKeptPerEntry() {
+        PlayerInfo a = new PlayerInfo(new GameProfile(UUID.randomUUID(), "a"), false);
+        PlayerInfo b = new PlayerInfo(new GameProfile(UUID.randomUUID(), "b"), false);
+        assertEquals(0L, PlayerInfo1192.getRenderVisibilityId(a));
+        PlayerInfo1192.setRenderVisibilityId(a, 123456789012L);
+        assertEquals(123456789012L, PlayerInfo1192.getRenderVisibilityId(a));
+        assertEquals(0L, PlayerInfo1192.getRenderVisibilityId(b));
+    }
 }

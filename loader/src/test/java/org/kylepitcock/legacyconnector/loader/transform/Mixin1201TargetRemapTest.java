@@ -319,6 +319,22 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(parent, n.superName);
     }
 
+    /**
+     * 1.19.2 Player declared getDimensions(pose); 1.21.1 Player only inherits LivingEntity's final getDimensions, so Mixin would find nothing to inject
+     * into. The row moves the injection to Player.getDefaultDimensions(pose), which answers the pose's box as the old method did.
+     */
+    @Test
+    void anInjectionIntoAnOnlyInheritedMethodFollowsItsRow_playerGetDimensions() {
+        ClassNode n = mixin("m/PlayerMixin", "net/minecraft/world/entity/player/Player");
+        handler(n, "shrink", "(Lnet/minecraft/world/entity/Pose;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V",
+                "getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.dropped.size(), String.valueOf(st.dropped));
+        String sel = selector(find(n, "shrink"));
+        assertTrue(sel == null || !sel.startsWith("getDimensions"), "the selector left getDimensions: " + sel + " " + st.repair.notes);
+        assertTrue(String.valueOf(st.repair.notes).contains("getDefaultDimensions"), String.valueOf(st.repair.notes));
+    }
+
     /** An item overlay drawn at HEAD of ItemRenderer.renderGuiItemDecorations(font, stack, x, y, text): 1.20 moved it to GuiGraphics.renderItemDecorations. */
     @Test
     void guiItemDecorationsWithTextMoveToGuiGraphics() {
