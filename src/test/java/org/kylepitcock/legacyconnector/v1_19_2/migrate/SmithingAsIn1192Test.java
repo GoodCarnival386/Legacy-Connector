@@ -33,6 +33,22 @@ class SmithingAsIn1192Test {
         assertEquals(List.of(transform), Common1192.smithingAsIn1192(RecipeType.SMITHING, List.of(transform, trim)));
     }
 
+    /** 1.16's {@code byType(SMITHING)} (JEI 1.16's smithing category read it and cast each recipe): the trim recipes are left out of the map too. */
+    @Test
+    void theSmithingMapKeepsOnlyTheTransformRecipes() {
+        var transform = new SmithingTransformRecipe(Ingredient.EMPTY, Ingredient.of(Items.DIAMOND_SWORD), Ingredient.of(Items.NETHERITE_INGOT),
+                new ItemStack(Items.NETHERITE_SWORD));
+        var trim = new SmithingTrimRecipe(Ingredient.EMPTY, Ingredient.of(Items.DIAMOND_CHESTPLATE), Ingredient.of(Items.REDSTONE));
+        var up = net.minecraft.resources.ResourceLocation.withDefaultNamespace("netherite_sword_smithing");
+        var tr = net.minecraft.resources.ResourceLocation.withDefaultNamespace("coast_armor_trim_smithing_template_smithing_trim");
+        java.util.Map<Object, Object> all = new java.util.LinkedHashMap<>();
+        all.put(up, transform);
+        all.put(tr, trim);
+        assertEquals(java.util.Map.of(up, transform), Common1192.smithingAsIn1192(RecipeType.SMITHING, all));
+        java.util.Map<Object, Object> other = java.util.Map.of(up, "anything");
+        assertSame(other, Common1192.smithingAsIn1192(RecipeType.CRAFTING, other));
+    }
+
     @Test
     void otherTypesAreUnchanged() {
         List<Object> list = List.of("anything");

@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
+import org.kylepitcock.legacyconnector.core.glsl.LineStipple;
 import org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165;
@@ -26,11 +27,13 @@ public final class RawGl1165 {
      * ({@link GlFixed1165#clipEnable}: in the core profile they would switch on clip distances no 1.21.1 shader writes); any other capability is GL's.
      */
     public static void glEnable(int cap) {
+        if (DisplayLists1165.recordState(() -> glEnable(cap))) return;
         if (GlFixed1165.clipEnable(cap, true) || fixedFunction(cap, true)) return;
         org.lwjgl.opengl.GL11.glEnable(cap);
     }
 
     public static void glDisable(int cap) {
+        if (DisplayLists1165.recordState(() -> glDisable(cap))) return;
         if (GlFixed1165.clipEnable(cap, false) || fixedFunction(cap, false)) return;
         org.lwjgl.opengl.GL11.glDisable(cap);
     }
@@ -43,6 +46,7 @@ public final class RawGl1165 {
         return org.lwjgl.opengl.GL11.glIsEnabled(cap);
     }
 
+    static final int GL_LINE_STIPPLE = 0x0B24;
     static final int GL_FOG = 0x0B60, GL_TEXTURE_GEN_S = 0x0C60, GL_TEXTURE_GEN_Q = 0x0C63;
 
     /** The fixed-function capabilities a 1.16 mod switched with raw calls, as {@code glIsEnabled} answers them (GL's initial state: all off). */
@@ -50,7 +54,7 @@ public final class RawGl1165 {
 
     /**
      * A capability the core profile does not have (GL_INVALID_ENUM there): fog and texture generation switch the layer's state as 1.16's
-     * {@code RenderSystem} switches did; the rest (alpha test, lighting and its lights, colour material, normalize, rescale normal, the stipples,
+     * {@code RenderSystem} switches did, and the line stipple is applied to the line draws ({@link LineStipple}); the rest (alpha test, lighting and its lights, colour material, normalize, rescale normal, the stipples,
      * point smoothing, the evaluator maps, 1D/2D texturing) are what the render types and the fixed-function programs decide, as 1.16's
      * {@code RenderSystem.enableAlphaTest()} and the like are no-ops here; they are remembered for {@code glIsEnabled}. False for a core capability.
      */
@@ -67,6 +71,7 @@ public final class RawGl1165 {
             return true;
         }
         if (!fixedFunctionCap(cap)) return false;
+        if (cap == GL_LINE_STIPPLE) LineStipple.enable(on);
         if (on) ENABLED.add(cap);
         else ENABLED.remove(cap);
         return true;
@@ -92,27 +97,35 @@ public final class RawGl1165 {
         };
     }
 
-    /** Raw {@code glShadeModel}: the shade model is gone from the core profile; the shaders interpolate (GL_SMOOTH). Remembered for {@code glGetInteger}. */
+    /** Raw {@code glShadeModel}: gone from the core profile; the layer keeps it for the mods' own draws ({@link ShadeModel1165}). */
     public static void glShadeModel(int mode) {
-        shadeModel = mode;
+        if (DisplayLists1165.recordState(() -> glShadeModel(mode))) return;
+        ShadeModel1165.shadeModel(mode);
     }
 
-    static int shadeModel = 0x1D01; // GL_SMOOTH
+    /**
+     * Raw {@code glLineWidth}: the core profile accepts only 1 for lines GL draws (a wider one was a GL error and changed nothing; JEI 1.16's ghost
+     * drag sets 2); kept as the line width 1.21.1's line shaders read ({@code RenderSystem.lineWidth}, as 1.16's {@code GlStateManager._lineWidth}
+     * maps), recorded by a list being compiled.
+     */
+    public static void glLineWidth(float width) {
+        if (DisplayLists1165.recordState(() -> glLineWidth(width))) return;
+        com.mojang.blaze3d.systems.RenderSystem.lineWidth(width);
+    }
 
-    /** Raw {@code glLineStipple}: gone from the core profile; the factor and pattern are remembered, lines draw solid. */
+    /** Raw {@code glLineStipple}: gone from the core profile; line draws made while the stipple is on are cut by it ({@link LineStipple}). */
     public static void glLineStipple(int factor, short pattern) {
-        lineStippleFactor = factor;
-        lineStipplePattern = pattern;
+        if (DisplayLists1165.recordState(() -> glLineStipple(factor, pattern))) return;
+        LineStipple.set(factor, pattern);
     }
-
-    static int lineStippleFactor = 1;
-    static short lineStipplePattern = (short) 0xFFFF;
 
     public static void glPushAttrib(int mask) {
+        if (DisplayLists1165.recordState(() -> glPushAttrib(mask))) return;
         GlAttributes1165.push(mask);
     }
 
     public static void glPopAttrib() {
+        if (DisplayLists1165.recordState(() -> glPopAttrib())) return;
         GlAttributes1165.pop();
     }
 
@@ -130,6 +143,7 @@ public final class RawGl1165 {
      * {@link #glGetTexEnvi}. Other modes draw as modulate.
      */
     public static void glTexEnvi(int target, int pname, int param) {
+        if (DisplayLists1165.recordState(() -> glTexEnvi(target, pname, param))) return;
         if (target == GL_TEXTURE_ENV && pname == GL_TEXTURE_ENV_MODE) {
             int unit = com.mojang.blaze3d.platform.GlStateManager._getActiveTexture() - org.lwjgl.opengl.GL13.GL_TEXTURE0;
             if (unit >= 0 && unit < TEX_ENV_MODE.length) TEX_ENV_MODE[unit] = param;
@@ -148,18 +162,22 @@ public final class RawGl1165 {
     }
 
     public static void glMatrixMode(int mode) {
+        if (DisplayLists1165.recordState(() -> glMatrixMode(mode))) return;
         Render1165.matrixMode(mode);
     }
 
     public static void glPushMatrix() {
+        if (DisplayLists1165.recordState(() -> glPushMatrix())) return;
         Render1165.pushMatrix();
     }
 
     public static void glPopMatrix() {
+        if (DisplayLists1165.recordState(() -> glPopMatrix())) return;
         Render1165.popMatrix();
     }
 
     public static void glLoadIdentity() {
+        if (DisplayLists1165.recordState(() -> glLoadIdentity())) return;
         Render1165.loadIdentity();
     }
 
@@ -168,30 +186,39 @@ public final class RawGl1165 {
      * buffers, which JOML's raw-address path would read at a wrong address.
      */
     public static void glLoadMatrixf(FloatBuffer m) {
-        Render1165.loadIdentity();
-        Render1165.multMatrix(MatrixBuffers.read(m));
+        loadMatrix(MatrixBuffers.read(m));
     }
 
     public static void glLoadMatrixf(float[] m) {
-        Render1165.loadIdentity();
-        Render1165.multMatrix(new Matrix4f().set(m));
+        loadMatrix(new Matrix4f().set(m));
     }
 
     public static void glLoadMatrixd(java.nio.DoubleBuffer m) {
-        Render1165.loadIdentity();
-        Render1165.multMatrix(matrix(m));
+        loadMatrix(matrix(m));
     }
 
     public static void glMultMatrixf(FloatBuffer m) {
-        Render1165.multMatrix(MatrixBuffers.read(m));
+        multMatrix(MatrixBuffers.read(m));
     }
 
     public static void glMultMatrixf(float[] m) {
-        Render1165.multMatrix(new Matrix4f().set(m));
+        multMatrix(new Matrix4f().set(m));
     }
 
     public static void glMultMatrixd(java.nio.DoubleBuffer m) {
-        Render1165.multMatrix(matrix(m));
+        multMatrix(matrix(m));
+    }
+
+    /** A matrix load, the matrix read when the call was made (a list records its values, as GL). */
+    private static void loadMatrix(Matrix4f m) {
+        if (DisplayLists1165.recordState(() -> loadMatrix(m))) return;
+        Render1165.loadIdentity();
+        Render1165.multMatrix(new Matrix4f(m));
+    }
+
+    private static void multMatrix(Matrix4f m) {
+        if (DisplayLists1165.recordState(() -> multMatrix(m))) return;
+        Render1165.multMatrix(new Matrix4f(m));
     }
 
     private static Matrix4f matrix(java.nio.DoubleBuffer m) {
@@ -199,53 +226,68 @@ public final class RawGl1165 {
     }
 
     public static void glTranslatef(float x, float y, float z) {
+        if (DisplayLists1165.recordState(() -> glTranslatef(x, y, z))) return;
         Render1165.translatef(x, y, z);
     }
 
     public static void glTranslated(double x, double y, double z) {
+        if (DisplayLists1165.recordState(() -> glTranslated(x, y, z))) return;
         Render1165.translated(x, y, z);
     }
 
     public static void glScalef(float x, float y, float z) {
+        if (DisplayLists1165.recordState(() -> glScalef(x, y, z))) return;
         Render1165.scalef(x, y, z);
     }
 
     public static void glScaled(double x, double y, double z) {
+        if (DisplayLists1165.recordState(() -> glScaled(x, y, z))) return;
         Render1165.scaled(x, y, z);
     }
 
     public static void glRotatef(float angle, float x, float y, float z) {
+        if (DisplayLists1165.recordState(() -> glRotatef(angle, x, y, z))) return;
         Render1165.rotatef(angle, x, y, z);
     }
 
     public static void glRotated(double angle, double x, double y, double z) {
+        if (DisplayLists1165.recordState(() -> glRotated(angle, x, y, z))) return;
         Render1165.rotatef((float) angle, (float) x, (float) y, (float) z);
     }
 
     /** {@code glOrtho}: GL's orthographic matrix multiplied onto the current one. */
     public static void glOrtho(double left, double right, double bottom, double top, double near, double far) {
+        if (DisplayLists1165.recordState(() -> glOrtho(left, right, bottom, top, near, far))) return;
         Render1165.multMatrix(new Matrix4f().setOrtho((float) left, (float) right, (float) bottom, (float) top, (float) near, (float) far));
     }
 
     /** {@code glFrustum}: GL's perspective matrix multiplied onto the current one. */
     public static void glFrustum(double left, double right, double bottom, double top, double near, double far) {
+        if (DisplayLists1165.recordState(() -> glFrustum(left, right, bottom, top, near, far))) return;
         Render1165.multMatrix(new Matrix4f().setFrustum((float) left, (float) right, (float) bottom, (float) top, (float) near, (float) far));
     }
 
+    /**
+     * Raw {@code glColor}: inside {@code glBegin} the colour of the vertices that follow; outside, GL's current colour
+     * ({@link org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour}: the mod's own draws without colours per vertex take it, the game's draws
+     * are not tinted), recorded by a list being compiled.
+     */
     public static void glColor4f(float r, float g, float b, float a) {
-        Render1165.color4f(r, g, b, a);
+        if (Immediate1165.color(r, g, b, a)) return;
+        if (DisplayLists1165.recordState(() -> glColor4f(r, g, b, a))) return;
+        org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.set(r, g, b, a);
     }
 
     public static void glColor3f(float r, float g, float b) {
-        Render1165.color3f(r, g, b);
+        glColor4f(r, g, b, 1.0F);
     }
 
     public static void glColor4ub(byte r, byte g, byte b, byte a) {
-        Render1165.color4f((r & 255) / 255.0F, (g & 255) / 255.0F, (b & 255) / 255.0F, (a & 255) / 255.0F);
+        glColor4f((r & 255) / 255.0F, (g & 255) / 255.0F, (b & 255) / 255.0F, (a & 255) / 255.0F);
     }
 
     public static void glColor4d(double r, double g, double b, double a) {
-        Render1165.color4f((float) r, (float) g, (float) b, (float) a);
+        glColor4f((float) r, (float) g, (float) b, (float) a);
     }
 
     // ------------------------------------------------------------------ matrix queries
@@ -300,6 +342,7 @@ public final class RawGl1165 {
     }
 
     public static void glActiveTexture(int unit) {
+        if (DisplayLists1165.recordState(() -> glActiveTexture(unit))) return;
         GlStateManager._activeTexture(unit);
     }
 }

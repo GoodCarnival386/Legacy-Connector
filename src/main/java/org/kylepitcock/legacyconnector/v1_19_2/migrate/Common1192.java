@@ -291,6 +291,39 @@ public final class Common1192 {
         return smithingAsIn1192(type, all);
     }
 
+    /** {@code RecipeManager.byType(type)} (1.16-1.19.2, read by JEI 1.16's smithing category): for smithing only the transform recipes. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.Map byType(net.minecraft.world.item.crafting.RecipeManager manager, net.minecraft.world.item.crafting.RecipeType type) {
+        return smithingAsIn1192(type, (java.util.Map) org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.byType(manager, type));
+    }
+
+    /** {@code RecipeManager.getRecipesFor(type, container, level)}: for smithing only the transform recipes. */
+    public static java.util.List recipesFor(net.minecraft.world.item.crafting.RecipeManager manager, net.minecraft.world.item.crafting.RecipeType type,
+            net.minecraft.world.Container container, net.minecraft.world.level.Level level) {
+        return smithingAsIn1192(type, org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.getRecipesFor(manager, type, container, level));
+    }
+
+    /** {@code RecipeManager.getRecipeFor(type, container, level)}: for smithing the first transform recipe that matches. */
+    @SuppressWarnings("rawtypes")
+    public static java.util.Optional recipeFor(net.minecraft.world.item.crafting.RecipeManager manager, net.minecraft.world.item.crafting.RecipeType type,
+            net.minecraft.world.Container container, net.minecraft.world.level.Level level) {
+        if (type != net.minecraft.world.item.crafting.RecipeType.SMITHING) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.getRecipeFor(manager, type, container, level);
+        }
+        return recipesFor(manager, type, container, level).stream().findFirst();
+    }
+
+    /** The recipes by id 1.19.2 code may see of a type: for smithing only the transform recipes; any other type unchanged. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static java.util.Map smithingAsIn1192(net.minecraft.world.item.crafting.RecipeType type, java.util.Map all) {
+        if (type != net.minecraft.world.item.crafting.RecipeType.SMITHING) return all;
+        java.util.Map out = new java.util.LinkedHashMap();
+        all.forEach((id, r) -> {
+            if (r instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe) out.put(id, r);
+        });
+        return out;
+    }
+
     /** The recipes 1.19.2 code may see of a type: for smithing only the transform recipes; any other type unchanged. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     static java.util.List smithingAsIn1192(net.minecraft.world.item.crafting.RecipeType type, java.util.List all) {

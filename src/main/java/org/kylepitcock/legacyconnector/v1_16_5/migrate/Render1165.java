@@ -382,7 +382,9 @@ public final class Render1165 {
      * section's per-layer draw, so it sees that layer); null outside a per-layer draw, as in Forge 36.
      */
     public static RenderType getRenderLayer() {
-        return RENDER_LAYER.get();
+        RenderType layer = RENDER_LAYER.get();
+        // inside a hosted model's bridged getQuads: the render type the game or Sodium meshes now (Render1182.getQuads sets it for that call only)
+        return layer != null ? layer : org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.currentLayer();
     }
 
     /** {@code ForgeHooksClient.setRenderLayer(layer)}: sets this thread's current layer (null clears it), as Forge 36 did. */
