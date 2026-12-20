@@ -57,6 +57,8 @@ class RegistryType1182Test {
         assertEquals(false, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/trunk_placer_type")));
         assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/foliage_placer_type")));
         assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block")));
+        // Forge 40 had ForgeRegistries.ENCHANTMENTS; 1.21.1's enchantments are data, and the manager answers the legacy registry
+        assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.withDefaultNamespace("enchantment")));
         assertEquals(true, Registries1182.hadForgeRegistry(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "things")));
     }
 }
