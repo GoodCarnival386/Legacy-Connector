@@ -274,3 +274,6 @@ net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/e
 # Entity.findDimensionEntryPoint(destination) (G-107, O-D-8 Create): 1.20.1's changeDimension stayed put when it answered null; 1.21.1 takes the
 # destination from the portal, and EntityLegacyEntryPoint1201Mixin asks the override first (an override's super call answers "as the portal says")
 net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	-	mark:LegacyEntryPointSource	-
+# ThrownPotion.applySplash(List, Entity) (G-108): 1.21.1's is a private applySplash(Iterable, Entity); ThrownPotionLegacySplash1201Mixin runs the
+# override in its place (a colony druid's potions reach only the entities it picks)
+net/minecraft/world/entity/projectile/ThrownPotion	applySplash	(Ljava/util/List;Lnet/minecraft/world/entity/Entity;)V	applySplash	(Ljava/util/List;Lnet/minecraft/world/entity/Entity;)V	-	mark:LegacyPotionSplash	-
