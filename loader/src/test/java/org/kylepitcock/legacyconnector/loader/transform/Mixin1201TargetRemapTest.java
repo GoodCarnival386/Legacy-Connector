@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -262,6 +263,60 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, w.access & ACC_STATIC, "createProjectile is an instance method: the wrapper is one too");
         assertEquals("createProjectile(" + args + "Z)Lnet/minecraft/world/entity/projectile/Projectile;", selector(w));
         assertEquals(0, st.repair.dropped);
+    }
+
+    /**
+     * A 1.19.2 loot table manager mixin extends the manager's parent (SimpleJsonResourceReloadListener) to compile, with a constructor that only passes
+     * its arguments on. Its target is the layer's loot stand-in, which extends Object: Mixin refused the whole mixin ("Super class ... was not found in
+     * the hierarchy"). It extends Object now and its HEAD hook of apply stays.
+     */
+    @Test
+    void lootStandInMixinWithAJsonListenerParentExtendsObject() {
+        String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData";
+        String parent = "net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener";
+        ClassNode n = mixin("m/LootTableManagerMixin", standIn);
+        n.superName = parent;
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "(Lcom/google/gson/Gson;Ljava/lang/String;)V", null, null);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESPECIAL, parent, "<init>", "(Lcom/google/gson/Gson;Ljava/lang/String;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        n.methods.add(init);
+        handler(n, "appendTables", "(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;" + CI + ")V",
+                "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.dropped.size(), String.valueOf(st.dropped));
+        assertEquals("java/lang/Object", n.superName);
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        int loads = 0;
+        for (var in : find(n, "<init>").instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) call = mi;
+            if (in instanceof VarInsnNode) loads++;
+        }
+        assertEquals("java/lang/Object.<init>()V", call.owner + "." + call.name + call.desc);
+        assertEquals(1, loads, "only this is loaded");
+        assertNotNull(find(n, "appendTables"));
+        // the class still verifies
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        n.accept(w);
+    }
+
+    /** A constructor that does more than pass its arguments on keeps the parent: the mixin is not re-parented. */
+    @Test
+    void aConstructorThatDoesMoreIsNotForwarding() {
+        String parent = "net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener";
+        ClassNode n = mixin("m/LootTableManagerMixin2", "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+        n.superName = parent;
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "(Lcom/google/gson/Gson;)V", null, null);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("loot_tables"));
+        init.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESPECIAL, parent, "<init>", "(Lcom/google/gson/Gson;Ljava/lang/String;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        n.methods.add(init);
+        assertFalse(Mixin1201.reparentSplitCopy(n));
+        assertEquals(parent, n.superName);
     }
 
     /** An item overlay drawn at HEAD of ItemRenderer.renderGuiItemDecorations(font, stack, x, y, text): 1.20 moved it to GuiGraphics.renderItemDecorations. */
