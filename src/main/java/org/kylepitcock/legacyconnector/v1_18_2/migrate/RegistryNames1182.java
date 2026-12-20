@@ -109,15 +109,26 @@ public final class RegistryNames1182 {
         if (entry instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryEntry<?> own) return own.getRegistryName();
         if (entry instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry<?> registry) return registry.getRegistryName();
         Optional<Method> method = OWN.get(entry.getClass());
-        if (method.isPresent()) {
+        if (method.isPresent() && ASKING.get() != entry) {
+            Object outer = ASKING.get();
+            ASKING.set(entry);
             try {
                 return (ResourceLocation) method.get().invoke(entry);
             } catch (ReflectiveOperationException | RuntimeException e) {
                 // fall through to the registries
+            } finally {
+                ASKING.set(outer);
             }
         }
         return lookup(entry);
     }
+
+    /**
+     * The entry whose own {@code getRegistryName} is being asked. A layer stand-in for a Forge base class (the loot modifier serializer, ...)
+     * answers through this class, which would ask the entry again: the second ask goes to the registries (it recursed until a
+     * StackOverflowError while the world's data loaded a 1.16 loot modifier serializer that nothing had named).
+     */
+    private static final ThreadLocal<Object> ASKING = new ThreadLocal<>();
 
     /** The name of {@code entry} in whichever registry holds it, or null (not registered yet, as Forge answered then). */
     @SuppressWarnings({"unchecked", "rawtypes"})
