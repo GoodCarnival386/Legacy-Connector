@@ -43,6 +43,8 @@
     "LivingEntityMobTypeLegacy1201Mixin",
     "EntityPredicateLegacyMobType1201Mixin",
     "IngredientSerializerLegacy1201Mixin",
+    "ServerPlayerExitPortalLegacy1201Mixin",
+    "NetherPortalBlockExitPortalLegacy1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",
