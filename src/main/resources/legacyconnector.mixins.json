@@ -459,6 +459,7 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "ClientChunkCachePacketBlockEntitiesMixin",
     "ItemBlockRenderTypesLegacy1182Mixin",
     "ModelBakerImplAccessor",
     "ModelManagerUnlistedAssetsMixin",
