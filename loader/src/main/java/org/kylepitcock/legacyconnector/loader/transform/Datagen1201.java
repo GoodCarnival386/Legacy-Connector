@@ -752,10 +752,9 @@ final class Datagen1201 {
 
     private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName) {
         java.util.function.Predicate<String> levelgenOutside = LEVELGEN_OUTSIDE.get();
-        // by name alone only a class that has a super class to be a provider of (a plain builder, a record or an enum is used at run time too: AE2's EntropyRecipeBuilder,
-        // Supplementaries' wood type enums in its datagen package, whose values() the shell turned into null)
+        // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
-                && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName) && !"java/lang/Enum".equals(n.superName)
+                && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
                 && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName) && !plainBuilderFamily(n, byName)) return true;
         if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         if (LEGACY_RECIPE_RESULT.equals(n.superName)) return true;
@@ -1172,8 +1171,16 @@ final class Datagen1201 {
         String owner = null;
         if (in instanceof MethodInsnNode mi) owner = mi.owner;
         else if (in instanceof FieldInsnNode fi) owner = fi.owner;
-        else if (in instanceof TypeInsnNode ti) owner = ti.desc;
-        else if (in instanceof MultiANewArrayInsnNode) return null;
+        else if (in instanceof TypeInsnNode ti) {
+            owner = ti.desc;
+            // a cast or ANEWARRAY of an array type names the array ("[Lm/datagen/types/Wood;"): the class is its element, judged as the class (an enum's values()
+            // casts its $VALUES clone, which read as a data generation type by its package name and emptied values() to null)
+            if (owner.startsWith("[")) {
+                Type el = Type.getType(owner).getElementType();
+                if (el.getSort() != Type.OBJECT) return null;
+                owner = el.getInternalName();
+            }
+        } else if (in instanceof MultiANewArrayInsnNode) return null;
         // a static member of the jar's own class in a package called datagen is a plain utility the shell keeps (a mod's tag-key factory used at run time)
         // a static constant of a provider class of the jar (Ars Nouveau BlockTagProvider.FLOURISHING_LOGS): the shell keeps its static fields
         if (in instanceof FieldInsnNode sf && sf.getOpcode() == Opcodes.GETSTATIC && jar.contains(sf.owner) && !datagenType(Type.getType(sf.desc))) return null;

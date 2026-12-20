@@ -212,19 +212,19 @@ class Datagen1201Test implements Opcodes {
         assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
     }
 
-    /** An enum in a package called datagen is a type of the mod used at run time (Supplementaries' wood types), not a provider: its values() stays. */
+    /** An enum in a package called datagen is a type of the mod used at run time (Supplementaries' wood types): its values() casts an array of the enum and stays. */
     @Test
-    void enumInDatagenPackageIsKept() {
+    void enumValuesInDatagenPackageIsKept() {
         ClassNode wood = cls("m/datagen/types/WoodTypes", "java/lang/Enum");
         wood.access |= ACC_ENUM | ACC_FINAL;
-        method(wood, ACC_PUBLIC | ACC_STATIC, "values", "()[Lm/datagen/types/WoodTypes;", "m/Other", "x");
+        MethodNode values = method(wood, ACC_PUBLIC | ACC_STATIC, "values", "()[Lm/datagen/types/WoodTypes;", null, null);
+        values.instructions.insert(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "[Lm/datagen/types/WoodTypes;"));
         ClassNode provider = cls("m/datagen/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
+        int before = values.instructions.size();
 
-        Datagen1201.Stats stats = Datagen1201.apply(List.of(wood, provider));
+        Datagen1201.apply(List.of(wood, provider));
 
-        assertEquals(1, stats.classes);
-        assertEquals("java/lang/Enum", wood.superName);
-        assertEquals(2, wood.methods.get(0).instructions.size());
+        assertEquals(before, values.instructions.size());
     }
 
     @Test
