@@ -1815,6 +1815,11 @@ public final class Forge1201Transformer {
         Mixin1201.redirectStandIns(nodes, mixinStats);
         Mixin1201.droppedClassNames(nodes, mixinStats);
         {
+            // a duck mixin onto a library class mixins cannot reach (1.18's Matrix4f is JOML's now): its interface methods as static copies (DuckMixins1201)
+            int ducks = DuckMixins1201.apply(nodes, tables().calls, node -> migrated.merge(node, 1, Integer::sum));
+            if (ducks > 0) result.notes.add("Mixins onto library classes (JOML): " + ducks + " interface method(s) and call site(s) answered by static copies of the mixin's methods");
+        }
+        {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
             int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k)), mixinStats);
