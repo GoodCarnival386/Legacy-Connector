@@ -475,6 +475,8 @@ net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/
 net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
 net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
 net/minecraft/world/level/block/entity/BannerPattern	location	(Z)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	location	-
+# the field BannerPattern.filename read directly or by reflection (Supplementaries' Textures reads it with ObfuscationReflectionHelper; FieldAccessRows1201)
+net/minecraft/world/level/block/entity/BannerPattern	$get$filename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
 net/minecraft/client/resources/model/ModelState	getPartTransformation	(Ljava/lang/Object;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getPartTransformation	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(IIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawTexturedModalRect	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawTexturedModalRect	-
