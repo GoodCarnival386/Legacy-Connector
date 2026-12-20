@@ -1081,7 +1081,7 @@ net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network
 net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	MiscCompat	serializerRead	-
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
 # the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
-net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	MiscCompat	modVersion	-
+net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	ModInfo1201	modVersion	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -1642,7 +1642,7 @@ net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/No
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
 net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
 net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
-net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
+net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	ModInfo1201	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
 # new OptionalFieldCodec(name, codec) and a subclass's super(name, codec) (DFU 6): DFU 7 adds the lenient flag. The DFU 6 codec answered empty for a
