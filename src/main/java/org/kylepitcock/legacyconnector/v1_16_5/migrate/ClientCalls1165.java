@@ -337,14 +337,19 @@ public final class ClientCalls1165 {
         return Parts1165.bake(net.minecraft.client.model.WitherBossModel.createBodyLayer(new CubeDeformation(inflate)));
     }
 
-    /** {@code new ArmorStandArmorModel(inflate)}. */
+    /** {@code new ArmorStandArmorModel(inflate)}: 1.16's {@code this(inflate, 64, 32)}. */
     public static ModelPart armorStandArmorRoot(float inflate) {
-        return Parts1165.bake(net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)));
+        return armorStandArmorRoot(inflate, 64, 32);
     }
 
-    /** {@code ArmorStandArmorModel(inflate, texWidth, texHeight)} (a subclass's super call): vanilla's armour-stand armour mesh on that texture size. */
+    /**
+     * {@code ArmorStandArmorModel(inflate, texWidth, texHeight)}: 1.16 built a plain biped ({@code BipedModel(inflate, 0, w, h)}) whose setupAnim put the
+     * head at y 1 and the legs at y 11; vanilla's 1.17+ mesh has those pivots and shrinks the legs by 0.1, which 1.16 did not: the legs get it back.
+     */
     public static ModelPart armorStandArmorRoot(float inflate, int texWidth, int texHeight) {
         MeshDefinition mesh = net.minecraft.client.model.ArmorStandArmorModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
+        inflate(mesh.getRoot().getChild("right_leg"), 0.1F);
+        inflate(mesh.getRoot().getChild("left_leg"), 0.1F);
         return Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
     }
 
@@ -365,20 +370,27 @@ public final class ClientCalls1165 {
         return Parts1165.bake(net.minecraft.client.model.ChickenModel.createBodyLayer());
     }
 
-    /** {@code new DrownedModel(inflate, armor)}: 1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}. */
+    /**
+     * {@code new DrownedModel(inflate, armor)}: 1.16 called {@code ZombieModel(inflate, 0, 64, armor ? 32 : 64)} only, a plain zombie body (the
+     * drowned's own arm and leg are on its 64 x 64 skin, not on an armour texture).
+     */
     public static ModelPart drownedRoot(float inflate, boolean armor) {
-        return drownedRoot(inflate, 0.0F, 64, armor ? 32 : 64);
+        return zombieRoot(inflate, armor);
     }
 
     /**
-     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)} (a subclass's super call): vanilla's drowned mesh with the inflation on that texture
-     * size, every part of the root moved down by {@code yOffset} (1.16 put it on the biped's parts and on the drowned's own left arm and leg).
+     * {@code DrownedModel(inflate, yOffset, texWidth, texHeight)}: 1.16's zombie body with its right arm (texture 32, 48, box x -3 to 1, pivot -5,
+     * 2 + yOffset) and right leg (texture 16, 48, pivot -1.9, 12 + yOffset) rebuilt from the skin's lower half. 1.17 moved that arm and leg to the
+     * left side; a 1.16 subclass draws them where 1.16 did.
      */
     public static ModelPart drownedRoot(float inflate, float yOffset, int texWidth, int texHeight) {
-        MeshDefinition mesh = net.minecraft.client.model.DrownedModel.createBodyLayer(new CubeDeformation(inflate)).mesh;
-        ModelPart root = Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
-        if (yOffset != 0.0F) for (ModelPart part : root.children.values()) moveDown(part, yOffset);
-        return root;
+        CubeDeformation grow = new CubeDeformation(inflate);
+        MeshDefinition mesh = HumanoidModel.createMesh(grow, yOffset);
+        mesh.getRoot().addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(32, 48).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, grow),
+                PartPose.offset(-5.0F, 2.0F + yOffset, 0.0F));
+        mesh.getRoot().addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, grow),
+                PartPose.offset(-1.9F, 12.0F + yOffset, 0.0F));
+        return Parts1165.bake(LayerDefinition.create(mesh, texWidth, texHeight));
     }
 
     /** {@code new CatModel(inflate)}: the ocelot mesh with the inflation (64 x 32; 0.01 is the collar). */

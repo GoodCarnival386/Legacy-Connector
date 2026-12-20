@@ -210,10 +210,28 @@ public final class GlFixed1165 {
      * coordinates set for the lightmap unit ({@code GL_TEXTURE1}) in {@code GlStateManager.lastBrightnessX/Y}, which mods read to restore them.
      */
     public static void multiTexCoord2f(int target, float s, float t) {
+        int unit = target - 0x84C0; // GL_TEXTURE0
+        if (unit >= 0 && unit < CURRENT_TEX.length) {
+            CURRENT_TEX[unit][0] = s;
+            CURRENT_TEX[unit][1] = t;
+        }
         if (target == 0x84C1) {
             lastBrightnessX = s;
             lastBrightnessY = t;
         }
+    }
+
+    /** GL's current texture coordinate of units 0 (texture), 1 (overlay) and 2 (lightmap): what a draw without that attribute read. */
+    private static final float[][] CURRENT_TEX = new float[3][2];
+
+    /** The current s coordinate of texture unit {@code unit} ({@code glMultiTexCoord2f}; 0 before any call, as GL started). */
+    public static float currentTexCoordS(int unit) {
+        return unit >= 0 && unit < CURRENT_TEX.length ? CURRENT_TEX[unit][0] : 0.0F;
+    }
+
+    /** The current t coordinate of texture unit {@code unit}. */
+    public static float currentTexCoordT(int unit) {
+        return unit >= 0 && unit < CURRENT_TEX.length ? CURRENT_TEX[unit][1] : 0.0F;
     }
 
     /** Forge 36 {@code GlStateManager.lastBrightnessX}. */
