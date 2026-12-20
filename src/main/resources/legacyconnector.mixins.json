@@ -671,7 +671,8 @@
     "ItemSupportsEnchantmentHookMixin",
     "BlockExplosionResistanceHook1122Mixin",
     "ClientExtensionsDuplicateMixin",
-    "AddReloadListenerEventGuardMixin"
+    "AddReloadListenerEventGuardMixin",
+    "ServerConfigDefaultsDropMixin"
   ],
   "injectors": {
     "defaultRequire": 1
