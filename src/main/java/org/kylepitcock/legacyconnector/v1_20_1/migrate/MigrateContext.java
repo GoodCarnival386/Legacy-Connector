@@ -24,6 +24,22 @@ public final class MigrateContext {
     /** Bumped when a world is left: what was remembered before belongs to the registries of that world (issue 113's class of defect). */
     private static volatile int generation;
     private static final ThreadLocal<EntityDataScope> ENTITY_DATA = new ThreadLocal<>();
+    /** The transition a bridged {@code changeDimension(ServerLevel)} override was entered with (its super call travels with it). */
+    private static final ThreadLocal<net.minecraft.world.level.portal.DimensionTransition> TRANSITION = new ThreadLocal<>();
+
+    /**
+     * The transition for a legacy super call {@code super.changeDimension(level)}: the one the bridge was entered with (the portal's own destination,
+     * position and rotation), taken once; a call that was not entered through the bridge, or names another level, moves the entity as
+     * {@code Round5Compat.changeDimension} does (same position, motion and rotation).
+     */
+    public static net.minecraft.world.level.portal.DimensionTransition transition(net.minecraft.world.entity.Entity entity,
+            net.minecraft.server.level.ServerLevel level) {
+        net.minecraft.world.level.portal.DimensionTransition remembered = TRANSITION.get();
+        TRANSITION.remove();
+        if (remembered != null && remembered.newLevel() == level) return remembered;
+        return new net.minecraft.world.level.portal.DimensionTransition(level, entity.position(), entity.getDeltaMovement(), entity.getYRot(),
+                entity.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
+    }
     private static final class EntityDataScope {
         final Entity entity;
         final SynchedEntityData.Builder builder;
@@ -90,6 +106,8 @@ public final class MigrateContext {
             PROVIDER.set(new Stamped(p, generation));
             last = p;
             if (p instanceof RegistryAccess ra) lastAccess = ra;
+        } else if (o instanceof net.minecraft.world.level.portal.DimensionTransition transition) {
+            TRANSITION.set(transition);
         } else if (o instanceof net.minecraft.world.level.levelgen.RandomState state) {
             RANDOM_STATE.set(new StampedState(state, generation));
         } else if (o instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState state) {

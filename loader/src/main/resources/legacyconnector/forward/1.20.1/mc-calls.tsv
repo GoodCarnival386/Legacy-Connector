@@ -896,6 +896,13 @@ net/minecraft/world/level/block/WeatheringCopper	applyChangeOverTime	(Lnet/minec
 net/minecraft/world/entity/projectile/ThrowableItemProjectile	getItemRaw	()Lnet/minecraft/world/item/ItemStack;	=	getItem
 net/minecraft/world/level/block/state/BlockBehaviour	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	Round5Compat	blockLootTable
 net/minecraft/world/entity/Entity	changeDimension	(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;	Round5Compat	changeDimension
+# a mob renderer's super call of 1.20.1 MobRenderer.shouldRender(mob, ...) (1.21.1: only EntityRenderer's, of any entity)
+net/minecraft/client/renderer/entity/MobRenderer	shouldRender	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z@special	=	-	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z
+# 1.20.1 JigsawPlacement.addPieces with eleven arguments (a mod's own jigsaw placement expanding its pieces; 1.21.1 adds pool aliases and liquid settings)
+net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement	addPieces	(Lnet/minecraft/world/level/levelgen/RandomState;IZLnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Ljava/util/List;Lnet/minecraft/world/phys/shapes/VoxelShape;)V	MiscCompat	jigsawAddPieces	-
+net/minecraft/server/level/ChunkMap	updateChunkTracking	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;Lorg/apache/commons/lang3/mutable/MutableObject;ZZ)V	MissingMembers1201	updateChunkTracking	-
+net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	MissingMembers1201	findDimensionEntryPoint	(Ljava/lang/Object;Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;
+net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;@special	MissingMembers1201	findDimensionEntryPoint	(Ljava/lang/Object;Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;
 net/minecraft/world/level/block/Blocks	leaves	(Lnet/minecraft/world/level/block/SoundType;)Lnet/minecraft/world/level/block/LeavesBlock;	Round5Compat	leaves
 net/minecraft/world/level/block/Blocks	log	(Lnet/minecraft/world/level/material/MapColor;Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/RotatedPillarBlock;	Round5Compat	log
 net/minecraft/world/level/portal/PortalShape	createPortalInfo	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/BlockUtil$FoundRectangle;Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;FF)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	Round5Compat	createPortalInfo
@@ -1666,6 +1673,8 @@ net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/No
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
 net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
 net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
+# a jar that extends the vanilla trigger (SubclassStandIns1201) names the stand-in: its replacement is kept and read back
+net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemTrigger;)V	MiscCompat	keepLegacyEnchantedItemTrigger	-
 net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	ModInfo1201	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties

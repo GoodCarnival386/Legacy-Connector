@@ -82,6 +82,107 @@ public final class MissingMembers1201 {
                 .replaceFrom(net.minecraft.server.RegistryLayer.STATIC, access);
     }
 
+    /**
+     * 1.20.1's {@code Entity.findDimensionEntryPoint(destination)}: where the entity would arrive in {@code destination}, or null. 1.21.1 asks the
+     * portal block the entity entered ({@code Portal.getPortalDestination}, which also finds or builds the exit portal, as 1.20.1 did); the entry
+     * is the entity's {@code portalEntrancePos} (a mod's probe entity sets it at the portal before asking). Null when there is no portal there or it
+     * leads elsewhere.
+     */
+    public static LegacyPortalInfo findDimensionEntryPoint(Object receiver, net.minecraft.server.level.ServerLevel destination) {
+        net.minecraft.world.entity.Entity entity = (net.minecraft.world.entity.Entity) receiver;
+        if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel here)) return null;
+        net.minecraft.core.BlockPos pos = Round6Compat.portalEntrancePos(entity);
+        if (pos == null || !(here.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.Portal portal)) return null;
+        net.minecraft.world.level.portal.DimensionTransition t = portal.getPortalDestination(here, entity, pos);
+        if (t == null || t.newLevel() != destination) return null;
+        return new LegacyPortalInfo(t.pos(), t.speed(), t.yRot(), t.xRot());
+    }
+
+    private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> LEGACY_GET_BOAT = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile boolean legacyBoatFailed;
+
+    /**
+     * A boat item's override of 1.20.1's {@code getBoat(level, hit)} (1.21.1's {@code use} calls {@code getBoat(level, hit, stack, player)}, which a
+     * 1.20.1 subclass never overrides): the boat it builds, with the stack's entity config applied as 1.21.1's method does; null when the item's class
+     * keeps vanilla's (the caller builds the vanilla boat).
+     */
+    public static net.minecraft.world.entity.vehicle.Boat legacyBoat(net.minecraft.world.item.BoatItem item, net.minecraft.world.level.Level level,
+            net.minecraft.world.phys.HitResult hit, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player) {
+        java.lang.reflect.Method m = LEGACY_GET_BOAT.computeIfAbsent(item.getClass(), MissingMembers1201::legacyGetBoat).orElse(null);
+        if (m == null) return null;
+        net.minecraft.world.entity.vehicle.Boat boat;
+        try {
+            boat = (net.minecraft.world.entity.vehicle.Boat) m.invoke(item, level, hit);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (!legacyBoatFailed) org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("1.20.1 BoatItem.getBoat override of {} failed (reported once): {}",
+                    item.getClass().getName(), e instanceof java.lang.reflect.InvocationTargetException ite ? ite.getCause() : e);
+            legacyBoatFailed = true;
+            return null;
+        }
+        if (boat != null && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            net.minecraft.world.entity.EntityType.<net.minecraft.world.entity.vehicle.Boat>createDefaultStackConfig(serverLevel, stack, player).accept(boat);
+        }
+        return boat;
+    }
+
+    private static java.util.Optional<java.lang.reflect.Method> legacyGetBoat(Class<?> type) {
+        for (Class<?> c = type; c != null && c != net.minecraft.world.item.BoatItem.class; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Method m = c.getDeclaredMethod("getBoat", net.minecraft.world.level.Level.class, net.minecraft.world.phys.HitResult.class);
+                if (!net.minecraft.world.entity.vehicle.Boat.class.isAssignableFrom(m.getReturnType())
+                        || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                m.setAccessible(true);
+                return java.util.Optional.of(m);
+            } catch (NoSuchMethodException e) {
+                // keep looking up the hierarchy
+            } catch (RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    private static volatile java.lang.reflect.Method chunkTracking;
+    private static volatile boolean chunkTrackingFailed;
+
+    /**
+     * A call of 1.20.1's {@code ChunkMap.updateChunkTracking(player, chunk, packetCache, wasLoaded, load)} (a camera mod's shadow of it sends or drops
+     * the chunks around a camera): the method the layer puts back ({@code E} row), with the injections into it; when it is absent, the chunk is sent
+     * or dropped as it does.
+     */
+    public static void updateChunkTracking(net.minecraft.server.level.ChunkMap map, net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.level.ChunkPos pos, org.apache.commons.lang3.mutable.MutableObject<?> packetCache, boolean wasLoaded, boolean load) {
+        java.lang.reflect.Method m = chunkTracking;
+        if (m == null && !chunkTrackingFailed) {
+            try {
+                m = net.minecraft.server.level.ChunkMap.class.getDeclaredMethod("updateChunkTracking", net.minecraft.server.level.ServerPlayer.class,
+                        net.minecraft.world.level.ChunkPos.class, org.apache.commons.lang3.mutable.MutableObject.class, boolean.class, boolean.class);
+                m.setAccessible(true);
+                chunkTracking = m;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                chunkTrackingFailed = true;
+            }
+        }
+        if (m != null) {
+            try {
+                m.invoke(map, player, pos, packetCache, wasLoaded, load);
+                return;
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                if (e.getCause() instanceof RuntimeException r) throw r;
+                if (e.getCause() instanceof Error r) throw r;
+                throw new IllegalStateException(e.getCause());
+            } catch (ReflectiveOperationException e) {
+                chunkTrackingFailed = true;
+            }
+        }
+        if (load && !wasLoaded) {
+            net.minecraft.world.level.chunk.LevelChunk chunk = player.serverLevel().getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk != null) player.connection.chunkSender.markChunkPendingToSend(chunk);
+        } else if (!load && wasLoaded) {
+            player.connection.chunkSender.dropChunk(player, pos);
+        }
+    }
+
     /** 1.20.1 {@code HolderLookup.filterElements(predicate)}: 1.21.1 offers it on registry lookups, which every lookup a mod is handed is. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.core.HolderLookup filterElements(net.minecraft.core.HolderLookup lookup, java.util.function.Predicate predicate) {

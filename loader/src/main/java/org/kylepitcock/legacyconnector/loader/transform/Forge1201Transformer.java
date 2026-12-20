@@ -405,6 +405,8 @@ public final class Forge1201Transformer {
 
     /** The jar's own classes (names after the MCP rename of a 1.16.5 jar) to their super class and interfaces, in the jar's own names. */
     private Map<String, String[]> ownSupers = Map.of();
+    /** {@link SubclassStandIns1201} for the jar being translated. */
+    private Map<String, String> subclassStandIns = Map.of();
     /** The other jars' classes of the set (names after the Forge renames), for {@link #inheritedForgeMember}. */
     private Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerInfo;
     private final Map<String, String> inheritedMembers = new HashMap<>();
@@ -658,6 +660,8 @@ public final class Forge1201Transformer {
             // mc-classes.tsv is keyed by the name after the Forge renames (a NeoForge class that has no counterpart in 1.21.1 maps on to a stand-in)
             String mc = tables().classes.get(r);
             String out = mc != null && !mergesOwnClasses(own, r, mc) ? mc : r;
+            String scoped = subclassStandIns.isEmpty() ? null : subclassStandIns.get(out);
+            if (scoped != null) return scoped;
             String relinked = relinkMoved(own, out);
             return relinked != null ? relinked : out;
         }
@@ -1123,6 +1127,8 @@ public final class Forge1201Transformer {
             }
         }
         ownSupers = supers;
+        subclassStandIns = SubclassStandIns1201.forJar(supers);
+        if (!subclassStandIns.isEmpty()) result.notes.add("Classes made final in 1.21.1 that the jar extends: it names the layer's stand-ins " + new java.util.TreeMap<>(subclassStandIns));
         peerInfo = peers;
         inheritedMembers.clear();
         usedAsInterface.clear();

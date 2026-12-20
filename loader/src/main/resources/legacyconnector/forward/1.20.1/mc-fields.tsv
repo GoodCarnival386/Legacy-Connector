@@ -520,3 +520,5 @@ net/neoforged/neoforge/common/Tags$Items	TOOLS_PICKAXES	Lnet/minecraft/tags/TagK
 net/neoforged/neoforge/common/Tags$Items	TOOLS_SHOVELS	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.SHOVELS	-	-
 net/neoforged/neoforge/common/Tags$Items	TOOLS_HOES	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.HOES	-	-
 net/neoforged/neoforge/common/Tags$Items	TOOLS_TRIDENTS	Lnet/minecraft/tags/TagKey;	net/neoforged/neoforge/common/Tags$Items.TOOLS_SPEAR	-	-
+# CriteriaTriggers.ENCHANTED_ITEM read by a jar that extends the trigger (SubclassStandIns1201: typed as the stand-in): its kept replacement
+net/minecraft/advancements/CriteriaTriggers	ENCHANTED_ITEM	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemTrigger;	-	none	MiscCompat.legacyEnchantedItemTrigger

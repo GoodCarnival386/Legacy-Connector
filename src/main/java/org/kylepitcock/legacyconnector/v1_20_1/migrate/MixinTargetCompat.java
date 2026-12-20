@@ -800,4 +800,9 @@ public final class MixinTargetCompat {
         int now = whole instanceof Number n ? n.intValue() : (int) was;
         return was + (now - (int) was);
     }
+
+    /** The {@code hasNectar} flag 1.20.1's {@code BeehiveBlockEntity.addOccupant(bee, hasNectar)} was given: the bee's own (1.21.1 asks the bee). */
+    public static boolean beeHasNectar(net.minecraft.world.entity.Entity bee) {
+        return bee instanceof net.minecraft.world.entity.animal.Bee b && b.hasNectar();
+    }
 }
