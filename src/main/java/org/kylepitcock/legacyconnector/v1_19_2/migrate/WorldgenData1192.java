@@ -315,9 +315,6 @@ public final class WorldgenData1192 {
                 r = codec.encodeStart(ops, value);
                 if (r.result().isPresent()) return r;
                 r.error().ifPresent(e -> errors.add(e.message()));
-            } catch (StackOverflowError e) {
-                // an object that holds itself through direct holders (plain JSON writes a holder whole): no data form, left out like any other failure
-                errors.add("the object refers to itself (writing it whole recurses without end)");
             } catch (RuntimeException | LinkageError e) {
                 // an unbound reference written whole (plain JSON) throws instead of failing; a mod object whose class misses a 1.21.1 method (a
                 // holder set without canSerializeIn) throws a linkage error: either way that entry is left out, never the whole pack contribution.
