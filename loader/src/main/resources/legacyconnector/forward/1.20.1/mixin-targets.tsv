@@ -641,8 +641,8 @@ E	net/minecraft/client/renderer/entity/ItemRenderer	fillRect	(Lorg/kylepitcock/l
 T	net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	<init>	(Lnet/minecraft/resources/ResourceLocation;IILnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	<init>
 # the same two points in 1.16.5's shape (a ConcurrentLinkedQueue of 1.16 infos; the per-sprite lambda of getLoadedSprites), put back beside them; the
 # 1.16 step read the PNG header with PngSizeInfo (1.17: PngInfo, gone in 1.21.1), the layer's copy with the 1.16 stand-in
-E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getBasicSpriteInfos$2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/concurrent/ConcurrentLinkedQueue;)V
-E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getLoadedSprites$4	(ILjava/util/concurrent/ConcurrentLinkedQueue;Ljava/util/List;Lnet/minecraft/server/packs/resources/ResourceManager;Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;IIII)V
+E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getBasicSpriteInfos$2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/concurrent/ConcurrentLinkedQueue;)V	private
+E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getLoadedSprites$4	(ILjava/util/concurrent/ConcurrentLinkedQueue;Ljava/util/List;Lnet/minecraft/server/packs/resources/ResourceManager;Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;IIII)V	private
 T	com/mojang/blaze3d/platform/PngInfo	<init>	(Ljava/lang/String;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	<init>
 # Forge 1.16-1.19 ItemRenderer.renderGuiItem(stack, x, y) drew an item without a holder: 1.20's GuiGraphics.renderFakeItem(stack, x, y) (C row after the
 # model overload above, so a name-only selector whose handler takes the model still finds that row first)
