@@ -1412,6 +1412,13 @@ Follow-up isolated tests and original bytecode review:
   GUI registration, liquid state, dirty-block notifications and model methods still include stubs; machines/pipes are not fully verified.
 - PlasticCraft now passes the isolated headless smoke test after shared dye/wool and armor API fixes. Spawn registration,
   achievements, healing, native armor equipment and original GUI rendering remain incomplete or unverified.
+- A rerun on 2026-12-20 (same 2.1.3 payload, a local copy) failed in the mod's own texture animation: `Class.getResource` of its
+  strip answered a `jar:file:` URL into the translated jar, which holds no images (the union file system serves them from
+  another layer), so `ImageIO.read` failed and the strip ticked with 0 frames. `ResourceCompat.legacy` now keeps the union URL
+  for an entry the named jar lacks (any mod's resource served that way, not only this one); the rerun passes: 15 blocks, 0
+  callback failures, 3 tile entities saved and loaded, 48 menus opened with matching client layouts, 134 recipes, the strip's
+  source-pixel checks. Still unverified as above. `test_b173_one.py` starts the Gradle wrapper by its absolute path (Windows
+  found no bare `gradlew.bat`).
 - The runner requires every staged entrypoint to construct and rejects logged callback failures even without exception stacks.
   A successful Gradle exit alone never establishes compatibility.
 

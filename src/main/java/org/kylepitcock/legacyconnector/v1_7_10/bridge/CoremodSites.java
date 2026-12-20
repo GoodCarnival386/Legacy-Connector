@@ -552,6 +552,19 @@ public final class CoremodSites {
         public static final Site CAMERA_START = site("camera orientation (start)",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class, float.class},
                 ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/opengl/GL11.glRotatef(FFFF)V");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code gluPerspective} (the projection matrix): hooks turn the projection with GL calls, outside
+         * every view transform (an upside-down view). Place: the projection matrix of 1.21's {@code renderLevel}, before the hurt and bob transforms are
+         * multiplied in, as 1.7.10 multiplied them in the model view after it. Value: partial tick.
+         */
+        public static final Site PROJECTION_TURN = site("projection turn", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/util/glu/Project.gluPerspective(FFFF)V");
+        /**
+         * EntityRenderer.setupCameraTransform, right after {@code setupViewBobbing} (inside its view bobbing check): hooks move the view with GL calls after
+         * the bob. Place: after 1.21's {@code bobView} in {@code renderLevel}, on the same pose stack. Value: partial tick.
+         */
+        public static final Site VIEW_SHIFT = site("view shift after bobbing", new Class<?>[] {float.class},
+                ER + "func_78479_a(FI)V#after:invokespecial net/minecraft/client/renderer/EntityRenderer.func_78475_f(F)V");
         /** EntityRenderer.orientCamera, last thing: hooks rotate the view (GL calls). Value: partial tick. */
         public static final Site CAMERA_END = site("camera orientation (end)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
         /** PlayerControllerMP.getBlockReachDistance, last thing. Values: distance, the controller (always null here). */
