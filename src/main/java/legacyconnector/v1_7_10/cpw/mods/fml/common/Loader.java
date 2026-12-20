@@ -116,6 +116,8 @@ public class Loader {
         for (ModContainer c : MCC$CORE_CONTAINERS) if (modname.equals(c.getModId())) return true;
         String lower = modname.toLowerCase(Locale.ROOT);
         if (lower.equals("forge") || lower.equals("fml") || lower.equals("mcp") || lower.equals("minecraft")) return true;
+        // a declared version bridge: a hosted release of the mod for another version answers this version's add-ons (by data)
+        if (org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.loaded("1.7.10", modname)) return true;
         // a mod of the same name for another legacy version is not this one (its integration would crash on it), unless its API is the same there:
         // then every call links through the cross-version bridge
         if (LegacyMods.onlyOtherVersions(modname, "1.7.10")) return LegacyMods.crossVersionLinkable(modname, "1.7.10");
