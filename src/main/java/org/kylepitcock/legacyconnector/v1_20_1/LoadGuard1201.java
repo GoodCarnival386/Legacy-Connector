@@ -130,7 +130,10 @@ public final class LoadGuard1201 {
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
-                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()));
+                // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
+                // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass())
+                        || org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
