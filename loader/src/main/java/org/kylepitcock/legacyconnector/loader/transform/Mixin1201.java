@@ -2431,8 +2431,16 @@ final class Mixin1201 {
                         get.helperDesc() != null ? get.helperDesc() : "(L" + target + ";)" + f.desc, false));
             } else if (op == org.objectweb.asm.Opcodes.PUTFIELD && m.name.equals("<init>")) {
                 // the field initialiser of the shadow (javac's copy of "= 0.1F" in the mixin's constructor): Mixin merges a constructor's field writes
-                // into the target's constructors and parses them as initialisers, ending in a PUTFIELD; a helper call there makes it reject the whole
-                // mixin. The value is the default the target class had; 1.21.1 answers that through the read helper, so the write goes.
+                // into the target's constructors and parses each as an initialiser ending in a PUTFIELD, so anything else there (a helper call, a POP)
+                // makes it reject the whole mixin. The value is the default the target class had; 1.21.1 answers that through the read helper, so the
+                // whole initialiser goes (this, the constant, the write); a write of a computed value keeps its effects and drops the value
+                org.objectweb.asm.tree.AbstractInsnNode value = fi.getPrevious(), self = value == null ? null : value.getPrevious();
+                if (constantPush(value) && self instanceof org.objectweb.asm.tree.VarInsnNode v && v.getOpcode() == org.objectweb.asm.Opcodes.ALOAD && v.var == 0) {
+                    m.instructions.remove(self);
+                    m.instructions.remove(value);
+                    m.instructions.remove(fi);
+                    continue;
+                }
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
             } else if (op == org.objectweb.asm.Opcodes.PUTFIELD) {
@@ -2453,6 +2461,14 @@ final class Mixin1201 {
             m.instructions.remove(fi);
         }
         return true;
+    }
+
+    /** An instruction that pushes a constant and nothing else (a field initialiser's value). */
+    private static boolean constantPush(org.objectweb.asm.tree.AbstractInsnNode in) {
+        if (in == null) return false;
+        int op = in.getOpcode();
+        return in instanceof org.objectweb.asm.tree.LdcInsnNode || op >= org.objectweb.asm.Opcodes.ACONST_NULL && op <= org.objectweb.asm.Opcodes.DCONST_1
+                || op == org.objectweb.asm.Opcodes.BIPUSH || op == org.objectweb.asm.Opcodes.SIPUSH;
     }
 
     /**

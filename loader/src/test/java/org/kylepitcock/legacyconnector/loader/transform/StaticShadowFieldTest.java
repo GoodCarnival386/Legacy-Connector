@@ -64,9 +64,7 @@ class StaticShadowFieldTest {
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         node.methods.add(m);
         assertTrue(Mixin1201.rerouteShadowedField(node, shadow, source, Mc1201Tables.forSource("1.19.2")));
-        for (var in : init.instructions) {
-            assertTrue(!(in instanceof FieldInsnNode) && !(in instanceof MethodInsnNode), "the initialiser is gone");
-        }
+        assertEquals(1, init.instructions.size(), "only the return is left: Mixin parses no initialiser");
         boolean helper = false;
         for (var in : m.instructions) helper |= in instanceof MethodInsnNode mi && mi.name.equals("exhaustion");
         assertTrue(helper, "a write elsewhere still goes to the helper");
