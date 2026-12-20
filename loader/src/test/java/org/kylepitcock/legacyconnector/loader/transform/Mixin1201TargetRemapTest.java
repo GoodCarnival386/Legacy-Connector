@@ -323,6 +323,18 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals("Lnet/minecraft/world/item/ItemStack;isSameItemSameComponents(" + stack + stack + ")Z", at.values.get(at.values.indexOf("target") + 1));
     }
 
+    /** An @Inject after a call of BlockEntity.load(tag) follows it to loadWithComponents(tag, registries), the call 1.21.1 makes there. */
+    @Test
+    void injectAfterBlockEntityLoadFollowsLoadWithComponents_structureTemplatePlaceInWorld() {
+        ClassNode n = mixin("m/StructureTemplateMixin", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate");
+        MethodNode h = handler(n, "afterLoad", "(" + CI + ")V", "placeInWorld");
+        AnnotationNode at = (AnnotationNode) ((List<?>) h.invisibleAnnotations.get(0).values.get(3)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/level/block/entity/BlockEntity;load(Lnet/minecraft/nbt/CompoundTag;)V"));
+        run(n);
+        assertEquals("Lnet/minecraft/world/level/block/entity/BlockEntity;loadWithComponents(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V",
+                at.values.get(at.values.indexOf("target") + 1));
+    }
+
     /** A @ModifyArg into a method 1.21.1 removed whose row (name=) names the method that makes the call now: loadStructure -> placeStructure. */
     @Test
     void modifyArgFollowsANamedRow_structureBlockEntityLoadStructure() {

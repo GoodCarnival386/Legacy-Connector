@@ -47,6 +47,9 @@ R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemH
 # ItemStack.isSameItemSameTags(a, b) (same item, equal NBT) is 1.21.1 isSameItemSameComponents(a, b) (same item, equal data components): call sites
 # such as Inventory.findSlotMatchingItem keep the same call, so @At targets move to it
 A	net/minecraft/world/item/ItemStack	isSameItemSameTags	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItemSameComponents	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# A call of BlockEntity.load(tag) (a block entity reading saved data: structure placement, /data, falling blocks, BlockEntity.loadStatic) is a call of
+# loadWithComponents(tag, registries) at the same places in 1.21.1 (the R row above is for injections into load itself, whose body is loadAdditional)
+A	net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	loadWithComponents	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
 # StructureBlockEntity.loadStructure(level, unlimited, template) built the place settings and called StructureTemplate.placeInWorld; 1.21.1 private
 # placeStructure(level, template) does that part (the size check moved to its callers, so it is the unlimited case: the flag reads true). Name and
 # descriptor picked exactly: 1.21.1 has a public
