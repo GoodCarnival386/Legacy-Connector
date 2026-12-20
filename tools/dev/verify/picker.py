@@ -49,6 +49,11 @@ def short_version(text):
     return hits[0] if len(hits) == 1 else None
 
 
+def mc_line(version):
+    """The Minecraft line of a version: major.minor (1.7.2 and 1.7.10 are one line), b1.7.3 itself."""
+    return version if version.startswith("b") else version.rsplit(".", 1)[0] if version.count(".") > 1 else version
+
+
 def mcmod_version(path):
     """The Minecraft version a jar's own mcmod.info declares (`mcversion`), or None (no such file, a placeholder, unreadable)."""
     if path in _MCMOD:
@@ -82,11 +87,15 @@ def infer(path, atm9=None):
             break
     m = NAME_TOKEN.search(name)
     if m:
-        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2). The jar's mcmod.info decides first, then a version
-        # folder whose major.minor the name also carries (1.12), then a Minecraft major.minor written before the token: the usual
-        # "<mod>-<mc>-<modversion>" order
+        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2, twilightforest-1.20.1 for 1.6.4). A version folder that
+        # agrees with the token settles it. Else the jar's mcmod.info decides when it names another Minecraft line than the token (1.12
+        # against 1.5.2); within one line (1.7.2 against 1.7.10) the name wins, since mcmod.info files are often left from an older
+        # build. Then a version folder whose major.minor the name also carries (1.12), then a Minecraft major.minor written before the
+        # token: the usual "<mod>-<mc>-<modversion>" order
+        if folder == m.group(1):
+            return folder
         declared = mcmod_version(path) if os.path.isfile(path) else None
-        if declared:
+        if declared and mc_line(declared) != mc_line(m.group(1)):
             return declared
         if folder and folder != m.group(1) and re.search(r"(?<![\d.])" + re.escape(folder.rsplit(".", 1)[0]) + r"(?![\d])", name):
             return folder
