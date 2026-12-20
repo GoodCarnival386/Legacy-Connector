@@ -114,6 +114,11 @@ public class CompatBufferBuilder implements VertexConsumer {
         this.real = started;
     }
 
+    /** The 1.21.1 builder this one writes into while it is building; null before {@code begin} and after {@code end}. */
+    public BufferBuilder started() {
+        return real;
+    }
+
     private static final boolean DIAG = Flags.BUFFER_DIAG.on();
     private Throwable beganAt;
 

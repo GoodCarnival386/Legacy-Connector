@@ -131,6 +131,16 @@ public final class MixinTargetCompat {
                 : new net.minecraft.server.packs.PackLocationInfo(id, location.title(), location.source(), location.knownPackInfo()));
     }
 
+    /** 1.20.1's {@code FilePackResources.file}: the zip file of the pack (1.21.1 keeps it in the pack's shared zip access). */
+    public static java.io.File filePackFile(net.minecraft.server.packs.FilePackResources pack) {
+        var access = ((org.kylepitcock.legacyconnector.mixin.FilePackResourcesAccess) pack).legacyconnector$zipFileAccess();
+        return ((org.kylepitcock.legacyconnector.mixin.SharedZipFileAccessAccess) access).legacyconnector$file();
+    }
+
+    /** A write of 1.20.1's {@code FilePackResources.file} (a final field there): nothing to change, the pack keeps its zip. */
+    public static void filePackFileSet(net.minecraft.server.packs.FilePackResources pack, java.io.File file) {
+    }
+
     /** 1.19.2's {@code BlockModel.getMaterials(getter, missingTextures)} collected missing textures into the set; 1.21.1's resolveParents reports none. */
     public static java.util.Set<?> noMissingMaterials() {
         return new java.util.HashSet<>();

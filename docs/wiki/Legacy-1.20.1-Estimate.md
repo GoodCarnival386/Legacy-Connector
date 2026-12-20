@@ -1188,3 +1188,30 @@ From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these 
   hits, and the level they add changes the strength by as much; `ClientLevel.addPlayer` handlers run in `addEntity` for players.
 - None of this was checked in a game client; the 1.19.2 mixins of Botania, Steam 'n' Rails, AE2, AE2WTLib, LegendaryTooltips, Iceberg and Inventory
   Profiles Next were translated offline.
+
+## Old methods the layer puts back for legacy mixins (2026-12-19)
+
+Some 1.19.2/1.20.1 methods that mods inject into no longer exist in 1.21.1, and their work moved somewhere without a stable name (a lambda, a shared
+compiler). The layer puts the old method back on the class as a copy with the old locals in their order (an `E` row of `mixin-targets.tsv` tells the
+mixin checks it is there), so the mods' injectors apply as written. The game goes through a copy only when a legacy mixin applied to that class
+(`LegacyMixinPlugin` sets a property per class: `legacyconnector.legacyRebuildTask`, `legacySpriteLoader`, `legacyTextureAtlas`); otherwise the
+1.21.1 code runs unchanged.
+
+- **Section compile.** 1.20.1 `RebuildTask.compile(x, y, z, pack)` built one section (`RebuildTaskLegacy1201Mixin`; wire and overlay mods).
+- **Sprite reading.** 1.20.1 `SpriteLoader.loadSprite(location, resource)` read one atlas texture (`SpriteLoaderLegacy1201Mixin`); the metadata
+  sections and NeoForge's sprite constructor come from the atlas load.
+- **Zip packs.** 1.20.1 `FilePackResources.getOrCreateZipFile()` and the `file` field (`FilePackResourcesLegacy1201Mixin`, `$get$`/`$set$` rows of
+  `mc-calls.tsv`). A shadow of a method an `E` row puts back counts as present.
+- **1.19.2 atlas loading.** `TextureAtlas.lambda$getBasicSpriteInfos$2(name, resourceManager, queue)` read a texture's size and queued its
+  `TextureAtlasSprite.Info` (the frame size); `getLoadedSprites(resourceManager, stitcher, mipLevel)` answered the stitched sprites
+  (`TextureAtlasLegacy1192Mixin`). The sprite loader uses the queued frame size and keeps any sprite a mixin put in the list in place of another.
+  A `T` row moves an `@At` at the old `Info` constructor to the stand-in's (`LegacySpriteInfo1192`, whose `width`/`height` mods write). A 1.19.2
+  sprite class that copies the sprite it replaces (images, position) writes the inherited `u0`-`v1` (opened by the access transformer) and
+  `mainImage`; `LegacyAtlasSprite1192.adopt` gives it the replaced sprite's contents. 1.19.2's `PngInfo` is the 1.16.5 stand-in (`PngInfo1165`).
+- **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
+  (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
+  owner model's name.
+- Checked in a game client (no performance mods): the wires of a 1.20.1 wire mod draw; a 1.20.1 and a 1.19.2 connected-texture mod (and its texture
+  library) bake their blocks through the library's own model, and a wall of their glass connects. Not covered: a 1.19.2 pack's overrides folder (the
+  library's 1.19.2 pack mixins use 1.19.2's pack API, `getResource(String)`, `hasResource`, `getResources`; no 1.19.2 jar of the checked packs
+  declares one) and the variants of those mixins written for a performance mod's atlas code.

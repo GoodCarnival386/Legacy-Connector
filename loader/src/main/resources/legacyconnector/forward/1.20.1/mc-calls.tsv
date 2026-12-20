@@ -1683,6 +1683,8 @@ java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
@@ -2159,3 +2161,6 @@ net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecra
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-
+# 1.20.1 FilePackResources.file (1.21.1: in the pack's SharedZipFileAccess): a mixin's shadow of it reads the pack's zip file
+net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTargetCompat	filePackFile	-
+net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-

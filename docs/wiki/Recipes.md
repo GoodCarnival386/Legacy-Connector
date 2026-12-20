@@ -24,7 +24,10 @@ they are changed like any mod's recipes:
   `tconstruct164-removed-recipe`). Vanilla smelting removed from `FurnaceRecipes.getSmeltingList()` works the same way: every vanilla
   cooking recipe (furnace, blast furnace, smoker, campfire, the variants of the one legacy furnace) whose ingredient takes a removed
   input is overridden by a copy that takes only the inputs that remain, or disabled when none remain (`VanillaSmeltingRemovals`;
-  client scenario `minetweaker1710-furnace-remove`).
+  client scenario `minetweaker1710-furnace-remove`). A vanilla smelting result a mod changes in place (it writes another result for the
+  vanilla key) is cut out the same way, and each cooking recipe that took the input gets a copy of its own type that makes the mod's
+  result (`data/legacyconnector/recipe/vanilla_changed/...`); a removal followed by an added recipe needs nothing more, as the added one
+  is a translated legacy recipe (scenario `minetweaker1710-furnace-change`: iron ore smelts to gold, sand to a diamond).
 
 KubeJS needs nothing else: what it (or a data pack) does to a legacy recipe also applies to the legacy crafting and smelting
 lookups that mod crafting tables, autocrafters and furnaces use (`CraftingManager.findMatchingRecipe`,

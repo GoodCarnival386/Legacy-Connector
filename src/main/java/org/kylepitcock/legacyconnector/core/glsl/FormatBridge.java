@@ -1,7 +1,9 @@
 package org.kylepitcock.legacyconnector.core.glsl;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -16,7 +18,10 @@ import org.lwjgl.system.MemoryUtil;
  * location {@code i}), so a block-format mesh under the entity shader fed its lightmap coordinates to the overlay and its normals to the lightmap.
  * While such a type draws, a mesh of the type's format is copied into the shader's format before the upload: the shared elements as they are,
  * the others as GL's defaults for a missing array (no overlay, full-bright lightmap, white, up normal, texture coordinate 0); a shader pack's
- * extensions of the formats (Iris) carry their own elements across. Only when every element the shader reads is there or has such a default.
+ * extensions of the formats (Iris) carry their own elements across. When the shader reads elements of its pack's own that the mesh lacks (Iris's
+ * entity format: entity id, mid texture coordinate, tangent, where the block-format mesh carries its terrain ones), the copy is built as a
+ * 1.21.1 mod builds that draw: a {@link BufferBuilder} in the shader's vanilla format ({@code NEW_ENTITY}), which the pack extends and fills as it
+ * does for any entity draw; kept only when the result is the shader's format. Otherwise the mesh stays as it is.
  * A copy into an entity format (the lit states) takes the lights a mod recoloured, as the lit state it stood for did in GL ({@link LightTint}). Armed by the legacy type from its setup to its clear. Render thread only.
  */
 public final class FormatBridge {
@@ -28,6 +33,10 @@ public final class FormatBridge {
 
     /** OverlayTexture.NO_OVERLAY (u 0, v 10) and LightTexture.FULL_BRIGHT (240, 240), as packed shorts. */
     static final int NO_OVERLAY = 10 << 16, FULL_BRIGHT = 240 | 240 << 16;
+
+    /** The elements a vanilla format is made of; a shader pack's own are the others. */
+    private static final List<VertexFormatElement> STANDARD = List.of(VertexFormatElement.POSITION, VertexFormatElement.COLOR, VertexFormatElement.UV0,
+            VertexFormatElement.UV1, VertexFormatElement.UV2, VertexFormatElement.NORMAL);
 
     private static VertexFormat armed;
     /** Holds converted copies until their upload (render thread; each result is freed by the upload). */
@@ -50,10 +59,21 @@ public final class FormatBridge {
         ShaderInstance shader = RenderSystem.getShader();
         if (shader == null || !carries(from, legacy)) return mesh;
         VertexFormat to = shader.getVertexFormat();
-        if (to == null || to == from || !convertible(from, to)) return mesh;
+        if (to == null || to == from) return mesh;
         boolean sorted = mesh.indexBuffer() != null;
         if (sorted && mesh.drawState().mode() != VertexFormat.Mode.QUADS) return mesh;
-        MeshData copy = convert(mesh, from, to);
+        MeshData copy;
+        if (convertible(from, to)) {
+            copy = convert(mesh, from, to);
+        } else {
+            VertexFormat base = vanillaBase(to);
+            if (base == null || !convertible(from, base)) return mesh;
+            copy = rebuild(mesh, from, base);
+            if (copy != null && copy.drawState().format() != to) { // the pack did not extend it into the shader's format
+                copy.close();
+                copy = null;
+            }
+        }
         if (copy == null) return mesh;
         if (sorted) copy.sortQuads(converted, RenderSystem.getVertexSorting());
         mesh.close();
@@ -73,6 +93,60 @@ public final class FormatBridge {
         if (!to.contains(VertexFormatElement.POSITION) || !from.contains(VertexFormatElement.POSITION)) return false;
         for (VertexFormatElement e : to.getElements()) if (!from.contains(e) && !DEFAULTED.contains(e)) return false;
         return true;
+    }
+
+    /** The vanilla format a shader pack's format extends: its vanilla elements, as one of {@link DefaultVertexFormat}'s; null if none. */
+    static VertexFormat vanillaBase(VertexFormat to) {
+        List<VertexFormatElement> own = to.getElements().stream().filter(STANDARD::contains).toList();
+        if (own.size() == to.getElements().size()) return null; // already vanilla
+        for (VertexFormat v : List.of(DefaultVertexFormat.NEW_ENTITY, DefaultVertexFormat.BLOCK, DefaultVertexFormat.PARTICLE, DefaultVertexFormat.POSITION,
+                DefaultVertexFormat.POSITION_COLOR, DefaultVertexFormat.POSITION_COLOR_NORMAL, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP,
+                DefaultVertexFormat.POSITION_TEX, DefaultVertexFormat.POSITION_TEX_COLOR, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+                DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL)) {
+            if (v.getElements().equals(own)) return v;
+        }
+        return null;
+    }
+
+    /** The mesh written vertex by vertex into a {@link BufferBuilder} begun with {@code base} (a shader pack extends it as for any draw of that format). */
+    private static MeshData rebuild(MeshData mesh, VertexFormat from, VertexFormat base) {
+        MeshData.DrawState state = mesh.drawState();
+        int n = state.vertexCount(), stride = from.getVertexSize();
+        if (converted == null) converted = new ByteBufferBuilder(Math.max(256, n * base.getVertexSize()));
+        BufferBuilder b = new BufferBuilder(converted, state.mode(), base);
+        long src = MemoryUtil.memAddress(mesh.vertexBuffer());
+        for (int i = 0; i < n; i++) {
+            long s = src + (long) i * stride;
+            long p = s + from.getOffset(VertexFormatElement.POSITION);
+            b.addVertex(MemoryUtil.memGetFloat(p), MemoryUtil.memGetFloat(p + 4), MemoryUtil.memGetFloat(p + 8));
+            if (base.contains(VertexFormatElement.COLOR)) {
+                if (from.contains(VertexFormatElement.COLOR)) {
+                    long c = s + from.getOffset(VertexFormatElement.COLOR);
+                    b.setColor(MemoryUtil.memGetByte(c) & 255, MemoryUtil.memGetByte(c + 1) & 255, MemoryUtil.memGetByte(c + 2) & 255, MemoryUtil.memGetByte(c + 3) & 255);
+                } else {
+                    b.setColor(255, 255, 255, 255);
+                }
+            }
+            if (base.contains(VertexFormatElement.UV0)) {
+                if (from.contains(VertexFormatElement.UV0)) {
+                    long t = s + from.getOffset(VertexFormatElement.UV0);
+                    b.setUv(MemoryUtil.memGetFloat(t), MemoryUtil.memGetFloat(t + 4));
+                } else {
+                    b.setUv(0f, 0f);
+                }
+            }
+            if (base.contains(VertexFormatElement.UV1)) b.setOverlay(from.contains(VertexFormatElement.UV1) ? MemoryUtil.memGetInt(s + from.getOffset(VertexFormatElement.UV1)) : NO_OVERLAY);
+            if (base.contains(VertexFormatElement.UV2)) b.setLight(from.contains(VertexFormatElement.UV2) ? MemoryUtil.memGetInt(s + from.getOffset(VertexFormatElement.UV2)) : FULL_BRIGHT);
+            if (base.contains(VertexFormatElement.NORMAL)) {
+                if (from.contains(VertexFormatElement.NORMAL)) {
+                    long q = s + from.getOffset(VertexFormatElement.NORMAL);
+                    b.setNormal(MemoryUtil.memGetByte(q) / 127f, MemoryUtil.memGetByte(q + 1) / 127f, MemoryUtil.memGetByte(q + 2) / 127f);
+                } else {
+                    b.setNormal(0f, 1f, 0f);
+                }
+            }
+        }
+        return b.build();
     }
 
     private static MeshData convert(MeshData mesh, VertexFormat from, VertexFormat to) {

@@ -203,10 +203,7 @@ public final class RemoteControl {
                 double x = Double.parseDouble(a[0]), y = Double.parseDouble(a[1]);
                 int button = a.length > 2 ? Integer.parseInt(a[2]) : 0;
                 moveMouse(mc, x, y);
-                if (mc.screen != null) {
-                    mc.screen.mouseClicked(x, y, button);
-                    mc.screen.mouseReleased(x, y, button);
-                }
+                if (mc.screen != null) click(mc.screen, x, y, button);
                 waitTicks = 5;
             }
             // holds an LWJGL 2 key code for legacy mods that poll Keyboard.isKeyDown: "forcekey 41 on"
@@ -311,6 +308,18 @@ public final class RemoteControl {
 
     private void finishLater(String text) {
         later = text;
+    }
+
+    /**
+     * A click as the game's mouse handler delivers it: NeoForge's screen mouse events around the screen's own handling, so widgets that mods add
+     * through screen events (a recipe switch button, a JEI overlay) get it too.
+     */
+    static void click(net.minecraft.client.gui.screens.Screen screen, double x, double y, int button) {
+        // MouseHandler.onPress: a Pre listener that takes the click ends it there; otherwise the screen, then the Post event
+        if (!net.neoforged.neoforge.client.ClientHooks.onScreenMouseClickedPre(screen, x, y, button))
+            net.neoforged.neoforge.client.ClientHooks.onScreenMouseClickedPost(screen, x, y, button, screen.mouseClicked(x, y, button));
+        if (!net.neoforged.neoforge.client.ClientHooks.onScreenMouseReleasedPre(screen, x, y, button))
+            net.neoforged.neoforge.client.ClientHooks.onScreenMouseReleasedPost(screen, x, y, button, screen.mouseReleased(x, y, button));
     }
 
     private void moveMouse(Minecraft mc, double guiX, double guiY) throws ReflectiveOperationException {

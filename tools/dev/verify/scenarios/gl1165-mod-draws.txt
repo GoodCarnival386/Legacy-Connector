@@ -43,6 +43,12 @@ slot 1
 wait 60
 expect ^aw rendered :: 'aw rendered '+(mc.player.getMainHandItem().isEmpty()?'empty':mc.player.getMainHandItem().getItem())
 shot gl1165-aw-skin
+# the same held skin from the front (third person). The tall blue and grey column behind the player is the skin's build: skin-cube blocks at
+# the armourer, not the held skin, which draws at the right hand with AW's own transforms (small, hanging down; not compared with 1.16).
+expect ^front :: mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);'front'
+wait 20
+shot gl1165-aw-skin-front
+expect ^first :: mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON);'first'
 # the same skin as an item in the world a little in front of the camera (the perspective pass: AW's own buffers under the world's matrices)
 expect ^dropped :: var out='not run';server.executeBlocking(function(){try{var pl=server.getPlayerList().getPlayers().get(0);var st=pl.getMainHandItem().copy();var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var lk=pl.getLookAngle();var e=new IE(pl.level(),pl.getX()+lk.x*1.2,pl.getEyeY()-0.25+lk.y*1.2,pl.getZ()+lk.z*1.2,st,0,0,0);e.setNoGravity(true);e.setNeverPickUp();pl.level().addFreshEntity(e);out='dropped';}catch(x){out='error: '+x;}});out
 wait 20

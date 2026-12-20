@@ -152,6 +152,10 @@ class Stage1165TablesTest {
         assertEquals("isNearPlayer", t.calls.get(spawner + ".isNearPlayer()Z").helperName());
         assertEquals("setSpawnPotentials", t.calls.get(spawner + ".$set$spawnPotentials(Ljava/util/List;)V").helperName());
         assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals(spawner) && b.oldName().equals("broadcastEvent") && b.args().equals(List.of("2"))));
+        // a mod's own spawner subclass implemented getLevel()/getPos() in 1.16: the class is marked, and the call helpers ask it before NeoForge's owner
+        for (String own : List.of("getLevel", "getPos"))
+            assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals(spawner) && b.oldName().equals(own)
+                    && ("mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165$Own" + own.substring(3)).equals(b.ret())), own);
         assertEquals("setMobLootTable", t.calls.get("net/minecraft/world/entity/Mob.$set$lootTable(Lnet/minecraft/resources/ResourceLocation;)V").helperName());
         assertEquals("setFlyingSpeed", t.calls.get("net/minecraft/world/entity/LivingEntity.$set$flyingSpeed(F)V").helperName());
         // killed (void) is killedEntity (boolean): the call drops the answer, an override answers true
