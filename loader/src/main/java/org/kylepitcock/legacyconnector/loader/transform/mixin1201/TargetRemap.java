@@ -449,6 +449,10 @@ public final class TargetRemap {
                     CONSTRUCTORS.put(f[1] + "." + f[2] + f[3], f[4].trim());
                     continue;
                 }
+                if (f[0].equals("I") && f.length >= 3) {
+                    IMPLEMENTED.put(f[1].trim(), f[2].trim());
+                    continue;
+                }
                 if (f[0].equals("W") && f.length >= 8) {
                     String scope = null;
                     boolean newStatic = false;
@@ -510,6 +514,18 @@ public final class TargetRemap {
         return PINNED.isEmpty() ? null : PINNED.get(owner + "." + method + "|" + atTarget);
     }
     private static final Map<String, String> CONSTRUCTORS = new HashMap<>();
+
+    /** {@code I} rows: a layer stand-in interface to the 1.21.1 class the layer's mixin makes implement it. */
+    private static final Map<String, String> IMPLEMENTED = new HashMap<>();
+
+    /**
+     * The 1.21.1 class that is the layer's stand-in interface {@code standIn} ({@code I} row: 1.20.1's {@code BookViewScreen.WrittenBookAccess} is
+     * {@code LegacyBookAccess} in code, and 1.21.1's {@code BookAccess} record is one): a mixin of the 1.20.1 class applies to it. Null when none.
+     */
+    public static synchronized String implementedBy(String standIn) {
+        load();
+        return IMPLEMENTED.get(standIn);
+    }
 
     /** A K row: the method that stands for the constructor {@code owner.<init>oldDesc} (same descriptor), or null. */
     public static synchronized String movedConstructor(String owner, String oldDesc) {
