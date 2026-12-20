@@ -910,6 +910,8 @@ public final class CrossVersionCalls {
             return;
         }
         if (filledSuperConstructor(m, mi, fam)) return;
+        String reshaped = reshapedConstructor(mi, mapped, fam);
+        if (reshaped != null) mapped = reshaped;
         Type[] from = Type.getArgumentTypes(mi.desc);
         Type[] to = Type.getArgumentTypes(mapped);
         int base = m.maxLocals;
@@ -930,6 +932,48 @@ public final class CrossVersionCalls {
         m.maxLocals = base + size;
         m.maxStack += 2;
         superConstructors++;
+    }
+
+    /**
+     * The constructor of another version's class that a {@code super(args)} of the mapped shape reaches when the class has none of that shape:
+     * its only constructor of as many parameters whose differing parameters are all objects, which the run time converts through the
+     * cross-version kinds (1.12.2 Botania's {@code RelicLexiconEntry(name, category, advancement id)} over 1.7.10 Botania's
+     * {@code RLexiconEntry(name, category, achievement)}: 1.12 replaced achievements with advancements). Null to keep the mapped shape.
+     */
+    private String reshapedConstructor(MethodInsnNode mi, String mapped, LegacyVersion fam) {
+        ClassNode parent = foreign.get(unrelocated(mi.owner));
+        if (parent == null) return null;
+        // the parent as its jar holds it names game types plainly (net/minecraft/...); the mapped shape names them in fam's shim
+        String prefix = fam.linkPrefix();
+        Type[] want = Type.getArgumentTypes(mapped);
+        Type[] plainWant = new Type[want.length];
+        for (int i = 0; i < want.length; i++) {
+            plainWant[i] = want[i].getSort() == Type.OBJECT && want[i].getInternalName().startsWith(prefix)
+                    ? Type.getObjectType(want[i].getInternalName().substring(prefix.length())) : want[i];
+        }
+        Type[] found = null;
+        for (MethodNode c : parent.methods) {
+            if (!c.name.equals("<init>")) continue;
+            Type[] have = Type.getArgumentTypes(c.desc);
+            if (java.util.Arrays.equals(have, plainWant)) return null;
+            if (have.length != want.length) continue;
+            boolean fits = true;
+            for (int i = 0; i < have.length && fits; i++) {
+                // a differing parameter must be a game type of both versions (converted through the cross-version kinds at run time)
+                fits = have[i].equals(plainWant[i]) || have[i].getSort() == Type.OBJECT && want[i].getSort() == Type.OBJECT
+                        && want[i].getInternalName().startsWith(prefix) && shim.contains(prefix + have[i].getInternalName());
+            }
+            if (!fits) continue;
+            if (found != null) return null; // two candidates: not ours to choose
+            found = have;
+        }
+        if (found == null) return null;
+        StringBuilder sb = new StringBuilder("(");
+        for (int i = 0; i < found.length; i++) {
+            if (found[i].equals(plainWant[i])) sb.append(want[i].getDescriptor());
+            else sb.append('L').append(prefix).append(found[i].getInternalName()).append(';');
+        }
+        return sb.append(")V").toString();
     }
 
     /**
