@@ -128,4 +128,18 @@ class LegacyRecipeJson1201Test {
         assertEquals("lctest:plate", back.get("id").getAsString());
         assertFalse(back.has("item"));
     }
+
+    @Test
+    void aStackTheHookBuiltAnewUnderItemGoesBackUnderId() {
+        // a unifier that replaces the output object with its own {"item": ..., "count": n}
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("ad_astra:compressing/iron_plate"), json("{\"type\":\"ad_astra:compressing\",\"input\":{\"tag\":\"c:ingots/iron\"},"
+                + "\"output\":{\"id\":\"ad_astra:iron_plate\",\"count\":1},\"cookTime\":200}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        view.get(id("ad_astra:compressing/iron_plate")).getAsJsonObject().add("output", json("{\"item\":\"lctest:iron_plate\",\"count\":1}"));
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("ad_astra:compressing/iron_plate")).getAsJsonObject().getAsJsonObject("output");
+        assertEquals("lctest:iron_plate", back.get("id").getAsString());
+        assertFalse(back.has("item"));
+    }
 }
