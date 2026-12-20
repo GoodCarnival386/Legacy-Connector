@@ -274,6 +274,7 @@
     "TargetingCandidatesHookMixin",
     "PlayerEntityReachHookMixin",
     "CrossCollisionHookMixin",
+    "LiquidCollisionHookMixin",
     "LargeCollisionShapeHookMixin",
     "EntityLightProbeHookMixin",
     "UnloadedChunkSlowFallHookMixin",
