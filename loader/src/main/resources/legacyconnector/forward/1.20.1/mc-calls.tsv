@@ -896,6 +896,13 @@ net/minecraft/world/level/block/WeatheringCopper	applyChangeOverTime	(Lnet/minec
 net/minecraft/world/entity/projectile/ThrowableItemProjectile	getItemRaw	()Lnet/minecraft/world/item/ItemStack;	=	getItem
 net/minecraft/world/level/block/state/BlockBehaviour	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	Round5Compat	blockLootTable
 net/minecraft/world/entity/Entity	changeDimension	(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;	Round5Compat	changeDimension
+# a mob renderer's super call of 1.20.1 MobRenderer.shouldRender(mob, ...) (1.21.1: only EntityRenderer's, of any entity)
+net/minecraft/client/renderer/entity/MobRenderer	shouldRender	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z@special	=	-	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z
+# 1.20.1 JigsawPlacement.addPieces with eleven arguments (a mod's own jigsaw placement expanding its pieces; 1.21.1 adds pool aliases and liquid settings)
+net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement	addPieces	(Lnet/minecraft/world/level/levelgen/RandomState;IZLnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Ljava/util/List;Lnet/minecraft/world/phys/shapes/VoxelShape;)V	MiscCompat	jigsawAddPieces	-
+net/minecraft/server/level/ChunkMap	updateChunkTracking	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;Lorg/apache/commons/lang3/mutable/MutableObject;ZZ)V	MissingMembers1201	updateChunkTracking	-
+net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	MissingMembers1201	findDimensionEntryPoint	(Ljava/lang/Object;Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;
+net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;@special	MissingMembers1201	findDimensionEntryPoint	(Ljava/lang/Object;Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;
 net/minecraft/world/level/block/Blocks	leaves	(Lnet/minecraft/world/level/block/SoundType;)Lnet/minecraft/world/level/block/LeavesBlock;	Round5Compat	leaves
 net/minecraft/world/level/block/Blocks	log	(Lnet/minecraft/world/level/material/MapColor;Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/RotatedPillarBlock;	Round5Compat	log
 net/minecraft/world/level/portal/PortalShape	createPortalInfo	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/BlockUtil$FoundRectangle;Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;FF)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	Round5Compat	createPortalInfo
@@ -1004,6 +1011,7 @@ net/minecraft/client/resources/model/ModelManager	getModel	(Lnet/minecraft/resou
 net/minecraft/client/renderer/block/BlockModelShaper	stateToModelLocation	(Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	ModelLocationCompat	stateToModelLocation	-
 net/minecraft/client/renderer/block/BlockModelShaper	stateToModelLocation	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	ModelLocationCompat	stateToModelLocation	-
 net/minecraft/client/renderer/ItemModelShaper	register	(Lnet/minecraft/world/item/Item;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V	ModelLocationCompat	registerItemModel	-
+net/minecraft/client/resources/model/ModelBakery	loadTopLevel	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V@virtual	ModelBakeryCompat	loadTopLevel	-
 net/neoforged/neoforge/client/event/ModelEvent$ModifyBakingResult	getModels	()Ljava/util/Map;	ModelLocationCompat	models	-
 net/neoforged/neoforge/client/event/ModelEvent$BakingCompleted	getModels	()Ljava/util/Map;	ModelLocationCompat	models	-
 # a legacy model location handed to a baker: #inventory reads models/item/<path>, a block state variant its top-level model (ModelBakerCalls1201)
@@ -1667,6 +1675,8 @@ net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/No
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
 net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
 net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
+# a jar that extends the vanilla trigger (SubclassStandIns1201) names the stand-in: its replacement is kept and read back
+net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemTrigger;)V	MiscCompat	keepLegacyEnchantedItemTrigger	-
 net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	ModInfo1201	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
@@ -2149,6 +2159,7 @@ net/minecraft/world/item/BundleItem	getContents	(Lnet/minecraft/world/item/ItemS
 net/minecraft/world/level/NaturalSpawner	canSpawnAtBody	(Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z	MissingMembers1201	canSpawnAtBody	-
 net/minecraft/world/level/block/StemBlock	getFruit	()Lnet/minecraft/world/level/block/Block;	MissingMembers1201	stemFruit	-
 net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraft/core/RegistryAccess;)V	MissingMembers1201	updateRegistryTags	-
+net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	MissingMembers1201	loadResources	-
 net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	MissingMembersClient1201	screenFactory	-
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
@@ -2251,3 +2262,15 @@ net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecr
 com/mojang/blaze3d/systems/RenderSystem	glBindBuffer	(ILjava/util/function/IntSupplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindBuffer	-
 net/minecraft/world/damagesource/CombatTracker	getMob	()Lnet/minecraft/world/entity/LivingEntity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	combatTrackerMob	-
 net/minecraft/world/level/block/Fallable	getHurtsEntitySelector	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	fallableHurtsEntitySelector	(Ljava/lang/Object;)Ljava/util/function/Predicate;
+# FrameTimer1201: Minecraft.getFrameTimer and MinecraftServer.getFrameTimer give the client's and the server's timer; DebugScreenOverlay.drawChart draws the 1.21.1 chart
+net/minecraft/client/Minecraft	getFrameTimer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	client	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;
+net/minecraft/server/MinecraftServer	getFrameTimer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	server	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;
+net/minecraft/client/server/IntegratedServer	getFrameTimer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	server	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;
+net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lnet/minecraft/client/gui/GuiGraphics;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-
+# (the PoseStack form is 1.19.2's, which reaches this stage with its own descriptor)
+net/minecraft/client/gui/components/DebugScreenOverlay	drawChart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201;IIZ)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	debugDrawChart	-
+# 1.20.1 members a 1.19.2 survey found (both versions call them this way): recipe placement and the recipe book take the recipe's holder
+# since 1.20.2 (Supplementaries), GameEvent.is(tag) (Quark)
+net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handlePlacement	(Lnet/minecraft/world/inventory/RecipeBookMenu;ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V
+net/minecraft/stats/RecipeBook	add	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	recipeBookAdd	(Lnet/minecraft/stats/RecipeBook;Lnet/minecraft/world/item/crafting/Recipe;)V
+net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	gameEventIs	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/tags/TagKey;)Z

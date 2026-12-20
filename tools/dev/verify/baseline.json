@@ -2340,7 +2340,7 @@
   "server_done": 1,
   "silent_failed": 0,
   "verify_errors": 0,
-  "village_blocks": 203,
+  "village_blocks": 36,
   "village_overlaps": 0,
   "village_pieces": 87,
   "village_streetless": 0
@@ -3305,7 +3305,7 @@
   "server_done": 1,
   "silent_failed": 0,
   "verify_errors": 0,
-  "village_blocks": 3,
+  "village_blocks": 0,
   "village_overlaps": 0,
   "village_pieces": 8,
   "village_streetless": 0
@@ -3370,7 +3370,7 @@
   "server_done": 1,
   "silent_failed": 0,
   "verify_errors": 0,
-  "village_blocks": 3,
+  "village_blocks": 0,
   "village_overlaps": 0,
   "village_pieces": 8,
   "village_streetless": 0

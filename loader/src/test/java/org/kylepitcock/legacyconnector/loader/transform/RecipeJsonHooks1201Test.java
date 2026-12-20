@@ -65,7 +65,11 @@ class RecipeJsonHooks1201Test implements Opcodes {
         AbstractInsnNode first = m.instructions.getFirst();
         assertInstanceOf(VarInsnNode.class, first);
         assertEquals(1, ((VarInsnNode) first).var, "the map argument");
-        AbstractInsnNode store = first.getNext().getNext();
+        AbstractInsnNode owner = first.getNext();
+        assertInstanceOf(org.objectweb.asm.tree.LdcInsnNode.class, owner);
+        assertEquals("com/example/mixin/RecipeManagerMixin", ((org.objectweb.asm.tree.LdcInsnNode) owner).cst, "the hook's class goes to the view");
+        assertEquals("(Ljava/util/Map;Ljava/lang/String;)Ljava/util/Map;", ((MethodInsnNode) owner.getNext()).desc);
+        AbstractInsnNode store = owner.getNext().getNext();
         assertEquals(ASTORE, store.getOpcode());
         assertEquals(1, ((VarInsnNode) store).var, "the view replaces the argument for the rest of the body");
         assertEquals(0, RecipeJsonHooks1201.apply(node, RecipeJsonHooks1201.TARGET), "a second pass does not wrap again");

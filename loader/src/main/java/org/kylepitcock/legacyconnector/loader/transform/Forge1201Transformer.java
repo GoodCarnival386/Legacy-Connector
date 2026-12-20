@@ -405,6 +405,8 @@ public final class Forge1201Transformer {
 
     /** The jar's own classes (names after the MCP rename of a 1.16.5 jar) to their super class and interfaces, in the jar's own names. */
     private Map<String, String[]> ownSupers = Map.of();
+    /** {@link SubclassStandIns1201} for the jar being translated. */
+    private Map<String, String> subclassStandIns = Map.of();
     /** The other jars' classes of the set (names after the Forge renames), for {@link #inheritedForgeMember}. */
     private Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peerInfo;
     private final Map<String, String> inheritedMembers = new HashMap<>();
@@ -658,6 +660,8 @@ public final class Forge1201Transformer {
             // mc-classes.tsv is keyed by the name after the Forge renames (a NeoForge class that has no counterpart in 1.21.1 maps on to a stand-in)
             String mc = tables().classes.get(r);
             String out = mc != null && !mergesOwnClasses(own, r, mc) ? mc : r;
+            String scoped = subclassStandIns.isEmpty() ? null : subclassStandIns.get(out);
+            if (scoped != null) return scoped;
             String relinked = relinkMoved(own, out);
             return relinked != null ? relinked : out;
         }
@@ -787,6 +791,12 @@ public final class Forge1201Transformer {
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
         if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
+        if (Mixin1201.isMixin(node)) {
+            info.mixinTargets = SoftLink1201.mixinTargets(node);
+            java.util.Set<String> added = new java.util.HashSet<>();
+            for (MethodNode m : node.methods) if (SoftLink1201.addedByMixin(m)) added.add(m.name + m.desc);
+            info.mixinMethods = added;
+        }
         return info;
     }
 
@@ -1123,6 +1133,8 @@ public final class Forge1201Transformer {
             }
         }
         ownSupers = supers;
+        subclassStandIns = SubclassStandIns1201.forJar(supers);
+        if (!subclassStandIns.isEmpty()) result.notes.add("Classes made final in 1.21.1 that the jar extends: it names the layer's stand-ins " + new java.util.TreeMap<>(subclassStandIns));
         peerInfo = peers;
         inheritedMembers.clear();
         usedAsInterface.clear();
@@ -2318,6 +2330,9 @@ public final class Forge1201Transformer {
         // subclasses of 1.20.1's MapDecoration (now the layer's LegacyMapDecoration): the runtime registers a map decoration type for each
         byte[] mapDecorations = MapDecorations1201.scan(outClasses.values());
         if (mapDecorations != null) outResources.put(MapDecorations1201.RESOURCE, mapDecorations);
+        // handlers of mixins into 1.20.1's loot Serializer classes (dropped: 1.21.1 has none): the runtime's loot codecs call them
+        byte[] lootSerializerHooks = LootSerializerMixins1201.apply(outClasses);
+        if (lootSerializerHooks != null) outResources.put(LootSerializerMixins1201.RESOURCE, lootSerializerHooks);
         // shape methods of the jar's blocks asked without a real level (a culling cache built for every state): an unloaded block's shape, not a failed reload
         java.util.List<String> shapeGuarded = ShapeGuard1201.apply(outClasses);
         if (!shapeGuarded.isEmpty()) result.notes.add("Shape guard: " + shapeGuarded.size() + " class(es) answer an unloaded block's shape when a shape method fails without a level");

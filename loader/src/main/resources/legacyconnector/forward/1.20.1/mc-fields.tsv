@@ -520,6 +520,8 @@ net/neoforged/neoforge/common/Tags$Items	TOOLS_PICKAXES	Lnet/minecraft/tags/TagK
 net/neoforged/neoforge/common/Tags$Items	TOOLS_SHOVELS	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.SHOVELS	-	-
 net/neoforged/neoforge/common/Tags$Items	TOOLS_HOES	Lnet/minecraft/tags/TagKey;	net/minecraft/tags/ItemTags.HOES	-	-
 net/neoforged/neoforge/common/Tags$Items	TOOLS_TRIDENTS	Lnet/minecraft/tags/TagKey;	net/neoforged/neoforge/common/Tags$Items.TOOLS_SPEAR	-	-
+# CriteriaTriggers.ENCHANTED_ITEM read by a jar that extends the trigger (SubclassStandIns1201: typed as the stand-in): its kept replacement
+net/minecraft/advancements/CriteriaTriggers	ENCHANTED_ITEM	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemTrigger;	-	none	MiscCompat.legacyEnchantedItemTrigger
 # soft-linked 1.19.2/1.20.1 constants (ATM8 link survey): renamed tag and chunk status; game events 1.19.3 merged (dispensers and pistons emit block (de)activate)
 net/minecraft/tags/BiomeTags	ONLY_ALLOWS_SNOW_AND_GOLD_RABBITS	Lnet/minecraft/tags/TagKey;	SPAWNS_GOLD_RABBITS	-	-
 net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-

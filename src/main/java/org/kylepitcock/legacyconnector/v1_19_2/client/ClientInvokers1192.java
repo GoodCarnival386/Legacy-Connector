@@ -27,6 +27,22 @@ public final class ClientInvokers1192 {
     }
 
     /**
+     * 1.19.2-1.20.1 {@code DebugScreenOverlay.drawChart(pose, timer, x, width, left)}: the frame-time chart of the client's timer or the tick-time chart of
+     * the integrated server's, drawn by 1.21.1's matching chart at that place on the graphics the pose belongs to.
+     */
+    public static void debugDrawChart(net.minecraft.client.gui.components.DebugScreenOverlay overlay, PoseStack pose,
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.FrameTimer1201 timer, int x, int width, boolean left) {
+        debugDrawChart(overlay, org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.graphics(pose), timer, x, width, left);
+    }
+
+    /** As {@link #debugDrawChart(net.minecraft.client.gui.components.DebugScreenOverlay, PoseStack, org.kylepitcock.legacyconnector.v1_20_1.migrate.FrameTimer1201, int, int, boolean)}, 1.20.1's form. */
+    public static void debugDrawChart(net.minecraft.client.gui.components.DebugScreenOverlay overlay, net.minecraft.client.gui.GuiGraphics graphics,
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.FrameTimer1201 timer, int x, int width, boolean left) {
+        if (timer != null && timer.server()) overlay.tpsChart.drawChart(graphics, x, overlay.tpsChart.getWidth(width));
+        else overlay.fpsChart.drawChart(graphics, x, overlay.fpsChart.getWidth(width));
+    }
+
+    /**
      * 1.19.2 {@code HumanoidArmorLayer.renderModel(poseStack, buffers, light, glint, model, red, green, blue, texture)}: the armour model drawn with the
      * texture, tinted, through the armour foil buffer when it glints (1.21.1 draws the glint in a separate pass and takes a packed colour).
      */

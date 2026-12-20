@@ -231,6 +231,8 @@ public final class TargetRemap {
         }
     }
 
+    /** {@code atNew} of an {@code S} row that moves the injection to the head of the new method. */
+    static final String HEAD = "HEAD";
     private static final Map<String, Entry> METHODS = new HashMap<>();
     private static final Map<String, String[]> AT = new HashMap<>();
     private static final Map<String, String> RENAMED = new HashMap<>();
@@ -244,9 +246,14 @@ public final class TargetRemap {
      * their own proof.
      */
     public record Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew, String ordinal,
-            String newLocals, int[] captureMap, Integer oldOrdinal, String shift) {
+            String newLocals, int[] captureMap, Integer oldOrdinal, String shift, List<String> fromParams, String headIf) {
         public Scoped(String owner, String name, String oldDesc, String newName, String newDesc, String atPrefix, String atNew) {
-            this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null, null, null);
+            this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null, null, null, null, null);
+        }
+
+        /** The point the row moves to is the head of the new method ({@code atNew} {@code HEAD}). */
+        public boolean head() {
+            return HEAD.equals(atNew);
         }
 
         /**
@@ -255,9 +262,20 @@ public final class TargetRemap {
          * new body stores more locals before the old ones there, and a locals-capturing handler gets the ones it had through its wrapper.
          * Columns 11-12: the old point's ordinal the row is for ("" or "-": any; one call of several that 1.21.1 replaced with different ones), and the new
          * point's {@code shift} (BEFORE/AFTER; "": kept): a marker placed before a block that 1.21.1 builds in one call and one placed after it.
+         * A row whose {@code atNew} is {@code HEAD} moves the injection to the head of the new method (1.21.1 hands the method what the old one built
+         * at the old point, the crossbow's projectile): column 10 then gives, per local the old handler captured, where its value comes from, in the
+         * argmap tokens of {@code M} rows over the new method's parameters ({@code N}, {@code Class.method@N}, {@code Class.method@N+M},
+         * {@code Class.method@}), and column 9 may hold tests ({@code Class.method@N}, joined by {@code &}) that must all hold for the handler to run (the
+         * old point was on one branch only: the arrow, not the firework rocket).
          */
         static Scoped parse(String[] f) {
             String ordinal = f.length > 8 && !f[8].isBlank() ? f[8].trim() : null;
+            if (HEAD.equals(f[7].trim())) {
+                List<String> from = f.length > 10 && !f[10].isBlank() ? List.of(f[10].trim().split(",")) : List.of();
+                return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), HEAD, null, null, null,
+                        f.length > 11 && !f[11].isBlank() && !f[11].trim().equals("-") ? Integer.valueOf(f[11].trim()) : null, null, from,
+                        f.length > 9 && !f[9].isBlank() ? f[9].trim() : null);
+            }
             String locals = f.length > 10 && !f[9].isBlank() ? f[9].trim() : null;
             int[] map = null;
             if (locals != null) {
@@ -267,7 +285,7 @@ public final class TargetRemap {
             }
             Integer oldOrdinal = f.length > 11 && !f[11].isBlank() && !f[11].trim().equals("-") ? Integer.valueOf(f[11].trim()) : null;
             String shift = f.length > 12 && !f[12].isBlank() ? f[12].trim() : null;
-            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map, oldOrdinal, shift);
+            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map, oldOrdinal, shift, null, null);
         }
     }
 
@@ -276,7 +294,7 @@ public final class TargetRemap {
 
     /** Records that {@code annotation}'s captured locals follow {@code s}'s capture map. */
     public static void captureAt(AnnotationNode annotation, Scoped s) {
-        if (s.captureMap() != null) CAPTURES.put(annotation, s);
+        if (s.captureMap() != null || s.fromParams() != null && !s.fromParams().isEmpty()) CAPTURES.put(annotation, s);
     }
 
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
@@ -300,6 +318,30 @@ public final class TargetRemap {
         }
         return null;
     }
+
+    /**
+     * Every {@code S} row for that point, in table order: one 1.20.1 call may have a row that moves an {@code @Inject} inside the method and another that
+     * moves a {@code @Redirect} of the call into a put-back method.
+     */
+    public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget) {
+        return scopedAll(owner, name, desc, atTarget, null);
+    }
+
+    /** As {@link #scoped(String, String, String, String, Integer)}, every matching row. */
+    public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget, Integer ordinal) {
+        load();
+        List<Scoped> out = new ArrayList<>();
+        if (atTarget == null) return out;
+        String t = atTarget.startsWith("L") || atTarget.indexOf('.') < 0 || atTarget.indexOf('.') > atTarget.indexOf('(') && atTarget.indexOf('(') >= 0 ? atTarget
+                : "L" + atTarget.substring(0, atTarget.indexOf('.')) + ";" + atTarget.substring(atTarget.indexOf('.') + 1);
+        for (Scoped s : SCOPED) {
+            if (!s.owner.equals(owner) || !s.name.equals(name) || !s.oldDesc.equals(desc) || !t.startsWith(s.atPrefix)) continue;
+            if (s.oldOrdinal != null && !s.oldOrdinal.equals(ordinal)) continue;
+            out.add(s);
+        }
+        return out;
+    }
+
     /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
     private static final Map<String, List<String>> EMULATED = new HashMap<>();
 
@@ -756,7 +798,12 @@ public final class TargetRemap {
         Scoped cap = CAPTURES.get(annotation);
         Type[] captures = locals;
         int[] pick = null;
-        if (cap != null && locals.length > 0) {
+        // an S row moved the point to the head of the new method: the wrapper captures nothing and makes each old local from the new parameters
+        List<String> fromParams = cap != null && cap.fromParams() != null && !cap.fromParams().isEmpty() ? cap.fromParams() : null;
+        if (fromParams != null) {
+            if (fromParams.size() != locals.length) return false;
+            captures = new Type[0];
+        } else if (cap != null && locals.length > 0) {
             Type[] news = Type.getArgumentTypes(cap.newLocals());
             if (cap.captureMap().length != locals.length) return false;
             int width = 0;
@@ -778,7 +825,7 @@ public final class TargetRemap {
         boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
         if (toValue && e.voidCancel() == null) return false;
         // captured locals ride after the callback, where the converted callback's slot would be
-        if (locals.length > 0 && (!e.keepsLocals() || convert || adapt || toValue)) return false;
+        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() || convert || adapt || toValue)) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
@@ -796,6 +843,7 @@ public final class TargetRemap {
         }
         slots[newArgs.length] = slot;
         String onlyIf = e.onlyIf();
+        if (fromParams != null && cap.headIf() != null) onlyIf = onlyIf == null ? cap.headIf() : onlyIf + "&" + cap.headIf();
         org.objectweb.asm.tree.LabelNode run = null;
         if (onlyIf != null) {
             for (String test : onlyIf.split("&")) {
@@ -899,7 +947,9 @@ public final class TargetRemap {
             captureSlots[i] = localSlot;
             localSlot += captures[i].getSize();
         }
-        if (pick == null) {
+        if (fromParams != null) {
+            for (int k = 0; k < locals.length; k++) if (!loadFromParams(il, fromParams.get(k).trim(), locals[k], newArgs, slots)) return false;
+        } else if (pick == null) {
             for (int i = 0; i < captures.length; i++) il.add(new VarInsnNode(captures[i].getOpcode(Opcodes.ILOAD), captureSlots[i]));
         } else {
             for (int i : pick) il.add(new VarInsnNode(captures[i].getOpcode(Opcodes.ILOAD), captureSlots[i]));
@@ -949,6 +999,37 @@ public final class TargetRemap {
         if (!moveAnnotation(handler, w, annotation)) return false;
         if (atBreak) moveToCall(annotation, e.breakAt());
         node.methods.add(w);
+        return true;
+    }
+
+    /**
+     * Loads a value of type {@code want} made from the new method's parameters by an argmap token ({@code N}, {@code Class.method@N},
+     * {@code Class.method@N+M}, {@code Class.method@}); false when the token does not fit.
+     */
+    private static boolean loadFromParams(InsnList il, String tok, Type want, Type[] newArgs, int[] slots) {
+        int at = tok.indexOf('@');
+        if (at < 0) {
+            int i = Integer.parseInt(tok);
+            if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            return true;
+        }
+        String helper = tok.substring(0, at);
+        String arg = tok.substring(at + 1);
+        int dot = helper.lastIndexOf('.');
+        if (dot < 0) return false;
+        String cls = helper.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        StringBuilder d = new StringBuilder("(");
+        if (!arg.isEmpty()) {
+            for (String n : arg.split("\\+")) {
+                int i = Integer.parseInt(n.trim());
+                if (i < 0 || i >= newArgs.length) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                d.append(newArgs[i].getDescriptor());
+            }
+        }
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), d.append(')').append(want.getDescriptor()).toString(), false));
         return true;
     }
 
