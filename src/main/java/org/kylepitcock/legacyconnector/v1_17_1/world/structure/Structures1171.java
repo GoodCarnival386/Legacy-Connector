@@ -76,6 +76,10 @@ public final class Structures1171 {
     private static void structureSets(Map<String, Supplier<byte[]>> out) {
         for (Map.Entry<ResourceLocation, Object> e : WorldgenData1192.recorded(Registries.STRUCTURE).entrySet()) {
             if (!(e.getValue() instanceof ConfiguredStructureFeature1171<?> c)) continue;
+            // a structure of a vanilla feature: the world's own sets place that feature (the defaults are for generators that place structures themselves)
+            if (c.feature instanceof VanillaStructureFeature1171 vanilla && vanilla.isVanillaView()
+                    && (shared == null || shared.structureConfig == null || !shared.structureConfig.containsKey(vanilla)
+                        || shared.structureConfig.get(vanilla) == StructureSettings1171.DEFAULTS.get(vanilla))) continue;
             StructureFeatureConfiguration1171 grid = grid((StructureFeature1171<?>) c.feature);
             if (grid == null) continue;
             JsonObject set = structureSet(e.getKey().toString(), grid);
