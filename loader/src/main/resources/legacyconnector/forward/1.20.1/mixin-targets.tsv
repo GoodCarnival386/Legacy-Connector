@@ -106,6 +106,8 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/min
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static
 # 1.20.1 ServerPlayer.createEndPlatform(level, spawn): a player's End platform (EndPortalBlockEndPlatformLegacy1201Mixin)
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+# 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
+E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z
