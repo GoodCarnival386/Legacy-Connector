@@ -1,0 +1,19 @@
+# Advanced Lightsabers 1.2.2 (1.7.10, in <test jars>/coremods-1710-lf): the blade shows in its crystal's colour. The mod's coremod skips 1.7.10's own
+# glColor calls in vanilla GUI and render methods while it draws a blade (so vanilla code does not reset the colour); those methods do not exist on
+# 1.21.1, so the layer places none of these hooks. This checks that nothing is lost by that: a red and a green saber from the mod's creative list,
+# ignited, held in first person; the screenshots show each blade in its own colour (compare lightsaber-red and lightsaber-green).
+mods: 1.7.10 AdvancedLightsabers-1.7.10
+cmd /fill -6 148 -12 6 148 6 minecraft:stone
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set 18000
+cmd /tp @s 0.5 149 4.5 180 0
+wait 40
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+expect ^sabers [1-9][0-9]* red [0-9.]+,[0-9.]+,[0-9.]+ green [0-9.]+,[0-9.]+,[0-9.]+ held true active true$ :: var out='not run';server.executeBlocking(function(){try{var C=Java.type('java.lang.Class');var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();var item=C.forName('com.fiskmods.lightsabers.common.item.ModItems',true,L).getField('lightsaber').get(null);var LD=C.forName('com.fiskmods.lightsabers.common.lightsaber.LightsaberData',true,L);var IB=C.forName('com.fiskmods.lightsabers.common.item.ItemLightsaberBase',true,L);var list=new java.util.ArrayList();item.getSubItems(item,null,list);var red=null,green=null,rs=-9,gs=-9,rc=null,gc=null;for(var i=0;i<list.size();i++){var s=list.get(i);var c=LD.getMethod('get',s.getClass()).invoke(null,s).getRGB(s);var r=c[0]-c[1]-c[2],g=c[1]-c[0]-c[2];if(r>rs){rs=r;red=s;rc=c;}if(g>gs){gs=g;green=s;gc=c;}}var set=IB.getMethod('setActive',red.getClass(),Java.type('java.lang.Boolean').TYPE);set.invoke(null,red,true);set.invoke(null,green,true);Java.type('java.lang.System').getProperties().put('lc.test.saber.green',green.mcc$modern());var p=server.getPlayerList().getPlayers().get(0);p.setItemInHand(Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,red.mcc$modern());var f=function(c){return c[0].toFixed(2)+','+c[1].toFixed(2)+','+c[2].toFixed(2);};out='sabers '+list.size()+' red '+f(rc)+' green '+f(gc)+' held '+!p.getMainHandItem().isEmpty()+' active '+IB.getMethod('isActive',red.getClass()).invoke(null,Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack').mcc$wrap(p.getMainHandItem()));}catch(e){out='error '+e;}});out
+wait 40
+shot lightsaber-red
+expect ^green held true$ :: var out='not run';server.executeBlocking(function(){try{var p=server.getPlayerList().getPlayers().get(0);p.setItemInHand(Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,Java.type('java.lang.System').getProperties().get('lc.test.saber.green'));out='green held '+!p.getMainHandItem().isEmpty();}catch(e){out='error '+e;}});out
+wait 40
+shot lightsaber-green
+logabsent A coremod hook failed

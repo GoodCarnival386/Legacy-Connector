@@ -37,6 +37,13 @@ M	net/minecraft/world/entity/monster/WitherSkeleton	finalizeSpawn	(Lnet/minecraf
 R	net/neoforged/neoforge/event/EventHooks	onFinalizeSpawn	finalizeMobSpawn
 M	net/neoforged/neoforge/event/EventHooks	onFinalizeSpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;	0,1,2,3,4,MixinTargetCompat.nullTag@
 A	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;	finalizeSpawn	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;
+# 1.20.1 Minecraft.clearLevel(nextScreen) tore the client world down when leaving it (disconnect called it); 1.21.1 does that in
+# disconnect(nextScreen, keepResourcePacks) (its clearClientLevel only drops the level when the server reconfigures the connection)
+# (the two-argument one: every way out reaches it; the one-argument disconnect is skipped when leaving a server)
+M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	(Lnet/minecraft/client/gui/screens/Screen;Z)V	0		name=disconnect
+# Forge 1.20.1 VanillaInventoryCodeHooks.getItemHandler(level, x, y, z, side) found the item handler a hopper or dropper works with (block entities only; mods
+# add entities at its Optional.empty()); NeoForge 1.21.1 getItemHandlerAt: same parameters and answer, block capability first, then automation entities
+R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemHandlerAt
 M	net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/MapItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/HangingEntityItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
@@ -102,6 +109,8 @@ E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/min
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static
 # 1.20.1 ServerPlayer.createEndPlatform(level, spawn): a player's End platform (EndPortalBlockEndPlatformLegacy1201Mixin)
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+# 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
+E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
 # 1.19.2's LocalPlayer command methods (1.19.3 moved them to ClientPacketListener), put back by LocalPlayerCommands1192Mixin and run by the connection (ChatCommands1192)
 E	net/minecraft/client/player/LocalPlayer	commandSigned	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V
 E	net/minecraft/client/player/LocalPlayer	commandUnsigned	(Ljava/lang/String;)Z

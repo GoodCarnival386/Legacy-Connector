@@ -40,6 +40,8 @@
     "PlayerAquaAffinityLegacy1201Mixin",
     "ServerPlayerEndPlatformLegacy1201Mixin",
     "EndPortalBlockEndPlatformLegacy1201Mixin",
+    "LivingEntityMobTypeLegacy1201Mixin",
+    "EntityPredicateLegacyMobType1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",
@@ -427,7 +429,8 @@
     "FoodDataEatHook1710Mixin",
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
-    "CakeEatHookMixin",
+    "BlockGetterClipHookMixin",
+    "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
     "MushroomGrowthHookMixin"
   ],

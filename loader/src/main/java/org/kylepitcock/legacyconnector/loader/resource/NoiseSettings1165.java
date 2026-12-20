@@ -708,7 +708,10 @@ final class NoiseSettings1165 {
     /**
      * 1.16 biomes listed the configured structures that could start in them ({@code starts}); 1.21 structures list their biomes through a tag
      * instead. Each vanilla start of a biome file becomes the biome's entry in that structure's {@code has_structure} tag, unless a dimension the
-     * biome generates in does not list the structure.
+     * biome generates in does not list the structure. A mod's configured structure (registered in code, placed by the layer's structure set) gets
+     * the biomes that start it in {@code <mod>:has_structure/<name>}, which the layer's structure reads beside the biomes mods add it to while
+     * biomes load; its dimensions are not checked here: a mod adds its own structures to a dimension's settings in code (at world load), and the
+     * biomes already keep it to the mod's dimensions.
      */
     private static void structureStarts(Map<String, JsonObject> biomeFiles, Map<String, java.util.Set<String>> allowed, Map<String, byte[]> out,
             DataConverter1201.Stats stats) {
@@ -719,16 +722,23 @@ final class NoiseSettings1165 {
             for (JsonElement s : starts) {
                 if (!s.isJsonPrimitive()) continue;
                 String id = withNamespace(s.getAsString());
-                if (!id.startsWith("minecraft:")) continue;   // a mod's structure: registered in code, placed by the layer's structure sets
+                if (!id.startsWith("minecraft:")) {
+                    // a mod's structure: registered in code, placed by the layer's structure set in the biomes of this tag
+                    JsonArray values = tags.computeIfAbsent(id, k -> new JsonArray());
+                    if (!values.contains(new com.google.gson.JsonPrimitive(b.getKey()))) values.add(b.getKey());
+                    stats.add("structure_starts_tagged_mod");
+                    continue;
+                }
                 String[] vanilla = VANILLA_STARTS.get(id.substring(10));
                 if (vanilla == null || allow != null && !allow.contains(vanilla[0])) continue;
-                JsonArray values = tags.computeIfAbsent(vanilla[1], k -> new JsonArray());
+                JsonArray values = tags.computeIfAbsent("minecraft:" + vanilla[1], k -> new JsonArray());
                 if (!values.contains(new com.google.gson.JsonPrimitive(b.getKey()))) values.add(b.getKey());
                 stats.add("structure_starts_tagged");
             }
         }
         for (var t : tags.entrySet()) {
-            String path = "data/minecraft/tags/worldgen/biome/has_structure/" + t.getKey() + ".json";
+            String[] key = t.getKey().split(":", 2);
+            String path = "data/" + key[0] + "/tags/worldgen/biome/has_structure/" + key[1] + ".json";
             JsonObject tag = parse(out.get(path));
             if (tag == null) {
                 tag = new JsonObject();
