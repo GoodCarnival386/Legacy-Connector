@@ -540,6 +540,10 @@ public final class SoftLink1201 implements Opcodes {
      * again (a stand-in that throws: a constructor call on {@code this} cannot be skipped).
      */
     int apply(ClassNode node) {
+        if (!dispatchRestored) {
+            dispatchRestored = true;
+            restoreDispatch();
+        }
         current = node;
         terminating = false;
         if ((node.invisibleAnnotations != null && node.invisibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))
@@ -568,6 +572,7 @@ public final class SoftLink1201 implements Opcodes {
             it.remove();
             changes++;
         }
+        if (restoredOn.contains(node.name)) changes++;
         lazyBodies.clear();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
@@ -581,6 +586,87 @@ public final class SoftLink1201 implements Opcodes {
         node.methods.addAll(lazyBodies);
         lazyBodies.clear();
         return changes == 0 ? 0 : terminating ? 2 : 1;
+    }
+
+    private boolean dispatchRestored;
+    /** The classes {@link #restoreDispatch} gave a method. */
+    private final Set<String> restoredOn = new HashSet<>();
+
+    /**
+     * Virtual dispatch to a mod's overrides of a method the game no longer has. A mod class calls a method its own class inherited from the game
+     * (JourneyMap's {@code Button.renderButton} calls {@code this.renderBg(...)}, 1.19.2 {@code AbstractWidget}'s empty hook) and a subclass of the
+     * jar overrides it (the slider buttons draw their knob there). A stand-in at the call site never reached the override. Here the method is put on
+     * the topmost class of the jar in the chain instead, with the stand-in as its body (what the call did before: nothing, a default, or the named
+     * failure), so the call and a subclass's {@code super} call link and each override runs as it did. Only when the game class above answers
+     * "missing" (not unknown) and a call of the jar names the member on a class at or above the overriding one.
+     */
+    private void restoreDispatch() {
+        Map<String, Set<String>> called = new HashMap<>();   // name+desc -> owners of the jar's virtual and super calls
+        for (ClassNode n : mod.values()) {
+            if (isMixin(n)) continue;
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                    if (in instanceof MethodInsnNode mi && (mi.getOpcode() == INVOKEVIRTUAL || mi.getOpcode() == INVOKESPECIAL)
+                            && !mi.name.startsWith("<") && mod.containsKey(mi.owner))
+                        called.computeIfAbsent(mi.name + mi.desc, k -> new HashSet<>()).add(mi.owner);
+                }
+            }
+        }
+        if (called.isEmpty()) return;
+        Set<String> done = new HashSet<>();
+        for (ClassNode c : new ArrayList<>(mod.values())) {
+            if ((c.access & ACC_INTERFACE) != 0 || isMixin(c)) continue;
+            for (MethodNode m : c.methods) {
+                if ((m.access & (ACC_STATIC | ACC_PRIVATE | ACC_SYNTHETIC | ACC_BRIDGE)) != 0 || m.name.startsWith("<")) continue;
+                String key = m.name + m.desc;
+                Set<String> owners = called.get(key);
+                if (owners == null) continue;
+                // the jar's classes above c, nearest first; the chain must leave the jar into the game
+                List<String> above = new ArrayList<>();
+                String s = c.superName;
+                boolean declared = false;
+                while (s != null && mod.containsKey(s) && above.size() < 64) {
+                    ClassNode a = mod.get(s);
+                    if ((a.access & ACC_INTERFACE) != 0 || isMixin(a)) { declared = true; break; }
+                    for (MethodNode x : a.methods) if ((x.name + x.desc).equals(key)) { declared = true; break; }
+                    if (declared) break;
+                    above.add(s);
+                    s = a.superName;
+                }
+                if (declared || above.isEmpty() || s == null || !hostName(s)) continue;
+                // a call on a class at or above c that cannot link: neither that class, its supertypes (the jar's interfaces with their defaults
+                // included) nor the game answers it
+                boolean reached = false;
+                for (String o : above) if (owners.contains(o) && resolve(o, key, true, new HashSet<>()) == Res.MISSING) { reached = true; break; }
+                if (!reached) continue;
+                String top = above.get(above.size() - 1);
+                if (!done.add(top + "." + key)) continue;
+                ClassNode t = mod.get(top);
+                String sym = top + "." + key;
+                Type[] args = Type.getArgumentTypes(m.desc);
+                Type r = Type.getReturnType(m.desc);
+                MethodNode body = new MethodNode(ACC_PUBLIC, m.name, m.desc, null, m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
+                InsnList l = body.instructions;
+                l.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+                int slot = 1;
+                for (Type a : args) {
+                    l.add(new org.objectweb.asm.tree.VarInsnNode(a.getOpcode(ILOAD), slot));
+                    slot += a.getSize();
+                }
+                ClassNode was = current;
+                current = t;
+                l.add(call(sym, m.desc, true, top, false, true));
+                current = was;
+                l.add(new InsnNode(r.getOpcode(IRETURN)));
+                body.maxLocals = slot;
+                body.maxStack = slot + 3;
+                t.methods.add(body);
+                restoredOn.add(top);
+                stats.adapted.add("method " + sym + " put on " + top + " (the game no longer has it) so overrides in the jar, as in "
+                        + c.name + ", are reached; its own body is the stand-in");
+            }
+        }
     }
 
     /**

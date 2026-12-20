@@ -80,6 +80,65 @@ class SoftLink1201Test implements Opcodes {
         return false;
     }
 
+    private static ClassNode button(String name) {
+        ClassNode b = cls(name, BASE);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "renderButton", "()V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, name, "renderBg", "(I)V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        b.methods.add(m);
+        return b;
+    }
+
+    @Test
+    void aMissingInheritedMethodThatTheJarOverridesIsPutOnTheJarsTopClass() {
+        // JourneyMap: Button.renderButton calls this.renderBg (1.19.2 AbstractWidget's hook, gone), the slider subclass overrides it: the call stays
+        // virtual and the jar's top class gets the method, whose body is the stand-in; the override's own super call links to it too
+        ClassNode b = button("mod/Button");
+        ClassNode slider = cls("mod/Slider", "mod/Button");
+        MethodNode o = new MethodNode(ACC_PUBLIC, "renderBg", "(I)V", null, null);
+        o.instructions.add(new VarInsnNode(ALOAD, 0));
+        o.instructions.add(new VarInsnNode(ILOAD, 1));
+        o.instructions.add(new MethodInsnNode(INVOKESPECIAL, "mod/Button", "renderBg", "(I)V", false));
+        o.instructions.add(new InsnNode(RETURN));
+        slider.methods.add(o);
+        SoftLink1201 s = link(b, slider);
+        assertTrue(s.apply(b) > 0);
+        s.apply(slider);
+        assertTrue(b.methods.stream().anyMatch(m -> m.name.equals("renderBg") && m.desc.equals("(I)V") && (m.access & ACC_PUBLIC) != 0), "restored on the top class");
+        MethodNode rb = b.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
+        assertTrue(has(rb, INVOKEVIRTUAL, "renderBg"), "the call stays virtual");
+        assertTrue(has(o, INVOKESPECIAL, "renderBg"), "the override's super call stays");
+        assertTrue(s.stats.missingMethods.isEmpty(), "nothing left unlinked: " + s.stats.missingMethods);
+
+        // without an override in the jar the call site gets the stand-in, as before
+        ClassNode alone = button("mod/Alone");
+        SoftLink1201 s2 = link(alone);
+        s2.apply(alone);
+        MethodNode rb2 = alone.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
+        assertFalse(has(rb2, INVOKEVIRTUAL, "renderBg"));
+        assertEquals(1, alone.methods.size());
+
+        // the jar's own interface answers it (a default or an abstract method): the call links already and nothing is put on the class, which
+        // would shadow the interface's default
+        ClassNode i = cls("mod/HasBg", "java/lang/Object");
+        i.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        i.methods.add(new MethodNode(ACC_PUBLIC, "renderBg", "(I)V", null, null));
+        ClassNode withI = button("mod/WithI");
+        withI.interfaces.add("mod/HasBg");
+        ClassNode sub = cls("mod/WithISub", "mod/WithI");
+        MethodNode so = new MethodNode(ACC_PUBLIC, "renderBg", "(I)V", null, null);
+        so.instructions.add(new InsnNode(RETURN));
+        sub.methods.add(so);
+        SoftLink1201 s3 = link(i, withI, sub);
+        s3.apply(withI);
+        assertEquals(1, withI.methods.size(), "nothing added");
+        assertTrue(has(withI.methods.get(0), INVOKEVIRTUAL, "renderBg"));
+    }
+
     @Test
     void membersInheritedFromAnotherLegacyJarAreNeverJudgedMissing() {
         // GTCEu: GTRegistrate extends its nested Registrate's AbstractRegistrate, which a mixin of GTCEu targets; merequester: a part reads AE2's
