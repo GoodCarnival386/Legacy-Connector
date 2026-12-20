@@ -446,7 +446,7 @@
     "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
-    "PlayerTabOverlayVisibilityMixin",
+    "PlayerTabOverlayVisibilityMixin", "ToastComponentLegacySlotsMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
     "ClientHandshakeLoginListener1165Mixin",

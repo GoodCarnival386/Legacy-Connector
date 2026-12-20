@@ -38,6 +38,22 @@ class ClientGaps1192TablesTest {
         assertTrue(Mc1201Tables.get().defaults.stream().noneMatch(d -> d.helper().startsWith(CG)));
     }
 
+    /** ATM7 run 19: ToastControl's component filled the 1.19.2 slot array with its own instances and drew in render(PoseStack). */
+    @Test
+    void aLegacyToastComponentKeepsItsSlotsAndRender() {
+        String ti = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192";
+        for (String source : new String[] {"1.18.2", "1.19.2"}) {
+            Mc1201Tables t = Mc1201Tables.forSource(source);
+            assertTrue(t.classes.containsValue(ti) || java.util.List.of(ti).contains(t.classes.get("net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance")),
+                    source + ": the old slot class becomes the stand-in");
+            Mc1201Tables.Call visible = t.calls.get("net/minecraft/client/gui/components/toasts/ToastComponent.$get$visible()[L" + ti + ";");
+            org.junit.jupiter.api.Assertions.assertNotNull(visible, source + ": the slot array field");
+            assertEquals("visible", visible.helperName());
+            assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/gui/components/toasts/ToastComponent") && b.oldName().equals("render")
+                    && b.oldDesc().equals("(Lcom/mojang/blaze3d/vertex/PoseStack;)V") && b.newDesc().equals("(Lnet/minecraft/client/gui/GuiGraphics;)V")), source + ": render bridge");
+        }
+    }
+
     @Test
     void doSpecialSpawnOfForge43PostsTheFinalizeEvent() {
         Mc1201Tables.Call c = Mc1201Tables.forSource("1.19.2").calls.get("net/neoforged/neoforge/event/EventHooks.doSpecialSpawn(Lnet/minecraft/world/entity/Mob;"
