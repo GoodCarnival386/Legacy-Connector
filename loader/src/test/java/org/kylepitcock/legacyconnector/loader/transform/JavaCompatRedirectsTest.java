@@ -108,6 +108,50 @@ class JavaCompatRedirectsTest implements Opcodes {
                 insns(m).toString());
     }
 
+    /** A lambda made from {@code Property::getValue}: Function.apply(Object) implemented by a method handle in the bootstrap arguments. */
+    private static org.objectweb.asm.tree.InvokeDynamicInsnNode methodReference(MethodNode m, String owner, String name, String desc, int tag) {
+        org.objectweb.asm.Handle metafactory = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        String erased = "(Ljava/lang/Object;)Ljava/lang/Object;";
+        String instantiated = "(L" + owner + ";)Ljava/lang/String;";
+        m.visitInvokeDynamicInsn("apply", "()Ljava/util/function/Function;", metafactory, org.objectweb.asm.Type.getType(erased),
+                new org.objectweb.asm.Handle(tag, owner, name, desc, false), org.objectweb.asm.Type.getType(instantiated));
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        return (org.objectweb.asm.tree.InvokeDynamicInsnNode) m.instructions.getFirst();
+    }
+
+    @Test
+    void methodReferenceToARedirectedVirtualMethodBecomesAStaticHandle() {
+        ClassNode n = node("t/Ref");
+        MethodNode m = method(n, "f", "()V");
+        var indy = methodReference(m, "com/mojang/authlib/properties/Property", "getValue", "()Ljava/lang/String;", H_INVOKEVIRTUAL);
+        assertEquals(1, JavaCompatRedirects.apply(n));
+        org.objectweb.asm.Handle h = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, h.getTag());
+        assertEquals(COMPAT + "LibraryCompat", h.getOwner());
+        assertEquals("getValue", h.getName());
+        assertEquals("(Lcom/mojang/authlib/properties/Property;)Ljava/lang/String;", h.getDesc());
+        // the lambda's own types are unchanged
+        assertEquals("(Ljava/lang/Object;)Ljava/lang/Object;", indy.bsmArgs[0].toString());
+        assertEquals("(Lcom/mojang/authlib/properties/Property;)Ljava/lang/String;", indy.bsmArgs[2].toString());
+    }
+
+    @Test
+    void methodReferencesToOtherMethodsAndSuperReferencesAreLeftAlone() {
+        ClassNode n = node("t/Ref2");
+        MethodNode m = method(n, "f", "()V");
+        var indy = methodReference(m, "java/lang/Object", "toString", "()Ljava/lang/String;", H_INVOKEVIRTUAL);
+        ClassNode n2 = node("t/Ref3");
+        MethodNode m2 = method(n2, "f", "()V");
+        var special = methodReference(m2, "com/mojang/authlib/properties/Property", "getValue", "()Ljava/lang/String;", H_INVOKESPECIAL);
+        assertEquals(0, JavaCompatRedirects.apply(n));
+        assertEquals(0, JavaCompatRedirects.apply(n2));
+        assertEquals(H_INVOKEVIRTUAL, ((org.objectweb.asm.Handle) indy.bsmArgs[1]).getTag());
+        assertEquals(H_INVOKESPECIAL, ((org.objectweb.asm.Handle) special.bsmArgs[1]).getTag());
+    }
+
     @Test
     void superCallsToARedirectedMethodAreLeftAlone() {
         ClassNode n = node("t/B");

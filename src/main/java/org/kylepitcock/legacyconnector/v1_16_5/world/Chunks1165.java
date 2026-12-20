@@ -121,6 +121,7 @@ public final class Chunks1165 {
      */
     public static void setBiomes(ProtoChunk chunk, ChunkBiomeContainer1165 container) {
         if (container == null) return;
+        ChunkBiomeContainer1165.setOn(chunk, container);
         Registry<Biome> registry = biomes();
         chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
             Biome biome = container.getNoiseBiome(x & 3, y, z & 3);

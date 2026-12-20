@@ -82,11 +82,13 @@ public class RenderBiped extends RenderLiving {
     /**
      * 1.7.10's {@code RenderBiped.doRender}: the models learn what the entity holds and whether it sneaks before they are posed
      * (a held item raises the arm: {@code heldItemRight}, which mods' pose code such as two-handed sabers reads), and the flags are
-     * cleared afterwards.
+     * cleared afterwards. A sneaking mob is drawn 0.125 lower, as 1.7.10 did (a coremod hook may scale that:
+     * {@code CoremodSites.Client.BIPED_SNEAK_OFFSET}).
      */
     @Override
     public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
         func_82420_a(entity, entity.getHeldItem());
+        if (entity.isSneaking()) y -= org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.bipedSneakOffset(entity);
         try {
             super.doRender(entity, x, y, z, yaw, partialTicks);
         } finally {

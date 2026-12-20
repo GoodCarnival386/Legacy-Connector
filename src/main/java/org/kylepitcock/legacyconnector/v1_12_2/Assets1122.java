@@ -339,6 +339,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         clientProxies();
         vanillaModelAliases(out);
         itemModels(out);
+        foreignParentTextures(out);
         orphanObjVariants(out);
         long itemsMs = (System.nanoTime() - t0) / 1_000_000;
         Stats stats = new Stats();
@@ -455,9 +456,61 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /**
+     * Textures a 1.12.2 add-on's own models name in the namespace of a hosted mod of ANOTHER version (ExtraBotany's lenses draw
+     * {@code botania:items/lens} over hosted 1.7.10 Botania): each missing one goes through {@link #renamedTexture}. Runs only when mods of
+     * another version are loaded, and reads only the 1.12.2 mods' own model files.
+     */
+    private static void foreignParentTextures(Map<String, Supplier<byte[]>> out) {
+        java.util.Set<String> own = new java.util.HashSet<>(), foreign = new java.util.HashSet<>();
+        for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            if (r.legacyId == null) continue;
+            String ns = Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
+            ("1.12.2".equals(org.kylepitcock.legacyconnector.core.LegacyMods.family(r.version)) ? own : foreign).add(ns);
+        }
+        foreign.removeAll(own);
+        if (foreign.isEmpty()) return;
+        for (String ns : own) {
+            for (String file : org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.paths(ns)) {
+                if (!file.endsWith(".json") || !file.startsWith("assets/" + ns + "/models/")) continue;
+                JsonObject json = readJson(file);
+                if (json == null || !json.has("textures") || !json.get("textures").isJsonObject()) continue;
+                for (var t : json.getAsJsonObject("textures").entrySet()) {
+                    if (!t.getValue().isJsonPrimitive()) continue;
+                    String ref = t.getValue().getAsString();
+                    int colon = ref.indexOf(':');
+                    if (colon > 0 && foreign.contains(ref.substring(0, colon))) renamedTexture(ref, out);
+                }
+            }
+        }
+    }
+
+    /** {@code ns:path} (1.12.2 texture name, under textures/) -> the older release's path, for renames no rule derives (cross-textures.tsv). */
+    private static volatile Map<String, String> textureAliases;
+
+    private static String textureAlias(String ref) {
+        Map<String, String> map = textureAliases;
+        if (map == null) {
+            map = new java.util.HashMap<>();
+            try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/cross-textures.tsv")) {
+                if (in != null) {
+                    for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                        String[] f = line.trim().split("\t");
+                        if (f.length >= 3 && !f[0].startsWith("#")) map.put(f[0] + ":" + f[1], f[2]);
+                    }
+                }
+            } catch (IOException e) {
+                LOG.warn("Could not read cross-textures.tsv: {}", e.toString());
+            }
+            textureAliases = map;
+        }
+        return map.get(ref);
+    }
+
+    /**
      * A texture a 1.12.2 add-on names in its parent mod's namespace under the name that mod's 1.12.2 release gave it
      * ({@code botania:blocks/red_string_sender}), where the hosted older release has it under its old camel-case name
-     * ({@code botania:textures/blocks/redStringSender.png}): the old file under the new name.
+     * ({@code botania:textures/blocks/redStringSender.png}), or under a name listed in cross-textures.tsv ({@code botania:items/lens} is the
+     * glass 1.7.10 Botania called {@code lensInside}): the old file under the new name.
      */
     private static void renamedTexture(String ref, Map<String, Supplier<byte[]>> out) {
         int colon = ref.indexOf(':');
@@ -465,24 +518,34 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String ns = ref.substring(0, colon), path = ref.substring(colon + 1);
         int slash = path.lastIndexOf('/');
         String name = path.substring(slash + 1);
-        if (name.indexOf('_') < 0) return;
-        StringBuilder camel = new StringBuilder();
-        boolean up = false;
-        for (char ch : name.toCharArray()) {
-            if (ch == '_') {
-                up = true;
-                continue;
-            }
-            camel.append(up ? Character.toUpperCase(ch) : ch);
-            up = false;
-        }
         String dir = slash < 0 ? "" : path.substring(0, slash + 1);
+        String alias = textureAlias(ref);
+        String oldName;
+        String oldDir = dir;
+        if (alias != null) {
+            int s = alias.lastIndexOf('/');
+            oldName = alias.substring(s + 1);
+            oldDir = s < 0 ? "" : alias.substring(0, s + 1);
+        } else {
+            if (name.indexOf('_') < 0) return;
+            StringBuilder camel = new StringBuilder();
+            boolean up = false;
+            for (char ch : name.toCharArray()) {
+                if (ch == '_') {
+                    up = true;
+                    continue;
+                }
+                camel.append(up ? Character.toUpperCase(ch) : ch);
+                up = false;
+            }
+            oldName = camel.toString();
+        }
         // the translated older jar holds its textures lower-cased and under textures/block/ (LegacyResourceConverter); the model may name
         // either folder
-        String[] dirs = {dir, dir.replace("blocks/", "block/").replace("items/", "item/"), dir.replace("block/", "blocks/").replace("item/", "items/")};
+        String[] dirs = {oldDir, oldDir.replace("blocks/", "block/").replace("items/", "item/"), oldDir.replace("block/", "blocks/").replace("item/", "items/")};
         String source = null;
         for (String d : dirs) {
-            for (String n : new String[] {camel.toString(), camel.toString().toLowerCase(java.util.Locale.ROOT)}) {
+            for (String n : new String[] {oldName, oldName.toLowerCase(java.util.Locale.ROOT)}) {
                 if (source == null && resourceExists("assets/" + ns + "/textures/" + d + n + ".png")) source = "assets/" + ns + "/textures/" + d + n;
             }
         }
@@ -2803,6 +2866,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return exists;
     }
 
+    /**
+     * A stand-in for a model of a library's 1.12.2 release that a 1.12.2 add-on names as its parent while the library is hosted at an older release
+     * (1.7.10 mods have no json models): {@code /legacyconnector/cross-models/<ns>/<path>.json}, the same shape written for the layer; null if none.
+     */
+    private static byte[] crossModel(String ns, String path) {
+        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/cross-models/" + ns + "/" + path + ".json")) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     /** True when the model file exists (in the mods or this pack) and so does every non-vanilla parent up its chain. */
     private static boolean modelResolves(String ns, String path, Map<String, Supplier<byte[]>> out, int depth) {
         if (ns.equals("minecraft")) return true;
@@ -2810,6 +2885,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (out.containsKey(file)) return true;
         if (depth > 12) return false;
         JsonObject m = readJson(file);
+        if (m == null && crossModel(ns, path) instanceof byte[] standIn) {
+            // a shared model of a library's 1.12.2 release (an add-on's parent) whose hosted release is older and has no json models
+            out.put(file, () -> standIn);
+            return true;
+        }
         if (m == null) return false;
         if (!m.has("parent") || !m.get("parent").isJsonPrimitive()) return true;
         String parent = m.get("parent").getAsString().toLowerCase(java.util.Locale.ROOT);

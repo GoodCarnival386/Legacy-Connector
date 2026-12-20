@@ -279,4 +279,49 @@ class NameMappingsTest {
         assertNull(NameMappings.readablePath("  ", "potion."));
         assertNull(NameMappings.readablePath("potion.", "potion."));
     }
+
+    // ------------------------------------------------------------------ "item." / "tile." prefixes (names registered by translation key)
+
+    @Test
+    void theTranslationKeyPrefixLeavesTheModernIdAndStaysAnAlias() {
+        NameMappings.configureForTest(Kind.BLOCK_ITEM, null);
+        var item = rl("item.copper_wire");
+        var id = NameMappings.mappedOrOwnName(Kind.BLOCK_ITEM, item, "testmod", () -> "Copper Wire", x -> false, "item.copper_wire");
+        assertEquals(rl("copper_wire"), id);
+        assertEquals(id, NameMappings.aliases(Kind.BLOCK_ITEM).get(item), "the prefixed id stays an alias (saved worlds)");
+        var block = rl("tile.marble.polished");
+        assertEquals(rl("marble.polished"), NameMappings.mappedOrOwnName(Kind.BLOCK_ITEM, block, "testmod", () -> null, x -> false, "tile.marble.polished"));
+        // subtypes follow their base, and their prefixed ids stay aliases too
+        var sub = NameMappings.subtype(Kind.BLOCK_ITEM, id, 3, "testmod");
+        assertEquals(rl("copper_wire_3"), sub);
+        assertEquals(sub, NameMappings.aliases(Kind.BLOCK_ITEM).get(rl("item.copper_wire_3")));
+    }
+
+    @Test
+    void aPrefixOnlyComesOffAWholeWordBeforeAName() {
+        assertNull(NameMappings.unprefixed(rl("item.")));
+        assertNull(NameMappings.unprefixed(rl("items.ruby")));
+        assertNull(NameMappings.unprefixed(rl("tile..odd")));
+        assertNull(NameMappings.unprefixed(rl("ruby_item.x")));
+        assertEquals(rl("ruby"), NameMappings.unprefixed(rl("item.ruby")));
+        assertEquals(rl("ore"), NameMappings.unprefixed(rl("tile.ore")));
+    }
+
+    @Test
+    void aTakenUnprefixedIdLeavesThePrefixOn() {
+        NameMappings.configureForTest(Kind.BLOCK_ITEM, null);
+        // the mod registers "gear" itself, then "item.gear": the second keeps its prefix
+        var taken = rl("gear");
+        assertEquals(rl("item.gear"), NameMappings.mappedOrOwnName(Kind.BLOCK_ITEM, rl("item.gear"), "testmod", () -> null, taken::equals, "item.gear"));
+        assertNull(NameMappings.aliases(Kind.BLOCK_ITEM).get(rl("item.gear")));
+        // the other order: "item.cog" takes "cog" first, and a later plain "cog" moves aside (logged), as for any renamed id
+        assertEquals(rl("cog"), NameMappings.mappedOrOwnName(Kind.BLOCK_ITEM, rl("item.cog"), "testmod", () -> null, x -> false, "item.cog"));
+        assertEquals(rl("cog_2"), NameMappings.mappedOrOwnName(Kind.BLOCK_ITEM, rl("cog"), "testmod", () -> null, x -> false, "cog"));
+    }
+
+    @Test
+    void aListedNameWinsOverThePrefixRule() {
+        NameMappings.configureForTest(Kind.BLOCK_ITEM, "testmod:item.ingot_x:named_ingot");
+        assertEquals(rl("named_ingot"), NameMappings.mappedOrOwnName(Kind.BLOCK_ITEM, rl("item.ingot_x"), "testmod", () -> null, x -> false, "item.ingot_x"));
+    }
 }

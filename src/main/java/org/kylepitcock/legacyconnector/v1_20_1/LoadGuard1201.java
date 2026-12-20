@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Containment of load-phase failures of one translated 1.20.1 mod. A listener a mod put on its mod bus (setup, registration, config, IMC and load complete
  * events) that throws while the game is still loading would make FML stop the whole start with a loading error. The guard catches it, attributes it to the
- * mod that registered the listener, records the event and exception ({@link LegacyProblems} {@code load_failure}, the log, the quarantine list so the
+ * mod that registered the listener, records the event and exception ({@link LegacyProblems} {@code load_failure}, the log, for a link failure the quarantine list so the
  * next launch leaves the mod out) and lets the other mods continue.
  *
  * <p>Limits: only listeners that go through {@code ForgeApi1201.addListenerSafe}, {@code busRegister}'s per-method path and {@code subscribeStatics} are guarded.
@@ -31,6 +31,8 @@ import org.slf4j.LoggerFactory;
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
     private static final Map<String, String> FAILED = new ConcurrentHashMap<>();
+    /** The failed mods put on the quarantine list (a link failure: left out on the next launch); the others are kept. */
+    private static final java.util.Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
     private static volatile boolean loadingDone;
 
     private LoadGuard1201() {}
@@ -55,6 +57,20 @@ public final class LoadGuard1201 {
 
     public static Map<String, String> failed() {
         return Map.copyOf(FAILED);
+    }
+
+    /** The failed mods left out on the next launch (a link failure), with their reasons; the rest of {@link #failed()} keep loading. */
+    public static Map<String, String> leftOut() {
+        Map<String, String> out = new java.util.TreeMap<>();
+        for (var e : FAILED.entrySet()) if (LEFT_OUT.contains(e.getKey())) out.put(e.getKey(), e.getValue());
+        return out;
+    }
+
+    /** The failed mods whose failure was contained and that keep loading (not a missing API), with their reasons. */
+    public static Map<String, String> kept() {
+        Map<String, String> out = new java.util.TreeMap<>();
+        for (var e : FAILED.entrySet()) if (!LEFT_OUT.contains(e.getKey())) out.put(e.getKey(), e.getValue());
+        return out;
     }
 
     /** Wraps a listener registered by {@code modId}; the original when the mod is not a translated one. */
@@ -183,6 +199,14 @@ public final class LoadGuard1201 {
                 link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
     }
 
+    /** The parallel setup event a legacy handler is running in on this thread (Forge 36's {@code DeferredWorkQueue.runLater} queues onto it). */
+    private static final ThreadLocal<net.neoforged.fml.event.lifecycle.ParallelDispatchEvent> PARALLEL = new ThreadLocal<>();
+
+    /** The parallel setup event a legacy handler is running in on this thread, or null. */
+    public static net.neoforged.fml.event.lifecycle.ParallelDispatchEvent currentParallelEvent() {
+        return PARALLEL.get();
+    }
+
     /**
      * Mod-bus events whose handlers only add to a collection (pack finders, registrations of renderers, colors, layers, attributes, capabilities...). A
      * handler that throws there loses only its own mod's additions, so after loading too (AddPackFindersEvent is posted again on every world creation) a
@@ -251,6 +275,15 @@ public final class LoadGuard1201 {
                 } else if (event.getClass().getName().equals(BAKE_EVENT)) {
                     // the bake's own sprites while a legacy handler runs (atlases are installed after the bake; see BakeTextures)
                     org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> listener.accept(event));
+                } else if (event instanceof net.neoforged.fml.event.lifecycle.ParallelDispatchEvent parallel) {
+                    net.neoforged.fml.event.lifecycle.ParallelDispatchEvent outer = PARALLEL.get();
+                    PARALLEL.set(parallel);
+                    try {
+                        listener.accept(event);
+                    } finally {
+                        if (outer == null) PARALLEL.remove();
+                        else PARALLEL.set(outer);
+                    }
                 } else {
                     listener.accept(event);
                 }
@@ -630,6 +663,7 @@ public final class LoadGuard1201 {
             return;
         }
         LegacyProblems.record(LegacyProblems.Kind.LOAD_FAILURE, modId, eventName, root.toString());
+        LEFT_OUT.add(modId);
         if (first) {
             LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete and is left out on the next launch",
                     version, modId, root.getClass().getSimpleName(), eventName, t);

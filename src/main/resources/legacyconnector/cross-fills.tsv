@@ -1,5 +1,5 @@
 # API a mod's newer version added, filled for that version's add-ons when the pack runs the older version (loader: transform/CrossFillTable,
-# run time: core.crossversion.CrossFills). Tab separated; see CrossFillTable for the rows.
+# run time: core.crossversion.CrossFills). Tab separated; see CrossFillTable for the rows (adapt: transform/ForeignCoremods).
 
 # 1.12.2 add-ons on 1.7.10 Botania
 api	1.12.2	vazkii/botania/api/BotaniaAPI	1.7.10:botania
@@ -7,6 +7,9 @@ init	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills
 class	vazkii/botania/api/BotaniaAPIClient	legacyconnector/v1_12_2/compat/botania/BotaniaAPIClient
 class	vazkii/botania/api/state/BotaniaStateProps	legacyconnector/v1_12_2/compat/botania/BotaniaStateProps
 class	vazkii/botania/api/corporea/CorporeaIndexRequestEvent	legacyconnector/v1_12_2/compat/botania/CorporeaIndexRequestEvent
+class	vazkii/botania/api/corporea/InvWithLocation	legacyconnector/v1_12_2/compat/botania/InvWithLocation
+# a 1.12.2 coremod hook applied to 1.7.10 Botania (LegacyModLocator, ForeignCoremods) that takes an InvWithLocation where 1.7.10 has an IInventory
+adapt	net/minecraft/inventory/IInventory	vazkii/botania/api/corporea/InvWithLocation	legacyconnector/v1_12_2/compat/botania/InvWithLocation	of
 class	vazkii/botania/client/core/handler/MiscellaneousIcons	legacyconnector/v1_12_2/compat/botania/MiscellaneousIcons
 class	vazkii/botania/client/model/SpecialFlowerModel$Loader	legacyconnector/v1_12_2/compat/botania/SpecialFlowerModelLoader
 class	vazkii/botania/client/gui/SlotLocked	legacyconnector/v1_12_2/compat/botania/SlotLocked
@@ -63,6 +66,7 @@ members	vazkii/botania/common/core/helper/ItemNBTHelper	org/kylepitcock/legacyco
 members	vazkii/botania/common/core/helper/Vector3	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	ZERO,fromBlockPos
 members	vazkii/botania/common/core/proxy/CommonProxy	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	addBoss,getClientPlayer,lightningFX,removeBoss,sparkleFX,wispFX
 members	vazkii/botania/common/crafting/recipe/HelmRevealingRecipe	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	copyTCData
+members	vazkii/botania/api/corporea/ICorporeaSpark	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	getSparkInventory
 members	vazkii/botania/common/integration/corporea/WrappedInventoryBase	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	<init>
 members	vazkii/botania/common/item/equipment/tool/ToolCommons	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	removeBlocksInIteration
 members	vazkii/botania/common/item/lens/Lens	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	getManaToTransfer

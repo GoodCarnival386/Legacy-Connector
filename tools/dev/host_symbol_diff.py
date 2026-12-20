@@ -22,7 +22,9 @@ def parse(data, with_refs=True, with_annots=False):
             ln = struct.unpack_from('>H', data, pos + 1)[0]
             cp[i] = (1, data[pos + 3:pos + 3 + ln].decode('utf-8', 'replace'))
             pos += 3 + ln
-        elif t in (3, 4):
+        elif t == 3:
+            cp[i] = (3, struct.unpack_from('>i', data, pos + 1)[0]); pos += 5
+        elif t == 4:
             pos += 5
         elif t in (5, 6):
             pos += 9; i += 1
@@ -54,7 +56,7 @@ def parse(data, with_refs=True, with_annots=False):
     def elem(p):
         tag = chr(data[p]); p += 1
         if tag in 'BCDFIJSZs':
-            v = cp[struct.unpack_from('>H', data, p)[0]]; return (v[1] if tag == 's' else '#'), p + 2
+            v = cp[struct.unpack_from('>H', data, p)[0]]; return (v[1] if tag in 'sI' and v else '#'), p + 2
         if tag == 'e':
             a, b = struct.unpack_from('>HH', data, p); return utf(a) + '.' + utf(b), p + 4
         if tag == 'c':

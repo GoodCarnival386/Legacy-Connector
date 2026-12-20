@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.loader.resource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -260,5 +261,34 @@ class Worldgen1165Test {
     void runtimeModernFeatureIsNotConverted() {
         assertNull(Worldgen1165.configuredFeature("{\"type\": \"mymod:thing\", \"config\": {}}"));
         assertNull(Worldgen1165.configuredFeature("[1, 2]"));
+    }
+
+    /** A selector a 1.16 mod wrote back from a 1.21.1 feature: entries already placed features keep their feature and placement. */
+    @Test
+    void runtimeSelectorKeepsModernPlacedEntries() {
+        String out = Worldgen1165.configuredFeature("{\"type\": \"minecraft:random_selector\", \"config\": {\"features\": [{\"chance\": 0.3, \"feature\": "
+                + "{\"feature\": \"minecraft:fancy_oak\", \"placement\": [{\"type\": \"minecraft:block_predicate_filter\"}]}}], "
+                + "\"default\": {\"feature\": \"minecraft:oak\", \"placement\": []}}}");
+        assertNotNull(out);
+        com.google.gson.JsonObject f = com.google.gson.JsonParser.parseString(out).getAsJsonObject();
+        com.google.gson.JsonObject config = f.getAsJsonObject("config");
+        com.google.gson.JsonObject entry = config.getAsJsonArray("features").get(0).getAsJsonObject().getAsJsonObject("feature");
+        assertEquals("minecraft:fancy_oak", entry.get("feature").getAsString());
+        assertEquals("minecraft:block_predicate_filter", entry.getAsJsonArray("placement").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("minecraft:oak", config.getAsJsonObject("default").get("feature").getAsString());
+    }
+
+    /** A 1.16 configured decorator decoded by 1.16 code (a mod decorator's own configuration holds one): its placement list. */
+    @Test
+    void runtimeConfiguredDecoratorBecomesPlacementList() {
+        String out = Worldgen1165.configuredDecorator("{\"type\": \"mymod:poisson\", \"config\": {\"radius\": 6}}");
+        assertNotNull(out);
+        com.google.gson.JsonArray list = com.google.gson.JsonParser.parseString(out).getAsJsonArray();
+        assertEquals(1, list.size());
+        com.google.gson.JsonObject m = list.get(0).getAsJsonObject();
+        assertEquals("legacyconnector:mod_decorator_1171", m.get("type").getAsString());
+        assertEquals("mymod:poisson", m.get("decorator").getAsString());
+        assertEquals(6, m.getAsJsonObject("config").get("radius").getAsInt());
+        assertNull(Worldgen1165.configuredDecorator("[]"));
     }
 }

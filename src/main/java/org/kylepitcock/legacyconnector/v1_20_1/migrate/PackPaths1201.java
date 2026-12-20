@@ -91,6 +91,13 @@ public final class PackPaths1201 {
         return type == PackType.SERVER_DATA ? toLegacy(path) : path;
     }
 
+    /** A data location an old pack lists ({@code recipes/a.json}) in the 1.21.1 spelling ({@code recipe/a.json}); other pack types unchanged. */
+    public static ResourceLocation modernLocation(PackType type, ResourceLocation loc) {
+        if (type != PackType.SERVER_DATA) return loc;
+        String path = toModern(loc.getPath());
+        return path.equals(loc.getPath()) ? loc : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
+    }
+
     // ---- a mod's own reads ----------------------------------------------------------------------------------------------------------------------
     // A 1.20.1 mod that reads data directly (a structure template under structures/, a loot table under loot_tables/) names the 1.20.1 folder, and its
     // translated jar keeps that data under the 1.21.1 one. These look the 1.21.1 spelling up first and the path as written after it, so asset reads and
@@ -100,6 +107,20 @@ public final class PackPaths1201 {
     private static ResourceLocation modern(ResourceLocation loc) {
         String path = toModern(loc.getPath());
         return path.equals(loc.getPath()) ? null : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
+    }
+
+    /**
+     * {@code resourceManager.listResources(directory, filter)} of a mod naming a 1.20.1 data folder ({@code structures/trees}): the 1.21.1 folder's
+     * files and the folder as written, answered in the spelling the mod asked for (it strips that prefix, then reads each with {@link #getResource}).
+     */
+    public static Map<ResourceLocation, Resource> listResources(ResourceManager manager, String directory, java.util.function.Predicate<ResourceLocation> filter) {
+        String modern = toModern(directory);
+        if (modern.equals(directory)) return manager.listResources(directory, filter);
+        Map<ResourceLocation, Resource> out = new java.util.LinkedHashMap<>();
+        manager.listResources(modern, loc -> filter.test(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath()))))
+                .forEach((loc, r) -> out.put(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())), r));
+        manager.listResources(directory, filter).forEach(out::putIfAbsent);
+        return out;
     }
 
     /** {@code ResourceProvider.getResource(location)}. */

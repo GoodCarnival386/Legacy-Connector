@@ -42,6 +42,13 @@ public final class ClassInfo {
      * or overrides them follows the rename. Empty for every other class.
      */
     public final java.util.Set<String> selfCallRenamed = new java.util.HashSet<>();
+    /**
+     * For a mixin class of a peer jar: the classes it targets, and the methods it declares that are not {@code @Shadow} ({@code name+desc}). Those
+     * members exist on the targets once Mixin has run, so another jar of the set calling them (an add-on calling KubeJS's {@code Player.kjs$getData()})
+     * links. Empty for every other class.
+     */
+    public List<String> mixinTargets = List.of();
+    public java.util.Set<String> mixinMethods = java.util.Set.of();
 
     public ClassInfo(String name, String superName, List<String> interfaces, int access) {
         this.name = name;

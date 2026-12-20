@@ -290,10 +290,13 @@ public final class Misc1165 {
     }
 
     /**
-     * {@code DeferredWorkQueue.runLater(work)} (Forge 36, from a parallel setup event): Forge 37 made the queue per event ({@code enqueueWork}). The work
-     * runs now, on the caller's thread; the future reports how it ended.
+     * {@code DeferredWorkQueue.runLater(work)} (Forge 36, from a parallel setup event): the work joined the stage's queue, which ran on the main thread
+     * after the parallel handlers (a map mod makes its framebuffers there). Forge 37 made the queue per event ({@code enqueueWork}), so the
+     * work goes to the event the handler runs in; called outside one, it runs now. The future reports how it ended.
      */
     public static CompletableFuture<Void> runLater(Runnable work) {
+        net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.currentParallelEvent();
+        if (event != null) return event.enqueueWork(work);
         try {
             work.run();
             return CompletableFuture.completedFuture(null);
@@ -562,9 +565,9 @@ public final class Misc1165 {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.EntityCompat.setMaxUpStep(entity, height);
     }
 
-    /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): 1.17's combat conditions, which the plain constructor was. */
+    /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): conditions that test as 1.16's did, with its three switches ({@link Targeting1165}). */
     public static net.minecraft.world.entity.ai.targeting.TargetingConditions targeting() {
-        return net.minecraft.world.entity.ai.targeting.TargetingConditions.forCombat();
+        return new Targeting1165();
     }
 
     /** {@code serverLevel.getEntities()} (a stream until 1.17). */

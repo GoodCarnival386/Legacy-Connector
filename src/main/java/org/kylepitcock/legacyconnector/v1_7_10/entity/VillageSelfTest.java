@@ -99,7 +99,7 @@ public final class VillageSelfTest {
         java.util.Set<Long> seen = new java.util.HashSet<>();
         BlockPos origin = level.getSharedSpawnPos();
         BlockPos at = first;
-        int villages = 0, pieces = 0, modBlocks = 0, overlaps = 0, streetless = 0, vanillaPieces = 0;
+        int villages = 0, pieces = 0, modBlocks = 0, modBlocksInBoxes = 0, overlaps = 0, streetless = 0, vanillaPieces = 0;
         int[][] steps = {{2500, 0}, {0, 2500}, {-2500, 0}, {0, -2500}, {2500, 2500}, {-2500, -2500}, {2500, -2500}, {-2500, 2500}};
         // six villages, and on until every registered handler has built something (at most 14 villages)
         java.util.Set<String> built = new java.util.HashSet<>();
@@ -174,15 +174,22 @@ public final class VillageSelfTest {
                 }
                 if (overlapping > 0) log.info("VILLAGE TEST: {} overlaps: {}", element, overlapped);
                 pieces++;
-                for (int n : ns.values()) modBlocks += n;
+                int inBox = 0;
+                for (int n : ns.values()) inBox += n;
+                modBlocksInBoxes += inBox;
+                // the blocks the piece set itself (the box at the end also holds what neighbouring chunks' features wrote into it, which depends
+                // on the order chunks generate in); the box count when the piece was placed before the count started (an older world)
+                int own = org.kylepitcock.legacyconnector.core.worldgen.VillagePieceCount.placed(pe.getPosition(), pe.getRotation());
+                modBlocks += own >= 0 ? own : inBox;
                 overlaps += overlapping;
                 if (!beside) streetless++;
                 if (solid < 120) log.info("VILLAGE TEST: sparse piece {}: blocks {}", element, census);
-                log.info("VILLAGE TEST: village at {} {}: {} box {} {} {} to {} {} {}: {} solid blocks, mods {}, beside a street {}, overlapping pieces {}",
-                        at.getX(), at.getZ(), element, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ(), solid, ns, beside, overlapping);
+                log.info("VILLAGE TEST: village at {} {}: {} box {} {} {} to {} {} {}: {} solid blocks, mods {}, own {}, beside a street {}, overlapping pieces {}",
+                        at.getX(), at.getZ(), element, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ(), solid, ns, own, beside, overlapping);
             }
         }
         for (String m : missing(built)) log.info("VILLAGE TEST: handler {} built nothing in {} villages", m, villages);
+        log.info("VILLAGE TEST: blocks of mods in the legacy pieces' boxes at the end (with neighbouring chunks' features): {}", modBlocksInBoxes);
         log.info("VILLAGE TEST SUMMARY: {} villages, {} legacy pieces, {} blocks of mods in them, {} overlapping, {} away from a street, {} vanilla buildings",
                 villages, pieces, modBlocks, overlaps, streetless, vanillaPieces);
     }

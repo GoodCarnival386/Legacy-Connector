@@ -1110,6 +1110,12 @@ equivalent visual gameplay proof.
   `markDirty`, without comparator notifications. One that throws stops ticking (logged once).
 - `World.getBlockTileEntity` / `setBlockTileEntity` / `removeBlockTileEntity` reach it; `markDirty` marks the modern block entity changed.
   Clients get the same NBT in the block entity data packet (for renderers later).
+- **Vanilla tile entities** are views of the modern ones (`BlockEntityViewsB173`): chests, furnaces, signs, spawners and moving pistons
+  come back from `getBlockTileEntity` as the Beta class (`TileEntityChest`, `TileEntityFurnace`, ...), so a mod's `instanceof` and casts
+  work. A chest or furnace view's slots are the modern block entity's; the slots a mod changed are written back when the callback ends or
+  on `markDirty` (only those, so modern components on untouched stacks stay), and a furnace view also writes back burn and cook times it
+  changed (lighting or putting out the furnace). The modern furnace does the smelting; a mod's own `TileEntityFurnace` subclass burns
+  fuel and smelts with Beta's rules (fuel table, then `ModLoader.AddAllFuel`; 200 ticks an item).
 
 `B1.7.3 TILE ENTITY TEST` (server test): with the 11 mods, 21 blocks have a tile entity; all 21 make one, save it and load it back. No
 callback of the behaviour test fails (`World.getChunkFromPos` / `getChunk` give a `Chunk` view: RedPower marks chunks dirty through it);
@@ -1566,6 +1572,24 @@ generator builds a village (`New village generated at -512/0/16`, town hall and 
   obfuscator keeps `net/minecraft/src/<Class>` in generic signatures; those now name the mod's own moved class instead of 29 synthesized
   stand-ins (Millénaire: 36 synthesized classes down to 7; the rest are MCP names of vanilla classes, also signature-only).
 
+Village behaviour over time (hidden client, 26,000 ticks with the day cycle on): the villagers work their goals (chopping wood, mining,
+delivering resources, resting at night) with no error from the mod, and the town hall plans its next building. The run showed three
+vanilla classes the shim lacked, now added for every Beta mod: `TileEntityFurnace` (Millénaire's miners cook ore in their house's furnace
+through `getBlockTileEntity(...) instanceof TileEntityFurnace`, which a stand-in never matched; see Tile entities), `ItemHoe` (mods subclass
+it for their own hoes) and `GuiIngame` as a `Gui` (the villagers' speech lines are drawn with its `drawGradientRect`). Five
+synthesized classes remain: `BlockGrass`, served as a view of the real grass block, and four signature-only MCP names.
+
+Scenario `b173-millenaire-furnace` (hidden client) gives a miner's house a vanilla furnace, registered in its furnace list as a building
+plan registers one, and sand and logs in its chests: over 26,000 ticks the miner loads all 32 sand and fuels the furnace with planks from
+the logs, the modern furnace smelts it, and he carries the glass off (12 early, then 20). The same run tills grass with Millénaire's
+Norman hoe through its modern item (farmland, one point of wear in survival) and checks Beta's `prevHealth` (below).
+
+`EntityLiving.prevHealth` (obfuscated `au`; the name is a mapping's guess) is MCP `field_9346_af`: the damage already taken in the
+current hurt window, which a later hit in the window must exceed (modern `lastHurt`). The shim had it as a health copy starting at 10
+and never updated it. It now reads the modern entity's `lastHurt` and writes back a value a mod changed, before the mod's damage call;
+Aether's and Equivalent Exchange's projectiles reset it to 0 before they hit so each hit counts in full (`10 -> 6 -> 6 -> 3` in the
+scenario: a second 3-point hit is absorbed, the third after the reset is not).
+
 ### Screens, models and renderers on a dedicated server (2026-12-20)
 
 The client-method guard (2026-12-09) also emptied the drawing methods of Beta mods' own screens, entity models and entity renderers
@@ -1612,3 +1636,36 @@ Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b
 reports `b173Mod`, `b173Blk`, `b173CbF` (failed legacy callbacks) and `b173TstF` (self tests that logged `TEST failed`). The stub list was regenerated
 (`tools/compat/probe.py <dir> --mc b1.7.3 --json raw.json --dry-run --no-history`, then `tools/dev/agent-tasks/make_stub_list.py b1.7.3 raw.json`):
 placeholders 2686 to 2528, unlinkable members 296 unchanged.
+
+### Small-mod sweep (2026-12-20)
+
+Twenty flat payloads of the archive (BucketCraft, Clay Soldiers, Custom Recipes, Game of Life, Incredible Fungus, IndustrialCraft 1.00 with
+Advanced Machines, Inventory Tweaks, Iron Fence, Smoking Chimney, Spring Boots, Backpack, Craftable Mob Spawners, Glowstone Seeds, Icarus,
+Potatoes, Sand Castles, Melaphyre, Rei's Minimap, TooManyItems) were tested one at a time (server self test, each alone or with its one
+reviewed dependency). All 20 link in full offline. Fixes from the sweep, all generic:
+
+- **More Beta vanilla classes.** `BlockStone` (drops cobblestone; Melaphyre constructs it), `BlockSapling` (tree type in meta bits 0-1, a
+  growth stage, trees from the native tree growers; IC2's rubber sapling extends it and its terraformers call `growTree` on vanilla
+  saplings, which grow through the native sapling), `WorldGenLightStone1` (a glowstone cluster under netherrack; Glowstone Seeds grows its
+  seed into one), `ItemSoup` (heals, leaves a bowl; the Potatoes soup) and `ItemDoor` (IC2's reinforced door extends it) were synthesized
+  stand-ins with no behaviour.
+- **Save envelope overrides.** Clay Soldiers keeps a soldier's team (which also picks its texture) in an override of the entity's
+  `writeToNBT`/`readFromNBT` envelope instead of the custom payload. The animal host refused such classes ("unsupported superclass
+  callback read"); it now saves, loads and sends spawn data through the envelope when an original class overrides it, and puts the
+  modern entity's position back right after. Soldiers and dirt horses are hosted with their original renderers.
+- **Array owners in hook discovery.** Rei's Minimap clones an array of its own key type in its tick hook; the hook-state discovery tried
+  to read class bytes for the array type, which failed every item callback while the mod was installed (the item use self test crashed
+  the server). Array owners have only `Object`'s methods and are skipped.
+- **`World.scheduleLightingUpdate`** (IC2's luminator) re-checks native light over the box instead of reaching a stub.
+
+Not defects of the layer: Smoking Chimney 1.2 (its readme says "for Minecraft 1.6.6") and Game of Life pre1 are Beta 1.6 jars filed under
+1.7.3 (a `World` parameter maps to a 1.7.3 block class); Incredible Fungus needs `SortedProperties`, which only its author's other mods
+ship (it loads beside Iron Fence), and its `BlockFire` edit is a dropped base class edit; IC2 1.00's generator GUI reports 3 machine slots
+but has 2, so its own shift-click reads past the end (Beta threw the same; the layer logs it).
+
+Suite `b173-small` (IC2 1.00 + Advanced Machines, Clay Soldiers, Glowstone Seeds, Potatoes, Melaphyre, Incredible Fungus + Iron Fence,
+Rei's Minimap) runs them together: 9 mods, 43 blocks. Scenario `b173-small-mods` (hidden client, generated by
+`tools/dev/verify/gen_b173_small_mods.py`) runs the original code: IC2's `ItemIC2Hoe` tills grass through its modern item (one point of
+wear in survival), a Clay Soldier keeps team 3 through a save and load, a full-grown glowstone seed under netherrack becomes a 12-block
+cluster, the Potatoes soup leaves a bowl, and `queueLightUpdate` runs. Not checked in a client: the soldiers fighting, IC2's door and
+rubber sapling growth (the shim paths are covered by unit tests, `VanillaBasesB173Test`).

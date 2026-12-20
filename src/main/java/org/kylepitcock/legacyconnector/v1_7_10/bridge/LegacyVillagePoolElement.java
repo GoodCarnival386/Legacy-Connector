@@ -321,6 +321,9 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             Group group = build(offset.getX(), offset.getY() + PLAN_Y, offset.getZ(), mode, handler.hashCode(), true);
             if (group.parts().isEmpty()) return false;
             StructureBoundingBox chunk = new StructureBoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+            // village self test: the mod blocks this piece sets itself in this chunk (not what neighbouring chunks' features put in its box)
+            BoundingBox pieceBox = getBoundingBox(manager, offset, rotation);
+            var counted = org.kylepitcock.legacyconnector.core.worldgen.VillagePieceCount.before(level, pieceBox, box);
             World world = World.mcc$wrap(level);
             Random rand = new Random(random.nextLong());
             // planned at PLAN_Y: down to the street the jigsaw put it on (the village's stand-ins too, which components may keep)
@@ -336,6 +339,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
                     if (REPORTED.incrementAndGet() <= 12) LOG.warn("Legacy village building {} failed at {}", component.getClass().getName(), offset, e);
                 }
             }
+            org.kylepitcock.legacyconnector.core.worldgen.VillagePieceCount.after(level, offset, rotation, counted);
             return true;
         } finally {
             org.kylepitcock.legacyconnector.core.ServerWork.exit();

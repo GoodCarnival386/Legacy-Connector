@@ -438,6 +438,51 @@ public final class ItemBridge {
         return item;
     }
 
+    /** Wrappers made by {@link #wrapLate}: their modern items by meta, filled by {@link #bindLate}. */
+    private static final Map<Item, net.minecraft.world.item.Item[]> LATE = new IdentityHashMap<>();
+
+    /**
+     * A legacy item with {@code metas} subtypes whose modern items are not registered yet: a stand-in's item for a library hosted at another
+     * version, whose items exist only after that version's registry events, while this version's mods look them up in preInit
+     * ({@code GameRegistry.findItem}) to build stacks. Until {@link #bindLate} a subtype stands for a barrier; stacks keep the wrapper and meta.
+     */
+    public static synchronized Item wrapLate(String legacyName, int metas) {
+        net.minecraft.world.item.Item[] slots = new net.minecraft.world.item.Item[Math.max(1, metas)];
+        java.util.Arrays.fill(slots, net.minecraft.world.item.Items.BARRIER);
+        Item item = new Item(new VanillaInfo(legacyName, -1, slots));
+        LATE.put(item, slots);
+        initVanilla(item, item.mcc$vanilla);
+        index(legacyName, nextId++, item);
+        return item;
+    }
+
+    /** Binds subtype {@code meta} of a {@link #wrapLate} wrapper to its modern item; false when it is not such a wrapper or out of range. */
+    public static synchronized boolean bindLate(Item wrapper, int meta, net.minecraft.world.item.Item modern) {
+        net.minecraft.world.item.Item[] slots = LATE.get(wrapper);
+        if (slots == null || modern == null || meta < 0 || meta >= slots.length) return false;
+        slots[meta] = modern;
+        SUBTYPE_REVERSE.putIfAbsent(modern, new Object[] {wrapper, meta});
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
+        return true;
+    }
+
+    /** After binding: subtypes left unbound stand for the first bound one, and the stack size and damage are read again. */
+    public static synchronized void finishLate(Item wrapper) {
+        net.minecraft.world.item.Item[] slots = LATE.get(wrapper);
+        if (slots == null) return;
+        net.minecraft.world.item.Item first = null;
+        for (net.minecraft.world.item.Item m : slots) if (m != net.minecraft.world.item.Items.BARRIER) {
+            first = m;
+            break;
+        }
+        if (first == null) return;
+        for (int i = 0; i < slots.length; i++) if (slots[i] == net.minecraft.world.item.Items.BARRIER) slots[i] = first;
+        initVanilla(wrapper, wrapper.mcc$vanilla);
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
+    }
+
     /** The modern item a wrapper stands for at {@code meta}, or null when it has none fixed (vanilla flattening decides). */
     private static net.minecraft.world.item.Item fixedModern(VanillaInfo info, int meta) {
         if (info.modern() instanceof net.minecraft.world.item.Item m) return m;

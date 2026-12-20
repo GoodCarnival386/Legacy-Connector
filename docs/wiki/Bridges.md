@@ -280,6 +280,62 @@ translated in place) meet through that modern object. One copy of a mod serves t
   for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
+- **A dependency installed only for another version.** A required dependency that only another version's jar provides, whose API there
+  does not link for the dependent (EnderIO 1.12.2 given only EnderCore 1.7.10), is a missing dependency: NeoForge's missing-dependency
+  screen names it with the folder to put the right build in (`LegacyDependencies.otherVersionOnly`, run once the fit is known). Before, the
+  dependent failed while constructing on the library's missing classes, which read as a layer defect.
+- **Declared version bridges (mods reached by data only).** Some add-ons reach another mod only by data: `isModLoaded`, `findItem` with
+  that mod's own old names and metadata, the ore dictionary, IMC messages in its old formats. No code of theirs links to its classes, so the fit
+  leaves it absent, and plain presence of the mod in another version flips nothing. A bridge declared under `compat/`
+  (`core.crossversion.VersionBridges`: old names and metas and the hosted items they became) makes the hosted release answer them while it runs
+  and the add-ons' own release is not installed: the mod counts as loaded for their version, its old names are items and blocks from their
+  preInit on (`VersionBridges1710`, bound to the hosted items once that version's registry events ran), the ore dictionary already answers
+  across versions, and old message formats go through `CrossImc.registerTranslator`. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
+  (`compat/enderio/EnderIO1710On1122`): 1.7.10 Simply Jetpacks' Dark Soularium alloy and flight control unit soul binding reach the 1.12.2
+  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
+  (XML) and `recipe:soulbinder` (NBT) are rewritten as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads.
+  They go under the sender's id marked `(1.7.10)`: 1.12.2 EnderIO groups IMC recipes by sender and refuses a duplicate name inside a group,
+  and a mod present in both releases (EnderCore) sends its own 1.12.2 recipe for the same enchantment.
+  An enchanter recipe is named the way EnderIO names its own (`Enchanter: <enchantment>`), so it replaces the recipe for that enchantment as
+  1.7.10's merge did. It names the 1.12.2 enchantment with the same translation key (vanilla's keep their numeric ids) and costs what 1.12.2
+  charges for that enchantment (`costMultiplier="1"`, the value EnderIO gave all of its own recipes when 1.12.2 dropped the cost per level).
+  The powered spawner's blacklist and cost multipliers go into 1.12.2 EnderIO's entity data registry right after its IMC handler has read
+  its spawner file (`CrossImc.afterImc`); a cost replaces the value on that entity's entry and keeps its other settings, as 1.7.10's cost map
+  did. The soul vial blacklist goes as 1.12.2's own `soulVial:blacklist:add` with the entity's registry name; entity names are those the
+  sender gave (Blood Magic 1.7.10 sends its demons' bare names, which never matched their registered names in 1.7.10 either). Fuels,
+  coolants, the painter lists and the other keys 1.12.2 still reads go through unchanged. Not carried over (logged): disabled recipe groups,
+  a slice'n'splice recipe with an empty slot (1.12.2's reads exactly six inputs), and an enchantment that has no 1.12.2 counterpart of the
+  same name. A deliberate difference from 1.7.10: 1.7.10 EnderIO passed its message key instead of the XML to the slice'n'splice parser, so
+  `recipe:slicensplice` added nothing there. 1.12.2 EnderIO reads the XML properly, so the message is translated as the sender meant it. ME and OpenComputers conduit names bind only when those modules load, as in 1.7.10.
+  Both platforms post the IMC event to every mod, with or without messages, as FML does (1.12.2 EnderIO reads its recipe files there).
+- **Another version's coremods.** A coremod's hooks into a mod that the pack runs in another version's release go into that release
+  (`transform/ForeignCoremods`, called from the locator's coremod patcher). For example, Incorporeal (1.12.2) hooks its corporea inhibitor
+  and inventory wrap into the hosted 1.7.10 Botania. FML ran every transformer on every class, so this matches what the coremod expects. A
+  class gets another version's transformers only when that version's jars hold no class of that name and their code links to the class's jar,
+  and never Minecraft's, Forge's or the layer's own classes. The target method can differ between releases, so each call a transformer adds
+  is checked against what the method holds in the slots its arguments come from. Where a slot holds another type than the hook takes, a
+  `cross-fills.tsv` `adapt` row converts it: 1.7.10's `IInventory` becomes 1.12.2's `InvWithLocation` (a fill over the 1.7.10 inventory
+  that converts back when 1.7.10 code takes it). When nothing can tell, or the types differ without an adapter, the class stays as it was
+  and the log says why. Classes compiled for Java 6 call the hook through a static helper of the class, not `invokedynamic`.
+  The hook's own code then works on the other release's objects. A game method or field of the hook's version that the object lacks (the
+  1.7.10 spark's `getPosition()` and `world`) is called on that version's view of it (`CrossCalls.viewMethod`, `viewField`; phantom
+  fields through their `mcc$get$` accessor). A list whose generic type names a mod's own type and no game type (`List<ICorporeaSpark>`)
+  passes as it is: the hook removes entries from the caller's live list. A check for an interface that one of the add-on's hybrid classes
+  implements (`instanceof ICustomWrappedInventory` on a tile its world handed out as a view) sees through views, as checks for the class do.
+- **Tiles built on another version's tile.** A 1.12.2 tile entity whose superclass is a 1.7.10 mod's tile lives in the 1.7.10 world, where
+  mods find inventories by `instanceof IInventory`. If it answers 1.12.2's item handler capability, it also gets 1.7.10's `IInventory`
+  over that capability (`CrossVersionCalls`, `v1_12_2/bridge/HybridInventory1122`), unless a class above it already is one. Incorporeal's red
+  string liar becomes a corporea inventory this way. A 1.12.2 override with the very descriptor of the 1.7.10 method whose generic
+  signature holds 1.12.2 game types (`List<ItemStack> countItems(CorporeaRequest)`) is renamed to `mcc$own$<name>`. A method under the
+  original name adapts its list to 1.7.10 stacks for the 1.7.10 caller.
+- **Blocks built on another version's block.** A 1.12.2 block whose superclass is a 1.7.10 mod's block stores the 1.7.10 block's metadata.
+  Its 1.12.2 states are those the parent's 1.12.2 release defined, registered per parent class with the mapping that release's
+  `getStateFromMeta`/`getMetaFromState` made (`v1_12_2/bridge/HybridStates1122`, e.g. Botania's red string `facing`); a parent with none
+  has the one plain state. Known limit: a block that defines its own states (`createBlockState`, `getStateFromMeta`, `getMetaFromState`)
+  below such a parent keeps the parent's states. None is known: in a scan of 3341 1.12.2 block classes that define their own states
+  (the local corpus, December 2026), only two extend a class that a 1.7.10 jar also has (OpenBlocks on OpenModsLib's `OpenBlock`, EnderIO
+  on EnderCore's `BlockEnder`), and both add-ons require their library's 1.12.2 release (see "A dependency installed only for another
+  version" above), so neither becomes a hybrid.
 - **One ore dictionary.** Each version keeps its own lists, but `getOres`, `getOreIDs`, `getOreNames` and `doesOreNameExist` also answer
   with what the other versions registered (`core.crossversion.CrossOreDict`), converted, from the first registration on. The modern tags
   that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.
@@ -1154,6 +1210,10 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
   lacks is dropped or filled in.
 - **Fills** (`src/main/resources/legacyconnector/cross-fills.tsv`): classes and members the newer API added, written on top of the older one under a
   `compat/` package. The table applies only when the pack holds the older build.
+- **Assets** of the newer build that the add-on's models name: textures the older build has under another name are listed in
+  `cross-textures.tsv` (camel-case renames are derived), and shared parent models the older build lacks (1.7.10 mods have no json models) are
+  stand-ins of the same shape under `src/main/resources/legacyconnector/cross-models/<namespace>/` (Botania 1.12.2's `block/shapes/three_high_bottom_top`,
+  the parent of two Incorporeal blocks). They are used only when no hosted jar has the model.
 - **Type checks and casts** see through the views; an object of the other version handed to this version's game types is converted on its way in.
 - **Reflection** (`Class.forName("...")` with a constant name): constructors and methods are also found under the caller's parameter types. A lookup
   the check cannot prove keeps the mod absent for that version.

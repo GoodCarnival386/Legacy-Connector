@@ -512,6 +512,51 @@ public final class Round6Compat {
     }
 
     /**
+     * Forge's {@code PartialNBTIngredient.nbt} (read through a mod's accessor; the class maps onto Ingredient): the data a stack must contain. A
+     * 1.20.1 subclass keeps its own; the partial data-component ingredient this layer makes answers its components as 1.20.1 data, the custom data
+     * component's contents at the top level as Forge's tag held them. Any other ingredient: an empty tag.
+     */
+    public static net.minecraft.nbt.CompoundTag partialIngredientNbt(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient l) return l.legacyconnector$nbt() == null ? new net.minecraft.nbt.CompoundTag() : l.legacyconnector$nbt().copy();
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
+                && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
+            net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
+            for (java.util.Map.Entry<net.minecraft.core.component.DataComponentType<?>, java.util.Optional<?>> e : d.components().asPatch().entrySet()) {
+                if (e.getValue().isPresent()) put(out, e.getKey(), e.getValue().get());
+            }
+            return out;
+        }
+        return new net.minecraft.nbt.CompoundTag();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void put(net.minecraft.nbt.CompoundTag out, net.minecraft.core.component.DataComponentType<T> type, Object value) {
+        com.mojang.serialization.Codec<T> codec = type.codec();
+        if (codec == null) return;
+        net.minecraft.core.HolderLookup.Provider registries = MigrateContext.registries();
+        com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops = registries == null ? net.minecraft.nbt.NbtOps.INSTANCE
+                : registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        codec.encodeStart(ops, (T) value).result().ifPresent(tag -> {
+            if (type == net.minecraft.core.component.DataComponents.CUSTOM_DATA && tag instanceof net.minecraft.nbt.CompoundTag ct) out.merge(ct);
+            else out.put(String.valueOf(net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), tag);
+        });
+    }
+
+    /** Forge's {@code PartialNBTIngredient.items} (a mod's accessor): the items the ingredient takes. */
+    public static java.util.Set<net.minecraft.world.item.Item> partialIngredientItems(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient l) return l.legacyconnector$items();
+        java.util.Set<net.minecraft.world.item.Item> out = new java.util.LinkedHashSet<>();
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i) {
+            if (i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
+                for (net.minecraft.core.Holder<net.minecraft.world.item.Item> h : d.items()) out.add(h.value());
+            } else {
+                for (net.minecraft.world.item.ItemStack s : i.getItems()) out.add(s.getItem());
+            }
+        }
+        return out;
+    }
+
+    /**
      * {@code x instanceof} Forge's {@code PartialNBTIngredient}: a 1.20.1 subclass (moved onto {@code LegacyPartialNBTIngredient}) or the partial (not
      * strict) data-component ingredient that {@code PartialNBTIngredient.of} makes here. Forge's class maps onto Ingredient, which every ingredient is.
      */

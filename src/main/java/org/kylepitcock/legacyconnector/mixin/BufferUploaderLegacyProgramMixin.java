@@ -26,19 +26,31 @@ public abstract class BufferUploaderLegacyProgramMixin {
      * A legacy render state with flat shading armed it for this draw: made flat before the upload, whichever shader draws; a lit legacy state a core
      * shader draws takes the lights a mod recoloured through its vertex colours ({@code LightTint}), and the texture coordinates GL's texture
      * coordinate generation and texture matrix give ({@code TexGenMesh}); a legacy type's mesh first takes the format of the shader its setup
-     * bound ({@code FormatBridge}).
+     * bound ({@code FormatBridge}); a line draw made while a legacy line stipple is on is cut into the pieces GL drew ({@code LineStipple}).
      */
     @ModifyVariable(method = "drawWithShader", at = @At("HEAD"), argsOnly = true, require = 0)
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
         return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.TexGenMesh.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.LightTint.prepare(FlatShading.prepare(
-                org.kylepitcock.legacyconnector.core.glsl.FormatBridge.prepare(mesh)))) : mesh;
+                org.kylepitcock.legacyconnector.core.glsl.LineStipple.prepare(
+                org.kylepitcock.legacyconnector.core.glsl.FormatBridge.prepare(mesh))))) : mesh;
     }
 
     /** The legacy render state drawing now sets the shader and the GL state its own setup set after its shards ({@link LegacyDrawHook}). */
     @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)
     private static void legacyconnector$legacyState(MeshData mesh, CallbackInfo ci) {
         if (RenderSystem.isOnRenderThread()) LegacyDrawHook.beforeDraw(mesh.drawState().format());
+    }
+
+    /** A legacy mod's own draw without colours per vertex takes GL's current colour ({@code GlCurrentColour}); restored after the draw. */
+    @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)
+    private static void legacyconnector$currentColour(MeshData mesh, CallbackInfo ci) {
+        if (RenderSystem.isOnRenderThread()) org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.beforeDraw(mesh.drawState().format());
+    }
+
+    @Inject(method = "drawWithShader", at = @At("RETURN"), require = 0)
+    private static void legacyconnector$currentColourAfter(MeshData mesh, CallbackInfo ci) {
+        if (RenderSystem.isOnRenderThread()) org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.afterDraw();
     }
 
     @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)

@@ -214,7 +214,7 @@ public final class EventBridge1710 {
             // before the login event
             if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) {
                 var manager = legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(sp.connection.getConnection());
-                var handler = new legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer(
+                var handler = legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$get$playerNetServerHandler(
                         (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) player(sp));
                 FmlChannelBridge.fireHandshake(legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.SERVER,
                         legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.get(manager), handler);
@@ -231,7 +231,7 @@ public final class EventBridge1710 {
             if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null
                     && wants(fml(), legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ServerDisconnectionFromClientEvent.class)) {
                 fml().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ServerDisconnectionFromClientEvent(
-                        new legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) player(sp)),
+                        legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$get$playerNetServerHandler((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) player(sp)),
                         legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(sp.connection.getConnection())));
             }
         });
@@ -751,6 +751,10 @@ public final class EventBridge1710 {
                     new legacyconnector.v1_7_10.net.minecraft.world.ChunkCoordIntPair(e.getPos().x, e.getPos().z), player));
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> {
+            if (EntityBridge.wrap(e.getOriginal()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP before
+                    && EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP now) {
+                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$keepHandler(before, now);
+            }
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.Clone.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer now)) return;
             if (!(EntityBridge.wrap(e.getOriginal()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer before)) return;
@@ -1250,6 +1254,16 @@ public final class EventBridge1710 {
                 var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre(player, legacyRenderPlayer(), partial, x, y, z);
                 if (postInWorld(pre, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) {
                     e.setCanceled(true);
+                    return;
+                }
+                var renderer = legacyRenderPlayer();
+                if (legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain)
+                        && org.kylepitcock.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.drawBound(renderer, e.getEntity(), partial,
+                                e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) {
+                    // a handler bound its own model parts: 1.7.10 drew the player through them; the modern post event will not come, so it is posted here
+                    e.setCanceled(true);
+                    postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, renderer, partial, x, y, z),
+                            e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
                     return;
                 }
                 // Specials.Pre/Post are posted from the specials layer (inside the model's matrix, as 1.7.10's renderSpecials did), see postPlayerSpecials

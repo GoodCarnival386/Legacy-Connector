@@ -153,6 +153,7 @@ neoForge {
             // -PmsptLog=<ticks>: a "MSPT over N ticks" line (mean, p50, p99, max, heap) every N server ticks; -PmemoryLog logs heap and direct memory every 10 s
             if (project.hasProperty('msptLog')) systemProperty 'legacyconnector.msptLog', project.property('msptLog')
             if (project.hasProperty('memoryLog')) systemProperty 'legacyconnector.memoryLog', 'true'
+            if (project.hasProperty('keepIdPrefixes')) systemProperty 'legacyconnector.keepIdPrefixes', project.property('keepIdPrefixes') // ids the old way (item./tile. kept), to test older worlds
             // -PcrossFitEveryGap: log every reference that keeps a mod from counting as loaded for another version's mods (CrossVersionFit)
             if (project.hasProperty('crossFitEveryGap')) systemProperty 'legacyconnector.crossFitEveryGap', 'true'
             if (project.hasProperty('softlinkStrict')) systemProperty 'legacyconnector.softlink', 'strict'
@@ -222,7 +223,7 @@ neoForge {
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -Pmappings125: host the 1.2.5 jars of mods/1.2.5 (needs the join table in the loader, see docs/wiki/Legacy-1.2.5.md)
-            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotPace', 'shotSound', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
+            ['keepIdPrefixes', 'shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotPace', 'shotSound', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
                 if (project.hasProperty(p)) systemProperty 'legacyconnector.' + p, project.property(p)
             }
             if (project.hasProperty('shotWidth') && project.hasProperty('shotHeight')) {
@@ -555,6 +556,15 @@ def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mixin_wrap_types.py'] : ['python3', 'tools/dev/check_mixin_wrap_types.py']
 }
 tasks.named('check') { dependsOn checkMixinWrapTypes }
+// the layer's injectors into game methods that translated legacy mods overwrite (tools/dev/legacy-overwrites.tsv) run above the mod's priority:
+// Mixin refuses an injection into a method merged at the same or a higher priority, which stops the game
+def checkLayerPriority = tasks.register('checkLayerPriority', Exec) {
+    outputs.upToDateWhen { false }
+    dependsOn 'classes'
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_layer_priority.py'] : ['python3', 'tools/dev/check_layer_priority.py']
+}
+tasks.named('check') { dependsOn checkLayerPriority }
 // @CoremodHook mixins are require = 0: a method, @At target or ordinal missing from 1.21.1 is skipped silently at boot. Reads the dev
 // Minecraft binary jar (the sources+binary jar is not produced by headless builds) with the toolchain's javap.
 def mixinTargetJar = tasks.named('createMinecraftArtifacts', net.neoforged.nfrtgradle.CreateMinecraftArtifacts)

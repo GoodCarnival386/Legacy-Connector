@@ -54,6 +54,8 @@ public final class Forge1201Runtime {
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
+        // 1.19.2 mods that open Items.ifPart2 list the bundle in the tools tab (Bundle1192)
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_19_2.migrate.Bundle1192::onTabContents);
         // Forge 1.20.1 registry ids 1.21.1 renamed or dropped (attributes, a loot condition, the NBT ingredients): aliases and stand-in types
         modBus.addListener(ForgeIds1201::onRegister);
         // server configs read while the first data packs load (trade events): NeoForge fires those before the world's configs load
@@ -151,6 +153,9 @@ public final class Forge1201Runtime {
         // enchantments legacy code looked up while mods loaded: the ids this world lacks are reported as losses
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.reportUnresolved());
+        // Forge 1.19.2/1.20.1 code that rewrote every item's enchantment level answers (IForgeItem defaults): NeoForge's level event runs it
+        NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantLevelHooks::onGetLevel);
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.compat.ForgeItemDelegates1201.install());
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onLevelTickPre);
@@ -188,7 +193,14 @@ public final class Forge1201Runtime {
         // FML stops the start at the first phase in which a mod fails (the failed mods are in the "Loading errors encountered" block of the log): reaching load
         // complete means every translated mod constructed and registered; tools/dev/verify/verify.py reads this line as mods_loaded_1201 / mods_failed_1201
         int contained = LoadGuard1201.failedCount();
-        if (contained > 0) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained, left out on the next launch): {}", LoadGuard1201.failed());
+        if (contained > 0) {
+            Map<String, String> leftOut = LoadGuard1201.leftOut();
+            Map<String, String> kept = LoadGuard1201.kept();
+            if (!leftOut.isEmpty()) LOG.error("Legacy 1.20.1 mods that cannot run here (a load-phase handler uses something 1.21.1 lacks; contained, left out on "
+                    + "the next launch): {}", leftOut);
+            if (!kept.isEmpty()) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained; not a missing API, so the mod keeps loading and may be "
+                    + "incomplete): {}", kept);
+        }
         LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
         // a block item registered before its block resolved (a supplier read too early) answers getBlock() null: other mods iterating the items throw
         java.util.List<String> blockless = new java.util.ArrayList<>();

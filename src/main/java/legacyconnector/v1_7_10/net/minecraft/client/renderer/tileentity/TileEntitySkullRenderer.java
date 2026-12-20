@@ -83,9 +83,13 @@ public class TileEntitySkullRenderer extends TileEntitySpecialRenderer {
             GL11.glTranslatef(x + 0.5F, y, z + 0.5F);
         }
         GL11.glScalef(-1.0F, -1.0F, 1.0F);
+        var before = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.SKULL_MODEL;
+        if (before.active()) before.fire(model, profile, x, y, z, face, rotation, type);
         model.render(null, 0.0F, 0.0F, 0.0F, rotation, 0.0F, 0.0625F);
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glPopMatrix();
+        var end = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.SKULL_END;
+        if (end.active()) end.fire(model, profile, x, y, z, face, rotation, type);
     }
 
     /** The skin of a profile (the default skin until the modern skin manager has it). */

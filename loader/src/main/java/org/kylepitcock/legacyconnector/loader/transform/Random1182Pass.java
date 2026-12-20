@@ -46,11 +46,13 @@ final class Random1182Pass {
 
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
 
     /**
      * A mixin into Minecraft classes: an {@code @Inject} handler gets the target's arguments, and a target that took a {@code Random} takes a
      * {@code RandomSource} since 1.19. The handler (and a method selector that spells the descriptor) take the {@code RandomSource}, and the handler
-     * converts it on entry for its own code. Mixins into a mod's classes keep the mod's signatures.
+     * converts it on entry for its own code. An {@code @Overwrite} of such a method takes the {@code RandomSource} the same way, so it still names
+     * the method it replaces (and follows that method's later signature changes). Mixins into a mod's classes keep the mod's signatures.
      */
     static int injectHandlers(ClassNode node, Mc1201Hierarchy h) {
         List<String> targets = mixinTargets(node);
@@ -58,8 +60,20 @@ final class Random1182Pass {
         for (String t : targets) if (!h.isMinecraft(t)) return 0;
         int n = 0;
         for (MethodNode m : node.methods) {
-            if (!m.desc.contains(RANDOM) || !m.desc.contains("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) continue;
+            // an @Inject's @At(target) naming a Minecraft call that took a Random (Block.animateTick in ClientLevel.doAnimateTick): the call takes a
+            // RandomSource now; the handler does not receive the call's arguments, so only the selector changes
+            org.objectweb.asm.tree.AnnotationNode at = annotation(m, INJECT);
+            if (at != null) n += randomInAtTargets(at, h);
+        }
+        for (MethodNode m : node.methods) {
+            if (!m.desc.contains(RANDOM)) continue;
             org.objectweb.asm.tree.AnnotationNode inject = annotation(m, INJECT);
+            boolean overwrite = annotation(m, OVERWRITE) != null;
+            if (overwrite) {
+                if (!Type.getReturnType(m.desc).getDescriptor().equals(RANDOM)) n += takeSource(m);
+                continue;
+            }
+            if (!m.desc.contains("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) continue;
             if (inject == null) continue;
             if (inject.values != null) for (int i = 0; i + 1 < inject.values.size(); i += 2) {
                 if ("method".equals(inject.values.get(i)) && inject.values.get(i + 1) instanceof List<?> l) {
@@ -67,22 +81,98 @@ final class Random1182Pass {
                     for (int k = 0; k < list.size(); k++) if (list.get(k) instanceof String sel) list.set(k, sel.replace(RANDOM, SOURCE));
                 }
             }
-            Type[] args = Type.getArgumentTypes(m.desc);
-            InsnList head = new InsnList();
-            int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
-            for (Type a : args) {
-                if (a.getDescriptor().equals(RANDOM)) {
-                    head.add(new VarInsnNode(Opcodes.ALOAD, slot));
-                    head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
-                    head.add(new VarInsnNode(Opcodes.ASTORE, slot));
+            n += takeSource(m);
+        }
+        return n;
+    }
+
+    private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
+
+    /**
+     * A mixin's {@code @Shadow} of a Minecraft {@code Random} field ({@code BlockRenderDispatcher.random}, {@code WanderingTraderSpawner.random}): the
+     * field is a {@code RandomSource} since 1.19, so the shadow takes that type and the mixin's reads and writes of it convert (Mixin would not find
+     * the field under the old type and drop the whole class).
+     */
+    static int shadowRandoms(ClassNode node, Mc1201Hierarchy h) {
+        List<String> targets = mixinTargets(node);
+        if (targets.isEmpty()) return 0;
+        for (String t : targets) if (!h.isMinecraft(t)) return 0;
+        java.util.Set<String> retyped = new java.util.HashSet<>();
+        for (org.objectweb.asm.tree.FieldNode f : node.fields) {
+            if (!RANDOM.equals(f.desc) || !shadow(f)) continue;
+            boolean everywhere = true;
+            for (String t : targets) everywhere &= hostDeclaring(t, f.name + ":" + SOURCE, true, h) != null;
+            if (!everywhere) continue;
+            f.desc = SOURCE;
+            f.signature = null;
+            retyped.add(f.name);
+        }
+        if (retyped.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (!(insn instanceof FieldInsnNode f) || !f.owner.equals(node.name) || !RANDOM.equals(f.desc) || !retyped.contains(f.name)) continue;
+                int op = f.getOpcode();
+                if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) {
+                    m.instructions.insert(f, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+                } else {
+                    m.instructions.insertBefore(f, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "source", TO_SOURCE, false));
                 }
-                slot += a.getSize();
+                f.desc = SOURCE;
+                m.maxStack += 1;
+                n++;
             }
-            m.desc = m.desc.replace(RANDOM, SOURCE);
-            m.signature = null;
-            if (m.instructions != null && m.instructions.size() > 0) m.instructions.insert(head);
-            m.maxStack = Math.max(m.maxStack, 1);
-            n++;
+        }
+        return n + retyped.size();
+    }
+
+    private static boolean shadow(org.objectweb.asm.tree.FieldNode f) {
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(f.invisibleAnnotations, f.visibleAnnotations)) {
+            if (list != null) for (org.objectweb.asm.tree.AnnotationNode a : list) if (SHADOW.equals(a.desc)) return true;
+        }
+        return false;
+    }
+
+    /** {@code m}'s {@code Random} parameters become {@code RandomSource}s, each converted back into its slot on entry for the method's own code. */
+    private static int takeSource(MethodNode m) {
+        Type[] args = Type.getArgumentTypes(m.desc);
+        InsnList head = new InsnList();
+        int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (Type a : args) {
+            if (a.getDescriptor().equals(RANDOM)) {
+                head.add(new VarInsnNode(Opcodes.ALOAD, slot));
+                head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+                head.add(new VarInsnNode(Opcodes.ASTORE, slot));
+            }
+            slot += a.getSize();
+        }
+        m.desc = m.desc.replace(RANDOM, SOURCE);
+        m.signature = null;
+        if (m.instructions != null && m.instructions.size() > 0) m.instructions.insert(head);
+        m.maxStack = Math.max(m.maxStack, 1);
+        return 1;
+    }
+
+    /** The {@code target} strings of an injector's {@code @At}s: a Minecraft owner's descriptor takes a {@code RandomSource}. */
+    private static int randomInAtTargets(org.objectweb.asm.tree.AnnotationNode inject, Mc1201Hierarchy h) {
+        if (inject.values == null) return 0;
+        int n = 0;
+        for (int i = 0; i + 1 < inject.values.size(); i += 2) {
+            if (!"at".equals(inject.values.get(i))) continue;
+            Object v = inject.values.get(i + 1);
+            List<?> ats = v instanceof List<?> l ? l : List.of(v);
+            for (Object o : ats) {
+                if (!(o instanceof org.objectweb.asm.tree.AnnotationNode a) || a.values == null) continue;
+                for (int k = 0; k + 1 < a.values.size(); k += 2) {
+                    if (!"target".equals(a.values.get(k)) || !(a.values.get(k + 1) instanceof String t) || !t.contains(RANDOM)) continue;
+                    int semi = t.indexOf(';');
+                    String owner = t.startsWith("L") && semi > 0 ? t.substring(1, semi) : null;
+                    if (owner == null || !h.isMinecraft(owner)) continue;
+                    a.values.set(k + 1, t.replace(RANDOM, SOURCE));
+                    n++;
+                }
+            }
         }
         return n;
     }
@@ -129,7 +219,7 @@ final class Random1182Pass {
      * {@code changeOverTime} in 1.21.1): a call reaches the host method under its later name too. Null: no renames.
      */
     static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
-        int n = injectHandlers(node, h);
+        int n = injectHandlers(node, h) + shadowRandoms(node, h);
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;

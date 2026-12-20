@@ -61,6 +61,20 @@ public final class CrossVersionFit {
             Map<LegacyVersion, CrossFillTable> fills) {
         public static final Result NONE = new Result(Set.of(), Map.of(), List.of(), Set.of(), new Classes(Map.of()), Map.of());
 
+        /**
+         * {@code <family>:<lower-case id>} of the other-version mods a family's code links to whose API differs there (the notes' "mods do not
+         * see" lines): a mod the family's code never links to is in neither this nor {@link #fit}.
+         */
+        public Set<String> unfit() {
+            Set<String> out = new java.util.TreeSet<>();
+            String see = " mods do not see ";
+            for (String n : notes) {
+                int i = n.indexOf(see), p = i < 0 ? -1 : n.indexOf(" (", i + see.length());
+                if (i > 0 && p > 0 && n.indexOf("): its API differs", p) > 0) out.add(n.substring(0, i) + ":" + n.substring(i + see.length(), p).toLowerCase(Locale.ROOT));
+            }
+            return out;
+        }
+
         /** What the rewritten calls of a translated jar depend on (part of its cache key). */
         public String fingerprint() {
             StringBuilder out = new StringBuilder().append(new java.util.TreeSet<>(fit)).append('|').append(new java.util.TreeSet<>(implemented)).append('|')
@@ -77,6 +91,15 @@ public final class CrossVersionFit {
 
         Classes(Map<String, LegacyJar> jarOf) {
             this.jarOf = jarOf;
+        }
+
+        /** For tests: classes already read. */
+        static Classes of(Map<String, ClassNode> nodes) {
+            Map<String, LegacyJar> jars = new java.util.HashMap<>();
+            for (String n : nodes.keySet()) jars.put(n, null);
+            Classes c = new Classes(jars);
+            nodes.forEach((n, node) -> c.read.put(n, java.util.Optional.of(node)));
+            return c;
         }
 
         /** The jar that holds the class, or null. */

@@ -9,7 +9,8 @@ import net.minecraft.client.multiplayer.PlayerInfo;
  * themselves keep their state in these fields, so each player entry keeps them here. Until a mod sets one, the getters answer what the 1.21.1 tab
  * overlay holds for that player (its {@code HealthState}: last value, displayed value, blink end in gui ticks, the same unit as 1.19.2's blink
  * time), else the loaded client entity's health (rounded up, as the tab list showed it), else 0. {@code lastHealthTime} was wall-clock
- * milliseconds in 1.19.2 and the overlay counts ticks, so it is only what a mod set.
+ * milliseconds in 1.19.2 and the overlay counts ticks, so it is only what a mod set. {@code renderVisibilityId} (the tab list frame that last drew the
+ * entry; a heart renderer compares it with the current frame to keep its state across frames) is kept per entry too, 0 until set.
  */
 public final class PlayerInfo1192 {
     private PlayerInfo1192() {}
@@ -19,6 +20,7 @@ public final class PlayerInfo1192 {
         int displayHealth;
         long lastHealthTime;
         long healthBlinkTime;
+        long renderVisibilityId;
         boolean healthSet, displaySet, blinkSet;
     }
 
@@ -142,5 +144,14 @@ public final class PlayerInfo1192 {
         Health h = of(info);
         h.healthBlinkTime = value;
         h.blinkSet = true;
+    }
+
+    public static long getRenderVisibilityId(PlayerInfo info) {
+        Health h = peek(info);
+        return h == null ? 0L : h.renderVisibilityId;
+    }
+
+    public static void setRenderVisibilityId(PlayerInfo info, long value) {
+        of(info).renderVisibilityId = value;
     }
 }

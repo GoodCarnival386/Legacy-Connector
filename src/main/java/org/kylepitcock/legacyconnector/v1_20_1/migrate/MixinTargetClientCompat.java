@@ -35,6 +35,23 @@ public final class MixinTargetClientCompat {
         };
     }
 
+    /**
+     * 1.16-1.20 {@code LevelRenderer.renderLevel} took the camera's rotation as a {@code PoseStack} (built by {@code GameRenderer.renderLevel}); 1.21.1
+     * passes it as a matrix ({@code frustumMatrix}), which every use of the old stack (model view, culling, section layers) takes now. A stack holding
+     * that matrix is read; a replaced stack's pose goes back into the matrix ({@code rewrap}).
+     */
+    public static com.mojang.blaze3d.vertex.PoseStack cameraPose(org.joml.Matrix4f frustumMatrix) {
+        com.mojang.blaze3d.vertex.PoseStack stack = new com.mojang.blaze3d.vertex.PoseStack();
+        stack.mulPose(new org.joml.Matrix4f(frustumMatrix));
+        return stack;
+    }
+
+    public static org.joml.Matrix4f withCameraPose(org.joml.Matrix4f frustumMatrix, com.mojang.blaze3d.vertex.PoseStack replaced) {
+        if (replaced == null) return frustumMatrix;
+        org.joml.Matrix4f pose = replaced.last().pose();
+        return pose.equals(frustumMatrix) ? frustumMatrix : new org.joml.Matrix4f(pose);
+    }
+
     /** 1.20.1 {@code ClientLevel.addPlayer(id, player)} is 1.21.1's {@code addEntity(entity)} for a player: its handlers run for players only. */
     public static boolean isClientPlayer(net.minecraft.world.entity.Entity entity) {
         return entity instanceof net.minecraft.client.player.AbstractClientPlayer;

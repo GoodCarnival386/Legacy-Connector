@@ -34,6 +34,14 @@ public final class StairBases1201 {
             return;
         }
         if (ReflectiveFields1201.setVirtual(cls, instance, value, name)) return;
+        if (cls != null && name != null && !ReflectiveFields1201.hasField(cls, name)) {
+            // a removed game field with an access row: its setter at once (NeoForge's lookup would log the missing name as an error first)
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
+            if (accessor != null) {
+                accessor.set(instance, value);
+                return;
+            }
+        }
         try {
             net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name);
         } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {

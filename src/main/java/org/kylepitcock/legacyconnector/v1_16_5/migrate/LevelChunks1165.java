@@ -203,9 +203,30 @@ public final class LevelChunks1165 {
      */
     public static net.minecraft.world.level.chunk.LevelChunk newChunk(Level level, net.minecraft.world.level.ChunkPos pos,
             org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes) {
-        net.minecraft.world.level.chunk.LevelChunk chunk = new net.minecraft.world.level.chunk.LevelChunk(level, pos);
-        if (biomes == null) return chunk;
-        net.minecraft.core.Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        net.minecraft.world.level.chunk.LevelChunk chunk = new net.minecraft.world.level.chunk.LevelChunk(chunkLevel(level), pos);
+        fillBiomes(chunk, biomes);
+        return chunk;
+    }
+
+    /**
+     * The level a 1.16 chunk is built with. 1.16's chunk took a null world (empty placeholder chunks of a mod's fake world); 1.21.1's needs one for its
+     * height and biome registry, so a chunk built without one gets the world being played: the server's overworld, on a client without a server the
+     * client's level. The chunk is never added to it.
+     */
+    public static Level chunkLevel(Level level) {
+        if (level != null) return level;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null && server.overworld() != null) return server.overworld();
+        Level client = ClientLevel.get();
+        if (client != null) return client;
+        throw new IllegalStateException("A 1.16 chunk built with no world outside a running world");
+    }
+
+    /** After a 1.16 subclass's {@code super(level, pos, biomes)}: the chunk's biomes from the 1.16 container, as {@link #newChunk} fills them. */
+    public static void fillBiomes(Object chunkObject, Object container) {
+        if (!(container instanceof org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes)
+                || !(chunkObject instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
+        net.minecraft.core.Registry<Biome> registry = chunk.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         Holder<Biome> fallback = registry.getHolder(Biomes.PLAINS).map(h -> (Holder<Biome>) h).orElse(null);
         try {
             chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
@@ -216,7 +237,92 @@ public final class LevelChunks1165 {
         } catch (RuntimeException e) {
             // a biome the client registry lacks: the chunk keeps the default biomes the constructor gave it
         }
-        return chunk;
+    }
+
+    /** The chunk packet 1.21.1's client chunk cache is reading on this thread: its position and the consumer of its block entities. */
+    private record Packet(int x, int z, java.util.function.Consumer<net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {}
+
+    private static final ThreadLocal<Packet> PACKET = new ThreadLocal<>();
+
+    /** Marks the chunk packet the client chunk cache starts to read (ClientChunkCachePacketBlockEntitiesMixin); answers the one it interrupts. */
+    public static Object enterPacket(int x, int z,
+            java.util.function.Consumer<net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {
+        Packet previous = PACKET.get();
+        PACKET.set(new Packet(x, z, blockEntities));
+        return previous;
+    }
+
+    /** Ends {@link #enterPacket}. */
+    public static void leavePacket(Object previous) {
+        if (previous instanceof Packet p) PACKET.set(p);
+        else PACKET.remove();
+    }
+
+    /**
+     * The block entities of the chunk packet being read for this chunk position, as 1.21.1's consumer (nothing when no packet of that chunk is being
+     * read: a mod that fills a chunk of its own from data it made, as 1.16 left block entities to the caller).
+     */
+    static java.util.function.Consumer<net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData.BlockEntityTagOutput> packetBlockEntities(
+            net.minecraft.world.level.ChunkPos pos) {
+        Packet p = PACKET.get();
+        return p != null && p.x() == pos.x && p.z() == pos.z && p.blockEntities() != null ? p.blockEntities() : output -> {};
+    }
+
+    /**
+     * 1.16's {@code chunk.replaceWithPacketData(biomes, buf, tag, sectionMask)} (a mod's own client chunk cache): 1.21.1's read of the same packet data
+     * (every section; the mask is gone), then the biomes from the 1.16 container. 1.16's network handler added the packet's block entities after the
+     * cache's call; 1.21.1 hands them only to the consumer of the client chunk cache's call, so when this runs inside that call for the same chunk
+     * (a mod's cache that answers in place of the game's), that consumer adds them as 1.21.1's own read would.
+     */
+    public static void replaceWithPacketData(net.minecraft.world.level.chunk.LevelChunk chunk,
+            org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes, net.minecraft.network.FriendlyByteBuf buf,
+            net.minecraft.nbt.CompoundTag tag, int sectionMask) {
+        chunk.replaceWithPacketData(buf, tag, packetBlockEntities(chunk.getPos()));
+        fillBiomes(chunk, biomes);
+    }
+
+    /**
+     * 1.16's {@code heightmap.setRawData(longs)}: the longs a mod saved from {@code getRawData()}, copied into the heightmap's own storage (1.21.1's
+     * {@code getRawData()} is that array; its own setter also needs the chunk). Longs of another length (another world height) are left out, as 1.21.1's
+     * setter refuses them.
+     */
+    public static void setRawData(net.minecraft.world.level.levelgen.Heightmap heightmap, long[] data) {
+        long[] raw = heightmap.getRawData();
+        if (data == null || data.length != raw.length) return;
+        System.arraycopy(data, 0, raw, 0, raw.length);
+    }
+
+    /** The client's level, by reflection (common code); null on a server or before a world is joined. */
+    private static final class ClientLevel {
+        private static final java.lang.reflect.Method INSTANCE;
+        private static final java.lang.reflect.Field LEVEL;
+
+        static {
+            java.lang.reflect.Method instance = null;
+            java.lang.reflect.Field level = null;
+            if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                try {
+                    Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+                    instance = minecraft.getMethod("getInstance");
+                    level = minecraft.getField("level");
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    instance = null;
+                    level = null;
+                }
+            }
+            INSTANCE = instance;
+            LEVEL = level;
+        }
+
+        static Level get() {
+            if (INSTANCE == null) return null;
+            try {
+                Object mc = INSTANCE.invoke(null);
+                return mc == null ? null : (Level) LEVEL.get(mc);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
     }
 
     /**
@@ -270,6 +376,24 @@ public final class LevelChunks1165 {
     /** 1.16's {@code new ChunkSection(yBase)}: an empty section that knows its bottom y. */
     public static LevelChunkSection newSection(int bottomY) {
         return noted(new LevelChunkSection(biomeRegistry()), bottomY);
+    }
+
+    /**
+     * 1.16's {@code new ChunkSection(bottomY, nonEmptyBlocks, tickingBlocks, tickingFluids)}: the counts follow the section's states in 1.21.1 (each
+     * placed block counts, a read section recounts), so a fresh section starts empty, as a 1.16 one did before its states were read.
+     */
+    public static LevelChunkSection newSection(int bottomY, short nonEmptyBlocks, short tickingBlocks, short tickingFluids) {
+        return newSection(bottomY);
+    }
+
+    /** The biome registry 1.21.1's section constructor takes, for a 1.16 subclass's {@code super(bottomY)} call. */
+    public static net.minecraft.core.Registry<Biome> sectionBiomes() {
+        return biomeRegistry();
+    }
+
+    /** After a 1.16 subclass's {@code super(bottomY)}: the section knows its bottom y, as a 1.16 section did. */
+    public static void noteBottom(Object section, int bottomY) {
+        if (section instanceof LevelChunkSection s) noted(s, bottomY);
     }
 
     /**

@@ -608,6 +608,8 @@ public final class ClientArrays1165 {
                 attribute(location, name, pointerOf(name), from, to);
             }
             int coreMode = coreMode(mode);
+            // the colour array off: GL coloured the vertices with its current colour (GlCurrentColour), restored in the finally below
+            if (!pointerOf("Color").usable()) org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.applyCurrent();
             if (shader != null) {
                 shader.setDefaultUniforms(vertexMode(coreMode), new Matrix4f(RenderSystem.getModelViewMatrix()),
                         new Matrix4f(RenderSystem.getProjectionMatrix()), Minecraft.getInstance().getWindow());
@@ -628,6 +630,7 @@ public final class ClientArrays1165 {
             }
             if (shader != null) shader.clear();
         } finally {
+            org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.afterDraw();
             GL30.glBindVertexArray(prevVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prevArray);
         }
