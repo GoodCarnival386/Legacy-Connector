@@ -91,7 +91,7 @@ public final class LegacyLootDeserializers {
     }
 
     /** The 1.20.1 item tag (SNBT) the components of {@code set_components} give a stack, or null when they give none. */
-    static String componentsTag(JsonObject components) {
+    public static String componentsTag(JsonObject components) {
         try {
             RegistryAccess registries = MigrateContext.registries();
             DataComponentPatch patch = DataComponentPatch.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), components).result().orElse(null);
