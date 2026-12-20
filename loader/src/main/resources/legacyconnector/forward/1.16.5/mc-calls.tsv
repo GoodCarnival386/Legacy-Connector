@@ -1259,6 +1259,8 @@ net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps
 org/lwjgl/opengl/GL20	glCreateShader	(I)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glCreateShader	-
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	nglShaderSource	-
 org/lwjgl/opengl/GL20	glCompileShader	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glCompileShader	-
 org/lwjgl/opengl/GL20	glDeleteShader	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glDeleteShader	-
 org/lwjgl/opengl/GL20	glCreateProgram	()I	org/kylepitcock/legacyconnector/v1_16_5/client/RawPrograms1165	glCreateProgram	-
