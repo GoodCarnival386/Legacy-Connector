@@ -36,6 +36,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     /**
+     * How far the modern player's standing eye was moved for a mod's {@link #eyeHeight} (0 when no mod set one, or when the size bridge is not
+     * linked and the modern eye stays where it was).
+     */
+    public float mcc$appliedEyeChange() {
+        if (Float.isNaN(mcc$eyeHeightOverride) || mcc$entity == null
+                || !org.kylepitcock.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight()) return 0.0F;
+        return mcc$eyeHeightOverride - getDefaultEyeHeight();
+    }
+
+    /**
      * The eye above {@code posY}. A mod's {@link #eyeHeight} counts from 1.7.10's default (0.12); {@code posY} here is the feet (the client's own
      * player, whose posY is at eye level, answers in {@code EntityPlayerSP}), so the eye is the modern eye height plus the mod's change: the raw
      * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. With the size bridge linked the modern eye height already holds it.

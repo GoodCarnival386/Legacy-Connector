@@ -273,6 +273,24 @@ public final class LevelChunks1165 {
     }
 
     /**
+     * 1.16's {@code new ChunkSection(bottomY, nonEmptyBlocks, tickingBlocks, tickingFluids)}: the counts follow the section's states in 1.21.1 (each
+     * placed block counts, a read section recounts), so a fresh section starts empty, as a 1.16 one did before its states were read.
+     */
+    public static LevelChunkSection newSection(int bottomY, short nonEmptyBlocks, short tickingBlocks, short tickingFluids) {
+        return newSection(bottomY);
+    }
+
+    /** The biome registry 1.21.1's section constructor takes, for a 1.16 subclass's {@code super(bottomY)} call. */
+    public static net.minecraft.core.Registry<Biome> sectionBiomes() {
+        return biomeRegistry();
+    }
+
+    /** After a 1.16 subclass's {@code super(bottomY)}: the section knows its bottom y, as a 1.16 section did. */
+    public static void noteBottom(Object section, int bottomY) {
+        if (section instanceof LevelChunkSection s) noted(s, bottomY);
+    }
+
+    /**
      * Legacy {@code section.bottomBlockY()} (1.16 to 1.19): the bottom y its chunk or the legacy constructor gave it; 0 for a section no chunk owns, as a
      * fresh legacy section at y 0.
      */

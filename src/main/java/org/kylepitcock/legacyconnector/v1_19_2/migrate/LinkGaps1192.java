@@ -597,12 +597,6 @@ public final class LinkGaps1192 {
         return steering.boostTimeTotal();
     }
 
-    /** 1.19.2 {@code multiNoiseBiomeSource.parameters}: the biome parameter list (1.21.1 keeps it or a preset holder, resolved by {@code parameters()}). */
-    public static net.minecraft.world.level.biome.Climate.ParameterList<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> multiNoiseParameters(
-            net.minecraft.world.level.biome.MultiNoiseBiomeSource source) {
-        return source.parameters();
-    }
-
     /** 1.19.2 {@code RespawnAnchorBlock.charge(level, pos, state)}: 1.21.1 also takes the entity that charged it (for the game event; none known here). */
     public static void chargeAnchor(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         net.minecraft.world.level.block.RespawnAnchorBlock.charge(null, level, pos, state);

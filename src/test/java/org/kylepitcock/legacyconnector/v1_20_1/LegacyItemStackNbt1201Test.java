@@ -468,4 +468,20 @@ class LegacyItemStackNbt1201Test {
         lore.remove(0);
         assertEquals("Second", stack.get(DataComponents.LORE).lines().get(0).getString());
     }
+
+    /** ATM7: Corail Tombstone names its arrow from {@code PotionUtils.getCustomEffects(stack.getTag()).get(0)}; the effects it set live in the potion component. */
+    @Test
+    void theTagViewAnswersTheStacksPotionEffects() {
+        ItemStack stack = new ItemStack(Items.TIPPED_ARROW);
+        var effect = new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 200);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.setCustomEffects(stack, java.util.List.of(effect));
+        ItemStackNbt.getOrCreateTag(stack).putBoolean("enchanted_arrow", true);
+        CompoundTag tag = ItemStackNbt.getTag(stack);
+        assertTrue(tag.getBoolean("enchanted_arrow"));
+        var effects = org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects(tag);
+        assertEquals(1, effects.size());
+        assertEquals(net.minecraft.world.effect.MobEffects.GLOWING, effects.get(0).getEffect());
+        // a plain tag (not a stack's view) still has only what it holds
+        assertTrue(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects(new CompoundTag()).isEmpty());
+    }
 }

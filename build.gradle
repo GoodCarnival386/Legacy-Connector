@@ -153,6 +153,7 @@ neoForge {
             // -PmsptLog=<ticks>: a "MSPT over N ticks" line (mean, p50, p99, max, heap) every N server ticks; -PmemoryLog logs heap and direct memory every 10 s
             if (project.hasProperty('msptLog')) systemProperty 'legacyconnector.msptLog', project.property('msptLog')
             if (project.hasProperty('memoryLog')) systemProperty 'legacyconnector.memoryLog', 'true'
+            if (project.hasProperty('keepIdPrefixes')) systemProperty 'legacyconnector.keepIdPrefixes', project.property('keepIdPrefixes') // ids the old way (item./tile. kept), to test older worlds
             // -PcrossFitEveryGap: log every reference that keeps a mod from counting as loaded for another version's mods (CrossVersionFit)
             if (project.hasProperty('crossFitEveryGap')) systemProperty 'legacyconnector.crossFitEveryGap', 'true'
             if (project.hasProperty('softlinkStrict')) systemProperty 'legacyconnector.softlink', 'strict'
@@ -222,7 +223,7 @@ neoForge {
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -Pmappings125: host the 1.2.5 jars of mods/1.2.5 (needs the join table in the loader, see docs/wiki/Legacy-1.2.5.md)
-            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotPace', 'shotSound', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
+            ['keepIdPrefixes', 'shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotPace', 'shotSound', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
                 if (project.hasProperty(p)) systemProperty 'legacyconnector.' + p, project.property(p)
             }
             if (project.hasProperty('shotWidth') && project.hasProperty('shotHeight')) {

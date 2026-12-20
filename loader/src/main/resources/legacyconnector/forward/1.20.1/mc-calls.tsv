@@ -1180,6 +1180,9 @@ net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializ
 net/minecraft/world/item/crafting/Ingredient$TagValue	serialize	()Lcom/google/gson/JsonObject;	Round11Compat	tagValueSerialize	-
 net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	register	-
 net/minecraft/core/Registry	lifecycle	(Ljava/lang/Object;)Lcom/mojang/serialization/Lifecycle;	Round11Compat	lifecycle	-
+# Forge's mod_resources/mod_data pack held every mod's files; NeoForge's is an empty group with the mods as child packs: a mod opening it itself
+# (Selene's resource manager for Supplementaries' sign textures) gets one pack over the children (GroupPacks1201)
+net/minecraft/server/packs/repository/Pack	open	()Lnet/minecraft/server/packs/PackResources;@virtual	GroupPacks1201	open	-
 # A 1.20.1 mod's own data reads name the 1.20.1 folders (structures/, loot_tables/, tags/items/ ...): looked up in the 1.21.1 spelling first (PackPaths1201)
 net/minecraft/server/packs/resources/ResourceProvider	getResource	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	PackPaths1201	getResource	-
 net/minecraft/server/packs/resources/ResourceProvider	getResourceOrThrow	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/Resource;	PackPaths1201	getResourceOrThrow	-
@@ -2223,6 +2226,11 @@ net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTa
 net/minecraft/commands/arguments/item/ItemPredicateArgument	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Ljava/util/function/Predicate;	=	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;
 # SmithingMenu.selectedRecipe: the recipe in 1.20.1, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
 net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingRecipe;	MenuFields1201	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingRecipe;
+net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/world/item/crafting/SmithingRecipe;)V	MenuFields1201	setSelectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;Lnet/minecraft/world/item/crafting/SmithingRecipe;)V
+# ApplyBonusCount.enchantment (a Holder now) and the HUD's Gui.screenWidth/screenHeight (gone: the window's scaled size) for mixin shadows (ShadowFields1201)
+net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	$get$enchantment	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	ShadowFields1201	bonusEnchantment	(Lnet/minecraft/world/level/storage/loot/functions/ApplyBonusCount;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;
+net/minecraft/client/gui/Gui	$get$screenWidth	()I	ShadowFields1201	guiScreenWidth	(Ljava/lang/Object;)I
+net/minecraft/client/gui/Gui	$get$screenHeight	()I	ShadowFields1201	guiScreenHeight	(Ljava/lang/Object;)I
 # soft-linked 1.19.2/1.20.1 members (ATM8 link survey)
 net/minecraft/client/renderer/blockentity/SignRenderer	getWoodType	(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	signWoodType	-
 net/minecraft/util/Mth	clamp	(BBB)B	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	clamp	-

@@ -93,6 +93,15 @@ public final class CrossVersionFit {
             this.jarOf = jarOf;
         }
 
+        /** For tests: classes already read. */
+        static Classes of(Map<String, ClassNode> nodes) {
+            Map<String, LegacyJar> jars = new java.util.HashMap<>();
+            for (String n : nodes.keySet()) jars.put(n, null);
+            Classes c = new Classes(jars);
+            nodes.forEach((n, node) -> c.read.put(n, java.util.Optional.of(node)));
+            return c;
+        }
+
         /** The jar that holds the class, or null. */
         public LegacyJar jarOf(String name) {
             return name == null ? null : jarOf.get(name);

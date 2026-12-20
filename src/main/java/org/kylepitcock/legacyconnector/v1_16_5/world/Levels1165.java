@@ -86,9 +86,63 @@ public final class Levels1165 {
         return Chunks1165.biomes();
     }
 
-    /** 1.16's {@code generator.withSeed(seed)}: 1.18 generators hold no seed (the level's random state does), so the generator itself. */
+    /**
+     * 1.16's {@code generator.withSeed(seed)}: a mod's generator that overrides it (its own seeded copy) answers with its override; the game's own
+     * generators hold no seed since 1.18 (the level's random state does), so the generator itself.
+     */
     public static ChunkGenerator withSeed(ChunkGenerator generator, long seed) {
-        return generator;
+        java.lang.reflect.Method own = generator == null ? null : withSeedOverride(generator.getClass());
+        if (own == null) return generator;
+        try {
+            ChunkGenerator seeded = (ChunkGenerator) own.invoke(generator, seed);
+            return seeded != null ? seeded : generator;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            if (WITH_SEED_FAILED.add(generator.getClass()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.16.5").warn("Legacy Connector: {}.withSeed failed; the generator keeps the seed it was made with",
+                        generator.getClass().getName(), e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e);
+            return generator;
+        }
+    }
+
+    /**
+     * 1.16's {@code DimensionGeneratorSettings.withSeed(hardcore, seed)}: when a world was made, every dimension's generator was asked for its copy for
+     * the world's seed. The server builds each level from its dimension here: one whose generator overrides 1.16's {@code withSeed} gets that copy.
+     */
+    public static net.minecraft.world.level.dimension.LevelStem reseeded(net.minecraft.world.level.dimension.LevelStem stem, long seed) {
+        if (stem == null || stem.generator() == null || withSeedOverride(stem.generator().getClass()) == null) return stem;
+        ChunkGenerator seeded = withSeed(stem.generator(), seed);
+        return seeded == stem.generator() ? stem : new net.minecraft.world.level.dimension.LevelStem(stem.type(), seeded);
+    }
+
+    private static final java.util.Set<Class<?>> WITH_SEED_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> WITH_SEED = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
+            return java.util.Optional.ofNullable(ownWithSeed(type, ChunkGenerator.class));
+        }
+    };
+
+    /**
+     * The {@code withSeed(long)} a class declares below {@code base} (1.16's override of the game's method, which 1.18 removed), returning a
+     * {@code base}; null when no class between them declares one. Shared with biome sources ({@code Biomes1165.withSeed}).
+     */
+    static java.lang.reflect.Method ownWithSeed(Class<?> type, Class<?> base) {
+        for (Class<?> c = type; c != null && c != base && c != Object.class; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Method m = c.getDeclaredMethod("withSeed", long.class);
+                if (!base.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException | RuntimeException | LinkageError ignored) {
+                // not declared here: the superclass
+            }
+        }
+        return null;
+    }
+
+    /** A generator class's own 1.16 {@code withSeed(long)} (declared below {@code ChunkGenerator}), or null. */
+    static java.lang.reflect.Method withSeedOverride(Class<?> type) {
+        return WITH_SEED.get(type).orElse(null);
     }
 
     /**

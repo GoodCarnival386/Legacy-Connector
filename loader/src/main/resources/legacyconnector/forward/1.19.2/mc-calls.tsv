@@ -1531,6 +1531,8 @@ net/minecraft/client/multiplayer/PlayerInfo	getLastHealthTime	()J	org/kylepitcoc
 net/minecraft/client/multiplayer/PlayerInfo	setLastHealthTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setLastHealthTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 net/minecraft/client/multiplayer/PlayerInfo	getHealthBlinkTime	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
 net/minecraft/client/multiplayer/PlayerInfo	setHealthBlinkTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
+net/minecraft/client/multiplayer/PlayerInfo	getRenderVisibilityId	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getRenderVisibilityId	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
+net/minecraft/client/multiplayer/PlayerInfo	setRenderVisibilityId	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setRenderVisibilityId	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 
 # 1.16-1.19.2 mip levels of one image (1.19.3: of the levels made so far; Sprites1165)
 net/minecraft/client/renderer/texture/MipmapGenerator	generateMipLevels	(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	generateMipLevels	-
@@ -1661,12 +1663,18 @@ net/minecraft/world/damagesource/DamageSource	$get$noAggro	()Z	org/kylepitcock/l
 net/minecraft/world/damagesource/DamageSource	$set$noAggro	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
 # SmithingMenu.selectedRecipe: an UpgradeRecipe (forwarded as SmithingTransformRecipe) in 1.19.2, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
 net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;	org/kylepitcock/legacyconnector/v1_19_2/migrate/SmithingMenu1192	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;
+net/minecraft/world/inventory/SmithingMenu	$set$selectedRecipe	(Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/SmithingMenu1192	setSelectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;Lnet/minecraft/world/item/crafting/SmithingTransformRecipe;)V
 # the component's slot array (1.19.3: a list of slot ranges): one per component, ToastInstance1192
 net/minecraft/client/gui/components/toasts/ToastComponent	$get$visible	()[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192	visible	(Ljava/lang/Object;)[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;
 # LivingEntity.flyingSpeed: a public field until 1.19.2, the protected getFlyingSpeed() since 1.19.3 (kept on the entity, which answers it); every
 # jar up to 1.19.2 (Blue Skies' Crogre set it in travel())
 net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
 net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setFlyingSpeed
+# 1.19.2 MultiNoiseBiomeSource.parameters (the climate list; since 1.19.4 an Either of the list or a preset) and Forge's BiomeSource.lazyPossibleBiomes
+# (vanilla 1.21.1 possibleBiomes, a final supplier): region mods read the list and replace the set, also through their mixins' shadows (BiomeSourceFields1192)
+net/minecraft/world/level/biome/MultiNoiseBiomeSource	$get$parameters	()Lnet/minecraft/world/level/biome/Climate$ParameterList;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	parameters	-
+net/minecraft/world/level/biome/BiomeSource	$get$lazyPossibleBiomes	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	lazyPossibleBiomes	-
+net/minecraft/world/level/biome/BiomeSource	$set$lazyPossibleBiomes	(Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	setLazyPossibleBiomes	-
 # Screen.passEvents (removed in 1.19.4), for every jar up to 1.19.2: kept per screen, and ScreenPassEvents1192*Mixin lets key presses, mouse buttons and
 # key binding handling reach the game while such a screen is open, as 1.19.2 did
 net/minecraft/client/gui/screens/Screen	$get$passEvents	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	passEvents	-
@@ -1675,7 +1683,6 @@ net/minecraft/client/gui/screens/Screen	$set$passEvents	(Z)V	org/kylepitcock/leg
 net/minecraft/world/entity/Mob	equipItemIfPossible	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	equipItemIfPossible	-
 net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handleChatInput	-
 net/minecraft/client/gui/components/OptionsList	addBig	(Lnet/minecraft/client/OptionInstance;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	addBig	-
-net/minecraft/world/level/biome/MultiNoiseBiomeSource	$get$parameters	()Lnet/minecraft/world/level/biome/Climate$ParameterList;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	multiNoiseParameters	-
 net/minecraft/world/level/biome/MultiNoiseBiomeSource	<init>	(Lnet/minecraft/world/level/biome/Climate$ParameterList;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	multiNoiseFromList	-
 net/minecraft/world/level/block/RespawnAnchorBlock	charge	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	chargeAnchor	-
 net/neoforged/neoforge/common/ModConfigSpec$ValueSpec	needsWorldRestart	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	needsWorldRestart	-
