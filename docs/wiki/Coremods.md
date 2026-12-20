@@ -86,6 +86,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - `EntityPlayer.getItemIcon`'s bow draw times (18 and 13 ticks) answered by hooks (Fisk's Superheroes scales them by a hero's draw speed) ->
      `BOW_FULL_DRAW` / `BOW_HALF_DRAW`, on the bow's `pull` item property, wrapped through `ItemProperties.register` (`CoremodClientSites`): the pull
      is moved into the model bracket 1.7.10 showed for that use time. Client scenario `fisk1710-bow`.
+   - `EffectRenderer.renderParticles`' layer step, the texture bound when a layer's batch starts and `getStatistics`' count, answered by hooks (Fisk's
+     Superheroes adds a fifth particle layer with its own sheet) -> `PARTICLE_NEXT_LAYER` / `PARTICLE_LAYER_TEXTURE` / `PARTICLE_COUNT`, in the shim's
+     `EffectRenderer`: with a step hook, particles of layers past 3 keep their own list, and the unlit pass walks the lists the hooks step to (the
+     lit layer 3 keeps its own pass). Client scenario `fisk1710-particles`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

@@ -585,6 +585,26 @@ public final class CoremodSites {
                 "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
                 .returns(float.class);
 
+        private static final String PARTICLES = "net/minecraft/client/particle/EffectRenderer.";
+        /**
+         * EffectRenderer.renderParticles: the step from one unlit layer to the next, answered by hooks (Fisk's Superheroes draws its own layer 4 there and
+         * steps over the lit layer 3). With such a hook, particles of layers past 3 keep their own list and the unlit pass goes up to the last list, as the
+         * mods' patched loop did. Value: the layer just drawn. Answer: the next one.
+         */
+        public static final Site PARTICLE_NEXT_LAYER = site("particle layer step", new Class<?>[] {int.class},
+                PARTICLES + "func_78874_a(Lnet/minecraft/entity/Entity;F)V#after:invokestatic org/lwjgl/opengl/GL11.glAlphaFunc(IF)V").returns(int.class);
+        /** EffectRenderer.renderParticles, a layer's batch started: hooks bind the texture of their own layers. Value: the layer. */
+        public static final Site PARTICLE_LAYER_TEXTURE = site("particle layer texture", new Class<?>[] {int.class},
+                PARTICLES + "func_78874_a(Lnet/minecraft/entity/Entity;F)V#after:invokevirtual net/minecraft/client/renderer/Tessellator.func_78382_b()V");
+        /** EffectRenderer.getStatistics: the particle count shown, from hooks (every layer counted). Value: the layer lists. */
+        public static final Site PARTICLE_COUNT = site("particle count", new Class<?>[] {java.util.List[].class},
+                PARTICLES + "func_78869_b()Ljava/lang/String;#replace:size()I").returns(int.class);
+
+        /** {@link #PARTICLE_NEXT_LAYER}: the unlit layer after {@code layer} (the next index without a hook). */
+        public static int nextParticleLayer(int layer) {
+            return PARTICLE_NEXT_LAYER.active() && PARTICLE_NEXT_LAYER.modify(0, layer) instanceof Number n && n.intValue() > layer ? n.intValue() : layer + 1;
+        }
+
         private static final String ITEM_ICON = "net/minecraft/entity/player/EntityPlayer.func_70620_b(Lnet/minecraft/item/ItemStack;I)Lnet/minecraft/util/IIcon;";
         /**
          * EntityPlayer.getItemIcon, the bow drawn by the player: the use time from which the fully drawn icon shows (18 ticks), passed through hooks (a hero
