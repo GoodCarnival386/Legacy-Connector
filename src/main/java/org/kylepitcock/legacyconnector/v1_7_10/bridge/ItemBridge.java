@@ -1311,6 +1311,23 @@ public final class ItemBridge {
 
     // ------------------------------------------------------------------ legacy <-> modern stacks
 
+    /** The registered item whose name, compared without case, underscores and dots, is {@code namespace:path} (another version's name for it). */
+    static synchronized Item byLooseName(String namespace, String path) {
+        String want = loose(path);
+        for (Map.Entry<String, Item> e : BY_NAME.entrySet()) {
+            String n = e.getKey();
+            int c = n.indexOf(':');
+            if (c < 0 || !loose(n.substring(c + 1)).equals(want)) continue;
+            String domain = n.substring(0, c);
+            if (domain.equalsIgnoreCase(namespace) || org.kylepitcock.legacyconnector.core.Ids.modernModId(domain).equals(namespace)) return e.getValue();
+        }
+        return null;
+    }
+
+    private static String loose(String s) {
+        return s.replace("_", "").replace(".", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
     public static net.minecraft.world.item.ItemStack toModern(Item item, int count, int meta) {
         if (item == null) return net.minecraft.world.item.ItemStack.EMPTY;
         if (item == discovering) {
