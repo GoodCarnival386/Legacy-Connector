@@ -72,10 +72,12 @@ public final class AccessorCasts {
                     default -> target.toString();
                 };
             }
-            if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
             Object[] a = args == null ? new Object[0] : args;
+            // the object's own method first: an accessor the loader gave a body (a field Minecraft dropped) is written for the mixin's target,
+            // which the proxy is not
             Method own = method(target.getClass(), method.getName(), method.getParameterTypes());
             if (own != null) return own.invoke(target, a);
+            if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
             String name = method.getName();
             for (String prefix : new String[] {"get", "is", "set", "call", "invoke"}) {
                 if (!name.startsWith(prefix) || name.length() == prefix.length()) continue;

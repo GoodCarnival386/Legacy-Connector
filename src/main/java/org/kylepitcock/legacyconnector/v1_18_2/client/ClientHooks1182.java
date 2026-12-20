@@ -101,4 +101,12 @@ public final class ClientHooks1182 {
     public static java.util.Set<net.minecraft.resources.ResourceLocation> specialModels(legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery bakery) {
         return legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.specialModels();
     }
+
+    /**
+     * Forge 40's {@code ModelBakery.resourceManager} (1.21.1's bakery loads from prepared model maps and keeps none): the game's resource manager, which
+     * the bakery read from. Answers an accessor mixin of it (Botania's {@code getResourceManager}, mc-calls {@code $get$resourceManager}).
+     */
+    public static net.minecraft.server.packs.resources.ResourceManager resourceManager(net.minecraft.client.resources.model.ModelBakery bakery) {
+        return net.minecraft.client.Minecraft.getInstance().getResourceManager();
+    }
 }
