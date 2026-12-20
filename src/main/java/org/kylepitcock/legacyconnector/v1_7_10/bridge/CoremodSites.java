@@ -570,6 +570,37 @@ public final class CoremodSites {
         public static final Site PICK_BLOCK = site("pick block key", new Class<?>[0], MC + "func_71407_l()V#after:invokespecial net/minecraft/client/Minecraft.func_147112_ai()V");
         /** EntityRenderer.updateCameraAndRender: a hook answering true takes the mouse look over (the game's own turning is left out). */
         public static final Site MOUSE_OVERRIDE = site("mouse look override", new Class<?>[0], ER + "func_78480_b(F)V#after:ifeq");
+        /**
+         * ItemRenderer.renderItemInFirstPerson: the held stack it draws, passed through hooks (a hero's suit hiding the item). Place: the main hand stack
+         * of 1.21's {@code renderHandsWithItems} (1.7.10 drew one hand). Values: the stack, the player.
+         */
+        public static final Site HAND_ITEM = site("first person held item", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, LIVING},
+                "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:getfield net/minecraft/client/renderer/ItemRenderer.field_78453_b"
+                        + " Lnet/minecraft/item/ItemStack;").returns(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
+        /**
+         * ItemRenderer.renderItemInFirstPerson: each read of the player's swing progress, passed through hooks (Fisk's Superheroes swings the hand for its
+         * own punches). Place: the attack animation 1.21's {@code renderHandsWithItems} reads once for both hands. Values: the swing, the player, partial tick.
+         */
+        public static final Site HAND_SWING = site("first person swing", new Class<?>[] {float.class, LIVING, float.class},
+                "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
+                .returns(float.class);
+
+        /** {@link #HAND_ITEM}: the main hand stack to draw. */
+        public static net.minecraft.world.item.ItemStack handItem(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player) {
+            if (!HAND_ITEM.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return stack;
+            var legacy = stack == null || stack.isEmpty() ? null : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+            Object answer = HAND_ITEM.modify(0, legacy, view);
+            if (answer == legacy) return stack;
+            return answer instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemStack s ? legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(s)
+                    : net.minecraft.world.item.ItemStack.EMPTY;
+        }
+
+        /** {@link #HAND_SWING}: the swing progress the hands are drawn with. */
+        public static float handSwing(float swing, net.minecraft.world.entity.player.Player player, float partialTick) {
+            if (!HAND_SWING.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return swing;
+            return HAND_SWING.modify(0, swing, view, partialTick) instanceof Number n ? n.floatValue() : swing;
+        }
+
         /** ItemRenderer.renderItemInFirstPerson, last thing. Values: the item renderer, partial tick. */
         public static final Site HAND_ITEMS_END = site("first person items (end)",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.ItemRenderer.class, float.class},
