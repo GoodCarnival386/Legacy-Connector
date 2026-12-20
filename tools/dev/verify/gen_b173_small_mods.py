@@ -13,8 +13,10 @@ GlowstoneClusterFeature) or override the entity save envelope (write/read). Each
 - FIGHT: two Clay Soldiers of different teams in a closed pen fight (one is hurt or dead after a while);
 client mods (Beta client-only mods must work in a client, not only load on a server):
 - REI: Rei's Minimap draws its map on the HUD (captured frame commands, its own map texture as a raw-texture snapshot);
-- TMI: with the inventory open, TooManyItems' ModLoader hook runs and stays registered (its item panel is a dropped base class edit);
-- INVT: Inventory Tweaks' sort key (R, its ModLoader key) merges the scattered cobblestone stacks of the survival inventory.
+- TMI: with the inventory open, TooManyItems' ModLoader hook runs and stays registered, and its item panel is up: the panel came from its copy
+  of Beta's GuiContainer (a dropped base class edit), so compat/b173/TooManyItemsPanelB173 makes that copy's calls into TMI's own controller;
+- INVT: Inventory Tweaks' sort key (R, its ModLoader key) merges the scattered cobblestone stacks of the survival inventory, and so does its
+  middle click with the inventory open (the harness holds mouse button 2: "forcebutton 2 on").
 Jar fragments resolve through SEARCH_EXTRA (the Beta test jars are user-supplied and never committed).
 """
 import os
@@ -113,12 +115,23 @@ def client_probe(tag, pattern, body):
             + body + "}catch(x){r='%s err '+x;}log.info(r);return r;})()" % tag)
 
 REI = client_probe("REI", "REI drawn=[1-9]\\d* raw=[1-9]", "r='REI drawn='+drawn+' raw='+raw+' screen='+screen;")
-# TooManyItems draws its item panel from its copy of Beta's HandledScreen, a base class edit the layer drops (wiki "base class edits");
-# what runs is its ModLoader hook: it must run with the inventory open and stay registered (it used to fail on Minecraft.class's field "a").
-TMI = client_probe("TMI", "TMI hook=true screen=InventoryScreen",
+# TooManyItems' ModLoader hook must run with the inventory open and stay registered (it used to fail on Minecraft.class's field "a"); its
+# item panel is TMI's own controller, called by compat/b173/TooManyItemsPanelB173 (its GuiContainer copy is a dropped base class edit).
+TMI = client_probe("TMI", "TMI panel=true hook=true screen=InventoryScreen",
+                   "var P=Cl.forName('org.kylepitcock.legacyconnector.compat.b173.TooManyItemsPanelB173',false,L0);var panel=P.getMethod('active').invoke(null);"
                    "var T=Java.type('org.kylepitcock.legacyconnector.vb1_7_3.ContentB173').class.getDeclaredField('TICK_HOOKS');T.setAccessible(true);var hooks=T.get(null);var on=null;"
                    "var it=hooks.entrySet().iterator();while(it.hasNext()){var e=it.next();if(e.getKey().getClass().getSimpleName()=='mod_TooManyItems')on=e.getValue()[0];}"
-                   "r='TMI hook='+on+' screen='+screen+' drawn='+drawn;")
+                   "r='TMI panel='+panel+' hook='+on+' screen='+screen+' drawn='+drawn;")
+
+# The pointer rests on the panel's first item (424,44 at the client's 640x360, GUI scale 1), so TMI's panel marks it hovered while it draws,
+# then a click goes through TMI's own onClick, which gives the item in single player (TMIUtils.giveStack into the legacy inventory, written
+# back to the native player).
+TMI_CLICK = ["mouse 424 44", "wait 10", "click 424 44"]
+TMI_GIVEN = step("TMI", "TMI given=[1-9]", PRELUDE +
+                 "var inv=p.getInventory();var I=Java.type('net.minecraft.world.item.Items');var n=0,sig='';"
+                 "for(var i=0;i<36;i++){var s=inv.getItem(i);if(s.isEmpty()||s.getItem()==I.COBBLESTONE||s.getItem()==I.DIRT)continue;n++;sig+=' '+i+':'+s.getItem()+'x'+s.getCount();}"
+                 "var v=Java.type('org.kylepitcock.legacyconnector.vb1_7_3.PlayerViewB173').existing(p);var leg='';if(v!=null){var li=v.inventory;for(var j=0;j<li.main.length;j++){var q=li.main[j];if(q!=null)leg+=' '+j+':'+q.itemId+'x'+q.count;}leg+=' cursor='+(li.getCursorStack()==null?'-':li.getCursorStack().itemId);}"
+                 "r='TMI given='+n+' |'+sig+' | legacy'+leg+' carried='+p.containerMenu.getCarried();")
 
 INVT_SETUP = step("INVT", "INVT ready", PRELUDE +
                   "var GT=Java.type('net.minecraft.world.level.GameType');var HM=Java.type('net.minecraft.world.level.levelgen.Heightmap$Types');"
@@ -134,7 +147,7 @@ INVT_CHECK = step("INVT", "INVT stacks=1 cobble=27", PRELUDE +
 
 HEADER = """# Beta 1.7.3 small-mod sweep: IC2 1.00's hoe tills, door places, rubber sapling grows; Clay Soldiers keep their team through their
 # save-envelope override and fight; a Glowstone Seeds seed grows a cluster; the Potatoes soup leaves a bowl; World.queueLightUpdate runs;
-# the client mods Rei's Minimap (HUD map), TooManyItems (inventory panel) and Inventory Tweaks (sort key) work. Original mod code throughout.
+# the client mods Rei's Minimap (HUD map), TooManyItems (inventory panel) and Inventory Tweaks (sort key, middle click) work. Original mod code throughout.
 # Generated by tools/dev/verify/gen_b173_small_mods.py (edit it there). Jars through SEARCH_EXTRA (user-supplied Beta test jars).
 mods: b1.7.3 IndustrialCraft__v1.00
 mods: b1.7.3 ClaySoldierModV1
@@ -150,7 +163,10 @@ wait 100
 lines = [HOE, CLAY, GLOW, STEW, LIGHT, DOOR, SAPLING, FIGHT_SPAWN, "wait 20", "shot small-mods",
          INVT_SETUP, "wait 200", REI, "shot hud-minimap", FIGHT_CHECK,
          "forcekey 19 on", "wait 10", "forcekey 19 off", "wait 20", INVT_CHECK,
-         "inv", "wait 40", TMI, "shot inventory-sorted", "close"]
+         "inv", "wait 40", TMI, "shot inventory-sorted", *TMI_CLICK, "wait 20", "shot tmi-click", TMI_GIVEN, "close", "wait 10",
+         # Inventory Tweaks sorts on a middle click in an open container screen (its GUI hook polls Mouse.isButtonDown(2))
+         INVT_SETUP, "wait 20", "inv", "wait 40", "forcebutton 2 on", "wait 10", "forcebutton 2 off", "wait 20", INVT_CHECK, "close",
+         "logabsent TooManyItems panel:"]
 with open(OUT, "w", encoding="utf-8", newline="\n") as out:
     out.write(HEADER + "\n".join(lines) + "\n")
 print(OUT)
