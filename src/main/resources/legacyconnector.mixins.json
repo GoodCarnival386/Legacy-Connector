@@ -667,6 +667,7 @@
     "InventoryScreenEntityHookMixin",
     "ClientClickKeysHookMixin",
     "CreativeScrollHookMixin",
+    "CreativeTabIconNoBarMixin",
     "ClientLevelSkyDarkenHookMixin",
     "CameraZoomHookMixin",
     "ClientHandCoremodHookMixin",
