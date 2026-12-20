@@ -2,6 +2,10 @@ package org.kylepitcock.legacyconnector.v1_7_10.bridge;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.item.crafting.IRecipe;
 import legacyconnector.v1_7_10.net.minecraft.item.crafting.ShapedRecipes;
@@ -26,13 +30,54 @@ import org.slf4j.LoggerFactory;
  * recipes) and never matched. Minecraft's own recipes keep 1.7.10's shape: its vanilla recipes held stacks only, never ore lists, and mods relied on
  * it (Thermal Expansion 2.4's sawmill casts the first input of every ore recipe to a stack), so a tag cell of a vanilla recipe is one stack: the
  * item with any metadata when every item of the tag is one legacy item, else the tag's first item.
+ *
+ * <p>A view a mod removes from the list takes its recipe out of the game, as removing it from 1.7.10's list did: the generated pack overrides
+ * the recipe's file with one whose NeoForge condition never holds, so the recipe manager skips it ({@link #generateRemovals}).
  */
 public final class VanillaRecipes1710 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Recipes");
     private static volatile Object cachedFor;
     private static volatile List<IRecipe> cached = List.of();
 
+    /** The recipe id of each view, so a removal names the recipe it takes out. */
+    private static final Map<Object, ResourceLocation> IDS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    /** Recipes a mod removed from the list; the generated pack disables them. */
+    private static final Set<ResourceLocation> REMOVED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile int generatedRemovals = -1;
+
     private VanillaRecipes1710() {}
+
+    /**
+     * A mod removed this view from {@code CraftingManager.getRecipeList()}: its recipe leaves the game when the data packs next load (at server
+     * start, or by the reload {@link #changedSinceGenerate} asks for). Returns the recipe's id, or null for an object that is no view.
+     */
+    public static ResourceLocation remove(Object view) {
+        ResourceLocation id = IDS.get(view);
+        if (id != null && REMOVED.add(id)) LOG.info("A legacy mod removed the crafting recipe {} from the recipe list: it is taken out of the game", id);
+        return id;
+    }
+
+    /** Whether a recipe was removed since the pack was last generated. */
+    public static boolean changedSinceGenerate() {
+        return generatedRemovals >= 0 && REMOVED.size() != generatedRemovals;
+    }
+
+    /** Recipes mods removed so far. */
+    public static Set<ResourceLocation> removed() {
+        return Set.copyOf(REMOVED);
+    }
+
+    /** The override of every removed recipe: a file whose only content is a condition that never holds, so the recipe manager skips it. */
+    public static void generateRemovals(Map<String, Supplier<byte[]>> out) {
+        Set<ResourceLocation> ids = removed();
+        generatedRemovals = ids.size();
+        byte[] bytes = DISABLED.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (ResourceLocation id : ids) out.put("data/" + id.getNamespace() + "/recipe/" + id.getPath() + ".json", () -> bytes);
+        if (!ids.isEmpty()) LOG.info("Took {} crafting recipe(s) legacy mods removed out of the game", ids.size());
+    }
+
+    /** The body of a disabled recipe. */
+    static final String DISABLED = "{\"neoforge:conditions\":[{\"type\":\"neoforge:false\"}]}";
 
     /**
      * The game's crafting recipes as legacy recipe objects (empty until a server's recipe manager holds them): vanilla's and those of modern
@@ -54,7 +99,10 @@ public final class VanillaRecipes1710 {
                 if (RecipeBridge.isBridged(holder.id()) || holder.value().getClass().getName().startsWith("org.kylepitcock.legacyconnector.")) continue;
                 try {
                     IRecipe view = view(holder.value(), server.registryAccess(), "minecraft".equals(holder.id().getNamespace()));
-                    if (view != null) out.add(view);
+                    if (view != null) {
+                        out.add(view);
+                        IDS.put(view, holder.id());
+                    }
                 } catch (RuntimeException | LinkageError e) {
                     failed++;
                 }
@@ -148,7 +196,10 @@ public final class VanillaRecipes1710 {
                         cells.removeIf(java.util.Objects::isNull);
                         view = shapeless(cells, output);
                     }
-                    if (view != null) out.add(view);
+                    if (view != null) {
+                        out.add(view);
+                        IDS.put(view, recipe.id());
+                    }
                 } catch (RuntimeException | LinkageError e) {
                     failed++;
                 }

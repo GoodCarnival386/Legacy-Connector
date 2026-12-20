@@ -340,6 +340,12 @@ public final class LegacyConnector {
         GeneratedPack.addContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylepitcock.legacyconnector.v1_6_4.bridge.VanillaReplacements.generate(out);
         });
+        // also above the game's packs: crafting recipes legacy mods removed from CraftingManager's list leave the game
+        GeneratedPack.addContributor((type, out) -> {
+            if (type != net.minecraft.server.packs.PackType.SERVER_DATA) return;
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.generateRemovals(out);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.generate(out);
+        });
         org.kylepitcock.legacyconnector.compat.Compat1710.register();
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710::contribute);
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112::contribute);
@@ -350,6 +356,8 @@ public final class LegacyConnector {
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylepitcock.legacyconnector.v1_12_2.bridge.RecipeBridge1122.generate(out);
         });
+        org.kylepitcock.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaRecipes1710::changedSinceGenerate);
+        org.kylepitcock.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals::changedSinceGenerate);
         org.kylepitcock.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylepitcock.legacyconnector.v1_7_10.bridge.RecipeBridge::changedSinceGenerate);
         org.kylepitcock.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylepitcock.legacyconnector.v1_12_2.bridge.RecipeBridge1122::changedSinceGenerate);
         GeneratedPack.addRecipeContributor((type, out) -> {

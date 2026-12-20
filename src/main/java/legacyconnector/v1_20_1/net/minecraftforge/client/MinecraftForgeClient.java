@@ -24,6 +24,45 @@ public final class MinecraftForgeClient {
         return Render1182.currentLayer();
     }
 
+    /** Regions handed out by {@link #getRegionRenderCache}, keyed by section; read and filled on the render thread only. */
+    private static final java.util.LinkedHashMap<Long, Object[]> REGIONS = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Object[]> eldest) {
+            return size() > 64;
+        }
+    };
+
+    /** The level the cached regions belong to (weakly: a left world is not kept); another level empties the cache. */
+    private static java.lang.ref.WeakReference<net.minecraft.world.level.Level> regionLevel = new java.lang.ref.WeakReference<>(null);
+
+    /** Client ticks a region is reused before it is copied again from the level. */
+    private static final int REGION_TICKS = 20;
+
+    /**
+     * Forge 36's {@code getRegionRenderCache(level, pos)}: the block view of the chunk-render region around {@code pos}, which Forge kept from the
+     * chunk's last rebuild (a mod's renderer draws a block model with it, and draws nothing when it is null). NeoForge keeps none, so the region is
+     * copied from the level ({@code RenderRegionCache.createRegion}) and reused for a second, like Forge's last rebuild; null off the render thread,
+     * for another level than the client's or for an empty section.
+     */
+    public static net.minecraft.client.renderer.chunk.RenderChunkRegion getRegionRenderCache(net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (level == null || pos == null || level != mc.level || !mc.isSameThread()) return null;
+        net.minecraft.core.SectionPos section = net.minecraft.core.SectionPos.of(pos);
+        if (regionLevel.get() != level) {
+            REGIONS.clear();
+            regionLevel = new java.lang.ref.WeakReference<>(level);
+        }
+        long now = level.getGameTime();
+        Object[] cached = REGIONS.get(section.asLong());
+        if (cached != null && now - (Long) cached[0] < REGION_TICKS && now >= (Long) cached[0]) {
+            return (net.minecraft.client.renderer.chunk.RenderChunkRegion) cached[1];
+        }
+        net.minecraft.client.renderer.chunk.RenderChunkRegion region = new net.minecraft.client.renderer.chunk.RenderRegionCache().createRegion(level, section, false);
+        REGIONS.put(section.asLong(), new Object[] {now, region});
+        return region;
+    }
+
     public static float getPartialTick() {
         Minecraft mc = Minecraft.getInstance();
         return mc.getTimer().getGameTimeDeltaPartialTick(!mc.isPaused());

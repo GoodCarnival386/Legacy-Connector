@@ -219,6 +219,7 @@
     "TrackedEntityRangeHookMixin",
     "PressurePlateEntitiesHookMixin",
     "LevelSetBlockHookMixin",
+    "LevelLegacyOffThreadRandomMixin",
     "TargetingCandidatesHookMixin",
     "PlayerEntityReachHookMixin",
     "CrossCollisionHookMixin",
@@ -414,6 +415,8 @@
     "AbstractVillagerClientOffers1201Mixin"
   ],
   "client": [
+    "ModelBakerImplAccessor",
+    "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
     "PlayerTabOverlayVisibilityMixin",

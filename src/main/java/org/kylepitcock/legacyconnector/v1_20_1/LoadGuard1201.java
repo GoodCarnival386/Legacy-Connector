@@ -121,6 +121,8 @@ public final class LoadGuard1201 {
                 if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
                 IN_COMPUTE_CAMERA_ANGLES.set(Boolean.TRUE);
             }
+            // a thread Forge never fired game events on (the creative search tree's tooltip workers): main-thread state answers it with copies
+            boolean offThread = LegacyThreads.enter();
             // a render event's pose stack: what the listener leaves pushed is popped after it (client only; the class touches client rendering)
             Object[] pose = CLIENT ? org.kylepitcock.legacyconnector.core.client.EventPoseGuard.before(event) : null;
             try {
@@ -133,6 +135,7 @@ public final class LoadGuard1201 {
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
             } finally {
+                if (offThread) LegacyThreads.exit();
                 if (cameraAngles) IN_COMPUTE_CAMERA_ANGLES.set(Boolean.FALSE);
                 if (pose != null) org.kylepitcock.legacyconnector.core.client.EventPoseGuard.after(pose, modId, event);
             }

@@ -164,6 +164,33 @@ public class FurnaceRecipes {
         }
     }
 
+    /**
+     * The modern items of the vanilla entries mods removed from the list (1.7.10 mods took vanilla smelting results out this way and expected
+     * the input not to smelt any more): the ids of the vanilla pack's smelting inputs each removed key took. Empty when nothing was removed.
+     */
+    public java.util.Set<String> mcc$removedVanillaInputs() {
+        getSmeltingList();
+        java.util.Set<Object> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.List<Object> removed = new java.util.ArrayList<>();
+        synchronized (vanilla) {
+            present.addAll(new java.util.ArrayList<>(smeltingList.keySet()));
+            for (Object key : vanilla) if (!present.contains(key)) removed.add(key);
+        }
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        if (removed.isEmpty()) return out;
+        for (var e : org.kylepitcock.legacyconnector.core.ModernSmelting.entries()) {
+            ItemStack in = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(e.input()));
+            if (in == null || in.getItem() == null) continue;
+            for (Object key : removed) {
+                if (func_151397_a(in, (ItemStack) key)) {
+                    out.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.input()).toString());
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
     private static ItemStack mcc$stack(String kind, String field, int damage) throws ReflectiveOperationException {
         if (kind.equals("B")) {
             return new ItemStack((Block) legacyconnector.v1_7_10.net.minecraft.init.Blocks.class.getField(field).get(null), 1, damage);

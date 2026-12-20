@@ -524,6 +524,30 @@ public final class Ids {
     }
 
     /** The object when it is an instance of {@code type}, else null (a vanilla wrapper of another class than the 1.6.4 field type). */
+    /**
+     * Vanilla statics a mod assigned ({@code Block.ice = new ...}, {@code Item.bow = ...}): 1.4.7 to 1.6.4 mods replaced vanilla blocks and
+     * items by clearing their id and assigning the static, and read the static afterwards. Keyed by the vanilla object the static stood for.
+     */
+    private static volatile java.util.Map<Object, Object> assignedStatics = java.util.Map.of();
+    private static final Object NULL = new Object();
+
+    /** The legacy view of a vanilla static: what a mod assigned to it, else the vanilla object. */
+    public static <T> T vanillaStatic(Class<T> type, Object vanilla) {
+        java.util.Map<Object, Object> assigned = assignedStatics;
+        Object value = assigned.isEmpty() ? null : assigned.get(vanilla);
+        if (value == NULL) return null;
+        return as(type, value != null ? value : vanilla);
+    }
+
+    /** A mod assigned the vanilla static that stood for {@code vanilla}. */
+    public static synchronized void assignStatic(Object vanilla, Object value) {
+        if (vanilla == null) return;
+        java.util.Map<Object, Object> next = new java.util.IdentityHashMap<>(assignedStatics);
+        if (value == vanilla) next.remove(vanilla);
+        else next.put(vanilla, value == null ? NULL : value);
+        assignedStatics = java.util.Collections.unmodifiableMap(next);
+    }
+
     public static <T> T as(Class<T> type, Object value) {
         return type.isInstance(value) ? type.cast(value) : null;
     }

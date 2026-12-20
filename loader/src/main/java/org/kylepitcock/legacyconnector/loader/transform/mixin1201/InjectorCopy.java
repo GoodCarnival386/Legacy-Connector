@@ -105,6 +105,8 @@ public final class InjectorCopy {
                     renameIn(fr.local, node.name, name);
                     renameIn(fr.stack, node.name, name);
                 }
+                if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof Type t && t.getSort() == Type.OBJECT && t.getInternalName().equals(node.name))
+                    l.cst = Type.getObjectType(name);
                 if (in instanceof InvokeDynamicInsnNode d) {
                     for (int i = 0; i < d.bsmArgs.length; i++) {
                         if (d.bsmArgs[i] instanceof Handle h && h.getOwner().equals(node.name))

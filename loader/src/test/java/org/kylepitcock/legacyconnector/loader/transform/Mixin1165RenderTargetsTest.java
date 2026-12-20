@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,9 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -26,7 +30,13 @@ import org.objectweb.asm.tree.MethodNode;
  *       (M row with {@code name=}, the old arguments rebuilt by helpers taking several new ones);</li>
  *   <li>{@code Item.getItemStackTileEntityRenderer()} is put back by the layer (E row);</li>
  *   <li>{@code GlStateManager._drawArrays}, which every buffer draw of 1.16 ended in, is 1.21.1's {@code _drawElements} (a removed method followed
- *       through an M row with {@code name=}).</li>
+ *       through an M row with {@code name=});</li>
+ *   <li>{@code ItemRenderer.renderGuiItem(stack, x, y)} and {@code tryRenderGuiItem(entity, stack, x, y)} moved to {@code GuiGraphics} (C rows: the
+ *       injectors go to a split-off copy, the mixin's other injectors stay on the item renderer);</li>
+ *   <li>{@code ClientWorld.onEntityRemoved} is {@code ClientLevel$EntityCallbacks.onTrackingEnd} (C row, the whole mixin moves);</li>
+ *   <li>{@code BlockModel.bake(bakery, owner, sprites, state, location, guiLight)} is 1.21.1's {@code bake(baker, owner, sprites, state, guiLight)};</li>
+ *   <li>a point at the trident model's 1.16 {@code renderToBuffer} names 1.21.1's white default overload (A row);</li>
+ *   <li>shadows of 1.16 fields 1.21.1 changed that the mixin only reads ({@code BoatRenderer.model}, {@code ModelPart.children}) go to the read helper.</li>
  * </ul>
  */
 class Mixin1165RenderTargetsTest implements Opcodes {
@@ -156,5 +166,164 @@ class Mixin1165RenderTargetsTest implements Opcodes {
         assertEquals("(IIIJ" + CI + ")V", w.desc);
         assertEquals("_drawElements(IIIJ)V", selector(w));
         assertEquals(1, calls(w, "zeroInt"));
+    }
+
+    private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
+    private static final String GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
+
+    @SuppressWarnings("unchecked")
+    private static List<String> targetsOf(ClassNode n) {
+        List<String> out = new ArrayList<>();
+        for (AnnotationNode a : n.invisibleAnnotations) {
+            if (!a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) continue;
+            for (Object o : (List<Object>) a.values.get(a.values.indexOf("value") + 1)) out.add(((Type) o).getInternalName());
+        }
+        return out;
+    }
+
+    /** The GUI item hooks move to GuiGraphics in a copy; the render hook stays on the item renderer. */
+    @Test
+    void guiItemHooksMoveToGuiGraphics() {
+        ClassNode n = mixin("m/ItemRendererMixin", "net/minecraft/client/renderer/entity/ItemRenderer");
+        MethodNode pre = handler(n, ACC_PRIVATE, "guiPre", "(" + STACK + "II" + CI + ")V", "renderGuiItem(" + STACK + "II)V", "HEAD", null);
+        // javac's debug table types "this" as the mixin class; the copy must name itself there (Mixin checks it against the new target's hierarchy)
+        org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode();
+        pre.instructions.insert(start);
+        pre.instructions.add(end);
+        pre.localVariables = new ArrayList<>(List.of(new org.objectweb.asm.tree.LocalVariableNode("this", "Lm/ItemRendererMixin;", null, start, end, 0)));
+        // a class constant and a cast of the mixin's own type (Foo.class, (Foo) (Object) this) name the copy too
+        org.objectweb.asm.tree.InsnList own = new org.objectweb.asm.tree.InsnList();
+        own.add(new org.objectweb.asm.tree.LdcInsnNode(org.objectweb.asm.Type.getObjectType("m/ItemRendererMixin")));
+        own.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        own.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+        own.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, "m/ItemRendererMixin"));
+        own.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        pre.instructions.insert(start, own);
+        handler(n, ACC_PRIVATE, "guiPost", "(" + STACK + "II" + CI + ")V", "renderGuiItem(" + STACK + "II)V", "RETURN", null);
+        handler(n, ACC_PRIVATE, "tryPre", "(" + ENTITY + STACK + "II" + CI + ")V", "tryRenderGuiItem", "HEAD", null);
+        handler(n, ACC_PRIVATE, "tryPost", "(" + ENTITY + STACK + "II" + CI + ")V", "tryRenderGuiItem", "RETURN", null);
+        handler(n, ACC_PRIVATE, "stays", "(" + STACK + "Lnet/minecraft/world/level/Level;" + ENTITY + "I" + CIR + ")V", "getModel", "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, "no inject dropped");
+        assertTrue(st.dropped.isEmpty(), "nothing left out: " + st.dropped);
+        assertEquals(1, st.addedNodes.size(), "one split-off copy");
+        ClassNode copy = st.addedNodes.get(0);
+        assertEquals(List.of(GRAPHICS), targetsOf(copy));
+        assertEquals("renderFakeItem(" + STACK + "II)V", selector(find(copy, "guiPre")));
+        assertEquals("L" + copy.name + ";", find(copy, "guiPre").localVariables.get(0).desc, "the copy's debug table names the copy");
+        boolean ldc = false, cast = false;
+        for (org.objectweb.asm.tree.AbstractInsnNode in : find(copy, "guiPre").instructions) {
+            if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof org.objectweb.asm.Type t) {
+                assertEquals(copy.name, t.getInternalName(), "the class constant names the copy");
+                ldc = true;
+            }
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST) {
+                assertEquals(copy.name, ti.desc, "the cast names the copy");
+                cast = true;
+            }
+        }
+        assertTrue(ldc && cast, "the copy kept the class constant and the cast");
+        assertEquals("renderFakeItem(" + STACK + "II)V", selector(find(copy, "guiPost")));
+        for (String h : new String[] {"tryPre", "tryPost"}) {
+            MethodNode w = find(copy, h + "$mcc1201");
+            assertNotNull(w, h + ": a wrapper for GuiGraphics.renderItem");
+            assertEquals("renderItem(" + ENTITY + "Lnet/minecraft/world/level/Level;" + STACK + "IIII)V", selector(w));
+        }
+        assertNotNull(find(n, "stays"), "the render hook stays");
+        assertEquals(List.of("net/minecraft/client/renderer/entity/ItemRenderer"), targetsOf(n));
+    }
+
+    @Test
+    void onEntityRemovedIsOnTrackingEnd() {
+        ClassNode n = mixin("m/RemovalMixin", "net/minecraft/client/multiplayer/ClientLevel");
+        handler(n, ACC_PRIVATE, "removed", "(Lnet/minecraft/world/entity/Entity;" + CI + ")V", "onEntityRemoved", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, "the inject stays");
+        assertTrue(st.dropped.isEmpty(), "nothing left out: " + st.dropped);
+        assertEquals(List.of("net/minecraft/client/multiplayer/ClientLevel$EntityCallbacks"), targetsOf(n));
+        assertEquals("onTrackingEnd(Lnet/minecraft/world/entity/Entity;)V", selector(find(n, "removed")));
+    }
+
+    @Test
+    void blockModelBakeTakesTheBakersBakery() {
+        ClassNode n = mixin("m/BlockModelMixin", "net/minecraft/client/renderer/block/model/BlockModel");
+        String old = "(Lnet/minecraft/client/resources/model/ModelBakery;Lnet/minecraft/client/renderer/block/model/BlockModel;Ljava/util/function/Function;"
+                + "Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;Z)Lnet/minecraft/client/resources/model/BakedModel;";
+        handler(n, ACC_PRIVATE, "baked", old.substring(0, old.indexOf(')')) + CIR + ")V", "bake" + old, "RETURN", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, "the inject stays");
+        MethodNode w = find(n, "baked$mcc1201");
+        assertNotNull(w, "a 1.21.1-shaped wrapper");
+        assertEquals("bake(Lnet/minecraft/client/resources/model/ModelBaker;Lnet/minecraft/client/renderer/block/model/BlockModel;Ljava/util/function/Function;"
+                + "Lnet/minecraft/client/resources/model/ModelState;Z)Lnet/minecraft/client/resources/model/BakedModel;", selector(w));
+        assertEquals(1, calls(w, "bakeryOf"));
+        assertEquals(1, calls(w, "modelNameOf"));
+    }
+
+    @Test
+    void tridentDrawPointIsTheWhiteOverload() {
+        ClassNode n = mixin("m/TridentMixin", "net/minecraft/client/renderer/entity/ThrownTridentRenderer");
+        String render = "(Lnet/minecraft/world/entity/projectile/ThrownTrident;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+        handler(n, ACC_PUBLIC, "pre", render.substring(0, render.length() - 2) + CI + ")V", "render" + render, "INVOKE",
+                "Lnet/minecraft/client/model/TridentModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, "the inject stays");
+        assertEquals(0, st.repair.atDropped, "the point stays");
+        assertTrue(n.methods.stream().anyMatch(m -> atTargets(m).contains(
+                "Lnet/minecraft/client/model/TridentModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V")),
+                "the point names 1.21.1's renderToBuffer(pose, buffer, light, overlay)");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> atTargets(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        if (m.invisibleAnnotations == null) return out;
+        for (AnnotationNode a : m.invisibleAnnotations) {
+            if (a.values == null || !a.values.contains("at")) continue;
+            for (Object o : (List<Object>) a.values.get(a.values.indexOf("at") + 1)) {
+                AnnotationNode at = (AnnotationNode) o;
+                int i = at.values.indexOf("target");
+                if (i >= 0) out.add((String) at.values.get(i + 1));
+            }
+        }
+        return out;
+    }
+
+    private static FieldNode shadowField(ClassNode n, String name, String desc) {
+        FieldNode f = new FieldNode(ACC_PRIVATE, name, desc, null, null);
+        f.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        return f;
+    }
+
+    /** A plain method reading the shadow: it reads through the helper instead of answering a default. */
+    private static MethodNode reader(ClassNode n, String field, String desc) {
+        MethodNode m = new MethodNode(ACC_PUBLIC, "read", "()Ljava/lang/Object;", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, n.name, field, desc));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxLocals = 1;
+        m.maxStack = 1;
+        n.methods.add(m);
+        return m;
+    }
+
+    @Test
+    void readOnlyShadowsOfChangedFieldsGoToTheReadHelper() {
+        String[][] cases = {
+                {"net/minecraft/client/renderer/entity/BoatRenderer", "model", "Lnet/minecraft/client/model/BoatModel;", "model"},
+                {"net/minecraft/client/model/geom/ModelPart", "children", "Lit/unimi/dsi/fastutil/objects/ObjectList;", "children"}};
+        for (String[] c : cases) {
+            ClassNode n = mixin("m/Shadow" + c[1], c[0]);
+            shadowField(n, c[1], c[2]);
+            MethodNode r = reader(n, c[1], c[2]);
+            Mixin1201.Stats st = run(n);
+            assertTrue(st.dropped.isEmpty(), c[0] + ": nothing left out: " + st.dropped);
+            assertEquals(1, calls(r, c[3]), c[0] + ": the read goes through the helper");
+            assertTrue(n.fields.stream().noneMatch(f -> f.name.equals(c[1])), c[0] + ": the shadow is gone");
+            String summary = st.droppedSummary();
+            assertTrue(summary.startsWith("0 mixin injection(s) dropped; 0 member(s) neutralised; 1 shadow(s) rerouted through helpers\n"), summary);
+            assertTrue(summary.contains("\nrerouted ") && !summary.contains("\nneutralised "), "a rerouted shadow is no neutralised member: " + summary);
+        }
     }
 }
