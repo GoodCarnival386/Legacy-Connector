@@ -114,6 +114,12 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - Places that 1.21's chunk meshing threads reach (`SKY_LIGHT`, `SIDE_RENDERED`; 1.7.10 meshed on the client thread) run their hooks one call at
      a time, and a hook that fails off the client thread makes the place answer its own value there for 10 s (`CoremodSites.Client.meshing`; logged
      at most once a minute). Client scenario `fisk1710-meshing-guard`.
+   - The play connection (`CoremodSitesNet`, the same places as 1.12.2's): `NetHandlerPlayClient`'s join (after the thread check), cleanup, block
+     change, chunk data and multi block change (1.7.10 packet objects built from what the 1.21 packet changed, after it was applied;
+     `ClientPacketListenerHook1710Mixin`), `EntityClientPlayerMP.respawnPlayer` (`LocalPlayer.respawn`), the world info the server sends a player
+     (`ServerConfigurationManager.updateTimeAndWeatherForPlayer`, `PlayerList.sendLevelInfo`) and the start of `ModelRenderer.render` (the shim's).
+     The connection offered is the shim's one `NetHandlerPlayClient`, which carries what the coremods added to it (generated mixins). Client
+     scenario `xaero1710-net`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
