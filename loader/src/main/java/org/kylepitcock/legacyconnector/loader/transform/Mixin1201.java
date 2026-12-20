@@ -115,6 +115,8 @@ final class Mixin1201 {
         final Map<String, Reshaped> reshapedInvokers = new java.util.HashMap<>();
         /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
+        /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
+        final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
         /** selectors spelled in non-Mojang names, read through the jar's refmap ({@link #refmapSpelling}) */
@@ -518,6 +520,7 @@ final class Mixin1201 {
         // calling the helper, as a plain read or write of the field is rewritten (an interface accessor's callers are redirected instead, above)
         for (String done : classAccessorBodies(node, targets, t)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done + " reads the field through its helper");
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
+        for (String done : resignCompatibleAccessors(node, targets, h, st)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done);
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
         if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
             // its static initializer (merged into the target's) would throw and fail the target class: the mixin goes, the target keeps working
@@ -1407,8 +1410,16 @@ final class Mixin1201 {
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
         if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()
-                && st.reshapedInvokers.isEmpty()) return 0;
+                && st.reshapedInvokers.isEmpty() && st.resignedAccessors.isEmpty()) return 0;
         int n = redirectRetypedAccessors(nodes, st);
+        // re-signed accessors: the same interface method under the field's 1.21.1 type (a setter's argument and a getter's result stay valid as they are)
+        if (!st.resignedAccessors.isEmpty()) for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
+            String now = st.resignedAccessors.get(mi.owner + "." + mi.name + mi.desc);
+            if (now == null) continue;
+            mi.desc = now;
+            n++;
+        }
         // constructor invokers rewritten in place: each calling class gets the invoker's body as a private static bridge (the interface cannot be loaded)
         if (!st.ctorStandIns.isEmpty()) for (ClassNode c : nodes) {
             Map<String, String> bridges = new java.util.HashMap<>();
@@ -1881,6 +1892,54 @@ final class Mixin1201 {
             m.maxStack = 3;
             m.maxLocals = Math.max(m.maxLocals, setter ? 1 + Type.getArgumentTypes(m.desc)[0].getSize() : 1);
             out.add(m.name + m.desc);
+        }
+        return out;
+    }
+
+    /**
+     * An {@code @Accessor} of a field that kept its name while 1.21.1 changed its type to a compatible one: a setter whose field type is now a super type of
+     * its argument (1.16's {@code Template.size} was a {@code BlockPos}, {@code StructureTemplate.size} is a {@code Vec3i}), a getter whose field type is now
+     * a sub type of its result. Mixin matches an accessor by field name and exact type, so it found none and the method went; it is re-signed to the field's
+     * type instead, and its call sites follow ({@link #redirectStandIns}): the values the mod passes and expects stay valid. Returns what was re-signed.
+     */
+    static List<String> resignCompatibleAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
+        List<String> out = new ArrayList<>();
+        if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return out;
+        String target = targets.get(0);
+        McMembers1201.Members host = target.startsWith("net/minecraft/") ? McMembers1201.get(target) : null;
+        if (host == null) return out;
+        for (MethodNode m : node.methods) {
+            AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) acc = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) continue;
+            String name = null;
+            if (acc.values != null) for (int i = 0; i + 1 < acc.values.size(); i += 2) if ("value".equals(acc.values.get(i)) && acc.values.get(i + 1) instanceof String v) name = v;
+            if (name == null) {
+                String n = m.name.startsWith("get") || m.name.startsWith("set") ? m.name.substring(3) : m.name.startsWith("is") ? m.name.substring(2) : "";
+                if (!n.isEmpty()) name = inflect(n);
+            }
+            if (name == null) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            Type ret = Type.getReturnType(m.desc);
+            boolean setter = args.length == 1 && ret.getSort() == Type.VOID;
+            if (!setter && args.length != 0) continue;
+            Type mine = setter ? args[0] : ret;
+            if (mine.getSort() != Type.OBJECT || host.fields().contains(name + ":" + mine.getDescriptor())) continue;
+            String other = null;
+            for (String f : host.fields()) {
+                if (!f.startsWith(name + ":")) continue;
+                if (other != null) { other = null; break; } // two fields of that name: not this case
+                other = f.substring(name.length() + 1);
+            }
+            if (other == null || !other.startsWith("L") || !other.endsWith(";")) continue;
+            String field = other.substring(1, other.length() - 1);
+            boolean compatible = setter ? h.isSubclassOf(mine.getInternalName(), field) : h.isSubclassOf(field, mine.getInternalName());
+            if (!compatible) continue;
+            String now = setter ? "(" + other + ")V" : "()" + other;
+            st.resignedAccessors.put(node.name + "." + m.name + m.desc, now);
+            out.add(m.name + m.desc + " re-signed to " + now + " (the field's 1.21.1 type)");
+            m.desc = now;
+            m.signature = null;
         }
         return out;
     }
