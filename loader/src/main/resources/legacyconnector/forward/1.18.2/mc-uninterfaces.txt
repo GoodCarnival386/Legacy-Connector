@@ -5,6 +5,7 @@ net/minecraft/network/chat/MutableComponent	org/kylepitcock/legacyconnector/v1_1
 # Tag.Entry (an interface with one implementation per entry kind) is the class TagEntry from 1.19 on
 net/minecraft/tags/TagEntry	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTagEntry1182
 # 1.19 made Resource a class (a pack entry: open(), sourcePackId(), metadata()); 1.16 IResource and 1.18.2 Resource were interfaces
-net/minecraft/server/packs/resources/Resource
+# a mod's own resource (a resource manager answering from its own packs: Selene) extends LegacyResource1182, whose 1.21.1 methods ask the mod's
+net/minecraft/server/packs/resources/Resource	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyResource1182
 # StructurePlacement (isFeatureChunk, type) is an abstract class from 1.19 on (offset, frequency, salt, exclusion zone; isPlacementChunk on the structure state)
 net/minecraft/world/level/levelgen/structure/placement/StructurePlacement org/kylepitcock/legacyconnector/v1_18_2/world/structure/LegacyStructurePlacement1182

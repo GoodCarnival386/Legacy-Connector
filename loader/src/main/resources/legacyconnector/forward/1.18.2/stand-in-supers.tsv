@@ -80,3 +80,4 @@ org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalElementEn
 org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalTagEntry	net/minecraft/tags/TagEntry
 org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$TagRefEntry	net/minecraft/tags/TagEntry
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyResource1182	net/minecraft/server/packs/resources/Resource
