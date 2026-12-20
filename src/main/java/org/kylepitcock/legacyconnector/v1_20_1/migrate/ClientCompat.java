@@ -265,6 +265,11 @@ public final class ClientCompat {
 
     private static final ThreadLocal<Boolean> DRAWING_NOW = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
+    /** Whether the screen's background is drawn now because the screen asked for it (the container screens' gate, {@code addContainerBackgroundGate}). */
+    public static boolean backgroundDrawingNow() {
+        return DRAWING_NOW.get();
+    }
+
     /** Whether a mod class between the screen and {@code Screen} carries the background gate (a direct Screen subclass, see {@code addScreenBackgroundGate}). */
     private static boolean gated(Class<?> type) {
         return GATED.computeIfAbsent(type, t -> {

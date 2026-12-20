@@ -193,7 +193,14 @@ public final class Forge1201Runtime {
         // FML stops the start at the first phase in which a mod fails (the failed mods are in the "Loading errors encountered" block of the log): reaching load
         // complete means every translated mod constructed and registered; tools/dev/verify/verify.py reads this line as mods_loaded_1201 / mods_failed_1201
         int contained = LoadGuard1201.failedCount();
-        if (contained > 0) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained, left out on the next launch): {}", LoadGuard1201.failed());
+        if (contained > 0) {
+            Map<String, String> leftOut = LoadGuard1201.leftOut();
+            Map<String, String> kept = LoadGuard1201.kept();
+            if (!leftOut.isEmpty()) LOG.error("Legacy 1.20.1 mods that cannot run here (a load-phase handler uses something 1.21.1 lacks; contained, left out on "
+                    + "the next launch): {}", leftOut);
+            if (!kept.isEmpty()) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained; not a missing API, so the mod keeps loading and may be "
+                    + "incomplete): {}", kept);
+        }
         LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
         // a block item registered before its block resolved (a supplier read too early) answers getBlock() null: other mods iterating the items throw
         java.util.List<String> blockless = new java.util.ArrayList<>();

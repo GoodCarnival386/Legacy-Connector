@@ -38,7 +38,7 @@ com/mojang/blaze3d/systems/RenderSystem	clearCurrentColor	()V	org/kylepitcock/le
 com/mojang/blaze3d/systems/RenderSystem	clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
 com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
@@ -69,7 +69,7 @@ com/mojang/blaze3d/platform/GlStateManager	_clearCurrentColor	()V	org/kylepitcoc
 com/mojang/blaze3d/platform/GlStateManager	_clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
 com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
@@ -597,9 +597,9 @@ net/minecraft/network/chat/Style	setUnderlined	(Ljava/lang/Boolean;)Lnet/minecra
 net/minecraft/network/chat/Style	setStrikethrough	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;	=	withStrikethrough	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;
 net/minecraft/network/chat/Style	setObfuscated	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;	=	withObfuscated	(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;
 net/minecraft/world/entity/ai/targeting/TargetingConditions	allowUnseeable	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	=	ignoreLineOfSight	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;
-net/minecraft/world/entity/ai/targeting/TargetingConditions	allowInvulnerable	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mobs1165	nonCombat	-
-net/minecraft/world/entity/ai/targeting/TargetingConditions	allowSameTeam	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mobs1165	nonCombat	-
-net/minecraft/world/entity/ai/targeting/TargetingConditions	allowNonAttackable	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mobs1165	nonCombat	-
+net/minecraft/world/entity/ai/targeting/TargetingConditions	allowInvulnerable	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Targeting1165	allowInvulnerable	-
+net/minecraft/world/entity/ai/targeting/TargetingConditions	allowSameTeam	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Targeting1165	allowSameTeam	-
+net/minecraft/world/entity/ai/targeting/TargetingConditions	allowNonAttackable	()Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Targeting1165	allowNonAttackable	-
 net/minecraft/world/entity/ai/util/RandomPos	getPos	(Lnet/minecraft/world/entity/PathfinderMob;II)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mobs1165	getPos	-
 net/minecraft/world/entity/ai/util/RandomPos	getLandPos	(Lnet/minecraft/world/entity/PathfinderMob;II)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mobs1165	getLandPos	-
 net/minecraft/world/entity/ai/util/RandomPos	getLandPos	(Lnet/minecraft/world/entity/PathfinderMob;IILjava/util/function/ToDoubleFunction;)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mobs1165	getLandPos	-
@@ -1272,6 +1272,7 @@ net/minecraft/world/entity/animal/AbstractFish	checkFishSpawnRules	(Lnet/minecra
 net/minecraft/world/level/block/entity/BannerPattern	create	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	create
 net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	byHash
 net/minecraft/world/level/block/entity/BannerPattern	getHashname	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hashname
+net/minecraft/world/level/block/entity/BannerPattern	$get$hasPatternItem	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hasPatternItem	(Lnet/minecraft/world/level/block/entity/BannerPattern;)Z
 
 # batch tempt-and-effect-colour (2026-12-18, round 4, wide rows): TemptGoal.shouldFollowItem (a mod goal's override is asked by shouldFollow);
 # entityData set/get in 1.16 code, so the DATA_EFFECT_COLOR_ID stand-in key becomes the effect particle list (Entities1165)
@@ -1875,6 +1876,7 @@ org/lwjgl/opengl/GL11	glEnable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/clie
 org/lwjgl/opengl/GL11	glDisable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glDisable	-
 org/lwjgl/opengl/GL11	glIsEnabled	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glIsEnabled	-
 org/lwjgl/opengl/GL11	glShadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glShadeModel	-
+org/lwjgl/opengl/GL11	glLineWidth	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineWidth	-
 org/lwjgl/opengl/GL11	glLineStipple	(IS)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineStipple	-
 # raw attribute stack and texture environment (gone from the core profile): the layer's stack (GlAttributes1165) and the remembered mode (RawGl1165)
 org/lwjgl/opengl/GL11	glPushAttrib	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushAttrib	-

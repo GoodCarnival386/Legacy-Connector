@@ -70,23 +70,26 @@ public final class Mobs1165 {
         return HoverRandomPos.getPos(mob, horizontal, vertical, direction.x, direction.z, angle, maxAbove, minAbove);
     }
 
-    /**
-     * {@code allowInvulnerable()}, {@code allowSameTeam()}, {@code allowNonAttackable()} of 1.16's {@code EntityPredicate}: 1.17 kept only the
-     * combat flag that covers all three, so any of them gives non-combat conditions with the same range, sight and selector.
-     */
-    public static TargetingConditions nonCombat(TargetingConditions conditions) {
-        TargetingConditions out = TargetingConditions.forNonCombat();
+    /** Copies range, sight, invisibility test and selector of 1.17 conditions onto {@code out} ({@link Targeting1165}). */
+    static void copySettings(TargetingConditions from, TargetingConditions out) {
         try {
-            out.range((Double) field("range").get(conditions));
-            if (!(Boolean) field("checkLineOfSight").get(conditions)) out.ignoreLineOfSight();
-            if (!(Boolean) field("testInvisible").get(conditions)) out.ignoreInvisibilityTesting();
+            out.range((Double) field("range").get(from));
+            if (!(Boolean) field("checkLineOfSight").get(from)) out.ignoreLineOfSight();
+            if (!(Boolean) field("testInvisible").get(from)) out.ignoreInvisibilityTesting();
             @SuppressWarnings("unchecked")
-            Predicate<LivingEntity> selector = (Predicate<LivingEntity>) field("selector").get(conditions);
+            Predicate<LivingEntity> selector = (Predicate<LivingEntity>) field("selector").get(from);
             if (selector != null) out.selector(selector);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("TargetingConditions layout", e);
         }
-        return out;
+    }
+
+    static boolean isCombat(TargetingConditions conditions) {
+        try {
+            return (Boolean) field("isCombat").get(conditions);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("TargetingConditions layout", e);
+        }
     }
 
     private static Field field(String name) throws NoSuchFieldException {

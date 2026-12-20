@@ -91,6 +91,13 @@ public final class PackPaths1201 {
         return type == PackType.SERVER_DATA ? toLegacy(path) : path;
     }
 
+    /** A data location an old pack lists ({@code recipes/a.json}) in the 1.21.1 spelling ({@code recipe/a.json}); other pack types unchanged. */
+    public static ResourceLocation modernLocation(PackType type, ResourceLocation loc) {
+        if (type != PackType.SERVER_DATA) return loc;
+        String path = toModern(loc.getPath());
+        return path.equals(loc.getPath()) ? loc : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
+    }
+
     // ---- a mod's own reads ----------------------------------------------------------------------------------------------------------------------
     // A 1.20.1 mod that reads data directly (a structure template under structures/, a loot table under loot_tables/) names the 1.20.1 folder, and its
     // translated jar keeps that data under the 1.21.1 one. These look the 1.21.1 spelling up first and the path as written after it, so asset reads and

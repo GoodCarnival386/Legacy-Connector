@@ -380,7 +380,8 @@ public final class InjectionRepair {
      * <li>The row rebuilds it from the new parameters (a fresh PoseStack, the partial tick of a DeltaTracker; libraries keep the render pose and partial
      * tick of {@code LevelRenderer.renderLevel} that way): Mixin would fail the whole class ("implicit variable modifier injection failed"), so the
      * injection becomes an {@code @Inject} at the head of the new method. Its added handler ({@link TargetRemap#headCaptureWrapper}) calls the mod's
-     * handler with the old value rebuilt by the row; the answer replaces nothing (the variable is gone), which the report notes. The {@code @Inject}
+     * handler with the old value rebuilt by the row; the answer replaces nothing (the variable is gone), which the report notes, unless the row's
+     * {@code answer} flag names a helper that applies it where 1.21.1 uses the value ({@link TargetRemap.Entry#answer}). The {@code @Inject}
      * keeps the injector's {@code require} and is visible or invisible as the injector was.</li>
      * <li>The row names the expression the new method takes the value from instead ({@code expr} flag, {@link TargetRemap.Entry#expression}): the
      * injector becomes a MixinExtras {@code @ModifyExpressionValue} of that expression (the handler's {@code (T)T} shape is the same), so the handler
@@ -494,7 +495,8 @@ public final class InjectionRepair {
                 moveAnnotation(handler, a, w, inject);
                 counts.repaired++;
                 counts.notes.add(id + " read parameter " + p + " (" + ret.getClassName() + "), which 1.21.1 removed; it runs at the head of " + newSel
-                        + " with the value rebuilt for it, and its answer replaces nothing");
+                        + " with the value rebuilt for it, and its answer " + (e.answer(p) != null ? "goes to " + e.answer(p) + ", which applies it where 1.21.1 uses the value"
+                                : "replaces nothing"));
                 changed = true;
                 break;
             }
@@ -548,7 +550,9 @@ public final class InjectionRepair {
             }
             if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc)) {
                 List<String> hs = hints.getOrDefault(a, List.of());
-                changed |= scopedCall(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
+                String hint = hs.size() == 1 ? hs.get(0) : null;
+                // into a method the layer puts back (scopedCall), else a @Redirect into another method 1.21.1 itself makes the call in (scopedRedirect)
+                changed |= scopedCall(a, hosts, hint, id, counts) || REDIRECT.equals(a.desc) && scopedRedirect(a, hosts, hint, id, counts);
                 continue;
             }
             if (!MODIFY_ARG.equals(a.desc)) continue;
@@ -586,6 +590,46 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /**
+     * A {@code @Redirect} of a call 1.21.1 still makes, but in another method of the same class ({@code S} row whose new call is the old one): the
+     * selector moves to that method and the point takes the row's ordinal there. The handler keeps its signature, since the call is the same. 1.18.2
+     * {@code LoomScreen.containerChanged} cast the result's item to {@code BannerItem} for the preview's base colour; 1.21.1 casts it in {@code renderBg}.
+     */
+    static boolean scopedRedirect(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        AnnotationNode at = singleAt(a);
+        String target = at == null ? null : string(at, "target");
+        Matcher m = SELECTOR.matcher(sel);
+        if (target == null || !m.matches()) return false;
+        String desc = m.group(3) != null ? m.group(3) : hint;
+        if (desc == null) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        Integer oldOrdinal = intValue(at, "ordinal");
+        for (String owner : owners) {
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
+            if (s == null || !s.atNew().equals(target)) continue;
+            if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
+            String prefix = m.group(1) == null ? "" : m.group(1);
+            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (s.ordinal() != null) {
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"ordinal".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+                if (!"-".equals(s.ordinal())) {
+                    if (at.values == null) at.values = new ArrayList<>();
+                    at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+                }
+            }
+            counts.notes.add("Mixin " + id + ": @Redirect in " + sel + " moved with its call to " + s.newName() + s.newDesc());
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -699,30 +743,39 @@ public final class InjectionRepair {
      */
     static boolean scopedCall(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
         List<Object> methods = stringList(a, "method");
-        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        if (methods == null || methods.isEmpty()) return false;
         AnnotationNode at = singleAt(a);
         String target = at == null ? null : string(at, "target");
-        Matcher m = SELECTOR.matcher(sel);
-        if (target == null || !m.matches()) return false;
-        String desc = m.group(3) != null ? m.group(3) : hint;
-        if (desc == null) return false;
-        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
-        for (String owner : owners) {
-            TargetRemap.Scoped s = null;
-            for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target)) {
-                if (!r.newName().equals(m.group(2)) && r.atNew().equals(target) && TargetRemap.emulated(owner, r.newName()).contains(r.newDesc())) {
-                    s = r;
-                    break;
+        if (target == null) return false;
+        // a selector list may name the method among others (a lambda, another mapping's name): each entry that moves is replaced in place
+        List<Object> out = new ArrayList<>(methods);
+        boolean moved = false;
+        for (int i = 0; i < methods.size(); i++) {
+            if (!(methods.get(i) instanceof String sel)) continue;
+            Matcher m = SELECTOR.matcher(sel);
+            if (!m.matches()) continue;
+            // a name-only entry of a longer list has no hint of its own: any row for the name and call (null descriptor) answers
+            String desc = m.group(3) != null ? m.group(3) : methods.size() == 1 ? hint : null;
+            List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+            for (String owner : owners) {
+                TargetRemap.Scoped s = null;
+                for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target)) {
+                    if (!r.newName().equals(m.group(2)) && r.atNew().equals(target) && TargetRemap.emulated(owner, r.newName()).contains(r.newDesc())) {
+                        s = r;
+                        break;
+                    }
                 }
+                if (s == null) continue;
+                String prefix = m.group(1) == null ? "" : m.group(1);
+                out.set(i, prefix + s.newName() + s.newDesc());
+                moved = true;
+                counts.notes.add("Mixin " + id + ": " + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " into " + sel + " at " + target
+                        + " moved with its call to " + s.newName() + s.newDesc() + " (the layer makes the old call there)");
+                break;
             }
-            if (s == null) continue;
-            String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
-            counts.notes.add("Mixin " + id + ": " + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " into " + sel + " at " + target
-                    + " moved with its call to " + s.newName() + s.newDesc() + " (the layer makes the old call there)");
-            return true;
         }
-        return false;
+        if (moved) setList(a, "method", out);
+        return moved;
     }
 
     /** Makes the injector's single {@code at} a list of points: {@code at} itself at the first target, a copy of it at each other. */

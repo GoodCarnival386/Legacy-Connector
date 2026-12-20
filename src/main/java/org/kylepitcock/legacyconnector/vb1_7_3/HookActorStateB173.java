@@ -38,6 +38,8 @@ public final class HookActorStateB173 {
         }
         private Class<?> load(String owner){
             if(classes.containsKey(owner))return classes.get(owner);if(api(owner)||foreign.contains(owner))return null;
+            // An array owner (keys.clone() on a helper array) has only Object's methods and no class bytes of its own.
+            if(owner.startsWith("[")){foreign.add(owner);return null;}
             Class<?> type;
             try{type=Class.forName(owner.replace('/','.'),false,implementation.getClassLoader());}
             catch(ClassNotFoundException missing){foreign.add(owner);return null;}

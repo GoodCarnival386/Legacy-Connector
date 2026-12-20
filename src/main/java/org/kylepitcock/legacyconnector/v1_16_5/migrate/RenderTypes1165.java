@@ -160,6 +160,8 @@ public final class RenderTypes1165 {
                 }
             }
             FlatShading.arm(holder.flat);
+            org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.shadeModel(holder.flat
+                    ? org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_FLAT : org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_SMOOTH);
             LegacyDrawHook.arm(holder.drawHook);
             if (holder.diffuse) LightTint.arm(CORE_SHADER_DRAWS);
             TexGenMesh.arm(holder.texGen);
@@ -171,6 +173,7 @@ public final class RenderTypes1165 {
             LightTint.disarm(CORE_SHADER_DRAWS);
             TexGenMesh.disarm(holder.texGen);
             FlatShading.arm(false);
+            org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.reset(); // ShadeModelState's clear: GL_FLAT
             FogStateShard1165 fog = holder.fog;
             if (fog == NO_FOG && !programUsed) RenderSystem.setShaderFogStart(savedFogStart);
             else if (fog == BLACK_FOG && savedFogColor != null) RenderSystem.setShaderFogColor(savedFogColor[0], savedFogColor[1], savedFogColor[2], savedFogColor[3]);

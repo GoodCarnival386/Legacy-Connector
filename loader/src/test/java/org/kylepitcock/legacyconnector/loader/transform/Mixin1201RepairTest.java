@@ -1191,7 +1191,7 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
-    void aHeadCaptureOfARemovedParameterBecomesAnInjectWithTheRebuiltValue() {
+    void aHeadCaptureOfARemovedParameterFollowsWhatCarriesItNow() {
         // a library keeps renderLevel's PoseStack and partial tick through @ModifyVariable at HEAD; 1.21.1's renderLevel has neither parameter
         ClassNode n = mixin("m/LevelRendererCaptureMixin", "net/minecraft/client/renderer/LevelRenderer");
         String pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
@@ -1208,12 +1208,14 @@ class Mixin1201RepairTest implements Opcodes {
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
         assertTrue(ps.invisibleAnnotations == null || ps.invisibleAnnotations.isEmpty(), "the @ModifyVariable left the handler");
-        // the pose stack has no single source in 1.21.1's renderLevel: a HEAD wrapper that reads it
-        MethodNode wp = find(n, "keepPose$mcc1201head");
+        // the camera pose stack is 1.21.1's frustum matrix (row flag rewrap0): the handler's answer goes back into it
+        MethodNode wp = find(n, "keepPose$mcc1201rewrap");
         assertTrue(wp != null, "wrapper added: " + st.repair.notes);
-        assertEquals("(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + CI + ")V", wp.desc);
+        assertEquals("(Lorg/joml/Matrix4f;)Lorg/joml/Matrix4f;", wp.desc);
         AnnotationNode inject = wp.invisibleAnnotations.get(0);
-        assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", inject.desc);
+        assertEquals("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", inject.desc);
+        assertEquals(0, annotationValue(inject, "ordinal"), "the first Matrix4f");
+        assertEquals(List.of("MixinTargetClientCompat.cameraPose", "LevelRendererCaptureMixin.keepPose", "MixinTargetClientCompat.withCameraPose"), calls(wp));
         // the partial tick is the value of the method's first DeltaTracker call (row flag expr1): the handler modifies it there, no wrapper
         assertTrue(find(n, "keepTick$mcc1201head") == null, String.valueOf(st.repair.notes));
         assertEquals("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", pt.invisibleAnnotations.get(0).desc);
@@ -1290,5 +1292,44 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals("(F)F", wz.desc);
         assertEquals(List.of("getMaxZoom(F)F"), methods(wz.invisibleAnnotations.get(0)));
         assertEquals(List.of("MixinTargetCompat.floatToDouble", "ZoomMixin.zoom", "MixinTargetCompat.withDouble"), calls(wz));
+
+        // 1.16-1.20 GrindstoneMenu.removeNonCurses(stack, damage, count): 1.21.1's stack holds both (row flags rewrap1, rewrap2)
+        ClassNode gs = mixin("m/GrindMixin", "net/minecraft/world/inventory/GrindstoneMenu");
+        MethodNode count = handler(gs, "moreCount", "(I)I");
+        count.instructions.clear();
+        count.instructions.add(new VarInsnNode(ILOAD, 1));
+        count.instructions.add(new InsnNode(IRETURN));
+        AnnotationNode ca = injector(count, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;",
+                "removeNonCurses(Lnet/minecraft/world/item/ItemStack;II)Lnet/minecraft/world/item/ItemStack;", "HEAD", null);
+        ca.values.addAll(List.of("ordinal", 1));
+        st = run(gs);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode wc = find(gs, "moreCount$mcc1201rewrap");
+        assertTrue(wc != null, "wrapper added: " + st.repair.notes);
+        assertEquals("(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;", wc.desc);
+        assertEquals(List.of("MixinTargetCompat.stackCount", "GrindMixin.moreCount", "MixinTargetCompat.withStackCount"), calls(wc));
+    }
+
+    @Test
+    void aReplacedValueWithNothingToCarryItGoesToTheAnswerHelper() {
+        // 1.16-1.20 dropCustomDeathLoot(source, looting, recentlyHit): 1.21.1 has no looting parameter (row flag answer1)
+        ClassNode n = mixin("m/LuckyMixin", "net/minecraft/world/entity/Mob");
+        MethodNode luck = handler(n, "moreLooting", "(I)I");
+        luck.instructions.clear();
+        luck.instructions.add(new VarInsnNode(ILOAD, 1));
+        luck.instructions.add(new InsnNode(IRETURN));
+        injector(luck, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "dropCustomDeathLoot(Lnet/minecraft/world/damagesource/DamageSource;IZ)V", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = find(n, "moreLooting$mcc1201head");
+        assertTrue(w != null, "wrapper added: " + st.repair.notes);
+        assertEquals(List.of("DeathLooting1201.read", "LuckyMixin.moreLooting", "DeathLooting1201.answer"), calls(w));
+        assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", w.invisibleAnnotations.get(0).desc);
+        assertTrue(String.valueOf(st.repair.notes).contains("goes to DeathLooting1201.answer"), String.valueOf(st.repair.notes));
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        n.accept(cw);
+        java.io.StringWriter log = new java.io.StringWriter();
+        org.objectweb.asm.util.CheckClassAdapter.verify(new org.objectweb.asm.ClassReader(cw.toByteArray()), getClass().getClassLoader(), false, new java.io.PrintWriter(log));
+        assertEquals("", log.toString(), "the wrapper stays valid");
     }
 }
