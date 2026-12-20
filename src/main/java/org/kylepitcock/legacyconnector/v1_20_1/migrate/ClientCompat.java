@@ -127,6 +127,15 @@ public final class ClientCompat {
         if (box instanceof LegacyTickingEditBox ticking && !SuperCalls.pending(box, "tick()V")) ticking.tick();
     }
 
+    /**
+     * {@code ChatScreen.handleChatInput(message, addToRecentChat)}: 1.21.1's sends the message the same way and returns nothing; Forge 1.20.1's answered
+     * whether the chat screen was still open afterwards (a command that opened another screen keeps it).
+     */
+    public static boolean handleChatInput(net.minecraft.client.gui.screens.ChatScreen screen, String message, boolean addToRecentChat) {
+        screen.handleChatInput(message, addToRecentChat);
+        return net.minecraft.client.Minecraft.getInstance().screen == screen;
+    }
+
     public static float getU(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, double u) {
         return sprite.getU((float) (u / 16.0));
     }

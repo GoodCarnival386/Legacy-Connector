@@ -2294,3 +2294,6 @@ net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/it
 net/minecraft/world/ticks/ContainerSingleItem	getFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	firstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/ticks/ContainerSingleItem	removeFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	removeFirstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/ticks/ContainerSingleItem	setFirstItem	(Lnet/minecraft/world/item/ItemStack;)V	AbstractGaps1201	setFirstItem	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)V
+# ChatScreen.handleChatInput(message, addToRecentChat) answered a boolean in Forge 1.20.1 (screen still open); 1.21.1's returns nothing. A screen of
+# its own that sends chat through it (JourneyMap's fullscreen map chat) sent nothing.
+net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	ClientCompat	handleChatInput	(Lnet/minecraft/client/gui/screens/ChatScreen;Ljava/lang/String;Z)Z
