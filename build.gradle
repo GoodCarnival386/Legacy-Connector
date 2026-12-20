@@ -593,11 +593,11 @@ tasks.named('processResources') {
     // class loader than the loader's resources, so it carries its own copy: mc-fields.tsv whole, of mc-calls.tsv only the $get$/$set$ rows
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
         include '*/mc-fields.tsv'
-        into 'legacyconnector/forward'
+        into 'legacyconnector/access-rows'
     }
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
         include '*/mc-calls.tsv'
-        into 'legacyconnector/forward'
+        into 'legacyconnector/access-rows'
         filter { String line -> (line.startsWith('#') || line.split('\t', -1).length > 1 && (line.split('\t', -1)[1].startsWith('$get$') || line.split('\t', -1)[1].startsWith('$set$'))) ? line : null }
     }
 }
