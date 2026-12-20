@@ -1208,10 +1208,17 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   A `T` row moves an `@At` at the old `Info` constructor to the stand-in's (`LegacySpriteInfo1192`, whose `width`/`height` mods write). A 1.19.2
   sprite class that copies the sprite it replaces (images, position) writes the inherited `u0`-`v1` (opened by the access transformer) and
   `mainImage`; `LegacyAtlasSprite1192.adopt` gives it the replaced sprite's contents. 1.19.2's `PngInfo` is the 1.16.5 stand-in (`PngInfo1165`).
+- **Mod packs.** Forge 1.19.2-1.20.1 built each mod's own pack in `ResourcePackLoader.createPackForMod(IModFileInfo)`, which returned the
+  `PathPackResources`; mods hook it to set the pack up (a texture library reads the mod's `pack.mcmeta` there and serves an overrides folder of
+  connecting models). NeoForge 1.21.1's method returns a supplier of vanilla path packs, so the old one was never called for the packs the game
+  reads. For files of hosted mods the supplier is now `LegacyModPacks1201` (`ResourcePackLoaderLegacy1201Mixin`): each opening is the old method's
+  answer at NeoForge's location (`mod/<id>`), with overlays opened as before; other mods keep NeoForge's. The stand-in pack has Forge's
+  `cacheManager` field: Forge's `ResourceCacheManager` is a stand-in that never caches (`shouldUseCache()` is false; 1.21.1 packs read the disk).
 - **Own model classes.** A `BlockModel` subclass that overrides the six-argument `bake(baker or bakery, owner, sprites, state, location, guiLight)`
   (1.19.2 and 1.20.1 shapes; 1.20.2 dropped the location) is baked through 1.21.1's five-argument bake (`mc-bridges.tsv`), the location being the
   owner model's name.
 - Checked in a game client (no performance mods): the wires of a 1.20.1 wire mod draw; a 1.20.1 and a 1.19.2 connected-texture mod (and its texture
-  library) bake their blocks through the library's own model, and a wall of their glass connects. Not covered: a 1.19.2 pack's overrides folder (the
+  library) bake their blocks through the library's own model, and a wall of their glass connects. With the performance mods (Sodium, Iris and the rest of the
+  graphical-test set) the 1.20.1 ones connect as well. A 1.20.1 glass mod that only declares connecting models in its overrides folder connects. Not covered: a 1.19.2 pack's overrides folder (the
   library's 1.19.2 pack mixins use 1.19.2's pack API, `getResource(String)`, `hasResource`, `getResources`; no 1.19.2 jar of the checked packs
   declares one) and the variants of those mixins written for a performance mod's atlas code.
