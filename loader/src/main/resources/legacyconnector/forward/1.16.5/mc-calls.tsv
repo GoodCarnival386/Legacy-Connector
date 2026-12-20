@@ -1444,6 +1444,9 @@ net/neoforged/neoforge/common/CommonHooks	canEntitySpawn	(Lnet/minecraft/world/e
 # the sound packet without a seed (1.19 added it), AABB.ofSize around the origin (1.17 added the center), DiscreteVoxelShape.setFull (1.17: fill),
 # MapItem.getOrCreateSavedData (1.17: getSavedData only), CraftingContainer.items (1.16 CraftingInventory.stackList)
 net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundPacket	-
+net/minecraft/network/protocol/game/ClientboundSoundEntityPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;Lnet/minecraft/world/entity/Entity;FF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundEntityPacket	-
+net/minecraft/world/phys/shapes/Shapes	collide	(Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/AABB;Ljava/util/stream/Stream;D)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	shapesCollide	-
+net/minecraft/world/phys/shapes/Shapes	collide	(Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/world/level/LevelReader;DLnet/minecraft/world/phys/shapes/CollisionContext;Ljava/util/stream/Stream;)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	shapesCollideWorld	-
 net/minecraft/world/phys/AABB	ofSize	(DDD)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	aabbOfSize	-
 net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setFull	-
 net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-

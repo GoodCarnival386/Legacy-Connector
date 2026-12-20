@@ -102,6 +102,36 @@ public final class LinkGaps1165 {
                 java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
+    /** {@code new ClientboundSoundEntityPacket(sound, source, entity, volume, pitch)}: 1.19 added the random seed (and the sound became a holder). */
+    public static net.minecraft.network.protocol.game.ClientboundSoundEntityPacket soundEntityPacket(SoundEvent sound, SoundSource source,
+            net.minecraft.world.entity.Entity entity, float volume, float pitch) {
+        return new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(
+                org.kylepitcock.legacyconnector.v1_19_2.migrate.Sounds1192.holder(sound), source, entity, volume, pitch,
+                java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    /** 1.16's {@code VoxelShapes.collide(axis, box, shapes, offset)}: the shapes came as a stream, 1.17 and later take an Iterable. */
+    public static double shapesCollide(net.minecraft.core.Direction.Axis axis, AABB box, java.util.stream.Stream<net.minecraft.world.phys.shapes.VoxelShape> shapes,
+                                       double offset) {
+        return net.minecraft.world.phys.shapes.Shapes.collide(axis, box, shapes.toList(), offset);
+    }
+
+    /**
+     * 1.16's {@code VoxelShapes.collide(axis, box, world, offset, context, shapes)}: the block collisions along the move plus the given shapes. The 1.16 method walked the
+     * world's blocks inside the box swept by the move; the world's block collisions of that swept box are the same set (the context's entity is not used).
+     */
+    public static double shapesCollideWorld(net.minecraft.core.Direction.Axis axis, AABB box, net.minecraft.world.level.LevelReader world, double offset,
+                                            net.minecraft.world.phys.shapes.CollisionContext context,
+                                            java.util.stream.Stream<net.minecraft.world.phys.shapes.VoxelShape> shapes) {
+        if (Math.abs(offset) < 1.0E-7) return 0.0;
+        AABB swept = box.expandTowards(axis == net.minecraft.core.Direction.Axis.X ? offset : 0, axis == net.minecraft.core.Direction.Axis.Y ? offset : 0,
+                axis == net.minecraft.core.Direction.Axis.Z ? offset : 0);
+        java.util.List<net.minecraft.world.phys.shapes.VoxelShape> all = new java.util.ArrayList<>();
+        for (net.minecraft.world.phys.shapes.VoxelShape shape : world.getBlockCollisions(null, swept)) all.add(shape);
+        shapes.forEach(all::add);
+        return net.minecraft.world.phys.shapes.Shapes.collide(axis, box, all, offset);
+    }
+
     /** 1.16's {@code AABB.ofSize(x, y, z)}: a box of that size around the origin (1.17 added the center). */
     public static AABB aabbOfSize(double x, double y, double z) {
         return new AABB(-x / 2, -y / 2, -z / 2, x / 2, y / 2, z / 2);
