@@ -2057,7 +2057,15 @@ public class World implements IBlockAccess {
     private legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk mcc$view(net.minecraft.world.level.chunk.ChunkAccess access) {
         McChunkView last = mcc$lastView;
         if (last != null && last.access() == access) return last.view();
+        // a loaded chunk keeps its view while it lives (mods key weak maps by the Chunk object: see ChunkViewAnchor); only when a coremod asks for it
+        var anchor = access instanceof org.kylepitcock.legacyconnector.core.ChunkViewAnchor a
+                && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesCollision.CHANGE_ALLOWED.listed() ? a : null;
+        if (anchor != null && anchor.mcc$anchoredView() instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk kept && kept.worldObj == this) {
+            mcc$lastView = new McChunkView(access, kept);
+            return kept;
+        }
         var view = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
+        if (anchor != null) anchor.mcc$anchorView(view);
         mcc$lastView = new McChunkView(access, view);
         return view;
     }
@@ -2374,9 +2382,38 @@ public class World implements IBlockAccess {
     }
 
     public void playAuxSFXAtEntity(EntityPlayer player, int type, int x, int y, int z, int data) {
+        if (type == 1003 && playToggleSound(x, y, z)) return;
         int[] modern = org.kylepitcock.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), type, data);
         if (modern == null) return;
         lvl().levelEvent(player == null ? null : player.mcc$player(), modern[0], pos(x, y, z), modern[1]);
+    }
+
+    /**
+     * 1.7.10 effect 1003 ("door toggled"): doors, fence gates and trapdoors all play it. The modern game dropped that level event (each block
+     * plays its own sound), so the open or close sound is played here, by block kind and by the open bit (4) of the block's metadata (the
+     * upper half of a door answers through its lower half). Wood sounds, as every 1.7.10 door but the iron one that nothing toggles by hand.
+     */
+    private boolean playToggleSound(int x, int y, int z) {
+        Level level = mcc$liveLevel();
+        if (level == null || level.isClientSide()) return level != null;
+        Block block = getBlock(x, y, z);
+        int meta = getBlockMetadata(x, y, z);
+        net.minecraft.sounds.SoundEvent sound;
+        if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFenceGate) {
+            boolean open = (meta & 4) != 0;
+            sound = open ? net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN : net.minecraft.sounds.SoundEvents.FENCE_GATE_CLOSE;
+        } else if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockTrapDoor) {
+            boolean open = (meta & 4) != 0;
+            sound = open ? net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN : net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE;
+        } else if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDoor) {
+            if ((meta & 8) != 0) meta = getBlockMetadata(x, y - 1, z);
+            boolean open = (meta & 4) != 0;
+            sound = open ? net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN : net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE;
+        } else {
+            return false;
+        }
+        level.playSound(null, pos(x, y, z), sound, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
+        return true;
     }
 
     public void spawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {

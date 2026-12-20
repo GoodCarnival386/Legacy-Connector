@@ -27,7 +27,23 @@ public final class Records1710 {
     /** The song key of a mod disc, for the item's {@code jukebox_playable} component (null for vanilla discs, which have their own). */
     public static net.minecraft.resources.ResourceKey<JukeboxSong> songKey(Object item) {
         if (!(item instanceof ItemRecord disc) || disc.mcc$vanilla != null) return null;
+        // A disc with its own onItemUse starts its music itself (it picks the track by metadata and tells the clients); jukebox_playable would
+        // make the modern jukebox take the disc first, with a song that does not exist, and the mod's code would never run.
+        if (usesOwnPlayback(disc)) return null;
         return net.minecraft.resources.ResourceKey.create(Registries.JUKEBOX_SONG, key(disc));
+    }
+
+    private static boolean usesOwnPlayback(ItemRecord disc) {
+        try {
+            for (Class<?> c = disc.getClass(); c != null && c != ItemRecord.class; c = c.getSuperclass()) {
+                for (var m : c.getDeclaredMethods()) {
+                    if (m.getName().equals("onItemUse") && m.getParameterCount() == 10) return true;
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // treated as a plain disc
+        }
+        return false;
     }
 
     /** The registry id of the song of a legacy disc item id, or -1 when the item is no disc or the level does not know its song. */
@@ -52,7 +68,7 @@ public final class Records1710 {
     /** Data pack: one song per mod disc. */
     public static void contribute(Map<String, Supplier<byte[]>> out) {
         for (ItemRecord disc : ItemRecord.mcc$all()) {
-            if (disc.mcc$vanilla != null) continue;
+            if (disc.mcc$vanilla != null || usesOwnPlayback(disc)) continue;
             try {
                 String sound = SoundBridge.sound(disc.getRecordResource("records." + disc.recordName).toString()).getLocation().toString();
                 JsonObject json = new JsonObject();

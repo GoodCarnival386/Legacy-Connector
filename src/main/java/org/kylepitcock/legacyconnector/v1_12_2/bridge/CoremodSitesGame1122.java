@@ -691,9 +691,14 @@ public final class CoremodSitesGame1122 {
 
     /** Container.getMaxStackSize of the game's chests and container minecarts (1.21's default limit is 99, 1.12's constant 64). */
     public static int containerStackLimit(Object container) {
-        if (container instanceof net.minecraft.world.level.block.entity.ChestBlockEntity) return size(CHEST_STACK_LIMIT, 99);
-        if (container instanceof net.minecraft.world.entity.vehicle.AbstractMinecartContainer) return size(CART_STACK_LIMIT, 99);
-        return 99;
+        return containerStackLimit(container, 99);
+    }
+
+    /** As above; {@code inherited} is what the container answers without a hook (Container's default, which other mods may have changed). */
+    public static int containerStackLimit(Object container, int inherited) {
+        if (container instanceof net.minecraft.world.level.block.entity.ChestBlockEntity) return size(CHEST_STACK_LIMIT, inherited);
+        if (container instanceof net.minecraft.world.entity.vehicle.AbstractMinecartContainer) return size(CART_STACK_LIMIT, inherited);
+        return inherited;
     }
 
     // ---- entities and players

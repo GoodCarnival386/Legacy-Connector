@@ -43,6 +43,22 @@ public final class ModernCrafting {
         return Holder.RECIPES;
     }
 
+    /**
+     * The items of a vanilla item tag ({@code minecraft:logs}) read from the vanilla pack's tag files, for code that runs while mods load
+     * (tags are not bound then). Empty when the pack cannot be read.
+     */
+    public static List<Item> vanillaTagItems(String tag) {
+        List<Item> out = new ArrayList<>();
+        try {
+            var pack = net.minecraft.server.packs.repository.ServerPacksSource.createVanillaPackSource();
+            ResourceLocation rl = ResourceLocation.tryParse(tag);
+            if (rl != null) ModernSmelting.expand(rl, ModernSmelting.tagFiles(pack), out, new LinkedHashSet<>());
+        } catch (RuntimeException | LinkageError e) {
+            // without the vanilla pack the list stays empty
+        }
+        return out;
+    }
+
     private static List<Recipe> read() {
         List<Recipe> out = new ArrayList<>();
         try {

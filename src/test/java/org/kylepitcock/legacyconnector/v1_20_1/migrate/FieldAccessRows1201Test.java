@@ -211,6 +211,14 @@ class FieldAccessRows1201Test {
     }
 
     @Test
+    void craftingContainerMenuAndItemsByName() {
+        for (var cls : new Class<?>[] {net.minecraft.world.inventory.CraftingContainer.class, net.minecraft.world.inventory.TransientCraftingContainer.class}) {
+            assertNotNull(FieldAccessRows1201.find(cls, "menu", 0), cls.getName());
+            assertNotNull(ReflectedFields1165.standIn(cls, "menu"), cls.getName());
+        }
+    }
+
+    @Test
     void onlyFieldsWithARow() {
         assertNull(FieldAccessRows1201.find(net.minecraft.world.item.SpawnEggItem.class, "noSuchField"));
         assertNull(ReflectedFields1165.standIn(Object.class, "color1"));

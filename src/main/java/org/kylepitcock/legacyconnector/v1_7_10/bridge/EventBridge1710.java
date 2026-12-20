@@ -1566,9 +1566,16 @@ public final class EventBridge1710 {
             EntityLivingBase victim = (EntityLivingBase) EntityBridge.wrap(living);
             float left = legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor.ArmorProperties.ApplyArmor(victim, worn,
                     legacySource(e.getSource()), e.getAmount());
-            if (plain) LegacyArmor1710.excludeFromModernArmor(e.getContainer(), living);
-            if (left <= 0.0F) e.setCanceled(true);
-            else e.setAmount(left);
+            // the amount stays the raw hit (lastHurt, i-frames, hurt animation and knockback as in 1.7.10, also when the armor absorbs
+            // it whole); the legacy result is applied at the game's armor-reduction stage
+            if (e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
+                // the game skips its armor stage for these (fall, drowning, ...): the legacy result goes in the amount
+                if (plain) LegacyArmor1710.excludeFromModernArmor(e.getContainer(), living);
+                if (left <= 0.0F) e.setCanceled(true);
+                else e.setAmount(left);
+            } else {
+                LegacyArmor1710.applyLegacyReduction(e.getContainer(), living, left, plain);
+            }
         } catch (RuntimeException | LinkageError ex) {
             if (specialArmorFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").error("ISpecialArmor of {} failed", living, ex);
         }

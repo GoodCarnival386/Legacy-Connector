@@ -815,6 +815,10 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
         var modern = stat == null ? null : stat.mcc$modern();
         if (modern != null && mcc$player() != null) mcc$player().awardStat(modern, amount);
+        else if (modern == null && stat != null && mcc$player() instanceof net.minecraft.server.level.ServerPlayer) {
+            // a mod's own statistic has no modern counterpart: counted on the player (read back through the stat file)
+            legacyconnector.v1_12_2.net.minecraft.stats.StatisticsManager.mcc$add(mcc$player(), stat, amount);
+        }
     }
 
     public void takeStat(legacyconnector.v1_12_2.net.minecraft.stats.StatBase stat) {

@@ -559,7 +559,10 @@ public abstract class Entity implements ICommandSender {
      * wrote the server's near-zero motion to the client every tick, which cancelled every jump).
      */
     private static void mcc$velocityChanged(net.minecraft.world.entity.Entity m) {
-        if (!(m instanceof net.minecraft.server.level.ServerPlayer)) m.hurtMarked = true;
+        if (m instanceof net.minecraft.server.level.ServerPlayer) return;
+        // a mob's motion writes inside its own update are routine movement (Invasion's mobs wrote every tick: 150+ velocity packets a second)
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyMobHost.mcc$inOwnTick(m)) return;
+        m.hurtMarked = true;
     }
 
     public static double mcc$get$motionX(Entity e) {
