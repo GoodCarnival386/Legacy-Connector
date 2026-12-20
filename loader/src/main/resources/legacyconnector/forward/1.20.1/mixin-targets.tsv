@@ -277,6 +277,9 @@ S	net/minecraft/client/gui/MapRenderer$MapInstance	draw	(Lcom/mojang/blaze3d/ver
 # 1.19.2 MerchantScreen.render set itemRenderer.blitOffset = 100 before drawing each offer's items; 1.21.1 pushes the pose there (the first pushPose
 # of render), with the same locals (offers, the five ints, the iterator, the offer and its four stacks): an @Inject at the field write moves to that call
 S	net/minecraft/client/gui/screens/inventory/MerchantScreen	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	Lnet/minecraft/client/renderer/entity/ItemRenderer;blitOffset:F	Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V
+# 1.20.1 ItemStack.isDamageableItem read getTag() (the Unbreakable flag) once the item could be damaged; 1.21.1 answers from components and asks
+# has(UNBREAKABLE) (ordinal 1) at that place: a point after that read (a modifier that makes a damageable stack unbreakable) moves there
+S	net/minecraft/world/item/ItemStack	isDamageableItem	()Z	isDamageableItem	()Z	Lnet/minecraft/world/item/ItemStack;getTag()	Lnet/minecraft/world/item/ItemStack;has(Lnet/minecraft/core/component/DataComponentType;)Z	1
 # --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/List;Ljava/util/concurrent/CompletableFuture;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	reload
