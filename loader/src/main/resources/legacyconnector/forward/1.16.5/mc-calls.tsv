@@ -1823,6 +1823,12 @@ org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(Ljava/nio/IntBuffer;
 org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
 # raw GL 1.x matrix stacks, current colour and active unit (2026-12-19): the model-view, projection and texture matrices the layer keeps for
 # 1.16's RenderSystem calls, the shader colour, GlStateManager's active unit (RawGl1165)
+# raw attribute stack and texture environment (gone from the core profile): the layer's stack (GlAttributes1165) and the remembered mode (RawGl1165)
+org/lwjgl/opengl/GL11	glPushAttrib	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushAttrib	-
+org/lwjgl/opengl/GL11	glPopAttrib	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopAttrib	-
+org/lwjgl/opengl/GL11	glTexEnvi	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvi	-
+org/lwjgl/opengl/GL11	glTexEnvf	(IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvf	-
+org/lwjgl/opengl/GL11	glGetTexEnvi	(II)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetTexEnvi	-
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
 org/lwjgl/opengl/GL11	glPushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushMatrix	-
 org/lwjgl/opengl/GL11	glPopMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopMatrix	-

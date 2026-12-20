@@ -243,8 +243,16 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   texture coordinate generation draws in 1.16 render types (object and eye linear, any unit 0 texture matrix); sphere, normal and reflection map
   generation and raw `GL11.glTexGen` calls do not. The one caller of those, Pixelmon's `Cubemap` (`GL_REFLECTION_MAP` on a cube map), is never
   constructed or called in Pixelmon 9.1.13. Client-side arrays draw through a fixed-function program (`ClientArrays1165`): lights other than
-  `GL_LIGHT0/1`, the overlay and lightmap units' texture matrices (the game's fixed ones are used) and `glPushAttrib`/`glTexEnv` from raw calls are not
-  emulated. Light colours reach the fixed-function programs and 1.16 GLSL; under an Iris shader pack (no fixed-function programs) a lit draw's
+  `GL_LIGHT0/1`, the overlay and lightmap units' texture matrices (the game's fixed ones are used) are not emulated (no caller in the ATM 6 jars, 2026-12-20).
+  Raw `GL11.glPushAttrib`/`glPopAttrib` go to the layer's attribute stack (`GlAttributes1165`: the enable, lighting and texture groups, and for a raw
+  mask also the current colour, polygon, fog, depth, viewport, stencil, transform, colour-buffer and scissor groups); raw `glTexEnvi`/`glTexEnvf` set
+  `GL_MODULATE`, which the shaders do, and are remembered for `glGetTexEnvi` (`RawGl1165`). Before, a raw call of a function the core profile
+  does not have aborted the JVM (LWJGL: "a function that is not available in the current context was called"): Botania's Terra Shatterer tooltip
+  (scenario `gl1165-raw-attrib`, which calls the mod's own `drawTerraPick`: before, the game ended; after, no GL error, the stack empty, the light
+  directions restored). Still not routed, and so still fatal when reached (ATM 6 callers, 2026-12-20): immediate mode (`glBegin`/`glVertex`/`glEnd`:
+  JEI's ghost-ingredient drag, Building Gadgets' radial menu, Just Enough Resources, Mana and Artifice, Nature's Aura, HammerLib, Endertech),
+  display lists (Applied Energistics' spatial sky, HammerLib, Light Overlay), `glLineStipple` (PneumaticCraft), `glClipPlane` (Mahou Tsukai)
+  and `glShadeModel` (Mana and Artifice). Light colours reach the fixed-function programs and 1.16 GLSL; under an Iris shader pack (no fixed-function programs) a lit draw's
   vertex colours are scaled by GL's lighting with the mod's lights over the game's (`LightTint`), so the pack's programs show the tint on top of
   their own lighting (an approximation: the pack does not light with GL's light state).
 - Mixins into reshaped targets: a `@ModifyVariable` of a parameter 1.21.1 removed replaces the value where the row names the expression the new

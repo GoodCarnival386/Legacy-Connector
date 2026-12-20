@@ -185,6 +185,11 @@ public final class Render1165 {
         RenderSystem.applyModelViewMatrix();
     }
 
+    /** The matrix mode set last ({@code GL_MODELVIEW} at start), for an attribute push of {@code GL_TRANSFORM_BIT}. */
+    public static int currentMatrixMode() {
+        return matrixMode;
+    }
+
     public static void matrixMode(int mode) {
         matrixMode = mode;
     }
