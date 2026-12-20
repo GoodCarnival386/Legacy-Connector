@@ -84,7 +84,6 @@ net/minecraft/util/GsonHelper	fromJson	(Lcom/google/gson/Gson;Ljava/lang/String;
 net/minecraft/world/damagesource/CombatEntry	getSource	()Lnet/minecraft/world/damagesource/DamageSource;	source	gen
 net/minecraft/world/effect/MobEffectInstance$FactorData	effectChangedTimestamp	:I	ticksActive	gen
 net/minecraft/world/effect/MobEffectInstance$FactorData	update	(Lnet/minecraft/world/effect/MobEffectInstance;)V	tick	gen
-net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControlledVehicle	gen
 net/minecraft/world/entity/Entity	getLevel	()Lnet/minecraft/world/level/Level;	level	gen
 net/minecraft/world/entity/Entity	playAmethystStepSound	(Lnet/minecraft/world/level/block/state/BlockState;)V	playMuffledStepSound	gen
 net/minecraft/world/entity/ai/behavior/Behavior	toString	()Ljava/lang/String;	debugString	gen
@@ -143,3 +142,6 @@ net/minecraft/server/level/ChunkHolder$FullChunkStatus	TICKING	:*	BLOCK_TICKING	
 net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY	hand
 # LevelRenderer.playingRecords: the jukebox sounds playing by position, playingJukeboxSongs since 1.21 (same map)
 net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs	hand
+# Entity.getControllingPassenger() kept: 1.19.4 typed it LivingEntity, and the generated match to 1.20's getControlledVehicle (the vehicle this entity
+# steers, the other way round) answered null for a mount's rider. The call and the override are bridged (mc-calls.tsv, mc-bridges.tsv, Entities1192)
+net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControllingPassenger	hand

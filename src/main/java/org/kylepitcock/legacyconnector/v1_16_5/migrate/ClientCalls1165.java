@@ -134,14 +134,13 @@ public final class ClientCalls1165 {
     // ---- MultiPlayerGameMode
 
     /**
-     * {@code handleInventoryMouseClick(...)} returned the menu's click result in 1.16 (1.17 made it void): the stack the clicked slot held before the click,
-     * as 1.16's {@code Container.clicked} reported it for a plain click; empty for a click outside the slots.
+     * {@code handleInventoryMouseClick(...)} returned the menu's click result in 1.16 (1.17 made it void): what 1.16's {@code slotClick} answered for
+     * that click type ({@link ClickResult1165}); empty when the click is not for the open menu (1.21.1 then makes no click).
      */
     public static ItemStack handleInventoryMouseClick(MultiPlayerGameMode gameMode, int containerId, int slot, int button, ClickType type, Player player) {
         AbstractContainerMenu menu = player != null ? player.containerMenu : null;
-        ItemStack before = menu != null && slot >= 0 && slot < menu.slots.size() ? menu.getSlot(slot).getItem().copy() : ItemStack.EMPTY;
-        gameMode.handleInventoryMouseClick(containerId, slot, button, type, player);
-        return before;
+        if (menu == null || menu.containerId != containerId) menu = null;
+        return ClickResult1165.around(menu, slot, button, type, () -> gameMode.handleInventoryMouseClick(containerId, slot, button, type, player));
     }
 
     // ---- vanilla models built in code (=args tokens of their constructors)
@@ -749,6 +748,27 @@ public final class ClientCalls1165 {
     public static boolean ownsRenderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
         return OWN_RENDER_MODEL.get(dispatcher.getClass());
     }
+
+    /** Whether a dispatcher (a mod's subclass) declares its own 1.16 {@code renderFluid} ({@code renderLiquid(pos, level, consumer, fluid)}). */
+    public static boolean ownsRenderLiquid(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
+        return OWN_RENDER_LIQUID.get(dispatcher.getClass());
+    }
+
+    private static final ClassValue<Boolean> OWN_RENDER_LIQUID = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> k = type; k != null && k != net.minecraft.client.renderer.block.BlockRenderDispatcher.class; k = k.getSuperclass()) {
+                try {
+                    k.getDeclaredMethod("renderLiquid", net.minecraft.core.BlockPos.class, net.minecraft.world.level.BlockAndTintGetter.class,
+                            com.mojang.blaze3d.vertex.VertexConsumer.class, net.minecraft.world.level.material.FluidState.class);
+                    return true;
+                } catch (NoSuchMethodException e) {
+                    // not this class
+                }
+            }
+            return false;
+        }
+    };
 
     /** Whether a dispatcher class (a mod's) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
     private static final ClassValue<Boolean> OWN_RENDER_MODEL = new ClassValue<>() {

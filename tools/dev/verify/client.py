@@ -396,6 +396,8 @@ def run_step(cl, st):
         ans = cl.send("shot " + st.text, 60)
         return None if ans.startswith("saved") else ans
     ans = cl.send(st.line, step_timeout(st))
+    if st.line.startswith("js "):
+        print("  js -> " + ans[:2000], file=sys.stderr, flush=True)   # a probe's answer, kept in the run's log
     return ("answered: " + ans[:300]) if bad_control_answer(ans) else None
 
 

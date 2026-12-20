@@ -9,6 +9,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.ticks.LevelChunkTicks;
 import net.minecraft.world.ticks.LevelTicks;
+import net.minecraft.world.ticks.ScheduledTick;
 import net.minecraft.world.ticks.TickPriority;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -64,33 +65,93 @@ public class ServerTickList1171<T> implements TickList1171<T> {
     }
 
     /**
-     * {@code fetchTicksInChunk(pos, remove, includeRunning)}: the ticks scheduled in a loaded chunk (none for a chunk that is not loaded); with
-     * {@code remove} they are taken out of the level. Ticks already taken for this game tick are no longer in the chunk, so {@code includeRunning}
-     * changes nothing.
+     * {@code fetchTicksInChunk(pos, remove, skipCompleted)}: 1.16's box for a chunk reaches two blocks into its west and north neighbours
+     * ({@code x} from {@code chunkX * 16 - 2} up to, not including, {@code chunkX * 16 + 16}; the same for {@code z}; any height).
      */
-    public List<TickNextTickData1171<T>> fetchTicksInChunk(ChunkPos pos, boolean remove, boolean includeRunning) {
-        List<TickNextTickData1171<T>> out = new ArrayList<>();
-        LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
-        if (chunk == null) return out;
-        LevelChunkTicks<T> ticks = chunkTicks(chunk);
-        ticks.getAll().forEach(t -> out.add(TickNextTickData1171.of(t)));
-        if (remove) ticks.removeIf(t -> true);
-        return out;
+    public List<TickNextTickData1171<T>> fetchTicksInChunk(ChunkPos pos, boolean remove, boolean skipCompleted) {
+        int x0 = (pos.x << 4) - 2;
+        int z0 = (pos.z << 4) - 2;
+        return fetch(x0, z0, x0 + 18, z0 + 18, remove, skipCompleted);
     }
 
-    /** {@code fetchTicksInArea(box, remove, includeRunning)}: the ticks of the loaded chunks inside the box. */
-    public List<TickNextTickData1171<T>> fetchTicksInArea(BoundingBox box, boolean remove, boolean includeRunning) {
-        List<TickNextTickData1171<T>> out = new ArrayList<>();
-        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
-            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+    /** {@code fetchTicksInArea(box, remove, skipCompleted)}: 1.16 tested the box's x and z with an exclusive maximum and ignored the height. */
+    public List<TickNextTickData1171<T>> fetchTicksInArea(BoundingBox box, boolean remove, boolean skipCompleted) {
+        return fetch(box.minX(), box.minZ(), box.maxX(), box.maxZ(), remove, skipCompleted);
+    }
+
+    /**
+     * 1.16's {@code fetchTicksInArea}: the scheduled ticks of the area (here: of its loaded chunks) in due order, then the ticks taken to run in this
+     * game tick and not run yet, then, unless {@code skipCompleted}, the ones already run in this game tick; {@code remove} takes all of them out
+     * (a taken tick then does not run). 1.18's {@link LevelTicks} keeps the last two in private lists, read here.
+     */
+    private List<TickNextTickData1171<T>> fetch(int x0, int z0, int x1, int z1, boolean remove, boolean skipCompleted) {
+        java.util.function.Predicate<ScheduledTick<T>> inside = t -> {
+            int x = t.pos().getX(), z = t.pos().getZ();
+            return x >= x0 && x < x1 && z >= z0 && z < z1;
+        };
+        List<ScheduledTick<T>> pending = new ArrayList<>();
+        for (int cx = x0 >> 4; cx <= (x1 - 1) >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= (z1 - 1) >> 4; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 LevelChunkTicks<T> ticks = chunkTicks(chunk);
-                ticks.getAll().filter(t -> box.isInside(t.pos())).forEach(t -> out.add(TickNextTickData1171.of(t)));
-                if (remove) ticks.removeIf(t -> box.isInside(t.pos()));
+                ticks.getAll().filter(inside).forEach(pending::add);
+                if (remove) ticks.removeIf(inside);
             }
         }
+        pending.sort(ScheduledTick.DRAIN_ORDER);
+        List<TickNextTickData1171<T>> out = new ArrayList<>();
+        pending.forEach(t -> out.add(TickNextTickData1171.of(t)));
+        LevelTicks<T> ticks = ticks();
+        java.util.Queue<ScheduledTick<T>> running = RunningTicks.toRun(ticks);
+        if (running != null) {
+            running.stream().filter(inside).forEach(t -> out.add(TickNextTickData1171.of(t)));
+            if (remove && running.removeIf(inside)) RunningTicks.toRunSet(ticks).removeIf(t -> t.pos().getX() >= x0 && t.pos().getX() < x1
+                    && t.pos().getZ() >= z0 && t.pos().getZ() < z1);
+        }
+        List<ScheduledTick<T>> done = RunningTicks.alreadyRun(ticks);
+        if (done != null) {
+            if (!skipCompleted) done.stream().filter(inside).forEach(t -> out.add(TickNextTickData1171.of(t)));
+            if (remove) done.removeIf(inside);
+        }
         return out;
+    }
+
+    /** {@code LevelTicks}' private lists of the game tick being run. */
+    private static final class RunningTicks {
+        private static final java.lang.invoke.VarHandle TO_RUN;
+        private static final java.lang.invoke.VarHandle TO_RUN_SET;
+        private static final java.lang.invoke.VarHandle ALREADY_RUN;
+
+        static {
+            java.lang.invoke.VarHandle toRun = null, toRunSet = null, alreadyRun = null;
+            try {
+                var lookup = java.lang.invoke.MethodHandles.privateLookupIn(LevelTicks.class, java.lang.invoke.MethodHandles.lookup());
+                toRun = lookup.findVarHandle(LevelTicks.class, "toRunThisTick", java.util.Queue.class);
+                toRunSet = lookup.findVarHandle(LevelTicks.class, "toRunThisTickSet", java.util.Set.class);
+                alreadyRun = lookup.findVarHandle(LevelTicks.class, "alreadyRunThisTick", List.class);
+            } catch (ReflectiveOperationException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("LevelTicks layout changed: running ticks are not fetched", e);
+            }
+            TO_RUN = toRun;
+            TO_RUN_SET = toRunSet;
+            ALREADY_RUN = alreadyRun;
+        }
+
+        @SuppressWarnings("unchecked")
+        static <T> java.util.Queue<ScheduledTick<T>> toRun(LevelTicks<T> ticks) {
+            return TO_RUN == null ? null : (java.util.Queue<ScheduledTick<T>>) TO_RUN.get(ticks);
+        }
+
+        @SuppressWarnings("unchecked")
+        static java.util.Set<ScheduledTick<?>> toRunSet(LevelTicks<?> ticks) {
+            return TO_RUN_SET == null ? new java.util.HashSet<>() : (java.util.Set<ScheduledTick<?>>) TO_RUN_SET.get(ticks);
+        }
+
+        @SuppressWarnings("unchecked")
+        static <T> List<ScheduledTick<T>> alreadyRun(LevelTicks<T> ticks) {
+            return ALREADY_RUN == null ? null : (List<ScheduledTick<T>>) ALREADY_RUN.get(ticks);
+        }
     }
 
     /** {@code copy(box, offset)}: schedules the box's ticks again moved by the offset. */

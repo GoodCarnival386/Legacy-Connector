@@ -32,7 +32,8 @@ public final class CoremodClientSites {
                 }
             });
         }
-        if (CoremodSites.Client.FIRST_PERSON_ARM.listed() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.listed() || CoremodSites.Client.FIRST_PERSON_ARM_END.listed())
+        if (CoremodSites.Client.FIRST_PERSON_ARM.listed() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.listed() || CoremodSites.Client.FIRST_PERSON_ARM_END.listed()
+                || CoremodSites.Client.FIRST_PERSON_ARM_START.listed())
             gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, CoremodClientSites::onRenderArm);
         if (CoremodSites.Client.GAME_STARTED.listed()) {
             gameBus.addListener((ClientTickEvent.Post e) -> {
@@ -78,7 +79,8 @@ public final class CoremodClientSites {
     private static void onRenderArm(net.neoforged.neoforge.client.event.RenderArmEvent e) {
         var player = e.getPlayer();
         if (drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
-                || !(CoremodSites.Client.FIRST_PERSON_ARM.active() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || CoremodSites.Client.FIRST_PERSON_ARM_END.active()))
+                || !(CoremodSites.Client.FIRST_PERSON_ARM.active() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || CoremodSites.Client.FIRST_PERSON_ARM_END.active()
+                        || CoremodSites.Client.FIRST_PERSON_ARM_START.active()))
             return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         var renderer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
@@ -89,13 +91,19 @@ public final class CoremodClientSites {
                 e.setCanceled(true);
                 return;
             }
+            if (CoremodSites.Client.FIRST_PERSON_ARM_START.active()) CoremodSites.Client.FIRST_PERSON_ARM_START.fire(renderer, legacy);
             boolean draws = !CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || !CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.vetoes(renderer, legacy);
-            if (!CoremodSites.Client.FIRST_PERSON_ARM_END.active()) {
+            // a hook that put its own parts in the model's arm: the arm is drawn through them (the legacy renderer's 1.7.10 arm)
+            boolean legacyArm = draws && renderer != null && e.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT
+                    && legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain);
+            if (!CoremodSites.Client.FIRST_PERSON_ARM_END.active() && !legacyArm) {
                 if (!draws) e.setCanceled(true);
                 return;
             }
             e.setCanceled(true);
-            if (draws && net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)
+            if (legacyArm) {
+                renderer.renderFirstPersonArm(legacy);
+            } else if (draws && net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)
                     instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arm) {
                 drawingArm = true;
                 try {
@@ -105,7 +113,7 @@ public final class CoremodClientSites {
                     drawingArm = false;
                 }
             }
-            CoremodSites.Client.FIRST_PERSON_ARM_END.fire(renderer, legacy);
+            if (CoremodSites.Client.FIRST_PERSON_ARM_END.active()) CoremodSites.Client.FIRST_PERSON_ARM_END.fire(renderer, legacy);
         } catch (RuntimeException | LinkageError ex) {
             if (handFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (first person arm)", ex);
         } finally {

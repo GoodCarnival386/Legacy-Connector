@@ -2816,6 +2816,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return exists;
     }
 
+    /**
+     * A stand-in for a model of a library's 1.12.2 release that a 1.12.2 add-on names as its parent while the library is hosted at an older release
+     * (1.7.10 mods have no json models): {@code /legacyconnector/cross-models/<ns>/<path>.json}, the same shape written for the layer; null if none.
+     */
+    private static byte[] crossModel(String ns, String path) {
+        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/cross-models/" + ns + "/" + path + ".json")) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     /** True when the model file exists (in the mods or this pack) and so does every non-vanilla parent up its chain. */
     private static boolean modelResolves(String ns, String path, Map<String, Supplier<byte[]>> out, int depth) {
         if (ns.equals("minecraft")) return true;
@@ -2823,6 +2835,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (out.containsKey(file)) return true;
         if (depth > 12) return false;
         JsonObject m = readJson(file);
+        if (m == null && crossModel(ns, path) instanceof byte[] standIn) {
+            // a shared model of a library's 1.12.2 release (an add-on's parent) whose hosted release is older and has no json models
+            out.put(file, () -> standIn);
+            return true;
+        }
         if (m == null) return false;
         if (!m.has("parent") || !m.get("parent").isJsonPrimitive()) return true;
         String parent = m.get("parent").getAsString().toLowerCase(java.util.Locale.ROOT);

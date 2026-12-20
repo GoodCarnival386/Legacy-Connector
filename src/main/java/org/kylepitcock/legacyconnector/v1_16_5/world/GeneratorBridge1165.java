@@ -353,27 +353,94 @@ public final class GeneratorBridge1165 {
     }
 
     /**
-     * {@code applyCarvers} of a 1.16 generator that never wrote one: 1.16's base generator had a concrete carving step (the carvers its biomes list, over
-     * the chunks within 8), 1.21.1's is abstract. Where no biome of the chunk lists a carver for the step, as for a mod dimension without caves, that step
-     * carved nothing, and so does this one. 1.21.1's carvers run only with a noise generator's context (its aquifer and surface rules), which such a
-     * generator does not have: a biome's listed carvers are then left out, logged once per generator class.
+     * {@code applyCarvers} of a 1.16 generator that never wrote one: 1.16's base generator had a concrete carving step, 1.21.1's is abstract. As 1.16's:
+     * for each chunk within 8, the carvers the biome at its corner lists for the step, each seeded with {@code setLargeFeatureSeed(seed + index, x, z)},
+     * carve where they start. 1.21.1's carvers take a noise generator's context; this one is a stand-in over the generator's own height and sea
+     * level ({@link #carvingGenerator}), with no aquifer (a carved cell becomes air, below a carver's lava level lava, as 1.16 carved) and 1.16's surface
+     * repair: dirt a cave opens under the surface takes the biome's 1.16 top material ({@link CarvingContext1165}). A dimension whose biomes list no
+     * carver carves nothing, as in 1.16.
      */
     public static void defaultCarvers(Object generator, WorldGenRegion region, long seed, RandomState random, net.minecraft.world.level.biome.BiomeManager biomes,
             StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
-        if (!(generator instanceof net.minecraft.world.level.chunk.ChunkGenerator g)) return;
-        net.minecraft.world.level.ChunkPos pos = chunk.getPos();
-        int qx = net.minecraft.core.QuartPos.fromBlock(pos.getMinBlockX());
-        int qz = net.minecraft.core.QuartPos.fromBlock(pos.getMinBlockZ());
-        int qy = net.minecraft.core.QuartPos.fromBlock(chunk.getMinBuildHeight());
+        if (!(generator instanceof net.minecraft.world.level.chunk.ChunkGenerator g) || !(chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)) return;
         try {
-            net.minecraft.core.Holder<Biome> biome = g.getBiomeSource().getNoiseBiome(qx, qy, qz, random.sampler());
-            if (g.getBiomeGenerationSettings(biome).getCarvers(step).iterator().hasNext()
-                    && FAILED.add("carvers:" + generator.getClass().getName())) {
-                LOG.warn("The 1.16 chunk generator {} relies on the old base generator's carving step; its biomes list carvers, which 1.21.1 runs only for a"
-                        + " noise generator, so that dimension has no carved caves", generator.getClass().getName());
+            net.minecraft.world.level.biome.BiomeSource source = g.getBiomeSource();
+            net.minecraft.world.level.biome.BiomeManager biomeManager = biomes.withDifferentSource((x, y, z) -> source.getNoiseBiome(x, y, z, random.sampler()));
+            net.minecraft.world.level.levelgen.WorldgenRandom rand = new net.minecraft.world.level.levelgen.WorldgenRandom(
+                    new net.minecraft.world.level.levelgen.LegacyRandomSource(0L));
+            net.minecraft.world.level.ChunkPos pos = chunk.getPos();
+            CarvingContext1165 context = null;
+            net.minecraft.world.level.levelgen.Aquifer aquifer = null;
+            net.minecraft.world.level.chunk.CarvingMask mask = null;
+            for (int dx = -8; dx <= 8; dx++) {
+                for (int dz = -8; dz <= 8; dz++) {
+                    net.minecraft.world.level.ChunkPos at = new net.minecraft.world.level.ChunkPos(pos.x + dx, pos.z + dz);
+                    ChunkAccess other = region.getChunk(at.x, at.z);
+                    net.minecraft.world.level.biome.BiomeGenerationSettings settings = other.carverBiome(() -> g.getBiomeGenerationSettings(
+                            source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(at.getMinBlockX()), 0,
+                                    net.minecraft.core.QuartPos.fromBlock(at.getMinBlockZ()), random.sampler())));
+                    int index = 0;
+                    for (net.minecraft.core.Holder<net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver<?>> carver : settings.getCarvers(step)) {
+                        rand.setLargeFeatureSeed(seed + index, at.x, at.z);
+                        if (carver.value().isStartChunk(rand)) {
+                            if (context == null) {
+                                context = new CarvingContext1165(carvingGenerator(g, chunk), region.registryAccess(), chunk.getHeightAccessorForGeneration(), random);
+                                aquifer = net.minecraft.world.level.levelgen.Aquifer.createDisabled((x, y, z) -> CARVED_AIR);
+                                mask = proto.getOrCreateCarvingMask(step);
+                            }
+                            carver.value().carve(context, chunk, biomeManager::getBiome, rand, aquifer, at, mask);
+                        }
+                        index++;
+                    }
+                }
             }
         } catch (RuntimeException | LinkageError e) {
             failed(generator, "applyCarvers", e);
+        }
+    }
+
+    /** No fluid at any height: a carved cell becomes air (lava comes from the carver's own lava level). */
+    private static final net.minecraft.world.level.levelgen.Aquifer.FluidStatus CARVED_AIR = new net.minecraft.world.level.levelgen.Aquifer.FluidStatus(
+            Integer.MIN_VALUE, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+
+    /** The stand-in noise generator each 1.16 generator carves with (its biome source, height and sea level), made once per generator. */
+    private static final java.util.Map<Object, net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator> CARVING_GENERATORS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * A noise generator for 1.21.1's carving context: the generator's biome source and sea level, and its height (1.16's 0 to 256 unless it says
+     * otherwise) within the level's. Its router is the empty one; the carvers only read the heights, the context's registries and the biomes.
+     */
+    static net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator carvingGenerator(net.minecraft.world.level.chunk.ChunkGenerator g,
+            net.minecraft.world.level.LevelHeightAccessor level) {
+        return CARVING_GENERATORS.computeIfAbsent(g, k -> {
+            int minY = Math.max(level.getMinBuildHeight(), Math.floorDiv(g.getMinY(), 16) * 16);
+            int top = Math.min(level.getMaxBuildHeight(), minY + Math.max(16, g.getGenDepth()));
+            int height = Math.max(16, Math.floorDiv(top - minY, 16) * 16);
+            net.minecraft.world.level.levelgen.NoiseGeneratorSettings dummy = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.dummy();
+            net.minecraft.world.level.levelgen.NoiseGeneratorSettings settings = new net.minecraft.world.level.levelgen.NoiseGeneratorSettings(
+                    net.minecraft.world.level.levelgen.NoiseSettings.create(minY, height, 1, 2), dummy.defaultBlock(), dummy.defaultFluid(),
+                    dummy.noiseRouter(), dummy.surfaceRule(), java.util.List.of(), g.getSeaLevel(), true, false, false, false);
+            return new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(g.getBiomeSource(), net.minecraft.core.Holder.direct(settings));
+        });
+    }
+
+    /**
+     * The carving context of a 1.16 generator. 1.16's carvers put the biome's top material (its surface builder's) on dirt that a cave opened below
+     * the surface; 1.21.1 asks the noise generator's surface rules for it, which a 1.16 generator does not have.
+     */
+    static final class CarvingContext1165 extends net.minecraft.world.level.levelgen.carver.CarvingContext {
+        CarvingContext1165(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator, net.minecraft.core.RegistryAccess registries,
+                net.minecraft.world.level.LevelHeightAccessor level, RandomState random) {
+            super(generator, registries, level, null, random, generator.generatorSettings().value().surfaceRule());
+        }
+
+        @Override
+        public java.util.Optional<net.minecraft.world.level.block.state.BlockState> topMaterial(
+                java.util.function.Function<net.minecraft.core.BlockPos, net.minecraft.core.Holder<Biome>> biomes, ChunkAccess chunk,
+                net.minecraft.core.BlockPos pos, boolean hasFluid) {
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165 surface = BiomeTerrain1165.surfaceOf(biomes.apply(pos).value());
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1165 config = surface == null ? null : surface.config();
+            return config == null ? java.util.Optional.empty() : java.util.Optional.ofNullable(config.getTopMaterial());
         }
     }
 

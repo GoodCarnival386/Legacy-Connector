@@ -570,7 +570,8 @@ final class NoiseSettings1165 {
             Map.entry("mansion", new int[] {80, 20, 10387319}), Map.entry("ruined_portal", new int[] {40, 15, 34222645}),
             Map.entry("shipwreck", new int[] {24, 4, 165745295}), Map.entry("ocean_ruin", new int[] {20, 8, 14357621}),
             Map.entry("bastion_remnant", new int[] {27, 4, 30084232}), Map.entry("fortress", new int[] {27, 4, 30084232}),
-            Map.entry("nether_fossil", new int[] {2, 1, 14357921}), Map.entry("buried_treasure", new int[] {1, 0, 0}));
+            Map.entry("nether_fossil", new int[] {2, 1, 14357921}), Map.entry("buried_treasure", new int[] {1, 0, 0}),
+            Map.entry("mineshaft", new int[] {1, 0, 0}));
 
     /**
      * Converts the jar's 1.16 noise settings with what its dimensions say about them (biomes, their depth, scale and surfaces), rewrites 1.16
@@ -612,6 +613,7 @@ final class NoiseSettings1165 {
                 modGrids(wrapper);
             }
             if (gen.get("settings") instanceof JsonObject inline && isOld(inline)) {
+                vanillaGrids(dimId, inline, out, stats);
                 Context ctx = context(dimId + "_settings", source, biomeFiles, entries, out, gen);
                 gen.add("settings", approximate(inline, ctx));
                 out.put(d.getKey(), GSON.toJson(d.getValue()).getBytes(StandardCharsets.UTF_8));
@@ -621,6 +623,7 @@ final class NoiseSettings1165 {
             }
             if (!(gen.get("settings") instanceof com.google.gson.JsonPrimitive p) || !p.isString()) continue;
             String settings = withNamespace(p.getAsString());
+            if (oldSettings.get(settings) != null) vanillaGrids(dimId, oldSettings.get(settings), out, stats);
             if (!oldSettings.containsKey(settings) || contexts.containsKey(settings)) continue;
             Context ctx = context(settings, source, biomeFiles, entries, out, gen);
             contexts.put(settings, ctx);
@@ -689,8 +692,8 @@ final class NoiseSettings1165 {
     }
 
     /**
-     * The structures a dimension's settings list, for each biome of the dimension (intersected when a biome is in several). A structure whose
-     * 1.16 spacing differs from vanilla's keeps vanilla's: 1.21 spaces by structure set, for every dimension alike (counted).
+     * The structures a dimension's settings list, for each biome of the dimension (intersected when a biome is in several). A vanilla structure
+     * whose 1.16 spacing differs from vanilla's keeps it in that dimension ({@link #vanillaGrids}).
      */
     private static void allow(Map<String, java.util.Set<String>> allowed, Context ctx, JsonObject settings, DataConverter1201.Stats stats) {
         modGrids(settings);
@@ -702,11 +705,6 @@ final class NoiseSettings1165 {
                 for (var e : map.entrySet()) {
                     String name = e.getKey().substring(e.getKey().indexOf(':') + 1);
                     names.add(name);
-                    int[] vanilla = VANILLA_SPACING.get(name);
-                    if (vanilla != null && e.getValue() instanceof JsonObject sp && (intOf(sp, "spacing", vanilla[0]) != vanilla[0]
-                            || intOf(sp, "separation", vanilla[1]) != vanilla[1])) {
-                        stats.add("structure_spacing_kept_vanilla");
-                    }
                 }
             }
         }
@@ -716,6 +714,39 @@ final class NoiseSettings1165 {
             if (had == null) allowed.put(b.id(), new java.util.HashSet<>(names));
             else had.retainAll(names);
         }
+    }
+
+    /** Where a dimension's own grids for vanilla structures go: {@code data/<namespace>/<this>/<path>.json} of the dimension's id. */
+    public static final String VANILLA_GRIDS_FOLDER = "legacyconnector/structure_spacing_1165";
+
+    /**
+     * 1.16 spaced each structure by the grid of the dimension's settings; 1.21 spaces a vanilla structure set alike in every dimension. The grids
+     * a dimension's settings give vanilla structures that differ from 1.16's own (spacing, separation and salt; the stronghold rings' distance,
+     * spread and count) are written beside the dimension, keyed by the 1.16 structure feature; the runtime gives that dimension's structure state
+     * those grids (StructureSpacing1165). A grid equal to 1.16's own keeps 1.21's, as the overworld does.
+     */
+    private static void vanillaGrids(String dimId, JsonObject settings, Map<String, byte[]> out, DataConverter1201.Stats stats) {
+        if (dimId == null || !(settings.get("structures") instanceof JsonObject structures)) return;
+        JsonObject grids = new JsonObject();
+        if (structures.get("stronghold") instanceof JsonObject sh && (intOf(sh, "distance", 32) != 32 || intOf(sh, "spread", 3) != 3
+                || intOf(sh, "count", 128) != 128)) {
+            grids.add("minecraft:stronghold", sh.deepCopy());
+        }
+        if (structures.get("structures") instanceof JsonObject map) {
+            for (var e : map.entrySet()) {
+                String id = withNamespace(e.getKey());
+                int[] vanilla = id.startsWith("minecraft:") ? VANILLA_SPACING.get(id.substring(10)) : null;
+                if (vanilla == null || !(e.getValue() instanceof JsonObject sp)) continue;
+                if (intOf(sp, "spacing", vanilla[0]) != vanilla[0] || intOf(sp, "separation", vanilla[1]) != vanilla[1]
+                        || intOf(sp, "salt", vanilla[2]) != vanilla[2]) {
+                    grids.add(id, sp.deepCopy());
+                }
+            }
+        }
+        if (grids.size() == 0) return;
+        String[] parts = dimId.split(":", 2);
+        out.put("data/" + parts[0] + "/" + VANILLA_GRIDS_FOLDER + "/" + parts[1] + ".json", GSON.toJson(grids).getBytes(StandardCharsets.UTF_8));
+        stats.add("structure_spacing_per_dimension");
     }
 
     /** The placement grids a dimension's settings give mods' structures, by structure id (the first dimension's grid for a structure in several). */
