@@ -2180,9 +2180,10 @@ public final class Mc1201Migration {
     /** Context carried by an extra trailing parameter of the 1.21.1 method: the type to the {@link MigrateContext} getter that returns it. */
     private static final java.util.Map<String, String[]> EXTRAS = java.util.Map.of(
             PROVIDER, new String[] {"provider", "()L" + PROVIDER + ";"},
-            "net/minecraft/network/syncher/SynchedEntityData$Builder", new String[] {"builder", "()Lnet/minecraft/network/syncher/SynchedEntityData$Builder;"});
+            "net/minecraft/network/syncher/SynchedEntityData$Builder", new String[] {"builder", "()Lnet/minecraft/network/syncher/SynchedEntityData$Builder;"},
+            "net/minecraft/server/level/ServerEntity", new String[] {"serverEntity", "()Lnet/minecraft/server/level/ServerEntity;"});
 
-    /** A call of a bridged method that Minecraft implements: appends the registry provider (or entity data builder) the 1.21.1 method needs. */
+    /** A call of a bridged method that Minecraft implements: appends the registry provider (or entity data builder, or tracker entry) the 1.21.1 method needs. */
     private static boolean addProvider(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         for (Bridge b : t.bridges) {
             if (!b.oldName().equals(call.name) || !b.oldDesc().equals(call.desc)) continue;
