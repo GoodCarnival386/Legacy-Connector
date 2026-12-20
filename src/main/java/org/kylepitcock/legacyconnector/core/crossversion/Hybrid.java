@@ -42,6 +42,17 @@ public interface Hybrid {
         /** The registry name ({@code namespace:path}) the hybrid's parent class gave it in its own version, or null. */
         String defaultName(Object hybrid);
 
+        /**
+         * Registers the hybrids whose parent's own registration was held back, that no registry of the other version took, and that a block
+         * field of the parent mod now holds in place of the block registered under the name the parent asked for; returns how many. The parent's release for the other version registered such objects itself (1.12.2 Botania
+         * registered the blocks its {@code ModBlocks} fields hold in its own registry event, so an add-on that swapped a field in preInit had its
+         * block registered); the older release registered its own in preInit, before the add-on swapped them. Called after the other version's
+         * block registry event.
+         */
+        default int registerUnclaimed() {
+            return 0;
+        }
+
         /** The translation key (without {@code tile.}/{@code item.}) the other version's code set on the view. */
         void translationKey(Object hybrid, String key);
 
