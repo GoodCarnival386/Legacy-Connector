@@ -2057,7 +2057,15 @@ public class World implements IBlockAccess {
     private legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk mcc$view(net.minecraft.world.level.chunk.ChunkAccess access) {
         McChunkView last = mcc$lastView;
         if (last != null && last.access() == access) return last.view();
+        // a loaded chunk keeps its view while it lives (mods key weak maps by the Chunk object: see ChunkViewAnchor); only when a coremod asks for it
+        var anchor = access instanceof org.kylepitcock.legacyconnector.core.ChunkViewAnchor a
+                && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesCollision.CHANGE_ALLOWED.listed() ? a : null;
+        if (anchor != null && anchor.mcc$anchoredView() instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk kept && kept.worldObj == this) {
+            mcc$lastView = new McChunkView(access, kept);
+            return kept;
+        }
         var view = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
+        if (anchor != null) anchor.mcc$anchorView(view);
         mcc$lastView = new McChunkView(access, view);
         return view;
     }

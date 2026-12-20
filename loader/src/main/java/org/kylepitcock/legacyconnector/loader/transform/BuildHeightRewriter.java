@@ -391,9 +391,15 @@ public final class BuildHeightRewriter {
         for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
             if (!readsEntityY(insn)) continue;
             if (!(insn.getPrevious() instanceof VarInsnNode prev) || prev.getOpcode() != Opcodes.ALOAD) continue;
-            if (!(insn.getNext() instanceof LdcInsnNode ldc) || !(ldc.cst instanceof Double d)) continue;
-            if (d >= 0.0D || d < -64.0D) continue;
-            AbstractInsnNode cmp = ldc.getNext();
+            // a constant below the bottom (-10.0), or the plain 0 (dconst_0: Galacticraft's rockets kill themselves at posY < 0, which on a flat world
+            // whose ground is at -60 was the whole world)
+            AbstractInsnNode constant = insn.getNext();
+            double d;
+            if (constant instanceof LdcInsnNode ldc && ldc.cst instanceof Double dd) d = dd;
+            else if (constant != null && constant.getOpcode() == Opcodes.DCONST_0) d = 0.0D;
+            else continue;
+            if (d > 0.0D || d < -64.0D) continue;
+            AbstractInsnNode cmp = constant.getNext();
             if (cmp == null || (cmp.getOpcode() != Opcodes.DCMPL && cmp.getOpcode() != Opcodes.DCMPG)) continue;
             AbstractInsnNode jump = cmp.getNext();
             if (jump == null || (jump.getOpcode() != Opcodes.IFLT && jump.getOpcode() != Opcodes.IFLE
@@ -404,8 +410,8 @@ public final class BuildHeightRewriter {
             replacement.add(new LdcInsnNode(d));
             MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "shiftBottom", desc, false);
             replacement.add(call);
-            insns.insert(ldc, replacement);
-            insns.remove(ldc);
+            insns.insert(constant, replacement);
+            insns.remove(constant);
             insn = jump;
             n++;
         }

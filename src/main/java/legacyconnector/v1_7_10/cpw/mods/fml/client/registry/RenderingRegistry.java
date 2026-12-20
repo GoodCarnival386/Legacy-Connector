@@ -8,6 +8,8 @@ import legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManage
 /** Legacy renderer registration: entity renderers (drawn by the entity bridge) and block render handlers. */
 public class RenderingRegistry {
     private static final Map<Integer, ISimpleBlockRenderingHandler> BLOCK_HANDLERS = new ConcurrentHashMap<>();
+    /** The registered handler objects: a renderer that is block handler and tile renderer at once (one MalisisRenderer for both) is one object. */
+    private static final java.util.Set<Object> HANDLER_OBJECTS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     private static final RenderingRegistry INSTANCE = new RenderingRegistry();
 
     /** Forge's private field of this name, read reflectively (JABBA). */
@@ -43,11 +45,22 @@ public class RenderingRegistry {
     }
 
     public static void registerBlockHandler(ISimpleBlockRenderingHandler handler) {
-        if (handler != null) BLOCK_HANDLERS.put(handler.getRenderId(), handler);
+        if (handler != null) {
+            BLOCK_HANDLERS.put(handler.getRenderId(), handler);
+            HANDLER_OBJECTS.add(handler);
+        }
     }
 
     public static void registerBlockHandler(int renderId, ISimpleBlockRenderingHandler handler) {
-        if (handler != null) BLOCK_HANDLERS.put(renderId, handler);
+        if (handler != null) {
+            BLOCK_HANDLERS.put(renderId, handler);
+            HANDLER_OBJECTS.add(handler);
+        }
+    }
+
+    /** Whether {@code renderer} is also a registered block handler: chunk meshing threads then call into the same object (see LegacyBlockEntityRenderer). */
+    public static boolean mcc$isBlockHandler(Object renderer) {
+        return renderer != null && HANDLER_OBJECTS.contains(renderer);
     }
 
     public static ISimpleBlockRenderingHandler mcc$blockHandler(int renderId) {
