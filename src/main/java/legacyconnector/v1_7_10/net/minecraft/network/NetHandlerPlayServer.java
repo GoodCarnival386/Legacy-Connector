@@ -8,7 +8,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText;
  * player)}: CoFH, EnderIO), overriding {@link #sendPacket} to drop what would go to a client that does not exist.
  */
 public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecraft.network.play.INetHandlerPlayServer {
-    public final EntityPlayerMP playerEntity;
+    /** Not final, as in 1.7.10: a respawned player takes over the old player's handler ({@code EntityPlayerMP.mcc$keepHandler}). */
+    public EntityPlayerMP playerEntity;
     public final legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer serverController;
     public final NetworkManager netManager;
 

@@ -129,6 +129,15 @@ public final class CoremodSites {
             new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
             "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V#after:fload 2");
 
+    /**
+     * NetHandlerPlayServer.processVanilla250Packet, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
+     * registered with it ({@code FmlChannelBridge.deliver} calls the place there, before the game's own {@code MC|} channels). Values: packet, net handler.
+     */
+    public static final Site SERVER_PAYLOAD = site("custom payload (server)", new Class<?>[] {
+            legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload.class, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer.class},
+            "net/minecraft/network/NetHandlerPlayServer.func_147349_a(Lnet/minecraft/network/play/client/C17PacketCustomPayload;)V#head-cancel")
+            .returns(boolean.class);
+
     /** EntityPlayer.isInBed (the check that wakes a sleeper whose bed is gone), first thing: true keeps the player asleep. Value: player. */
     public static final Site IN_BED = site("sleeping without a bed", new Class<?>[] {PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_71065_l()Z#after:aload 0");
@@ -493,6 +502,26 @@ public final class CoremodSites {
         public static final Site LEFT_CLICK = site("left click", new Class<?>[0], MC + "func_147116_af()V#head-cancel", MC + "func_147115_a(Z)V#head-cancel");
         /** Minecraft.rightClickMouse: the ticks before the next right click (4). */
         public static final Site RIGHT_CLICK_DELAY = site("right click delay", new Class<?>[] {int.class}, MC + "func_147121_ag()V#const:4").returns(int.class);
+        /**
+         * NetHandlerPlayClient.handleCustomPayload, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
+         * registered with it ({@code FmlChannelBridge.deliver} calls the place there). Values: packet, net handler.
+         */
+        public static final Site CUSTOM_PAYLOAD = site("custom payload (client)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload.class,
+                legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.class},
+                "net/minecraft/client/network/NetHandlerPlayClient.func_147240_a(Lnet/minecraft/network/play/server/S3FPacketCustomPayload;)V#head-cancel")
+                .returns(boolean.class);
+        /**
+         * Minecraft.loadWorld(world, message), early (after the achievement toast is cleared): it ran on joining, on every dimension change and on leaving
+         * (null world). The modern place is {@code updateLevelInEngines}, which the game calls on each of those.
+         */
+        public static final Site WORLD_CHANGE = site("client world loaded or left", new Class<?>[0],
+                MC + "func_71353_a(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V#after:invokevirtual net/minecraft/client/gui/achievement/GuiAchievement.func_146257_b()V");
+        /** SkinManager.loadSkin(texture, type, callback), first thing (the shim's own method). Values: texture, type, callback. */
+        public static final Site SKIN_LOAD = site("skin texture load", new Class<?>[] {com.mojang.authlib.minecraft.MinecraftProfileTexture.class,
+                com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.class,
+                legacyconnector.v1_7_10.net.minecraft.client.resources.SkinManager.SkinAvailableCallback.class},
+                "net/minecraft/client/resources/SkinManager.func_152789_a(Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;Lnet/minecraft/client/resources/SkinManager$SkinAvailableCallback;)Lnet/minecraft/util/ResourceLocation;#head");
         /** PlayerControllerMP.onPlayerDestroyBlock, first thing: true leaves the block. */
         public static final Site BLOCK_DESTRUCTION = site("block destruction", new Class<?>[0], "net/minecraft/client/multiplayer/PlayerControllerMP.func_78751_a(IIII)Z#head");
         /** EntityPlayerSP.setSprinting: true keeps the player from sprinting. Values: player, sprinting. */

@@ -152,7 +152,7 @@ public final class NetworkBridge {
                 IMessage message = ctor.newInstance();
                 message.fromBytes(org.kylepitcock.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 MessageContext ctx = toServer
-                        ? new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(context.player())))
+                        ? new MessageContext(Side.SERVER, EntityPlayerMP.mcc$get$playerNetServerHandler((EntityPlayerMP) EntityBridge.wrap(context.player())))
                         : new MessageContext(Side.CLIENT, null);
                 if (TRACE && traced++ < 400) LOG.info("Legacy message {} on channel {} arrived {} (player {})", type.getName(), name, toServer ? "at the server" : "at the client", context.player().getName().getString());
                 // a player's packet is one explicit action: the server-side handler's reads load chunks as in 1.7.10 (LOTR's map travel
@@ -194,7 +194,7 @@ public final class NetworkBridge {
                 ctor.setAccessible(true);
                 IMessage message = ctor.newInstance();
                 message.fromBytes(org.kylepitcock.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
-                handler.onMessage(message, new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(player))));
+                handler.onMessage(message, new MessageContext(Side.SERVER, EntityPlayerMP.mcc$get$playerNetServerHandler((EntityPlayerMP) EntityBridge.wrap(player))));
             } catch (Exception e) {
                 org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);

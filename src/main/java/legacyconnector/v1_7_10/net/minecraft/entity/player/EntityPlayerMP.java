@@ -151,6 +151,16 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         p.mcc$netHandler = handler;
     }
 
+    /**
+     * A respawn made a new player for the same connection: 1.7.10's {@code respawnPlayer} gave it the old player's handler (whatever mods and coremods
+     * kept on the handler stays), now pointing at the new player.
+     */
+    public static void mcc$keepHandler(EntityPlayerMP before, EntityPlayerMP now) {
+        if (before == null || now == null || before == now || before.mcc$netHandler == null) return;
+        before.mcc$netHandler.playerEntity = now;
+        now.mcc$netHandler = before.mcc$netHandler;
+    }
+
     /** Whether the player respawns at their spawn point even without a bed or anchor there (the point was set by a command). */
     public boolean isSpawnForced(int dimension) {
         return mcc$serverPlayer().isRespawnForced();

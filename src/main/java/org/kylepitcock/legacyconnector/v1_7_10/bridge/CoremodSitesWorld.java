@@ -264,7 +264,7 @@ public final class CoremodSitesWorld {
         Object legacy = EntityBridge.wrap(player);
         if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mp)) return;
         Object packet = legacyPacket == null ? null : legacyPacket.get();
-        PLAYER_PACKET.fire(new legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer(mp), packet == null ? new OtherPacket() : packet);
+        PLAYER_PACKET.fire(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$get$playerNetServerHandler(mp), packet == null ? new OtherPacket() : packet);
     }
 
     /** The legacy view of a movement packet (C04 position, C05 look, C06 both, C03 on-ground only). */

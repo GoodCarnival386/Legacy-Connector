@@ -78,6 +78,15 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `ATTACK_KEY` / `USE_KEY`, on the `keyAttack` / `keyUse` reads of 1.21's `handleKeybinds` (`ClientClickKeysHookMixin`). The creative
      inventory's mouse wheel turn -> `CoremodSitesClientGui.CREATIVE_SCROLL`, on `mouseScrolled` (offering the screen's legacy view, which holds the
      buttons mods added). Client scenario `fisk1710-input`.
+   - Hooks first in `NetHandlerPlayClient.handleCustomPayload` / `NetHandlerPlayServer.processVanilla250Packet` (Customizable Player Models runs its
+     network there) -> `CoremodSites.Client.CUSTOM_PAYLOAD` / `CoremodSites.SERVER_PAYLOAD`, in `FmlChannelBridge.deliver` for the channels no mod
+     registered with FML (the only payloads those methods saw in 1.7.10), before the game's `MC|` channels; a hook's true takes the packet. A
+     server-side packet comes with the player's one `NetHandlerPlayServer`, as in 1.7.10 (what a mod or coremod keeps on it, added fields included,
+     is there for the next packet; a respawned player takes it over). `Minecraft.loadWorld` -> `WORLD_CHANGE` (`updateLevelInEngines`: joining,
+     dimension changes, leaving); `SkinManager.loadSkin(texture, type, callback)`'s head -> `SKIN_LOAD`, in the shim's method. The player render
+     hooks of that mod (`RendererLivingEntity.doRender`'s armour model render and colour calls, the cape flag, the first person hand, the skull)
+     have no place yet: they sit on 1.7.10's `RenderPlayer` path, which draws a player here only when a mod registered its own player renderer.
+     Client scenario `cpm1710-load`.
    - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
      `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
    - `ItemRenderer.renderItemInFirstPerson`'s held stack and swing progress reads answered by hooks (Fisk's Superheroes adds its own punch swing) ->
