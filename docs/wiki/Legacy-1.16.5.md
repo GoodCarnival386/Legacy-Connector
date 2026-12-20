@@ -210,6 +210,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   Seen in a client: scenario `models1165-twilight` (Twilight Forest 1.16.5: deer, bighorn sheep, boar, kobold, redcap, minotaur, skeleton druid,
   troll, plus the 1.16 zombie/skeleton models), plain and under Sodium + Iris. Forge 36 asked `isLayered`/`getLayerModels` only when drawing an
   item (`ForgeHooksClient.drawItemLayered`); block models chose their quads per layer in `getQuads`, so translated block models keep that path.
+  A `ModelRenderer` subclass that keeps its own boxes and children and draws them in its `render(..., r, g, b, a)` override (Citadel's
+  `AdvancedModelBox`, the base of Alex's Mobs and Ice and Fire models) gets a bridge from 1.21.1's `render(..., colour)` (forward 1.20.1
+  `mc-bridges`, as `Model.renderToBuffer`; `super.render` of the old shape reaches the 1.21.1 method): before, 1.21.1 drew the part's own empty
+  lists and those mobs were invisible (only their shadows). Seen in a client: scenario `models1165-mobs` (Guard Villagers, Alex's Mobs, Ice and
+  Fire, Aquaculture), plain, under Sodium + Iris and under Iris with the BSL pack (`models1165-twilight` too).
+- Resources of other mods: Forge 36 loaded every mod through one class loader, so `Class.getResource(AsStream)` on a library class found any mod's
+  file (Citadel reads `/assets/<mod>/models/tabula/*.tbl` of the mod using it; Ice and Fire's client setup failed and registered no renderers).
+  1.16.5 jars route those calls through `ResourceCompat` (whole-loader fallback), as the 1.7.10/1.12.2 pipeline does.
 - `MultiPlayerGameMode.handleInventoryMouseClick` returns the stack the slot held before the click, which is what 1.16 reported for a plain click,
   not the exact result of every click type. Chat messages by id are found again only if they were added through the adapted `addMessage(c, id)`.
 - Fog: exponential fog is exact in 1.16 render types, 1.16 GLSL programs, the game's core shaders and Sodium's terrain shader: the frame's linear
