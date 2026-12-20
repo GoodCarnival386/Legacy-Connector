@@ -1,0 +1,85 @@
+package org.kylepitcock.legacyconnector.v1_20_1.migrate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+/**
+ * A legacy recipe unifier's hook on RecipeManager.apply: it sees its own version's JSON, and what it changes comes back in 1.21.1's shape. The case is
+ * a pack's gear unification: a lead gear recipe of one mod whose result the unifier points at the preferred mod's lead gear.
+ */
+class LegacyRecipeJson1201Test {
+    private static ResourceLocation id(String s) {
+        return ResourceLocation.parse(s);
+    }
+
+    private static JsonObject json(String s) {
+        return JsonParser.parseString(s).getAsJsonObject();
+    }
+
+    private static final String GEAR = "{\"type\":\"minecraft:crafting_shaped\",\"key\":{\"#\":{\"tag\":\"c:ingots/lead\"},\"i\":{\"tag\":\"c:nuggets/iron\"}},"
+            + "\"pattern\":[\" # \",\"#i#\",\" # \"],\"result\":{\"id\":\"thermal:lead_gear\"}}";
+    private static final String PLAIN = "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"minecraft:stick\"}],"
+            + "\"result\":{\"count\":2,\"id\":\"minecraft:torch\"}}";
+
+    @Test
+    void theHookSeesItsOwnShapeAndItsEditComesBackInTheNewOne() {
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("thermal:parts/lead_gear"), json(GEAR));
+        JsonObject plain = json(PLAIN);
+        real.put(id("minecraft:torch_test"), plain);
+        real.put(id("minecraft:gone"), json(PLAIN));
+
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        assertNotSame(real, view);
+        JsonObject gear = view.get(id("thermal:parts/lead_gear")).getAsJsonObject();
+        assertEquals("thermal:lead_gear", gear.getAsJsonObject("result").get("item").getAsString(), "a 1.20.1 result names its item under \"item\"");
+        assertFalse(gear.getAsJsonObject("result").has("id"));
+        assertEquals("forge:ingots/lead", gear.getAsJsonObject("key").getAsJsonObject("#").get("tag").getAsString(), "Forge's tag, as the mod wrote it");
+        assertEquals("thermal:lead_gear", real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result").get("id").getAsString(),
+                "the real map is untouched while the hook runs");
+
+        // what the unifier does: the preferred mod's gear in place of this one (in place), a recipe dropped, a recipe added
+        gear.getAsJsonObject("result").addProperty("item", "alltheores:lead_gear");
+        view.remove(id("minecraft:gone"));
+        view.put(id("lctest:added"), json("{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"tag\":\"forge:ingots/lead\"}],"
+                + "\"result\":{\"item\":\"alltheores:lead_gear\",\"count\":1}}"));
+        LegacyRecipeJson1201.exit(view);
+
+        JsonObject result = real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
+        assertEquals("alltheores:lead_gear", result.get("id").getAsString(), "the unified result, in 1.21.1's shape");
+        assertFalse(result.has("item"));
+        assertEquals("c:ingots/lead", real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("key").getAsJsonObject("#").get("tag")
+                .getAsString());
+        assertSame(plain, real.get(id("minecraft:torch_test")), "a recipe the hook left alone keeps its 1.21.1 JSON");
+        assertFalse(real.containsKey(id("minecraft:gone")));
+        JsonObject added = real.get(id("lctest:added")).getAsJsonObject();
+        assertEquals("alltheores:lead_gear", added.getAsJsonObject("result").get("id").getAsString());
+        assertEquals("c:ingots/lead", added.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("tag").getAsString());
+
+        LegacyRecipeJson1201.exit(view); // a second return of the same hook changes nothing more
+        assertEquals(3, real.size());
+    }
+
+    @Test
+    void ingredientsKeepTheirItemKeyAndUnmappedTagsStay() {
+        JsonObject o = json("{\"ingredients\":[{\"item\":\"minecraft:stick\"},{\"tag\":\"minecraft:planks\"}],\"result\":{\"id\":\"minecraft:torch\","
+                + "\"count\":4,\"components\":{}},\"output\":{\"id\":\"x:y\",\"type\":\"z\"}}");
+        JsonObject legacy = LegacyRecipeJson1201.toLegacy(o).getAsJsonObject();
+        assertEquals("minecraft:stick", legacy.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("item").getAsString());
+        assertEquals("minecraft:planks", legacy.getAsJsonArray("ingredients").get(1).getAsJsonObject().get("tag").getAsString());
+        assertEquals("minecraft:torch", legacy.getAsJsonObject("result").get("item").getAsString());
+        assertTrue(legacy.getAsJsonObject("output").has("id"), "an object with other keys is not an item stack");
+        assertSame(o.getAsJsonArray("ingredients"), legacy.getAsJsonArray("ingredients"), "unchanged parts are shared, not copied");
+    }
+}
