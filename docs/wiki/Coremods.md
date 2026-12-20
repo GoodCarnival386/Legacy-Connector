@@ -102,7 +102,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      the model itself: invisible players). Partial: the model drawn again with the hurt or the colour multiplier tint (render calls and colours 4 to 7
      of `doRender`) and the held item's colours have no place; the modern renderer does the same effect in one pass (the overlay texture tints the
      one draw, the item renderer tints each layer). Client scenarios `cpm1710-model` (the mod's own default model, exported by its editor) and
-     `cpm1710-model-parts` (a part and a walking animation of its own, armour, and the player's head on a block).
+     `cpm1710-model-parts` (a part and a walking animation of its own, armour, a cape, the player invisible alone and on a team that sees friendly invisibles, and the
+     player's head on a block). The shim's `RendererLivingEntity.renderModel` draws an invisible entity the viewer may still see see-through, as 1.7.10 did.
    - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
      `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
    - `ItemRenderer.renderItemInFirstPerson`'s held stack and swing progress reads answered by hooks (Fisk's Superheroes adds its own punch swing) ->
