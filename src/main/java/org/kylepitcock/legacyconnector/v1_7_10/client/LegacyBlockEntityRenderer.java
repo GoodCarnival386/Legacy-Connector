@@ -113,9 +113,10 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         // A renderer that is also the block handler of its block (MalisisRenderer: one object for the world block, the tile entity and the item) is
         // called by chunk meshing threads (IsbrhBlockModel.capture) while it draws here: its fields (the shape, the vertex lists, the Tessellator it kept)
         // are shared, so two threads drew into each other (an IndexOutOfBounds in the Tessellator, a door drawn at a quarter of its size). Same
-        // lock order as the capture: capture lock first, then the renderer's monitor.
+        // lock order as the capture: capture lock first, then the renderer's monitor. The capture lock is taken for every tile renderer, as for items:
+        // renderers keep the Tessellator they read at construction (the render thread's) and the capture draws into it from a mesh thread.
         boolean shared = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$isBlockHandler(renderer);
-        boolean heldLock = shared && RenderContext.holdItemLock();
+        boolean heldLock = RenderContext.holdItemLock(); // every tile renderer: a mod's renderers keep the one Tessellator (and the capture's thread-bound ones are not theirs)
         try {
             if (shared) {
                 synchronized (renderer) {

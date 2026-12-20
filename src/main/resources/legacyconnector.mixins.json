@@ -256,6 +256,7 @@
     "ItemStackSaveHolderMixin",
     "ItemStackStreamHolderMixin",
     "LevelChunkSetBlockHookMixin",
+    "LevelChunkViewAnchorMixin",
     "EnderManMaskHookMixin",
     "PlayerKeepInventoryHookMixin",
     "ServerPlayerKeepInventoryHookMixin",
