@@ -1641,7 +1641,14 @@ public final class InjectionRepair {
         if (!inject) {
             // a name-only selector of a method 1.21.1 overloads: the translated jar has no refmap, so Mixin would take the first overload; the refmap's
             // descriptor, when 1.21.1 declares it, pins the one the mod meant (1.20 added LootTable.getRandomItemsRaw(LootParams, ..) beside (LootContext, ..))
-            if (desc == null) return hint != null && lk.declared().size() > 1 && lk.declared().contains(hint) ? Outcome.repair(prefix + name + hint, List.of()) : Outcome.EXACT;
+            if (desc == null) {
+                if (hint != null && lk.declared().size() > 1 && lk.declared().contains(hint)) return Outcome.repair(prefix + name + hint, List.of());
+                // no refmap entry either (a Forge method, remap=false): a @ModifyConstant handler takes the target's leading parameters after the value, and
+                // the one overload they fit is the one the mod meant (a put-back 1.20.1 method beside 1.21.1's: Forge's Sheep.onSheared(.., fortune) and
+                // IShearable.onSheared(..))
+                String fit = MODIFY_CONSTANT.equals(injector) && lk.declared().size() > 1 ? overloadOfCaptured(handler, lk.declared()) : null;
+                return fit != null ? Outcome.repair(prefix + name + fit, List.of()) : Outcome.EXACT;
+            }
             List<String> c = additions(desc, decl);
             if (c.size() != 1) {
                 Outcome moved = movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk);
@@ -1771,6 +1778,21 @@ public final class InjectionRepair {
     }
 
     private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
+
+    /** The one declared overload whose parameters begin with those a value handler ({@code (value, target parameters..)}) captures, or null. */
+    static String overloadOfCaptured(MethodNode handler, List<String> declared) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length < 2) return null;
+        List<Type> captured = Arrays.asList(ha).subList(1, ha.length);
+        String found = null;
+        for (String d : declared) {
+            Type[] da = Type.getArgumentTypes(d);
+            if (da.length < captured.size() || !Arrays.asList(da).subList(0, captured.size()).equals(captured)) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
+    }
     private static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     private static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
