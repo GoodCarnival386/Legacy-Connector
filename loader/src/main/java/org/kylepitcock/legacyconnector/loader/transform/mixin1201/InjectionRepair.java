@@ -1631,6 +1631,13 @@ public final class InjectionRepair {
         }
         if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);
+        if (inject && desc == null && lk.declared().size() > 1) {
+            // a name-only @Inject into a method the host overloads (the 1.19.2 LootTables.apply(json, resources, profiler) the loot stand-in keeps beside
+            // 1.20.1's apply(collected)): Mixin takes the first overload, and a handler that captures the target's arguments then fails "Invalid
+            // descriptor". A callback takes all target arguments or none, so the arguments before its CallbackInfo name the one overload meant
+            String fit = overloadOfCallback(handler, lk.declared());
+            if (fit != null) return Outcome.repair(prefix + name + fit, List.of());
+        }
         if (MODIFY_RETURN.equals(injector)) {
             // a target whose return type changed (double -> Vec3): the table's value adapter wraps the handler
             String o = desc != null ? desc : hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
@@ -1780,6 +1787,29 @@ public final class InjectionRepair {
     private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
 
     /** The one declared overload whose parameters begin with those a value handler ({@code (value, target parameters..)}) captures, or null. */
+    /**
+     * The overload of a name-only {@code @Inject}: the one whose arguments are exactly the handler's arguments before its {@code CallbackInfo}; null when
+     * the handler captures none (any overload fits) or more than one fits.
+     */
+    static String overloadOfCallback(MethodNode handler, List<String> declared) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int ci = -1;
+        for (int i = 0; i < ha.length && ci < 0; i++) {
+            String n = ha[i].getSort() == Type.OBJECT ? ha[i].getInternalName() : "";
+            if (n.equals("org/spongepowered/asm/mixin/injection/callback/CallbackInfo")
+                    || n.equals("org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable")) ci = i;
+        }
+        if (ci <= 0) return null;
+        List<Type> captured = Arrays.asList(ha).subList(0, ci);
+        String found = null;
+        for (String d : declared) {
+            if (!Arrays.asList(Type.getArgumentTypes(d)).equals(captured)) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
+    }
+
     static String overloadOfCaptured(MethodNode handler, List<String> declared) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         if (ha.length < 2) return null;
