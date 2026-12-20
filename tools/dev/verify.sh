@@ -204,7 +204,7 @@ for s in "${names[@]}"; do
       *) jars+=("$ver|$j");;
     esac
   done < <(resolve_suites "$file")
-  if [ -n "$setup" ]; then echo "  SETUP: ambiguous jar pick for:$setup (see the NOTE lines above; fix the suite file)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"${setup# }\"}"; continue; fi
+  if [ -n "$setup" ]; then echo "  SETUP: ambiguous jar pick, or a pinned jar absent while another build of it is there, for:$setup (see the NOTE lines above; fix the suite file or the jar folders)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"${setup# }\"}"; continue; fi
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 
   # Minecraft 1.2.5 is on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath

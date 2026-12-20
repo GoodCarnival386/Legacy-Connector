@@ -73,7 +73,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public static final legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB NULL_AABB = null;
 
     protected SoundType blockSoundType = SoundType.STONE;
-    protected final legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer blockState;
+    protected legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer blockState; // not final: mcc$replaceBlockState
     private legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState defaultBlockState;
 
     protected MapColor blockMapColor;
@@ -114,6 +114,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer getBlockState() {
         return blockState;
+    }
+
+    /**
+     * Layer use: states known only after the block was made (the 1.12.2 view of another version's hybrid block takes the states its parent's
+     * 1.12.2 release defined). Before the block is registered.
+     */
+    public final void mcc$replaceBlockState(legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer container) {
+        this.blockState = container;
+        setDefaultState(container.getBaseState());
     }
 
     protected final void setDefaultState(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {

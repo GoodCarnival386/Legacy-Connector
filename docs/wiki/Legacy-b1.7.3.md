@@ -1608,7 +1608,7 @@ is synthesized, so a mod's chest subclass gets a null block entity (Pfaeff); (4)
 unverified here: BabyAnimals, NetherCraft, Fossil, Zeppelin, Dragon); (5) Portal Gun `mod_PortalGun.getInstance()` is null during block callbacks;
 (6) an unregistered legacy `Biome` instance in a mod dimension falls back with one logged failure (Labyrinths).
 
-Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
+Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`, or a folder of flat jars passed as `SEARCH_EXTRA`: a suite line names one jar, so a nested or rooted archive goes in as the payload `test_b173_one.py` stages, resources included; Aether's Phoenix bow test fails on a jar without the archive's textures. b173-redpower stays jar-missing: no Beta RedPower build is downloadable); `verify.py`
 reports `b173Mod`, `b173Blk`, `b173CbF` (failed legacy callbacks) and `b173TstF` (self tests that logged `TEST failed`). The stub list was regenerated
 (`tools/compat/probe.py <dir> --mc b1.7.3 --json raw.json --dry-run --no-history`, then `tools/dev/agent-tasks/make_stub_list.py b1.7.3 raw.json`):
 placeholders 2686 to 2528, unlinkable members 296 unchanged.

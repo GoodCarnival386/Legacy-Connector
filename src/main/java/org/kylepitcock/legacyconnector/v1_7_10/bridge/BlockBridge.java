@@ -488,6 +488,9 @@ public final class BlockBridge {
     }
 
     public static void register(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
+        // another version's add-on's block that extends a mod's block registers when that version's registry gets it (Hybrids1710), not from
+        // the parent's constructor (a 1.7.10 mod's setBlockName registering itself)
+        if (Hybrids1710.heldBack(block, name)) return;
         // a block of a numeric-id version that took another block's id (cleared, then constructed there) holds that block's place: no block of its own
         if (org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.adoptOnRegister(block)) return;
         registerLocked(block, itemClass, name, modId, itemArgs);
@@ -545,6 +548,42 @@ public final class BlockBridge {
             ItemBlock item = instantiateItemBlock(itemClass, block, itemArgs);
             if (item != null) ItemBridge.registerBlockItem(item, block, id, legacyName);
         }
+    }
+
+    /**
+     * The registered block whose name, compared without case, underscores and dots, is {@code namespace:path}: how another version names it
+     * (1.12.2 Botania's {@code botania:terraplate} for 1.7.10's {@code Botania:terraPlate}). Null when none.
+     */
+    static synchronized Block byLooseName(String namespace, String path) {
+        String want = loose(path);
+        for (Map.Entry<String, Block> e : BY_NAME.entrySet()) {
+            String n = e.getKey();
+            int c = n.indexOf(':');
+            if (c < 0 || !loose(n.substring(c + 1)).equals(want)) continue;
+            String domain = n.substring(0, c);
+            if (domain.equalsIgnoreCase(namespace) || Ids.modernModId(domain).equals(namespace)) return e.getValue();
+        }
+        return null;
+    }
+
+    private static String loose(String s) {
+        return s.replace("_", "").replace(".", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** A plain item block for a registered block that has none (another version's add-on's item block of it); answers its modern item. */
+    static net.minecraft.world.item.Item plainItemBlock(Block block) {
+        var modern = modernBlock(block);
+        var existing = net.minecraft.world.item.Item.BY_BLOCK.get(modern);
+        if (existing != null && existing != net.minecraft.world.item.Items.AIR) return existing;
+        String legacyName;
+        synchronized (BlockBridge.class) {
+            legacyName = NAMES.get(block);
+        }
+        ItemBlock item = instantiateItemBlock(ItemBlock.class, block, new Object[0]);
+        if (item == null || legacyName == null) return null;
+        ItemBridge.registerBlockItem(item, block, BuiltInRegistries.BLOCK.getKey(modern), legacyName);
+        var made = net.minecraft.world.item.Item.BY_BLOCK.get(modern);
+        return made != null && made != net.minecraft.world.item.Items.AIR ? made : ItemBridge.toModern(item, 1, 0).getItem();
     }
 
     /** Old id -> renamed id in a registry (a renamed legacy block or item, core/NameMappings): existing worlds and recipes resolve. */
