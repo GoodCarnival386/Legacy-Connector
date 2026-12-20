@@ -321,6 +321,9 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             Group group = build(offset.getX(), offset.getY() + PLAN_Y, offset.getZ(), mode, handler.hashCode(), true);
             if (group.parts().isEmpty()) return false;
             StructureBoundingBox chunk = new StructureBoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+            // village self test: the mod blocks this piece sets itself in this chunk (not what neighbouring chunks' features put in its box)
+            BoundingBox counted = PLACED != null ? overlap(getBoundingBox(manager, offset, rotation), box) : null;
+            net.minecraft.world.level.block.state.BlockState[] before = counted != null ? snapshot(level, counted) : null;
             World world = World.mcc$wrap(level);
             Random rand = new Random(random.nextLong());
             // planned at PLAN_Y: down to the street the jigsaw put it on (the village's stand-ins too, which components may keep)
@@ -336,10 +339,55 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
                     if (REPORTED.incrementAndGet() <= 12) LOG.warn("Legacy village building {} failed at {}", component.getClass().getName(), offset, e);
                 }
             }
+            if (before != null) PLACED.merge(placedKey(offset, rotation), placedModBlocks(level, counted, before), Integer::sum);
             return true;
         } finally {
             org.kylepitcock.legacyconnector.core.ServerWork.exit();
         }
+    }
+
+    /**
+     * Village self test ({@code villages} part): per placed piece, the blocks of mods it set itself, summed over the chunks it spans. Neighbouring
+     * chunks' features (a legacy tree generator) can write into a piece's box before or after it is placed, depending on which chunk generates
+     * first, so a scan of the box at the end is not the same from run to run. Null when the self test is off.
+     */
+    private static final java.util.Map<String, Integer> PLACED =
+            org.kylepitcock.legacyconnector.core.flags.SelfTests.on("villages") ? new java.util.concurrent.ConcurrentHashMap<>() : null;
+
+    /** The self test's count for a placed piece ({@code PoolElementStructurePiece} position and rotation), or -1 when none was recorded. */
+    public static int placedModBlocks(BlockPos position, Rotation rotation) {
+        Integer n = PLACED == null ? null : PLACED.get(placedKey(position, rotation));
+        return n == null ? -1 : n;
+    }
+
+    private static String placedKey(BlockPos position, Rotation rotation) {
+        return position.asLong() + "/" + rotation.ordinal();
+    }
+
+    private static BoundingBox overlap(BoundingBox a, BoundingBox b) {
+        if (!a.intersects(b)) return null;
+        return new BoundingBox(Math.max(a.minX(), b.minX()), Math.max(a.minY(), b.minY()), Math.max(a.minZ(), b.minZ()),
+                Math.min(a.maxX(), b.maxX()), Math.min(a.maxY(), b.maxY()), Math.min(a.maxZ(), b.maxZ()));
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState[] snapshot(WorldGenLevel level, BoundingBox b) {
+        var out = new net.minecraft.world.level.block.state.BlockState[b.getXSpan() * b.getYSpan() * b.getZSpan()];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int i = 0;
+        for (int x = b.minX(); x <= b.maxX(); x++) for (int y = b.minY(); y <= b.maxY(); y++) for (int z = b.minZ(); z <= b.maxZ(); z++)
+            out[i++] = level.getBlockState(pos.set(x, y, z));
+        return out;
+    }
+
+    /** Positions the piece changed to a block of a mod. */
+    private static int placedModBlocks(WorldGenLevel level, BoundingBox b, net.minecraft.world.level.block.state.BlockState[] before) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int i = 0, n = 0;
+        for (int x = b.minX(); x <= b.maxX(); x++) for (int y = b.minY(); y <= b.maxY(); y++) for (int z = b.minZ(); z <= b.maxZ(); z++) {
+            var state = level.getBlockState(pos.set(x, y, z));
+            if (state != before[i++] && !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("minecraft")) n++;
+        }
+        return n;
     }
 
     @Override
