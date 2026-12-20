@@ -657,9 +657,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                         // this proxy has no such registration
                     }
                 }
+                // a proxy that subscribes itself to ModelRegistryEvent (SpeedsterHeroes' savitar blade model): the client's bus delivers it there
+                for (var m : c.getMethods()) {
+                    if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent.class) {
+                        m.invoke(proxy, new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
+                    }
+                }
                 LOG.info("Ran the client registrations of {}", name);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                LOG.warn("Could not run the client proxy {}: {}", name, e.toString());
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+                LOG.warn("Could not run the client proxy {}: {}", name, cause.toString());
             }
         }
     }
@@ -877,6 +884,32 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     static JsonObject itemModelOfVariant(JsonObject file, String location, String variant) {
         return blockstateItemModel(new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation(location, variant),
                 new java.util.HashMap<>(), file, true);
+    }
+
+    /** The merged blockstate variant an item location names (its transform), or null. */
+    private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+        try {
+            String ns = Ids.namespace(mrl.getNamespace());
+            JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(ns, Ids.normalizePath(mrl.getPath())));
+            if (file == null) return null;
+            String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
+            TreeMap<String, String> props = new TreeMap<>();
+            for (String part : variant.split(",")) {
+                int eq = part.indexOf('=');
+                if (eq > 0) props.put(part.substring(0, eq), part.substring(eq + 1));
+            }
+            List<String> keys = new ArrayList<>();
+            keys.add(variant);
+            keys.add(keyOf(props));
+            Acc acc = merge(file, props, keys);
+            boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+            if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
+                apply(acc, file.getAsJsonObject("variants").get(variant));
+            }
+            return acc.alts.isEmpty() ? null : acc.alts.get(0);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
@@ -1351,9 +1384,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 best.model = fallbackModel(id, null, "meta_" + meta, out);
             }
             String renderType = renderTypeOf(block, bestState != null ? bestState : def, best, out);
+            // (no render type: a variant with a Forge transform still gets a wrapper that carries it as the model's display)
+            best.model = withRenderType(best.model, renderType, id, out);
+            for (int i = 0; i < best.parts.size(); i++) best.parts.set(i, withRenderType(best.parts.get(i), renderType, id, out));
             if (renderType != null) {
-                best.model = withRenderType(best.model, renderType, id, out);
-                for (int i = 0; i < best.parts.size(); i++) best.parts.set(i, withRenderType(best.parts.get(i), renderType, id, out));
                 if (renderType.endsWith("translucent")) translucentMeta = true;
                 else cutoutMeta = true;
             }
@@ -1566,8 +1600,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             collectModelTextures(r, out);
             String renderType = renderTypeOf(block, state, r, out);
             List<JsonElement> all = new ArrayList<>();
-            if (r.model != null) all.add(renderType == null ? r.model : withRenderType(r.model, renderType, id, out));
-            for (JsonElement part : r.parts) all.add(renderType == null ? part : withRenderType(part, renderType, id, out));
+            if (r.model != null) all.add(withRenderType(r.model, renderType, id, out));
+            for (JsonElement part : r.parts) all.add(withRenderType(part, renderType, id, out));
             int meta;
             try {
                 meta = block.getMetaFromState(state) & 15;
@@ -1946,6 +1980,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     }
                 } else {
                     if (common > 1) m.addProperty("weight", (m.has("weight") && m.get("weight").isJsonPrimitive() ? Math.max(1, m.get("weight").getAsInt()) : 1) * common);
+                    // the Forge "transform" travels with the variant (ignored by the game's blockstate reader) to become the display of the
+                    // render-type wrapper model, see withRenderType
+                    if (a.has(ITEM_TRANSFORM)) m.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
+                    else if (a.has("transform")) m.add(ITEM_TRANSFORM, a.get("transform").deepCopy());
                     alts.add(m);
                 }
                 resolved++;
@@ -2783,10 +2821,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (!variant.isJsonObject() || !variant.getAsJsonObject().has("model") || !variant.getAsJsonObject().get("model").isJsonPrimitive()) return variant;
         JsonObject copy = variant.getAsJsonObject().deepCopy();
+        // no render type to set: only a variant that carries a Forge transform is wrapped, to give the model its display
+        if (renderType == null && !copy.has(ITEM_TRANSFORM) && !copy.has("transform")) return variant;
         String model = copy.get("model").getAsString();
         Chain chain = new Chain();
         chainOf(model, out, chain, 0);
         int colon = model.indexOf(':');
+        if (renderType == null && (chain.blocked || colon < 0 || model.startsWith("minecraft:") || model.contains("builtin/"))) return variant;
         if (chain.blocked && colon > 0) {
             // a model of a custom loader the layer wrote itself (a Forge OBJ model as NeoForge's OBJ loader reads it): the loader json takes the
             // render type too, so a copy of it gets one (Techguns' formed reaction chamber is an OBJ in the cutout layer; drawn solid, its
@@ -2816,12 +2857,21 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         // and the mostly transparent dust textures drew black on the solid layer
         boolean vanillaDust = model.startsWith("minecraft:block/redstone_dust");
         if (chain.blocked || colon < 0 || (model.startsWith("minecraft:") && !vanillaDust) || model.contains("builtin/")) return copy;
-        String path = "block/lc1122/rt/" + model.substring(0, colon) + "_" + Ids.normalizePath(model.substring(colon + 1)).replace('/', '_') + "_" + renderType.substring(10);
+        // the blockstate's Forge "transform" (forge:default-block...) is the display of the baked model a mod's ModelBakeEvent handler reads from the
+        // model registry to wrap it as the item model (Tinkers' casting table: BakedTableModel keeps the wrapped model's transforms); a model with no
+        // display draws the item at identity scale in the slot
+        JsonObject withDisplay = new JsonObject();
+        withDisplay.addProperty("parent", model);
+        applyItemTransform(withDisplay, copy, out);
+        String displayKey = withDisplay.has("display") ? "_d" + Integer.toHexString(withDisplay.get("display").toString().hashCode()) : "";
+        if (renderType == null && !withDisplay.has("display")) return variant;
+        String path = "block/lc1122/rt/" + model.substring(0, colon) + "_" + Ids.normalizePath(model.substring(colon + 1)).replace('/', '_') + "_" + (renderType == null ? "plain" : renderType.substring(10)) + displayKey;
         String file = "assets/" + blockId.getNamespace() + "/models/" + path + ".json";
         if (!out.containsKey(file)) {
             JsonObject wrapper = new JsonObject();
             wrapper.addProperty("parent", model);
-            wrapper.addProperty("render_type", renderType);
+            if (renderType != null) wrapper.addProperty("render_type", renderType);
+            if (withDisplay.has("display")) wrapper.add("display", withDisplay.get("display"));
             byte[] bytes = GSON.toJson(wrapper).getBytes(StandardCharsets.UTF_8);
             out.put(file, () -> bytes);
         }
@@ -3284,6 +3334,25 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 model.add("textures", textures);
             } else {
                 model.addProperty("parent", m);
+                // Forge drew the item from the blockstate variant its model location names: a mod's "inventory" variant names its own model
+                // (Tinkers' faucet: the block is drawn from several, the item from "inventory"), and the variant's "transform" applied to the
+                // item (a model with no display of its own is drawn at identity scale, a corner of the slot)
+                var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                JsonObject alt = mrl == null ? null : variantAlt(mrl);
+                if (alt != null) {
+                    String variant = mrl.getVariant();
+                    if (variant != null && (variant.equals("inventory") || variant.startsWith("inventory,")) && alt.has("model") && alt.get("model").isJsonPrimitive()) {
+                        String named = alt.get("model").getAsString().toLowerCase(java.util.Locale.ROOT);
+                        int colon = named.indexOf(':');
+                        String mNs = colon < 0 ? blockId.getNamespace() : Ids.namespace(named.substring(0, colon));
+                        String mPath = Ids.normalizePath(colon < 0 ? named : named.substring(colon + 1));
+                        if (!mNs.equals("forge") && !ObjAssets1122.isObj(mPath)) {
+                            String folderPath = mPath.startsWith("item/") || mPath.startsWith("block/") ? mPath : "block/" + mPath;
+                            if (modelExists(mNs, folderPath)) model.addProperty("parent", mNs + ":" + folderPath);
+                        }
+                    }
+                    applyItemTransform(model, alt, out);
+                }
             }
             String json = GSON.toJson(model);
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

@@ -132,7 +132,7 @@ public final class LegacyB173Cow extends Cow {
     @Override public void readAdditionalSaveData(CompoundTag tag){
         super.readAdditionalSaveData(tag);if(legacy==null)return;pull();
         if(tag.contains("betaWidth"))legacy.width=tag.getFloat("betaWidth");if(tag.contains("betaHeight"))legacy.height=tag.getFloat("betaHeight");
-        legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta")));push();
+        if(tag.contains("beta"))legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta")));push();
         if(tag.contains("betaTexture"))entityData.set(TEXTURE,tag.getString("betaTexture"));
     }
 }

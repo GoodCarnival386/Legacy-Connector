@@ -348,6 +348,7 @@ public final class LegacyConnector {
             if (type != net.minecraft.server.packs.PackType.SERVER_DATA) return;
             // Forge 1.7.10's ore recipes: vanilla recipes also take legacy mods' dyeRed, stickWood, ... items (before the removals, which win)
             org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate(out);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate1122(out);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.generateRemovals(out);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.generate(out);
         });

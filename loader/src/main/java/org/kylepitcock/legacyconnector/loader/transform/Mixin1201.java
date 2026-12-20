@@ -711,6 +711,9 @@ final class Mixin1201 {
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
+        // a redirect of the Abilities.mayfly read (survival flight toggle): 1.21.1 players call mayFly() instead
+        int mayFly = MayflyRedirect1201.apply(node, targets);
+        if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);

@@ -60,9 +60,10 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 // a mod's initGui may change the size: follow it
                 imageWidth = legacy.mcc$xSize();
                 imageHeight = legacy.mcc$ySize();
-                leftPos = (width - imageWidth) / 2;
-                topPos = (height - imageHeight) / 2;
-                legacy.mcc$setOrigin(leftPos, topPos);
+                // and where it put the container: initGui sets guiLeft/guiTop (centred by default; a screen with side panels shifts the main part,
+                // Tinkers' tool tables), the slots and the background are laid out from them
+                leftPos = legacy.getGuiLeft();
+                topPos = legacy.getGuiTop();
             });
         }
     }
@@ -98,7 +99,15 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
 
     @Override
     public void mcc$renderContainer(int mouseX, int mouseY, float partialTicks) {
-        if (graphics != null) super.render(graphics, mouseX, mouseY, partialTicks);
+        if (graphics == null) return;
+        // legacy drawScreen calls this where 1.12's GuiContainer.drawScreen drew the container: a screen with side panels (Tinkers' tool tables) sets
+        // guiLeft/xSize to its main part only around that call and restores the full width afterwards, so the origin is read here, every frame
+        leftPos = legacy.getGuiLeft();
+        topPos = legacy.getGuiTop();
+        imageWidth = legacy.mcc$xSize();
+        imageHeight = legacy.mcc$ySize();
+        syncSlots();
+        super.render(graphics, mouseX, mouseY, partialTicks);
     }
 
     @Override

@@ -1900,6 +1900,8 @@ net/minecraft/world/food/FoodProperties	$get$effects	()Ljava/util/List;	LegacyFo
 # AbstractWidget's tooltip moved into a private WidgetTooltipHolder: a widget subclass reads its tooltip, and asks for 1.20.1's positioner
 net/minecraft/client/gui/components/AbstractWidget	$get$tooltip	()Lnet/minecraft/client/gui/components/Tooltip;	Members1201ClientCompat	tooltip	-
 net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	Members1201ClientCompat	createTooltipPositioner	-
+# a mod's accessor of ModelManager.bakedRegistry (Botania's tiny potato looks its models up by plain location: 1.21.1 keys them by ModelResourceLocation)
+net/minecraft/client/resources/model/ModelManager	$get$bakedRegistry	()Ljava/util/Map;	Members1201ClientCompat	bakedRegistry	(Lnet/minecraft/client/resources/model/ModelManager;)Ljava/util/Map;
 
 # member audit, part 2: the chest minecart/boat lootTable field and chest-vehicle save data of 1.20.1, ItemFrame.getFramedMapId(), the melee distance
 net/minecraft/world/entity/vehicle/AbstractMinecartContainer	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;

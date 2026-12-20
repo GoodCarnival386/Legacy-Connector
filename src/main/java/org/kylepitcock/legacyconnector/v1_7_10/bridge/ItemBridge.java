@@ -1771,7 +1771,7 @@ public final class ItemBridge {
     /**
      * Mirrors the legacy ench / StoredEnchantments list of a stack into the modern enchantment component for the vanilla
      * enchantments (numeric ids), so tooltips, the anvil and combat see what legacy code (ItemStack.addEnchantment,
-     * EnchantmentHelper.setEnchantments, chest loot) added. Mod enchantments stay in the tag only.
+     * EnchantmentHelper.setEnchantments, chest loot) added. A mod's enchantment goes along as its generated modern twin (Enchantments1710).
      */
     public static void syncEnchantments(ItemStack legacy, boolean stored) {
         try {
@@ -1788,9 +1788,15 @@ public final class ItemBridge {
                 int id = e.getShort("id");
                 String path = null;
                 for (var en : ENCHANT_IDS.entrySet()) if (en.getValue() == id) path = en.getKey();
-                if (path == null) continue;
+                ResourceLocation modernId = null;
+                if (path != null) modernId = ResourceLocation.withDefaultNamespace(path);
+                else if (id >= 0 && id < legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList.length) {
+                    // a mod's enchantment: its generated modern twin (Enchantments1710)
+                    modernId = Enchantments1710.modernId(legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList[id]);
+                }
+                if (modernId == null) continue;
                 var holder = registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT,
-                        ResourceLocation.withDefaultNamespace(path)));
+                        modernId));
                 if (holder.isPresent()) m.set(holder.get(), Math.max(1, e.getShort("lvl")));
             }
             legacy.mcc$modern().set(stored ? DataComponents.STORED_ENCHANTMENTS : DataComponents.ENCHANTMENTS, m.toImmutable());
@@ -1806,8 +1812,12 @@ public final class ItemBridge {
             Holder<Enchantment> h = entry.getKey();
             var key = h.unwrapKey().map(k -> k.location()).orElse(null);
             // only enchantments 1.7.10 had: legacy code indexes Enchantment.enchantmentsList with the id, and the -1 written for the rest
-            // (mending, other mods' enchantments) threw in every tooltip handler that did (EnderCore). They stay on the modern stack.
+            // (mending, modern mods' enchantments; the layer's own mod enchantments have ids, Enchantments1710) threw in every tooltip handler that did (EnderCore). They stay on the modern stack.
             Integer id = key != null && "minecraft".equals(key.getNamespace()) ? ENCHANT_IDS.get(key.getPath()) : null;
+            if (id == null && key != null) {
+                int mod = Enchantments1710.legacyId(key);
+                if (mod >= 0) id = mod;
+            }
             if (id == null) continue;
             NBTTagCompound e = new NBTTagCompound();
             e.setShort("id", id.shortValue());

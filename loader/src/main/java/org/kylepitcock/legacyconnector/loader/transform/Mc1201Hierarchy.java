@@ -76,6 +76,9 @@ public final class Mc1201Hierarchy {
 
     /** Adds the classes of the jar being translated. */
     public Mc1201Hierarchy add(ClassNode node) {
+        // a copy of a library the game ships (JOML, Guava...) bundled in a jar is dropped and served by the game's own: it is not a class of the mod, so
+        // the call rows of the host's version of that library apply (one bundled JOML in a set kept every other jar's JOML rows from matching)
+        if (LegacyJarTransformer.isProvidedLibrary(node.name)) return this;
         mod.put(node.name, node);
         return this;
     }
@@ -902,7 +905,7 @@ public final class Mc1201Hierarchy {
 
     private void collect(String name, List<String> out, Set<String> seen) {
         if (name == null || !seen.add(name)) return;
-        if (!mod.containsKey(name) && !peers.containsKey(name)) out.add(name);
+        if (!mod.containsKey(name) && (!peers.containsKey(name) || LegacyJarTransformer.isProvidedLibrary(name))) out.add(name); // a peer's bundled JOML is the game's JOML
         for (String s : supers(name)) collect(s, out, seen);
     }
 }

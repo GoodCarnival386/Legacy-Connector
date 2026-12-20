@@ -13,6 +13,7 @@ redistribute them.
 files and fetches nothing. A downloaded jar is checked to be a readable zip (and its size against the listing, when the listing has
 one) before it replaces anything; a jar already present with the same name and size is kept.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse
 import json
 import os

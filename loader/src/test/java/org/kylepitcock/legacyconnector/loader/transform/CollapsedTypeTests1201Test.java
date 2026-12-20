@@ -148,4 +148,47 @@ class CollapsedTypeTests1201Test {
                 "ModelDataBox1182.isEmptyModelData(Ljava/lang/Object;)Z"), seen);
         assertEquals(2, count.get());
     }
+
+    private static final String DPR = "net/minecraftforge/resource/DelegatingPackResources";
+
+    private static byte[] packClass(boolean cast) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "m/PackTest", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "fromMod", "(Ljava/lang/Object;)Z", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, DPR);
+        if (cast) {
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitTypeInsn(Opcodes.CHECKCAST, DPR);
+            mv.visitInsn(Opcodes.POP);
+        }
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    private static List<String> packTest(boolean cast) {
+        ClassNode node = new ClassNode();
+        ClassReader reader = new ClassReader(packClass(cast));
+        reader.accept(new CollapsedTypeTests1201(node, new AtomicInteger(), reader), 0);
+        List<String> seen = new ArrayList<>();
+        for (AbstractInsnNode in : node.methods.stream().filter(x -> x.name.equals("fromMod")).findFirst().orElseThrow().instructions) {
+            if (in instanceof TypeInsnNode t) seen.add((t.getOpcode() == Opcodes.INSTANCEOF ? "instanceof " : "checkcast ") + t.desc);
+            if (in instanceof MethodInsnNode c) seen.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name);
+        }
+        return seen;
+    }
+
+    @Test
+    void instanceofDelegatingPackResourcesAloneAsksWhetherThePackIsAModPack() {
+        assertEquals(List.of("Round6Compat.isModResourcePack"), packTest(false));
+    }
+
+    @Test
+    void aClassThatAlsoCastsToDelegatingPackResourcesKeepsTheTest() {
+        assertEquals(List.of("instanceof " + DPR, "checkcast " + DPR), packTest(true));
+    }
 }

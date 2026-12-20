@@ -1201,7 +1201,7 @@ public final class Forge1201Transformer {
                     String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
                     if (arg != null) entryType = mapper.map(arg);
                 }
-                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests))), 0);
+                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
@@ -1527,6 +1527,7 @@ public final class Forge1201Transformer {
             palladiumAccessoryScreenChanges += palladiumAccessoryScreenChange;
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
+            SlimeDimensions1201.apply(node);
             int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
             palladiumPowersScreenChanges += palladiumPowersScreenChange;
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
