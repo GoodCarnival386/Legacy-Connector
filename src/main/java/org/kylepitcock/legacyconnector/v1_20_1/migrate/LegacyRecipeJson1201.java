@@ -39,11 +39,11 @@ public final class LegacyRecipeJson1201 {
         private final Map<ResourceLocation, Long> before = new HashMap<>();
         private boolean committed;
 
-        View(Map<ResourceLocation, JsonElement> real) {
+        View(Map<ResourceLocation, JsonElement> real, boolean legacyTags) {
             super(Math.max(16, real.size() * 4 / 3 + 1));
             this.real = real;
             for (Map.Entry<ResourceLocation, JsonElement> e : real.entrySet()) {
-                JsonElement legacy = toLegacy(e.getValue(), null);
+                JsonElement legacy = toLegacy(e.getValue(), null, legacyTags);
                 put(e.getKey(), legacy);
                 before.put(e.getKey(), fingerprint(legacy));
             }
@@ -64,11 +64,33 @@ public final class LegacyRecipeJson1201 {
     }
 
     /** Called on entry of a legacy recipe hook with its recipe map: the map it works on from there. */
-    @SuppressWarnings("unchecked")
     public static Map<ResourceLocation, JsonElement> enter(Map<ResourceLocation, JsonElement> recipes) {
+        return enter(recipes, null);
+    }
+
+    /**
+     * Hooks (by the internal name of the class that holds them) whose mod already reads tags under their 1.21.1 names: the layer translates that
+     * mod's own tag literals to the converted data (a script mod's 1.20.1 scripts), so its view keeps the {@code c:} tags, and a script comparing a
+     * recipe's tag with its translated literal still matches. Registered by that translation (compat packages); prefixes of class names.
+     */
+    private static final java.util.List<String> MODERN_TAG_HOOKS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Hooks in classes whose name starts with {@code ownerPrefix} (internal name) see the recipes' tags as they are ({@code c:}). */
+    public static void modernTagsFor(String ownerPrefix) {
+        if (ownerPrefix != null && !ownerPrefix.isEmpty() && !MODERN_TAG_HOOKS.contains(ownerPrefix)) MODERN_TAG_HOOKS.add(ownerPrefix);
+    }
+
+    static boolean legacyTags(String owner) {
+        if (owner == null) return true;
+        for (String prefix : MODERN_TAG_HOOKS) if (owner.startsWith(prefix)) return false;
+        return true;
+    }
+
+    /** {@link #enter(Map)} for a hook in class {@code owner} (internal name; the loader passes it). */
+    public static Map<ResourceLocation, JsonElement> enter(Map<ResourceLocation, JsonElement> recipes, String owner) {
         if (recipes == null || recipes instanceof View || !ENABLED) return recipes;
         try {
-            return new View(recipes);
+            return new View(recipes, legacyTags(owner));
         } catch (RuntimeException e) {
             return recipes; // a map the view cannot copy (a mod's own read-only one): the hook sees it as it is
         }
@@ -88,7 +110,7 @@ public final class LegacyRecipeJson1201 {
 
     /** The 1.20.1 shape of a 1.21.1 recipe: a new tree where something changed, the same object where nothing did. */
     static JsonElement toLegacy(JsonElement json) {
-        return toLegacy(json, null);
+        return toLegacy(json, null, true);
     }
 
     /**
@@ -129,7 +151,7 @@ public final class LegacyRecipeJson1201 {
             "entity_type", "state", "block_state", "blockstate", "biome", "dimension");
 
     /** {@code role}: the key the element is the value of (an array's elements share the array's key), or null at the top. */
-    private static JsonElement toLegacy(JsonElement json, String role) {
+    private static JsonElement toLegacy(JsonElement json, String role, boolean legacyTags) {
         if (json instanceof JsonObject o) {
             JsonObject copy = null;
             boolean stack = isItemStack(o) && (role == null || !NOT_ITEM_ROLES.contains(role));
@@ -138,7 +160,7 @@ public final class LegacyRecipeJson1201 {
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                 String key = stack && e.getKey().equals("id") ? "item" : e.getKey();
                 JsonElement value = e.getKey().equals("tag") && e.getValue() instanceof JsonPrimitive p && p.isString()
-                        ? legacyTag(p) : toLegacy(e.getValue(), e.getKey());
+                        ? (legacyTags ? legacyTag(p) : p) : toLegacy(e.getValue(), e.getKey(), legacyTags);
                 if (copy == null && (value != e.getValue() || !key.equals(e.getKey()))) {
                     copy = new JsonObject();
                     for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
@@ -159,7 +181,7 @@ public final class LegacyRecipeJson1201 {
         if (json instanceof JsonArray a) {
             JsonArray copy = null;
             for (int i = 0; i < a.size(); i++) {
-                JsonElement value = toLegacy(a.get(i), role);
+                JsonElement value = toLegacy(a.get(i), role, legacyTags);
                 if (copy == null && value != a.get(i)) {
                     copy = new JsonArray();
                     for (int j = 0; j < i; j++) copy.add(a.get(j));

@@ -1272,6 +1272,7 @@ net/minecraft/world/entity/animal/AbstractFish	checkFishSpawnRules	(Lnet/minecra
 net/minecraft/world/level/block/entity/BannerPattern	create	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	create
 net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	byHash
 net/minecraft/world/level/block/entity/BannerPattern	getHashname	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hashname
+net/minecraft/world/level/block/entity/BannerPattern	$get$hasPatternItem	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hasPatternItem	(Lnet/minecraft/world/level/block/entity/BannerPattern;)Z
 
 # batch tempt-and-effect-colour (2026-12-18, round 4, wide rows): TemptGoal.shouldFollowItem (a mod goal's override is asked by shouldFollow);
 # entityData set/get in 1.16 code, so the DATA_EFFECT_COLOR_ID stand-in key becomes the effect particle list (Entities1165)
@@ -1280,6 +1281,10 @@ net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/wo
 net/minecraft/network/syncher/SynchedEntityData	set	(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setData
 net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getData
 net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	newChunk
+# a 1.16 subclass of the chunk (a fake world's empty chunk): its super(world, pos, biomes) may pass no world; the chunk gets the world being played
+net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.chunkLevel@0,1;org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.fillBiomes@2	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)V
+net/minecraft/world/level/chunk/LevelChunk	replaceWithPacketData	(Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/nbt/CompoundTag;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	replaceWithPacketData
+net/minecraft/world/level/levelgen/Heightmap	setRawData	([J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	setRawData
 # a mod's subclass of 1.16's RegistryReadOps (RegistryOps): its super call with (ops, resources, registries, cache) becomes 1.21.1's (ops, lookup) with the lookup of those registries (RegistryOps1165)
 net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryReadOps$ResourceAccess;Lnet/minecraft/core/RegistryAccess;Ljava/util/IdentityHashMap;)V@special	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/RegistryOps1165.lookup@2	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;)V
 
@@ -3072,6 +3077,9 @@ net/neoforged/neoforge/common/util/BlockSnapshot	getNbt	()Lnet/minecraft/nbt/Com
 net/minecraft/world/level/chunk/HashMapPalette	<init>	(Lnet/minecraft/core/IdMapper;ILnet/minecraft/world/level/chunk/PaletteResize;Ljava/util/function/Function;Ljava/util/function/Function;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Palettes1165	hashMapPalette	(Lnet/minecraft/core/IdMapper;ILjava/lang/Object;Ljava/util/function/Function;Ljava/util/function/Function;)Lnet/minecraft/world/level/chunk/HashMapPalette;
 net/minecraft/world/level/chunk/HashMapPalette	read	(Lnet/minecraft/nbt/ListTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Palettes1165	read	-
 net/minecraft/world/level/chunk/HashMapPalette	write	(Lnet/minecraft/nbt/ListTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Palettes1165	write	-
+# the same read through 1.16's palette interface, and a section container read from 1.16 chunk NBT (palette list + packed indexes = 1.21.1's codec form)
+net/minecraft/world/level/chunk/Palette	read	(Lnet/minecraft/nbt/ListTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Palettes1165	readPalette
+net/minecraft/world/level/chunk/PalettedContainer	read	(Lnet/minecraft/nbt/ListTag;[J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Palettes1165	readContainer
 net/minecraft/world/level/chunk/ProtoChunk	getOrCreateCarvingMask	(Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;)Ljava/util/BitSet;	org/kylepitcock/legacyconnector/v1_16_5/world/Chunks1165	getOrCreateCarvingMask	(Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/levelgen/GenerationStep$Carving;)Ljava/util/BitSet;
 net/minecraft/world/level/chunk/ProtoChunk	setBiomes	(Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Chunks1165	setBiomes	(Lnet/minecraft/world/level/chunk/ProtoChunk;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V
 net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/chunk/ProtoChunk;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Chunks1165	levelChunk

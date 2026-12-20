@@ -97,6 +97,9 @@ class GeneratorBridge1165Test {
     void spawnListsAndDefaults() {
         assertTrue(GeneratorBridge1165.spawners(null).isEmpty());
         assertEquals(0, GeneratorBridge1165.getMinY(new Object()));
+        assertEquals(256, GeneratorBridge1165.getGenDepth(new Object()));
+        assertEquals(63, GeneratorBridge1165.getSeaLevel(new Object()));
+        GeneratorBridge1165.spawnOriginalMobs(new Object(), null);
         MobSpawnSettings.SpawnerData zombie = new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.ZOMBIE, 5, 1, 2);
         assertEquals(List.of(zombie), GeneratorBridge1165.spawners(List.of(zombie)).unwrap());
         assertEquals(null, GeneratorBridge1165.region(null));

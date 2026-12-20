@@ -86,6 +86,54 @@ final class Random1182Pass {
         return n;
     }
 
+    private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
+
+    /**
+     * A mixin's {@code @Shadow} of a Minecraft {@code Random} field ({@code BlockRenderDispatcher.random}, {@code WanderingTraderSpawner.random}): the
+     * field is a {@code RandomSource} since 1.19, so the shadow takes that type and the mixin's reads and writes of it convert (Mixin would not find
+     * the field under the old type and drop the whole class).
+     */
+    static int shadowRandoms(ClassNode node, Mc1201Hierarchy h) {
+        List<String> targets = mixinTargets(node);
+        if (targets.isEmpty()) return 0;
+        for (String t : targets) if (!h.isMinecraft(t)) return 0;
+        java.util.Set<String> retyped = new java.util.HashSet<>();
+        for (org.objectweb.asm.tree.FieldNode f : node.fields) {
+            if (!RANDOM.equals(f.desc) || !shadow(f)) continue;
+            boolean everywhere = true;
+            for (String t : targets) everywhere &= hostDeclaring(t, f.name + ":" + SOURCE, true, h) != null;
+            if (!everywhere) continue;
+            f.desc = SOURCE;
+            f.signature = null;
+            retyped.add(f.name);
+        }
+        if (retyped.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (!(insn instanceof FieldInsnNode f) || !f.owner.equals(node.name) || !RANDOM.equals(f.desc) || !retyped.contains(f.name)) continue;
+                int op = f.getOpcode();
+                if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) {
+                    m.instructions.insert(f, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+                } else {
+                    m.instructions.insertBefore(f, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "source", TO_SOURCE, false));
+                }
+                f.desc = SOURCE;
+                m.maxStack += 1;
+                n++;
+            }
+        }
+        return n + retyped.size();
+    }
+
+    private static boolean shadow(org.objectweb.asm.tree.FieldNode f) {
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(f.invisibleAnnotations, f.visibleAnnotations)) {
+            if (list != null) for (org.objectweb.asm.tree.AnnotationNode a : list) if (SHADOW.equals(a.desc)) return true;
+        }
+        return false;
+    }
+
     /** {@code m}'s {@code Random} parameters become {@code RandomSource}s, each converted back into its slot on entry for the method's own code. */
     private static int takeSource(MethodNode m) {
         Type[] args = Type.getArgumentTypes(m.desc);
@@ -171,7 +219,7 @@ final class Random1182Pass {
      * {@code changeOverTime} in 1.21.1): a call reaches the host method under its later name too. Null: no renames.
      */
     static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
-        int n = injectHandlers(node, h);
+        int n = injectHandlers(node, h) + shadowRandoms(node, h);
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;

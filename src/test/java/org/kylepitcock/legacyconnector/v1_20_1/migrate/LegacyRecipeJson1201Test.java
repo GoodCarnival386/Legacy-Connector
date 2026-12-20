@@ -105,6 +105,29 @@ class LegacyRecipeJson1201Test {
         assertEquals("alltheores:lead_gear", back.get("item").getAsString());
     }
 
+    /**
+     * A hook whose mod reads tags under their converted names (a script mod whose literals the layer translates to c:) sees c: tags, so its
+     * translated literal matches; another legacy hook still sees the forge: tag. Either way an edit comes back in the converted names.
+     */
+    @Test
+    void aHookRegisteredForModernTagsSeesTheConvertedTags() {
+        LegacyRecipeJson1201.modernTagsFor("com/example/scripts/");
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("bees:centrifuge/comb"), json("{\"type\":\"bees:centrifuge\",\"outputs\":[{\"item\":{\"tag\":\"c:pollen\"},\"chance\":20}]}"));
+
+        Map<ResourceLocation, JsonElement> scripts = LegacyRecipeJson1201.enter(real, "com/example/scripts/mixin/RecipeManagerMixin");
+        JsonObject seen = scripts.get(id("bees:centrifuge/comb")).getAsJsonObject().getAsJsonArray("outputs").get(0).getAsJsonObject();
+        assertEquals("c:pollen", seen.getAsJsonObject("item").get("tag").getAsString());
+        LegacyRecipeJson1201.exit(scripts);
+
+        Map<ResourceLocation, JsonElement> other = LegacyRecipeJson1201.enter(real, "com/example/unifier/mixin/RecipeManagerMixin");
+        JsonObject legacy = other.get(id("bees:centrifuge/comb")).getAsJsonObject().getAsJsonArray("outputs").get(0).getAsJsonObject();
+        assertEquals("forge:pollen", legacy.getAsJsonObject("item").get("tag").getAsString());
+        LegacyRecipeJson1201.exit(other);
+        assertEquals("c:pollen", real.get(id("bees:centrifuge/comb")).getAsJsonObject().getAsJsonArray("outputs").get(0).getAsJsonObject()
+                .getAsJsonObject("item").get("tag").getAsString(), "untouched entries keep their 1.21.1 JSON");
+    }
+
     @Test
     void ingredientsKeepTheirItemKeyAndUnmappedTagsStay() {
         JsonObject o = json("{\"ingredients\":[{\"item\":\"minecraft:stick\"},{\"tag\":\"minecraft:planks\"}],\"result\":{\"id\":\"minecraft:torch\","

@@ -66,4 +66,44 @@ public final class Palettes1165 {
             list.add(tag);
         }
     }
+
+    /**
+     * {@code palette.read(list)} called through 1.16's palette interface: a hash palette made with its NBT functions reads as above. 1.16's other
+     * palettes (linear, the registry's) were never read from a list by mods; such a call leaves the palette as it is.
+     */
+    @SuppressWarnings("rawtypes")
+    public static void readPalette(net.minecraft.world.level.chunk.Palette palette, ListTag list) {
+        if (palette instanceof HashMapPalette hash && CODECS.containsKey(hash)) {
+            read(hash, list);
+            return;
+        }
+        if (!otherPaletteNoted) {
+            otherPaletteNoted = true;
+            org.slf4j.LoggerFactory.getLogger(Palettes1165.class).warn("A 1.16 mod read a palette list into a {}; left unchanged",
+                    palette == null ? "null palette" : palette.getClass().getSimpleName());
+        }
+    }
+
+    private static volatile boolean otherPaletteNoted;
+
+    /**
+     * 1.16's {@code container.read(paletteList, longs)} (a section's block states from chunk NBT, as a map mod reads region files): 1.16 stored the states
+     * used as compounds and the blocks as indexes into that list, packed in {@code max(4, ceillog2(size))} bits per block without spanning longs. That is
+     * exactly the {@code {palette, data}} form 1.21.1's section codec reads, so the codec decodes it and the container takes its 4096 states.
+     */
+    @SuppressWarnings("unchecked")
+    public static void readContainer(net.minecraft.world.level.chunk.PalettedContainer<?> container, ListTag palette, long[] data) {
+        CompoundTag tag = new CompoundTag();
+        tag.put("palette", palette);
+        if (data != null) tag.putLongArray("data", data);
+        var codec = net.minecraft.world.level.chunk.PalettedContainer.codecRW(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY,
+                net.minecraft.world.level.block.state.BlockState.CODEC, net.minecraft.world.level.chunk.PalettedContainer.Strategy.SECTION_STATES,
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        var decoded = codec.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow(message -> new IllegalArgumentException(
+                "Legacy Connector: a 1.16 block palette and data that do not decode: " + message));
+        var states = (net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.world.level.block.state.BlockState>) container;
+        for (int y = 0; y < 16; y++)
+            for (int z = 0; z < 16; z++)
+                for (int x = 0; x < 16; x++) states.getAndSetUnchecked(x, y, z, decoded.get(x, y, z));
+    }
 }

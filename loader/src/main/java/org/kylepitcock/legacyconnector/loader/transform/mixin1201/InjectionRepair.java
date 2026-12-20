@@ -226,7 +226,7 @@ public final class InjectionRepair {
             List<String> hs = hints.getOrDefault(a, List.of());
             List<Outcome> outs = new ArrayList<>();
             for (int i = 0; i < methods.size(); i++) {
-                Outcome o = methods.get(i) instanceof String s ? selectorOutcome(a, handler, s, i < hs.size() ? hs.get(i) : null, hosts, idx) : Outcome.KEEP;
+                Outcome o = methods.get(i) instanceof String s ? selectorOutcome(a, handler, s, i < hs.size() ? hs.get(i) : null, hosts, idx, MOVED_INTO_HOST.containsKey(a)) : Outcome.KEEP;
                 outs.add(o);
                 if (o.kind == Kind.REPAIR && !o.inserts.isEmpty()) {
                     if (handlerInserts == null) handlerInserts = o.inserts;
@@ -546,6 +546,13 @@ public final class InjectionRepair {
                 changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
                 continue;
             }
+            if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc)) {
+                List<String> hs = hints.getOrDefault(a, List.of());
+                String hint = hs.size() == 1 ? hs.get(0) : null;
+                // into a method the layer puts back (scopedCall), else a @Redirect into another method 1.21.1 itself makes the call in (scopedRedirect)
+                changed |= scopedCall(a, hosts, hint, id, counts) || REDIRECT.equals(a.desc) && scopedRedirect(a, hosts, hint, id, counts);
+                continue;
+            }
             if (!MODIFY_ARG.equals(a.desc)) continue;
             List<Object> methods = stringList(a, "method");
             if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
@@ -584,6 +591,46 @@ public final class InjectionRepair {
     }
 
     /**
+     * A {@code @Redirect} of a call 1.21.1 still makes, but in another method of the same class ({@code S} row whose new call is the old one): the
+     * selector moves to that method and the point takes the row's ordinal there. The handler keeps its signature, since the call is the same. 1.18.2
+     * {@code LoomScreen.containerChanged} cast the result's item to {@code BannerItem} for the preview's base colour; 1.21.1 casts it in {@code renderBg}.
+     */
+    static boolean scopedRedirect(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        AnnotationNode at = singleAt(a);
+        String target = at == null ? null : string(at, "target");
+        Matcher m = SELECTOR.matcher(sel);
+        if (target == null || !m.matches()) return false;
+        String desc = m.group(3) != null ? m.group(3) : hint;
+        if (desc == null) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        Integer oldOrdinal = intValue(at, "ordinal");
+        for (String owner : owners) {
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
+            if (s == null || !s.atNew().equals(target)) continue;
+            if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
+            String prefix = m.group(1) == null ? "" : m.group(1);
+            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            if (s.ordinal() != null) {
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"ordinal".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+                if (!"-".equals(s.ordinal())) {
+                    if (at.values == null) at.values = new ArrayList<>();
+                    at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+                }
+            }
+            counts.notes.add("Mixin " + id + ": @Redirect in " + sel + " moved with its call to " + s.newName() + s.newDesc());
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * An {@code @Inject} at a call 1.21.1 no longer makes, into a method whose old work the layer's own mixin runs in a put-back method of the same
      * parameters ({@code S} row with the old descriptor as new one): selector and call move together, the handler and its captured locals stay as they are
      * (the put-back method holds the locals the old method had at that call). The same row with the method's own name moves a point inside one
@@ -604,13 +651,46 @@ public final class InjectionRepair {
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         Integer oldOrdinal = intValue(at, "ordinal");
         for (String owner : owners) {
-            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
-            if (s == null || !s.newDesc().equals(desc)) continue;
+            TargetRemap.Scoped s = null;
+            for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target, oldOrdinal)) {
+                if (r.newDesc().equals(desc)) {
+                    s = r;
+                    break;
+                }
+            }
+            if (s == null) continue;
             boolean renamed = !s.newName().equals(m.group(2));
-            if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
+            if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc()) && !hostDeclares(owner, s.newName())) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
             if (m.group(3) != null || renamed) setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
-            setString(at, "target", s.atNew());
+            if (renamed && unmappedOrSynthetic(s.newName()) && hostDeclares(owner, s.newName())) MOVED_INTO_HOST.put(a, Boolean.TRUE);
+            if (s.head()) {
+                // the new method is handed what the old one built at that point: the injection runs at its head, and the locals the handler captured
+                // there come from its parameters (the wrapper of the M row makes them, TargetRemap.wrap)
+                for (String key : List.of("target", "ordinal", "shift", "opcode", "by", "args")) {
+                    for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                        if (!key.equals(at.values.get(i))) continue;
+                        at.values.remove(i + 1);
+                        at.values.remove(i);
+                        break;
+                    }
+                }
+                setString(at, "value", "HEAD");
+                for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+                    if (!"locals".equals(a.values.get(i))) continue;
+                    a.values.remove(i + 1);
+                    a.values.remove(i);
+                    break;
+                }
+                TargetRemap.captureAt(a, s);
+                counts.notes.add("Mixin " + id + ": @Inject into " + sel + " at " + target + " moved to the head of " + s.newName()
+                        + " (1.21.1 hands the method what the old one built there; the captured locals come from its parameters)");
+                return true;
+            }
+            // several new points ("a|b"): 1.21.1 reaches one of them where 1.20.1 made the old call (the two branches of a condition); the copies
+            // for the other points are made once the ordinal and shift below are set
+            String[] points = s.atNew().split("\\|");
+            setString(at, "target", points[0]);
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
                     if (!"ordinal".equals(at.values.get(i))) continue;
@@ -632,6 +712,7 @@ public final class InjectionRepair {
                     at.values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", s.shift()}));
                 }
             }
+            if (points.length > 1) addPoints(a, at, points);
             TargetRemap.captureAt(a, s);
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
             if (toCall) {
@@ -649,6 +730,79 @@ public final class InjectionRepair {
                     : "with its call to " + s.newName() + " at " + s.atNew() + " (the layer runs the old work there)"));
             return true;
         }
+        return false;
+    }
+
+    /**
+     * A {@code @Redirect}, {@code @WrapOperation} or {@code @ModifyExpressionValue} of a call 1.21.1's method no longer makes, where the layer's own
+     * mixin puts back a method that makes the same call ({@code S} row naming an {@code E} method, the same call as new point): the selector moves to
+     * that method, the call and the handler stay as they are (1.20.1 {@code ChunkMap.getPlayers} asked each player's {@code getLastSectionPos}, which
+     * camera mods redirect; 1.21.1 asks the player's tracking view, and the layer asks the put-back method for the section where that view says no).
+     */
+    static boolean scopedCall(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.isEmpty()) return false;
+        AnnotationNode at = singleAt(a);
+        String target = at == null ? null : string(at, "target");
+        if (target == null) return false;
+        // a selector list may name the method among others (a lambda, another mapping's name): each entry that moves is replaced in place
+        List<Object> out = new ArrayList<>(methods);
+        boolean moved = false;
+        for (int i = 0; i < methods.size(); i++) {
+            if (!(methods.get(i) instanceof String sel)) continue;
+            Matcher m = SELECTOR.matcher(sel);
+            if (!m.matches()) continue;
+            // a name-only entry of a longer list has no hint of its own: any row for the name and call (null descriptor) answers
+            String desc = m.group(3) != null ? m.group(3) : methods.size() == 1 ? hint : null;
+            List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+            for (String owner : owners) {
+                TargetRemap.Scoped s = null;
+                for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target)) {
+                    if (!r.newName().equals(m.group(2)) && r.atNew().equals(target) && TargetRemap.emulated(owner, r.newName()).contains(r.newDesc())) {
+                        s = r;
+                        break;
+                    }
+                }
+                if (s == null) continue;
+                String prefix = m.group(1) == null ? "" : m.group(1);
+                out.set(i, prefix + s.newName() + s.newDesc());
+                moved = true;
+                counts.notes.add("Mixin " + id + ": " + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " into " + sel + " at " + target
+                        + " moved with its call to " + s.newName() + s.newDesc() + " (the layer makes the old call there)");
+                break;
+            }
+        }
+        if (moved) setList(a, "method", out);
+        return moved;
+    }
+
+    /** Makes the injector's single {@code at} a list of points: {@code at} itself at the first target, a copy of it at each other. */
+    private static void addPoints(AnnotationNode a, AnnotationNode at, String[] targets) {
+        List<AnnotationNode> all = new ArrayList<>();
+        all.add(at);
+        for (int t = 1; t < targets.length; t++) {
+            AnnotationNode copy = new AnnotationNode(at.desc);
+            copy.values = at.values == null ? new ArrayList<>() : new ArrayList<>(at.values);
+            setString(copy, "target", targets[t]);
+            all.add(copy);
+        }
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if ("at".equals(a.values.get(i))) {
+                a.values.set(i + 1, all);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Whether 1.21.1's {@code owner} declares a method named {@code name} (any descriptor): an S row may move a name-only selector into it (1.21.1 runs
+     * the old method's work in a lambda of it, the debug overlay's text and charts), which the selector then names in full and the re-sign of its
+     * parameters follows.
+     */
+    private static boolean hostDeclares(String owner, String name) {
+        org.kylepitcock.legacyconnector.loader.transform.McMembers1201.Members host = org.kylepitcock.legacyconnector.loader.transform.McMembers1201.get(owner);
+        if (host == null) return false;
+        for (String m : host.methods()) if (m.startsWith(name + "(")) return true;
         return false;
     }
 
@@ -1351,14 +1505,14 @@ public final class InjectionRepair {
 
     // ---- method selectors ---------------------------------------------------------------------------------------------------
 
-    private static Outcome selectorOutcome(AnnotationNode a, MethodNode handler, String text, String hint, List<String> hosts, HostIndex idx) {
+    private static Outcome selectorOutcome(AnnotationNode a, MethodNode handler, String text, String hint, List<String> hosts, HostIndex idx, boolean movedIntoHost) {
         Matcher m = SELECTOR.matcher(text);
         if (!m.matches()) return Outcome.KEEP;
         String ownerPart = m.group(1);
         String name = m.group(2);
         String desc = m.group(3);
         if (desc != null && desc.indexOf(')') < 0) return Outcome.KEEP;
-        if (unmappedOrSynthetic(name)) return Outcome.KEEP;
+        if (unmappedOrSynthetic(name) && !movedIntoHost) return Outcome.KEEP;
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
@@ -1835,6 +1989,11 @@ public final class InjectionRepair {
     static final String GUI_GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
     /** Injectors whose point an S row moved inside the same method, with the locals checked there (weak: the annotations of one translation). */
     private static final Map<AnnotationNode, Boolean> LOCALS_CHECKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /**
+     * Injectors an S row moved into a lambda the host declares ({@link #hostDeclares}): the selector names it with the old method's descriptor, and the
+     * proof judges it like any vanilla method (the re-sign of a PoseStack parameter to the lambda's GuiGraphics), where other lambda names stay unjudged.
+     */
+    private static final Map<AnnotationNode, Boolean> MOVED_INTO_HOST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
 

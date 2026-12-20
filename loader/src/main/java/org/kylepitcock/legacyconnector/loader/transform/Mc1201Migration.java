@@ -1109,6 +1109,8 @@ public final class Mc1201Migration {
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
                 } else if (c.standInSuperCalls.contains(call)) {
                     // a super call the superclass swap pointed at its stand-in's own method
+                } else if (superChangeDimension(m, call, h)) {
+                    c.calls++;
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                     // an in-place row keeps the call: what it now names may be a bridged method of a later stage that needs the registry provider
@@ -2213,6 +2215,29 @@ public final class Mc1201Migration {
         f.desc = newDesc;
         if (after.size() > 0) m.instructions.insert(f, after);
         m.maxStack = Math.max(m.maxStack, 2);
+    }
+
+    private static final String CHANGE_DIMENSION_OLD = "(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;";
+    private static final String CHANGE_DIMENSION_NEW = "(Lnet/minecraft/world/level/portal/DimensionTransition;)Lnet/minecraft/world/entity/Entity;";
+
+    /**
+     * A legacy override's super call {@code super.changeDimension(level)} (1.20.1) where Minecraft implements the method: 1.21.1 has only
+     * {@code changeDimension(DimensionTransition)}, and the call row's helper would call that virtually, through the bridge, back into the override.
+     * The super call gets the transition the bridge was entered with ({@code MigrateContext.transition(entity, level)}) and stays a super call.
+     */
+    private static boolean superChangeDimension(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h) {
+        if (call.getOpcode() != Opcodes.INVOKESPECIAL || !call.name.equals("changeDimension") || !call.desc.equals(CHANGE_DIMENSION_OLD)) return false;
+        if (!h.isSubclassOf(call.owner, "net/minecraft/world/entity/Entity") || h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        InsnList il = new InsnList();
+        il.add(new InsnNode(Opcodes.DUP2));   // entity, level
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CONTEXT, "transition",
+                "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/level/portal/DimensionTransition;", false));
+        il.add(new InsnNode(Opcodes.SWAP));
+        il.add(new InsnNode(Opcodes.POP));    // entity, transition
+        m.instructions.insertBefore(call, il);
+        call.desc = CHANGE_DIMENSION_NEW;
+        m.maxStack += 2;
+        return true;
     }
 
     /** Context carried by an extra trailing parameter of the 1.21.1 method: the type to the {@link MigrateContext} getter that returns it. */

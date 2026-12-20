@@ -6,8 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossImc;
 import org.kylepitcock.legacyconnector.core.crossversion.VersionBridges;
@@ -28,14 +26,19 @@ import org.w3c.dom.Node;
  * <ul>
  * <li>the 1.7.10 item and block names and metas and the 1.12.2 items they became (1.7.10 {@code itemMaterial:5}, the pulsating crystal, is
  *     1.12.2 {@code enderio:item_material:14});</li>
- * <li>1.7.10's IMC recipe formats, which 1.12.2 EnderIO no longer reads: {@code recipe:alloysmelter}, {@code recipe:sagmill} and
- *     {@code recipe:vat} (XML) and {@code recipe:soulbinder} (NBT) are rewritten as 1.12.2 recipe XML and sent to it as {@code recipe:xml},
- *     which its own recipe loader reads (its machines and JEI then show them like its own). Other keys go through as they are (1.12.2 still
- *     reads {@code teleport:blacklist:add}, {@code redstone:connectable:add}, {@code fluidFuel:add} and {@code fluidCoolant:add} with the same
- *     NBT keys).</li>
+ * <li>1.7.10's IMC recipe formats, which 1.12.2 EnderIO no longer reads: {@code recipe:alloysmelter}, {@code recipe:sagmill},
+ *     {@code recipe:vat}, {@code recipe:enchanter} and {@code recipe:slicensplice} (XML) and {@code recipe:soulbinder} (NBT) are rewritten as
+ *     1.12.2 recipe XML and sent to it as {@code recipe:xml}, which its own recipe loader reads (its machines and JEI then show them like its
+ *     own). An enchanter recipe is named as EnderIO names its own ({@code Enchanter: <enchantment>}), so it replaces the recipe for that
+ *     enchantment, as 1.7.10's merge did.</li>
+ * <li>the powered spawner's blacklist and cost multipliers, which 1.12.2 keeps in its entity data registry (filled from its spawner recipe
+ *     file inside its IMC handler): set there once that handler has run, keeping the other settings of each entity; the soul vial blacklist
+ *     goes as 1.12.2's own message ({@code soulVial:blacklist:add} with the entity's registry name).</li>
  * </ul>
- * Not carried over (logged once each): {@code recipe:enchanter}, {@code recipe:slicensplice}, the painter lists, the powered spawner and soul vial
- * lists, and a recipe group's {@code enabled="false"} (it removed EnderIO's own recipes in 1.7.10).
+ * Other keys go through as they are (1.12.2 still reads {@code teleport:blacklist:add}, {@code redstone:connectable:add}, the painter lists and
+ * {@code fluidFuel:add} / {@code fluidCoolant:add} with the same values). Not carried over (logged): a recipe group's {@code enabled="false"} (it
+ * removed EnderIO's own recipes in 1.7.10), a slice'n'splice recipe with an empty slot (1.12.2's needs all six), and an enchantment 1.12.2 has
+ * none of (a 1.7.10 mod's enchantment that no 1.12.2 enchantment shares the name of).
  */
 public final class EnderIO1710On1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/EnderIO1710On1122");
@@ -128,7 +131,6 @@ public final class EnderIO1710On1122 {
         block("blockFusedQuartz", "block_fused_quartz:0", "block_fused_glass:0", "block_enlightened_fused_quartz:0", "block_enlightened_fused_glass:0");
     }
 
-    private static final Set<String> UNTRANSLATED = ConcurrentHashMap.newKeySet();
     private static final AtomicInteger SERIAL = new AtomicInteger();
 
     private EnderIO1710On1122() {}
@@ -187,9 +189,44 @@ public final class EnderIO1710On1122 {
                 if (out != null) send(out, sender);
                 return true;
             }
-            case "recipe:enchanter", "recipe:slicensplice", "painter:whitelist:add", "painter:blacklist:add", "poweredSpawner:blacklist:add",
-                    "poweredSpawner:costMultiplier", "soulVial:blacklist:add" -> {
-                if (UNTRANSLATED.add(key)) LOG.warn("EnderIO 1.7.10 message {} from {} is not carried over to EnderIO 1.12.2", key, sender);
+            case "recipe:enchanter" -> {
+                if (!(value instanceof String xml)) return false;
+                // the enchantments are looked up in 1.12.2's registry, complete when EnderIO's IMC is delivered; a sender's messages go as one
+                // batch, a later recipe for an enchantment replacing an earlier one as 1.7.10's merge did (1.12.2 refuses a sender's
+                // duplicate names)
+                boolean first;
+                synchronized (ENCHANTER) {
+                    first = ENCHANTER.isEmpty();
+                    ENCHANTER.computeIfAbsent(sender, k -> new ArrayList<>()).add(xml);
+                }
+                if (first) CrossImc.beforeImc("1.12.2", HOST_ID, EnderIO1710On1122::sendEnchanter);
+                return true;
+            }
+            case "recipe:slicensplice" -> {
+                if (!(value instanceof String xml)) return false;
+                String out = fromXml(key, xml, sender);
+                if (out != null) send(out, sender);
+                return true;
+            }
+            case "soulVial:blacklist:add" -> {
+                if (!(value instanceof String entity)) return false;
+                CrossImc.beforeImc("1.12.2", HOST_ID, () -> CrossImc.deliver("1.12.2", HOST_ID, key,
+                        new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(entityId(entity)), sender));
+                return true;
+            }
+            case "poweredSpawner:blacklist:add" -> {
+                if (!(value instanceof String entity)) return false;
+                // 1.12.2 fills its entity data from its spawner file in its IMC handler: an entry added after that is kept
+                CrossImc.afterImc("1.12.2", HOST_ID, () -> spawnerData(sender, entity, "addToBlacklistSpawning", null));
+                return true;
+            }
+            case "poweredSpawner:costMultiplier" -> {
+                if (!(value instanceof legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound nbt)) return false;
+                if (!nbt.hasKey("entityName") || !nbt.hasKey("costMultiplier")) return true; // 1.7.10 ignored it too
+                String entity = nbt.getString("entityName");
+                double cost = nbt.getDouble("costMultiplier");
+                if (cost <= 0) return true; // 1.7.10 ignored it too
+                CrossImc.afterImc("1.12.2", HOST_ID, () -> spawnerData(sender, entity, "addEntityCost", cost));
                 return true;
             }
             default -> {
@@ -198,10 +235,31 @@ public final class EnderIO1710On1122 {
         }
     }
 
+    /** 1.7.10 enchanter messages waiting for EnderIO 1.12.2's IMC, by sender. */
+    private static final Map<String, List<String>> ENCHANTER = new LinkedHashMap<>();
+
+    private static void sendEnchanter() {
+        Map<String, List<String>> all;
+        synchronized (ENCHANTER) {
+            all = new LinkedHashMap<>(ENCHANTER);
+            ENCHANTER.clear();
+        }
+        for (var e : all.entrySet()) {
+            Map<String, String> recipes = new LinkedHashMap<>();
+            for (String xml : e.getValue()) recipes.putAll(fromEnchanter(xml, e.getKey()));
+            if (!recipes.isEmpty()) send(String.join("", recipes.values()), e.getKey());
+        }
+    }
+
+    /**
+     * Sends recipe XML to EnderIO 1.12.2. The sender is labelled as the 1.7.10 mod: 1.12.2 EnderIO groups IMC recipes by sender and refuses
+     * two recipes of one name inside a group, and the same mod in its 1.12.2 release (EnderCore) sends its own recipe for the same enchantment;
+     * across groups a later one replaces the other.
+     */
     private static void send(String recipes, String sender) {
         String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<enderio:recipes xmlns:enderio=\"http://enderio.com/recipes\">\n" + recipes
                 + "</enderio:recipes>\n";
-        if (!CrossImc.deliver("1.12.2", HOST_ID, "recipe:xml", xml, sender)) LOG.warn("EnderIO 1.12.2 did not take the recipes from {}", sender);
+        if (!CrossImc.deliver("1.12.2", HOST_ID, "recipe:xml", xml, sender + " (1.7.10)")) LOG.warn("EnderIO 1.12.2 did not take the recipes from {}", sender);
         else LOG.debug("EnderIO 1.7.10 recipes from {} as 1.12.2 recipe XML:\n{}", sender, xml);
     }
 
@@ -245,16 +303,20 @@ public final class EnderIO1710On1122 {
     }
 
     /** 1.7.10's alloy smelter, SAG mill or vat recipe XML ({@code <recipeGroup><recipe energyCost><input>...<output>...}) as 1.12.2 recipes. */
-    private static String fromXml(String key, String xml, String sender) {
-        Element root;
+    private static Element parse(String key, String xml, String sender) {
         try {
             var factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            root = factory.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))).getDocumentElement();
+            return factory.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))).getDocumentElement();
         } catch (Exception e) {
             LOG.warn("EnderIO 1.7.10 {} XML from {} could not be read: {}", key, sender, e.toString());
             return null;
         }
+    }
+
+    static String fromXml(String key, String xml, String sender) {
+        Element root = parse(key, xml, sender);
+        if (root == null) return null;
         List<Element> groups = root.getTagName().equalsIgnoreCase("recipeGroup") ? List.of(root) : children(root, "recipeGroup");
         StringBuilder out = new StringBuilder();
         int added = 0, disabled = 0;
@@ -268,6 +330,7 @@ public final class EnderIO1710On1122 {
                 String body = switch (key) {
                     case "recipe:alloysmelter" -> alloying(recipe);
                     case "recipe:sagmill" -> sagmilling(recipe);
+                    case "recipe:slicensplice" -> slicing(recipe);
                     default -> fermenting(recipe);
                 };
                 if (body == null) {
@@ -322,6 +385,123 @@ public final class EnderIO1710On1122 {
             outputs++;
         }
         return outputs == 0 ? null : b.append("    </sagmilling>\n").toString();
+    }
+
+    /**
+     * 1.7.10's slice'n'splice recipe: up to six items by slot (0-5) and one output. 1.12.2's takes exactly six inputs in slot order, so a
+     * recipe with an empty slot is not sent.
+     */
+    private static String slicing(Element recipe) {
+        Element in = child(recipe, "input"), out = child(recipe, "output");
+        if (in == null || out == null) return null;
+        List<Element> outs = children(out, "itemStack");
+        if (outs.isEmpty()) return null;
+        String output = name(outs.get(0));
+        if (output == null) return null;
+        String[] slots = new String[6];
+        int next = 0;
+        for (Element s : children(in, "itemStack")) {
+            int slot = s.hasAttribute("slot") ? intAttr(s, "slot", -1) : next;
+            next = slot + 1;
+            if (slot < 0 || slot >= slots.length) return null;
+            slots[slot] = name(s);
+            if (slots[slot] == null) return null;
+        }
+        StringBuilder b = new StringBuilder("    <slicing energy=\"" + intAttr(recipe, "energyCost", 5000) + "\">\n");
+        for (String slot : slots) {
+            if (slot == null) return null;
+            b.append("      <input name=\"").append(esc(slot)).append("\"/>\n");
+        }
+        b.append("      <output name=\"").append(esc(output)).append("\" amount=\"").append(intAttr(outs.get(0), "number", 1)).append("\"/>\n");
+        return b.append("    </slicing>\n").toString();
+    }
+
+    /**
+     * 1.7.10's enchanter recipes ({@code <enchaterRecipes>} of {@code <enchantment name costPerLevel><itemStack .../></enchantment>}, or one
+     * {@code <enchantment>}) as 1.12.2 {@code <enchanting>} recipes: the input and its count per level stay; the cost is 1.12.2's
+     * ({@code costMultiplier="1"}, which EnderIO gave every one of its own recipes when it moved from 1.7.10's cost per level to 1.12.2's cost
+     * from the enchantment's own enchantability).
+     */
+    static Map<String, String> fromEnchanter(String xml, String sender) {
+        Map<String, String> out = new LinkedHashMap<>();
+        Element root = parse("recipe:enchanter", xml, sender);
+        if (root == null) return out;
+        List<Element> all = root.getTagName().equalsIgnoreCase("enchantment") ? List.of(root) : children(root, "enchantment");
+        List<String> skipped = new ArrayList<>();
+        for (Element e : all) {
+            String legacy = e.getAttribute("name");
+            String id = enchantmentId(legacy);
+            List<Element> stacks = children(e, "itemStack");
+            String input = stacks.isEmpty() ? null : name(stacks.get(0));
+            if (id == null || input == null || intAttr(e, "costPerLevel", -1) < 0) {
+                skipped.add(legacy + (id == null ? " (no such enchantment in 1.12.2)" : " (an item that does not exist)"));
+                continue;
+            }
+            String body = "    <enchanting>\n      <input name=\"" + esc(input) + "\" amount=\"" + Math.max(1, intAttr(stacks.get(0), "number", 1))
+                    + "\"/>\n      <enchantment name=\"" + esc(id) + "\" costMultiplier=\"1\"/>\n    </enchanting>\n";
+            out.put(id, "  <recipe name=\"" + esc("Enchanter: " + id) + "\" required=\"false\">\n" + body + "  </recipe>\n");
+        }
+        LOG.info("EnderIO 1.7.10 recipe:enchanter from {}: {} recipes sent to EnderIO 1.12.2 as recipe XML{}", sender, all.size() - skipped.size(),
+                skipped.isEmpty() ? "" : "; not sent: " + skipped);
+        return out;
+    }
+
+    /**
+     * The 1.12.2 registry name of the enchantment a 1.7.10 mod names by its translation key ({@code enchantment.protect.all}): vanilla's keep
+     * their numeric ids, another enchantment is the 1.12.2 one with the same key (1.12.2 EnderCore's {@code enchantment.autosmelt}).
+     */
+    private static String enchantmentId(String legacyName) {
+        if (legacyName == null || legacyName.isBlank()) return null;
+        for (var e : legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList) {
+            if (e == null || !legacyName.equals(e.getName())) continue;
+            if (e.getClass().getName().startsWith("legacyconnector.v1_7_10.net.minecraft.enchantment.")) {
+                var modern = legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByID(e.effectId);
+                var key = modern == null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS.getKey(modern);
+                if (key != null) return key.toString();
+            }
+            break;
+        }
+        var registry = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS;
+        for (var key : registry.getKeys()) {
+            var e = registry.getValue(key);
+            if (e != null && legacyName.equals(e.getName())) return key.toString();
+        }
+        return null;
+    }
+
+    /** A 1.7.10 entity name ({@code Bat}, or a mod's) as the registry name 1.12.2 EnderIO keys its lists by. */
+    static String entityId(String legacyName) {
+        String id = legacyconnector.v1_12_2.net.minecraft.util.datafix.fixes.EntityId.OLD_TO_NEW_ID_MAP.get(legacyName);
+        if (id != null) return id;
+        var modern = org.kylepitcock.legacyconnector.v1_7_10.bridge.SpawnClasses.modernIdOf(legacyName);
+        // as the sender wrote it (a name no entity was registered under matches none, as in 1.7.10), in 1.12.2's form (namespace minecraft)
+        return modern != null ? modern.toString() : new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(legacyName.toLowerCase(Locale.ROOT)).toString();
+    }
+
+    /**
+     * 1.12.2 EnderIO's entity data for one entity: {@code addToBlacklistSpawning} adds a blacklist entry beside the others (1.12.2 ORs them);
+     * {@code addEntityCost} sets the cost on the entry its spawner file made for that entity (keyed by the name, its other settings kept), as
+     * 1.7.10's cost map replaced the value.
+     */
+    private static void spawnerData(String sender, String legacyName, String method, Double cost) {
+        String id = entityId(legacyName);
+        try {
+            ClassLoader loader = null;
+            for (var record : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+                if (record.legacyId.equalsIgnoreCase(HOST_ID) && record.instance != null
+                        && "1.12.2".equals(org.kylepitcock.legacyconnector.core.LegacyMods.family(record.version))) loader = record.instance.getClass().getClassLoader();
+            }
+            if (loader == null) return;
+            Class<?> registry = Class.forName("crazypants.enderio.base.recipe.spawner.EntityDataRegistry", true, loader);
+            Object instance = registry.getMethod("getInstance").invoke(null);
+            java.util.function.Predicate<Object> match = rl -> rl != null && id.equals(rl.toString());
+            if (cost == null) registry.getMethod(method, Object.class, java.util.function.Predicate.class).invoke(instance, null, match);
+            else registry.getMethod(method, Object.class, java.util.function.Predicate.class, double.class).invoke(instance, java.util.Optional.of(id), match, cost);
+            LOG.info("EnderIO 1.7.10 powered spawner {} from {}: {}{} set in EnderIO 1.12.2", cost == null ? "blacklist" : "cost", sender, id,
+                    cost == null ? "" : " x" + cost);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.warn("EnderIO 1.7.10 powered spawner entry {} from {} could not be set in EnderIO 1.12.2: {}", id, sender, e.toString());
+        }
     }
 
     /** 1.7.10's vat recipe: items by slot (0 and 1) with multipliers, an input fluid with its multiplier, an output fluid. */

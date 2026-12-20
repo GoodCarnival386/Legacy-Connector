@@ -610,6 +610,14 @@ final class Mixin1201 {
             stripMixinMarker(node);
             return 0;
         }
+        // a mixin of a 1.20.1 class the layer hosts with a stand-in interface that a 1.21.1 class is made to implement (I row): onto that class
+        if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) {
+            String host = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.implementedBy(targets.get(0));
+            if (host != null && retargetMixin(mixin, host)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + host + " (the 1.21.1 class that is it)");
+                targets = targets(mixin);
+            }
+        }
         // a mixin whose targets are all gone from 1.21.1 cannot apply
         if (!targets.isEmpty()) {
             boolean anyPresent = false;
@@ -676,6 +684,9 @@ final class Mixin1201 {
             if (other) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null || lk.gone() || !lk.declared().contains(m.desc)) continue;
+            // a method the layer's own mixin puts back (E row) keeps the access the layer gives it, which no access transformer changes; a wider overwrite
+            // would make Mixin upgrade that method's visibility, which it looks up in the class's original members and does not find (startup crash)
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), m.name).contains(m.desc)) continue;
             m.access = (m.access & ~org.objectweb.asm.Opcodes.ACC_PRIVATE) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
             widened++;
         }
@@ -2417,7 +2428,7 @@ final class Mixin1201 {
         // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
         boolean writes = false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
-            writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD && fi.owner.equals(node.name)
+            writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && (fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD || fi.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC) && fi.owner.equals(node.name)
                     && fi.name.equals(f.name) && fi.desc.equals(f.desc);
         }
         if (get == null || writes && set == null || get.helper().startsWith("=") || set != null && set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
@@ -2429,17 +2440,46 @@ final class Mixin1201 {
                 l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
                 l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, get.helper(), get.helperName(),
                         get.helperDesc() != null ? get.helperDesc() : "(L" + target + ";)" + f.desc, false));
+            } else if (op == org.objectweb.asm.Opcodes.PUTFIELD && m.name.equals("<init>")) {
+                // the field initialiser of the shadow (javac's copy of "= 0.1F" in the mixin's constructor): Mixin merges a constructor's field writes
+                // into the target's constructors and parses each as an initialiser ending in a PUTFIELD, so anything else there (a helper call, a POP)
+                // makes it reject the whole mixin. The value is the default the target class had; 1.21.1 answers that through the read helper, so the
+                // whole initialiser goes (this, the constant, the write); a write of a computed value keeps its effects and drops the value
+                org.objectweb.asm.tree.AbstractInsnNode value = fi.getPrevious(), self = value == null ? null : value.getPrevious();
+                if (constantPush(value) && self instanceof org.objectweb.asm.tree.VarInsnNode v && v.getOpcode() == org.objectweb.asm.Opcodes.ALOAD && v.var == 0) {
+                    m.instructions.remove(self);
+                    m.instructions.remove(value);
+                    m.instructions.remove(fi);
+                    continue;
+                }
+                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
             } else if (op == org.objectweb.asm.Opcodes.PUTFIELD) {
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
                 l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
                 l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, set.helper(), set.helperName(),
                         set.helperDesc() != null ? set.helperDesc() : "(L" + target + ";" + f.desc + ")V", false));
+            } else if (op == org.objectweb.asm.Opcodes.GETSTATIC) {
+                // a static field 1.21.1 no longer has (OreFeatures.NETHERRACK, a local of the data bootstrap now): the helper is its value
+                l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, get.helper(), get.helperName(),
+                        get.helperDesc() != null ? get.helperDesc() : "()" + f.desc, false));
+            } else if (op == org.objectweb.asm.Opcodes.PUTSTATIC) {
+                l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, set.helper(), set.helperName(),
+                        set.helperDesc() != null ? set.helperDesc() : "(" + f.desc + ")V", false));
             } else continue;
             m.instructions.insertBefore(fi, l);
             m.instructions.remove(fi);
         }
         return true;
+    }
+
+    /** An instruction that pushes a constant and nothing else (a field initialiser's value). */
+    private static boolean constantPush(org.objectweb.asm.tree.AbstractInsnNode in) {
+        if (in == null) return false;
+        int op = in.getOpcode();
+        return in instanceof org.objectweb.asm.tree.LdcInsnNode || op >= org.objectweb.asm.Opcodes.ACONST_NULL && op <= org.objectweb.asm.Opcodes.DCONST_1
+                || op == org.objectweb.asm.Opcodes.BIPUSH || op == org.objectweb.asm.Opcodes.SIPUSH;
     }
 
     /**
@@ -3456,6 +3496,24 @@ final class Mixin1201 {
     }
 
     /** Targets of a {@code @Mixin}: class values and string targets (internal names). */
+    /** Makes {@code @Mixin}'s single target {@code host}; false when the annotation names more than one. */
+    private static boolean retargetMixin(AnnotationNode mixin, String host) {
+        if (mixin.values == null) return false;
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            String key = (String) mixin.values.get(i);
+            if (!(mixin.values.get(i + 1) instanceof List<?> list) || list.size() != 1) continue;
+            if (key.equals("value")) {
+                mixin.values.set(i + 1, new ArrayList<>(List.of(Type.getObjectType(host))));
+                return true;
+            }
+            if (key.equals("targets")) {
+                mixin.values.set(i + 1, new ArrayList<>(List.of(host.replace('/', '.'))));
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static List<String> targets(AnnotationNode mixin) {
         List<String> out = new ArrayList<>();
         if (mixin.values == null) return out;

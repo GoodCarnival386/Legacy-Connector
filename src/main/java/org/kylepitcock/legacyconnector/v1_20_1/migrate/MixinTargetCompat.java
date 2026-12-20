@@ -65,6 +65,16 @@ public final class MixinTargetCompat {
         return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
     }
 
+    /** The {@code DataFixer} parameter 1.21.1 dropped ({@code PrimaryLevelData.parse}): the game's data fixer, which 1.20.1 passed there. */
+    public static com.mojang.datafixers.DataFixer dataFixer() {
+        return net.minecraft.util.datafix.DataFixers.getDataFixer();
+    }
+
+    /** The {@code LevelVersion} parameter 1.21.1 dropped from {@code PrimaryLevelData.parse}: read from the level data, as 1.20.1's caller did. */
+    public static net.minecraft.world.level.storage.LevelVersion levelVersion(com.mojang.serialization.Dynamic<?> levelData) {
+        return net.minecraft.world.level.storage.LevelVersion.parse(levelData);
+    }
+
     /** An {@code int} parameter 1.21.1 dropped (a tick count such as {@code ChatComponent.addMessage}'s): zero. */
     public static int zeroInt() {
         return 0;
@@ -291,6 +301,30 @@ public final class MixinTargetCompat {
     /** 1.20.1's {@code onDisconnect(Component reason)}: the reason of 1.21.1's {@code DisconnectionDetails}. */
     public static net.minecraft.network.chat.Component disconnectReason(net.minecraft.network.DisconnectionDetails details) {
         return details.reason();
+    }
+
+    /** 1.18.2's {@code ServerLevel} constructor took the dimension type's holder; 1.21.1 takes the level stem holding it. */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> stemTypeHolder(net.minecraft.world.level.dimension.LevelStem stem) {
+        return stem == null ? null : stem.type();
+    }
+
+    /**
+     * 1.18.2's {@code SurfaceSystem} constructor took the noise registry, the world seed and the random algorithm; 1.21.1 takes a {@code RandomState}
+     * and its positional random factory. The registry is the server's, the seed the world's (the random state does not keep it; 0 without a server).
+     */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.levelgen.synth.NormalNoise.NoiseParameters> noiseRegistry(net.minecraft.world.level.levelgen.RandomState randomState) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.NOISE);
+    }
+
+    public static long worldSeed(net.minecraft.world.level.levelgen.RandomState randomState) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? 0L : server.getWorldData().worldGenOptions().seed();
+    }
+
+    public static net.minecraft.world.level.levelgen.WorldgenRandom.Algorithm randomAlgorithm(net.minecraft.world.level.levelgen.PositionalRandomFactory factory) {
+        return factory instanceof net.minecraft.world.level.levelgen.XoroshiroRandomSource.XoroshiroPositionalRandomFactory
+                ? net.minecraft.world.level.levelgen.WorldgenRandom.Algorithm.XOROSHIRO : net.minecraft.world.level.levelgen.WorldgenRandom.Algorithm.LEGACY;
     }
 
     /** 1.20.1 passed a {@code Potion}, 1.21.1 passes its holder ({@code PotionBrewing.Builder.addMix}). */
@@ -794,5 +828,10 @@ public final class MixinTargetCompat {
         float was = original instanceof Number n ? n.floatValue() : 0.0F;
         int now = whole instanceof Number n ? n.intValue() : (int) was;
         return was + (now - (int) was);
+    }
+
+    /** The {@code hasNectar} flag 1.20.1's {@code BeehiveBlockEntity.addOccupant(bee, hasNectar)} was given: the bee's own (1.21.1 asks the bee). */
+    public static boolean beeHasNectar(net.minecraft.world.entity.Entity bee) {
+        return bee instanceof net.minecraft.world.entity.animal.Bee b && b.hasNectar();
     }
 }
