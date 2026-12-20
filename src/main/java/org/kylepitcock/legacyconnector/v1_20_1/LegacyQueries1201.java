@@ -50,6 +50,27 @@ public final class LegacyQueries1201 {
         if (level > 0) event.getEntity().igniteForSeconds(level * 4);
     }
 
+    private static volatile Method upgradeHover;
+    private static volatile boolean upgradeHoverFailed;
+
+    /** 1.20.1's {@code ArmorTrim.appendUpgradeHoverText(stack, registryAccess, lines)}: what mods' injections into it add (nothing when absent or failing). */
+    public static void upgradeHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.core.RegistryAccess access, java.util.List<net.minecraft.network.chat.Component> lines) {
+        if (upgradeHoverFailed) return;
+        Method m = upgradeHover;
+        try {
+            if (m == null) {
+                m = net.minecraft.world.item.armortrim.ArmorTrim.class.getDeclaredMethod("appendUpgradeHoverText", net.minecraft.world.item.ItemStack.class,
+                        net.minecraft.core.RegistryAccess.class, java.util.List.class);
+                m.setAccessible(true);
+                upgradeHover = m;
+            }
+            m.invoke(null, stack, access, lines);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("1.20.1 ArmorTrim.appendUpgradeHoverText failed (reported once): {}", e.toString());
+            upgradeHoverFailed = true;
+        }
+    }
+
     /** 1.20.1's {@code EnchantmentHelper.getFireAspect(attacker)} as mods' injections answer it (0 without one, or when the method is absent). */
     public static int fireAspect(LivingEntity attacker) {
         Method m = method();

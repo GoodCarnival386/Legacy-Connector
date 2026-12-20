@@ -47,6 +47,8 @@
     "ServerPlayerExitPortalLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
     "MobEffectNoCounterLegacyMixin",
+    "ArmorTrimUpgradeHoverLegacy1201Mixin",
+    "ItemStackUpgradeHoverLegacy1201Mixin",
     "NetherPortalBlockExitPortalLegacy1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",
