@@ -113,6 +113,20 @@ class NoiseSettings1165Test {
     }
 
     @Test
+    void aModStructureStartedByBiomesGetsTheirTagWhateverTheDimensionLists() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        // the dimension's settings list no structure (the mod adds its own in code at world load); the biome starts the mod's structure
+        m.put("data/m/worldgen/biome/sandy.json", SANDY.replace("{\"depth\"", "{\"starts\":[\"m:configured_tower\"],\"depth\"")
+                .getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, stats);
+        JsonObject tag = json(out.get("data/m/tags/worldgen/biome/has_structure/configured_tower.json"));
+        assertEquals("m:sandy", tag.getAsJsonArray("values").get(0).getAsString());
+        assertFalse(tag.get("replace").getAsBoolean());
+        assertEquals(1, stats.counts.get("structure_starts_tagged_mod"));
+    }
+
+    @Test
     void erodedBadlandsAndFrozenOceanBiomesJoinTheSurfaceExtensionTags() {
         Map<String, byte[]> m = new LinkedHashMap<>();
         m.put("data/m/worldgen/biome/hoodoos.json", "{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":\"minecraft:eroded_badlands\"}".getBytes(StandardCharsets.UTF_8));
