@@ -144,9 +144,41 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
      */
     public static void applyTables(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
             java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> parse, net.minecraft.server.packs.resources.ResourceManager resources) {
-        LegacyLootData step = new LegacyLootData();
+        applyTables(json, parse, resources, com.mojang.serialization.JsonOps.INSTANCE);
+    }
+
+    /**
+     * As above. 1.19.2's step ended by setting {@code tables} from the JSON, and hooks at its end copy that map and add tables a mod builds in code
+     * (a library's loot system): the step starts with an empty map, and each table a hook put there under an id the JSON does not have goes to
+     * 1.21.1's parser as JSON ({@code ops} encodes holders by id), so it is registered with the others.
+     */
+    public static void applyTables(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
+            java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> parse, net.minecraft.server.packs.resources.ResourceManager resources,
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
+        run(new LegacyLootData(), json, parse, resources, ops);
+    }
+
+    /** {@link #applyTables} on a given step object (package-private: a test's subclass stands in for a hook at the method's end). */
+    static void run(LegacyLootData step, java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
+            java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> parse, net.minecraft.server.packs.resources.ResourceManager resources,
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
         step.tableParser = parse;
+        step.tables = new java.util.HashMap<>();
         step.apply(json, resources, net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+        if (step.tables == null) return;
+        int added = 0;
+        for (var e : step.tables.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null || json.containsKey(e.getKey())) continue;
+            var encoded = LootTable.DIRECT_CODEC.encodeStart(ops, e.getValue());
+            if (encoded.isError()) {
+                LOGGER.warn("Loot table {} a legacy hook added could not be written for the loot registry: {}", e.getKey(),
+                        encoded.error().map(x -> x.message()).orElse("?"));
+                continue;
+            }
+            parse.accept(e.getKey(), encoded.getOrThrow());
+            added++;
+        }
+        if (added > 0) LOGGER.info("{} loot table(s) legacy hooks built in code added to the loot registry", added);
     }
 
     /** 1.20.1's loaded loot data by key, as {@link #apply} and the hooks on it left it, with the 1.16 table map's changes (package-private for tests). */
