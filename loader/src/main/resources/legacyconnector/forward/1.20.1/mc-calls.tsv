@@ -1363,6 +1363,7 @@ net/minecraft/client/resources/SkinManager	getInsecureSkinLocation	(Lcom/mojang/
 net/minecraft/client/player/LocalPlayer	getServerBrand	()Ljava/lang/String;	Round15ClientCompat	serverBrand	-
 net/minecraft/client/server/IntegratedServer	getAverageTickTime	()F	Round15ClientCompat	averageTickTime	-
 net/minecraft/client/renderer/LevelRenderer	$get$chunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	Round15ClientCompat	sectionDispatcher	-
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher	$get$freeBufferCount	()I	Round15ClientCompat	freeBufferCount	-
 net/minecraft/client/gui/screens/recipebook/GhostRecipe	getRecipe	()Lnet/minecraft/world/item/crafting/Recipe;	Round15ClientCompat	ghostRecipe	-
 net/minecraft/client/gui/screens/recipebook/RecipeButton	getRecipe	()Lnet/minecraft/world/item/crafting/Recipe;	Round15ClientCompat	buttonRecipe	-
 net/minecraft/client/multiplayer/MultiPlayerGameMode	handlePlaceRecipe	(ILnet/minecraft/world/item/crafting/Recipe;Z)V	Round15ClientCompat	handlePlaceRecipe	-

@@ -229,6 +229,14 @@ public final class Round15ClientCompat {
         return renderer.getSectionRenderDispatcher();
     }
 
+    /**
+     * 1.20.1 {@code ChunkRenderDispatcher.freeBufferCount} (read by a mixin's {@code @Shadow} or an accessor): 1.21.1 keeps the free buffers in the
+     * dispatcher's {@code SectionBufferBuilderPool}, whose count {@code getFreeBufferCount()} answers.
+     */
+    public static int freeBufferCount(net.minecraft.client.renderer.chunk.SectionRenderDispatcher dispatcher) {
+        return dispatcher.getFreeBufferCount();
+    }
+
     // ---- recipe book ------------------------------------------------------------------------------------------------------------
 
     public static Recipe<?> ghostRecipe(GhostRecipe ghost) {
