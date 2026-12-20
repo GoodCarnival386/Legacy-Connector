@@ -328,6 +328,14 @@ translated in place) meet through that modern object. One copy of a mod serves t
   string liar becomes a corporea inventory this way. A 1.12.2 override with the very descriptor of the 1.7.10 method whose generic
   signature holds 1.12.2 game types (`List<ItemStack> countItems(CorporeaRequest)`) is renamed to `mcc$own$<name>`. A method under the
   original name adapts its list to 1.7.10 stacks for the 1.7.10 caller.
+- **Blocks built on another version's block.** A 1.12.2 block whose superclass is a 1.7.10 mod's block stores the 1.7.10 block's metadata.
+  Its 1.12.2 states are those the parent's 1.12.2 release defined, registered per parent class with the mapping that release's
+  `getStateFromMeta`/`getMetaFromState` made (`v1_12_2/bridge/HybridStates1122`, e.g. Botania's red string `facing`); a parent with none
+  has the one plain state. Known limit: a block that defines its own states (`createBlockState`, `getStateFromMeta`, `getMetaFromState`)
+  below such a parent keeps the parent's states. None is known: in a scan of 3341 1.12.2 block classes that define their own states
+  (the local corpus, December 2026), only two extend a class that a 1.7.10 jar also has (OpenBlocks on OpenModsLib's `OpenBlock`, EnderIO
+  on EnderCore's `BlockEnder`), and both add-ons require their library's 1.12.2 release (see "A dependency installed only for another
+  version" above), so neither becomes a hybrid.
 - **One ore dictionary.** Each version keeps its own lists, but `getOres`, `getOreIDs`, `getOreNames` and `doesOreNameExist` also answer
   with what the other versions registered (`core.crossversion.CrossOreDict`), converted, from the first registration on. The modern tags
   that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.

@@ -357,6 +357,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 - **Suites** are `tools/dev/verify/suites/<name>.txt`, one `<version-folder> <jar-name-fragment>` per line (`1.7.10`, `1.12.2`, `1.6.4`, `1.5.2`,
   `1.4.7`, `1.20.1`, `b1.7.3`; the fragment is matched case-insensitively against jar file names; `#` starts a comment). Use a version in the
   fragment when other versions ship the same mod name (`CodeChickenCore-1.7.10`).
+- **Unstable metrics.** A suite file line `# unstable: <metric> — <reason>` (the reason is required) exempts that one metric of that suite from the
+  comparison: it is still measured and printed ("measured, not compared (unstable)"), and every other metric of the suite is compared as usual.
+  Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
+  roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
+  scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
 - **Jars** are never downloaded or committed. They are looked up in the gitignored folders of the main checkout
   (`JAR_ROOT`, default `Y:/Programming/Minecraft/Retrofit`: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
   script; jar folders elsewhere, e.g. on another drive: absolute entries of `SEARCH_EXTRA`, `VERIFY_JAR_DIRS` (separated by newlines or `;`, so

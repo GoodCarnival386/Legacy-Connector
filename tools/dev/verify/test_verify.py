@@ -1,6 +1,7 @@
 import os
 import sys
 import tempfile
+import os
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -41,6 +42,21 @@ class ParseTest(unittest.TestCase):
 
 class CompareTest(unittest.TestCase):
     BASE = {"mods_failed": 0, "blocks_ok": 100, "blocks_problems": 1, "reached_selftest": 1}
+
+    def test_unstable_metric_is_not_compared(self):
+        base = {"village_blocks": 685, "blocks_ok": 100, "reached_selftest": 1}
+        self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 100, "reached_selftest": 1}, {"village_blocks"})[0], "PASS")
+        # only the named metric: another drop in the same suite still fails
+        self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 90, "reached_selftest": 1}, {"village_blocks"})[0], "FAIL")
+        self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 100, "reached_selftest": 1})[0], "FAIL")
+
+    def test_unstable_marker_needs_a_reason(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "s.txt"), "w", encoding="utf-8") as f:
+                f.write("# unstable: village_blocks \u2014 the mod rolls Math.random() per call\n# unstable: blocks_ok\n1.12.2 x\n")
+            self.assertEqual(verify.unstable_metrics("s", d), {"village_blocks"})
+            self.assertEqual(verify.unstable_metrics("missing", d), set())
 
     def test_pass(self):
         self.assertEqual(verify.compare(self.BASE, {"mods_failed": 0, "blocks_ok": 98, "blocks_problems": 1, "reached_selftest": 1})[0], "PASS")
