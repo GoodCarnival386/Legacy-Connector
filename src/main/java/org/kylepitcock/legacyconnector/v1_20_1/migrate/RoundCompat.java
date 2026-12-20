@@ -418,6 +418,19 @@ public final class RoundCompat {
                 ? net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item).getRegisteredName() : id.getPath();
     }
 
+    /**
+     * {@code ItemStack.toString()}: 1.20.1 answered {@code count + " " + item} with the item's 1.20.1 text (its registry path), 1.21.1 the item's whole
+     * id. Mods key maps and dedupe by this text (one result per item path, whichever mod's item it is).
+     */
+    public static String stackName(net.minecraft.world.item.ItemStack stack) {
+        return stack.getCount() + " " + itemName(stack.getItem());
+    }
+
+    /** {@link #stackName} of a value typed {@code Object} ({@code ObjectNames1201} names no game class). */
+    public static String stackNameOf(Object stack) {
+        return stackName((net.minecraft.world.item.ItemStack) stack);
+    }
+
     /** {@link #itemName} of the receiver of a reflective {@code Item.toString()} call ({@code Early1201.methodInvoke} names no game class). */
     public static String itemNameOf(Object item) {
         return itemName((net.minecraft.world.item.Item) item);

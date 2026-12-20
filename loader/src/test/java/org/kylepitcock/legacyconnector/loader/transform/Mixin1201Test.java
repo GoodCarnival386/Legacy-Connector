@@ -762,6 +762,37 @@ class Mixin1201Test implements Opcodes {
     }
 
     /**
+     * A class mixin on {@code Item} that writes and reads Forge's {@code renderProperties} (an item renderer set at client setup): NeoForge 1.21.1 has no such
+     * field, so the shadow goes and both accesses call the helpers over NeoForge's item client extensions.
+     */
+    @Test
+    void aShadowOfForgesItemRenderPropertiesGoesToTheClientExtensions() {
+        ClassNode n = mixin("m/mixin/client/ItemMixin", "net/minecraft/world/item/Item");
+        FieldNode f = new FieldNode(ACC_PRIVATE, "renderProperties", "Ljava/lang/Object;", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode set = new MethodNode(ACC_PUBLIC, "m$setRenderer", "(Ljava/lang/Object;)V", null, null);
+        set.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        set.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "renderProperties", "Ljava/lang/Object;"));
+        set.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        set.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        set.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        set.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(PUTFIELD, n.name, "renderProperties", "Ljava/lang/Object;"));
+        set.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        n.methods.add(set);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+
+        assertTrue(st.droppedClasses.isEmpty(), "the mixin stays");
+        assertTrue(n.fields.stream().noneMatch(x -> x.name.equals("renderProperties")), "the shadow goes");
+        List<String> calls = new ArrayList<>();
+        for (var in : set.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/ApiCompatClient.itemRenderProperties(Lnet/minecraft/world/item/Item;)Ljava/lang/Object;",
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/ApiCompatClient.setItemRenderProperties(Lnet/minecraft/world/item/Item;Ljava/lang/Object;)V"), calls);
+    }
+
+    /**
      * A static {@code @Accessor} without a value names its field by the getter ({@code getRecipes} reads Forge's static brewing recipe list, which NeoForge keeps
      * per server): the name is inferred as Mixin does and the field table's helper answers.
      */

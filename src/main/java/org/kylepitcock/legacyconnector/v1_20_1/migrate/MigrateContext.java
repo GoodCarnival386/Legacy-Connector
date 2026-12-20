@@ -66,6 +66,18 @@ public final class MigrateContext {
         return s.provider();
     }
 
+    /** The tracker entry a bridged getAddEntityPacket of this thread was last called with (see {@link #serverEntity}). */
+    private static final ThreadLocal<net.minecraft.server.level.ServerEntity> SERVER_ENTITY = new ThreadLocal<>();
+
+    /**
+     * The tracker entry ({@code ServerEntity}) a bridged {@code getAddEntityPacket} of this thread was last called with: 1.21.1 passes it to the method
+     * (the spawn packet reads its last sent position and rotation), 1.20.1's took none, so a mod's {@code super.getAddEntityPacket()} in such an override
+     * gets it here.
+     */
+    public static net.minecraft.server.level.ServerEntity serverEntity() {
+        return SERVER_ENTITY.get();
+    }
+
     /** Called first thing by a generated bridge method with the new parameter that carries context. */
     public static void remember(Object o) {
         if (o instanceof HolderLookup.Provider p) {
@@ -82,6 +94,8 @@ public final class MigrateContext {
             RANDOM_STATE.set(new StampedState(state, generation));
         } else if (o instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState state) {
             RANDOM_STATE.set(new StampedState(state.randomState(), generation));
+        } else if (o instanceof net.minecraft.server.level.ServerEntity serverEntity) {
+            SERVER_ENTITY.set(serverEntity);
         } else if (o instanceof SynchedEntityData.Builder builder) {
             EntityDataScope scope = ENTITY_DATA.get();
             if (scope != null && scope.builder == builder) {

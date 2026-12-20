@@ -45,6 +45,25 @@ public final class ShadowOffset1710 {
         return nativeY + CURRENT.get()[0];
     }
 
+    /** The shadow of an entity that is not hosted here, its source moved by {@code shift} (coremod hooks on getShadowSize, CoremodSites.shadowShift). */
+    public static void renderShifted(double shift, PoseStack pose, Runnable draw) {
+        if (shift == 0.0D || !Double.isFinite(shift)) {
+            draw.run();
+            return;
+        }
+        double[] current = CURRENT.get();
+        double previous = current[0];
+        pose.pushPose();
+        current[0] = previous + shift;
+        try {
+            pose.translate(0.0D, shift, 0.0D);
+            draw.run();
+        } finally {
+            current[0] = previous;
+            pose.popPose();
+        }
+    }
+
     public static void render(net.minecraft.world.entity.Entity entity, PoseStack pose, Runnable draw) {
         if (!(entity instanceof LegacyHost host) || host.mcc$legacy() == null) {
             draw.run();

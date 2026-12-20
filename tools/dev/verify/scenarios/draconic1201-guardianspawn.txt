@@ -1,0 +1,11 @@
+# A 1.20.1 entity's getAddEntityPacket() override returns super.getAddEntityPacket(): 1.21.1's takes the tracker entry (ServerEntity), so the
+# super call linked to nothing and the spawn packet was missing. The bridge remembers the tracker entry and the super call gets it (MigrateContext):
+# a summoned boss reaches the client.
+mods: 1.20.1 Draconic-Evolution-1.20.1-3.1.2
+mods: 1.20.1 BrandonsCore-1.20.1-3.2.1
+mods: 1.20.1 CodeChickenLib-1.20.1-4.4.0
+wait 40
+cmd /summon draconicevolution:draconic_guardian ~ ~10 ~20 {NoAI:1b}
+wait 40
+expect CLIENT guardians=1 class=DraconicGuardianEntity :: (function(){var n=0,t='';var it=mc.level.entitiesForRendering().iterator();while(it.hasNext()){var e=it.next();var k=''+Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType());if(k=='draconicevolution:draconic_guardian'){n++;t=e.getClass().getSimpleName();}}return 'CLIENT guardians='+n+' class='+t;})()
+shot guardian

@@ -19,6 +19,7 @@ public abstract class BetaEntityShadowMixin {
         Runnable draw=()->original.call(pose,buffers,entity,weight,partial,level,radius);
         // 1.7.10 (and 1.6.4-1.4.7) entities: their shadow is measured from posY + getShadowSize(), as Render.renderShadow did
         if(org.kylepitcock.legacyconnector.v1_7_10.client.ShadowOffset1710.hosts(entity)){org.kylepitcock.legacyconnector.v1_7_10.client.ShadowOffset1710.render(entity,pose,draw);return;}
+        if(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.SHADOW_SIZE.listed()){double shift=org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.shadowShift(entity);if(shift!=0.0D){org.kylepitcock.legacyconnector.v1_7_10.client.ShadowOffset1710.renderShifted(shift,pose,()->ShadowOffsetB173.render(entity,pose,draw));return;}}
         ShadowOffsetB173.render(entity,pose,draw);
     }
     @ModifyExpressionValue(method="renderShadow",at=@At(value="INVOKE",target="Lnet/minecraft/util/Mth;lerp(DDD)D",ordinal=1))

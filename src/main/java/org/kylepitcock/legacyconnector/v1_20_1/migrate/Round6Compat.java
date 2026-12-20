@@ -211,6 +211,16 @@ public final class Round6Compat {
         return trim.innerTexture(ArmorCompat.holder(material));
     }
 
+    /**
+     * 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} (an instance method then): the trim material's palette for that armor material, its
+     * override for it or else its asset name. 1.21.1's is a private static of the trim material and armor material entries with the same answer.
+     */
+    public static String trimPaletteSuffix(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        net.minecraft.world.item.armortrim.TrimMaterial trimMaterial = trim.material().value();
+        String s = material == null ? null : trimMaterial.overrideArmorMaterials().get(ArmorCompat.holder(material));
+        return s != null ? s : trimMaterial.assetName();
+    }
+
     /** {@code ArmorTrim.outerTexture(material)} for a 1.20.1 armor material. */
     public static ResourceLocation trimOuter(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
         return trim.outerTexture(ArmorCompat.holder(material));

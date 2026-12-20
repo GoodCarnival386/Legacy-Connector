@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tiny hand-written samples of the Forge 1.20.1 formats (shaped like real corpus files), converted to what NeoForge 1.21.1 reads. */
@@ -96,6 +97,21 @@ class DataConverter1201Test {
                 one("assets/m/models/block/x.json",
                         "{\"parent\":\"minecraft:block/cross\",\"textures\":{\"cross\":\"minecraft:block/grass\",\"p\":\"block/grass\",\"own\":\"m:block/grass\",\"r\":\"#cross\"}}",
                         "assets/m/models/block/x.json"));
+    }
+
+    @Test
+    void forgeWhiteAndThePlayerSkinAreRepointedAlsoInsideLoaderParts() {
+        same("{\"textures\":{\"w\":\"neoforge:white\",\"s\":\"minecraft:entity/player/wide/steve\",\"own\":\"m:white\"},"
+                        + "\"children\":{\"a\":{\"textures\":{\"w\":\"neoforge:white\"}}}}",
+                one("assets/m/models/block/x.json",
+                        "{\"textures\":{\"w\":\"forge:white\",\"s\":\"minecraft:entity/steve\",\"own\":\"m:white\"},"
+                                + "\"children\":{\"a\":{\"textures\":{\"w\":\"forge:white\"}}}}",
+                        "assets/m/models/block/x.json"));
+        assertEquals("neoforge:white", DataConverter1201.renamedTexture("forge:white"));
+        assertEquals("neoforge:item/mask/bucket_fluid", DataConverter1201.renamedTexture("forge:item/mask/bucket_fluid"));
+        assertNull(DataConverter1201.renamedTexture("forge:block/unknown"));
+        assertEquals("entity/player/wide/steve", DataConverter1201.renamedTexture("entity/steve"));
+        assertNull(DataConverter1201.renamedTexture("m:block/grass"));
     }
 
     /** Shaped like a jar model with a solid cork and a translucent glass layer: Forge's multi-layer loader becomes NeoForge's composite. */
@@ -343,6 +359,25 @@ class DataConverter1201Test {
                   {"condition":"minecraft:location_check","predicate":{"biomes":"minecraft:deep_frozen_ocean"}},
                   {"condition":"minecraft:location_check","predicate":{"block":{"state":{"half":"upper"},"blocks":"m:b"},"fluid":{"fluids":"#minecraft:water"},"structures":"#minecraft:village"}},
                   {"condition":"minecraft:location_check","predicate":{"structures":"m:tower"}}]}]}]}""", r);
+    }
+
+    /**
+     * A vanilla biome 1.21.1 does not have (a pre-1.18 name) matched nothing on 1.20.1; on 1.21.1 it fails the whole table, so it becomes an empty
+     * biome list. Existing vanilla biomes and mod biomes stay.
+     */
+    @Test
+    void absentVanillaBiomeMatchesNothingInsteadOfFailingTheTable() {
+        JsonElement r = one("data/m/loot_tables/gameplay/fishing/deep.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[{"condition":"minecraft:any_of","terms":[
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biome":"m:reef"}}]}]}]}]}""",
+                "data/m/loot_table/gameplay/fishing/deep.json");
+        same("""
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[{"condition":"minecraft:any_of","terms":[
+                  {"condition":"minecraft:location_check","predicate":{"biomes":[]}},
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"minecraft:warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"m:reef"}}]}]}]}]}""", r);
     }
 
     /** 1.16 entity predicates: "player", "fishing_hook" and "catType" are type_specific sub-predicates; a game mode is a list. */
