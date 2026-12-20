@@ -2017,6 +2017,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             com.google.common.base.Predicate filter, boolean withParts) {
         List<Object> out = new ArrayList<>();
         Level live = mcc$liveLevel();
+        if (live == null && bb != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            // a generator on this thread asking for entities (a mob spawner that caps its groups by what stands in the chunk, Betweenlands'): the region
+            // holds none, so it hears of the ones this thread's generators spawned into it, as the live world listed the ones just spawned
+            var box = bb.mcc$modern();
+            for (var e : new ArrayList<>(GENERATED.get())) {
+                if (e == modernExcept || e.isRemoved() || !e.getBoundingBox().intersects(box) || !visibleToLegacy(e)) continue;
+                if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity && !withParts) continue;
+                out.add(e);
+            }
+            int kept = 0;
+            for (int read = 0; read < out.size(); read++) {
+                Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
+                if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) out.set(kept++, legacy);
+            }
+            while (out.size() > kept) out.remove(out.size() - 1);
+            return out;
+        }
         if (live == null || bb == null) return out;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
 
