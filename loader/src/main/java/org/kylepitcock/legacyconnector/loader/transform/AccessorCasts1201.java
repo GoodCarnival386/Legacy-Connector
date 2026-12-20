@@ -15,7 +15,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
 /**
  * Casts to a jar's own accessor-only mixin interfaces go through {@code AccessorCasts.cast} first: an object of a layer class that stands in for a
  * subclass of the mixin's target (Forge 40's {@code ForgeModelBakery}, a {@code ModelBakery}) is not one of them, and the runtime answers it with a
- * proxy of the interface instead of a {@code ClassCastException}. The interface goes as its name: a class constant would load the mixin class
+ * proxy of the interface instead of a {@code ClassCastException}. Only casts of a value a layer method just returned are wrapped ({@link #fromLayer}). The interface goes as its name: a class constant would load the mixin class
  * itself, which Mixin refuses ("cannot be referenced directly"). Mixin classes themselves are left alone.
  */
 final class AccessorCasts1201 {
@@ -30,6 +30,20 @@ final class AccessorCasts1201 {
         return out;
     }
 
+    /**
+     * Whether the cast value comes straight from a call that returns a layer class (Botania's {@code ForgeModelBakery.instance()}): only those can be
+     * a stand-in that is not the mixin's target. Every other cast stays as the mod wrote it (a game object is one by Mixin).
+     */
+    static boolean fromLayer(AbstractInsnNode cast) {
+        AbstractInsnNode prev = cast.getPrevious();
+        while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+        if (!(prev instanceof MethodInsnNode call)) return false;
+        org.objectweb.asm.Type ret = org.objectweb.asm.Type.getReturnType(call.desc);
+        if (ret.getSort() != org.objectweb.asm.Type.OBJECT) return false;
+        String n = ret.getInternalName();
+        return n.startsWith("legacyconnector/") || n.startsWith("org/kylepitcock/legacyconnector/");
+    }
+
     /** Returns how many casts were wrapped. */
     static int apply(ClassNode node, Set<String> accessors) {
         if (accessors.isEmpty() || Mixin1201.isMixin(node)) return 0;
@@ -38,7 +52,7 @@ final class AccessorCasts1201 {
             if (m.instructions == null) continue;
             int before0 = n;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-                if (insn.getOpcode() != Opcodes.CHECKCAST || !accessors.contains(((TypeInsnNode) insn).desc)) continue;
+                if (insn.getOpcode() != Opcodes.CHECKCAST || !accessors.contains(((TypeInsnNode) insn).desc) || !fromLayer(insn)) continue;
                 InsnList before = new InsnList();
                 before.add(new LdcInsnNode(((TypeInsnNode) insn).desc.replace('/', '.')));
                 before.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "cast", "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;", false));

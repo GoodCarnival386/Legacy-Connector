@@ -51,8 +51,8 @@ public final class AccessorCasts {
         Class<?> itf;
         try {
             itf = Class.forName(accessor, false, WALKER.getCallerClass().getClassLoader());
-        } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
-            return o;   // the cast fails as it did
+        } catch (ClassNotFoundException | RuntimeException | Error e) {
+            return o;   // the cast fails as it did (Mixin's IllegalClassLoadError is an Error of its own)
         }
         if (itf.isInstance(o) || !itf.isInterface()) return o;
         if (REPORTED.add(accessor + "<-" + o.getClass().getName())) {

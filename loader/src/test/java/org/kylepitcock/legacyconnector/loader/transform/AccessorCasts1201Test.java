@@ -42,7 +42,8 @@ class AccessorCasts1201Test {
         ClassNode caller = new ClassNode();
         caller.name = "mod/client/Init";
         MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "init", "(Ljava/lang/Object;)V", null, null);
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/client/model/ForgeModelBakery", "instance",
+                "()Llegacyconnector/v1_20_1/net/minecraftforge/client/model/ForgeModelBakery;", false));
         m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, ACCESSOR));
         m.instructions.add(new InsnNode(Opcodes.POP));
         m.instructions.add(new InsnNode(Opcodes.RETURN));
@@ -56,6 +57,19 @@ class AccessorCasts1201Test {
         assertEquals(AccessorCasts1201.HELPER, call.owner);
         assertEquals(Opcodes.CHECKCAST, m.instructions.get(3).getOpcode());
         assertEquals(2, m.maxStack);
+    }
+
+    @Test
+    void aCastOfAGameObjectIsLeftAlone() {
+        ClassNode caller = new ClassNode();
+        caller.name = "mod/client/Init";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "init", "(Ljava/lang/Object;)V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, ACCESSOR));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        caller.methods.add(m);
+        assertEquals(0, AccessorCasts1201.apply(caller, Set.of(ACCESSOR)));
     }
 
     @Test
