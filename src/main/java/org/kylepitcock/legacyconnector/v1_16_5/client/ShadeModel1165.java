@@ -42,10 +42,13 @@ public final class ShadeModel1165 {
     public static void draw(Runnable draw) {
         boolean before = FlatShading.armed();
         FlatShading.arm(flat());
+        // 1.16 ran on a compatibility profile: its own line draws were as wide as glLineWidth asked (WideLines)
+        boolean wideBefore = org.kylepitcock.legacyconnector.core.glsl.WideLines.arm(true);
         try {
             org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.legacyDraw(draw);
         } finally {
             FlatShading.arm(before);
+            org.kylepitcock.legacyconnector.core.glsl.WideLines.arm(wideBefore);
         }
     }
 }

@@ -195,12 +195,15 @@ public final class CoremodHookDiscovery {
      * instructions it repeats, to the instruction the transformer put it after; a key that already names the right place stays as it is.
      */
     /**
-     * The method a coremod called on the object its static call returned ({@code get()} then {@code invokevirtual} on the same class): owner, name, desc;
+     * The method a coremod called on the object its argument-less static call returned ({@code get()} then {@code invokevirtual} on the same class): owner, name, desc;
      * null when the call returns no object of a mod class or nothing is called on it. The call may sit in a later edit of the same method (the diff
      * splits an edit where it kept an instruction of the method between the getter and the call, e.g. an argument load); a second call of a static
      * method of that class first ends the search.
      */
     static String[] instanceCall(List<Run> all, int k, Run run, int at, String getterDesc) {
+        // a getter takes nothing (Handler.get()); a static call with arguments that returns an object of the mod's class is the hook itself
+        // (AppleCore's fireExhaustedEvent(...) returns its event, on which the edit then calls isCanceled)
+        if (!getterDesc.startsWith("()")) return null;
         String ret = getterDesc.substring(getterDesc.indexOf(')') + 1);
         if (!ret.startsWith("L") || !ret.endsWith(";")) return null;
         String type = ret.substring(1, ret.length() - 1);
