@@ -481,4 +481,31 @@ public final class JadeCompat {
     public static int groupBgColor(snownee.jade.api.view.ClientViewGroup<?> group) {
         return 0;
     }
+
+    /**
+     * Jade 11's {@code IConfigFormatting.getModName()}: the mod name line as a format string of legacy formatting codes ending in {@code %s} (default
+     * "\u00a79\u00a7o%s"). Jade 15 keeps that format as a {@code Style} ({@code getItemModNameStyle}); its colour (when it is one of the named ones) and
+     * flags become the codes again.
+     */
+    public static String modNameFormat(snownee.jade.api.config.IWailaConfig.IConfigFormatting formatting) {
+        net.minecraft.network.chat.Style style = formatting.getItemModNameStyle();
+        StringBuilder b = new StringBuilder();
+        if (style != null) {
+            net.minecraft.network.chat.TextColor color = style.getColor();
+            if (color != null) {
+                for (net.minecraft.ChatFormatting f : net.minecraft.ChatFormatting.values()) {
+                    if (f.isColor() && f.getColor() != null && f.getColor() == color.getValue()) {
+                        b.append(f);
+                        break;
+                    }
+                }
+            }
+            if (style.isBold()) b.append(net.minecraft.ChatFormatting.BOLD);
+            if (style.isItalic()) b.append(net.minecraft.ChatFormatting.ITALIC);
+            if (style.isUnderlined()) b.append(net.minecraft.ChatFormatting.UNDERLINE);
+            if (style.isStrikethrough()) b.append(net.minecraft.ChatFormatting.STRIKETHROUGH);
+            if (style.isObfuscated()) b.append(net.minecraft.ChatFormatting.OBFUSCATED);
+        }
+        return b.append("%s").toString();
+    }
 }

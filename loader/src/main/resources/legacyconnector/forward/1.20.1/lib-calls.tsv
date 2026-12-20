@@ -170,12 +170,16 @@ snownee/jade/api/IWailaClientRegistration	registerEntityIcon	(Lsnownee/jade/api/
 snownee/jade/api/IWailaCommonRegistration	registerBlockDataProvider	(Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V@native	JadeCompat	registerBlockDataProvider	(Lsnownee/jade/api/IWailaCommonRegistration;Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V
 snownee/jade/api/IWailaCommonRegistration	registerEntityDataProvider	(Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V@native	JadeCompat	registerEntityDataProvider	(Lsnownee/jade/api/IWailaCommonRegistration;Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V
 snownee/jade/api/ITooltip	getElementHelper	()Lsnownee/jade/api/ui/IElementHelper;	JadeCompat	elementHelper	-
+snownee/jade/api/config/IWailaConfig$IConfigFormatting	getModName	()Ljava/lang/String;	JadeCompat	modNameFormat	-
+snownee/jade/impl/Tooltip$Line	getAlignedElements	(Lsnownee/jade/api/ui/IElement$Align;)Ljava/util/List;	=	alignedElements
 snownee/jade/api/ITooltip	remove	(Lnet/minecraft/resources/ResourceLocation;)V	JadeCompat	remove	-
 snownee/jade/api/ui/IElementHelper	text	(Lnet/minecraft/network/chat/Component;)Lsnownee/jade/api/ui/IElement;	=	-	(Lnet/minecraft/network/chat/Component;)Lsnownee/jade/api/ui/ITextElement;
 # JEI 19: crafting category type, fluid holders, subtype interpreters
 mezz/jei/api/registration/IVanillaCategoryExtensionRegistration	getCraftingCategory	()Lmezz/jei/api/recipe/category/extensions/IExtendableRecipeCategory;	=	-	()Lmezz/jei/api/recipe/category/extensions/vanilla/crafting/IExtendableCraftingRecipeCategory;
 mezz/jei/api/helpers/IPlatformFluidHelper	create	(Lnet/minecraft/world/level/material/Fluid;J)Ljava/lang/Object;	JeiCompat	createFluid	(Lmezz/jei/api/helpers/IPlatformFluidHelper;Lnet/minecraft/world/level/material/Fluid;J)Ljava/lang/Object;
 mezz/jei/api/helpers/IPlatformFluidHelper	create	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;	JeiCompat	createFluid	(Lmezz/jei/api/helpers/IPlatformFluidHelper;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;
+mezz/jei/api/gui/builder/IRecipeSlotBuilder	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IRecipeSlotBuilder;	JeiCompat	addFluidStack	(Lmezz/jei/api/gui/builder/IRecipeSlotBuilder;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IRecipeSlotBuilder;
+mezz/jei/api/gui/builder/IIngredientAcceptor	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;	JeiCompat	addFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;
 mezz/jei/api/registration/ISubtypeRegistration	useNbtForSubtypes	([Lnet/minecraft/world/item/Item;)V	JeiCompat	useNbtForSubtypes	-
 # Architectury 13: FluidStack carries a component patch, not a tag
 dev/architectury/fluid/FluidStack	getTag	()Lnet/minecraft/nbt/CompoundTag;	ArchitecturyCompat	fluidGetTag	(Ljava/lang/Object;)Lnet/minecraft/nbt/CompoundTag;
