@@ -1823,6 +1823,41 @@ org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(Ljava/nio/IntBuffer;
 org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
 # raw GL 1.x matrix stacks, current colour and active unit (2026-12-19): the model-view, projection and texture matrices the layer keeps for
 # 1.16's RenderSystem calls, the shader colour, GlStateManager's active unit (RawGl1165)
+# raw immediate mode and display lists (gone from the core profile: LWJGL aborted the JVM): collected and drawn as client arrays (Immediate1165),
+# recorded and replayed (DisplayLists1165); a tesselator draw while a list compiles is recorded into it
+org/lwjgl/opengl/GL11	glBegin	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glBegin	-
+org/lwjgl/opengl/GL11	glEnd	()V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glEnd	-
+org/lwjgl/opengl/GL11	glVertex2f	(FF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex2f	-
+org/lwjgl/opengl/GL11	glVertex2d	(DD)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex2d	-
+org/lwjgl/opengl/GL11	glVertex2i	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex2i	-
+org/lwjgl/opengl/GL11	glVertex3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex3f	-
+org/lwjgl/opengl/GL11	glVertex3d	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex3d	-
+org/lwjgl/opengl/GL11	glVertex3i	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glVertex3i	-
+org/lwjgl/opengl/GL11	glTexCoord2f	(FF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glTexCoord2f	-
+org/lwjgl/opengl/GL11	glTexCoord2d	(DD)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glTexCoord2d	-
+org/lwjgl/opengl/GL11	glNormal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glNormal3f	-
+org/lwjgl/opengl/GL11	glGenLists	(I)I	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glGenLists	-
+org/lwjgl/opengl/GL11	glNewList	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glNewList	-
+org/lwjgl/opengl/GL11	glEndList	()V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glEndList	-
+org/lwjgl/opengl/GL11	glCallList	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glCallList	-
+org/lwjgl/opengl/GL11	glDeleteLists	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glDeleteLists	-
+org/lwjgl/opengl/GL11	glIsList	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	glIsList	-
+com/mojang/blaze3d/vertex/Tesselator	end	()V	org/kylepitcock/legacyconnector/v1_16_5/client/DisplayLists1165	tesselatorEnd	-
+# raw user clip planes (gone from the core profile): kept in eye space and drawn by the fixed-function programs of 1.16 render types (GlFixed1165);
+# glEnable/glDisable of other capabilities stay GL's; glShadeModel and glLineStipple are remembered (smooth, solid: what the shaders draw)
+org/lwjgl/opengl/GL11	glClipPlane	(ILjava/nio/DoubleBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	clipPlane	-
+org/lwjgl/opengl/GL11	glClipPlane	(I[D)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	clipPlane	-
+org/lwjgl/opengl/GL11	glEnable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glEnable	-
+org/lwjgl/opengl/GL11	glDisable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glDisable	-
+org/lwjgl/opengl/GL11	glIsEnabled	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glIsEnabled	-
+org/lwjgl/opengl/GL11	glShadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glShadeModel	-
+org/lwjgl/opengl/GL11	glLineStipple	(IS)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineStipple	-
+# raw attribute stack and texture environment (gone from the core profile): the layer's stack (GlAttributes1165) and the remembered mode (RawGl1165)
+org/lwjgl/opengl/GL11	glPushAttrib	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushAttrib	-
+org/lwjgl/opengl/GL11	glPopAttrib	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopAttrib	-
+org/lwjgl/opengl/GL11	glTexEnvi	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvi	-
+org/lwjgl/opengl/GL11	glTexEnvf	(IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvf	-
+org/lwjgl/opengl/GL11	glGetTexEnvi	(II)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetTexEnvi	-
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
 org/lwjgl/opengl/GL11	glPushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushMatrix	-
 org/lwjgl/opengl/GL11	glPopMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopMatrix	-
