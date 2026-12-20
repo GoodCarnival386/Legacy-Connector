@@ -44,7 +44,8 @@ class LegacyRecipeJson1201Test {
         assertNotSame(real, view);
         JsonObject gear = view.get(id("thermal:parts/lead_gear")).getAsJsonObject();
         assertEquals("thermal:lead_gear", gear.getAsJsonObject("result").get("item").getAsString(), "a 1.20.1 result names its item under \"item\"");
-        assertFalse(gear.getAsJsonObject("result").has("id"));
+        assertEquals("thermal:lead_gear", gear.getAsJsonObject("result").get("id").getAsString(),
+                "and keeps \"id\" for 1.20.1 readers built on the item stack codec");
         assertEquals("forge:ingots/lead", gear.getAsJsonObject("key").getAsJsonObject("#").get("tag").getAsString(), "Forge's tag, as the mod wrote it");
         assertEquals("thermal:lead_gear", real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result").get("id").getAsString(),
                 "the real map is untouched while the hook runs");
@@ -71,19 +72,52 @@ class LegacyRecipeJson1201Test {
         assertEquals(3, real.size());
     }
 
-    /** The layer's alias puts "item" beside "id" in every result; the hook edits "item", and its edit must win. */
+    /** The layer's alias puts "item" beside "id" in every result; the hook edits "item", and its edit must win over the "id" left beside it. */
     @Test
-    void anAliasedResultShowsOnlyItemAndTheEditWins() {
+    void anAliasedResultKeepsBothKeysAndAnItemEditWins() {
         Map<ResourceLocation, JsonElement> real = new HashMap<>();
         real.put(id("thermal:parts/lead_gear"), json("{\"type\":\"minecraft:crafting_shaped\",\"key\":{\"#\":{\"tag\":\"c:ingots/lead\"}},"
                 + "\"pattern\":[\"#\"],\"result\":{\"id\":\"thermal:lead_gear\",\"count\":1,\"item\":\"thermal:lead_gear\"}}"));
         Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
         JsonObject result = view.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
-        assertFalse(result.has("id"), "the legacy file had no id");
+        assertEquals("thermal:lead_gear", result.get("id").getAsString());
         result.addProperty("item", "alltheores:lead_gear");
         LegacyRecipeJson1201.exit(view);
         JsonObject back = real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
         assertEquals("alltheores:lead_gear", back.get("id").getAsString());
+    }
+
+    /**
+     * A 1.20.1 recipe codec reads its result as {"id": ...} (1.20.1's ItemStack.CODEC shape), so a hook handing recipes to their own readers must
+     * still find "id"; a hook that edits "id" gets its edit, not the untouched "item" beside it.
+     */
+    @Test
+    void codecReadersFindIdAndAnIdEditWins() {
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("lctest:rocket"), json("{\"type\":\"lctest:workbench\",\"ingredients\":[{\"item\":\"minecraft:iron_block\"}],"
+                + "\"result\":{\"count\":1,\"id\":\"lctest:rocket\"}}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        JsonObject result = view.get(id("lctest:rocket")).getAsJsonObject().getAsJsonObject("result");
+        assertEquals("lctest:rocket", result.get("id").getAsString());
+        assertEquals("lctest:rocket", result.get("item").getAsString());
+        result.addProperty("id", "lctest:better_rocket");
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("lctest:rocket")).getAsJsonObject().getAsJsonObject("result");
+        assertEquals("lctest:better_rocket", back.get("id").getAsString());
+        assertFalse(back.has("item"));
+    }
+
+    @Test
+    void settleKeepsOneKeyAndSharesUntouchedParts() {
+        JsonObject original = json("{\"a\":{\"x\":1},\"result\":{\"id\":\"m:a\",\"count\":2}}");
+        JsonObject legacy = LegacyRecipeJson1201.toLegacy(original).getAsJsonObject();
+        JsonObject settled = LegacyRecipeJson1201.settle(legacy, original).getAsJsonObject();
+        assertEquals("m:a", settled.getAsJsonObject("result").get("item").getAsString());
+        assertFalse(settled.getAsJsonObject("result").has("id"));
+        assertEquals(2, settled.getAsJsonObject("result").get("count").getAsInt());
+        assertSame(original.getAsJsonObject("a"), settled.getAsJsonObject("a"));
+        assertTrue(original.getAsJsonObject("result").has("id"), "the original tree is not changed");
+        assertFalse(original.getAsJsonObject("result").has("item"));
     }
 
     @Test

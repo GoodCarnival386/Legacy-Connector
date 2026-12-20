@@ -57,7 +57,7 @@ public final class LegacyRecipeJson1201 {
             for (Map.Entry<ResourceLocation, JsonElement> e : entrySet()) {
                 Long was = before.get(e.getKey());
                 if (was != null && was == fingerprint(e.getValue())) continue;
-                real.put(e.getKey(), toModern(e.getKey(), e.getValue()));
+                real.put(e.getKey(), toModern(e.getKey(), settle(e.getValue(), real.get(e.getKey()))));
             }
         }
     }
@@ -85,36 +85,30 @@ public final class LegacyRecipeJson1201 {
 
     // ---- 1.21.1 -> 1.20.1 ---------------------------------------------------------------------------------------------------------------------
 
-    /** The 1.20.1 shape of a 1.21.1 recipe: a new tree where something changed, the same object where nothing did. */
+    /**
+     * The 1.20.1 shape of a 1.21.1 recipe: a new tree where something changed, the same object where nothing did. An item stack keeps its
+     * {@code id} and gets the 1.20.1 {@code item} beside it: 1.20.1 code read a result either way (vanilla's and Forge's JSON readers took
+     * {@code item}, recipe codecs built on 1.20.1's {@code ItemStack.CODEC} and its look-alikes took {@code id}), and a hook hands the JSON to
+     * the recipe's own 1.20.1 reader, whichever it is. {@link #settle} picks the one a hook changed.
+     */
     static JsonElement toLegacy(JsonElement json) {
         if (json instanceof JsonObject o) {
             JsonObject copy = null;
             boolean stack = isItemStack(o);
-            boolean aliased = stack && o.has("item");
+            boolean addItem = stack && !o.has("item");
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-                if (aliased && e.getKey().equals("id")) {
-                    // the layer's alias put the 1.20.1 "item" beside "id" for readers of results; a legacy hook edits "item", so "id" must not
-                    // stay behind to win over its edit
-                    if (copy == null) {
-                        copy = new JsonObject();
-                        for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
-                            if (earlier.getKey().equals(e.getKey())) break;
-                            copy.add(earlier.getKey(), earlier.getValue());
-                        }
-                    }
-                    continue;
-                }
-                String key = stack && e.getKey().equals("id") ? "item" : e.getKey();
                 JsonElement value = e.getKey().equals("tag") && e.getValue() instanceof JsonPrimitive p && p.isString()
                         ? legacyTag(p) : toLegacy(e.getValue());
-                if (copy == null && (value != e.getValue() || !key.equals(e.getKey()))) {
+                boolean alias = addItem && e.getKey().equals("id");
+                if (copy == null && (value != e.getValue() || alias)) {
                     copy = new JsonObject();
                     for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
                         if (earlier.getKey().equals(e.getKey())) break;
                         copy.add(earlier.getKey(), earlier.getValue());
                     }
                 }
-                if (copy != null) copy.add(key, value);
+                if (copy != null) copy.add(e.getKey(), value);
+                if (alias) copy.add("item", value);
             }
             return copy != null ? copy : o;
         }
@@ -131,6 +125,57 @@ public final class LegacyRecipeJson1201 {
             return copy != null ? copy : a;
         }
         return json;
+    }
+
+    /**
+     * A changed entry with one key per item stack, as a 1.20.1 file had it: where {@code item} and {@code id} still agree, {@code item}; where they
+     * differ, the one the hook changed, i.e. the one that no longer matches the {@code id} at the same place of the recipe the hook was given
+     * ({@code original}); with nothing to compare, {@code item}. A new tree where something changed, the same object where nothing did (the
+     * view shares unchanged parts with the real map).
+     */
+    static JsonElement settle(JsonElement legacy, JsonElement original) {
+        if (legacy instanceof JsonObject o) {
+            JsonObject before = original instanceof JsonObject b ? b : null;
+            boolean both = o.get("item") instanceof JsonPrimitive item && item.isString() && o.get("id") instanceof JsonPrimitive id && id.isString();
+            JsonObject copy = null;
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                String key = e.getKey();
+                JsonElement value;
+                if (both && key.equals("id")) {
+                    value = null; // dropped: item carries the winner
+                } else if (both && key.equals("item")) {
+                    String item = e.getValue().getAsString();
+                    String id = o.get("id").getAsString();
+                    String was = before != null && before.get("id") instanceof JsonPrimitive w && w.isString() ? w.getAsString() : null;
+                    value = !item.equals(id) && item.equals(was) ? o.get("id") : e.getValue();
+                } else {
+                    value = settle(e.getValue(), before == null ? null : before.get(key));
+                }
+                if (copy == null && value != e.getValue()) {
+                    copy = new JsonObject();
+                    for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
+                        if (earlier.getKey().equals(key)) break;
+                        if (!(both && earlier.getKey().equals("id"))) copy.add(earlier.getKey(), earlier.getValue());
+                    }
+                }
+                if (copy != null && value != null) copy.add(key, value);
+            }
+            return copy != null ? copy : o;
+        }
+        if (legacy instanceof JsonArray a) {
+            JsonArray before = original instanceof JsonArray b ? b : null;
+            JsonArray copy = null;
+            for (int i = 0; i < a.size(); i++) {
+                JsonElement value = settle(a.get(i), before != null && i < before.size() ? before.get(i) : null);
+                if (copy == null && value != a.get(i)) {
+                    copy = new JsonArray();
+                    for (int j = 0; j < i; j++) copy.add(a.get(j));
+                }
+                if (copy != null) copy.add(value);
+            }
+            return copy != null ? copy : a;
+        }
+        return legacy;
     }
 
     /**
