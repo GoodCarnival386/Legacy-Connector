@@ -2223,3 +2223,11 @@ net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTa
 net/minecraft/commands/arguments/item/ItemPredicateArgument	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Ljava/util/function/Predicate;	=	getItemPredicate	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;
 # SmithingMenu.selectedRecipe: the recipe in 1.20.1, a RecipeHolder in 1.21.1 (mixin shadows read the recipe)
 net/minecraft/world/inventory/SmithingMenu	$get$selectedRecipe	()Lnet/minecraft/world/item/crafting/SmithingRecipe;	MenuFields1201	selectedRecipe	(Lnet/minecraft/world/inventory/SmithingMenu;)Lnet/minecraft/world/item/crafting/SmithingRecipe;
+# soft-linked 1.19.2/1.20.1 members (ATM8 link survey)
+net/minecraft/client/renderer/blockentity/SignRenderer	getWoodType	(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	signWoodType	-
+net/minecraft/util/Mth	clamp	(BBB)B	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	clamp	-
+net/minecraft/world/entity/ItemBasedSteering	$get$boostTimeTotal	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	boostTimeTotal	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	hasSoulSpeed	-
+com/mojang/blaze3d/systems/RenderSystem	glBindBuffer	(ILjava/util/function/IntSupplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindBuffer	-
+net/minecraft/world/damagesource/CombatTracker	getMob	()Lnet/minecraft/world/entity/LivingEntity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	combatTrackerMob	-
+net/minecraft/world/level/block/Fallable	getHurtsEntitySelector	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	fallableHurtsEntitySelector	(Ljava/lang/Object;)Ljava/util/function/Predicate;

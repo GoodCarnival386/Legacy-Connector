@@ -449,6 +449,9 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "ScreenPassEvents1192KeyMixin",
+    "ScreenPassEvents1192MouseMixin",
+    "ScreenPassEvents1192TickMixin",
     "ModelBakerImplAccessor",
     "ModelManagerUnlistedAssetsMixin",
     "SpriteSourceListUnlistedMixin",
