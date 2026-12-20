@@ -135,8 +135,14 @@ public final class MiscCompat {
         return new float[] {(c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F};
     }
 
-    /** Forge's {@code forge:dyes/<colour>} item tags, in colour id order (read beside NeoForge's {@code c:dyes/<colour>}). */
-    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] FORGE_DYES = forgeDyeTags();
+    /**
+     * Forge's {@code forge:dyes/<colour>} item tags, in colour id order (read beside NeoForge's {@code c:dyes/<colour>}). In a holder, as every game
+     * value of this class: mods call helpers here (the declared mod version) from mixin config plugins, while Mixin prepares, where loading a game
+     * class (DyeColor, TemptGoal, Util and the item and block entity classes they pull in) is re-entrant and loads mixin targets too early.
+     */
+    private static final class ForgeDyes {
+        static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] TAGS = forgeDyeTags();
+    }
 
     @SuppressWarnings("unchecked")
     private static net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] forgeDyeTags() {
@@ -154,7 +160,7 @@ public final class MiscCompat {
     public static net.minecraft.world.item.DyeColor dyeColorOf(ItemStack stack) {
         if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) return dye.getDyeColor();
         for (var colour : net.minecraft.world.item.DyeColor.values()) {
-            if (stack.is(colour.getTag()) || stack.is(FORGE_DYES[colour.getId()])) return colour;
+            if (stack.is(colour.getTag()) || stack.is(ForgeDyes.TAGS[colour.getId()])) return colour;
         }
         return null;
     }
@@ -321,28 +327,6 @@ public final class MiscCompat {
     /** {@code ModList.getModObjectById(id)} of 1.20.1: the mod instance of the container. */
     public static java.util.Optional<?> modObjectById(net.neoforged.fml.ModList list, String id) {
         return list.getModContainerById(id).map(legacyconnector.v1_20_1.ForgeApi1201::modContainerGetMod);
-    }
-
-    /**
-     * {@code IModInfo.getVersion()} called by a legacy mod: the version the mod declared. NeoForge refuses a version that does not start with a digit
-     * ({@code "v1.10.1"}), so the loader wrote a valid one and kept the declared one under {@code legacyConnectorVersion} in the same {@code [[mods]]}
-     * entry; Forge 36 to 47 parsed the declared one (a version that is not numeric is all qualifier), and mods read it back
-     * ({@code getVersion().getQualifier()}).
-     */
-    public static org.apache.maven.artifact.versioning.ArtifactVersion modVersion(net.neoforged.neoforgespi.language.IModInfo info) {
-        try {
-            var file = info.getOwningFile();
-            if (file != null) {
-                for (var mod : file.getConfig().getConfigList("mods")) {
-                    if (!info.getModId().equals(mod.<String>getConfigElement("modId").orElse(null))) continue;
-                    var declared = mod.<String>getConfigElement("legacyConnectorVersion");
-                    if (declared.isPresent()) return new org.apache.maven.artifact.versioning.DefaultArtifactVersion(declared.get());
-                }
-            }
-        } catch (RuntimeException e) {
-            // a mod file without a readable config: the version NeoForge has
-        }
-        return info.getVersion();
     }
 
     /** {@code ItemStackLinkedSet.createTypeAndTagSet()} of 1.20.1: a set of stacks compared by item and tag (1.21.1: item and components). */
@@ -764,14 +748,16 @@ public final class MiscCompat {
         VertexCompat.unsetDefaultColor(consumer);
     }
 
-    private static final net.minecraft.commands.CacheableFunction NO_FUNCTION = new net.minecraft.commands.CacheableFunction(null);
+    private static final class NoFunction {
+        static final net.minecraft.commands.CacheableFunction VALUE = new net.minecraft.commands.CacheableFunction(null);
+    }
 
     /**
      * {@code CommandFunction.CacheableFunction.NONE} (1.20.1) is gone in 1.21.1: it was a function without an id. A mod's own recipe
      * serializers use it as the "no function" value and call {@code get} on it later, so reading it must not give null.
      */
     public static net.minecraft.commands.CacheableFunction noCacheableFunction() {
-        return NO_FUNCTION;
+        return NoFunction.VALUE;
     }
 
     // SpawnPlacements.Type became SpawnPlacementType with its constants in SpawnPlacementTypes
@@ -811,8 +797,10 @@ public final class MiscCompat {
         if (entity instanceof LegacyMobTypeSource source) {
             LegacyMobType own = source.getMobType();
             if (own != null) return own;
+            return superMobType(entity);
         }
-        return superMobType(entity);
+        LegacyMobType asked = org.kylepitcock.legacyconnector.v1_20_1.LegacyQueries1201.mobType(entity); // the put-back method, with mods' injections
+        return asked != null ? asked : superMobType(entity);
     }
 
     /** {@code super.getMobType()} in a mod override: the tags only (the override itself must not run again). */
@@ -1324,8 +1312,10 @@ public final class MiscCompat {
         return ingredient;
     }
 
-    private static final java.lang.reflect.Field TEMPT_ITEMS = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
-            net.minecraft.world.entity.ai.goal.TemptGoal.class, "items");
+    private static final class TemptItems {
+        static final java.lang.reflect.Field FIELD = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                net.minecraft.world.entity.ai.goal.TemptGoal.class, "items");
+    }
     private static final java.util.Map<java.util.function.Predicate<?>, Ingredient> TEMPT_INGREDIENTS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
@@ -1338,7 +1328,7 @@ public final class MiscCompat {
     public static Ingredient temptItems(net.minecraft.world.entity.ai.goal.TemptGoal goal) {
         Object items;
         try {
-            items = TEMPT_ITEMS.get(goal);
+            items = TemptItems.FIELD.get(goal);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
@@ -1457,11 +1447,13 @@ public final class MiscCompat {
     }
 
     /** {@code ItemStack.ATTRIBUTE_MODIFIER_FORMAT}: the format of attribute tooltips (removed in 1.21). */
-    private static final java.text.DecimalFormat ATTRIBUTE_FORMAT = net.minecraft.Util.make(new java.text.DecimalFormat("#.##"),
-            f -> f.setDecimalFormatSymbols(java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT)));
+    private static final class AttributeFormat {
+        static final java.text.DecimalFormat VALUE = net.minecraft.Util.make(new java.text.DecimalFormat("#.##"),
+                f -> f.setDecimalFormatSymbols(java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT)));
+    }
 
     public static java.text.DecimalFormat attributeModifierFormat() {
-        return ATTRIBUTE_FORMAT;
+        return AttributeFormat.VALUE;
     }
 
     public static net.minecraft.world.level.material.Fluid bucketFluid(net.minecraft.world.item.BucketItem bucket) {

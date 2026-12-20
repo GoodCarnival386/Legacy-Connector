@@ -121,6 +121,28 @@ public final class CoremodSitesMobs {
             "net/minecraft/block/BlockPane.func_150098_a(Lnet/minecraft/block/Block;)Z#const:1").returns(boolean.class);
 
     /**
+     * BlockPane.canPaneConnectTo (Forge's method: the block world, the neighbour's x, y, z and the side from the pane to it), whose whole rule a hook
+     * replaced (the value it returns is the method's). Place: every {@code attachsTo} call of 1.21's {@code IronBarsBlock} (placement, the four sides;
+     * neighbour updates, the side that changed), where the neighbour and side are known; like {@link #PANE_CONNECTS} it can only add connections
+     * (1.21's rule already joins panes to panes and solid sides, which is what 1.7.10's was, so a hook's "no" only repeats it).
+     */
+    public static final Site PANE_CONNECTS_AT = CoremodSites.site("pane connects to the neighbour at a side",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
+                    legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class},
+            "net/minecraft/block/BlockPane.canPaneConnectTo(Lnet/minecraft/world/IBlockAccess;IIILnet/minecraftforge/common/util/ForgeDirection;)Z"
+                    + "#replace:getOpposite()Lnet/minecraftforge/common/util/ForgeDirection;").returns(boolean.class);
+
+    /** {@link #PANE_CONNECTS_AT}: whether a hook joins the pane to its neighbour at {@code neighbour}, which lies on {@code side} of it. */
+    public static boolean paneConnectsAt(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos neighbour, net.minecraft.core.Direction side) {
+        if (!PANE_CONNECTS_AT.active() || level == null || side.getAxis().isVertical()) return false;
+        Object world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
+        if (world == null) return false;
+        Object[] answer = PANE_CONNECTS_AT.answer(world, neighbour.getX(), neighbour.getY(), neighbour.getZ(),
+                legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.getOrientation(side.get3DDataValue()));
+        return answer != null && Boolean.TRUE.equals(answer[0]);
+    }
+
+    /**
      * PotionAttackDamage.func_111183_a (the attack damage amount of Strength and Weakness at an amplifier), taken over by the hook. Place: the attack
      * damage template of 1.21's Strength and Weakness, which gets the hook as its amount curve and the operation of the potion's 1.7.10 modifier
      * (Strength multiplies the total, Weakness adds). Values: the legacy potion, amplifier, its 1.7.10 modifier; returns the amount.

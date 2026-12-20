@@ -1,0 +1,15 @@
+# TerraForged's world type (Forge 36's ForgeWorldType, a world preset here; WorldTypePresets1165): a world made with it generates with its own chunk
+# generator, which builds its terrain through 1.16's WorldGenRegion(level, chunks) and the generation region the layer gives it. The overworld's
+# generator is TerraForged's, the player stands on solid ground, and no linkage failure is logged. Run quiet and off the system drive, e.g.
+#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/atm6 VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh terraforged1165-world
+mods: 1.16.5 TerraForged-1.16.5
+world: terraforged:terraforged
+cmd /gamemode creative @s
+wait 200
+expect ^generator .*terraforged.* :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ return 'generator ' + server.overworld().getChunkSource().getGenerator().getClass().getName().toLowerCase(); } })).get(); })()
+expect ^ground [1-9] :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var lvl=server.overworld(); var p=server.getPlayerList().getPlayers().get(0); var n=0; for (var dy=1; dy<=8; dy++) { if (!lvl.getBlockState(p.blockPosition().below(dy)).isAir()) n++; } return 'ground ' + n; } })).get(); })()
+shot terraforged-world
+logabsent IncompatibleClassChangeError
+logabsent NoSuchMethodError
+logabsent AbstractMethodError
+logabsent NoClassDefFoundError

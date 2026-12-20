@@ -60,3 +60,23 @@ org/kylepitcock/legacyconnector/v1_18_2/world/TerrainShaper1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/NoiseEffect1182	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyMutableComponent1182	net/minecraft/network/chat/MutableComponent
 org/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182	java/lang/Object
+# nested stand-in classes the class tables rename to (their super class as the source declares it; a nested stand-in event is an event)
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/OverlayRegistry1182$OverlayEntry	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$BossInfo	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Chat	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$ElementType	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Post	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$PostLayer	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Post
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$PreLayer	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre
+org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Text	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre
+org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Builder	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Water	org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182
+org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182$ModRemapping	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Action	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Mapping	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$ElementEntry	net/minecraft/tags/TagEntry
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalElementEntry	net/minecraft/tags/TagEntry
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalTagEntry	net/minecraft/tags/TagEntry
+org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$TagRefEntry	net/minecraft/tags/TagEntry
+org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type	java/lang/Object

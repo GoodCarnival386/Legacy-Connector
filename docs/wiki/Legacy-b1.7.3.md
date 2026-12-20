@@ -234,6 +234,12 @@ IndustrialCraft doors and MineFactory conveyors. It checks modern placement, met
 generated models, support removal, door clicks/redstone, and all 12 conveyor states for items/mobs/players,
 plus actual dropped-item ticks, pressure plate activation/release, furnace placement faces, chest neighbour
 and paired textures, and the original conveyor renderer's vertices/UVs in all 12 states.
+Which way each conveyor value runs, whether sneaking or redstone stops it, and which sprites animate differ between
+MineFactory builds, so the test takes them from the installed build: the direction its own callback gives a dropped item
+is the reference for the other entities and the slopes, the sneaking and redstone stops are checked when its class calls
+for them, and the eight custom-sheet animations are checked against their source images only for the build that has
+them (1.1.2 animates three terrain sprites; they are checked for delivery and changing pixels). MineFactory 1.1.2 and
+Equivalent Exchange 3.55 pass the Beta single-mod run (server self test only, not in a game client).
 Standard fence render type 11 uses the shared Beta renderer; custom fences continue to call the original
 ModLoader renderer. Fence tests cover isolated posts and all four neighbour directions using NetherCraft
 and IndustrialCraft 2. The shared `DoubleInventory` now delegates to both live inventories, so NetherCraft
@@ -1412,6 +1418,34 @@ Follow-up isolated tests and original bytecode review:
   GUI registration, liquid state, dirty-block notifications and model methods still include stubs; machines/pipes are not fully verified.
 - PlasticCraft now passes the isolated headless smoke test after shared dye/wool and armor API fixes. Spawn registration,
   achievements, healing, native armor equipment and original GUI rendering remain incomplete or unverified.
+- A rerun on 2026-12-20 (same 2.1.3 payload, a local copy) failed in the mod's own texture animation: `Class.getResource` of its
+  strip answered a `jar:file:` URL into the translated jar, which holds no images (the union file system serves them from
+  another layer), so `ImageIO.read` failed and the strip ticked with 0 frames. `ResourceCompat.legacy` now keeps the union URL
+  for an entry the named jar lacks (any mod's resource served that way, not only this one); the rerun passes: 15 blocks, 0
+  callback failures, 3 tile entities saved and loaded, 48 menus opened with matching client layouts, 134 recipes, the strip's
+  source-pixel checks. Still unverified as above. `test_b173_one.py` starts the Gradle wrapper by its absolute path (Windows
+  found no bare `gradlew.bat`).
+- IndustrialCraft v1.00 alone (2026-12-20) passes the isolated headless smoke test: 27 of 27 blocks placed, 8 tile entities
+  saved and loaded, 23 menus opened with matching client layouts, shift-click 20 of 20. Two of its shaped recipes name a pattern
+  letter with no ingredient (one key defined twice and another never; a lower-case letter for an upper-case key). Beta's
+  `CraftingManager.addRecipe` read such a letter as an empty slot and the recipe crafted; the layer dropped the whole recipe.
+  It now keeps an empty slot there (`RecipesB173.keptRow`, any mod): 257 of 259 recipes translate. The two left turn matter
+  into water and lava blocks, which have no item in the host game (counted as not translated). The generator's shift-click logs
+  an out-of-bounds index: its own container counts 3 machine slots and adds 2, so Beta failed the same way; the layer catches it.
+  Not tested in a game client.
+- Equivalent Exchange 3.53 alone (2026-12-20; the local archive holds 3.53, not the queued 3.55) passes the isolated headless
+  smoke test: 11 blocks, 42 items, 626 of 626 recipes, 128 menus opened with matching client layouts, shift-click 32 of 32.
+  It replaces vanilla farmland: it clears id 60, builds its own block there and writes `Block.FARMLAND` through
+  `ModLoader.setPrivateValue`. The layer serves that constant at run time (reads answer the id table's entry), so the write
+  failed with "no such field". Such a write to a vanilla `Block`/`Item` constant is now accepted when its value is that id's entry
+  (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The replacement itself stays the vanilla block,
+  as for every replacement (counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
+- Portal Gun v5 (client payload) alone (2026-12-20) passes the isolated headless smoke test: 9 blocks, 22 items, 28 of 28
+  recipes, 4 tile entities. Its portal spawner faces its placer by reading `Minecraft.thePlayer` in `onBlockPlaced`, as a single
+  player mod could. Block placement callbacks now run in a context naming the placing player, and `Minecraft.mcc$use(world)`
+  (called before every block callback) keeps the context's acting entity when the world is the same; it used to drop it, so the
+  player read as null in any block callback inside a player action. Generic: any mod's placement callbacks. Not tested in a
+  game client.
 - The runner requires every staged entrypoint to construct and rejects logged callback failures even without exception stacks.
   A successful Gradle exit alone never establishes compatibility.
 

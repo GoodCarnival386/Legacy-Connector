@@ -191,4 +191,37 @@ class Worldgen1165Test {
         assertTrue(Worldgen1165.applyAll(m, new DataConverter1201.Stats()) == m);
         assertNull(Worldgen1165.vanillaConfigured("minecraft:no_such_feature"));
     }
+
+    @Test
+    void aBiomesSoundsBecomeInlineSoundEventsOfTheirLocations() {
+        com.google.gson.JsonObject effects = com.google.gson.JsonParser.parseString("{\"ambient_sound\": \"mod:ambient.x\", "
+                + "\"mood_sound\": {\"sound\": \"minecraft:ambient.cave\", \"tick_delay\": 6000}, "
+                + "\"music\": {\"sound\": \"mod:biome.x.music\", \"min_delay\": 12000}, \"additions_sound\": {\"sound\": {\"sound_id\": \"mod:a\"}}}")
+                .getAsJsonObject();
+        Worldgen1165.effectSounds(effects);
+        org.junit.jupiter.api.Assertions.assertEquals("mod:ambient.x", effects.getAsJsonObject("ambient_sound").get("sound_id").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("minecraft:ambient.cave",
+                effects.getAsJsonObject("mood_sound").getAsJsonObject("sound").get("sound_id").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals(6000, effects.getAsJsonObject("mood_sound").get("tick_delay").getAsInt());
+        org.junit.jupiter.api.Assertions.assertEquals("mod:biome.x.music",
+                effects.getAsJsonObject("music").getAsJsonObject("sound").get("sound_id").getAsString());
+        // an inline event already is one
+        org.junit.jupiter.api.Assertions.assertEquals("mod:a",
+                effects.getAsJsonObject("additions_sound").getAsJsonObject("sound").get("sound_id").getAsString());
+    }
+
+    @Test
+    void theReplaceBlockFeatureBecomesReplaceSingleBlockMatchingTheExactState() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/configured_feature/ore.json", """
+                {"type":"minecraft:decorated","config":{"feature":{"type":"minecraft:emerald_ore","config":{"target":{"Name":"m:rock"},
+                  "state":{"Name":"m:ore"}}},"decorator":{"type":"minecraft:count","config":{"count":4}}}}""".getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = Worldgen1165.applyAll(m, new DataConverter1201.Stats());
+        JsonObject ore = json(out.get("data/m/worldgen/configured_feature/ore.json"));
+        assertEquals("minecraft:replace_single_block", ore.get("type").getAsString());
+        JsonObject target = ore.getAsJsonObject("config").getAsJsonArray("targets").get(0).getAsJsonObject();
+        assertEquals("minecraft:blockstate_match", target.getAsJsonObject("target").get("predicate_type").getAsString());
+        assertEquals("m:rock", target.getAsJsonObject("target").getAsJsonObject("block_state").get("Name").getAsString());
+        assertEquals("m:ore", target.getAsJsonObject("state").get("Name").getAsString());
+    }
 }

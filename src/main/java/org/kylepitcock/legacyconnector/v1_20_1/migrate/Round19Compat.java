@@ -46,6 +46,31 @@ public final class Round19Compat {
         return trident.getPickupItemStackOrigin();
     }
 
+    /**
+     * A write of {@code ThrownTrident.tridentItem} (a mod sets the stack of a trident it built itself, by reflection): AbstractArrow's pickup stack in
+     * 1.21.1 ({@code setPickupItemStack}, which keeps the default trident for an empty stack as 1.21.1 does). Like the 1.20.1 write, loyalty and foil, which
+     * the constructors take from the stack, stay as they were.
+     */
+    public static void setTridentItem(ThrownTrident trident, ItemStack stack) {
+        try {
+            SET_PICKUP.invoke((net.minecraft.world.entity.projectile.AbstractArrow) trident, stack);
+        } catch (Throwable t) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Compat").warn("ThrownTrident.tridentItem write not applied", t);
+        }
+    }
+
+    private static final java.lang.invoke.MethodHandle SET_PICKUP = setPickup();
+
+    private static java.lang.invoke.MethodHandle setPickup() {
+        try {
+            return java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.projectile.AbstractArrow.class, java.lang.invoke.MethodHandles.lookup())
+                    .findVirtual(net.minecraft.world.entity.projectile.AbstractArrow.class, "setPickupItemStack",
+                            java.lang.invoke.MethodType.methodType(void.class, ItemStack.class));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** {@code GameTestHelper.makeMockPlayer()}: the 1.20.1 mock player was a creative one. */
     public static Player makeMockPlayer(GameTestHelper helper) {
         return helper.makeMockPlayer(GameType.CREATIVE);

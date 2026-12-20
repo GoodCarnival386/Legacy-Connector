@@ -9,6 +9,7 @@ import datetime
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -92,7 +93,9 @@ def assess(game, manifest, exit_code):
 
 
 def run(game, manifest):
-    command = ['gradlew.bat', 'runServerSubTest', '-PsubTestDir=' + game.relative_to(REPO).as_posix(), '-PautostopTicks=300', '--console=plain']
+    # an absolute wrapper path: Windows does not look up a bare program name in the working directory without a shell
+    wrapper = REPO / ('gradlew.bat' if os.name == 'nt' else 'gradlew')
+    command = [str(wrapper), 'runServerSubTest', '-PsubTestDir=' + game.relative_to(REPO).as_posix(), '-PautostopTicks=300', '--console=plain']
     with (game / 'test.log').open('w', encoding='utf-8') as out:
         result = subprocess.run(command, cwd=REPO, stdout=out, stderr=subprocess.STDOUT)
     return assess(game, manifest, result.returncode)

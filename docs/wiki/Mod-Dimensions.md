@@ -39,6 +39,17 @@ A pack may mix 1.7.10 and 1.12.2 mods. A library shipped for both versions (Code
 keeps one copy per version: the 1.12.2 jars' copy of every package that 1.7.10 jars also define is relocated, so each version's
 mods link to their own, and `Loader.isModLoaded` does not report a mod of the other version.
 
+## Eyes of ender and `/locate` in mod dimensions
+
+In 1.7.10 an eye of ender asked `World.findClosestStructure("Stronghold", ...)`, which asked the dimension's chunk provider; a mod
+provider could answer with its own structures (RFTools dimensions with their strongholds) or with none (Twilight Forest's, so eyes of
+ender found nothing there). The modern eye of ender and
+`/locate` ask the chunk generator (`findNearestMapStructure`), so a legacy dimension's generator asks its provider when the provider has an
+answer of its own (`LegacyChunkGenerator.findNearestMapStructure`): the vanilla structures of the request by their legacy names
+(Stronghold, Village, Mineshaft, Temple, Fortress, Monument), and the provider's answer is the answer for them. Other structures of the
+request (modern mods'), providers without an answer of their own and maps that skip known structures (explorer maps) use the modern
+locator; a provider whose answer falls back to its parent's reaches the modern locator, never itself again (`locateNatively`).
+
 ## Dimension names
 
 Legacy dimensions are numbers. A dimension the shipped list or `dimensions.names` in `config/legacyconnector.properties` names

@@ -855,6 +855,44 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aNameOnlyModifyVariableSelectorIsPinnedToTheRefmapOverloadToo() {
+        // Botania's filterDisposables: @ModifyVariable(argsOnly) of the Consumer, capturing the LootContext; Mixin took the LootParams overload
+        String loot = "net/minecraft/world/level/storage/loot/";
+        String old = "(L" + loot + "LootContext;Ljava/util/function/Consumer;)V";
+        ClassNode n = mixin("m/LootRawModifyMixin", loot + "LootTable");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "filter", "(Ljava/util/function/Consumer;L" + loot + "LootContext;)Ljava/util/function/Consumer;", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        h.maxLocals = 3;
+        h.maxStack = 1;
+        n.methods.add(h);
+        AnnotationNode a = injector(h, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "getRandomItemsRaw", "HEAD", null);
+        a.values.addAll(List.of("argsOnly", true));
+        Mixin1201.Stats st = runWithRefmap(n, "getRandomItemsRaw", "m_79131_" + old);
+        assertEquals("getRandomItemsRaw" + old, methods(a).get(0));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void aPrivateCopyOfAPrivateTargetMethodIsMadePublic() {
+        // Hexerei's armor layer mixin copies HumanoidArmorLayer.usesInnerModel (private) without annotation; Mixin merges it as an overwrite and refused it
+        // once another jar's access transformer had made the target public ("cannot reduce visibility")
+        ClassNode n = mixin("m/ArmorLayerMixin", "net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer");
+        MethodNode copy = new MethodNode(ACC_PRIVATE, "usesInnerModel", "(Lnet/minecraft/world/entity/EquipmentSlot;)Z", null, null);
+        copy.instructions.add(new InsnNode(ICONST_0));
+        copy.instructions.add(new InsnNode(IRETURN));
+        copy.maxStack = 1;
+        copy.maxLocals = 2;
+        n.methods.add(copy);
+        MethodNode own = new MethodNode(ACC_PRIVATE, "hexOwnHelper", "()V", null, null);
+        own.instructions.add(new InsnNode(RETURN));
+        n.methods.add(own);
+        run(n);
+        assertEquals(ACC_PUBLIC, copy.access & (ACC_PUBLIC | ACC_PRIVATE));
+        assertEquals(ACC_PRIVATE, own.access & (ACC_PUBLIC | ACC_PRIVATE), "a method the target does not declare stays private");
+    }
+
+    @Test
     void aNameOnlySelectorOfASingleOverloadStaysAsItIs() {
         ClassNode n = mixin("m/EmptyMixin", ITEM_STACK);
         MethodNode h = handler(n, "onEmpty", "(" + CIR + ")V");

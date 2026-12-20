@@ -32,7 +32,8 @@ public final class CoremodClientSites {
                 }
             });
         }
-        if (CoremodSites.Client.FIRST_PERSON_ARM.listed()) gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, CoremodClientSites::onRenderArm);
+        if (CoremodSites.Client.FIRST_PERSON_ARM.listed() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.listed() || CoremodSites.Client.FIRST_PERSON_ARM_END.listed())
+            gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, CoremodClientSites::onRenderArm);
         if (CoremodSites.Client.GAME_STARTED.listed()) {
             gameBus.addListener((ClientTickEvent.Post e) -> {
                 // 1.7.10's startGame, last thing: the first tick on which the mods' classes can be called
@@ -41,6 +42,7 @@ public final class CoremodClientSites {
                 CoremodSites.Client.GAME_STARTED.fire();
             });
         }
+        if (CoremodSites.Client.BOW_FULL_DRAW.listed() || CoremodSites.Client.BOW_HALF_DRAW.listed()) wrapBowPull();
         if (CoremodSites.Client.CONTAINER_KEY.listed()) {
             gameBus.addListener((ScreenEvent.KeyPressed.Post e) -> {
                 // 1.7.10's keyTyped took the character and the key in one call; a key press has no character yet
@@ -51,17 +53,59 @@ public final class CoremodClientSites {
         }
     }
 
-    /** {@link CoremodSites.Client#FIRST_PERSON_ARM}: the main arm of the local player, drawn by the hook in the legacy render context at the arm's pose. */
+    /**
+     * {@link CoremodSites.Client#BOW_FULL_DRAW} / {@link CoremodSites.Client#BOW_HALF_DRAW}: the bow's {@code pull} property (registered by vanilla, or
+     * by a mod before) wrapped, through the registration a mod would use; for a player drawing the bow its value goes through
+     * {@link CoremodSites.Client#bowPull}.
+     */
+    private static void wrapBowPull() {
+        var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace("pull");
+        var original = net.minecraft.client.renderer.item.ItemProperties.getProperty(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW), id);
+        if (original == null) return;
+        net.minecraft.client.renderer.item.ItemProperties.register(net.minecraft.world.item.Items.BOW, id, (stack, level, entity, seed) -> {
+            float pull = original.call(stack, level, entity, seed);
+            if (!(entity instanceof net.minecraft.world.entity.player.Player player) || player.getUseItem() != stack) return pull;
+            return CoremodSites.Client.bowPull(pull, stack.getUseDuration(player) - player.getUseItemRemainingTicks(), player);
+        });
+    }
+
+    /**
+     * {@link CoremodSites.Client#FIRST_PERSON_ARM}: the main arm of the local player, drawn by the hook in the legacy render context at the arm's pose.
+     * {@link CoremodSites.Client#FIRST_PERSON_ARM_DRAWS} may leave the game's arm out; with {@link CoremodSites.Client#FIRST_PERSON_ARM_END} the game's arm
+     * is drawn here (the event stands where the game draws it) so that the end hooks come after it, as in 1.7.10. The game's arm is drawn through the
+     * renderer's own method, which posts the event again: that inner event is left to the game ({@link #drawingArm}).
+     */
     private static void onRenderArm(net.neoforged.neoforge.client.event.RenderArmEvent e) {
         var player = e.getPlayer();
-        if (e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
-                || !CoremodSites.Client.FIRST_PERSON_ARM.active()) return;
+        if (drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
+                || !(CoremodSites.Client.FIRST_PERSON_ARM.active() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || CoremodSites.Client.FIRST_PERSON_ARM_END.active()))
+            return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         var renderer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
         RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         RenderContext.bindTexture(player.getSkin().texture()); // renderItemInFirstPerson bound the skin before renderFirstPersonArm
         try {
-            if (CoremodSites.Client.FIRST_PERSON_ARM.cancels(renderer, legacy)) e.setCanceled(true);
+            if (CoremodSites.Client.FIRST_PERSON_ARM.active() && CoremodSites.Client.FIRST_PERSON_ARM.cancels(renderer, legacy)) {
+                e.setCanceled(true);
+                return;
+            }
+            boolean draws = !CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || !CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.vetoes(renderer, legacy);
+            if (!CoremodSites.Client.FIRST_PERSON_ARM_END.active()) {
+                if (!draws) e.setCanceled(true);
+                return;
+            }
+            e.setCanceled(true);
+            if (draws && net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)
+                    instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arm) {
+                drawingArm = true;
+                try {
+                    if (e.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) arm.renderRightHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), player);
+                    else arm.renderLeftHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), player);
+                } finally {
+                    drawingArm = false;
+                }
+            }
+            CoremodSites.Client.FIRST_PERSON_ARM_END.fire(renderer, legacy);
         } catch (RuntimeException | LinkageError ex) {
             if (handFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (first person arm)", ex);
         } finally {
@@ -70,6 +114,8 @@ public final class CoremodClientSites {
     }
 
     private static int handFailures;
+    /** While {@link #onRenderArm} draws the game's arm (render thread only). */
+    private static boolean drawingArm;
     /** While a render hook is asked as for a remote player: the legacy {@code Minecraft.thePlayer} answers null. */
     public static volatile boolean hideLocalPlayer;
 
@@ -175,7 +221,9 @@ public final class CoremodClientSites {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (cameraFailures > 5 || e.getCamera().getEntity() != player || player == null || player.isSpectator()) return;
         if (CoremodSites.Client.CAMERA_END.active()) {
-            org.joml.Matrix4f m = drawnTurn(() -> CoremodSites.Client.CAMERA_END.fire((float) e.getPartialTick()), "camera orientation");
+            var legacy = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            var renderer = legacy == null ? null : legacy.entityRenderer;
+            org.joml.Matrix4f m = drawnTurn(() -> CoremodSites.Client.CAMERA_END.fire((float) e.getPartialTick(), renderer), "camera orientation");
             if (m != null) {
                 m.getEulerAnglesZYX(EULER);
                 e.setRoll(e.getRoll() + (float) Math.toDegrees(EULER.z));
@@ -196,9 +244,34 @@ public final class CoremodClientSites {
         }
     }
 
-    /** The turn a camera hook draws with GL calls, or null when it drew none (or failed). */
+    /**
+     * {@link CoremodSites.Client#PROJECTION_TURN} and {@link CoremodSites.Client#VIEW_SHIFT}: the transform the site's hooks draw with GL calls, or null
+     * when they draw none (or fail). Captured in the model view mode whatever mode legacy code left set (between frames a mod's renderer may leave the
+     * projection mode, which would send the calls to the emulated legacy projection instead); the mode is put back after.
+     */
+
+    public static org.joml.Matrix4f drawnBy(CoremodSites.Site site, float partialTick) {
+        if (cameraFailures > 5 || !site.listed() || !site.active()) return null;
+        com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
+        int mode = RenderContext.modelViewMode();
+        RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        try {
+            site.fire(partialTick);
+            org.joml.Matrix4f m = scratch.last().pose();
+            return (m.properties() & org.joml.Matrix4fc.PROPERTY_IDENTITY) != 0 || m.equals(new org.joml.Matrix4f(), 1.0E-6F) ? null : new org.joml.Matrix4f(m);
+        } catch (RuntimeException | LinkageError ex) {
+            if (cameraFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (view transform)", ex);
+            return null;
+        } finally {
+            RenderContext.end();
+            RenderContext.restoreMatrixMode(mode);
+        }
+    }
+
+    /** The turn a camera hook draws with GL calls (in the model view mode, as {@link #drawnBy}), or null when it drew none (or failed). */
     private static org.joml.Matrix4f drawnTurn(Runnable hook, String what) {
         com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
+        int mode = RenderContext.modelViewMode();
         RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         try {
             hook.run();
@@ -210,6 +283,7 @@ public final class CoremodClientSites {
             return null;
         } finally {
             RenderContext.end();
+            RenderContext.restoreMatrixMode(mode);
         }
     }
 
