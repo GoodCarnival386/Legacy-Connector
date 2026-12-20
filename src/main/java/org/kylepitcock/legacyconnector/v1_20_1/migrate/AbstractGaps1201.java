@@ -274,6 +274,22 @@ public final class AbstractGaps1201 {
         ((Container) container).setItem(0, stack);
     }
 
+    /**
+     * 1.20.1 {@code ContainerSingleItem.getFirstItem()}, {@code removeFirstItem()} and {@code setFirstItem(stack)}: defaults over slot 0 of the
+     * container's own methods (1.21.1 renamed them to the TheItem methods, abstract or built on {@code getTheItem}). Called the 1.20.1 way.
+     */
+    public static ItemStack firstItem(Object container) {
+        return ((Container) container).getItem(0);
+    }
+
+    public static ItemStack removeFirstItem(Object container) {
+        return ((Container) container).removeItemNoUpdate(0);
+    }
+
+    public static void setFirstItem(Object container, ItemStack stack) {
+        ((Container) container).setItem(0, stack);
+    }
+
     /** {@code ContainerEntity.setLootTable(ResourceKey)}: 1.20.1 chest vehicles held the table's location. */
     public static ResourceLocation lootTableLocation(ResourceKey<?> key) {
         return key == null ? null : key.location();

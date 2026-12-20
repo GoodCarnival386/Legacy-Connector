@@ -36,6 +36,11 @@ public final class SimpleResource1182 {
         return new Resource(new Named(packName == null ? "legacy" : packName), () -> stream, meta);
     }
 
+    /** The source of a 1.19.2 {@code new Resource(packId, stream[, metadata])}: an empty pack carrying the id (forward/1.19.2/mc-calls.tsv). */
+    public static PackResources namedPack(String packId) {
+        return new Named(packId == null ? "legacy" : packId);
+    }
+
     /** A pack with a name and nothing in it: the source of a resource a mod made itself. */
     private record Named(String name) implements PackResources {
         @Override
