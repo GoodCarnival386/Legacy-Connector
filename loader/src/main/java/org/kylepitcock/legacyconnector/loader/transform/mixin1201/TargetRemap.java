@@ -327,7 +327,7 @@ public final class TargetRemap {
         return scopedAll(owner, name, desc, atTarget, null);
     }
 
-    /** As {@link #scoped(String, String, String, String, Integer)}, every matching row. */
+    /** As {@link #scoped(String, String, String, String, Integer)}, every matching row; a null {@code desc} matches every old descriptor. */
     public static synchronized List<Scoped> scopedAll(String owner, String name, String desc, String atTarget, Integer ordinal) {
         load();
         List<Scoped> out = new ArrayList<>();
@@ -335,7 +335,7 @@ public final class TargetRemap {
         String t = atTarget.startsWith("L") || atTarget.indexOf('.') < 0 || atTarget.indexOf('.') > atTarget.indexOf('(') && atTarget.indexOf('(') >= 0 ? atTarget
                 : "L" + atTarget.substring(0, atTarget.indexOf('.')) + ";" + atTarget.substring(atTarget.indexOf('.') + 1);
         for (Scoped s : SCOPED) {
-            if (!s.owner.equals(owner) || !s.name.equals(name) || !s.oldDesc.equals(desc) || !t.startsWith(s.atPrefix)) continue;
+            if (!s.owner.equals(owner) || !s.name.equals(name) || desc != null && !s.oldDesc.equals(desc) || !t.startsWith(s.atPrefix)) continue;
             if (s.oldOrdinal != null && !s.oldOrdinal.equals(ordinal)) continue;
             out.add(s);
         }
