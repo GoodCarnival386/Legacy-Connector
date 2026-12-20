@@ -752,9 +752,10 @@ final class Datagen1201 {
 
     private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName) {
         java.util.function.Predicate<String> levelgenOutside = LEVELGEN_OUTSIDE.get();
-        // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
+        // by name alone only a class that has a super class to be a provider of (a plain builder, a record or an enum is used at run time too: AE2's EntropyRecipeBuilder,
+        // Supplementaries' wood type enums in its datagen package, whose values() the shell turned into null)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
-                && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
+                && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName) && !"java/lang/Enum".equals(n.superName)
                 && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName) && !plainBuilderFamily(n, byName)) return true;
         if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         if (LEGACY_RECIPE_RESULT.equals(n.superName)) return true;
