@@ -365,6 +365,11 @@ public final class ClientCalls1165 {
         return net.minecraft.client.model.ChickenModel.createBodyLayer().bakeRoot();
     }
 
+    /** {@code new TurtleModel(scale)}: 1.16's body scale (0 for the vanilla turtle) is the cube inflation of vanilla's layer, which has none: its baked root. */
+    public static ModelPart turtleRoot(float scale) {
+        return net.minecraft.client.model.TurtleModel.createBodyLayer().bakeRoot();
+    }
+
     /** {@code new DrownedModel(inflate, armor)}: 1.16's {@code this(inflate, 0, 64, armor ? 32 : 64)}. */
     public static ModelPart drownedRoot(float inflate, boolean armor) {
         return drownedRoot(inflate, 0.0F, 64, armor ? 32 : 64);

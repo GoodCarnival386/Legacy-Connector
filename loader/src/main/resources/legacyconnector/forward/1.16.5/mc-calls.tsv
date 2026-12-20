@@ -3561,3 +3561,4 @@ net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/k
 # GameRenderer.effectIndex (the cycling post-effect index of 1.16-1.20; 1.21 has no cycle): a field the mod only stores; read answers the last value set
 net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
 net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
+net/minecraft/client/model/TurtleModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.turtleRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
