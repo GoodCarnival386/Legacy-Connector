@@ -104,15 +104,15 @@ jobs:
           # no --fail-on-regression: a beta version must not turn the weekly run red
           python3 tools/compat/probe.py "$RUNNER_TEMP/jars-1.2.5" --mc 1.2.5 --version "$PROBE_VERSION" --source mcarchive || echo "::warning::1.2.5 probe failed"
 
-      # Alpha versions (1.19.2, 1.18.2, 1.17.1, 1.16.5 via forward gap tasks; 1.11.2 via checkLegacyMod on the 1.12.2 shim).
+      # Alpha versions (1.19.2, 1.18.2, 1.17.1, 1.16.5 via forward gap tasks; 1.11.2 via checkLegacyMod on the 1.12.2 shim; 1.7.2 on the 1.7.10 shim).
       # No --fail-on-regression and continue-on-error so alpha churn never turns the weekly run red.
-      - name: Probe 1.11.2 and 1.16.5-1.19.2 (alpha)
+      - name: Probe 1.7.2, 1.11.2 and 1.16.5-1.19.2 (alpha)
         continue-on-error: true
         env:
           LIMIT: ${{ inputs.limit || '700' }}
         run: |
-          for MC in 1.19.2 1.18.2 1.17.1 1.16.5 1.11.2; do
-            if [ "$MC" = "1.11.2" ]; then
+          for MC in 1.19.2 1.18.2 1.17.1 1.16.5 1.11.2 1.7.2; do
+            if [ "$MC" = "1.11.2" ] || [ "$MC" = "1.7.2" ]; then
               python3 tools/compat/fetch_probe_mods.py "$MC" "$RUNNER_TEMP/jars-$MC" --limit "$LIMIT" || true
             else
               python3 tools/compat/fetch_probe_mods.py "$MC" "$RUNNER_TEMP/jars-$MC" --limit 400 --content || true
