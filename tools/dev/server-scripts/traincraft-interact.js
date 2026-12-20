@@ -41,7 +41,6 @@ if (tick == 0) {
   ["minecraft:red_dye", "minecraft:blue_dye", "minecraft:coal", "minecraft:lava_bucket"].forEach(function (id) {
     var p = fp();
     p.getInventory().setItem(p.getInventory().selected, modItem(id, 4));
-    var ls = new LIS(p.getInventory().getSelected());
     var pl = P.wrap(p);
     var cur = pl.inventory.getCurrentItem();
     var r;
