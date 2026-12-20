@@ -505,6 +505,8 @@
     "BufferUploaderLegacyProgramMixin",
     "RenderSystemGameLightsMixin",
     "RenderSystemCurrentColourMixin",
+    "BlockRenderDispatcherLiquidMixin",
+    "ClientExtensionsManagerAccess",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
     "GuiGraphicsTooltipTextFirstMixin",

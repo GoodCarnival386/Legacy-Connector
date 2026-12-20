@@ -201,8 +201,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - `MinecraftForgeClient.getRenderLayer()` answers the layer being drawn on the calling thread, set where Forge 36 set it: per chunk layer while a
   section is meshed (blocks and fluids), per layer for a falling block and for blocks a piston moves, and per layer pair of a layered item model
   (`RenderLayer1165*Mixin`); null elsewhere. A multi-layer block model picks its quads by it again, and the 1.16 draw calls a mod makes inside a
-  section (`renderModel`, `renderModelSmooth/Flat`) draw that layer's quads only. Sodium meshes sections itself, so under Sodium only the
-  falling-block, piston and item sites set it. Not checked in a client.
+  section (`renderModel`, `renderModelSmooth/Flat`) draw that layer's quads only. A mod model's own 1.16 `getQuads(state, side, rand, data)`
+  is answered through the 1.21.1 `getQuads(..., renderType)` the game and Sodium ask once per render type (`Render1182.getQuads`, through
+  `LegacyQuads1182`): the render type is the current layer while the mod's method runs and the one before is back after, so under Sodium too a
+  multi-layer model hands each layer its own quads (unit test `RenderLayer1165Test`; a multi-layer 1.16 model under Sodium not checked in a client).
 - Model parts: a mod class extending 1.16's `ModelRenderer` is a subclass of the 1.21.1 part (the loader opens the final class). `cubes`/`children`
   reads are live views of the part's own list and map; a baked vanilla part gets mutable copies the first time a 1.16 call reaches it, so its boxes and
   children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
@@ -328,8 +330,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   own draw (its parent dispatcher, a `super` call) is left out there, since the mesher drew those models. Sections the vanilla compile builds get no
   such renderer (`SectionTask1165Mixin` marks its gathering), so nothing is drawn twice and empty sections still skip their region. The pass calls
   the mod's dispatcher once per MODEL block and layer, as 1.16's chunk rebuild did. Client run (2026-12-20, scenario `cbmultipart1165-draw`): a
-  stone cover and a red alloy wire are drawn in the chunk with and without Sodium (before: only their outline under Sodium). Fluids a mod's
-  dispatcher draws itself (its `renderFluid` override) are still drawn only without Sodium.
+  stone cover and a red alloy wire are drawn in the chunk with and without Sodium (before: only their outline under Sodium). Fluids: a mesher
+  that draws fluids itself (Sodium) asks NeoForge's per-fluid client hook `renderFluid(fluidState, level, pos, consumer, blockState)` and leaves its
+  own draw out when that answers true; Minecraft's `renderLiquid` asks it first too. While a dispatcher with its own 1.16 `renderFluid` is
+  installed, each fluid type's client extension is wrapped (`DispatcherFluids1165`; every other method answered by the original): asked from outside
+  Minecraft's `renderLiquid`, the hook calls the dispatcher with the fluid's layer set; when the override hands the fluid to Minecraft's draw (its
+  parent dispatcher, a `super` call) that draw is left out and the hook answers false, so the mesher draws it as before. Same scenario: CodeChicken
+  Lib's dispatcher is reached, a fluid renderer registered with it takes its water (true) and other water goes to the parent (false), with and
+  without Sodium; water still drawn under Sodium. A fluid a mod's renderer actually draws under Sodium was not seen in a client.
 - `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
   conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
   never drawn and are left out. Not checked in a client.

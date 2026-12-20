@@ -750,6 +750,27 @@ public final class ClientCalls1165 {
         return OWN_RENDER_MODEL.get(dispatcher.getClass());
     }
 
+    /** Whether a dispatcher (a mod's subclass) declares its own 1.16 {@code renderFluid} ({@code renderLiquid(pos, level, consumer, fluid)}). */
+    public static boolean ownsRenderLiquid(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
+        return OWN_RENDER_LIQUID.get(dispatcher.getClass());
+    }
+
+    private static final ClassValue<Boolean> OWN_RENDER_LIQUID = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> k = type; k != null && k != net.minecraft.client.renderer.block.BlockRenderDispatcher.class; k = k.getSuperclass()) {
+                try {
+                    k.getDeclaredMethod("renderLiquid", net.minecraft.core.BlockPos.class, net.minecraft.world.level.BlockAndTintGetter.class,
+                            com.mojang.blaze3d.vertex.VertexConsumer.class, net.minecraft.world.level.material.FluidState.class);
+                    return true;
+                } catch (NoSuchMethodException e) {
+                    // not this class
+                }
+            }
+            return false;
+        }
+    };
+
     /** Whether a dispatcher class (a mod's) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
     private static final ClassValue<Boolean> OWN_RENDER_MODEL = new ClassValue<>() {
         @Override
