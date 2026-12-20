@@ -519,10 +519,13 @@ public final class MixinTargetCompat {
         }
     }
 
-    /** The old {@code Map<Enchantment, Integer>} parameter of {@code EnchantmentHelper.setEnchantments}, rebuilt from 1.21.1's {@code ItemEnchantments}. */
+    /**
+     * The old {@code Map<Enchantment, Integer>} parameter of {@code EnchantmentHelper.setEnchantments}, rebuilt from 1.21.1's {@code ItemEnchantments}.
+     * Each key is the legacy registry's entry for the id (a mod's replacement of a vanilla enchantment, as Forge's registry answered), else the view.
+     */
     public static java.util.Map<LegacyEnchantment, Integer> enchantmentMap(net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
         java.util.Map<LegacyEnchantment, Integer> map = new java.util.LinkedHashMap<>();
-        if (enchantments != null) for (var e : enchantments.entrySet()) map.put(LegacyEnchantment.of(e.getKey()), e.getIntValue());
+        if (enchantments != null) for (var e : enchantments.entrySet()) map.put(LegacyEnchantments.legacy(e.getKey()), e.getIntValue());
         return map;
     }
 

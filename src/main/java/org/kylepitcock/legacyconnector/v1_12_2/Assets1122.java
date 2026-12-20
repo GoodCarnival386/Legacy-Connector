@@ -484,6 +484,29 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
     }
 
+    /**
+     * {@code ns:path} -> the part of the older release's image the newer texture is ({@code x0,y0,x1,y1} as fractions of its width and height): a
+     * texture the newer release cut out of an older model sheet (1.12.2 Botania's 32x32 tiny potato is the box area of 1.7.10's 128x64 one).
+     */
+    private static final Map<String, String> TEXTURE_CROPS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The image cut to {@code x0,y0,x1,y1} (fractions), as PNG; the image unchanged when it cannot be read or the crop is malformed. */
+    static byte[] cropped(byte[] png, String crop) {
+        try {
+            String[] f = crop.split(",");
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+            if (img == null || f.length != 4) return png;
+            int x0 = (int) Math.round(Double.parseDouble(f[0].trim()) * img.getWidth()), y0 = (int) Math.round(Double.parseDouble(f[1].trim()) * img.getHeight());
+            int x1 = (int) Math.round(Double.parseDouble(f[2].trim()) * img.getWidth()), y1 = (int) Math.round(Double.parseDouble(f[3].trim()) * img.getHeight());
+            if (x0 < 0 || y0 < 0 || x1 > img.getWidth() || y1 > img.getHeight() || x1 <= x0 || y1 <= y0) return png;
+            var bytes = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img.getSubimage(x0, y0, x1 - x0, y1 - y0), "png", bytes);
+            return bytes.toByteArray();
+        } catch (IOException | RuntimeException e) {
+            return png;
+        }
+    }
+
     /** {@code ns:path} (1.12.2 texture name, under textures/) -> the older release's path, for renames no rule derives (cross-textures.tsv). */
     private static volatile Map<String, String> textureAliases;
 
@@ -496,6 +519,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                         String[] f = line.trim().split("\t");
                         if (f.length >= 3 && !f[0].startsWith("#")) map.put(f[0] + ":" + f[1], f[2]);
+                        if (f.length >= 4 && !f[0].startsWith("#") && f[3].startsWith("crop=")) TEXTURE_CROPS.put(f[0] + ":" + f[1], f[3].substring(5));
                     }
                 }
             } catch (IOException e) {
@@ -549,14 +573,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 if (source == null && resourceExists("assets/" + ns + "/textures/" + d + n + ".png")) source = "assets/" + ns + "/textures/" + d + n;
             }
         }
-        if (source == null) return;
+        if (source == null) {
+            if (alias != null) LOG.info("cross-textures.tsv: {} names {}{} of {}, which the hosted release does not have", ref, oldDir, oldName, ns);
+            return;
+        }
+        String crop = TEXTURE_CROPS.get(ref);
         for (String d : new String[] {dir, dirs[1]}) {
             for (String suffix : new String[] {".png", ".png.mcmeta"}) {
                 String from = source + suffix;
-                if (suffix.endsWith(".mcmeta") && !resourceExists(from)) continue;
+                if (suffix.endsWith(".mcmeta") && (crop != null || !resourceExists(from))) continue;
                 out.putIfAbsent("assets/" + ns + "/textures/" + d + name + suffix, () -> {
                     try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(from, Thread.currentThread().getContextClassLoader())) {
-                        return in == null ? new byte[0] : in.readAllBytes();
+                        byte[] bytes = in == null ? new byte[0] : in.readAllBytes();
+                        return crop == null || bytes.length == 0 ? bytes : cropped(bytes, crop);
                     } catch (IOException e) {
                         return new byte[0];
                     }
@@ -628,9 +657,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                         // this proxy has no such registration
                     }
                 }
+                // a proxy that subscribes itself to ModelRegistryEvent (SpeedsterHeroes' savitar blade model): the client's bus delivers it there
+                for (var m : c.getMethods()) {
+                    if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent.class) {
+                        m.invoke(proxy, new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
+                    }
+                }
                 LOG.info("Ran the client registrations of {}", name);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                LOG.warn("Could not run the client proxy {}: {}", name, e.toString());
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+                LOG.warn("Could not run the client proxy {}: {}", name, cause.toString());
             }
         }
     }
@@ -848,6 +884,32 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     static JsonObject itemModelOfVariant(JsonObject file, String location, String variant) {
         return blockstateItemModel(new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation(location, variant),
                 new java.util.HashMap<>(), file, true);
+    }
+
+    /** The merged blockstate variant an item location names (its transform), or null. */
+    private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+        try {
+            String ns = Ids.namespace(mrl.getNamespace());
+            JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(ns, Ids.normalizePath(mrl.getPath())));
+            if (file == null) return null;
+            String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
+            TreeMap<String, String> props = new TreeMap<>();
+            for (String part : variant.split(",")) {
+                int eq = part.indexOf('=');
+                if (eq > 0) props.put(part.substring(0, eq), part.substring(eq + 1));
+            }
+            List<String> keys = new ArrayList<>();
+            keys.add(variant);
+            keys.add(keyOf(props));
+            Acc acc = merge(file, props, keys);
+            boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+            if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
+                apply(acc, file.getAsJsonObject("variants").get(variant));
+            }
+            return acc.alts.isEmpty() ? null : acc.alts.get(0);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
@@ -1322,9 +1384,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 best.model = fallbackModel(id, null, "meta_" + meta, out);
             }
             String renderType = renderTypeOf(block, bestState != null ? bestState : def, best, out);
+            // (no render type: a variant with a Forge transform still gets a wrapper that carries it as the model's display)
+            best.model = withRenderType(best.model, renderType, id, out);
+            for (int i = 0; i < best.parts.size(); i++) best.parts.set(i, withRenderType(best.parts.get(i), renderType, id, out));
             if (renderType != null) {
-                best.model = withRenderType(best.model, renderType, id, out);
-                for (int i = 0; i < best.parts.size(); i++) best.parts.set(i, withRenderType(best.parts.get(i), renderType, id, out));
                 if (renderType.endsWith("translucent")) translucentMeta = true;
                 else cutoutMeta = true;
             }
@@ -1537,8 +1600,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             collectModelTextures(r, out);
             String renderType = renderTypeOf(block, state, r, out);
             List<JsonElement> all = new ArrayList<>();
-            if (r.model != null) all.add(renderType == null ? r.model : withRenderType(r.model, renderType, id, out));
-            for (JsonElement part : r.parts) all.add(renderType == null ? part : withRenderType(part, renderType, id, out));
+            if (r.model != null) all.add(withRenderType(r.model, renderType, id, out));
+            for (JsonElement part : r.parts) all.add(withRenderType(part, renderType, id, out));
             int meta;
             try {
                 meta = block.getMetaFromState(state) & 15;
@@ -1917,6 +1980,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     }
                 } else {
                     if (common > 1) m.addProperty("weight", (m.has("weight") && m.get("weight").isJsonPrimitive() ? Math.max(1, m.get("weight").getAsInt()) : 1) * common);
+                    // the Forge "transform" travels with the variant (ignored by the game's blockstate reader) to become the display of the
+                    // render-type wrapper model, see withRenderType
+                    if (a.has(ITEM_TRANSFORM)) m.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
+                    else if (a.has("transform")) m.add(ITEM_TRANSFORM, a.get("transform").deepCopy());
                     alts.add(m);
                 }
                 resolved++;
@@ -2644,7 +2711,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     String tns = Ids.namespace(ref.substring(0, c));
                     String path = Ids.normalizePath(ref.substring(c + 1));
                     if (tns.equals("minecraft") || path.startsWith("blocks/") || path.startsWith("items/") || path.startsWith("block/") || path.startsWith("item/")) continue;
-                    if (!resourceExists("assets/" + tns + "/textures/" + path + ".png")) continue;
+                    // a mod's file, or one this pack made (an older release's texture under the newer name, renamedTexture)
+                    String file = "assets/" + tns + "/textures/" + path + ".png";
+                    if (!resourceExists(file) && !out.containsKey(file)) continue;
                     org.kylepitcock.legacyconnector.v1_12_2.client.Sprites1122.register(tns + ":" + path);
                     added++;
                 }
@@ -2752,10 +2821,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (!variant.isJsonObject() || !variant.getAsJsonObject().has("model") || !variant.getAsJsonObject().get("model").isJsonPrimitive()) return variant;
         JsonObject copy = variant.getAsJsonObject().deepCopy();
+        // no render type to set: only a variant that carries a Forge transform is wrapped, to give the model its display
+        if (renderType == null && !copy.has(ITEM_TRANSFORM) && !copy.has("transform")) return variant;
         String model = copy.get("model").getAsString();
         Chain chain = new Chain();
         chainOf(model, out, chain, 0);
         int colon = model.indexOf(':');
+        if (renderType == null && (chain.blocked || colon < 0 || model.startsWith("minecraft:") || model.contains("builtin/"))) return variant;
         if (chain.blocked && colon > 0) {
             // a model of a custom loader the layer wrote itself (a Forge OBJ model as NeoForge's OBJ loader reads it): the loader json takes the
             // render type too, so a copy of it gets one (Techguns' formed reaction chamber is an OBJ in the cutout layer; drawn solid, its
@@ -2785,12 +2857,21 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         // and the mostly transparent dust textures drew black on the solid layer
         boolean vanillaDust = model.startsWith("minecraft:block/redstone_dust");
         if (chain.blocked || colon < 0 || (model.startsWith("minecraft:") && !vanillaDust) || model.contains("builtin/")) return copy;
-        String path = "block/lc1122/rt/" + model.substring(0, colon) + "_" + Ids.normalizePath(model.substring(colon + 1)).replace('/', '_') + "_" + renderType.substring(10);
+        // the blockstate's Forge "transform" (forge:default-block...) is the display of the baked model a mod's ModelBakeEvent handler reads from the
+        // model registry to wrap it as the item model (Tinkers' casting table: BakedTableModel keeps the wrapped model's transforms); a model with no
+        // display draws the item at identity scale in the slot
+        JsonObject withDisplay = new JsonObject();
+        withDisplay.addProperty("parent", model);
+        applyItemTransform(withDisplay, copy, out);
+        String displayKey = withDisplay.has("display") ? "_d" + Integer.toHexString(withDisplay.get("display").toString().hashCode()) : "";
+        if (renderType == null && !withDisplay.has("display")) return variant;
+        String path = "block/lc1122/rt/" + model.substring(0, colon) + "_" + Ids.normalizePath(model.substring(colon + 1)).replace('/', '_') + "_" + (renderType == null ? "plain" : renderType.substring(10)) + displayKey;
         String file = "assets/" + blockId.getNamespace() + "/models/" + path + ".json";
         if (!out.containsKey(file)) {
             JsonObject wrapper = new JsonObject();
             wrapper.addProperty("parent", model);
-            wrapper.addProperty("render_type", renderType);
+            if (renderType != null) wrapper.addProperty("render_type", renderType);
+            if (withDisplay.has("display")) wrapper.add("display", withDisplay.get("display"));
             byte[] bytes = GSON.toJson(wrapper).getBytes(StandardCharsets.UTF_8);
             out.put(file, () -> bytes);
         }
@@ -3253,6 +3334,25 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 model.add("textures", textures);
             } else {
                 model.addProperty("parent", m);
+                // Forge drew the item from the blockstate variant its model location names: a mod's "inventory" variant names its own model
+                // (Tinkers' faucet: the block is drawn from several, the item from "inventory"), and the variant's "transform" applied to the
+                // item (a model with no display of its own is drawn at identity scale, a corner of the slot)
+                var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                JsonObject alt = mrl == null ? null : variantAlt(mrl);
+                if (alt != null) {
+                    String variant = mrl.getVariant();
+                    if (variant != null && (variant.equals("inventory") || variant.startsWith("inventory,")) && alt.has("model") && alt.get("model").isJsonPrimitive()) {
+                        String named = alt.get("model").getAsString().toLowerCase(java.util.Locale.ROOT);
+                        int colon = named.indexOf(':');
+                        String mNs = colon < 0 ? blockId.getNamespace() : Ids.namespace(named.substring(0, colon));
+                        String mPath = Ids.normalizePath(colon < 0 ? named : named.substring(colon + 1));
+                        if (!mNs.equals("forge") && !ObjAssets1122.isObj(mPath)) {
+                            String folderPath = mPath.startsWith("item/") || mPath.startsWith("block/") ? mPath : "block/" + mPath;
+                            if (modelExists(mNs, folderPath)) model.addProperty("parent", mNs + ":" + folderPath);
+                        }
+                    }
+                    applyItemTransform(model, alt, out);
+                }
             }
             String json = GSON.toJson(model);
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

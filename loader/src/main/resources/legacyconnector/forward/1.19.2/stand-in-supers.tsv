@@ -40,4 +40,3 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192	java
 org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192$Builder	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192$ReceivingEvent	java/lang/Record
-org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192	java/lang/Object

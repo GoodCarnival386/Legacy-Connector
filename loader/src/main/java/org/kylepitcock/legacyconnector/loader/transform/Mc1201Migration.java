@@ -2298,7 +2298,11 @@ public final class Mc1201Migration {
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;
-                viaInterface(node, old, b);
+                MethodNode self = viaInterface(node, old, b);
+                // as for the other bridges: a mod's super call of the old method, redirected to a helper that calls the 1.21.1 one on the object, passes
+                // this bridge on to the superclass's 1.21.1 method instead of running the mod's old override again (a 1.18.2 model wrapper's super.getQuads)
+                if (self != null && !isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
+                        && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, self, b);
                 c.bridges++;
                 continue;
             }
@@ -2387,14 +2391,15 @@ public final class Mc1201Migration {
      * {@code mark:Interface} and {@code self:Helper.method:Interface} rows: the old method has no 1.21.1 counterpart it could be called from with converted
      * arguments, so the layer calls it through an interface of the migrate package (its method must be public for that). With {@code self:} the 1.21.1 method is
      * answered by the static helper, which gets the receiver and all new parameters (types of the library itself as Object: the layer does not compile against it).
+     * Returns the {@code self:} bridge it added, else null.
      */
-    private static void viaInterface(ClassNode node, MethodNode old, Bridge b) {
+    private static MethodNode viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
         String itf = helperClass(parts[parts.length - 1]);
         Mc1201Hierarchy.layerMarker(itf);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
-        if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return;   // the helper asks for every interface of the class
+        if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return null;   // the helper asks for every interface of the class
         MethodNode out = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, b.newName(), b.newDesc(), null, null);
         out.visitVarInsn(Opcodes.ALOAD, 0);
         StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
@@ -2413,6 +2418,7 @@ public final class Mc1201Migration {
         out.maxStack = Math.max(slot, 2);
         out.maxLocals = slot;
         node.methods.add(out);
+        return out;
     }
 
     /** A helper or interface name of a table: a bare name is in the 1.20.1 helper package, a name with '/' is a full internal name (a later stage's own package). */

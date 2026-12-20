@@ -493,7 +493,29 @@ public final class BlockBridge {
         if (Hybrids1710.heldBack(block, name)) return;
         // a block of a numeric-id version that took another block's id (cleared, then constructed there) holds that block's place: no block of its own
         if (org.kylepitcock.legacyconnector.v1_6_4.bridge.BlockSwaps164.adoptOnRegister(block)) return;
+        CONSTRUCTED_BY.put(block, constructingClass());
         registerLocked(block, itemClass, name, modId, itemArgs);
+    }
+
+    /**
+     * Per registered mod block, the mod class that made it (the first caller outside the block's own constructors and this layer: Botania's
+     * {@code ModBlocks}). Its static fields are what a mod's later release registered from (1.12.2 Botania's registry event registered what its
+     * {@code ModBlocks} fields held), which {@link Hybrids1710#registerUnclaimed} reads.
+     */
+    private static final java.util.Map<Block, Class<?>> CONSTRUCTED_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    private static Class<?> constructingClass() {
+        return WALKER.walk(frames -> frames.map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(c -> !Block.class.isAssignableFrom(c) && !c.getName().startsWith("legacyconnector.") && !c.getName().startsWith("org.kylepitcock.")
+                        && !c.getName().startsWith("java.") && !c.getName().startsWith("jdk."))
+                .findFirst().orElse(null));
+    }
+
+    /** The mod class that made {@code block} when it registered, or null. */
+    static Class<?> constructedBy(Block block) {
+        return block == null ? null : CONSTRUCTED_BY.get(block);
     }
 
     private static synchronized void registerLocked(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
@@ -962,6 +984,7 @@ public final class BlockBridge {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
         if (nonStoneHost(block) || groundByName(block, id.getPath()) != null) return;
+        if (storageNamed(block, id.getPath())) return; // a block of metal or gems is rock of the right hardness, but no ore (it gets no deepslate twin or ore background)
         try {
             if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;
             float hardness = block.getHardness(0);
@@ -971,6 +994,28 @@ public final class BlockBridge {
         }
         if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"))) return;
         registerDeepVariantUnchecked(block, adapter, id);
+    }
+
+    /**
+     * Whether the registry or unlocalized name says a storage block: "block" as a word ({@code blockUranium}, {@code uranium_block}, {@code tile.block.tin}),
+     * or as the start or end of a one-word lowercase name ({@code blockuraniumblock}, {@code tinblock}), or "storage".
+     */
+    static boolean storageNamed(Block block, String path) {
+        List<String> texts = new ArrayList<>();
+        texts.add(path);
+        try {
+            String n = block.getUnlocalizedName();
+            if (n != null) texts.add(n);
+        } catch (RuntimeException | LinkageError e) {
+            // the registry name alone
+        }
+        for (String text : texts) {
+            for (String word : text.replaceAll("([a-z0-9])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9]+")) {
+                if (word.equals("block") || word.equals("blocks") || word.equals("storage")) return true;
+                if (word.length() > 5 && (word.startsWith("block") || word.endsWith("block"))) return true;
+            }
+        }
+        return false;
     }
 
     private static final List<Block> DEEP_VARIANTS = new ArrayList<>();

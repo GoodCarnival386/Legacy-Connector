@@ -25,7 +25,7 @@ public abstract class ChunkMapTrackingLegacy1201Mixin {
     @Shadow
     private static void dropChunk(ServerPlayer player, ChunkPos pos) {}
 
-    private void updateChunkTracking(ServerPlayer player, ChunkPos pos, MutableObject<?> packetCache, boolean wasLoaded, boolean load) {
+    protected void updateChunkTracking(ServerPlayer player, ChunkPos pos, MutableObject<?> packetCache, boolean wasLoaded, boolean load) {
         if (player.level() != level) return;
         if (load && !wasLoaded) markChunkPendingToSend(player, pos);
         else if (!load && wasLoaded) dropChunk(player, pos);

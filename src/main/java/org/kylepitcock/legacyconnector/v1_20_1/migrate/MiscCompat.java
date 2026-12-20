@@ -255,11 +255,14 @@ public final class MiscCompat {
                 builder.define(accessor, value);
                 return;
             }
-            // after the entity exists (a mixin at the end of Entity.<init>): the id was defined with its default by LegacyEntityData; this sets the value wanted
-            try {
-                data.set(accessor, value);
-            } catch (RuntimeException e) {
-                // undefined id: nothing to set
+            // after the entity exists (a mixin at the end of Entity.<init>): the id was defined with its default by LegacyEntityData; this sets the value
+            // wanted. An id reserved only now (the handler's class reserved it in its static initializer) is added to this entity's data, as 1.16 did.
+            if (!LegacyEntityData.defineLate(data, accessor, value)) {
+                try {
+                    data.set(accessor, value);
+                } catch (RuntimeException e) {
+                    // undefined id: nothing to set
+                }
             }
             return;
         }

@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The modern item for one metadata variant of a 1.12.2 item. */
-public class Legacy1122Item extends net.minecraft.world.item.Item {
+public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122 {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -130,6 +130,11 @@ public class Legacy1122Item extends net.minecraft.world.item.Item {
     public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
         var modern = super.getUseAnimation(stack);
         return cb().useAction ? cb().useAction(stack, modern) : modern;
+    }
+
+    @Override
+    public boolean legacyconnector$customUseAction(ItemStack stack) {
+        return cb().useAction && cb().customUseAction(stack);
     }
 
     /**

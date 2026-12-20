@@ -60,7 +60,12 @@ public final class StructureSpacing1165 {
             Map<String, JsonObject> bySet = grids(level.getServer() == null ? null : level.getServer().getResourceManager(), level.dimension());
             if (bySet.isEmpty()) return;
             List<Holder<StructureSet>> sets = apply(state.possibleStructureSets(), bySet, StructureSpacing1165::parts);
-            if (sets == null) return;
+            if (sets == null) {
+                // 1.21.1 lists a set for a dimension only when one of its biomes may hold the set's structures: none of these is placed there
+                LOG.info("1.16 structure grids of {} name no structure set placed in it (its biomes hold none of {})", level.dimension().location(),
+                        bySet.keySet());
+                return;
+            }
             ((ChunkGeneratorStructureStateAccess) state).legacyconnector$setPossibleStructureSets(sets);
             LOG.info("1.16 structure grids of {}: {}", level.dimension().location(), bySet.keySet());
         } catch (RuntimeException e) {

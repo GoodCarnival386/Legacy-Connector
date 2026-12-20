@@ -27,5 +27,7 @@ public abstract class MultiPlayerGameModeMixin {
                 && org.kylepitcock.legacyconnector.v1_7_10.compat.fiskheroes.FiskHeroesClient.disableBlockDestruction()) {
             cir.setReturnValue(false);
         }
+        // 1.12.2: Item.onBlockStartBreak of the held legacy item (true leaves the block alone, as PlayerControllerMP.onPlayerDestroyBlock did)
+        if (!cir.isCancelled() && org.kylepitcock.legacyconnector.v1_12_2.bridge.StartBreak1122.cancels(player, pos)) cir.setReturnValue(false);
     }
 }

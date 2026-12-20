@@ -4,6 +4,7 @@ supported version has data, and the places that enumerate versions (issue templa
 
 usage: py -3 -I tools/compat/test_site_data.py   (exit 1 on a failure; no network, no game)
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

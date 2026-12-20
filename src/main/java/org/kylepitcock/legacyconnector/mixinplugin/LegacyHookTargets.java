@@ -21,7 +21,8 @@ public final class LegacyHookTargets {
             "net/minecraft/world/item/WritableBookItem",
             "net/minecraft/world/item/WrittenBookItem",
             "net/minecraft/world/entity/decoration/HangingEntity",
-            "net/minecraft/client/multiplayer/ClientPacketListener");
+            "net/minecraft/client/multiplayer/ClientPacketListener",
+            "mezz/jei/neoforge/platform/FluidHelper");
 
     /** {@code owner.selector} of every injector or overwrite of a translated mixin on a watched class (selector without its owner part). */
     private static final Set<String> HOOKS = ConcurrentHashMap.newKeySet();

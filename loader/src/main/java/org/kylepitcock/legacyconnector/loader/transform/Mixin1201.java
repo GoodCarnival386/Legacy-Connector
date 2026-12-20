@@ -220,12 +220,13 @@ final class Mixin1201 {
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         ClassNode moved = splitMoved(node, st);
-        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st);
+        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
         List<String> selectors = movedSelectors(moved);
         applyOne(moved, srg, h, t, st, forge);
         guardDataFix(moved, st);
+        guardLootHooks(moved, st);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -239,6 +240,62 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /** The layer's stand-ins of the loot data: a legacy hook there must never empty the loot tables after it ({@link #guardLootHooks}). */
+    static final Set<String> LOOT_STAND_INS = Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+
+    /**
+     * Each {@code @Inject} handler (void) of a mixin whose targets are all loot stand-ins ({@link #LOOT_STAND_INS}: 1.19.2's LootTables, 1.20.1's
+     * LootDataManager) runs in a try/catch ({@code LootHookGuard1201}): when its first parameter is the tables' JSON map, a deep copy is taken before the body,
+     * and when the body throws the map is put back from it; the failure is logged once per handler with the mod's mixin, and the load goes on. Other
+     * injectors (a @Redirect of the parse loop) are left as they are: skipping their work would drop tables; the stand-in's own fallback covers them.
+     * Returns the number guarded.
+     */
+    static int guardLootHooks(ClassNode node, Stats st) {
+        List<String> targets = targetsOf(node);
+        if (targets.isEmpty() || !LOOT_STAND_INS.containsAll(targets)) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            boolean inject = false;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (AnnotationNode a : list) inject |= "Lorg/spongepowered/asm/mixin/injection/Inject;".equals(a.desc);
+            }
+            if (!inject || m.instructions.size() == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) continue;
+            if (!Type.getReturnType(m.desc).equals(Type.VOID_TYPE)) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            boolean isStatic = (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
+            int first = isStatic ? 0 : 1;
+            boolean map = args.length > 0 && args[0].getSort() == Type.OBJECT && args[0].getInternalName().equals("java/util/Map");
+            int snap = m.maxLocals;
+            m.maxLocals = snap + 1;
+            String guard = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LootHookGuard1201";
+            org.objectweb.asm.tree.InsnList before = new org.objectweb.asm.tree.InsnList();
+            if (map) {
+                before.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
+                before.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, guard, "snapshot", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            } else before.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            before.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ASTORE, snap));
+            org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
+                    handler = new org.objectweb.asm.tree.LabelNode();
+            before.add(start);
+            m.instructions.insert(before);
+            m.instructions.add(end);
+            m.instructions.add(handler);
+            m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(node.name.replace('/', '.') + "." + m.name));
+            if (map) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
+            else m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, snap));
+            m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, guard, "failed",
+                    "(Ljava/lang/Throwable;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", false));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+            if (m.tryCatchBlocks == null) m.tryCatchBlocks = new ArrayList<>();
+            m.tryCatchBlocks.add(new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
+            m.maxStack = Math.max(m.maxStack, 4);
+            n++;
+        }
+        if (n > 0) st.repair.notes.add("Mixin " + node.name + ": " + n + " loot table hook(s) guarded: a failure is logged once and the tables stay as they were before the hook");
+        return n;
     }
 
     /** Vanilla's data fixing: a legacy handler there must never fail vanilla's own load ({@link #guardDataFix}). */
@@ -654,6 +711,9 @@ final class Mixin1201 {
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
+        // a redirect of the Abilities.mayfly read (survival flight toggle): 1.21.1 players call mayFly() instead
+        int mayFly = MayflyRedirect1201.apply(node, targets);
+        if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
@@ -666,7 +726,8 @@ final class Mixin1201 {
      * A private method of a mixin that replaces a private method of its 1.21.1 target ({@code @Overwrite}, or a copy without annotation, which Mixin also
      * merges as an overwrite): Mixin refuses an overwrite narrower than its target ("cannot reduce visibility"), and an access transformer of any jar in the
      * game may widen the target at run time, which the translation cannot see. The overwrite is made public: never narrower than the target, and the
-     * method that replaces the target carries its own access either way. Returns the number widened.
+     * method that replaces the target carries its own access either way. A method the layer puts back ({@code E} row) instead gets the access its row
+     * names. Returns the number widened.
      */
     static int widenPrivateOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx) {
         if (targets.size() != 1 || !idx.hasClass(targets.get(0)) || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
@@ -684,9 +745,22 @@ final class Mixin1201 {
             if (other) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null || lk.gone() || !lk.declared().contains(m.desc)) continue;
-            // a method the layer's own mixin puts back (E row) keeps the access the layer gives it, which no access transformer changes; a wider overwrite
-            // would make Mixin upgrade that method's visibility, which it looks up in the class's original members and does not find (startup crash)
-            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), m.name).contains(m.desc)) continue;
+            // a method the layer's own mixin puts back (E row) has the access its row gives, which no access transformer changes: the overwrite takes
+            // exactly that one. Wider, Mixin would upgrade the put-back's visibility, which it looks up in the class's original members and does not find
+            // (startup crash); narrower, Mixin refuses to reduce it
+            if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), m.name).contains(m.desc)) {
+                String access = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess(targets.get(0), m.name, m.desc);
+                int flag = access == null ? org.objectweb.asm.Opcodes.ACC_PRIVATE : switch (access) {
+                    case "public" -> org.objectweb.asm.Opcodes.ACC_PUBLIC;
+                    case "protected" -> org.objectweb.asm.Opcodes.ACC_PROTECTED;
+                    case "package" -> 0;
+                    default -> org.objectweb.asm.Opcodes.ACC_PRIVATE;
+                };
+                if (flag == org.objectweb.asm.Opcodes.ACC_PRIVATE) continue;
+                m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_PUBLIC)) | flag;
+                widened++;
+                continue;
+            }
             m.access = (m.access & ~org.objectweb.asm.Opcodes.ACC_PRIVATE) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
             widened++;
         }
@@ -3377,6 +3451,11 @@ final class Mixin1201 {
         for (AnnotationNode a : injectors) {
             for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(newNames.get(a)));
         }
+        if (h != null && h.isSubclassOf(newOwner, target)) {
+            int n = narrowRedirectReceivers(node, target, newOwner);
+            if (n > 0 && st != null) st.repair.notes.add("Mixin " + node.name + ": " + n + " @Redirect handler(s) take the receiver as " + newOwner
+                    + " (the moved method's calls on this name the new owner)");
+        }
         for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
             if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;
             List<Object> out = new ArrayList<>();
@@ -3389,6 +3468,57 @@ final class Mixin1201 {
         }
         if (sameBody && st != null) st.sameBodyMoves.put(node.name, new String[] {target, newOwner});
         return RETARGETED;
+    }
+
+    /**
+     * A mixin moving to a subclass of its old target ({@link #retargetMovedMethod}): a {@code @Redirect} of an INVOKE of the old target's method takes the
+     * call's receiver as its first parameter, and Mixin wants exactly the call's owner. In the moved method javac named the new owner for calls on
+     * {@code this} (ExpandAbility's redirect of Player.isInWater in checkMovementStatistics, which 1.21.1 declares on ServerPlayer), so the handler's
+     * receiver parameter becomes the new owner: narrower, so the handler's body still verifies. Not when anything in the class calls the handler itself.
+     * Answers the handlers changed.
+     */
+    static int narrowRedirectReceivers(ClassNode node, String target, String newOwner) {
+        String oldDesc = "L" + target + ";";
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            AnnotationNode redirect = null;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (AnnotationNode a : list) if ("Lorg/spongepowered/asm/mixin/injection/Redirect;".equals(a.desc)) redirect = a;
+            }
+            if (redirect == null) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            if (args.length == 0 || !args[0].getDescriptor().equals(oldDesc)) continue;
+            AnnotationNode at = null;
+            for (int i = 0; redirect.values != null && i + 1 < redirect.values.size(); i += 2) {
+                if ("at".equals(redirect.values.get(i)) && redirect.values.get(i + 1) instanceof AnnotationNode x) at = x;
+            }
+            String value = null;
+            String point = null;
+            for (int i = 0; at != null && at.values != null && i + 1 < at.values.size(); i += 2) {
+                if ("value".equals(at.values.get(i))) value = String.valueOf(at.values.get(i + 1));
+                if ("target".equals(at.values.get(i))) point = String.valueOf(at.values.get(i + 1));
+            }
+            if (!"INVOKE".equals(value) || point == null || !point.startsWith(oldDesc)) continue;
+            boolean called = false;
+            for (MethodNode o : node.methods) {
+                for (org.objectweb.asm.tree.AbstractInsnNode in : o.instructions) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(m.name) && mi.desc.equals(m.desc)) called = true;
+                }
+            }
+            if (called) continue;
+            args[0] = Type.getObjectType(newOwner);
+            m.desc = Type.getMethodDescriptor(Type.getReturnType(m.desc), args);
+            m.signature = null;
+            int slot = (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+            if (m.localVariables != null) for (org.objectweb.asm.tree.LocalVariableNode lv : m.localVariables) {
+                if (lv.index == slot && lv.desc.equals(oldDesc)) {
+                    lv.desc = "L" + newOwner + ";";
+                    lv.signature = null;
+                }
+            }
+            n++;
+        }
+        return n;
     }
 
     /** The casts of the mixin instance to {@code type} in its instance methods ({@code (Type) (Object) this}: ALOAD 0 then CHECKCAST). */

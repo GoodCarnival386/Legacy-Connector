@@ -58,15 +58,71 @@ public class StatisticsManager {
         if (modern != null) {
             mcc$modern.setValue(playerIn == null ? null : playerIn.mcc$player(), modern, value);
         } else {
-            mcc$values.put(statIn, value);
+            mcc$store(statIn, value);
         }
+    }
+
+    private static final String MCC_TAG = "legacyconnector_mod_stats";
+
+    /**
+     * A statistic a mod made has no modern counterpart. Every {@code getStatFile()} call returns a fresh view, so the count is kept on the
+     * player (its persistent data, which NeoForge saves and copies over a death), not in the view: otherwise a mod's own statistics never
+     * add up (IC2 Classic's advancements read them back through {@code readStat}).
+     */
+    /** The player's record of mod statistics, under "PlayerPersisted" (kept through death, as in 1.12). */
+    private static net.minecraft.nbt.CompoundTag mcc$tag(net.minecraft.world.entity.player.Player player, boolean create) {
+        var data = player.getPersistentData();
+        if (!create && !data.contains("PlayerPersisted")) return new net.minecraft.nbt.CompoundTag();
+        var persisted = data.getCompound("PlayerPersisted");
+        var tag = persisted.getCompound(MCC_TAG);
+        if (create) {
+            persisted.put(MCC_TAG, tag);
+            data.put("PlayerPersisted", persisted);
+        }
+        return tag;
+    }
+
+    /** Adds to a mod's own statistic of a player ({@code EntityPlayer.addStat}); false when the player cannot hold one. */
+    public static boolean mcc$add(net.minecraft.world.entity.player.Player player, StatBase stat, int amount) {
+        if (player == null || stat == null) return false;
+        try {
+            var tag = mcc$tag(player, true);
+            tag.putInt(stat.statId, tag.getInt(stat.statId) + amount);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private void mcc$store(StatBase stat, int value) {
+        if (mcc$owner != null) {
+            try {
+                mcc$tag(mcc$owner, true).putInt(stat.statId, value);
+                return;
+            } catch (RuntimeException e) {
+                // fall through to the view's own map
+            }
+        }
+        mcc$values.put(stat, value);
+    }
+
+    private int mcc$load(StatBase stat) {
+        if (mcc$owner != null) {
+            try {
+                var tag = mcc$tag(mcc$owner, false);
+                if (tag.contains(stat.statId)) return tag.getInt(stat.statId);
+            } catch (RuntimeException e) {
+                // fall through
+            }
+        }
+        Integer v = mcc$values.get(stat);
+        return v == null ? 0 : v;
     }
 
     public int readStat(StatBase stat) {
         if (stat == null) return 0;
         var modern = mcc$modern == null ? null : stat.mcc$modern();
         if (modern != null) return mcc$modern.getValue(modern);
-        Integer v = mcc$values.get(stat);
-        return v == null ? 0 : v;
+        return mcc$load(stat);
     }
 }
