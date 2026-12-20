@@ -1383,6 +1383,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.apply(node);
                 // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
+                // a legacy mod's "are OptiFine shaders on?" probe is answered from Iris (only classes that ask it)
+                viaCalls += OptiFineShaderProbes.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
                 // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry

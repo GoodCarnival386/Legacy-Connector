@@ -12,7 +12,8 @@ import java.lang.invoke.MethodType;
  */
 public final class IrisState {
     private static volatile boolean resolved;
-    private static MethodHandle inUse, shadowPass;
+    private static MethodHandle inUse, shadowPass, currentPack;
+    private static ThreadLocal<Boolean> skipExtension;
     private static Class<?> blendingHolder;
     private static MethodHandle getTransparency, setTransparency, transparencyValueOf;
     /** {@code render.irisCompat}: the adaptations of legacy rendering to a shader pack (see docs/wiki/Rendering.md). */
@@ -27,6 +28,47 @@ public final class IrisState {
             return (boolean) inUse.invoke();
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    /** Iris is installed and its API answers. */
+    public static boolean installed() {
+        if (!resolved) resolve();
+        return inUse != null;
+    }
+
+    /**
+     * A shader pack renders, or (before the world's pipeline exists: mod loading, the title screen) Iris has loaded one ({@code Iris.getCurrentPack()},
+     * present only while shaders are on and a pack is chosen). Null without Iris.
+     */
+    public static Boolean shadersOn() {
+        Boolean now = shaderPackInUse();
+        if (now == null) return null;
+        if (now) return true;
+        if (currentPack == null) return false;
+        try {
+            return ((java.util.Optional<?>) currentPack.invoke()).isPresent();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * Runs {@code make} (constructing a {@code BufferBuilder}) so that Iris keeps the vertex format it is given: with a shader pack, Iris widens every
+     * {@code BLOCK} / {@code NEW_ENTITY} builder made during level rendering to its own terrain / entity format ({@code ImmediateState.skipExtension}
+     * off). A legacy mod's own builder (its {@code new BufferBuilder(capacity)}) is read back byte by byte in the format the mod asked for, so it must
+     * keep that format. Plain {@code make.get()} without Iris.
+     */
+    public static <T> T unextended(java.util.function.Supplier<T> make) {
+        if (!resolved) resolve();
+        ThreadLocal<Boolean> skip = skipExtension;
+        if (skip == null) return make.get();
+        Boolean before = skip.get();
+        skip.set(Boolean.TRUE);
+        try {
+            return make.get();
+        } finally {
+            skip.set(before);
         }
     }
 
@@ -90,9 +132,21 @@ public final class IrisState {
             } catch (ReflectiveOperationException e) {
                 shadowPass = null;
             }
+            try {
+                currentPack = lookup.findStatic(Class.forName("net.irisshaders.iris.Iris"), "getCurrentPack", MethodType.methodType(java.util.Optional.class));
+            } catch (Throwable e) {
+                currentPack = null;
+            }
         } catch (Throwable t) {
             inUse = null; // no Iris
             shadowPass = null;
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            ThreadLocal<Boolean> skip = (ThreadLocal<Boolean>) Class.forName("net.irisshaders.iris.vertices.ImmediateState").getField("skipExtension").get(null);
+            skipExtension = skip;
+        } catch (Throwable t) {
+            skipExtension = null; // no Iris, or it no longer widens formats this way
         }
         try {
             Class<?> holder = Class.forName("net.irisshaders.batchedentityrendering.impl.BlendingStateHolder");
