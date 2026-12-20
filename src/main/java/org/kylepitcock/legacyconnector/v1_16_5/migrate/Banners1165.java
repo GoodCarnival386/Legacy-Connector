@@ -37,4 +37,18 @@ public final class Banners1165 {
         ResourceLocation id = pattern.assetId();
         return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "entity/" + (banner ? "banner/" : "shield/") + id.getPath());
     }
+
+    /**
+     * {@code BannerBlockEntity.createPatterns(base, listTag)} of 1.16-1.18.2: the layers as {@code Pair<BannerPattern, DyeColor>}, the pattern itself as
+     * the old enum constant was (1.19 made the first element a holder, which the 1.20.1 helper answers). Mods key their own maps by the pattern
+     * (Supplementaries' flag materials, from {@link #values()}), so a holder there matched nothing.
+     */
+    public static java.util.List<com.mojang.datafixers.util.Pair<BannerPattern, net.minecraft.world.item.DyeColor>> createPatterns(
+            net.minecraft.world.item.DyeColor base, net.minecraft.nbt.ListTag tags) {
+        java.util.List<com.mojang.datafixers.util.Pair<BannerPattern, net.minecraft.world.item.DyeColor>> out = new java.util.ArrayList<>();
+        for (var layer : org.kylepitcock.legacyconnector.v1_20_1.migrate.Round9Compat.createPatterns(base, tags)) {
+            out.add(com.mojang.datafixers.util.Pair.of(layer.getFirst().value(), layer.getSecond()));
+        }
+        return out;
+    }
 }
