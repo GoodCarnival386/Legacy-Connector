@@ -1,0 +1,9 @@
+# A 1.20.1 script names a vanilla enchantment by id: Item.of(...).enchant('unbreaking', 1). KubeJS turns the id into an enchantment through its registry
+# wrapper, which asks Architectury's enchantment registrar. 1.20.1's registrar held vanilla's enchantments; the layer's legacy registrar holds the mods'
+# only, so the lookup found nothing and the script stopped with "Can't find method ItemStack.enchant(string,number)". The registrar answers vanilla ids now.
+mods: 1.20.1 kubejs-forge-2001.6.5
+mods: 1.20.1 rhino-forge-2001.2.3
+mods: 1.20.1 architectury-9.2.14-forge
+cmd /tp @s 0.5 150 0.5
+wait 40
+expect ^ench true true true$ :: (function(){var RL=Java.type('net.minecraft.resources.ResourceLocation');var RI=Java.type('dev.latvian.mods.kubejs.registry.RegistryInfo');var e=RI.ENCHANTMENT;var a=e.getValue(RL.parse('minecraft:unbreaking'));var b=e.wrap(null,'minecraft:looting');var st=new (Java.type('net.minecraft.world.item.ItemStack'))(Java.type('net.minecraft.world.item.Items').BOOK);var c=st.kjs$enchantCopy(a,1);return 'ench '+(a!=null)+' '+(b!=null)+' '+(c!=null&&!c.isEmpty());})()
