@@ -81,6 +81,7 @@ resolve_suites() {
 
 # kill only the server java of THIS worktree (its program-args file lives under this checkout's build directory)
 kill_server() {
+  if ! command -v cygpath >/dev/null 2>&1; then "$PY" "$ROOT/tools/dev/verify/kill_java.py" server "$ROOT" >&2 2>/dev/null; return 0; fi  # Linux/macOS
   powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/dev/verify/kill-server.ps1")" -Root "$(cygpath -w "$ROOT")" >&2 2>/dev/null
 }
 
