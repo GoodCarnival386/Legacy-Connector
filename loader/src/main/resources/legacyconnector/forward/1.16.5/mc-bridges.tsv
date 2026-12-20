@@ -106,6 +106,9 @@ net/minecraft/client/player/Input	tick	(Z)V	tick	(ZF)V	-	-	-
 # a chest overriding signalOpenCount() hears 1.17's signalOpenCount(level, pos, state, before, after)
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	tick	()V	tick	()V	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	-
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V	tick	()V	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	-
+net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V	tick	()V	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165	-
+# a map item overriding Forge's getCustomMapData(stack, world): 1.16's inventoryTick took the map it answered (MapItemCustomData1165Mixin)
+net/minecraft/world/item/MapItem	getCustomMapData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	getCustomMapData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165$CustomMapData	-
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I	getTotalCookTime	()I	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165$OwnCookTime	-
 net/minecraft/world/level/block/entity/ChestBlockEntity	signalOpenCount	()V	signalOpenCount	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)V	-	-	-
 # r10-entity-ai: a mod's getExperienceReward(player) answers 1.21.1's getBaseExperienceReward(), with the player that last hurt it

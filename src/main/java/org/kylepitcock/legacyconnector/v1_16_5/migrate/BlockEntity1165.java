@@ -169,9 +169,11 @@ public final class BlockEntity1165 {
     @SuppressWarnings("unchecked")
     public static <T extends BlockEntity> BlockEntityTicker<T> tickerFor(BlockEntityTicker<T> fromBlock, BlockEntity be) {
         if (!(be instanceof TickableBlockEntity1165)) return fromBlock;
-        // a 1.16 furnace or hive subclass that overrides tick() (and calls super.tick()) is ticked through it, as 1.16 did, not by the game's ticker
+        // a 1.16 furnace, hive or chest subclass that overrides tick() (and may call super.tick()) is ticked through it, as 1.16 did, not by the game's
+        // ticker (a chest's lid: a mod chest counting its own viewers opened its lid in its tick, the game's lid controller never hears of them)
         if (fromBlock != null && !(be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity)
-                && !(be instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity)) return fromBlock;
+                && !(be instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity)
+                && !(be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity)) return fromBlock;
         return (BlockEntityTicker<T>) TICKER;
     }
 

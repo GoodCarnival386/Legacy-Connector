@@ -1227,6 +1227,13 @@ public final class Forge1201Transformer {
         }
         // event classes of the jar, and of the other jars of the set (a library's events that this jar's listeners cancel: Balm's screen events)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers = peers;
+        // compound ingredient subclasses of the jar and of the other jars of the set (a library's, used by its dependents)
+        java.util.function.Predicate<String> compoundSubs = n -> {
+            if (compoundSubclasses.contains(n)) return true;
+            if (setPeers == null || jarClasses.contains(n)) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
+            return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
+        };
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
@@ -1312,7 +1319,8 @@ public final class Forge1201Transformer {
             stringsMapped += mapSrgStrings(node);
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
-            int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
+            int viaCalls = CallRewrites1201.apply(node, compoundSubs);
+            viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
@@ -1420,6 +1428,8 @@ public final class Forge1201Transformer {
             viaCalls += shape.apply(node, hierarchy);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
+            // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
+            viaCalls += SubscriberAccess1201.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
@@ -3051,6 +3061,9 @@ public final class Forge1201Transformer {
      * and FML 4 stops the launch on them. A valid value stays as written; a leading {@code v} goes; anything else gets a {@code 0-} prefix, an empty
      * one {@code 0.0.0-legacy}.
      */
+    /** Key of a {@code [[mods]]} entry holding the version as the mod declared it, when {@link #modVersion} changed it (NeoForge ignores the key). */
+    public static final String LEGACY_VERSION_KEY = "legacyConnectorVersion";
+
     static String modVersion(String value, String jarVersion) {
         String v = value;
         Matcher ph = TOML_PLACEHOLDER.matcher(v);
@@ -3171,6 +3184,10 @@ public final class Forge1201Transformer {
                 if (fixed != null) {
                     out.append(m.group(1)).append("version").append(m.group(3)).append('"').append(fixed.replace("\\", "\\\\").replace("\"", "\\\""))
                             .append("\" # made valid for NeoForge by Legacy Connector (was ").append(quoted.group(2)).append(")\n");
+                    // the version Forge gave the mod's code (IModInfo.getVersion(), MiscCompat.modVersion): FML filled ${file.jarVersion} only
+                    String legacy = jarVersion == null ? quoted.group(2) : quoted.group(2).replace("${file.jarVersion}", jarVersion);
+                    out.append(m.group(1)).append(LEGACY_VERSION_KEY).append("=\"").append(legacy.replace("\\", "\\\\").replace("\"", "\\\""))
+                            .append("\"\n");
                     continue;
                 }
             }

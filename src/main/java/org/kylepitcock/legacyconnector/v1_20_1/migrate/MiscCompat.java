@@ -299,6 +299,28 @@ public final class MiscCompat {
         return list.getModContainerById(id).map(legacyconnector.v1_20_1.ForgeApi1201::modContainerGetMod);
     }
 
+    /**
+     * {@code IModInfo.getVersion()} called by a legacy mod: the version the mod declared. NeoForge refuses a version that does not start with a digit
+     * ({@code "v1.10.1"}), so the loader wrote a valid one and kept the declared one under {@code legacyConnectorVersion} in the same {@code [[mods]]}
+     * entry; Forge 36 to 47 parsed the declared one (a version that is not numeric is all qualifier), and mods read it back
+     * ({@code getVersion().getQualifier()}).
+     */
+    public static org.apache.maven.artifact.versioning.ArtifactVersion modVersion(net.neoforged.neoforgespi.language.IModInfo info) {
+        try {
+            var file = info.getOwningFile();
+            if (file != null) {
+                for (var mod : file.getConfig().getConfigList("mods")) {
+                    if (!info.getModId().equals(mod.<String>getConfigElement("modId").orElse(null))) continue;
+                    var declared = mod.<String>getConfigElement("legacyConnectorVersion");
+                    if (declared.isPresent()) return new org.apache.maven.artifact.versioning.DefaultArtifactVersion(declared.get());
+                }
+            }
+        } catch (RuntimeException e) {
+            // a mod file without a readable config: the version NeoForge has
+        }
+        return info.getVersion();
+    }
+
     /** {@code ItemStackLinkedSet.createTypeAndTagSet()} of 1.20.1: a set of stacks compared by item and tag (1.21.1: item and components). */
     public static java.util.Set<net.minecraft.world.item.ItemStack> typeAndTagSet() {
         return net.minecraft.world.item.ItemStackLinkedSet.createTypeAndComponentsSet();

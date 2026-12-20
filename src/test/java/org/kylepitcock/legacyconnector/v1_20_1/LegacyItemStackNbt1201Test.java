@@ -38,6 +38,21 @@ class LegacyItemStackNbt1201Test {
     }
 
     @Test
+    void aMapItemsMapKeyIsItsMapIdComponent() {
+        // 1.20.1 and older kept a filled map's id as "map" in the stack tag (a mod's own map item wrote it so); 1.21.1 reads the map id component
+        ItemStack map = new ItemStack(Items.FILLED_MAP);
+        ItemStackNbt.getOrCreateTag(map).putInt("map", 7);
+        assertEquals(7, map.get(DataComponents.MAP_ID).id());
+        assertEquals(7, ItemStackNbt.getOrCreateTag(map).getInt("map"));
+        assertFalse(map.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().contains("map"));
+        // on any other item it is the mod's own data
+        ItemStack stick = new ItemStack(Items.STICK);
+        ItemStackNbt.getOrCreateTag(stick).putInt("map", 7);
+        assertNull(stick.get(DataComponents.MAP_ID));
+        assertEquals(7, stick.get(DataComponents.CUSTOM_DATA).copyTag().getInt("map"));
+    }
+
+    @Test
     void absentCustomDataMatchesLegacyNullTagBehavior() {
         ItemStack stack = new ItemStack(Items.STONE);
 
