@@ -129,6 +129,7 @@
     "BedBlockGame1122Mixin",
     "ChestStackLimitGame1122Mixin",
     "EnchantmentGame1122Mixin",
+    "EnchantmentNames1710Mixin",
     "EnchantmentHelperGame1122Mixin",
     "EntitySizeGame1122Mixin",
     "FoodDataGame1122Mixin",
