@@ -3705,9 +3705,51 @@ final class Mixin1201 {
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
+        String emulated = desc.startsWith("(") ? emulatedDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, desc, ctx.t) : null;
+        if (emulated != null) newDesc = emulated;
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;
         ctx.st.stringsMoved++;
         return (newOwner == null ? "" : "L" + newOwner + ";") + name + newDesc;
+    }
+
+    /**
+     * The descriptor of a method the layer puts back on a 1.21.1 class ({@code E} rows of {@code mixin-targets.tsv}) that {@code desc} names with every
+     * class mapped, stand-ins included; null when there is none. A selector keeps a stand-in class's old name in its descriptor because no 1.21.1 method
+     * takes the stand-in ({@link #mapDescriptor}); a method the layer adds takes it (1.16.5's per-sprite atlas step takes the layer's 1.16 sprite info),
+     * and the selector with the old name matched nothing.
+     */
+    private static String emulatedDescriptor(java.util.Collection<String> owners, String name, String desc, Mc1201Tables t) {
+        String all = null;
+        for (String o : owners) {
+            List<String> descs = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(o, name);
+            if (descs.isEmpty()) continue;
+            if (all == null) all = mapAllClasses(desc, t);
+            for (String d : descs) if (d.equals(all)) return d;
+            // a selector without the return type (name(args)) matches the emulated method's arguments
+            int close = all.indexOf(')');
+            if (close == all.length() - 1) for (String d : descs) if (d.startsWith(all)) return all;
+        }
+        return null;
+    }
+
+    /** {@code desc} with every class the class table maps renamed, stand-ins included. */
+    private static String mapAllClasses(String desc, Mc1201Tables t) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < desc.length()) {
+            char c = desc.charAt(i);
+            int semi = c == 'L' ? desc.indexOf(';', i) : -1;
+            if (semi < 0) {
+                out.append(c);
+                i++;
+                continue;
+            }
+            String cls = desc.substring(i + 1, semi);
+            String r = t.classes.get(cls);
+            out.append('L').append(r != null ? r : cls).append(';');
+            i = semi + 1;
+        }
+        return out.toString();
     }
 
     private static String descForLookup(String rest) {
