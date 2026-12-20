@@ -66,6 +66,27 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         }
     }
 
+    /**
+     * A legacy fluid whose stacks carry a tag (Thermal's potion fluid keeps the potion in it) is one ingredient per tag: without this JEI folds
+     * every potion into one fluid ingredient, shows them cycling on one page and answers "recipes for this potion" with all of them.
+     */
+    @Override
+    public <T> void registerFluidSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration, mezz.jei.api.helpers.IPlatformFluidHelper<T> helper) {
+        for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
+            if (!(fluid instanceof net.minecraft.world.level.material.FlowingFluid) && !fluid.isSource(fluid.defaultFluidState())) continue;
+            if (org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyOf(fluid) == null) continue;
+            try {
+                registration.registerSubtypeInterpreter(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, fluid,
+                        (net.neoforged.neoforge.fluids.FluidStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) -> {
+                            var custom = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                            return custom == null || custom.isEmpty() ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : custom.copyTag().toString();
+                        });
+            } catch (IllegalArgumentException alreadyRegistered) {
+                // another mod's plugin interpreted this fluid first
+            }
+        }
+    }
+
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
