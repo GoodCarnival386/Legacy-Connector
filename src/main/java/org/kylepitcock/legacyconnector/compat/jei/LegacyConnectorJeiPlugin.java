@@ -248,6 +248,16 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                         return LegacyGuiIngredients.under(factory, screen.legacy(), screen.getGuiLeft(), screen.getGuiTop(), mouseX, mouseY);
                     }
                 });
+        // 1.12.2 machine GUIs: the fluid gauges answer R and U like a JEI tab's fluid does
+        registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyContainerScreen1122.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<org.kylepitcock.legacyconnector.v1_12_2.client.LegacyContainerScreen1122>() {
+                    @Override
+                    public java.util.Optional<? extends mezz.jei.api.runtime.IClickableIngredient<?>> getClickableIngredientUnderMouse(
+                            mezz.jei.api.gui.builder.IClickableIngredientFactory factory,
+                            org.kylepitcock.legacyconnector.v1_12_2.client.LegacyContainerScreen1122 screen, double mouseX, double mouseY) {
+                        return LegacyGuiIngredients.under1122(factory, screen.legacy(), screen.getGuiLeft(), screen.getGuiTop(), mouseX, mouseY);
+                    }
+                });
         // screens with their own copy of GuiContainer (Forestry's) open their ledgers over the list too
         registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen.class,
                 new mezz.jei.api.gui.handlers.IGuiContainerHandler<org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen>() {
