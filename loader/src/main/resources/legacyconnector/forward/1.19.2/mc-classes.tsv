@@ -124,3 +124,6 @@ net/minecraft/world/level/lighting/LayerLightEngine	net/minecraft/world/level/li
 net/minecraft/client/particle/DripParticle$WaterFallProvider	org/kylepitcock/legacyconnector/v1_19_2/migrate/WaterFallProvider1192	hand
 # 1.19.2 FolderPackResources(File) (1.19.3: PathPackResources with a location): the 1.16.5 stand-in, which is 1.19.2's API
 net/minecraft/server/packs/FolderPackResources	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165	hand
+# 1.19.2's PngInfo (1.20 made it a record in net/minecraft/util; mods read its width/height fields, the atlas loading had one per texture): the 1.16
+# stand-in, which has 1.19.2's constructor too
+com/mojang/blaze3d/platform/PngInfo	org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	hand

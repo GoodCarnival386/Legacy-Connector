@@ -392,6 +392,20 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void injectionsIntoThe1192AtlasPointsStayOnTheLayerCopies_textureAtlasLegacyPoints() {
+        // 1.19.2 TextureAtlas.getLoadedSprites and the per-texture lambda of getBasicSpriteInfos: the layer puts both back (E rows)
+        ClassNode n = mixin("m/TextureAtlasMixin", "net/minecraft/client/renderer/texture/TextureAtlas");
+        handler(n, "loaded", "(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/client/renderer/texture/Stitcher;I" + CIR + ")V",
+                "getLoadedSprites(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/client/renderer/texture/Stitcher;I)Ljava/util/List;");
+        handler(n, "info", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Queue;" + CI + ")V",
+                "lambda$getBasicSpriteInfos$2(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Queue;)V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertNotNull(find(n, "loaded"));
+        assertNotNull(find(n, "info"));
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature

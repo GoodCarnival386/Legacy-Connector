@@ -251,9 +251,12 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     public static final String LEGACY_REBUILD_TASK = "legacyconnector.legacyRebuildTask";
     /** System property set when a legacy mod's mixin applied to the sprite loader (read by SpriteLoaderLegacy1201Mixin). */
     public static final String LEGACY_SPRITE_LOADER = "legacyconnector.legacySpriteLoader";
+    /** Set when a legacy mod's mixin applied to the texture atlas: 1.19.2's atlas points run (TextureAtlasLegacy1192Mixin, SpriteLoaderLegacy1201Mixin). */
+    public static final String LEGACY_TEXTURE_ATLAS = "legacyconnector.legacyTextureAtlas";
     private static final Map<String, String> LEGACY_COPIES = Map.of(
             "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask", LEGACY_REBUILD_TASK,
-            "net/minecraft/client/renderer/texture/SpriteLoader", LEGACY_SPRITE_LOADER);
+            "net/minecraft/client/renderer/texture/SpriteLoader", LEGACY_SPRITE_LOADER,
+            "net/minecraft/client/renderer/texture/TextureAtlas", LEGACY_TEXTURE_ATLAS);
 
     private static String root(String url, String resource) {
         return url.endsWith(resource) ? url.substring(0, url.length() - resource.length()) : url;
@@ -532,8 +535,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
         /**
          * A legacy mod's mixin applied to a class whose 1.20.1 method the layer puts back as a copy that 1.21.1 does not call by itself (the section
-         * rebuild task's {@code compile}, the sprite loader's {@code loadSprite}): the game goes through that copy ({@link #LEGACY_REBUILD_TASK},
-         * {@link #LEGACY_SPRITE_LOADER}). Without one the 1.21.1 code runs as it is.
+         * rebuild task's {@code compile}, the sprite loader's {@code loadSprite}, 1.19.2's atlas points): the game goes through that copy
+         * ({@link #LEGACY_REBUILD_TASK}, {@link #LEGACY_SPRITE_LOADER}, {@link #LEGACY_TEXTURE_ATLAS}). Without one the 1.21.1 code runs as it is.
          */
         private void noteLegacyRebuildTask(ITargetClassContext context) {
             try {
