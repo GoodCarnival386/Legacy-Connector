@@ -52,8 +52,15 @@ public final class BiomePlacement {
      */
     public static final long FLAT_EROSION_MIN = 500L; // 0.05 * 10000 (Climate.Parameter quantisation)
 
+    /** Continentalness from 0.03 up (vanilla's mid-inland and far-inland bands): above the sea, not coast, near-inland or ocean floor (a flat city under water, #339). */
+    public static final long FLAT_CONTINENTALNESS_MIN = 300L;
+
+    private static boolean flatTerrain(Climate.ParameterPoint p) {
+        return p.erosion().min() >= FLAT_EROSION_MIN && p.continentalness().min() >= FLAT_CONTINENTALNESS_MIN;
+    }
+
     private static boolean terrainAllows(Entry e, Climate.ParameterPoint p) {
-        return !e.flat() || p.erosion().min() >= FLAT_EROSION_MIN;
+        return !e.flat() || flatTerrain(p);
     }
 
     private static final java.util.List<Supplier<List<Entry>>> suppliers = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -314,7 +321,7 @@ public final class BiomePlacement {
             Climate.Parameter erosion = pair.getFirst().erosion();
             int band = Math.floorMod(Long.hashCode(erosion.min() * 31 + erosion.max()), here.size());
             ResourceKey<Biome> pick = here.get(band);
-            if (flatBiomes.contains(pick) && erosion.min() < FLAT_EROSION_MIN) { // relief here: a flat legacy biome stays out
+            if (flatBiomes.contains(pick) && !flatTerrain(pair.getFirst())) { // relief here: a flat legacy biome stays out
                 out.add(pair);
                 continue;
             }
