@@ -40,6 +40,7 @@
     "LegacyQueryMethodsMixin",
     "PlayerAquaAffinityLegacy1201Mixin",
     "ServerPlayerEndPlatformLegacy1201Mixin",
+    "ChunkMapTrackingLegacy1201Mixin",
     "EndPortalBlockEndPlatformLegacy1201Mixin",
     "LivingEntityMobTypeLegacy1201Mixin",
     "EntityPredicateLegacyMobType1201Mixin",
