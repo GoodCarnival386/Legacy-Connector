@@ -268,3 +268,6 @@ net/minecraft/world/effect/MobEffect	getAttributeModifierValue	(ILnet/minecraft/
 net/minecraft/world/item/BoatItem	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	getBoat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/vehicle/Boat;	-	mark:LegacyBoatSource	-
 # EditBox.tick() (G-47): 1.21.1's edit box has no tick; a screen's box.tick() call (ClientCompat.editBoxTick) runs a mod box's own override
 net/minecraft/client/gui/components/EditBox	tick	()V	tick	()V	-	mark:LegacyTickingEditBox	-
+# Entity.doEnchantDamageEffects(attacker, target) (G-105): a melee hit's after-effects; 1.21.1 calls EnchantmentHelper.doPostAttackEffects there, and
+# Mob/SlimeLegacyEnchantDamage1201Mixin ask the override in its place (a slime that teleports what it hits)
+net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	-	mark:LegacyEnchantDamageEffects	-
