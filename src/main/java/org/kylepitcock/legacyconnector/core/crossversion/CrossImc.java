@@ -50,6 +50,61 @@ public final class CrossImc {
 
     private CrossImc() {}
 
+    /** Hooks around a legacy mod's IMC event, keyed by family and lower-case mod id. */
+    private static final java.util.Map<String, List<Runnable>> BEFORE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, List<Runnable>> AFTER = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> STARTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> DONE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static String phaseKey(String family, String modId) {
+        return family + "/" + modId.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Runs {@code hook} right before {@code modId} of {@code family} gets its IMC event (every mod's init is done, so the pack's registries
+     * are complete), or at once when that has passed. A translator that has to look things up in the receiver's version queues its messages
+     * here.
+     */
+    public static void beforeImc(String family, String modId, Runnable hook) {
+        String key = phaseKey(family, modId);
+        if (STARTED.contains(key)) run(hook);
+        else BEFORE.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(hook);
+    }
+
+    /**
+     * Runs {@code hook} right after {@code modId} of {@code family} handled its IMC event (a mod that builds its tables there, such as from its
+     * own recipe files, has them), or at once when that has passed.
+     */
+    public static void afterImc(String family, String modId, Runnable hook) {
+        String key = phaseKey(family, modId);
+        if (DONE.contains(key)) run(hook);
+        else AFTER.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(hook);
+    }
+
+    /** The platform of {@code family}: {@code modId}'s IMC event is about to be posted. */
+    public static void imcStarting(String family, String modId) {
+        String key = phaseKey(family, modId);
+        STARTED.add(key);
+        List<Runnable> hooks = BEFORE.remove(key);
+        if (hooks != null) hooks.forEach(CrossImc::run);
+    }
+
+    /** The platform of {@code family}: {@code modId} handled its IMC event. */
+    public static void imcDone(String family, String modId) {
+        String key = phaseKey(family, modId);
+        DONE.add(key);
+        List<Runnable> hooks = AFTER.remove(key);
+        if (hooks != null) hooks.forEach(CrossImc::run);
+    }
+
+    private static void run(Runnable hook) {
+        try {
+            hook.run();
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Legacy Connector: an IMC phase hook failed", e);
+        }
+    }
+
     public static void register(String family, Sink sink) {
         SINKS.add(new Entry(family, sink));
     }

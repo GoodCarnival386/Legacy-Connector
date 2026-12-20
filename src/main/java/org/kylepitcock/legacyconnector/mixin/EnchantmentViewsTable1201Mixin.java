@@ -12,9 +12,13 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import java.util.function.Predicate;
 
-/** The enchanting table's candidates ask the legacy view of an enchantment a mixin changed (Forge 1.20.1 asked {@code canApplyAtEnchantingTable}). */
-// priority above mods': Mixin refuses an injection into a method another mixin merged (a legacy mod's @Overwrite) unless the injecting mixin's
-// priority is higher, and fails the whole class; applied after, the require = 0 injectors go into the mod's method where their point exists
+/**
+ * The enchanting table's candidates ask the legacy view of an enchantment a mixin changed (Forge 1.20.1 asked {@code canApplyAtEnchantingTable}).
+ * Priority above mods': a mod that overwrites {@code getAvailableEnchantmentResults} makes Mixin refuse an injection of the same or a lower priority
+ * into it, which stops the game (Mixin merges every overwrite before it prepares injectors, so applying first does not help); above it, this one
+ * applies when the mod's body still filters the stream and is skipped otherwise ({@code require = 0}). 10000 also clears mods that raise their own
+ * mixins' priority above the default.
+ */
 @Mixin(value = EnchantmentHelper.class, priority = 10000)
 public abstract class EnchantmentViewsTable1201Mixin {
     @ModifyArg(method = "getAvailableEnchantmentResults", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;filter(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;"), index = 0, require = 0)

@@ -105,6 +105,29 @@ public final class Recipes1192 {
         return new net.minecraft.world.inventory.TransientCraftingContainer(menu, width, height);
     }
 
+    /**
+     * {@code craftingContainer.items} (1.19.2 CraftingContainer was the class holding it; 1.21.1's vanilla grid is {@code TransientCraftingContainer}): the live
+     * list of a vanilla grid, else a copy of the items (another implementation of the interface keeps its own storage).
+     */
+    public static net.minecraft.core.NonNullList<ItemStack> craftingItems(net.minecraft.world.inventory.CraftingContainer container) {
+        if (container instanceof net.minecraft.world.inventory.TransientCraftingContainer t) return t.items;
+        net.minecraft.core.NonNullList<ItemStack> out = net.minecraft.core.NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < out.size(); i++) out.set(i, container.getItem(i));
+        return out;
+    }
+
+    /**
+     * A write of {@code craftingContainer.items} (a block that makes the grid show its own stored stacks): a vanilla grid takes the list; another
+     * implementation gets the items copied in.
+     */
+    public static void setCraftingItems(net.minecraft.world.inventory.CraftingContainer container, net.minecraft.core.NonNullList<ItemStack> items) {
+        if (container instanceof net.minecraft.world.inventory.TransientCraftingContainer t) {
+            t.items = items;
+            return;
+        }
+        for (int i = 0; i < Math.min(items.size(), container.getContainerSize()); i++) container.setItem(i, items.get(i));
+    }
+
     // ---- recipe builders (data generation and code-built recipes) ------------------------------------------------------------------------------
     // 1.19.3 gave every recipe builder factory a RecipeCategory first (it picks the recipe book tab and the advancement folder). A 1.19.2 recipe had none:
     // "misc", the category 1.20.1 itself reads when a recipe names none. Recipe, result, ingredients, experience and time are unchanged.

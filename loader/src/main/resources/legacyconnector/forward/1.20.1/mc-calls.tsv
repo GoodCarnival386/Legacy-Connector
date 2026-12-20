@@ -925,11 +925,13 @@ net/minecraft/world/item/ArmorItem	$get$knockbackResistance	()F	Round6Compat	arm
 # ArmorItem.defaultModifiers was the armour's modifier multimap (mods widen it and add their own attributes in the constructor); 1.21.1 holds a supplier
 net/minecraft/world/item/ArmorItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	Round6Compat	armorDefaultModifiers	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
 net/minecraft/world/item/ArmorItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	Round6Compat	setArmorDefaultModifiers	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
-# SwordItem and DiggerItem kept their main-hand modifiers in the same field; 1.21.1 keeps them in the item's attribute_modifiers component
+# SwordItem, DiggerItem and TridentItem kept their main-hand modifiers in the same field; 1.21.1 keeps them in the item's attribute_modifiers component
 net/minecraft/world/item/SwordItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	LegacyItemModifiers	get	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
 net/minecraft/world/item/SwordItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	LegacyItemModifiers	set	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
 net/minecraft/world/item/DiggerItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	LegacyItemModifiers	get	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
 net/minecraft/world/item/DiggerItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	LegacyItemModifiers	set	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
+net/minecraft/world/item/TridentItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	LegacyItemModifiers	get	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;
+net/minecraft/world/item/TridentItem	$set$defaultModifiers	(Lcom/google/common/collect/Multimap;)V	LegacyItemModifiers	set	(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V
 
 net/minecraft/world/entity/Entity	$set$portalEntrancePos	(Lnet/minecraft/core/BlockPos;)V	Round6Compat	setPortalEntrancePos	-
 com/mojang/authlib/GameProfile	isComplete	()Z	Round6Compat	profileIsComplete	-
@@ -2241,3 +2243,11 @@ net/minecraft/world/level/biome/BiomeGenerationSettings	features	()Ljava/util/Li
 net/minecraft/client/gui/GuiGraphics	$get$blitOffset	()F	ShadowFields1201	guiBlitOffset	(Ljava/lang/Object;)F
 net/minecraft/client/gui/Gui	$get$screenWidth	()I	ShadowFields1201	guiScreenWidth	(Ljava/lang/Object;)I
 net/minecraft/client/gui/Gui	$get$screenHeight	()I	ShadowFields1201	guiScreenHeight	(Ljava/lang/Object;)I
+# soft-linked 1.19.2/1.20.1 members (ATM8 link survey)
+net/minecraft/client/renderer/blockentity/SignRenderer	getWoodType	(Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	signWoodType	-
+net/minecraft/util/Mth	clamp	(BBB)B	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	clamp	-
+net/minecraft/world/entity/ItemBasedSteering	$get$boostTimeTotal	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	boostTimeTotal	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	hasSoulSpeed	-
+com/mojang/blaze3d/systems/RenderSystem	glBindBuffer	(ILjava/util/function/IntSupplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindBuffer	-
+net/minecraft/world/damagesource/CombatTracker	getMob	()Lnet/minecraft/world/entity/LivingEntity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	combatTrackerMob	-
+net/minecraft/world/level/block/Fallable	getHurtsEntitySelector	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	fallableHurtsEntitySelector	(Ljava/lang/Object;)Ljava/util/function/Predicate;

@@ -561,4 +561,101 @@ public final class LinkGaps1192 {
     public static void calculateEntityAnimation(net.minecraft.world.entity.LivingEntity receiver, net.minecraft.world.entity.LivingEntity entity, boolean flying) {
         entity.calculateEntityAnimation(flying);
     }
+
+    // ---- soft-linked 1.19.2 members (ATM8 link survey, one row each in forward/1.19.2|1.20.1 mc-calls.tsv) ------------------------------------
+
+    /** 1.20.1 {@code SignRenderer.getWoodType(block)}: 1.21.1 asks the sign block class. */
+    public static net.minecraft.world.level.block.state.properties.WoodType signWoodType(net.minecraft.world.level.block.Block block) {
+        return net.minecraft.world.level.block.SignBlock.getWoodType(block);
+    }
+
+    /** 1.19.2 {@code new MultiNoiseBiomeSource(parameters)}: 1.21.1 builds one from a direct parameter list with a factory. */
+    public static net.minecraft.world.level.biome.MultiNoiseBiomeSource multiNoiseFromList(
+            net.minecraft.world.level.biome.Climate.ParameterList<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> parameters) {
+        return net.minecraft.world.level.biome.MultiNoiseBiomeSource.createFromList(parameters);
+    }
+
+    /** 1.19.2 {@code mob.equipItemIfPossible(stack)} answered whether the stack was equipped; 1.21.1 answers the equipped copy (empty when none). */
+    public static boolean equipItemIfPossible(net.minecraft.world.entity.Mob mob, net.minecraft.world.item.ItemStack stack) {
+        return !mob.equipItemIfPossible(stack).isEmpty();
+    }
+
+    /** 1.19.2 {@code chatScreen.handleChatInput(message, addToHistory)} answered true when the screen should close; 1.21.1's is void and always sends. */
+    public static boolean handleChatInput(net.minecraft.client.gui.screens.ChatScreen screen, String message, boolean addToHistory) {
+        screen.handleChatInput(message, addToHistory);
+        return true;
+    }
+
+    /** 1.19.2 {@code optionsList.addBig(option)} answered the index of the new row; 1.21.1's is void. */
+    public static int addBig(net.minecraft.client.gui.components.OptionsList list, net.minecraft.client.OptionInstance<?> option) {
+        list.addBig(option);
+        return list.children().size() - 1;
+    }
+
+    /** 1.19.2 {@code steering.boostTimeTotal} (a field set when a boost starts); 1.21.1 reads it from the entity data. */
+    public static int boostTimeTotal(net.minecraft.world.entity.ItemBasedSteering steering) {
+        return steering.boostTimeTotal();
+    }
+
+    /** 1.19.2 {@code RespawnAnchorBlock.charge(level, pos, state)}: 1.21.1 also takes the entity that charged it (for the game event; none known here). */
+    public static void chargeAnchor(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.world.level.block.RespawnAnchorBlock.charge(null, level, pos, state);
+    }
+
+    /** Forge 1.19.2 {@code ValueSpec.needsWorldRestart()}: NeoForge 1.21.1 names how a change applies ({@code restartType()}). */
+    public static boolean needsWorldRestart(net.neoforged.neoforge.common.ModConfigSpec.ValueSpec spec) {
+        return spec.restartType() != net.neoforged.neoforge.common.ModConfigSpec.RestartType.NONE;
+    }
+
+    /** Forge 1.19.2 {@code climate.getPrecipitation()}: 1.19.3 replaced the kind with a flag; a biome with precipitation snows where it is cold. */
+    public static net.minecraft.world.level.biome.Biome.Precipitation getPrecipitation(net.neoforged.neoforge.common.world.ClimateSettingsBuilder climate) {
+        if (!climate.hasPrecipitation()) return net.minecraft.world.level.biome.Biome.Precipitation.NONE;
+        return climate.getTemperature() < 0.15F ? net.minecraft.world.level.biome.Biome.Precipitation.SNOW : net.minecraft.world.level.biome.Biome.Precipitation.RAIN;
+    }
+
+    /** Forge 1.19.2 {@code climate.setPrecipitation(kind)}: whether the biome has any (rain or snow follow from its temperature since 1.19.3). */
+    public static void setPrecipitation(net.neoforged.neoforge.common.world.ClimateSettingsBuilder climate, net.minecraft.world.level.biome.Biome.Precipitation kind) {
+        climate.setHasPrecipitation(kind != net.minecraft.world.level.biome.Biome.Precipitation.NONE);
+    }
+
+    /** 1.19.2 {@code EnchantmentHelper.hasSoulSpeed(entity)}: the entity wears soul speed. */
+    public static boolean hasSoulSpeed(net.minecraft.world.entity.LivingEntity entity) {
+        var holder = entity.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getHolder(net.minecraft.world.item.enchantment.Enchantments.SOUL_SPEED);
+        return holder.isPresent() && net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(holder.get(), entity) > 0;
+    }
+
+    /** 1.19.2 {@code chestVehicle.interactWithChestVehicle(gameEvent, player)}: 1.21.1 opens the container and sends the game event itself. */
+    public static net.minecraft.world.InteractionResult interactWithChestVehicle(net.minecraft.world.entity.vehicle.ContainerEntity vehicle,
+            java.util.function.BiConsumer<?, ?> gameEvent, net.minecraft.world.entity.player.Player player) {
+        return vehicle.interactWithContainerVehicle(player);
+    }
+
+    /** 1.19.2 {@code RenderSystem.glBindBuffer(target, bufferId)} with the id from a supplier. */
+    public static void glBindBuffer(int target, java.util.function.IntSupplier buffer) {
+        com.mojang.blaze3d.systems.RenderSystem.glBindBuffer(target, buffer.getAsInt());
+    }
+
+    /** 1.19.2 {@code combatTracker.getMob()}: the entity the tracker belongs to. */
+    public static net.minecraft.world.entity.LivingEntity combatTrackerMob(net.minecraft.world.damagesource.CombatTracker tracker) {
+        return tracker.mob;
+    }
+
+    /** 1.19.2 {@code Mth.clamp(byte, byte, byte)}. */
+    public static byte clamp(byte value, byte min, byte max) {
+        return value < min ? min : value > max ? max : value;
+    }
+
+    /** 1.19.2 {@code Fallable.getHurtsEntitySelector()}: what a falling block hurts (living, not spectating), as 1.21.1's FallingBlockEntity asks. */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> fallableHurtsEntitySelector(Object fallable) {
+        return net.minecraft.world.entity.EntitySelector.NO_SPECTATORS.and(net.minecraft.world.entity.EntitySelector.LIVING_ENTITY_STILL_ALIVE);
+    }
+
+    /** 1.19.2 {@code new ClientboundRespawnPacket(dimensionType, dimension, seed, mode, previousMode, debug, flat, keepAllPlayerData, deathPos)}. */
+    public static net.minecraft.network.protocol.game.ClientboundRespawnPacket respawnPacket(ResourceKey<net.minecraft.world.level.dimension.DimensionType> type,
+            ResourceKey<net.minecraft.world.level.Level> dimension, long seed, net.minecraft.world.level.GameType mode, net.minecraft.world.level.GameType previous,
+            boolean debug, boolean flat, boolean keepAll, java.util.Optional<net.minecraft.core.GlobalPos> deathPos) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.respawnPacket(type, dimension, seed, mode, previous, debug, flat,
+                keepAll ? net.minecraft.network.protocol.game.ClientboundRespawnPacket.KEEP_ALL_DATA : 0, deathPos, 0);
+    }
 }

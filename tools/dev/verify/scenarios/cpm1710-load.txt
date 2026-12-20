@@ -1,0 +1,17 @@
+# Customizable Player Models 1.7.10 loads: its client proxy reads skin properties through a Property::getValue lambda (method references take the
+# library redirects), binds ClientCommandHandler.instance::registerCommand (a CommandHandler, as in Forge) and builds its API in its IMC handler
+# (FML 7.10 posted the IMCEvent to every mod, messages or not). Checks: no mod stopped loading; the API is built; no tick handler failure; the
+# player still draws in the inventory. Its player model render, skull, skin and custom payload coremod places have no place yet.
+mods: 1.7.10 CustomPlayerModels-1.7.10-0.6.28a
+cmd /fill -4 148 -4 4 148 8 minecraft:stone
+cmd /tp @s 0.5 149 0.5 180 0
+wait 40
+expect ^failed none$ :: (function(){var L=Java.type("org.kylepitcock.legacyconnector.core.LegacyLifecycle");var f=L.failures();return "failed "+(f.isEmpty()?"none":f.keySet().toString());})()
+expect ^api true true$ :: (function(){var a=Java.type("com.tom.cpm.CustomPlayerModels").api;return "api "+(a!=null)+" "+(a!=null&&a.clientApi()!=null);})()
+cmd /gamemode survival
+cmd /effect give @s minecraft:night_vision 600 0 true
+wait 10
+inv
+wait 10
+shot cpm-inventory
+logabsent Exception in legacy event handler com\.tom\.cpm

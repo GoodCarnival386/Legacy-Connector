@@ -46,6 +46,30 @@ class FixedFunctionSourceTest {
         assertFalse(custom.shaded());
     }
 
+    /**
+     * GL fogged in eye space: a vertex the model-view placed (a 1.16 display list in world coordinates under glTranslate(-camera)) is fogged by
+     * its distance from the eye, not from the origin. The eye position brought to world axes by the camera rotation is the camera-relative
+     * position the core shaders measure.
+     */
+    @Test
+    void fogIsMeasuredFromTheEye() {
+        String v = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "Color")));
+        assertTrue(v.contains("fog_distance((LegacyEyeToWorld * vec4(eye.xyz, 0.0)).xyz, FogShape)"), v);
+        assertFalse(v.contains("fog_distance(Position"), "the model-space position is not the eye distance");
+
+        org.joml.Quaternionf camera = new org.joml.Quaternionf().rotationYXZ((float) Math.PI, -1.0F, 0.0F).rotateY(0.3F);
+        org.joml.Vector3f cam = new org.joml.Vector3f(0.5F, 150.62F, 0.5F);
+        org.joml.Matrix4f view = new org.joml.Matrix4f().rotation(camera.conjugate(new org.joml.Quaternionf()));
+        org.joml.Matrix4f modelView = new org.joml.Matrix4f(view).translate(-cam.x, -cam.y, -cam.z); // the list's glTranslated(-camera)
+        org.joml.Vector3f world = new org.joml.Vector3f(-9.99F, 149.0F, 10.01F);
+        org.joml.Vector4f eye = modelView.transform(new org.joml.Vector4f(world, 1.0F));
+        org.joml.Vector4f back = new org.joml.Matrix4f().rotation(camera).transform(new org.joml.Vector4f(eye.x, eye.y, eye.z, 0.0F));
+        org.joml.Vector3f relative = new org.joml.Vector3f(world).sub(cam);
+        assertEquals(relative.x, back.x, 1.0E-3F);
+        assertEquals(relative.y, back.y, 1.0E-3F);
+        assertEquals(relative.z, back.z, 1.0E-3F);
+    }
+
     @Test
     void entityProgramIsLitLightmappedAndOverlaidBySwitches() {
         String v = FixedFunctionSource.vertex(FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal")));

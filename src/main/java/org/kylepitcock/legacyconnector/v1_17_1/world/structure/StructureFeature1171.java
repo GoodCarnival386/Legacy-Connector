@@ -70,6 +70,11 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
     public static final StructureFeature1171<?> BASTION_REMNANT = new VanillaStructureFeature1171("bastion_remnant", "bastion_remnant");
 
     static {
+        // 1.16's name map held the vanilla features under their lower-case names (Structure.NAME_STRUCTURE_BIMAP): mods and data name them so
+        for (StructureFeature1171<?> view : List.of(PILLAGER_OUTPOST, MINESHAFT, WOODLAND_MANSION, JUNGLE_TEMPLE, DESERT_PYRAMID, IGLOO, RUINED_PORTAL,
+                SHIPWRECK, SWAMP_HUT, STRONGHOLD, OCEAN_MONUMENT, OCEAN_RUIN, NETHER_BRIDGE, END_CITY, BURIED_TREASURE, VILLAGE, NETHER_FOSSIL, BASTION_REMNANT)) {
+            STRUCTURES_REGISTRY.put(((VanillaStructureFeature1171) view).viewName(), view);
+        }
         NOISE_AFFECTING_FEATURES.add(PILLAGER_OUTPOST);
         NOISE_AFFECTING_FEATURES.add(VILLAGE);
         NOISE_AFFECTING_FEATURES.add(NETHER_FOSSIL);

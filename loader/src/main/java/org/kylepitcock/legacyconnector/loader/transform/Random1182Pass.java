@@ -46,11 +46,13 @@ final class Random1182Pass {
 
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
 
     /**
      * A mixin into Minecraft classes: an {@code @Inject} handler gets the target's arguments, and a target that took a {@code Random} takes a
      * {@code RandomSource} since 1.19. The handler (and a method selector that spells the descriptor) take the {@code RandomSource}, and the handler
-     * converts it on entry for its own code. Mixins into a mod's classes keep the mod's signatures.
+     * converts it on entry for its own code. An {@code @Overwrite} of such a method takes the {@code RandomSource} the same way, so it still names
+     * the method it replaces (and follows that method's later signature changes). Mixins into a mod's classes keep the mod's signatures.
      */
     static int injectHandlers(ClassNode node, Mc1201Hierarchy h) {
         List<String> targets = mixinTargets(node);
@@ -64,8 +66,14 @@ final class Random1182Pass {
             if (at != null) n += randomInAtTargets(at, h);
         }
         for (MethodNode m : node.methods) {
-            if (!m.desc.contains(RANDOM) || !m.desc.contains("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) continue;
+            if (!m.desc.contains(RANDOM)) continue;
             org.objectweb.asm.tree.AnnotationNode inject = annotation(m, INJECT);
+            boolean overwrite = annotation(m, OVERWRITE) != null;
+            if (overwrite) {
+                if (!Type.getReturnType(m.desc).getDescriptor().equals(RANDOM)) n += takeSource(m);
+                continue;
+            }
+            if (!m.desc.contains("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) continue;
             if (inject == null) continue;
             if (inject.values != null) for (int i = 0; i + 1 < inject.values.size(); i += 2) {
                 if ("method".equals(inject.values.get(i)) && inject.values.get(i + 1) instanceof List<?> l) {
@@ -73,22 +81,7 @@ final class Random1182Pass {
                     for (int k = 0; k < list.size(); k++) if (list.get(k) instanceof String sel) list.set(k, sel.replace(RANDOM, SOURCE));
                 }
             }
-            Type[] args = Type.getArgumentTypes(m.desc);
-            InsnList head = new InsnList();
-            int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
-            for (Type a : args) {
-                if (a.getDescriptor().equals(RANDOM)) {
-                    head.add(new VarInsnNode(Opcodes.ALOAD, slot));
-                    head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
-                    head.add(new VarInsnNode(Opcodes.ASTORE, slot));
-                }
-                slot += a.getSize();
-            }
-            m.desc = m.desc.replace(RANDOM, SOURCE);
-            m.signature = null;
-            if (m.instructions != null && m.instructions.size() > 0) m.instructions.insert(head);
-            m.maxStack = Math.max(m.maxStack, 1);
-            n++;
+            n += takeSource(m);
         }
         return n;
     }
@@ -139,6 +132,26 @@ final class Random1182Pass {
             if (list != null) for (org.objectweb.asm.tree.AnnotationNode a : list) if (SHADOW.equals(a.desc)) return true;
         }
         return false;
+    }
+
+    /** {@code m}'s {@code Random} parameters become {@code RandomSource}s, each converted back into its slot on entry for the method's own code. */
+    private static int takeSource(MethodNode m) {
+        Type[] args = Type.getArgumentTypes(m.desc);
+        InsnList head = new InsnList();
+        int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (Type a : args) {
+            if (a.getDescriptor().equals(RANDOM)) {
+                head.add(new VarInsnNode(Opcodes.ALOAD, slot));
+                head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+                head.add(new VarInsnNode(Opcodes.ASTORE, slot));
+            }
+            slot += a.getSize();
+        }
+        m.desc = m.desc.replace(RANDOM, SOURCE);
+        m.signature = null;
+        if (m.instructions != null && m.instructions.size() > 0) m.instructions.insert(head);
+        m.maxStack = Math.max(m.maxStack, 1);
+        return 1;
     }
 
     /** The {@code target} strings of an injector's {@code @At}s: a Minecraft owner's descriptor takes a {@code RandomSource}. */
