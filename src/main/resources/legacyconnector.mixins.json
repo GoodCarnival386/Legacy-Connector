@@ -198,6 +198,7 @@
     "TreeGrowerLegacyMixin",
     "BetaAnimalAiStepMixin",
     "BetaSpawnSchedulingMixin",
+    "PathfindingContextMixin",
     "BetaChunkPopulationMixin",
     "BetaGenerationDependenciesMixin",
     "BetaSpawnStateAccess",
