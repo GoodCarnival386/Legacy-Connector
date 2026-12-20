@@ -1,6 +1,6 @@
 # Fisk's Superheroes 1.7.10, the #151 points not yet seen in a client, in one run: a hero of another size in the inventory (size 2 and 0.5: the
 # player stays in its box), shrinking (Ant-Man's Change Size: the world around stays drawn in first person) and growing (Giant Mode, third person: the camera
-# keeps the hero in view; the sizes are read at the shots), Vision's suit (first person arm, third person front and back with its cape), and Iron Man's flight: the camera shake
+# keeps the hero in view; the sizes are read at the shots), Vision's suit (first person arm, third person front and back with its cape; the cape swings by the player's cloak position, 1.7.10's field_71094_bP..., which must follow the player), and Iron Man's flight: the camera shake
 # of a boosted flight (Fisk's renderer property, applied at the CAMERA_START place: larger boosted than cruising) and the flight sounds (Fisk's
 # sound events are handed to the game's sound engine: flight enable, boost start, the flight loop; read from the layer's playing-sound map,
 # because the test profile's master volume is zero and 1.21 skips a silent one-shot sound before its listeners see it). Judge the shots.
@@ -64,6 +64,7 @@ shot fisk-vision-front
 expect ^camera THIRD_PERSON_BACK$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_BACK);return 'camera THIRD_PERSON_BACK';})()
 wait 20
 shot fisk-vision-back
+expect ^cloak lag 0\.[0-9]+$ :: (function(){var EB=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var P=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer');var p=EB.wrap(mc.player);var dx=P.mcc$get$field_71094_bP(p)-mc.player.getX(),dy=P.mcc$get$field_71095_bQ(p)-mc.player.getY(),dz=P.mcc$get$field_71085_bR(p)-mc.player.getZ();return 'cloak lag '+Math.sqrt(dx*dx+dy*dy+dz*dz).toFixed(3);})()
 expect ^camera FIRST_PERSON$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON);return 'camera FIRST_PERSON';})()
 wait 20
 shot fisk-vision-first

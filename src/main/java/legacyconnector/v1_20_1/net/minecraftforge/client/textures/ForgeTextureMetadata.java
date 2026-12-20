@@ -30,6 +30,24 @@ public final class ForgeTextureMetadata {
         return resource.metadata().getSection(SERIALIZER).orElse(EMPTY);
     }
 
+    /** Layer: the loader name the texture's {@code forge} section gives, registered or not; null when it names none. */
+    @Nullable
+    public static ResourceLocation mcc$loaderName(@Nullable Resource resource) throws IOException {
+        return resource == null ? null : resource.metadata().getSection(NAME).orElse(null);
+    }
+
+    private static final MetadataSectionSerializer<ResourceLocation> NAME = new MetadataSectionSerializer<>() {
+        @Override
+        public String getMetadataSectionName() {
+            return "forge";
+        }
+
+        @Override
+        public ResourceLocation fromJson(JsonObject json) {
+            return json.has("loader") ? ResourceLocation.tryParse(GsonHelper.getAsString(json, "loader")) : null;
+        }
+    };
+
     public static final class Serializer implements MetadataSectionSerializer<ForgeTextureMetadata> {
         @Override
         public String getMetadataSectionName() {

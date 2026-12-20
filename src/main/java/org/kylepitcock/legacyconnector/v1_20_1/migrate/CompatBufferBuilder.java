@@ -129,6 +129,15 @@ public class CompatBufferBuilder implements VertexConsumer {
         this.real = started;
     }
 
+    /**
+     * The builder holds a mesh 1.21.1 code built for it (1.16's {@code drawClouds} began and filled the caller's builder; 1.21.1's {@code buildClouds}
+     * answers the mesh): the next {@link #end()} answers it, as the end of the builder that wrote it.
+     */
+    public void hold(MeshData mesh) {
+        if (finished != null) finished.close();
+        finished = mesh;
+    }
+
     /** The 1.21.1 builder this one writes into while it is building; null before {@code begin} and after {@code end}. */
     public BufferBuilder started() {
         return real;
