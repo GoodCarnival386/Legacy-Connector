@@ -18,6 +18,8 @@ class JeiShownFluid1201Test {
         var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
         dist.setAccessible(true);
         dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        if (net.neoforged.fml.loading.LoadingModList.get() == null)
+            net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
