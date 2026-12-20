@@ -184,6 +184,13 @@ public final class Render1192 {
         java.lang.reflect.Method m = OWN_DECORATIONS.get(own.getClass());
         if (m == null) return false;
         Gui1192.pose(graphics);
+        // 1.19.2 drew a slot's decorations with the model-view matrix holding the container's offset (the renderer makes its own PoseStack); 1.21.1 keeps
+        // that offset in the graphics' pose: it goes into the model-view matrix for the call
+        graphics.flush();
+        org.joml.Matrix4fStack modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.mul(graphics.pose().last().pose());
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         try {
             m.invoke(own, font, stack, x, y, text);
             return true;
@@ -192,13 +199,21 @@ public final class Render1192 {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Item renderer {} failed to draw slot decorations; the game draws them from now on",
                     own.getClass().getName(), e instanceof java.lang.reflect.InvocationTargetException t && t.getCause() != null ? t.getCause() : e);
             return false;
+        } finally {
+            modelView.popMatrix();
+            com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         }
     }
 
-    /** 1.19.2 {@code ItemRenderer.fillRect(builder, x, y, width, height, r, g, b, a)}: a flat quad on the current GUI graphics. */
+    /**
+     * 1.19.2 {@code ItemRenderer.fillRect(builder, x, y, width, height, r, g, b, a)}: a flat quad at those coordinates under the model-view matrix alone, as
+     * 1.19.2 drew it (no pose: a caller's offset is in the model-view matrix, see {@link #slotDecorations}).
+     */
     public static void fillRect(int x, int y, int width, int height, int red, int green, int blue, int alpha) {
         int argb = (alpha & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF;
-        Gui1192.graphics().fill(x, y, x + width, y + height, argb);
+        net.minecraft.client.gui.GuiGraphics g = Gui1192.graphics(new com.mojang.blaze3d.vertex.PoseStack());
+        g.fill(x, y, x + width, y + height, argb);
+        g.flush();
     }
 
     /** Bridge token for the blit offset parameter 1.20 dropped (the pose's z translation carries it now). */

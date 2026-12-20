@@ -9,7 +9,10 @@ from build/classes/java/main; run ./gradlew compileJava first) against the @Over
 translation cache of a pack run: <run dir>/.legacyconnector/cache, or single jars). A layer injector clears a hit with a priority above the
 mod's; where the mod's body leaves nothing to inject into, the injector must not be required (require = 0).
 
-Run: py -3 tools/dev/check_layer_priority.py <cache dir or translated jar> [...]   (exit 1 when a pair is found; --report: exit 0)
+Without arguments (what `./gradlew check` runs) it reads the overwrites recorded in tools/dev/legacy-overwrites.tsv, so it needs no jars;
+--snapshot adds the overwrites of the given caches to that file (a fresh pack run's cache: rows are only added, never dropped).
+
+Run: py -3 tools/dev/check_layer_priority.py [--report] [--snapshot] [<cache dir or translated jar> ...]   (exit 1 when a pair is found)
 """
 import glob, json, os, sys, zipfile
 
@@ -151,13 +154,45 @@ def overwrites(paths):
     return out
 
 
+SNAPSHOT = os.path.join(ROOT, "tools", "dev", "legacy-overwrites.tsv")
+
+
+def read_snapshot():
+    out = {}
+    if os.path.exists(SNAPSHOT):
+        for line in open(SNAPSHOT, encoding="utf-8"):
+            if not line.strip() or line.startswith("#"):
+                continue
+            t, n, d, pr, mixin, jar = line.rstrip("\n").split("\t")
+            out.setdefault((t, n, d), []).append((int(pr), mixin, jar))
+    return out
+
+
+def write_snapshot(over):
+    rows = set()
+    for (t, n, d), v in read_snapshot().items():
+        rows.update((t, n, d, str(pr), m, j) for pr, m, j in v)
+    for (t, n, d), v in over.items():
+        # the jar name without the cache's hash suffix
+        rows.update((t, n, d, str(pr), m, j.rsplit("-", 1)[0] if j.endswith(".jar") and len(j.rsplit("-", 1)[-1]) == 20 else j) for pr, m, j in v)
+    with open(SNAPSHOT, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# game methods translated legacy mods overwrite (check_layer_priority.py --snapshot <translation cache>): target, name, desc, priority, mixin, jar\n")
+        for r in sorted(rows):
+            f.write("\t".join(r) + "\n")
+    return len(rows)
+
+
 def main():
     args = sys.argv[1:]
     report = "--report" in args
-    args = [a for a in args if a != "--report"]
-    if not args:
-        sys.exit(__doc__)
-    over = overwrites(args)
+    snapshot = "--snapshot" in args
+    args = [a for a in args if a not in ("--report", "--snapshot")]
+    if snapshot and not args:
+        sys.exit("--snapshot needs a translation cache or translated jar")
+    over = overwrites(args) if args else read_snapshot()
+    if snapshot:
+        print("check_layer_priority: %d overwritten method(s) recorded in %s" % (write_snapshot(over), os.path.relpath(SNAPSHOT, ROOT)), file=sys.stderr)
+        over = read_snapshot()
     by_name = {}
     for (t, n, d), v in over.items():
         by_name.setdefault((t, n), []).append((d, v))
