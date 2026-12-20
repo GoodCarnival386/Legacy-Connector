@@ -57,6 +57,8 @@ net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	STRUCTURE_FEA
 # worldgen gaps of 2026-12-17, server run 1: Forge 36's world type and surface builder registries (Registries1165)
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	WORLD_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.worldTypes
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	SURFACE_BUILDERS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilders
+# STRUCTURE_FEATURES: every entry a 1.16/1.17 structure feature (a mod casts them); other structure types as views of their structures
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	STRUCTURE_FEATURES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatures1171.structureFeatures
 # worldgen gaps of 2026-12-17, server run 3: 1.16's surface builder registries (Registries1165)
 net/minecraft/data/BuiltinRegistries	CONFIGURED_SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.configuredSurfaceBuilders
 net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilderRegistry
