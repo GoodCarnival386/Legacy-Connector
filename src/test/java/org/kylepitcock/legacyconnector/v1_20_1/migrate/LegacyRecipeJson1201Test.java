@@ -72,19 +72,37 @@ class LegacyRecipeJson1201Test {
         assertEquals(3, real.size());
     }
 
-    /** The layer's alias puts "item" beside "id" in every result; the hook edits "item", and its edit must win. */
+    /**
+     * The layer's alias puts "item" beside "id" in every result. The hook sees both (a codec it parses with may know only "id"); its edit of
+     * "item" wins and the two keys stay equal.
+     */
     @Test
-    void anAliasedResultShowsOnlyItemAndTheEditWins() {
+    void anAliasedResultShowsBothKeysAndTheEditOfItemWins() {
         Map<ResourceLocation, JsonElement> real = new HashMap<>();
         real.put(id("thermal:parts/lead_gear"), json("{\"type\":\"minecraft:crafting_shaped\",\"key\":{\"#\":{\"tag\":\"c:ingots/lead\"}},"
                 + "\"pattern\":[\"#\"],\"result\":{\"id\":\"thermal:lead_gear\",\"count\":1,\"item\":\"thermal:lead_gear\"}}"));
         Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
         JsonObject result = view.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
-        assertFalse(result.has("id"), "the legacy file had no id");
+        assertEquals("thermal:lead_gear", result.get("id").getAsString(), "readable by a codec that knows only id");
         result.addProperty("item", "alltheores:lead_gear");
         LegacyRecipeJson1201.exit(view);
         JsonObject back = real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
         assertEquals("alltheores:lead_gear", back.get("id").getAsString());
+        assertEquals("alltheores:lead_gear", back.get("item").getAsString());
+    }
+
+    /** The same aliased result, edited through "id" (a hook that builds stacks the 1.21.1 way): that edit wins and "item" follows. */
+    @Test
+    void anAliasedResultEditedThroughIdKeepsBothKeysEqual() {
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("thermal:parts/lead_gear"), json("{\"type\":\"minecraft:crafting_shaped\",\"key\":{\"#\":{\"tag\":\"c:ingots/lead\"}},"
+                + "\"pattern\":[\"#\"],\"result\":{\"id\":\"thermal:lead_gear\",\"count\":1,\"item\":\"thermal:lead_gear\"}}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        view.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result").addProperty("id", "alltheores:lead_gear");
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("thermal:parts/lead_gear")).getAsJsonObject().getAsJsonObject("result");
+        assertEquals("alltheores:lead_gear", back.get("id").getAsString());
+        assertEquals("alltheores:lead_gear", back.get("item").getAsString());
     }
 
     @Test

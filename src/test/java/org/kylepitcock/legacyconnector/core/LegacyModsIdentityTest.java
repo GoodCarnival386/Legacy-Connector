@@ -117,4 +117,8 @@ class LegacyModsIdentityTest {
         withMods(List.of(addon,host,same),()->{var order=LegacyMods.ordered();assertTrue(order.indexOf(same)<order.indexOf(addon));});
     }
 
+    @Test void anAddonOfAnotherVersionRunsAfterItsParentEvenWhenItAskedToRunBefore()throws Exception{
+        var parent=mod("1.7.10","Botania","");var addon=mod("1.12.2","botania_tweaks","required-before:botania;after:jei");var other=mod("1.12.2","aaa","");
+        withMods(List.of(addon,other,parent),()->{var ordered=LegacyMods.ordered();assertTrue(ordered.indexOf(parent)<ordered.indexOf(addon),"the hosted parent's preInit makes what the add-on reads");});
+    }
 }

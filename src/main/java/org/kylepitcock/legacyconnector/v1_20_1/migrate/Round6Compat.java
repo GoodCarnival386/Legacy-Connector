@@ -212,6 +212,34 @@ public final class Round6Compat {
     }
 
     /**
+     * The same as the put-back 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} answers, mods' injections into it included (a 1.20.1 mixin's
+     * own call of it, through its shadow); 1.21.1's answer when the put-back is absent.
+     */
+    public static String trimPaletteSuffixAsked(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        java.lang.reflect.Method m = paletteSuffix;
+        if (m == null && !paletteSuffixMissing) {
+            try {
+                m = net.minecraft.world.item.armortrim.ArmorTrim.class.getDeclaredMethod("getColorPaletteSuffix", LegacyArmorMaterial.class);
+                m.setAccessible(true);
+                paletteSuffix = m;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                paletteSuffixMissing = true;
+            }
+        }
+        if (m != null) {
+            try {
+                return (String) m.invoke(trim, material);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // as 1.21.1 answers
+            }
+        }
+        return trimPaletteSuffix(trim, material);
+    }
+
+    private static volatile java.lang.reflect.Method paletteSuffix;
+    private static volatile boolean paletteSuffixMissing;
+
+    /**
      * 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} (an instance method then): the trim material's palette for that armor material, its
      * override for it or else its asset name. 1.21.1's is a private static of the trim material and armor material entries with the same answer.
      */

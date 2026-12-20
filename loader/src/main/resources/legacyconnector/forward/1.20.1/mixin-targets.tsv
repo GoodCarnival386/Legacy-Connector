@@ -131,6 +131,12 @@ E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyco
 # Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
 # classes that do not declare it (IngredientSerializerLegacy1201Mixin)
 E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
+# 1.20.1 ArmorTrim.appendUpgradeHoverText(stack, registryAccess, lines) (static): asked by the tooltip after the trim's lines, for a stack with data and a
+# player (ArmorTrimUpgradeHoverLegacy1201Mixin, ItemStackUpgradeHoverLegacy1201Mixin, LegacyQueries1201.upgradeHoverText)
+E	net/minecraft/world/item/armortrim/ArmorTrim	appendUpgradeHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	static
+# 1.20.1 ArmorTrim.getColorPaletteSuffix(armorMaterial) (instance; 1.21.1: a static of both entries): asked by innerTexture / outerTexture
+# (ArmorTrimPaletteLegacy1201Mixin)
+E	net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;
 # Forge 1.20.1 AbstractFurnaceBlockEntity.getCapability(cap, side) / invalidateCaps() / reviveCaps() (a mod gives furnaces another capability):
 # put back by FurnaceCapabilitiesLegacy1201Mixin; NeoForge asks the furnace types through Forge1201Runtime
 E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getCapability	(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;

@@ -81,4 +81,25 @@ class OtherVersionActiveModTest {
         running(null);
         assertNull(Loader.instance().activeModContainer());
     }
+
+    @Test
+    void theHandlerAnotherVersionsEventBusRunsIsTheActiveModOnlyWhileItRuns() throws Exception {
+        // ExtraBotany registering 1.7.10 Botania's flowers from its own 1.12.2 registry event: no lifecycle step runs, the 1.12.2 bus has its handler
+        var addon = mod("1.12.2", "extrabotany");
+        var handler = new java.util.concurrent.atomic.AtomicReference<LegacyModRecord>();
+        LegacyLifecycle.registerActive("1.12.2", handler::get);
+        try {
+            LoadController.mcc$setActive(null);
+            handler.set(addon);
+            assertEquals("extrabotany", Loader.instance().activeModContainer().getModId());
+            handler.set(null); // the handler returned: nothing is attributed to it any more
+            assertNull(Loader.instance().activeModContainer());
+            // a 1.7.10 step runs: its own mod answers (or none), never another version's handler
+            handler.set(addon);
+            running(mod("1.7.10", "plain"));
+            assertNull(Loader.instance().activeModContainer());
+        } finally {
+            LegacyLifecycle.registerActive("1.12.2", () -> null);
+        }
+    }
 }

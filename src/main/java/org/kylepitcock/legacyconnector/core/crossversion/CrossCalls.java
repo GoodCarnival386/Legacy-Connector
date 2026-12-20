@@ -56,7 +56,11 @@ public final class CrossCalls {
         try {
             MethodHandle target = CrossFills.find(caller, owner, member, type, kind);
             if (target == null) target = switch (kind) {
-                case GET_FIELD, PUT_FIELD, GET_STATIC, PUT_STATIC -> field(caller, ownerClass, member, type, kind);
+                case GET_FIELD -> {
+                    MethodHandle own = field(caller, ownerClass, member, type, kind);
+                    yield own != null ? own : viewField(ownerClass, member, type, from);
+                }
+                case PUT_FIELD, GET_STATIC, PUT_STATIC -> field(caller, ownerClass, member, type, kind);
                 case NEW -> constructor(caller, ownerClass, type);
                 default -> method(caller, ownerClass, member, type, kind);
             };
@@ -261,6 +265,25 @@ public final class CrossCalls {
         if (get && !CrossVersion.convertible(f.getType(), type.returnType())) return null;
         if (!get && !CrossVersion.convertible(type.parameterType(skip), f.getType())) return null;
         return adapt(h, type, skip);
+    }
+
+    /**
+     * A field of the caller's version's game class that a hybrid class (an add-on's tile on a 1.7.10 mod's tile) reads on itself, which its parent's
+     * version names otherwise ({@code world} and {@code pos} of a 1.12.2 tile entity are 1.7.10's {@code worldObj} and {@code xCoord}...): read from
+     * the hybrid's view in the caller's version, which answers its world and position. Null when the owner is no hybrid or the view lacks the field.
+     */
+    private static MethodHandle viewField(Class<?> owner, String name, MethodType type, String family) throws ReflectiveOperationException {
+        if (family == null || !Hybrid.class.isAssignableFrom(owner)) return null;
+        CrossVersion.Kind src = CrossVersion.kindOf(owner);
+        Class<?> view = src == null ? null : CrossVersion.kindType(family, src.name());
+        Field f = view == null ? null : findField(view, name);
+        if (f == null || java.lang.reflect.Modifier.isStatic(f.getModifiers())) return null;
+        if (!CrossVersion.convertible(f.getType(), type.returnType())) return null;
+        f.setAccessible(true);
+        MethodHandle h = MethodHandles.lookup().unreflectGetter(f);
+        h = MethodHandles.filterArguments(h, 0, CrossVersion.alwaysConverter(view).asType(MethodType.methodType(view, Object.class)));
+        h = h.asType(h.type().changeParameterType(0, type.parameterType(0)));
+        return adapt(h, type, 1);
     }
 
     private static Field findField(Class<?> owner, String name) {

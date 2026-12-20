@@ -258,6 +258,23 @@ public final class ItemBridge1122 {
         }
     }
 
+    /**
+     * A plain item block of another version's hybrid block ({@link HybridBlock1122}): the block's own version's item block, so placing it runs
+     * the block's own placement; answers whether it was registered. An item block of the add-on's own class stays a 1.12 item.
+     */
+    static synchronized boolean registerHybridItemBlock(ItemBlock item, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        if (item.getClass() != ItemBlock.class || !(item.getBlock() instanceof HybridBlock1122 view)) return false;
+        var host = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.hybridHost(view.mcc$hybrid());
+        Object modern = host == null ? null : host.registerItemBlock(view.mcc$hybrid(), name.getNamespace(), name.getPath());
+        if (!(modern instanceof net.minecraft.world.item.Item m)) return false;
+        item.mcc$modern = m;
+        Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>();
+        v.put(0, m);
+        VARIANTS.put(item, v);
+        BLOCK_ITEMS.put(view, item);
+        return true;
+    }
+
     private static void registerNow(Item item) {
         ResourceLocation base = BlockBridge1122.modernId(item.getRegistryName());
         if (item instanceof ItemBlock ib && ib.getBlock() != null && BlockBridge1122.modern(ib.getBlock()) != null) {
