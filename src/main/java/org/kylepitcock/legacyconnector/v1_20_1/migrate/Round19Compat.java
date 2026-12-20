@@ -47,6 +47,22 @@ public final class Round19Compat {
     }
 
     /**
+     * 1.20.1 {@code AnvilMenu.setMaximumCost(int)}: 1.21.1 takes a long ({@code setMaximumCost(long)}, clamped to an int there), so a menu that resets the
+     * cost after its result is taken reaches it this way.
+     */
+    public static void setMaximumCost(net.minecraft.world.inventory.AnvilMenu menu, int cost) {
+        menu.setMaximumCost(cost);
+    }
+
+    /**
+     * 1.20.1 {@code BannerBlockEntity.fromItem(ItemStack)}: took the patterns and custom name of a banner item and kept the base color. 1.21.1's
+     * {@code fromItem(stack, color)} sets the color and then applies the stack's components ({@code applyComponentsFromItemStack}), which is the rest.
+     */
+    public static void bannerFromItem(net.minecraft.world.level.block.entity.BannerBlockEntity banner, ItemStack stack) {
+        banner.applyComponentsFromItemStack(stack);
+    }
+
+    /**
      * A write of {@code ThrownTrident.tridentItem} (a mod sets the stack of a trident it built itself, by reflection): AbstractArrow's pickup stack in
      * 1.21.1 ({@code setPickupItemStack}, which keeps the default trident for an empty stack as 1.21.1 does). Like the 1.20.1 write, loyalty and foil, which
      * the constructors take from the stack, stay as they were.
