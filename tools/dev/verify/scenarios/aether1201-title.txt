@@ -11,6 +11,9 @@ expect ^aether menu$ :: (function(){Java.type('com.aetherteam.cumulus.CumulusCon
 wait 5
 expect AetherTitleScreen :: mc.screen.getClass().getName()
 shot aether1201-title-menu
+# the menu fades its buttons in: they show after a few seconds (wait counts ticks)
+wait 300
+shot aether1201-title-menu-15s
 expect ^vanilla left$ :: (function(){Java.type('com.aetherteam.cumulus.CumulusConfig').CLIENT.active_menu.set('aether:minecraft_left');var H=Java.type('com.aetherteam.cumulus.client.CumulusClient').MENU_HELPER;var m=Java.type('com.aetherteam.aether.api.AetherMenus').MINECRAFT_LEFT.get();H.setActiveMenu(m);mc.setScreen(H.applyMenu(m));return 'vanilla left';})()
 wait 5
 expect VanillaLeftTitleScreen :: mc.screen.getClass().getName()
