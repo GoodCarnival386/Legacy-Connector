@@ -375,6 +375,23 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void injectionIntoTheRebuildTaskCompileStaysOnTheLayerCopy_rebuildTaskCompile() {
+        ClassNode n = mixin("m/RebuildTaskMixin", "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask");
+        MethodNode h = new MethodNode(ACC_PUBLIC, "layers", "(Ljava/util/Set;)Ljava/util/Set;", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/util/RandomSource;create()Lnet/minecraft/util/RandomSource;"));
+        AnnotationNode mv = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;");
+        mv.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("compile")), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(mv));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("compile", String.valueOf(((List<?>) mv.values.get(mv.values.indexOf("method") + 1)).get(0)));
+    }
+
+    @Test
     void handlerThatDoesNotMatchTheOldShapeIsNotWrapped() {
         ClassNode n = mixin("m/BadMixin", "net/minecraft/client/renderer/GameRenderer");
         // captures (long) where the old target has (float): not a prefix of the old signature
