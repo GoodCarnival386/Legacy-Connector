@@ -124,8 +124,11 @@ public final class ForgeModelBakery {
         return Set.copyOf(SPECIAL);
     }
 
-    /** Forge 37 to 40's {@code getSpecialModels()}, an instance method of the bakery (Integrated Dynamics reads it in its model loader). */
-    public Set<ResourceLocation> getSpecialModels() {
+    /**
+     * The models mods asked for with {@link #addSpecialModel} (static, as jars linked against this shim call it). Forge 37 to 40 had an instance method of
+     * that name (Integrated Dynamics reads it on the bakery): a 1.18.2 jar's call goes to {@code ClientHooks1182.specialModels(bakery)}.
+     */
+    public static Set<ResourceLocation> getSpecialModels() {
         return specialModels();
     }
 

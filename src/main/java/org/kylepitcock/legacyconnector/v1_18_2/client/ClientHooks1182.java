@@ -96,4 +96,9 @@ public final class ClientHooks1182 {
                 overlay == null ? null : atlas.getSprite(overlay),
         };
     }
+
+    /** Forge 37 to 40's {@code ForgeModelBakery.getSpecialModels()}, an instance method: the models mods asked for with {@code addSpecialModel}. */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> specialModels(legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery bakery) {
+        return legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.specialModels();
+    }
 }
