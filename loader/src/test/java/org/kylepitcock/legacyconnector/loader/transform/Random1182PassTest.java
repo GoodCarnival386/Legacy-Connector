@@ -117,6 +117,33 @@ class Random1182PassTest {
     }
 
     @Test
+    void shadowOfAMinecraftRandomFieldTakesTheRandomSource() {
+        // CC: Tweaked's BlockRenderDispatcherMixin: @Shadow Random random (a RandomSource since 1.19); an @At target of a Random call is rewritten too
+        needIndex();
+        ClassNode n = cls("x/DispatcherMixin", "java/lang/Object");
+        org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(org.objectweb.asm.Type.getObjectType("net/minecraft/client/renderer/block/BlockRenderDispatcher")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        org.objectweb.asm.tree.FieldNode f = new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "random", R, null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "use", "()V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, "x/DispatcherMixin", "random", R));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        assertTrue(Random1182Pass.shadowRandoms(n, new Mc1201Hierarchy()) > 0);
+        assertEquals(S, f.desc);
+        List<AbstractInsnNode> c = code(m);
+        assertEquals(S, ((org.objectweb.asm.tree.FieldInsnNode) c.get(1)).desc);
+        assertEquals("random", ((MethodInsnNode) c.get(2)).name);
+        assertEquals(H, ((MethodInsnNode) c.get(2)).owner);
+    }
+
+    @Test
     void injectHandlerIntoAModClassKeepsItsSignature() {
         ClassNode n = cls("x/OtherModMixin", "java/lang/Object");
         org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
