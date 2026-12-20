@@ -53,6 +53,9 @@ public final class Registry1182 {
         TYPES.put(Registries.FOLIAGE_PLACER_TYPE, net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType.class);
         TYPES.put(Registries.TREE_DECORATOR_TYPE, net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType.class);
         TYPES.put(Registries.PAINTING_VARIANT, net.minecraft.world.entity.decoration.PaintingVariant.class);
+        // Forge's DataSerializerEntry (up to 1.19.2) is the serializer itself since 1.19.3 (forward/1.19.2/forge-classes.tsv): a register made by that class
+        // (DeferredRegister.create(DataSerializerEntry.class, modid)) fills NeoForge's entity data serializer registry
+        TYPES.put(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, net.minecraft.network.syncher.EntityDataSerializer.class);
         TYPES.put(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, org.kylepitcock.legacyconnector.v1_18_2.loot.GlobalLootModifierSerializer1182.class);
         // Forge 40's world type registry: no registry in 1.21.1, only the last legacy event (afterRegisterEvents)
         // 1.18.2's structure features are structure types of 1.21.1 (ForgeRegistries.STRUCTURE_FEATURES, Structures1182)

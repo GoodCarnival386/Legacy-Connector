@@ -247,6 +247,9 @@ class GlslTranslatorTest {
                     String base = name.substring(0, name.lastIndexOf('.'));
                     boolean vertex = name.matches("(?i).*\\.(vsh|vert|vs)$");
                     String src = read(z, name);
+                    // a mod's own template (Flywheel 0.2's #flwbeginbody / #FLWPrefixFields): GLSL only once the mod expands it at runtime, and that
+                    // expanded source is what reaches the translator (its glShaderSource / nglShaderSource); the file itself is not a shader
+                    if (TEMPLATE_DIRECTIVE.matcher(src).find()) continue;
                     GlslTranslator.Linked l;
                     try {
                         l = vertex ? GlslTranslator.link(src, null) : GlslTranslator.link(null, src);
@@ -265,6 +268,9 @@ class GlslTranslatorTest {
         }
         System.out.println("translated " + programs + " shader stages of " + jars.size() + " local jars");
     }
+
+    /** A preprocessor line GLSL does not have: a mod's template directive, expanded by the mod before compiling. */
+    private static final Pattern TEMPLATE_DIRECTIVE = Pattern.compile("(?m)^\\s*#\\s*(?!(?:version|define|undef|if|ifdef|ifndef|else|elif|endif|error|pragma|extension|line|include)\\b)[A-Za-z_]");
 
     private static void collect(File dir, List<File> out) {
         File[] files = dir.listFiles();

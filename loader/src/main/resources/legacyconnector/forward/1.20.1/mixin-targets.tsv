@@ -173,6 +173,14 @@ M	net/minecraft/world/level/levelgen/feature/TreeFeature	place	(Lnet/minecraft/w
 M	net/minecraft/world/level/levelgen/feature/ChorusPlantFeature	place	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/NoneFeatureConfiguration;)Z	(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.level@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.generator@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.random@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.origin@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.noneConfig@0
 M	net/minecraft/world/level/levelgen/feature/AbstractHugeMushroomFeature	place	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/HugeMushroomFeatureConfiguration;)Z	(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.level@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.generator@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.random@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.origin@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.mushroomConfig@0
 M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;F)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.viewPose@0,2
+# 1.16 setupRender(camera, frustum, hasCapturedFrustum, frameId, isSpectator): 1.18 dropped the frame number (mods that begin their frame at its head, instancing renderers)
+M	net/minecraft/client/renderer/LevelRenderer	setupRender	(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZIZ)V	(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZZ)V	0,1,2,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.frameId@,3
+# renderChunkLayer(type, pose, camX, camY, camZ[, projection]) is renderSectionLayer(type, camX, camY, camZ, frustumMatrix, projection) since 1.20.5: the pose stack
+# carried the view rotation, which 1.21.1 passes as the frustum matrix (mods that draw their own geometry after each section layer, instancing renderers;
+# the 1.16 row also binds the textures 1.16 left there: MixinTargets1165.chunkLayerPose)
+R	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	renderSectionLayer
+M	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDD)V	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.chunkLayerPose@4,1,2,3
+M	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.viewPose@4,1,2,3,5
 # --- work points 1.21.1 moved into codecs, records and registries; the layer puts the old method back (E/K, mixins Legacy*MethodsMixin) and calls it there
 E	net/minecraft/world/level/block/entity/BeehiveBlockEntity	removeIgnoredBeeTags	(Lnet/minecraft/nbt/CompoundTag;)V	static
 E	net/minecraft/world/level/block/entity/BeehiveBlockEntity	setBeeReleaseData	(ILnet/minecraft/world/entity/animal/Bee;)V	static
@@ -263,6 +271,9 @@ R	net/minecraft/resources/RegistryDataLoader	loadRegistryContents	loadContentsFr
 # 1.20.1 Entity.canEnterPose(Pose) (the free-space check of a pose change) is Player.canPlayerFitWithinBlocksAndEntitiesWhen in 1.21.1: the layer puts the
 # old method back on Entity (EntityPose1201Mixin) and the player's check asks it, so injections into it run where they ran
 E	net/minecraft/world/entity/Entity	canEnterPose	(Lnet/minecraft/world/entity/Pose;)Z
+# 1.16 World.addBlockEntity(TileEntity): every block entity entering the level (placed, or in a chunk that loads); 1.17 moved the work into the chunk.
+# The layer puts the method back on Level (LevelAddBlockEntity1165Mixin) and asks it from addFreshBlockEntities, so injections into it run where they ran
+E	net/minecraft/world/level/Level	addBlockEntity	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Z
 # --- 2026-12-18 (atm8/atm9 losses): methods 1.21.1 renamed with the same work, and @At calls it makes in another shape
 # TextureAtlas.reload(Preparations) is upload(Preparations); NeoForge's early-window NoVizFallback.fallback is windowHandoff (same parameters)
 R	net/minecraft/client/renderer/texture/TextureAtlas	reload	upload
@@ -435,6 +446,13 @@ E	net/minecraft/server/packs/FilePackResources	getOrCreateZipFile	()Ljava/util/z
 # 1.20.1 SpriteLoader.loadSprite(location, resource) read one atlas texture (1.21.1: the lambda of SpriteResourceLoader.create). The layer puts
 # it back with the old locals and atlases read through it when a legacy mixin applied to the loader (SpriteLoaderLegacy1201Mixin)
 E	net/minecraft/client/renderer/texture/SpriteLoader	loadSprite	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/Resource;)Lnet/minecraft/client/renderer/texture/SpriteContents;	static
+# 1.19.2 TextureAtlas read each texture's size and animation in lambda$getBasicSpriteInfos$2(name, resourceManager, queue) and answered the stitched
+# sprites from getLoadedSprites(resourceManager, stitcher, mipLevel) (1.19.3: SpriteLoader). The layer puts both back with 1.19.2's locals and the
+# sprite loader goes through them when a legacy mixin applied to the atlas (TextureAtlasLegacy1192Mixin)
+E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getBasicSpriteInfos$2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Queue;)V
+E	net/minecraft/client/renderer/texture/TextureAtlas	getLoadedSprites	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/client/renderer/texture/Stitcher;I)Ljava/util/List;
+# the per-texture step built its TextureAtlasSprite.Info there (1.19.3 folded it into SpriteContents); the layer's copy builds the stand-in
+T	net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	<init>	(Lnet/minecraft/resources/ResourceLocation;IILnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	<init>
 # Forge 1.16-1.19 ItemRenderer.renderGuiItem(stack, x, y) drew an item without a holder: 1.20's GuiGraphics.renderFakeItem(stack, x, y) (C row after the
 # model overload above, so a name-only selector whose handler takes the model still finds that row first)
 C	net/minecraft/client/renderer/entity/ItemRenderer	renderGuiItem(Lnet/minecraft/world/item/ItemStack;II)V	net/minecraft/client/gui/GuiGraphics	=	renderFakeItem	this=MixinTargetClientCompat.itemRendererOf

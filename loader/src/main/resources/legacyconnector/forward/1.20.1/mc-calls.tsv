@@ -1073,6 +1073,8 @@ net/neoforged/fml/config/ModConfig	getHandler	()Llegacyconnector/v1_20_1/net/min
 net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network/FriendlyByteBuf;Ljava/lang/Object;)V	MiscCompat	serializerWrite	-
 net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	MiscCompat	serializerRead	-
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
+# the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
+net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	MiscCompat	modVersion	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -1682,6 +1684,8 @@ java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
@@ -2158,6 +2162,8 @@ net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecra
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-
+# A mod's ReloadableResourceManager.registerReloadListener off the render thread (client setup runs on reload workers): handed to the game thread
+net/minecraft/server/packs/resources/ReloadableResourceManager	registerReloadListener	(Lnet/minecraft/server/packs/resources/PreparableReloadListener;)V	ReloadListeners1201	register	-
 # 1.20.1 FilePackResources.file (1.21.1: in the pack's SharedZipFileAccess): a mixin's shadow of it reads the pack's zip file
 net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTargetCompat	filePackFile	-
 net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-

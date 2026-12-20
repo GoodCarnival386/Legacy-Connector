@@ -43,7 +43,8 @@ slot 1
 wait 60
 expect ^aw rendered :: 'aw rendered '+(mc.player.getMainHandItem().isEmpty()?'empty':mc.player.getMainHandItem().getItem())
 shot gl1165-aw-skin
-# the same held skin from the front (third person: AW's sword transform from its models/skin/sword.json, as in first person, under the arm)
+# the same held skin from the front (third person). The tall blue and grey column behind the player is the skin's build: skin-cube blocks at
+# the armourer, not the held skin, which draws at the right hand with AW's own transforms (small, hanging down; not compared with 1.16).
 expect ^front :: mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);'front'
 wait 20
 shot gl1165-aw-skin-front
