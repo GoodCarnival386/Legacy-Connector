@@ -102,6 +102,20 @@ public final class PackPaths1201 {
         return path.equals(loc.getPath()) ? null : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
     }
 
+    /**
+     * {@code resourceManager.listResources(directory, filter)} of a mod naming a 1.20.1 data folder ({@code structures/trees}): the 1.21.1 folder's
+     * files and the folder as written, answered in the spelling the mod asked for (it strips that prefix, then reads each with {@link #getResource}).
+     */
+    public static Map<ResourceLocation, Resource> listResources(ResourceManager manager, String directory, java.util.function.Predicate<ResourceLocation> filter) {
+        String modern = toModern(directory);
+        if (modern.equals(directory)) return manager.listResources(directory, filter);
+        Map<ResourceLocation, Resource> out = new java.util.LinkedHashMap<>();
+        manager.listResources(modern, loc -> filter.test(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath()))))
+                .forEach((loc, r) -> out.put(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())), r));
+        manager.listResources(directory, filter).forEach(out::putIfAbsent);
+        return out;
+    }
+
     /** {@code ResourceProvider.getResource(location)}. */
     public static Optional<Resource> getResource(ResourceProvider provider, ResourceLocation loc) {
         ResourceLocation modern = modern(loc);

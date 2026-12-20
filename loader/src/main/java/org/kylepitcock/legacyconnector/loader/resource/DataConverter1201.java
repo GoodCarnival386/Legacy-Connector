@@ -273,6 +273,11 @@ public final class DataConverter1201 {
         return Worldgen1165.configuredFeature(json);
     }
 
+    /** A 1.16/1.17 configured decorator JSON as the JSON array of its 1.21.1 placement modifiers, null when it is not one (runtime codec). */
+    public static String configuredDecorator1165(String json) {
+        return Worldgen1165.configuredDecorator(json);
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;

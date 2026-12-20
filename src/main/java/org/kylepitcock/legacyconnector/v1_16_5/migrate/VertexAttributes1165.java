@@ -59,7 +59,7 @@ public final class VertexAttributes1165 {
         Source[] plan = plan(shader.getVertexFormat(), drawn);
         int[] locations = LOCATIONS.computeIfAbsent(shader, s -> {
             int[] l = new int[plan.length];
-            for (int i = 0; i < l.length; i++) l[i] = GL20.glGetAttribLocation(s.getId(), plan[i].name());
+            for (int i = 0; i < l.length; i++) l[i] = location(s.getId(), plan[i].name());
             return l;
         });
         int stride = drawn.getVertexSize();
@@ -76,6 +76,15 @@ public final class VertexAttributes1165 {
             }
         }
         return locations;
+    }
+
+    /**
+     * The program's location of attribute {@code name}: an Iris shader pack's program ({@code ExtendedShader}) reads the core inputs under Iris's
+     * own names ({@code iris_Position}, {@code iris_UV2}, ...), its own inputs ({@code mc_Entity}, {@code at_tangent}) under theirs; -1: unused.
+     */
+    static int location(int program, String name) {
+        int l = GL20.glGetAttribLocation(program, name);
+        return l >= 0 ? l : GL20.glGetAttribLocation(program, "iris_" + name);
     }
 
     /** GL's current value of an attribute the buffer does not carry. */

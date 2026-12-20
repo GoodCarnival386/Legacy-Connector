@@ -280,6 +280,22 @@ translated in place) meet through that modern object. One copy of a mod serves t
   for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
+- **A dependency installed only for another version.** A required dependency that only another version's jar provides, whose API there
+  does not link for the dependent (EnderIO 1.12.2 given only EnderCore 1.7.10), is a missing dependency: NeoForge's missing-dependency
+  screen names it with the folder to put the right build in (`LegacyDependencies.otherVersionOnly`, run once the fit is known). Before, the
+  dependent failed while constructing on the library's missing classes, which read as a layer defect.
+- **Declared version bridges (mods reached by data only).** Some add-ons reach another mod only by data: `isModLoaded`, `findItem` with
+  that mod's own old names and metadata, the ore dictionary, IMC messages in its old formats. No code of theirs links to its classes, so the fit
+  leaves it absent, and plain presence of the mod in another version flips nothing. A bridge declared under `compat/`
+  (`core.crossversion.VersionBridges`: old names and metas and the hosted items they became) makes the hosted release answer them while it runs
+  and the add-ons' own release is not installed: the mod counts as loaded for their version, its old names are items and blocks from their
+  preInit on (`VersionBridges1710`, bound to the hosted items once that version's registry events ran), the ore dictionary already answers
+  across versions, and old message formats go through `CrossImc.registerTranslator`. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
+  (`compat/enderio/EnderIO1710On1122`): 1.7.10 Simply Jetpacks' Dark Soularium alloy and flight control unit soul binding reach the 1.12.2
+  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat` (XML) and `recipe:soulbinder` (NBT) are rewritten
+  as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads; fuels, coolants and the other keys 1.12.2 still reads
+  go through unchanged. Not carried over (logged once each): `recipe:enchanter`, `recipe:slicensplice`, the painter, powered spawner and soul
+  vial lists, and disabled recipe groups. ME and OpenComputers conduit names only bind when those modules load.
 - **One ore dictionary.** Each version keeps its own lists, but `getOres`, `getOreIDs`, `getOreNames` and `doesOreNameExist` also answer
   with what the other versions registered (`core.crossversion.CrossOreDict`), converted, from the first registration on. The modern tags
   that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.

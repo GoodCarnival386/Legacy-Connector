@@ -289,4 +289,26 @@ public final class CrossVersion1122 {
             return legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.WHITE;
         }
     }
+
+    /** A 1.12.2 item by registry name at a meta as its modern item, or null (declared version bridges bind to these). */
+    public static net.minecraft.world.item.Item bridgeItem(String namespace, String path, int meta) {
+        var item = Registries1122.ITEMS.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(namespace, path));
+        if (item == null) return null;
+        java.util.Map<Integer, net.minecraft.world.item.Item> variants = ItemBridge1122.variants(item);
+        if (variants != null && !variants.isEmpty()) return variants.get(meta);
+        return meta == 0 ? ItemBridge1122.modern(item, 0) : null;
+    }
+
+    /**
+     * A modern stack's 1.12.2 {@code namespace:path:meta}, the name 1.12.2 mods' data look it up by, or null. Another version's item gets its
+     * 1.12.2 stand-in, which joins the 1.12.2 registry here so the name resolves.
+     */
+    public static String itemName(net.minecraft.world.item.ItemStack modern) {
+        if (modern == null || modern.isEmpty()) return null;
+        var stack = Stacks1122.fromModern(modern);
+        if (stack == null || stack.isEmpty()) return null;
+        if (Registries1122.ITEMS.getID(stack.getItem()) < 0) return null;
+        var name = stack.getItem().getRegistryName();
+        return name == null ? null : name.getNamespace() + ":" + name.getResourcePath() + ":" + stack.getMetadata();
+    }
 }
