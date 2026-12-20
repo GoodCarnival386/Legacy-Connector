@@ -3638,3 +3638,10 @@ net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/k
 
 # heightmaps (1.17): an empty column read 0, the floor of 1.16's worlds; it reads the minimum height now (Heightmaps1165)
 net/minecraft/world/level/levelgen/Heightmap	getFirstAvailable	(II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Heightmaps1165	getFirstAvailable	-
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	sampleAndClampNoise	(IIIDDDD)D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	sampleAndClampNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;IIIDDDD)D
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	getRandomDensity	(II)D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	getRandomDensity	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;II)D
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V@special	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$islandNoise	()Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	islandNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountY	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$settings	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	settings	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Ljava/util/function/Supplier;
