@@ -1222,6 +1222,10 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
   which BotaniaTweaks' compressed potatoes draw), and shared parent models the older build lacks (1.7.10 mods have no json models) are
   stand-ins of the same shape under `src/main/resources/legacyconnector/cross-models/<namespace>/` (Botania 1.12.2's `block/shapes/three_high_bottom_top`,
   the parent of two Incorporeal blocks). They are used only when no hosted jar has the model.
+  The other way round, an add-on's object hosted by the older parent registers its 1.7.10 icon the parent's way (1.7.10 Botania names a
+  flower's icon after the subtile, `botania:sunbless`); when no file backs that icon and the add-on's jar has a blockstate of that name
+  (`assets/botania/blockstates/sunbless.json`), the block atlas uses the texture it names (`botania:blocks/flower_gen_sunbless`,
+  `LegacySprites.otherVersionSprite`). 1.7.10 jars ship no blockstates, so this only answers across versions.
 - **Type checks and casts** see through the views; an object of the other version handed to this version's game types is converted on its way in.
 - **Reflection** (`Class.forName("...")` with a constant name): constructors and methods are also found under the caller's parameter types. A lookup
   the check cannot prove keeps the mod absent for that version.

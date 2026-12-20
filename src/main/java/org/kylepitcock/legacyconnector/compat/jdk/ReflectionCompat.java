@@ -360,6 +360,20 @@ public final class ReflectionCompat {
         return name.length() <= 3 && !name.isEmpty();
     }
 
+    /**
+     * A b1.7.3 game class (shim or synthesized) by its obfuscated or readable Beta name ({@code Minecraft.class.getDeclaredField("a")} for the
+     * instance), through Beta's own field list.
+     */
+    private static Field betaField(Class<?> owner, String name) {
+        String type = owner.getName();
+        if (!type.startsWith("legacyconnector.vb1_7_3.") && !type.startsWith("legacyconnector_synth.vb1_7_3.")) return null;
+        try {
+            return org.kylepitcock.legacyconnector.vb1_7_3.ReflectionB173.field(owner, name);
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
+    }
+
     private static Field notchField(Class<?> owner, String name, boolean declared) {
         if (!maybeNotch(name)) return null;
         String mcp = NotchNames.field(owner, name);
@@ -399,6 +413,8 @@ public final class ReflectionCompat {
             }
             Field notch = notchField(owner, name, true);
             if (notch != null) return notch;
+            Field beta = betaField(owner, name);
+            if (beta != null) return beta;
             // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
             Field added = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, true);
             if (added != null) return added;
@@ -420,6 +436,8 @@ public final class ReflectionCompat {
             }
             Field notch = notchField(owner, name, false);
             if (notch != null) return notch;
+            Field beta = betaField(owner, name);
+            if (beta != null && java.lang.reflect.Modifier.isPublic(beta.getModifiers())) return beta;
             Field added = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, false);
             if (added != null) return added;
             throw e;

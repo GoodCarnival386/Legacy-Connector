@@ -1,0 +1,52 @@
+package org.kylepitcock.legacyconnector.v1_20_1.migrate;
+
+import java.util.Iterator;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Team;
+
+/**
+ * Argument and result adapters of the bridges in forward/1.20.1/mc-bridges.tsv ("B3 overrides"): a mod's 1.20.1 override is called from the
+ * 1.21.1-shaped method with its old arguments, and its answer goes back in the 1.21.1 type.
+ */
+public final class OverrideBridges1201 {
+    private OverrideBridges1201() {}
+
+    /** {@code LivingEntity.getAttributeValue(Holder)}: the 1.20.1 override took the attribute itself. */
+    public static Attribute attributeOf(Holder<Attribute> holder) {
+        return holder == null ? null : holder.value();
+    }
+
+    /** {@code Entity.getTeam()}: 1.20.1 answered a {@code Team}; every team a scoreboard holds is a {@code PlayerTeam}. */
+    public static PlayerTeam playerTeam(Team team) {
+        return team instanceof PlayerTeam player ? player : null;
+    }
+
+    /** {@code Equipable.getEquipSound()}: 1.20.1 answered the sound event; registered sounds keep their registry holder. */
+    public static Holder<SoundEvent> soundHolder(SoundEvent sound) {
+        return sound == null ? null : BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound);
+    }
+
+    /** {@code ClientChunkCache.drop(ChunkPos)}: the 1.20.1 override took the chunk coordinates. */
+    public static int chunkX(ChunkPos pos) {
+        return pos.x;
+    }
+
+    public static int chunkZ(ChunkPos pos) {
+        return pos.z;
+    }
+
+    /** {@code PlaceRecipe.addItemToSlot(item, ...)}: 1.20.1 handed the ingredient iterator, from which the override took the next one. */
+    public static <T> Iterator<T> iteratorOf(T item) {
+        return java.util.List.of(item).iterator();
+    }
+
+    /** {@code Entity.igniteForTicks(ticks)}: the 1.20.1 override of {@code setSecondsOnFire(seconds)}, rounded up so a short fire still counts. */
+    public static int secondsOfTicks(int ticks) {
+        return ticks <= 0 ? ticks : (ticks + 19) / 20;
+    }
+}

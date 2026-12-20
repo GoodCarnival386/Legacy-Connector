@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(value = LivingEntity.class, priority = 100)
 public abstract class LivingEntityMobTypeLegacy1201Mixin {
-    private LegacyMobType getMobType() {
+    public LegacyMobType getMobType() {
         return MiscCompat.superMobType((LivingEntity) (Object) this);
     }
 
