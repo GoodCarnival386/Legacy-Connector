@@ -258,3 +258,5 @@ net/minecraft/world/item/Item	getFoodProperties	()Lnet/minecraft/world/food/Food
 # SpawnEggItem.getType(CompoundTag) (G-129): 1.20.1 asked it with the stack's tag; an egg made with no default type (one whose type comes from a
 # supplier filled in later) answered from its override, and 1.21.1's getType(stack) read the empty default instead
 net/minecraft/world/item/SpawnEggItem	getType	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/EntityType;	getType	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EntityType;	ItemStackNbt.getTag@0	-	-
+# DispenserBlockEntity.addItem(stack) (G-155): 1.21.1 puts a dispense remainder back through insertItem(stack), answering what is left
+net/minecraft/world/level/block/entity/DispenserBlockEntity	addItem	(Lnet/minecraft/world/item/ItemStack;)I	insertItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	-	self:OverrideBridges1201.insertItem:LegacyDispenserAdd	-

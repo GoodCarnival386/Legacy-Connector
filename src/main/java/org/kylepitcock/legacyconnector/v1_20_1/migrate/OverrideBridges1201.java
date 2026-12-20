@@ -69,6 +69,14 @@ public final class OverrideBridges1201 {
         return stack.get(net.minecraft.core.component.DataComponents.FOOD);
     }
 
+    /**
+     * {@code DispenserBlockEntity.insertItem(stack)} of a class that overrides 1.20.1's {@code addItem(stack)}: that put the whole stack into a free
+     * slot and answered the slot, or -1 when none was free. The 1.21.1 answer is what is left: nothing once the stack went in, else the stack.
+     */
+    public static net.minecraft.world.item.ItemStack insertItem(Object dispenser, net.minecraft.world.item.ItemStack stack) {
+        return ((LegacyDispenserAdd) dispenser).addItem(stack) < 0 ? stack : net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
     /** {@code Entity.igniteForTicks(ticks)}: the 1.20.1 override of {@code setSecondsOnFire(seconds)}, rounded up so a short fire still counts. */
     public static int secondsOfTicks(int ticks) {
         return ticks <= 0 ? ticks : (ticks + 19) / 20;
