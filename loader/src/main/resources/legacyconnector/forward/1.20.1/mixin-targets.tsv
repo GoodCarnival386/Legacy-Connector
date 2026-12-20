@@ -44,6 +44,14 @@ M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/S
 # Forge 1.20.1 VanillaInventoryCodeHooks.getItemHandler(level, x, y, z, side) found the item handler a hopper or dropper works with (block entities only; mods
 # add entities at its Optional.empty()); NeoForge 1.21.1 getItemHandlerAt: same parameters and answer, block capability first, then automation entities
 R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemHandlerAt
+# ItemStack.isSameItemSameTags(a, b) (same item, equal NBT) is 1.21.1 isSameItemSameComponents(a, b) (same item, equal data components): call sites
+# such as Inventory.findSlotMatchingItem keep the same call, so @At targets move to it
+A	net/minecraft/world/item/ItemStack	isSameItemSameTags	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItemSameComponents	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# StructureBlockEntity.loadStructure(level, unlimited, template) built the place settings and called StructureTemplate.placeInWorld; 1.21.1 private
+# placeStructure(level, template) does that part (the size check moved to its callers, so it is the unlimited case: the flag reads true). Name and
+# descriptor picked exactly: 1.21.1 has a public
+# placeStructure(ServerLevel) too
+M	net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;ZLnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)Z	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)V	0,MixinTargetCompat.trueFlag@,1	Z	name=placeStructure
 M	net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/MapItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
 M	net/minecraft/world/item/HangingEntityItem	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	0,MixinTargetCompat.levelOf@1,2,3
