@@ -59,6 +59,8 @@ public final class Early1201 {
         if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
             return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.get(field, target);
         }
+        // a stand-in for a game object (Forge 40's model bakery): the field is read of the object behind it
+        if (target != null && !field.getDeclaringClass().isInstance(target)) target = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveFields1201.receiver(target);
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);

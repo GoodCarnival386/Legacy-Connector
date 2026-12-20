@@ -504,6 +504,8 @@ net/minecraft/world/level/chunk/LevelChunkSection	bottomBlockY	()I	org/kylepitco
 net/minecraft/world/level/biome/TheEndBiomeSource	getHeightValue	(Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;II)F	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoises1165	endHeight	-
 net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	leaveVine
 # ATM 7 lane (2026-12-18): Forge 40 client API whose shape Forge 41 to NeoForge 1.21.1 changed
+# Forge 40's ModelBakery.getSpecialModels() (a Forge patch, overridden by ForgeModelBakery): the models mods asked for with addSpecialModel
+net/minecraft/client/resources/model/ModelBakery	getSpecialModels	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getSpecialModels	-
 # ModelBakeEvent.getModelLoader() answered Forge's bakery
 net/neoforged/neoforge/client/event/ModelEvent$BakingCompleted	getModelLoader	()Llegacyconnector/v1_20_1/net/minecraftforge/client/model/ForgeModelBakery;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientHooks1182	modelLoader	-
 # IItemRenderProperties became IClientItemExtensions (stage B forge-classes.tsv): its item renderer and font getters took other names and arguments

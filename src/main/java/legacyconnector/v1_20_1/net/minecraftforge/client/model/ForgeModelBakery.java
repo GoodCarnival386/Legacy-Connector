@@ -119,8 +119,14 @@ public final class ForgeModelBakery {
         if (current != null) org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.registerAdditional(current, model);
     }
 
-    public static synchronized Set<ResourceLocation> getSpecialModels() {
+    /** The models mods asked for with {@link #addSpecialModel}. */
+    public static synchronized Set<ResourceLocation> specialModels() {
         return Set.copyOf(SPECIAL);
+    }
+
+    /** Forge 37 to 40's {@code getSpecialModels()}, an instance method of the bakery (Integrated Dynamics reads it in its model loader). */
+    public Set<ResourceLocation> getSpecialModels() {
+        return specialModels();
     }
 
     /**

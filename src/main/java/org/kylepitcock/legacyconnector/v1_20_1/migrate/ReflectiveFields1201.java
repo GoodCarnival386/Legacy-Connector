@@ -21,6 +21,7 @@ public final class ReflectiveFields1201 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object getPrivateValue(Class cls, Object instance, String name) {
+        instance = receiver(instance);
         Object view = view(cls, instance, name);
         if (view != null) return view;
         try {
@@ -31,6 +32,19 @@ public final class ReflectiveFields1201 {
             if (accessor == null) throw e;
             return accessor.get(instance);
         }
+    }
+
+    private static final String FORGE_MODEL_BAKERY = "legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery";
+
+    /**
+     * The object a reflective access by name reads or writes: Forge 37 to 40's model bakery (the stand-in {@code ModelBakeEvent.getModelLoader()} hands
+     * out, a subclass of {@code ModelBakery} there) stands for the game's bakery behind it (CTM reads {@code ModelBakery.unbakedCache} of it).
+     */
+    public static Object receiver(Object instance) {
+        if (instance != null && instance.getClass().getName().equals(FORGE_MODEL_BAKERY)) {
+            return legacyconnector.v1_20_1.net.minecraftforge.client.model.ForgeModelBakery.toBakery(instance);
+        }
+        return instance;
     }
 
     /** True when the write was taken by a virtual field; false sends it to NeoForge's helper. */
