@@ -171,6 +171,7 @@
     "MappedRegistryCodecKeyMixin",
     "SynchedEntityDataDefineIdMixin",
     "BlockEntityNullStateMixin",
+    "BlockEntityLegacySetLevelMixin",
     "BaseRailWaterlogged1165Mixin",
     "LeavesWaterlogged1182Mixin",
     "CustomStatReregisterMixin",
