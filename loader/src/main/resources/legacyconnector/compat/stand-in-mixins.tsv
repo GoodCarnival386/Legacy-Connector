@@ -7,3 +7,5 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	flywheel$get
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	flywheel$freeBuffer	()V	freeMemory	()V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	flywheel$injectForRender	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat;I)V	beginWith	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat;I)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	flywheel$appendBufferUnsafe	(Ljava/nio/ByteBuffer;)V	appendVertices	(Ljava/nio/ByteBuffer;)V
+# Ponder (Create 6): BufferBuilderAccessor on BufferBuilder, the vertex count (shade changes of a scene's blocks)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	catnip$getVertices	()I	writtenVertices	()I

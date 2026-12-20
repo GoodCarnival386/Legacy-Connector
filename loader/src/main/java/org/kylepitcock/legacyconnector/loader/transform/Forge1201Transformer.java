@@ -1164,6 +1164,7 @@ public final class Forge1201Transformer {
         int palladiumLegacyCheckboxClassesDropped = 0;
         int scalaPickles = 0;
         java.util.concurrent.atomic.AtomicInteger collapsedTypeTests = new java.util.concurrent.atomic.AtomicInteger();
+        int interfaceFlagsFixed = 0;
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1861,6 +1862,10 @@ public final class Forge1201Transformer {
                     }
                 }
             }
+            // a call keeps the class/interface kind its compiler saw; where the host type changed kind (kind-changes.tsv) or another jar's class is the
+            // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
+            // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
+            interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
                 // the stack at branch targets changed: frames are computed again
@@ -1934,6 +1939,7 @@ public final class Forge1201Transformer {
                 result.notes.add("Kept-code check failed: " + ex);
             }
         }
+        if (interfaceFlagsFixed > 0) result.notes.add("Interface flags: " + interfaceFlagsFixed + " call(s) whose owner is the other kind (class / interface) on 1.21.1 corrected");
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;
