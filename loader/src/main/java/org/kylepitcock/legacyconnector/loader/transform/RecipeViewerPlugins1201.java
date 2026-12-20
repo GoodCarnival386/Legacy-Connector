@@ -27,6 +27,8 @@ final class RecipeViewerPlugins1201 {
     static final String ANNOTATION = "Lmezz/jei/api/JeiPlugin;";
     static final String LAZY = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LazyJeiPlugin";
     static final String SUFFIX = "$LcLazyJei";
+    /** The viewer's own package: its plugins stay as they are. */
+    static final String VIEWER_PACKAGE = "mezz/jei/";
 
     /**
      * For a plugin class: takes its plugin annotation off and answers the generated class that carries it now; null for any other class (and for a
@@ -34,6 +36,9 @@ final class RecipeViewerPlugins1201 {
      */
     static ClassNode wrap(ClassNode node) {
         if ((node.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) != 0) return null;
+        // the viewer's own plugins (a hosted legacy JEI): it finds them by class among the plugins it built (JEI 9-15: the vanilla plugin must be a
+        // VanillaPlugin, or it refuses to start), and they need nothing another mod's constructor sets up
+        if (node.name.startsWith(VIEWER_PACKAGE)) return null;
         if (!hasNoArgConstructor(node)) return null;
         AnnotationNode annotation = take(node.visibleAnnotations);
         if (annotation == null) annotation = take(node.invisibleAnnotations);

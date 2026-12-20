@@ -1280,6 +1280,8 @@ net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/Stri
 net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;[Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
 # 1.19.2 formatted an effect duration as a String (the 1.20.1 Component form has its own stage D row)
 net/minecraft/world/effect/MobEffectUtil	formatDuration	(Lnet/minecraft/world/effect/MobEffectInstance;F)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	formatDuration	-
+net/minecraft/world/effect/MobEffectInstance	setNoCounter	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	setNoCounter	-
+net/minecraft/world/effect/MobEffectInstance	isNoCounter	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	isNoCounter	-
 # math and directions: removed or renamed members
 net/minecraft/util/Mth	fastInvSqrt	(F)F	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fastInvSqrt	-
 net/minecraft/util/Mth	fastFloor	(D)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fastFloor	-
