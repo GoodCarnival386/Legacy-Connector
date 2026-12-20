@@ -787,6 +787,12 @@ public final class Forge1201Transformer {
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
         if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
+        if (Mixin1201.isMixin(node)) {
+            info.mixinTargets = SoftLink1201.mixinTargets(node);
+            java.util.Set<String> added = new java.util.HashSet<>();
+            for (MethodNode m : node.methods) if (SoftLink1201.addedByMixin(m)) added.add(m.name + m.desc);
+            info.mixinMethods = added;
+        }
         return info;
     }
 
