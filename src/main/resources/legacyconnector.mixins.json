@@ -37,6 +37,7 @@
     "CrashReportTrimMixin",
     "CommandsValidateDeferMixin",
     "LegacyQueryMethodsMixin",
+    "PlayerAquaAffinityLegacy1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",

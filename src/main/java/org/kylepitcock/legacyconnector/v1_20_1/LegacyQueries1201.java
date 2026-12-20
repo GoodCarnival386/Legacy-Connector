@@ -15,11 +15,14 @@ import org.slf4j.LoggerFactory;
 /**
  * Asks the 1.20.1 query methods that {@code LegacyQueryMethodsMixin} put back on {@code EnchantmentHelper} where 1.20.1 asked them, so that mods' injections
  * into them act again: {@code getFireAspect} after a living attacker's melee hit lands (1.20.1's {@code Player.attack} / {@code Mob.doHurtTarget}: the target
- * burns {@code level * 4} seconds). The method itself answers 0, so without such an injection nothing changes.
+ * burns {@code level * 4} seconds). The method itself answers 0, so without such an injection nothing changes. {@code hasAquaAffinity} is asked by
+ * {@code Player.getDigSpeed} underwater ({@code PlayerAquaAffinityLegacy1201Mixin}).
  */
 public final class LegacyQueries1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector");
     private static Method fireAspect;
+    private static Method aquaAffinity;
+    private static boolean aquaFailed;
     private static boolean failed;
 
     private LegacyQueries1201() {
@@ -48,6 +51,32 @@ public final class LegacyQueries1201 {
             failed = true;
             return 0;
         }
+    }
+
+    /** 1.20.1's {@code EnchantmentHelper.hasAquaAffinity(entity)} as mods' injections answer it (false when the method is absent or fails). */
+    public static boolean aquaAffinity(LivingEntity entity) {
+        Method m = aquaMethod();
+        if (m == null) return false;
+        try {
+            return (boolean) m.invoke(null, entity);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (!aquaFailed) LOG.warn("1.20.1 EnchantmentHelper.hasAquaAffinity failed (reported once): {}", e.toString());
+            aquaFailed = true;
+            aquaAffinity = null;
+            return false;
+        }
+    }
+
+    private static synchronized Method aquaMethod() {
+        if (aquaAffinity != null || aquaFailed) return aquaAffinity;
+        try {
+            Method m = EnchantmentHelper.class.getDeclaredMethod("hasAquaAffinity", LivingEntity.class);
+            m.setAccessible(true);
+            aquaAffinity = m;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            aquaFailed = true;
+        }
+        return aquaAffinity;
     }
 
     private static synchronized Method method() {
