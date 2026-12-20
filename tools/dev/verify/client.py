@@ -5,11 +5,14 @@
 
 A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.`: the mods folder itself), `world: <preset>` and
 `script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/) and `data: <zip fragment>` (a zip found
-like the jars, extracted into the game directory: the part of a mod's archive its readme puts in the minecraft folder), then one step per line:
+like the jars, extracted into the game directory: the part of a mod's archive its readme puts in the minecraft folder) and `server: [port]` (a
+dedicated server with the same jars, started before the client in its own folder beside the game directory; default port VERIFY_SERVER_PORT or
+25760; a bare `connect` step joins it), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
   shot <name>                      screenshot, copied to build/devtools/verify-client/<scenario>/<name>.png
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
+  serverlogabsent <regex>          the same for the scenario's dedicated server (needs `server:`)
   # comment
 """
 import json
@@ -49,8 +52,9 @@ class Step:
 
 
 class Scenario:
-    def __init__(self, name, mods, world, steps, scripts=(), data=()):
+    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
+        self.server = server  # port of the dedicated server the scenario joins, or None
 
 
 def _check_regex(name, no, pat):
@@ -61,7 +65,7 @@ def _check_regex(name, no, pat):
 
 
 def parse_scenario(name, text):
-    mods, world, steps, scripts, data = [], "minecraft:flat", [], [], []
+    mods, world, steps, scripts, data, server = [], "minecraft:flat", [], [], [], None
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -72,6 +76,11 @@ def parse_scenario(name, text):
             if len(parts) != 2:
                 raise ScenarioError("%s:%d: mods needs '<version-folder> <jar fragment>'" % (name, no))
             mods.append((parts[0], parts[1].strip()))
+        elif low.startswith("server:"):
+            val = line[7:].strip()
+            if val and not val.isdigit():
+                raise ScenarioError("%s:%d: server takes an optional port number" % (name, no))
+            server = int(val) if val else int(os.environ.get("VERIFY_SERVER_PORT", "25760"))
         elif low.startswith("world:"):
             world = line[6:].strip()
         elif low.startswith("script:"):
@@ -94,17 +103,26 @@ def parse_scenario(name, text):
                 raise ScenarioError("%s:%d: empty regex or JavaScript" % (name, no))
             _check_regex(name, no, pat)
             steps.append(Step("expect", line, no, pattern=pat, js=js))
-        elif low.startswith("logabsent "):
-            pat = line[10:].strip()
+        elif low.startswith("logabsent ") or low.startswith("serverlogabsent "):
+            kind = low.split()[0]
+            pat = line[len(kind):].strip()
             _check_regex(name, no, pat)
-            steps.append(Step("logabsent", line, no, pattern=pat))
+            steps.append(Step(kind, line, no, pattern=pat))
         elif low.startswith("shot "):
             steps.append(Step("shot", line, no, text=line[5:].strip().split()[0]))
         else:
             steps.append(Step("control", line, no, text=line))
     if not steps:
         raise ScenarioError("%s: no steps" % name)
-    return Scenario(name, mods, world, steps, scripts, data)
+    if server is None and any(st.kind == "control" and st.text.split()[0] == "connect" and len(st.text.split()) == 1 for st in steps):
+        raise ScenarioError("%s: a bare 'connect' needs a 'server:' header" % name)
+    if server is None and any(st.kind == "serverlogabsent" for st in steps):
+        raise ScenarioError("%s: 'serverlogabsent' needs a 'server:' header" % name)
+    if server is not None:
+        for st in steps:
+            if st.kind == "control" and st.text.strip() == "connect":
+                st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
+    return Scenario(name, mods, world, steps, scripts, data, server)
 
 
 def matches(pattern, answer):
@@ -122,7 +140,7 @@ def log_hit(pattern, log_text):
 
 def step_timeout(step):
     """Seconds a step may take to answer: a minute plus the ticks it holds keys or waits."""
-    if step.line.startswith("reload"):
+    if step.line.startswith(("reload", "connect")):
         return 240
     m = re.match(r"(wait|holduse|walk|attack|sneak|jump)\s+(?:\w+\s+)?(\d+)", step.line)
     return 60 + (int(m.group(2)) / 10 if m else 0)
@@ -130,7 +148,7 @@ def step_timeout(step):
 
 def bad_control_answer(answer):
     a = answer.strip()
-    return a.startswith(("error:", "unknown command", "use: no block", "screenshot failed", "holdkey: no key"))
+    return a.startswith(("error:", "unknown command", "use: no block", "screenshot failed", "holdkey: no key", "connect failed"))
 
 
 def format_result(name, status, detail=""):
@@ -288,6 +306,125 @@ def prepare(jars, game_dir, scripts=(), data=()):
         print("data: %d file(s) from %s" % (extract_data(archive, game_dir), os.path.basename(archive)))
 
 
+def server_properties(port, world):
+    """server.properties of a scenario's dedicated server: offline (the test client has no account), its own port, the scenario's world type."""
+    props = ["server-port=%d" % port, "query.port=%d" % port, "online-mode=false", "enforce-secure-profile=false", "spawn-protection=0",
+             "level-seed=1710", "max-tick-time=-1", "level-type=" + world.replace(":", "\\:"), "gamemode=survival"]
+    if world == "minecraft:flat":  # a flat world needs its layers (an empty generator-settings logs "No key layers")
+        props.append('generator-settings={"layers"\\:[{"block"\\:"minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:2},'
+                     '{"block"\\:"minecraft\\:grass_block","height"\\:1}],"biome"\\:"minecraft\\:plains"}')
+    return "\n".join(props + [""])
+
+
+def offline_uuid(name):
+    """The UUID an offline-mode server gives a player name (Java's UUID.nameUUIDFromBytes of "OfflinePlayer:<name>")."""
+    import hashlib
+    import uuid
+    h = bytearray(hashlib.md5(("OfflinePlayer:" + name).encode("utf-8")).digest())
+    h[6] = (h[6] & 0x0F) | 0x30
+    h[8] = (h[8] & 0x3F) | 0x80
+    return str(uuid.UUID(bytes=bytes(h)))
+
+
+def server_ops(names):
+    """ops.json making the test client's player an operator (level 4), so its commands (TooManyItems' /give in multiplayer) are allowed."""
+    return json.dumps([{"uuid": offline_uuid(n), "name": n, "level": 4, "bypassesPlayerLimit": False} for n in names], indent=2)
+
+
+SERVER_OVERRIDES = {"legacyconnector.autostopTicks": "0", "legacytest.autostop": "false", "legacyconnector.entitySelfTest": "false",
+                    "legacyconnector.assetsSelfTest": "false"}
+
+
+def server_command(lines):
+    """The java command written by writeServerSubTestLaunch, made a plain long-lived server: no autostop, no self tests (they register test
+    content the joining client does not have), not marked as an unattended test. The properties sit in an @argfile, and the last -D wins, so
+    the overrides follow the JVM argfile (or the java executable when there is none); inline copies are rewritten as well."""
+    out, at = [], 1
+    for a in lines:
+        if a.startswith("-D") and "=" in a and a[2:].split("=", 1)[0] in SERVER_OVERRIDES:
+            k = a[2:].split("=", 1)[0]
+            a = "-D%s=%s" % (k, SERVER_OVERRIDES[k])
+        out.append(a)
+        if a.startswith("@") and "VmArgs" in a:
+            at = len(out)
+    return out[:at] + ["-D%s=%s" % kv for kv in SERVER_OVERRIDES.items()] + out[at:]
+
+
+class Server:
+    """A scenario's dedicated server (header `server:`): the same jars as the client, java started directly from writeServerSubTestLaunch."""
+
+    def __init__(self, game_dir, port):
+        self.dir, self.port, self.proc, self.log = game_dir + "-server", port, None, None
+
+    def latest_log(self):
+        """The server's logs/latest.log so far ("" before it exists)."""
+        try:
+            with open(os.path.join(self.dir, "logs", "latest.log"), encoding="utf-8", errors="replace") as f:
+                return f.read()
+        except OSError:
+            return ""
+
+    def start(self, jars, world, out_dir, timeout):
+        for sub in ("mods", "world", "logs", "crash-reports", os.path.join(".legacyconnector", "cache")):
+            shutil.rmtree(os.path.join(self.dir, sub), ignore_errors=True)
+        os.makedirs(os.path.join(self.dir, "mods"), exist_ok=True)
+        for ver, jar in jars:
+            d = os.path.join(self.dir, "mods", ver)
+            os.makedirs(d, exist_ok=True)
+            shutil.copy2(jar, d)
+        with open(os.path.join(self.dir, "eula.txt"), "w") as f:
+            f.write("eula=true\n")
+        with open(os.path.join(self.dir, "server.properties"), "w") as f:
+            f.write(server_properties(self.port, world))
+        # VERIFY_SERVER_OPS: player names made operators (default Dev, the development client's name)
+        with open(os.path.join(self.dir, "ops.json"), "w") as f:
+            f.write(server_ops(os.environ.get("VERIFY_SERVER_OPS", "Dev").split()))
+        glog = os.path.join(out_dir, "server-gradle.log")
+        with open(glog, "w") as g:
+            r = subprocess.run([os.environ.get("BASH_EXE", "bash"), "./gradlew", "writeServerSubTestLaunch", "-q"], cwd=ROOT, stdout=g, stderr=subprocess.STDOUT)
+        launch = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunch.txt")
+        if r.returncode != 0 or not os.path.isfile(launch):
+            raise RuntimeError("writeServerSubTestLaunch failed (see %s)" % glog)
+        with open(launch, encoding="utf-8") as f:
+            cmd = server_command([l.rstrip("\r\n") for l in f if l.strip()])
+        env = dict(os.environ)
+        envf = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunchEnv.txt")
+        if os.path.isfile(envf):
+            for kv in open(envf, encoding="utf-8").read().splitlines():
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    env[k] = v
+        self.log = os.path.join(out_dir, "server.log")
+        self.out = open(self.log, "w")
+        self.proc = subprocess.Popen(cmd, cwd=self.dir, env=env, stdin=subprocess.PIPE, stdout=self.out, stderr=subprocess.STDOUT, text=True)
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.proc.poll() is not None:
+                raise RuntimeError("the dedicated server exited (%d) before it was ready (see %s)" % (self.proc.returncode, self.log))
+            with open(self.log, encoding="utf-8", errors="replace") as f:
+                if re.search(r"\]: Done \(", f.read()):
+                    return
+            time.sleep(2)
+        raise RuntimeError("the dedicated server was not ready after %ds (see %s)" % (timeout, self.log))
+
+    def stop(self):
+        if self.proc is None:
+            return
+        try:
+            if self.proc.poll() is None:
+                self.proc.stdin.write("stop\n")
+                self.proc.stdin.flush()
+                self.proc.wait(60)
+        except Exception:
+            pass
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self.out.close()
+        sl = os.path.join(self.dir, "logs", "latest.log")
+        if os.path.isfile(sl):
+            shutil.copy2(sl, os.path.join(os.path.dirname(self.log), "server-latest.log"))
+
+
 def shot_dir(game_dir):
     """The -PshotDir value: relative to the checkout when the game directory is inside it (quick-shots.sh splits EXTRA on spaces), else absolute."""
     try:
@@ -320,6 +457,14 @@ def run_scenario(sc, out_root):
     shutil.rmtree(shots, ignore_errors=True)
     os.makedirs(shots, exist_ok=True)
     prepare(jars, game_dir, sc.scripts, data)
+    server = None
+    if sc.server is not None:
+        server = Server(game_dir, sc.server)
+        try:
+            server.start(jars, sc.world, shots, WORLD_TIMEOUT)
+        except RuntimeError as e:
+            server.stop()
+            return "FAIL", str(e)
     cl = Client(game_dir)
     # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
     # layer's own Scala library on the development class path would otherwise clash with)
@@ -347,7 +492,7 @@ def run_scenario(sc, out_root):
         cl.send("wait 40", 60)
         for st in sc.steps:
             try:
-                bad = run_step(cl, st)
+                bad = run_step(cl, st, server)
             except (TimeoutError, RuntimeError) as e:
                 bad = str(e)
             if bad:
@@ -375,14 +520,19 @@ def run_scenario(sc, out_root):
         lg = os.path.join(game_dir, "logs", "latest.log")
         if os.path.isfile(lg):
             shutil.copy2(lg, os.path.join(shots, "latest.log"))
+        if server is not None:
+            server.stop()
     return status, detail
 
 
-def run_step(cl, st):
+def run_step(cl, st, server=None):
     """Runs one step; returns None when it passed, else the failure text."""
     if st.kind == "logabsent":
         hit = log_hit(st.pattern, cl.log())
         return "log contains: " + hit[:200] if hit else None
+    if st.kind == "serverlogabsent":
+        hit = log_hit(st.pattern, server.latest_log() if server is not None else "")
+        return "server log contains: " + hit[:200] if hit else None
     if st.kind == "expect":
         end = time.time() + EXPECT_RETRY
         while True:
@@ -395,7 +545,7 @@ def run_step(cl, st):
     if st.kind == "shot":
         ans = cl.send("shot " + st.text, 60)
         return None if ans.startswith("saved") else ans
-    ans = cl.send(st.line, step_timeout(st))
+    ans = cl.send(st.text or st.line, step_timeout(st))
     return ("answered: " + ans[:300]) if bad_control_answer(ans) else None
 
 
