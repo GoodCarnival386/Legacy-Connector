@@ -404,4 +404,25 @@ class BuildHeightRewriterTest implements Opcodes {
                 ALOAD + " 0", String.valueOf(GETFIELD), String.valueOf(LDC), String.valueOf(DCMPL), String.valueOf(IFLE),
                 String.valueOf(RETURN)), ops(m));
     }
+
+    @Test
+    void voidPosYShiftsThePlainZeroThreshold() {
+        ClassNode n = node();
+        MethodNode m = method(n, ACC_PUBLIC, "()V");
+        Label out = new Label();
+        // if (this.posY < 0.0D) kill(): Galacticraft's rockets
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, "mod/Placer", "posY", "D");
+        m.visitInsn(DCONST_0);
+        m.visitInsn(DCMPG);
+        m.visitJumpInsn(IFGE, out);
+        m.visitLabel(out);
+        m.visitInsn(RETURN);
+
+        assertEquals(1, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10));
+        assertEquals(List.of(
+                ALOAD + " 0", String.valueOf(GETFIELD), ALOAD + " 0", String.valueOf(LDC),
+                INVOKESTATIC + " shiftBottom(Llegacyconnector/v1_7_10/net/minecraft/entity/Entity;D)D",
+                String.valueOf(DCMPG), String.valueOf(IFGE), String.valueOf(RETURN)), ops(m));
+    }
 }
