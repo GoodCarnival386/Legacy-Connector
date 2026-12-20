@@ -396,6 +396,15 @@ public final class Misc1165 {
         return bucket == null || bucket == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(bucket);
     }
 
+    /**
+     * {@code ModList.isLoaded(id)} for a 1.16.5 mod: an installed library whose 1.20.1 API lacks what the 1.16.5 one had reads as absent, so the mod takes its
+     * own path without it ({@link org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe}).
+     */
+    public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
+        return org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe.compatible(list, modId)
+                && legacyconnector.v1_20_1.ForgeApiTail1201.modListIsLoaded(list, modId);
+    }
+
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
         return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
