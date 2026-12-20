@@ -19,14 +19,29 @@ public final class JeiCompat {
 
     /** {@code IPlatformFluidHelper.create(Fluid, long)} took the fluid; the new one takes its holder. */
     public static Object createFluid(IPlatformFluidHelper<?> helper, Fluid fluid, long amount) {
-        return helper.create(fluid.builtInRegistryHolder(), amount);
+        return helper.create(shownFluid(fluid).builtInRegistryHolder(), amount);
     }
 
     /** The tag version: the NBT becomes the stack's custom data. */
     public static Object createFluid(IPlatformFluidHelper<?> helper, Fluid fluid, long amount, CompoundTag tag) {
-        if (tag == null || tag.isEmpty()) return helper.create(fluid.builtInRegistryHolder(), amount);
+        Fluid shown = shownFluid(fluid);
+        if (tag == null || tag.isEmpty()) return helper.create(shown.builtInRegistryHolder(), amount);
         DataComponentPatch patch = DataComponentPatch.builder().set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy())).build();
-        return helper.create(fluid.builtInRegistryHolder(), amount, patch);
+        return helper.create(shown.builtInRegistryHolder(), amount, patch);
+    }
+
+    /**
+     * The fluid JEI 19 can show for {@code fluid}: a flowing fluid as its source. JEI 15 took any non-empty fluid stack; JEI 19 also requires a source
+     * fluid ({@code FluidIngredientHelper.isValidIngredient}) and answers no typed ingredient for a flowing one. Mods that list every fluid of a tag
+     * (which holds the flowing variants too) then got nothing back and failed the whole recipe page (a null clickable ingredient). The source is
+     * the same liquid, shown as JEI 15 showed it.
+     */
+    static Fluid shownFluid(Fluid fluid) {
+        if (fluid instanceof net.minecraft.world.level.material.FlowingFluid flowing && !fluid.isSource(fluid.defaultFluidState())) {
+            Fluid source = flowing.getSource();
+            if (source != null && source != net.minecraft.world.level.material.Fluids.EMPTY) return source;
+        }
+        return fluid;
     }
 
     /** {@code ISubtypeRegistration.useNbtForSubtypes(Item...)}: the subtype of these items is their NBT, i.e. the custom data component. */
