@@ -137,6 +137,7 @@ net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/netw
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.noiseSettingsCodec
 net/minecraft/world/level/dimension/DimensionType	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionTypeCodec
 net/minecraft/world/level/biome/Biome	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.biomeCodec
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType	LIST_CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.processorListCodec
 # Forge 36's STATIC ForgeIngameGui members (left_height/right_height, renamed to leftHeight/rightHeight by the 1.18.2 rows, and the render* flags): a 1.16
 # static read goes to IngameGui1165 (the game's bar heights, the vanilla elements' enabled state); 1.18.2's instance fields stay as they are. Writes: $put$ rows in mc-calls.tsv
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	leftHeight	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.leftHeight

@@ -201,10 +201,31 @@ final class Worldgen1165 {
             if (o == null || !(o.get("features") instanceof JsonArray steps)) continue;
             o.add("features", ctx.biomeFeatures(steps));
             if (o.get("carvers") instanceof JsonObject carvers) o.add("carvers", ctx.biomeCarvers(carvers));
+            if (o.get("effects") instanceof JsonObject effects) effectSounds(effects);
             out.put(e.getKey(), json(o));
             stats.add("worldgen_1165_biome_converted");
         }
         return out;
+    }
+
+    /**
+     * The sounds of a 1.16 biome's effects: 1.16's sound codec made a sound event of the location it read ({@code new SoundEvent(location)}), so
+     * {@code "music": {"sound": "mod:biome.x.music"}} named the sound's location (the {@code sounds.json} key), whatever name the mod registered the
+     * event under; 1.21.1 reads a sound event registry id there, or an inline event. Each becomes the inline event of that location
+     * ({@code {"sound_id": ...}}), which plays the same sound. Ambient, mood, additions and music.
+     */
+    static void effectSounds(JsonObject effects) {
+        inlineSound(effects, "ambient_sound");
+        for (String key : new String[] {"mood_sound", "additions_sound", "music"}) {
+            if (effects.get(key) instanceof JsonObject sound) inlineSound(sound, "sound");
+        }
+    }
+
+    private static void inlineSound(JsonObject o, String key) {
+        if (!(o.get(key) instanceof com.google.gson.JsonPrimitive p) || !p.isString()) return;
+        JsonObject event = new JsonObject();
+        event.addProperty("sound_id", p.getAsString());
+        o.add(key, event);
     }
 
     /** A converted feature: the configured feature (inline object, or a configured feature id) and its placement modifiers. */
@@ -348,6 +369,21 @@ final class Worldgen1165 {
                         c.addProperty("discard_chance_on_air_exposure", type.equals("minecraft:no_surface_ore") ? 1.0 : 0.0);
                     }
                     t = "minecraft:ore";
+                }
+                // 1.16's ReplaceBlockFeature (registered as emerald_ore): the state where the block is exactly the target state; 1.17 renamed it
+                case "minecraft:emerald_ore", "minecraft:replace_single_block" -> {
+                    if (c.has("target") && c.has("state")) {
+                        JsonObject rule = new JsonObject();
+                        rule.addProperty("predicate_type", "minecraft:blockstate_match");
+                        rule.add("block_state", c.remove("target"));
+                        JsonObject entry = new JsonObject();
+                        entry.add("target", rule);
+                        entry.add("state", c.remove("state"));
+                        JsonArray targets = new JsonArray();
+                        targets.add(entry);
+                        c.add("targets", targets);
+                    }
+                    t = "minecraft:replace_single_block";
                 }
                 case "minecraft:random_patch", "minecraft:flower", "minecraft:no_bonemeal_flower" -> c = randomPatch(c);
                 case "minecraft:random_selector" -> {
