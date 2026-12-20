@@ -561,9 +561,23 @@ public final class ForgeApiTail1201 {
      * runs before any mod loads): the loading list answers, as Forge's mod list was complete from the start.
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
-        if (list != null) return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId)));
+        if (list != null) {
+            return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId))) || (reservedHostId(modId) != null && list.isLoaded(reservedHostId(modId)));
+        }
         var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && (loading.getModFileById(modId) != null || loading.getModFileById(fmlId(modId)) != null);
+        return loading != null && (loading.getModFileById(modId) != null || loading.getModFileById(fmlId(modId)) != null
+                || (reservedHostId(modId) != null && loading.getModFileById(reservedHostId(modId)) != null));
+    }
+
+    /**
+     * The FML id a hosted 1.20.1 mod with a reserved id loads under ({@code computercraft} -> {@code computercraft_legacy}, the loader's reserved id
+     * units), or null for any other id. Native mods do not see that copy; legacy code does, also when the id reaches {@code ModList} as a value (a mod's
+     * own {@code isModLoaded(String)} helper), which the loader's constant rewrite cannot follow.
+     */
+    static String reservedHostId(String modId) {
+        if (modId == null) return null;
+        String id = modId.toLowerCase(java.util.Locale.ROOT);
+        return org.kylepitcock.legacyconnector.core.Ids.reserved(id) ? org.kylepitcock.legacyconnector.core.Ids.modernModId(id) : null;
     }
 
     private static final java.util.regex.Pattern VALID_MOD_ID = java.util.regex.Pattern.compile("^[a-z][a-z0-9_]{1,63}$");
@@ -581,7 +595,9 @@ public final class ForgeApiTail1201 {
     /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerById(net.neoforged.fml.ModList list, String modId) {
         var c = list.getModContainerById(modId);
-        return c.isPresent() || fmlId(modId).equals(modId) ? c : list.getModContainerById(fmlId(modId));
+        if (c.isEmpty() && !fmlId(modId).equals(modId)) c = list.getModContainerById(fmlId(modId));
+        String hosted = c.isEmpty() ? reservedHostId(modId) : null;
+        return hosted == null ? c : list.getModContainerById(hosted);
     }
 
     /**

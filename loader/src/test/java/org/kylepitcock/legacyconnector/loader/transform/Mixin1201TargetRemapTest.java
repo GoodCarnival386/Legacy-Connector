@@ -612,6 +612,18 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 "an injection into finalizeMobSpawn");
     }
 
+    /** 1.20.1's Minecraft.clearLevel(screen) tore the world down; 1.21.1 does it in disconnect(screen, keepPacks), not the one-argument disconnect. */
+    @Test
+    void clearLevelIsTheTwoArgumentDisconnect_minecraft() {
+        String screen = "Lnet/minecraft/client/gui/screens/Screen;";
+        ClassNode n = mixin("m/MinecraftMixin", "net/minecraft/client/Minecraft");
+        handler(n, "onLeave", "(" + screen + CI + ")V", "clearLevel(" + screen + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).equals("disconnect(" + screen + "Z)V")),
+                "an injection into disconnect(Screen, boolean)");
+    }
+
     /** setViewDistance is setServerViewDistance in 1.21.1, same parameter. */
     @Test
     void renamedMethod_chunkMapSetViewDistance() {

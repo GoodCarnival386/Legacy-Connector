@@ -54,10 +54,13 @@ public class ConfiguredStructureFeature1171<C extends FeatureConfiguration> exte
         return start;
     }
 
-    /** The biomes mods added the structure to while biomes loaded (1.17's {@code BiomeLoadingEvent}), once that ran. */
+    /**
+     * The biomes mods added the structure to while biomes loaded (1.17's {@code BiomeLoadingEvent}) and the biomes whose 1.16 files start it, once
+     * the server's registries exist.
+     */
     @Override
     public HolderSet<Biome> biomes() {
-        HolderSet<Biome> added = Structures1171.biomes(feature1171());
+        HolderSet<Biome> added = Structures1171.biomes(feature1171(), this);
         return added != null ? added : super.biomes();
     }
 
