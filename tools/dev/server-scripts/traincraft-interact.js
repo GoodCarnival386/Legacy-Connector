@@ -45,7 +45,7 @@ if (tick == 0) {
     var cur = pl.inventory.getCurrentItem();
     var r;
     try { r = lg2.interactFirst(pl); } catch (ex) { r = "threw " + ex; }
-    out2.push(id + ": held=" + (cur == null ? "null" : cur.getItem().getClass().getName() + " dmg " + cur.getItemDamage()) + " isRemote=" + lg2.worldObj.isRemote + " interactFirst=" + r + " color=" + colorOf(CART) + " riding=" + (p.getVehicle() != null));
+    out2.push(id + ": held=" + (cur == null ? "null" : cur.getItem().getClass().getName() + " dmg " + cur.getItemDamage()) + " interactFirst=" + r + " color=" + colorOf(CART) + " riding=" + (p.getVehicle() != null));
     if (p.getVehicle() != null) p.stopRiding();
   });
   out2.join("\n");
