@@ -1312,6 +1312,7 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubclasses);
+            viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubclasses);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;

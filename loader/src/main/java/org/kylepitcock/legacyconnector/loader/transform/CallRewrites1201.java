@@ -504,6 +504,83 @@ public final class CallRewrites1201 {
     static final String COMPOUND = "net/neoforged/neoforge/common/crafting/CompoundIngredient";
 
     /** {@code compoundSubclasses}: the mod's classes that extend {@link #COMPOUND}; {@code new Sub(list)} becomes the factory call. */
+    static final String INGREDIENT = "net/minecraft/world/item/crafting/Ingredient";
+
+    /**
+     * A mod's subclass of the compound ingredient that only opened its constructor, often with a factory of its own
+     * ({@code static Sub of(Ingredient... parts) { return new Sub(Arrays.asList(parts)); }}, Forge 36 to 47). NeoForge's compound ingredient is a final
+     * record carried by a plain {@code Ingredient}, so {@code new Sub(list)} is built through the factory ({@link #apply(ClassNode, java.util.Set)}) and
+     * the subclass's type becomes {@code Ingredient} wherever the jar names it as a type: method and field descriptors, casts, arrays, frames and local
+     * variables. The class itself keeps its static methods and extends {@code Object} (it can no longer extend a final class); its constructor is never
+     * called any more.
+     */
+    static int retypeCompoundSubclasses(ClassNode node, java.util.Set<String> compoundSubclasses) {
+        if (compoundSubclasses.isEmpty()) return 0;
+        int[] n = {0};
+        java.util.function.UnaryOperator<String> desc = d -> {
+            if (d == null) return null;
+            String out = d;
+            for (String sub : compoundSubclasses) out = out.replace("L" + sub + ";", "L" + INGREDIENT + ";").replace("L" + sub + "<", "L" + INGREDIENT + "<");
+            if (!out.equals(d)) n[0]++;
+            return out;
+        };
+        java.util.function.UnaryOperator<Object> frameType = t -> t instanceof String s && compoundSubclasses.contains(s) ? INGREDIENT : t;
+        if (compoundSubclasses.contains(node.name) && COMPOUND.equals(node.superName)) {
+            node.superName = "java/lang/Object";
+            for (MethodNode m : node.methods) {
+                if (!m.name.equals("<init>") || m.instructions == null) continue;
+                for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                    if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(COMPOUND) && call.name.equals("<init>")) {
+                        // drop the super constructor's arguments (one list), keep the receiver for Object's
+                        InsnList drop = new InsnList();
+                        for (org.objectweb.asm.Type ignored : org.objectweb.asm.Type.getArgumentTypes(call.desc)) drop.add(new InsnNode(Opcodes.POP));
+                        m.instructions.insertBefore(call, drop);
+                        call.owner = "java/lang/Object";
+                        call.desc = "()V";
+                        n[0]++;
+                    }
+                }
+            }
+        }
+        for (org.objectweb.asm.tree.FieldNode f : node.fields) {
+            f.desc = desc.apply(f.desc);
+            f.signature = desc.apply(f.signature);
+        }
+        for (MethodNode m : node.methods) {
+            m.desc = desc.apply(m.desc);
+            m.signature = desc.apply(m.signature);
+            if (m.localVariables != null) {
+                for (org.objectweb.asm.tree.LocalVariableNode v : m.localVariables) {
+                    v.desc = desc.apply(v.desc);
+                    v.signature = desc.apply(v.signature);
+                }
+            }
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof MethodInsnNode call) {
+                    call.desc = desc.apply(call.desc);
+                } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode field) {
+                    field.desc = desc.apply(field.desc);
+                } else if (in instanceof TypeInsnNode type && type.getOpcode() != Opcodes.NEW) {
+                    if (compoundSubclasses.contains(type.desc)) {
+                        // instanceof Sub stays: nothing is a Sub any more, as nothing built through the factory was one
+                        if (type.getOpcode() != Opcodes.INSTANCEOF) {
+                            type.desc = INGREDIENT;
+                            n[0]++;
+                        }
+                    } else {
+                        type.desc = desc.apply(type.desc);
+                    }
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    indy.desc = desc.apply(indy.desc);
+                } else if (in instanceof org.objectweb.asm.tree.FrameNode frame) {
+                    if (frame.local != null) frame.local.replaceAll(frameType);
+                    if (frame.stack != null) frame.stack.replaceAll(frameType);
+                }
+            }
+        }
+        return n[0];
+    }
     /**
      * 1.20.1 accepted integer pixel dimensions for AmethystClusterBlock; 1.21.1
      * keeps the same height/xzOffset values as floats. At each exact legacy call,
