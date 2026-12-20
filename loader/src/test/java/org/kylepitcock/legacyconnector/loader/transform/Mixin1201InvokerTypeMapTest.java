@@ -168,6 +168,21 @@ class Mixin1201InvokerTypeMapTest {
         org.junit.jupiter.api.Assertions.assertTrue(stand.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201|furnaceCanBurn|"), stand);
     }
 
+    /**
+     * Botania's (1.18.2) {@code AccessorLivingEntity.callCreateLootContext(boolean, DamageSource)}: 1.20 builds the parameters inside dropFromLootTable. The
+     * call row spells out its receiver-first helper descriptor; the invoker takes that row (ATM7 client run 19: a soft link threw in the drop event).
+     */
+    @Test
+    void createLootContextInvokerTakesTheRowWithAnExplicitHelperDescriptor() {
+        String desc = "(ZLnet/minecraft/world/damagesource/DamageSource;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callCreateLootContext", desc, null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m, "net/minecraft/world/entity/LivingEntity",
+                "m/AccessorLivingEntity", st, Mc1201Tables.forSource("1.18.2"), new Mc1201Hierarchy()));
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192|entityLootContext|(Lnet/minecraft/world/entity/LivingEntity;"
+                + desc.substring(1), st.instanceStandIns.get("m/AccessorLivingEntity.callCreateLootContext" + desc));
+    }
+
     /** 1.20.1's {@code RenderChunk.beginLayer(BufferBuilder)}: the section has no such method in 1.21.1; the invoker starts the buffer through the helper. */
     @Test
     void beginLayerInvokerCallsTheHelper() {
