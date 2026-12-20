@@ -277,8 +277,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   tinted); setting the shader colour (the game, a legacy `RenderSystem.color4f`) sets both. Seen in a client, scenario `gl1165-raw-callers`: a
   compiled list's translate and colour apply when it is called and not while compiling, the shader colour is white after Light Overlay's
   crosses, a raw `glColor` colours a legacy blit (1500 of 1500 pixels each). Raw `glClipPlane` with `glEnable(GL_CLIP_PLANEn)`
-  is kept in eye space and clips in the fixed-function programs of 1.16 render types (`GlFixed1165.clip`; a draw a core shader makes, as under an
-  Iris shader pack, is not clipped). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
+  is kept in eye space and clips in the fixed-function programs of 1.16 render types (`GlFixed1165.clip`). A draw a core shader makes while a plane is on
+  (a vanilla render type a mod wraps with a plane, or any draw while an Iris shader pack replaces the core shaders) is clipped on the CPU before
+  the upload (`core/glsl/ClipMesh`: each primitive cut against the planes in eye space, before the projection, so the cut is exact; with no plane on
+  the draw path does nothing more and allocates nothing), and a vertex buffer a mod keeps and draws again is read back and clipped with the planes
+  current at that draw, as GL did. Seen in a client, scenario `clip1165-draw` (plain, Sodium, Iris with Complementary Reimagined): a wall cut at the
+  screen centre by the plane x >= 0, 0 of 18,867 pixels left on the cut side. Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
   GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
   along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
   (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. The shade
