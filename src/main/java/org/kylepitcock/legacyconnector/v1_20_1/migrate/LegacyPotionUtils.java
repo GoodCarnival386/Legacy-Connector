@@ -51,16 +51,24 @@ public final class LegacyPotionUtils {
         return PotionContents.getColor(potion.getEffects());
     }
 
-    /** {@code PotionUtils.getPotion(CompoundTag)}: the {@code Potion} id of an item tag, water when absent. */
+    /**
+     * {@code PotionUtils.getPotion(CompoundTag)}: the {@code Potion} id of an item tag, water when absent. A stack's own tag view without the key
+     * answers the stack's potion: {@code PotionUtils.setPotion(stack, ...)} keeps it in the potion component, which that view does not hold.
+     */
     public static Potion getPotion(net.minecraft.nbt.CompoundTag tag) {
         if (tag != null && tag.contains("Potion", net.minecraft.nbt.Tag.TAG_STRING)) {
             net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("Potion"));
             if (id != null && net.minecraft.core.registries.BuiltInRegistries.POTION.containsKey(id)) return org.kylepitcock.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.POTION, id);
         }
+        if (tag instanceof LiveItemTag live) return getPotion(live.stack());
         return Potions.WATER.value();
     }
 
-    /** {@code PotionUtils.getCustomEffects(CompoundTag)}: the {@code CustomPotionEffects} list of an item tag. */
+    /**
+     * {@code PotionUtils.getCustomEffects(CompoundTag)}: the {@code CustomPotionEffects} list of an item tag. A stack's own tag view without the key
+     * answers the stack's custom effects, which {@code PotionUtils.setCustomEffects(stack, ...)} keeps in the potion component (a mod naming its
+     * arrow from {@code getCustomEffects(stack.getTag()).get(0)} found none).
+     */
     public static List<MobEffectInstance> getCustomEffects(net.minecraft.nbt.CompoundTag tag) {
         List<MobEffectInstance> out = new java.util.ArrayList<>();
         if (tag != null && tag.contains("CustomPotionEffects", net.minecraft.nbt.Tag.TAG_LIST)) {
@@ -68,6 +76,8 @@ public final class LegacyPotionUtils {
             for (net.minecraft.nbt.Tag t : tag.getList("CustomPotionEffects", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                 MobEffectInstance.CODEC.parse(ops, t).result().ifPresent(out::add);
             }
+        } else if (tag instanceof LiveItemTag live) {
+            out.addAll(getCustomEffects(live.stack()));
         }
         return out;
     }
