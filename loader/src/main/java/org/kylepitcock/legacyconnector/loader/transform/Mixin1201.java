@@ -595,7 +595,9 @@ final class Mixin1201 {
             }
         }
         String lostParent = lostSuperClass(node, targets, h, st.parentMixinTargets(t));
-        if (lostParent != null && st.splitCopies.contains(node.name)) {
+        // a split copy, or a mixin of a layer stand-in (a loot manager mixin that extends the 1.19.2 manager's JSON reload listener parent only to
+        // compile): the stand-in extends Object, and a mixin that uses nothing of its parent but the constructor extends Object too
+        if (lostParent != null && (st.splitCopies.contains(node.name) || MIXIN_TARGET_STAND_INS.containsAll(targets))) {
             String was = node.superName;
             if (reparentSplitCopy(node)) {
                 st.repair.notes.add("Mixin " + node.name + ": extended " + was + " (not a parent of " + lostParent + " in 1.21.1) and used none of it; it extends Object now");
@@ -2551,8 +2553,8 @@ final class Mixin1201 {
     /**
      * A split copy ({@code $Moved}) of a mixin that extends a class only to look like its old target (a tooltip mixin of {@code Screen} that extends
      * {@code AbstractContainerEventHandler}) moves to a new target that class is not a parent of. When nothing the copy keeps uses a member it does not declare
-     * itself (the parent contributes nothing but its constructor), the copy extends {@code Object} instead. False when it uses an inherited member or the
-     * parent's constructor takes arguments.
+     * itself (the parent contributes nothing but its constructor), the copy extends {@code Object} instead. A constructor that only hands its arguments to
+     * the parent's (a mixin's constructor never runs) then calls {@code Object()}. False when it uses an inherited member or a constructor does more.
      */
     static boolean reparentSplitCopy(ClassNode node) {
         String parent = node.superName;
@@ -2560,19 +2562,47 @@ final class Mixin1201 {
         java.util.Set<String> own = new java.util.HashSet<>();
         for (FieldNode f : node.fields) own.add(f.name + ":" + f.desc);
         for (MethodNode m : node.methods) own.add(m.name + m.desc);
-        List<org.objectweb.asm.tree.MethodInsnNode> superInits = new ArrayList<>();
+        java.util.Map<org.objectweb.asm.tree.MethodInsnNode, MethodNode> superInits = new java.util.LinkedHashMap<>();
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
             if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && (mi.owner.equals(node.name) || mi.owner.equals(parent))) {
                 if (mi.name.equals("<init>") && mi.owner.equals(parent)) {
-                    if (!m.name.equals("<init>") || !mi.desc.equals("()V")) return false;
-                    superInits.add(mi);
+                    if (!m.name.equals("<init>") || !mi.desc.equals("()V") && !onlyForwardsToSuper(m, mi)) return false;
+                    superInits.put(mi, m);
                 } else if (!mi.owner.equals(node.name) || !own.contains(mi.name + mi.desc)) return false;
             } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && (fi.owner.equals(node.name) || fi.owner.equals(parent))) {
                 if (!fi.owner.equals(node.name) || !own.contains(fi.name + ":" + fi.desc)) return false;
             }
         }
-        for (org.objectweb.asm.tree.MethodInsnNode mi : superInits) mi.owner = "java/lang/Object";
+        for (var e : superInits.entrySet()) {
+            org.objectweb.asm.tree.MethodInsnNode mi = e.getKey();
+            if (!mi.desc.equals("()V")) {
+                // drop the argument loads (onlyForwardsToSuper: they follow this directly): the call takes only this
+                for (org.objectweb.asm.tree.AbstractInsnNode in = mi.getPrevious(); in != null; ) {
+                    org.objectweb.asm.tree.AbstractInsnNode prev = in.getPrevious();
+                    if (in instanceof org.objectweb.asm.tree.VarInsnNode v && v.var == 0) break;
+                    if (in.getOpcode() >= 0) e.getValue().instructions.remove(in);
+                    in = prev;
+                }
+                mi.desc = "()V";
+            }
+            mi.owner = "java/lang/Object";
+        }
         node.superName = "java/lang/Object";
+        return true;
+    }
+
+    /** A constructor whose code is {@code this}, its own arguments in order, the parent's constructor and return (labels and line numbers aside). */
+    private static boolean onlyForwardsToSuper(MethodNode m, org.objectweb.asm.tree.MethodInsnNode superInit) {
+        List<org.objectweb.asm.tree.AbstractInsnNode> code = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) if (in.getOpcode() >= 0) code.add(in);
+        org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(superInit.desc);
+        if (code.size() != args.length + 3 || code.get(code.size() - 2) != superInit || code.get(code.size() - 1).getOpcode() != org.objectweb.asm.Opcodes.RETURN) return false;
+        if (!(code.get(0) instanceof org.objectweb.asm.tree.VarInsnNode self) || self.var != 0 || self.getOpcode() != org.objectweb.asm.Opcodes.ALOAD) return false;
+        int slot = 1;
+        for (int i = 0; i < args.length; i++) {
+            if (!(code.get(i + 1) instanceof org.objectweb.asm.tree.VarInsnNode v) || v.var != slot || v.getOpcode() != args[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD)) return false;
+            slot += args[i].getSize();
+        }
         return true;
     }
 
@@ -3063,7 +3093,7 @@ final class Mixin1201 {
     static String lostSuperClass(ClassNode node, List<String> targets, Mc1201Hierarchy h, java.util.function.Function<String, List<String>> parentMixin) {
         if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || node.superName.equals("java/lang/Object") || targets.isEmpty()) return null;
         for (String target : targets) {
-            if (!h.isMinecraft(target)) return null;
+            if (!h.isMinecraft(target) && !MIXIN_TARGET_STAND_INS.contains(target)) return null;
         }
         List<String> parentTargets = parentMixin.apply(node.superName);
         List<String> wanted = parentTargets != null ? parentTargets : List.of(node.superName);
@@ -3082,6 +3112,11 @@ final class Mixin1201 {
         for (String c = type; c != null && seen.add(c); ) {
             if (c.equals(wanted)) return true;
             if (c.equals("java/lang/Object") || c.equals("java/lang/Record") || c.equals("java/lang/Enum")) return false;
+            // the layer's mixin target stand-ins extend Object
+            if (MIXIN_TARGET_STAND_INS.contains(c)) {
+                c = "java/lang/Object";
+                continue;
+            }
             if (!h.isMinecraft(c)) return null;
             List<String> supers = h.supers(c);
             if (supers.isEmpty()) return null;
