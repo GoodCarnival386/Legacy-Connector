@@ -125,6 +125,38 @@ class SelfCallCollisionsTest {
     }
 
     @Test
+    void aStaticMethodIsRenamedEvenWhenTheClassHasOutsideTypes() {
+        Map<String, byte[]> classes = new HashMap<>();
+        // static write(buf) of the mod's own beside the game's write it calls by id (an animal's static isFood beside isBreedingItem); the class also
+        // implements a library interface, which keeps an instance method's name but cannot be what a static method implements
+        ClassNode packet = cls("mod/Packet", GAME_PACKET);
+        packet.interfaces.add("lib/Writable");
+        MethodNode own = method("write", WRITE, new InsnNode(Opcodes.RETURN));
+        own.access |= Opcodes.ACC_STATIC;
+        packet.methods.add(own);
+        packet.methods.add(method("send", WRITE, new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Packet", "write", WRITE, false),
+                new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/Packet", "func_148840_b", WRITE, false), new InsnNode(Opcodes.RETURN)));
+        classes.put(packet.name, bytes(packet));
+        ClassNode user = cls("mod/User", "java/lang/Object");
+        user.methods.add(method("use", WRITE, new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Packet", "write", WRITE, false), new InsnNode(Opcodes.RETURN)));
+        classes.put(user.name, bytes(user));
+
+        SelfCallCollisions.Result r = SelfCallCollisions.apply(classes, SRG, Forge1201Transformer::srgSideType);
+
+        assertEquals(java.util.Set.of("mod/Packet.write" + WRITE), r.renamed());
+        assertTrue(r.kept().isEmpty());
+        ClassNode after = node(classes.get("mod/Packet"));
+        assertTrue(after.methods.stream().anyMatch(m -> m.name.equals("write" + SelfCallCollisions.SUFFIX) && (m.access & Opcodes.ACC_STATIC) != 0));
+        // its static calls follow, in the class and in another class of the jar; the id call stays for the game's method
+        assertTrue(calls(after).stream().anyMatch(c -> c.getOpcode() == Opcodes.INVOKESTATIC && c.name.equals("write" + SelfCallCollisions.SUFFIX)));
+        assertTrue(calls(after).stream().anyMatch(c -> c.name.equals("func_148840_b")));
+        assertTrue(calls(node(classes.get("mod/User"))).stream().allMatch(c -> c.name.equals("write" + SelfCallCollisions.SUFFIX)));
+    }
+
+    @Test
     void abstractInterfaceMethodFilledByTheGameKeepsItsName() {
         Map<String, byte[]> classes = new HashMap<>();
         // interface Slave { BlockPos getBlockPos(); } implemented by a tile entity through the game's method (a mod built with Mojang's names)
