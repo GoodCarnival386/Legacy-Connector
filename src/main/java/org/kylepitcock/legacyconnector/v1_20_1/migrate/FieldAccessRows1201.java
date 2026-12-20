@@ -211,7 +211,9 @@ public final class FieldAccessRows1201 {
 
     private static List<String[]> table(String dir, String file) {
         List<String[]> out = new java.util.ArrayList<>();
-        try (InputStream in = FieldAccessRows1201.class.getClassLoader().getResourceAsStream("legacyconnector/forward/" + dir + "/" + file)) {
+        // the runtime's own copy first (the shipped runtime cannot see the loader's tables), the loader's tables on a development classpath
+        InputStream own = FieldAccessRows1201.class.getClassLoader().getResourceAsStream("legacyconnector/access-rows/" + dir + "/" + file);
+        try (InputStream in = own != null ? own : FieldAccessRows1201.class.getClassLoader().getResourceAsStream("legacyconnector/forward/" + dir + "/" + file)) {
             if (in == null) return out;
             for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                 if (l.isBlank() || l.startsWith("#")) continue;

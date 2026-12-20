@@ -589,6 +589,17 @@ tasks.named('processResources') {
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/resource')) { into 'legacyconnector/resource' }
     // the shipped name mapping lists (core/NameMappings) live with the loader's other data tables (engine-mods.tsv)
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/names')) { into 'legacyconnector/names' }
+    // the access rows of reflected game fields (FieldAccessRows1201) read the forward stages' tables at run time; the shipped runtime sits in another
+    // class loader than the loader's resources, so it carries its own copy: mc-fields.tsv whole, of mc-calls.tsv only the $get$/$set$ rows
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
+        include '*/mc-fields.tsv'
+        into 'legacyconnector/access-rows'
+    }
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
+        include '*/mc-calls.tsv'
+        into 'legacyconnector/access-rows'
+        filter { String line -> (line.startsWith('#') || line.split('\t', -1).length > 1 && (line.split('\t', -1)[1].startsWith('$get$') || line.split('\t', -1)[1].startsWith('$set$'))) ? line : null }
+    }
 }
 
 // Compile-only "legacy API" jars that look like the original Forge/Minecraft API to a Java 8 compiler.
