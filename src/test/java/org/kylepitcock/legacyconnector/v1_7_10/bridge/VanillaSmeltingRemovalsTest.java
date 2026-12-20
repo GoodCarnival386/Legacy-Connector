@@ -76,4 +76,42 @@ class VanillaSmeltingRemovalsTest {
         assertTrue(smelting.stream().anyMatch(h -> h.id().equals(glass)), "untouched recipes stay");
         assertTrue(VanillaSmeltingRemovals.overrides(recipes, Set.of()).isEmpty());
     }
+
+    @Test
+    void aChangedResultSmeltsToTheModsResult() throws Exception {
+        ResourceLocation ores = ResourceLocation.withDefaultNamespace("test_iron_from_ores");
+        ResourceLocation blast = ResourceLocation.withDefaultNamespace("test_iron_from_blasting");
+        List<ModernSmelting.Cooking> recipes = List.of(
+                new ModernSmelting.Cooking(ores, cooking("minecraft:smelting", "[{\"item\":\"minecraft:iron_ore\"},{\"item\":\"minecraft:deepslate_iron_ore\"}]", "minecraft:iron_ingot"),
+                        List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore")),
+                new ModernSmelting.Cooking(blast, cooking("minecraft:blasting", "{\"item\":\"minecraft:iron_ore\"}", "minecraft:iron_ingot"), List.of("minecraft:iron_ore")));
+        Set<String> changedInputs = Set.of("minecraft:iron_ore");
+        Map<String, JsonObject> files = new HashMap<>(VanillaSmeltingRemovals.overrides(recipes, changedInputs));
+        files.putAll(VanillaSmeltingRemovals.changedResults(recipes,
+                List.of(new VanillaSmeltingRemovals.Changed(changedInputs, "minecraft:gold_ingot", 1, 1.0F))));
+
+        Map<ResourceLocation, JsonElement> loaded = new HashMap<>();
+        for (var e : files.entrySet()) {
+            String path = e.getKey().substring(e.getKey().indexOf("/recipe/") + "/recipe/".length(), e.getKey().length() - ".json".length());
+            String ns = e.getKey().substring("data/".length(), e.getKey().indexOf('/', "data/".length()));
+            loaded.put(ResourceLocation.fromNamespaceAndPath(ns, path), e.getValue());
+        }
+        RecipeManager manager = new RecipeManager(net.minecraft.data.registries.VanillaRegistries.createLookup());
+        Method apply = RecipeManager.class.getDeclaredMethod("apply", Map.class, net.minecraft.server.packs.resources.ResourceManager.class,
+                net.minecraft.util.profiling.ProfilerFiller.class);
+        apply.setAccessible(true);
+        apply.invoke(manager, loaded, net.minecraft.server.packs.resources.ResourceManager.Empty.INSTANCE, net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+        assertFalse(manager.hadErrorsLoading());
+
+        var access = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        for (RecipeType<?> type : List.of(RecipeType.SMELTING, RecipeType.BLASTING)) {
+            @SuppressWarnings("unchecked")
+            var all = manager.getAllRecipesFor((RecipeType<net.minecraft.world.item.crafting.AbstractCookingRecipe>) type);
+            var ore = all.stream().filter(h -> h.value().matches(new SingleRecipeInput(new ItemStack(Items.IRON_ORE)), null)).toList();
+            assertEquals(1, ore.size(), type + ": one recipe takes iron ore");
+            assertEquals(Items.GOLD_INGOT, ore.get(0).value().getResultItem(access).getItem(), type + ": iron ore makes the mod's result");
+        }
+        assertTrue(manager.getAllRecipesFor(RecipeType.SMELTING).stream().anyMatch(h -> h.value().matches(new SingleRecipeInput(new ItemStack(Items.DEEPSLATE_IRON_ORE)), null)
+                && h.value().getResultItem(access).getItem() == Items.IRON_INGOT), "an input the mod did not change keeps its result");
+    }
 }

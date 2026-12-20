@@ -191,6 +191,14 @@ class Mixin1165RenderTargetsTest implements Opcodes {
         pre.instructions.insert(start);
         pre.instructions.add(end);
         pre.localVariables = new ArrayList<>(List.of(new org.objectweb.asm.tree.LocalVariableNode("this", "Lm/ItemRendererMixin;", null, start, end, 0)));
+        // a class constant and a cast of the mixin's own type (Foo.class, (Foo) (Object) this) name the copy too
+        org.objectweb.asm.tree.InsnList own = new org.objectweb.asm.tree.InsnList();
+        own.add(new org.objectweb.asm.tree.LdcInsnNode(org.objectweb.asm.Type.getObjectType("m/ItemRendererMixin")));
+        own.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        own.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+        own.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, "m/ItemRendererMixin"));
+        own.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        pre.instructions.insert(start, own);
         handler(n, ACC_PRIVATE, "guiPost", "(" + STACK + "II" + CI + ")V", "renderGuiItem(" + STACK + "II)V", "RETURN", null);
         handler(n, ACC_PRIVATE, "tryPre", "(" + ENTITY + STACK + "II" + CI + ")V", "tryRenderGuiItem", "HEAD", null);
         handler(n, ACC_PRIVATE, "tryPost", "(" + ENTITY + STACK + "II" + CI + ")V", "tryRenderGuiItem", "RETURN", null);
@@ -203,6 +211,18 @@ class Mixin1165RenderTargetsTest implements Opcodes {
         assertEquals(List.of(GRAPHICS), targetsOf(copy));
         assertEquals("renderFakeItem(" + STACK + "II)V", selector(find(copy, "guiPre")));
         assertEquals("L" + copy.name + ";", find(copy, "guiPre").localVariables.get(0).desc, "the copy's debug table names the copy");
+        boolean ldc = false, cast = false;
+        for (org.objectweb.asm.tree.AbstractInsnNode in : find(copy, "guiPre").instructions) {
+            if (in instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof org.objectweb.asm.Type t) {
+                assertEquals(copy.name, t.getInternalName(), "the class constant names the copy");
+                ldc = true;
+            }
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST) {
+                assertEquals(copy.name, ti.desc, "the cast names the copy");
+                cast = true;
+            }
+        }
+        assertTrue(ldc && cast, "the copy kept the class constant and the cast");
         assertEquals("renderFakeItem(" + STACK + "II)V", selector(find(copy, "guiPost")));
         for (String h : new String[] {"tryPre", "tryPost"}) {
             MethodNode w = find(copy, h + "$mcc1201");
@@ -301,6 +321,9 @@ class Mixin1165RenderTargetsTest implements Opcodes {
             assertTrue(st.dropped.isEmpty(), c[0] + ": nothing left out: " + st.dropped);
             assertEquals(1, calls(r, c[3]), c[0] + ": the read goes through the helper");
             assertTrue(n.fields.stream().noneMatch(f -> f.name.equals(c[1])), c[0] + ": the shadow is gone");
+            String summary = st.droppedSummary();
+            assertTrue(summary.startsWith("0 mixin injection(s) dropped; 0 member(s) neutralised; 1 shadow(s) rerouted through helpers\n"), summary);
+            assertTrue(summary.contains("\nrerouted ") && !summary.contains("\nneutralised "), "a rerouted shadow is no neutralised member: " + summary);
         }
     }
 }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 class TranslatedRenderGuardTest {
     static final class Translated {}
     static final class Native {}
+    static final class Leaky {}
 
     @Test
     void aTranslatedRendererThatThrowsIsLeftOutAndThePoseStackStaysBalanced() {
@@ -39,5 +40,39 @@ class TranslatedRenderGuardTest {
         assertThrows(IllegalStateException.class,
                 () -> TranslatedRenderGuard.render(new Native(), pose, () -> { throw new IllegalStateException("vanilla bug"); }, c -> false));
         assertFalse(TranslatedRenderGuard.failed(Native.class));
+    }
+
+    /** A translated renderer that returns with a push left over (ATM 7 client run: "Pose stack not empty") is balanced, named once, and kept. */
+    @Test
+    void aTranslatedRendererThatLeavesAPushIsBalancedAndKept() {
+        PoseStack pose = new PoseStack();
+        PoseStack.Pose top = pose.last();
+        int[] calls = {0};
+        Runnable draw = () -> {
+            calls[0]++;
+            pose.pushPose();
+            pose.pushPose();
+            pose.popPose();
+        };
+        TranslatedRenderGuard.render(new Leaky(), pose, draw, c -> true);
+        assertSame(top, pose.last());
+        assertTrue(TranslatedRenderGuard.leaked(Leaky.class));
+        assertFalse(TranslatedRenderGuard.failed(Leaky.class));
+        TranslatedRenderGuard.render(new Leaky(), pose, draw, c -> true);
+        assertEquals(2, calls[0], "it keeps drawing");
+        assertSame(top, pose.last());
+    }
+
+    /** Around a whole entity draw: entries a layer or listener left are popped back to the entry before the draw ("Pose stack not empty"). */
+    @Test
+    void balanceReturnsToTheEntryBeforeTheDraw() {
+        PoseStack pose = new PoseStack();
+        pose.pushPose();
+        PoseStack.Pose top = pose.last();
+        pose.pushPose();
+        pose.pushPose();
+        assertEquals(2, TranslatedRenderGuard.balance(pose, top, "test:leaky_entity"));
+        assertSame(top, pose.last());
+        assertEquals(0, TranslatedRenderGuard.balance(pose, top, "test:leaky_entity"));
     }
 }

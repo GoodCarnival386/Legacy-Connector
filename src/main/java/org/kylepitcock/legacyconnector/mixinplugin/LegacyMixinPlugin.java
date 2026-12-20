@@ -265,8 +265,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     }
 
     /**
-     * The dropped entries of a {@code mixin-dropped.txt}: every line after the summary line, except the neutralised members (they still answer) and
-     * the closing note about absent classes.
+     * The dropped entries of a {@code mixin-dropped.txt}: every line after the summary line, except the neutralised members (they still answer), the
+     * rerouted shadows (they work through the migration helpers) and the closing note about absent classes.
      */
     /** Dropped mixin injections found while the mixin transformer ran (owner, MIXIN_DROPPED text); recorded by {@link #recordDroppedInjections()}. */
     private static final java.util.Queue<String[]> PENDING_DROPS = new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -280,6 +280,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
             String owner = drop[0];
             String text = drop[1];
             int nl = text.indexOf((char) 10);
+            // a file that lists only rerouted shadows (no drop, no neutralised member) names no loss: nothing for the degraded summary
+            if (droppedEntries(text).isEmpty() && !text.contains((char) 10 + "neutralised ")) continue;
             org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MIXIN, owner,
                     "mixin injections dropped at translation", nl < 0 ? text : text.substring(0, nl));
             // every dropped injection, injection point and mixin class is also a loss of that mod in the problems report (one place for all drops)
@@ -294,7 +296,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         String[] lines = text.split("\\R");
         for (int i = 1; i < lines.length; i++) {
             String l = lines[i].trim();
-            if (l.isEmpty() || l.startsWith("neutralised ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
+            if (l.isEmpty() || l.startsWith("neutralised ") || l.startsWith("rerouted ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
             out.add(l);
         }
         return out;
