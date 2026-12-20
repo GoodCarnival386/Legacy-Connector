@@ -634,12 +634,14 @@ public final class NeiBridge {
         for (Recipe r : recipes) {
             String key = shape(r);
             Integer at = key == null ? null : first.get(key);
-            if (at == null) {
-                if (key != null) first.put(key, out.size());
+            Recipe merged = at == null ? null : merged(out.get(at), r);
+            if (merged == null) {
+                // an exact repeat (the same recipe enumerated through another transfer id) or a recipe of another shape stays a recipe of its own
+                if (key != null && at == null) first.put(key, out.size());
                 out.add(r);
                 continue;
             }
-            out.set(at, merged(out.get(at), r));
+            out.set(at, merged);
         }
         return out.size() == recipes.size() ? recipes : out;
     }
@@ -682,7 +684,7 @@ public final class NeiBridge {
             }
             inputs.add(new Slot(x.x(), x.y(), stacks, x.fluids()));
         }
-        return changed ? new Recipe(inputs, a.outputs(), a.others(), a.handler(), a.index(), a.id()) : a;
+        return changed ? new Recipe(inputs, a.outputs(), a.others(), a.handler(), a.index(), a.id()) : null;
     }
 
     /** Recipes left out of a category because they had no slot at all, by handler class (logged once per handler). */
@@ -1511,6 +1513,23 @@ public final class NeiBridge {
             }
         }
         return List.of();
+    }
+
+    /** The modern stack of the fluid drawn under the mouse ({@code x, y} in the handler's coordinates), or null. */
+    public static net.neoforged.neoforge.fluids.FluidStack fluidAt(Recipe recipe, int x, int y) {
+        var icons = FLUID_ICONS.get(recipe);
+        if (icons == null) return null;
+        for (var d : new ArrayList<>(icons)) {
+            if (!d.contains(x, y)) continue;
+            try {
+                var fluid = fluidOf(d.icon());
+                var modern = fluid == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.FluidBridge.modernOf(fluid);
+                if (modern != null && modern != net.minecraft.world.level.material.Fluids.EMPTY) return new net.neoforged.neoforge.fluids.FluidStack(modern, 1000);
+            } catch (RuntimeException | LinkageError e) {
+                // a fluid without a modern counterpart cannot be looked up
+            }
+        }
+        return null;
     }
 
     private static legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluidOf(legacyconnector.v1_7_10.net.minecraft.util.IIcon icon) {

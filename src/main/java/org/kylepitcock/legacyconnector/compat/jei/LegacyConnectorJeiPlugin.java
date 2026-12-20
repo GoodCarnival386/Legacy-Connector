@@ -334,7 +334,15 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 java.util.function.Supplier<Boolean> send = mouse
                         ? () -> gui.mouseClicked(target, key.getValue(), recipe.index())
                         : () -> gui.keyTyped(target, showRecipe ? 'r' : 'u', code, recipe.index());
-                return input.isSimulate() ? NeiBridge.probing(send) : send.get();
+                boolean taken = input.isSimulate() ? NeiBridge.probing(send) : send.get();
+                if (taken) return true;
+                // the handler drew the tank without a lookup of its own for it (Thermal's tabs answered nothing): the fluid it drew there is looked up
+                if (!mouse && !showRecipe && !showUses) return false;
+                var fluid = NeiBridge.fluidAt(recipe, mx, my);
+                if (fluid == null) return false;
+                boolean usage = mouse ? key.getValue() == 1 : showUses;
+                if (!input.isSimulate()) show(runtime, usage, fluid);
+                return true;
             } catch (RuntimeException | LinkageError e) {
                 if (INPUT_FAILED.add(handler.getClass())) LOG.warn("NEI handler {} failed on a key or click: {}", handler.getClass().getName(), e.toString());
                 return false;
