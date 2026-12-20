@@ -99,13 +99,14 @@ shot atm7-botania-flowers
 expect ^jei iceberg legendarytooltips botania$ :: ['jei','iceberg','legendarytooltips','botania'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
 cmd /clear @s
 cmd /give @s botania:manasteel_ingot
-# the survival inventory: the creative one opens on a tab without the player's slots; JEI starts with the first screen, its list a moment later
+# the survival inventory: the creative one opens on a tab without the player's slots; the cursor moves through MouseHandler.onMove (a hidden window
+# sends no cursor callback)
 cmd /gamemode survival @s
 wait 20
 inv
 wait 100
 expect (?i)CreativeModeInventoryScreen|InventoryScreen :: mc.screen == null ? 'none' : mc.screen.getClass().getName()
-js (function(){ var s=mc.screen; var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var slot=null; s.getMenu().slots.forEach(function(x){ if (slot == null && String(R.ITEM.getKey(x.getItem().getItem())) == 'botania:manasteel_ingot') slot=x; }); if (slot == null) return 'no ingot slot'; var w=mc.getWindow(); var gx=(s.getGuiLeft() + slot.x + 8) * w.getGuiScale(); var gy=(s.getGuiTop() + slot.y + 8) * w.getGuiScale(); Java.type('org.lwjgl.glfw.GLFW').glfwSetCursorPos(w.getWindow(), gx, gy); return 'hover ' + gx + ' ' + gy; })()
+js (function(){ var s=mc.screen; var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var slot=null; s.getMenu().slots.forEach(function(x){ if (slot == null && String(R.ITEM.getKey(x.getItem().getItem())) == 'botania:manasteel_ingot') slot=x; }); if (slot == null) return 'no ingot slot'; var w=mc.getWindow(); var gx=(s.getGuiLeft() + slot.x + 8) * w.getGuiScale(); var gy=(s.getGuiTop() + slot.y + 8) * w.getGuiScale(); Java.type('org.lwjgl.glfw.GLFW').glfwSetCursorPos(w.getWindow(), gx, gy); var L=Java.type('java.lang.Long').TYPE, D=Java.type('java.lang.Double').TYPE; var mv=Java.type('net.minecraft.client.MouseHandler').class.getDeclaredMethod('onMove', L, D, D); mv.setAccessible(true); mv.invoke(mc.mouseHandler, w.getWindow(), gx, gy); return 'hover ' + gx + ' ' + gy; })()
 wait 40
 shot atm7-tooltip
 js mc.setScreen(null); "closed"
