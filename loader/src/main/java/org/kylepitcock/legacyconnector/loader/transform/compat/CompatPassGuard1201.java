@@ -21,7 +21,8 @@ public final class CompatPassGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/CompatPasses");
 
     /** Packages of the mods whose classes the passes adapt. */
-    static final String[] OWNED = {"net/habb/alienevo/", "net/threetag/palladium", "com/yellowbrossproductions/illageandspillage/"};
+    static final String[] OWNED = {"net/habb/alienevo/", "net/threetag/palladium", "com/yellowbrossproductions/illageandspillage/",
+            "blusunrize/immersiveengineering/"};
 
     private final boolean jarOwned;
     private final List<String> notes;
