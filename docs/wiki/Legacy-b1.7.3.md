@@ -1577,8 +1577,18 @@ delivering resources, resting at night) with no error from the mod, and the town
 vanilla classes the shim lacked, now added for every Beta mod: `TileEntityFurnace` (Millénaire's miners cook ore in their house's furnace
 through `getBlockTileEntity(...) instanceof TileEntityFurnace`, which a stand-in never matched; see Tile entities), `ItemHoe` (mods subclass
 it for their own hoes) and `GuiIngame` as a `Gui` (the villagers' speech lines are drawn with its `drawGradientRect`). Five
-synthesized classes remain: `BlockGrass`, served as a view of the real grass block, and four signature-only MCP names. The village
-generated in that run had no furnace yet, so the furnace path itself is covered by the unit test, not by the run.
+synthesized classes remain: `BlockGrass`, served as a view of the real grass block, and four signature-only MCP names.
+
+Scenario `b173-millenaire-furnace` (hidden client) gives a miner's house a vanilla furnace, registered in its furnace list as a building
+plan registers one, and sand and logs in its chests: over 26,000 ticks the miner loads all 32 sand and fuels the furnace with planks from
+the logs, the modern furnace smelts it, and he carries the glass off (12 early, then 20). The same run tills grass with Millénaire's
+Norman hoe through its modern item (farmland, one point of wear in survival) and checks Beta's `prevHealth` (below).
+
+`EntityLiving.prevHealth` (obfuscated `au`; the name is a mapping's guess) is MCP `field_9346_af`: the damage already taken in the
+current hurt window, which a later hit in the window must exceed (modern `lastHurt`). The shim had it as a health copy starting at 10
+and never updated it. It now reads the modern entity's `lastHurt` and writes back a value a mod changed, before the mod's damage call;
+Aether's and Equivalent Exchange's projectiles reset it to 0 before they hit so each hit counts in full (`10 -> 6 -> 6 -> 3` in the
+scenario: a second 3-point hit is absorbed, the third after the reset is not).
 
 ### Screens, models and renderers on a dedicated server (2026-12-20)
 
