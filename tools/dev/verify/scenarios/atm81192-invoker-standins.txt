@@ -3,12 +3,13 @@
 #    there when the menu is opened again;
 #  - a furnace helper asking Forge 1.19.2's instance canBurn(recipe, items, max): raw iron smelts into an empty output, not into a full one of
 #    another item;
-#  - a point of interest type that registers its block states after the game made it (PoiTypes.registerBlockStates(holder)): its states answer it;
+#  - a point of interest type that registers its block states by hand (PoiTypes.registerBlockStates(holder)): its states answer it, and the
+#    call does not throw because NeoForge mapped them already (it did, and the mod's setup stopped before its network: no player could join);
 #  - an armour layer that draws a second model through HumanoidArmorLayer.renderModel: a third-person shot of the player wearing it, no draw error.
 # (Screen.openLink is not called here: it opens the system browser.)
 # Run: SEARCH_EXTRA=<atm8 pack mods folder> tools/dev/verify-client.sh atm81192-invoker-standins
 mods: 1.19.2 ImmersiveEngineering-1.19.2
-mods: 1.19.2 Botania-1.19.2
+mods: 1.19.2 Botania-1.19.2-440
 mods: 1.19.2 Patchouli-1.19.2
 mods: 1.19.2 curios-forge-1.19.2
 mods: 1.19.2 Oh_The_Biomes_You'll_Go-forge-1.19.2

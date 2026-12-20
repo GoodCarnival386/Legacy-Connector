@@ -11,7 +11,7 @@ wait 40
 expect ^F3 shown=true handlers=[1-9].*$ :: (function(){var o=mc.getDebugOverlay();if(!o.showDebugScreen())o.toggleOverlay();var n=0;var ms=o.getClass().getDeclaredMethods();var names=[];for(var i=0;i<ms.length;i++){var m=ms[i].getName();if(m.indexOf('renderLeftText')>=0||m.indexOf('renderRightText')>=0){n++;names.push(m);}}var r='F3 shown='+o.showDebugScreen()+' handlers='+n+' ~ '+names.join(',');log.info('SCENARIO '+r);return r;})()
 wait 10
 shot betterf3-f3
-expect ^F3SCALE handlers=3 .*$ :: (function(){var o=mc.getDebugOverlay();var n=0;var ms=o.getClass().getDeclaredMethods();var names=[];for(var i=0;i<ms.length;i++){var m=ms[i].getName();if(m.indexOf('renderFontScaleBefore')>=0||m.indexOf('renderFontScaleRightAfter')>=0||m.indexOf('renderBefore')>=0){n++;names.push(m);}}Java.type('me.cominixo.betterf3.config.GeneralOptions').fontScale=0.6;if(!o.showFpsCharts())o.toggleFpsCharts();var r='F3SCALE handlers='+n+' charts='+o.showFpsCharts()+' ~ '+names.join(',');log.info('SCENARIO '+r);return r;})()
+expect ^F3SCALE handlers=[3-9] charts=true .*renderFontScaleBefore.*$ :: (function(){var o=mc.getDebugOverlay();var n=0;var ms=o.getClass().getDeclaredMethods();var names=[];for(var i=0;i<ms.length;i++){var m=ms[i].getName();if(m.indexOf('renderFontScaleBefore')>=0||m.indexOf('renderFontScaleRightAfter')>=0||m.indexOf('renderBefore')>=0){n++;names.push(m);}}Java.type('me.cominixo.betterf3.config.GeneralOptions').fontScale=0.6;if(!o.showFpsCharts())o.toggleFpsCharts();var r='F3SCALE handlers='+n+' charts='+o.showFpsCharts()+' ~ '+names.join(',');log.info('SCENARIO '+r);return r;})()
 wait 20
 shot betterf3-f3-scaled-charts
 logabsent (?i)Exception.*betterf3|SoftLinkException.*drawChart|NoSuchMethodError.*(drawChart|getFrameTimer)

@@ -18,11 +18,16 @@ public final class Invokers1192 {
     private Invokers1192() {}
 
     /**
-     * 1.19.2 {@code PoiTypes.registerBlockStates(holder)}: the type's block states point at it (a mod adding states to a type after the game made it).
-     * 1.21.1 takes the states as a second argument; they are the type's own matching states, as 1.19.2 read them.
+     * 1.19.2 {@code PoiTypes.registerBlockStates(holder)}: the type's block states point at it (a mod registering a type of its own registry entry
+     * by hand, as Forge 1.19.2 did not for it). 1.21.1 takes the states as a second argument; they are the type's own matching states, as 1.19.2
+     * read them. NeoForge already maps the states of every registered type, and a second mapping of one state throws ("defined in more than one
+     * PoI type", which stopped the rest of the mod's setup): only states that no type answers yet are added, so the call does what it did on 1.19.2.
      */
     public static void poiRegisterBlockStates(Holder<PoiType> holder) {
-        PoiTypesRegisterAccess.legacyconnector$registerBlockStates(holder, holder.value().matchingStates());
+        java.util.Set<net.minecraft.world.level.block.state.BlockState> missing = new java.util.HashSet<>();
+        for (net.minecraft.world.level.block.state.BlockState state : holder.value().matchingStates())
+            if (net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(state).isEmpty()) missing.add(state);
+        if (!missing.isEmpty()) PoiTypesRegisterAccess.legacyconnector$registerBlockStates(holder, missing);
     }
 
     /**
