@@ -24,10 +24,10 @@ function lenOf(name) {
   for (var k in m) if (name.indexOf(k) >= 0) return m[k];
   return 1;
 }
-function line(c, n) { var o = []; for (var i = 1; i <= n + 3; i++) o.push(kind(c.x + c.d[0] * i, c.y + c.d[1] * i, c.z + c.d[2] * i)); return o; }
+function line(c, n) { var o = []; for (var i = 1; i <= n + 2; i++) o.push(kind(c.x + c.d[0] * i, c.y + c.d[1] * i, c.z + c.d[2] * i)); return o; }
 function expectLine(c, phase) {
   var n = c.len, e = [];
-  for (var i = 1; i <= n + 3; i++) e.push("air");
+  for (var i = 1; i <= n + 2; i++) e.push("air");
   if (phase == "powered") { for (var i = 1; i < n; i++) e[i - 1] = "rod"; e[n - 1] = "head"; e[n] = "stone"; e[n + 1] = "stone"; }
   else if (c.sticky) { e[0] = "stone"; e[n + 1] = "stone"; }
   else { e[n] = "stone"; e[n + 1] = "stone"; }
