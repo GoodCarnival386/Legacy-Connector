@@ -279,6 +279,26 @@ public final class CoremodSites {
             "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpell\"", "net/minecraft/entity/EntityLivingBase.func_70679_bo()V#const:\"mobSpellAmbient\"")
             .returns(String.class);
 
+    /**
+     * Entity.getShadowSize, its result (half the entity's height; Render.renderShadow measured the shadow from posY plus it), as hooks answer it (Fisk's
+     * Superheroes scales it by a hero's size). Values: size, entity. The shim's Entity.getShadowSize (hosted entities) and the shadow source of the
+     * other entities ({@link #shadowShift}).
+     */
+    public static final Site SHADOW_SIZE = site("shadow size", new Class<?>[] {float.class, ENTITY}, "net/minecraft/entity/Entity.func_70053_R()F#tail")
+            .returns(float.class);
+
+    /**
+     * {@link #SHADOW_SIZE} for an entity that is not a hosted 1.7.10 one: how far the hooks move its shadow source (their answer minus the size they
+     * were given), 0 without hooks.
+     */
+    public static double shadowShift(net.minecraft.world.entity.Entity entity) {
+        if (!SHADOW_SIZE.active()) return 0.0D;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity view = EntityBridge.wrap(entity);
+        if (view == null) return 0.0D;
+        float size = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$height(view) / 2.0F;
+        return SHADOW_SIZE.modify(0, size, view) instanceof Number n && Float.isFinite(n.floatValue()) ? n.floatValue() - size : 0.0D;
+    }
+
     private static final String SPAWN_PARTICLE = "net/minecraft/client/renderer/RenderGlobal.func_72726_b(Ljava/lang/String;DDDDDD)Lnet/minecraft/client/particle/EntityFX;";
     /**
      * RenderGlobal.doSpawnParticle, a spell particle made: the factor its size is multiplied by, from the particle's name (Fisk's Superheroes reads a hero's
@@ -599,6 +619,42 @@ public final class CoremodSites {
         public static final Site HAND_SWING = site("first person swing", new Class<?>[] {float.class, LIVING, float.class},
                 "net/minecraft/client/renderer/ItemRenderer.func_78440_a(F)V#after:invokevirtual net/minecraft/client/entity/EntityClientPlayerMP.func_70678_g(F)F")
                 .returns(float.class);
+
+        /**
+         * RenderPlayer / RenderBiped.doRender: how far a sneaking body is drawn lower (0.125), as hooks answer it (Fisk's Superheroes scales it by a
+         * hero's size). Values: drop, entity. 1.21 draws a crouching player lower by its own amount (PlayerRenderer.getRenderOffset), scaled by the
+         * hooks' answer over 0.125.
+         */
+        public static final Site SNEAK_BODY_DROP = site("sneaking body drop", new Class<?>[] {double.class, LIVING},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125",
+                "net/minecraft/client/renderer/entity/RenderBiped.func_76986_a(Lnet/minecraft/entity/EntityLiving;DDDFF)V#const:0.125").returns(double.class);
+        /**
+         * EntityPlayerSP.onLivingUpdate: how far sneaking lowers the player's eyes (ySize 0.2), as hooks answer it. Values: drop, player. 1.21 lowers
+         * the camera by the crouching pose's eye height; that drop is scaled by the hooks' answer over 0.2.
+         */
+        public static final Site SNEAK_EYE_DROP = site("sneaking eye drop", new Class<?>[] {double.class, LIVING},
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:ldc 0.2").returns(double.class);
+
+        /** {@link #SNEAK_BODY_DROP}: the render offset of a crouching player. */
+        public static net.minecraft.world.phys.Vec3 sneakBodyOffset(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 offset) {
+            if (!SNEAK_BODY_DROP.active() || !player.isCrouching() || offset.y == 0.0D) return offset;
+            double factor = sneakFactor(SNEAK_BODY_DROP, 0.125D, player);
+            return factor == 1.0D ? offset : new net.minecraft.world.phys.Vec3(offset.x, offset.y * factor, offset.z);
+        }
+
+        /** {@link #SNEAK_EYE_DROP}: the eye height the camera moves to for the local player while it crouches. */
+        public static float sneakEyeHeight(net.minecraft.world.entity.Entity entity, float eyeHeight) {
+            if (!SNEAK_EYE_DROP.active() || !(entity instanceof net.minecraft.client.player.LocalPlayer player) || !player.isCrouching()) return eyeHeight;
+            double factor = sneakFactor(SNEAK_EYE_DROP, 0.2D, player);
+            if (factor == 1.0D) return eyeHeight;
+            float standing = player.getEyeHeight(net.minecraft.world.entity.Pose.STANDING);
+            return (float) (standing - (standing - eyeHeight) * factor);
+        }
+
+        private static double sneakFactor(Site site, double drop, net.minecraft.world.entity.LivingEntity entity) {
+            return site.modify(0, drop, EntityBridge.wrap(entity)) instanceof Number n && Double.isFinite(n.doubleValue()) && n.doubleValue() >= 0.0D
+                    ? n.doubleValue() / drop : 1.0D;
+        }
 
         private static final String PARTICLES = "net/minecraft/client/particle/EffectRenderer.";
         /**

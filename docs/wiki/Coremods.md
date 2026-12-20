@@ -95,6 +95,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `BLOCK_PARTICLE`, in `LevelRenderer.addParticleInternal` (`ClientParticleCoremodHookMixin`): the potion particle `POTION_PARTICLE_NAME` chose
      on the client is scaled by the factor of its name, and a hook's false drops a block or dust pillar particle. Client scenario
      `fisk1710-spawn-particles`.
+   - `Entity.getShadowSize` (tail), the sneaking body drop of `RenderPlayer` / `RenderBiped` (0.125) and the sneaking eye drop of `EntityPlayerSP`
+     (`ySize` 0.2), answered by hooks (Fisk's Superheroes scales them by a hero's size) -> `SHADOW_SIZE` (the shim's `Entity.getShadowSize`; for
+     other entities the shadow source moves by the hooks' change, `shadowShift`), `SNEAK_BODY_DROP` (`PlayerRenderer.getRenderOffset`, scaled by
+     the answer over 0.125) and `SNEAK_EYE_DROP` (the crouching eye height `Camera.tick` moves to, its drop scaled by the answer over 0.2). Client
+     scenario `fisk1710-size`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

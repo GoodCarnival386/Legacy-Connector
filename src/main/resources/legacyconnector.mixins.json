@@ -610,6 +610,8 @@
     "CameraZoomHookMixin",
     "ClientHandCoremodHookMixin",
     "ClientParticleCoremodHookMixin",
+    "PlayerRendererSneakCoremodHookMixin",
+    "CameraSneakCoremodHookMixin",
     "PlayerSwapLocalMixin",
     "PlayerSwapRemoteMixin",
     "PlayerSwapAbstractClientMixin",
