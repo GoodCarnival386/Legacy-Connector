@@ -178,6 +178,7 @@
     "CustomStatReregisterMixin",
     "StatTypeCanonicalCustomMixin",
     "CommonModLoaderSubscribers1201Mixin",
+    "ClientSetupDone1182Mixin",
     "ReloadableServerRegistriesLegacyLoot1201Mixin",
     "ReloadableServerRegistriesLegacyTables1192Mixin",
     "BlockEntityTypeExtraBlocksMixin",
