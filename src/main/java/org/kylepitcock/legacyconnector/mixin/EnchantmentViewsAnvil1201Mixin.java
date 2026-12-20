@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /** The anvil's item test asks the legacy view of the enchantment when a mixin changed it (1.20.1 asked {@code canEnchant}); {@link LegacyEnchantmentViews}. */
-@Mixin(value = AnvilMenu.class, priority = 100)
+// priority above mods': Mixin refuses an injection into a method another mixin merged (a legacy mod's @Overwrite) unless the injecting mixin's
+// priority is higher, and fails the whole class; applied after, the require = 0 injectors go into the mod's method where their point exists
+@Mixin(value = AnvilMenu.class, priority = 10000)
 public abstract class EnchantmentViewsAnvil1201Mixin {
     @WrapOperation(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;supportsEnchantment(Lnet/minecraft/core/Holder;)Z"), require = 0)
     private boolean legacyconnector$viewSupports(ItemStack stack, Holder<Enchantment> holder, Operation<Boolean> original) {
