@@ -276,6 +276,64 @@ public final class Harvest1165 {
         return 0;
     }
 
+    private static final Map<Item, ToolClasses> TOOL_CLASSES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Forge 36's {@code Item.toolClasses}, the item's tool types and their levels, which 1.16 mods read by reflection and added to (a mod giving every
+     * sword a {@code sword} type for its own blocks): a {@code HashMap}, as Forge's was, holding what {@link #baseToolTypes} answers (the properties'
+     * types, or a vanilla digger's own) and writing through to it, so a type put in is one the item has from then on. The item's tool component was
+     * made at registration and stays as it is; Forge 36's harvest hooks read the types.
+     */
+    public static java.util.HashMap<ToolType1165, Integer> toolClasses(Item item) {
+        if (item == null) return new java.util.HashMap<>();
+        return TOOL_CLASSES.computeIfAbsent(item, ToolClasses::new);
+    }
+
+    private static final class ToolClasses extends java.util.HashMap<ToolType1165, Integer> {
+        private final java.lang.ref.WeakReference<Item> item;
+
+        ToolClasses(Item item) {
+            this.item = new java.lang.ref.WeakReference<>(item);
+            Map<ToolType1165, Integer> own = ITEMS.get(item);
+            if (own != null) super.putAll(own);
+            else {
+                ToolType1165 vanilla = vanillaTool(item);
+                if (vanilla != null) super.put(vanilla, tierLevel((TieredItem) item));
+            }
+        }
+
+        private void written() {
+            Item i = item.get();
+            if (i != null) ITEMS.put(i, Map.copyOf(this));
+        }
+
+        @Override
+        public Integer put(ToolType1165 key, Integer value) {
+            Integer was = super.put(key, value);
+            written();
+            return was;
+        }
+
+        @Override
+        public void putAll(Map<? extends ToolType1165, ? extends Integer> m) {
+            super.putAll(m);
+            written();
+        }
+
+        @Override
+        public Integer remove(Object key) {
+            Integer was = super.remove(key);
+            written();
+            return was;
+        }
+
+        @Override
+        public void clear() {
+            super.clear();
+            written();
+        }
+    }
+
     /** Forge 36's {@code IForgeItem.getToolTypes(stack)} default: the properties' tool types (vanilla diggers got theirs from Forge's patches). */
     public static Set<ToolType1165> baseToolTypes(Item item, ItemStack stack) {
         Map<ToolType1165, Integer> tools = ITEMS.get(item);

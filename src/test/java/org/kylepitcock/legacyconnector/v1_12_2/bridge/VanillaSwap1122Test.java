@@ -185,6 +185,38 @@ class VanillaSwap1122Test {
         assertNull(VanillaSwap1122.swapOf((net.minecraft.world.level.block.Block) vanilla.mcc$modern));
     }
 
+    /** A mod's tile, with a field of its own (a coloured comparator's colour). */
+    static class ColourTile extends legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity {
+        int colour = 9;
+    }
+
+    /** A mod's comparator under the vanilla name, making a tile of its own class. */
+    static class ColouredComparator extends legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneComparator {
+        ColouredComparator() {
+            super(false);
+        }
+
+        @Override
+        public boolean hasTileEntity(IBlockState state) {
+            return true;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity createTileEntity(World world, IBlockState state) {
+            return new ColourTile();
+        }
+    }
+
+    @Test
+    void aBlockWhoseTileIsTheModsOwnIsNotSwappedIntoAVanillaBlockEntity() {
+        // the vanilla comparator has a block entity, but it holds vanilla data: the mod's tile (its colour) would be lost
+        var comparator = new ColouredComparator();
+        comparator.setRegistryName("minecraft", "unpowered_comparator");
+        var vanilla = Registries1122.BLOCKS.getValue(new ResourceLocation("minecraft", "unpowered_comparator"));
+        assertFalse(VanillaSwap1122.adoptBlock(vanilla, comparator));
+        assertNull(VanillaSwap1122.swapOf((net.minecraft.world.level.block.Block) vanilla.mcc$modern));
+    }
+
     /** A mod's saturation, ticking on its own schedule. */
     static class Sated extends Potion {
         int performed;

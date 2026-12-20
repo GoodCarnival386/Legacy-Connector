@@ -211,6 +211,75 @@ public final class Round6Compat {
         return trim.innerTexture(ArmorCompat.holder(material));
     }
 
+    private static volatile java.lang.invoke.MethodHandle isOwnContainer;
+
+    /**
+     * 1.20.1 {@code ContainerOpenersCounter.getOpenCount(level, pos)} (private then, made public by Forge's access transformer; 1.21.1 keeps only the
+     * list behind it): the players within five blocks of the container whose open menu is this counter's container ({@code isOwnContainer}), as 1.20.1
+     * counted them. A subclass's own {@code recheckOpeners} asks it.
+     */
+    public static int openCount(net.minecraft.world.level.block.entity.ContainerOpenersCounter counter, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos) {
+        java.lang.invoke.MethodHandle own = isOwnContainer;
+        if (own == null) {
+            try {
+                own = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.level.block.entity.ContainerOpenersCounter.class,
+                        java.lang.invoke.MethodHandles.lookup()).findVirtual(net.minecraft.world.level.block.entity.ContainerOpenersCounter.class,
+                        "isOwnContainer", java.lang.invoke.MethodType.methodType(boolean.class, net.minecraft.world.entity.player.Player.class));
+                isOwnContainer = own;
+            } catch (ReflectiveOperationException e) {
+                return 0;
+            }
+        }
+        java.lang.invoke.MethodHandle test = own;
+        return level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.player.Player.class),
+                new net.minecraft.world.phys.AABB(pos).inflate(5.0), p -> {
+                    try {
+                        return (boolean) test.invoke(counter, p);
+                    } catch (Throwable t) {
+                        return false;
+                    }
+                }).size();
+    }
+
+    /**
+     * The same as the put-back 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} answers, mods' injections into it included (a 1.20.1 mixin's
+     * own call of it, through its shadow); 1.21.1's answer when the put-back is absent.
+     */
+    public static String trimPaletteSuffixAsked(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        java.lang.reflect.Method m = paletteSuffix;
+        if (m == null && !paletteSuffixMissing) {
+            try {
+                m = net.minecraft.world.item.armortrim.ArmorTrim.class.getDeclaredMethod("getColorPaletteSuffix", LegacyArmorMaterial.class);
+                m.setAccessible(true);
+                paletteSuffix = m;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                paletteSuffixMissing = true;
+            }
+        }
+        if (m != null) {
+            try {
+                return (String) m.invoke(trim, material);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // as 1.21.1 answers
+            }
+        }
+        return trimPaletteSuffix(trim, material);
+    }
+
+    private static volatile java.lang.reflect.Method paletteSuffix;
+    private static volatile boolean paletteSuffixMissing;
+
+    /**
+     * 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} (an instance method then): the trim material's palette for that armor material, its
+     * override for it or else its asset name. 1.21.1's is a private static of the trim material and armor material entries with the same answer.
+     */
+    public static String trimPaletteSuffix(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        net.minecraft.world.item.armortrim.TrimMaterial trimMaterial = trim.material().value();
+        String s = material == null ? null : trimMaterial.overrideArmorMaterials().get(ArmorCompat.holder(material));
+        return s != null ? s : trimMaterial.assetName();
+    }
+
     /** {@code ArmorTrim.outerTexture(material)} for a 1.20.1 armor material. */
     public static ResourceLocation trimOuter(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
         return trim.outerTexture(ArmorCompat.holder(material));
@@ -420,6 +489,16 @@ public final class Round6Compat {
         if (!(pack instanceof net.minecraft.server.packs.PackResources p)) return false;
         String id = p.packId();
         return id != null && (id.startsWith("mod/") || id.equals("mod_resources") || id.startsWith("legacyconnector"));
+    }
+
+    /**
+     * {@code x instanceof BowlFoodItem} (gone in 1.21.1): the layer's stand-in a mod's own bowl food extends ({@code LegacyBowlFoodItem}), or one of
+     * the vanilla items that were a {@code BowlFoodItem} in 1.20.1 (mushroom stew, beetroot soup, rabbit stew; plain items with a food component that
+     * leaves a bowl in 1.21.1). Suspicious stew was its own class then and is not one. A cast to the class keeps the stand-in.
+     */
+    public static boolean isBowlFood(Object item) {
+        return item instanceof LegacyBowlFoodItem || item == net.minecraft.world.item.Items.MUSHROOM_STEW
+                || item == net.minecraft.world.item.Items.BEETROOT_SOUP || item == net.minecraft.world.item.Items.RABBIT_STEW;
     }
 
     /**

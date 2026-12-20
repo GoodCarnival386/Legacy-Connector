@@ -280,7 +280,7 @@ def main(argv):
         rows = []
         for r in results:
             if r.get("setup"):
-                rows.append({"suite": r["suite"], "status": "SETUP", "note": "ambiguous jar pick for: " + r["setup"] + " (see build/devtools/verify-" + r["suite"] + "-jars.txt)"})
+                rows.append({"suite": r["suite"], "status": "SETUP", "note": "ambiguous or drifted jar pick for: " + r["setup"] + " (see build/devtools/verify-" + r["suite"] + "-jars.txt)"})
                 continue
             if r.get("skipped"):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})

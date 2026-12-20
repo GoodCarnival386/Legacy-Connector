@@ -397,6 +397,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     }
 
     private static void writeBlockModels(Block b, ResourceLocation id, boolean deepslate, Map<String, Supplier<byte[]>> out) {
+        // another version's assets translated this block's own files (a 1.12.2 add-on's block extending a mod's 1.7.10 block)
+        if (org.kylepitcock.legacyconnector.core.pack.BlockAssetClaims.claimed(id)) return;
         boolean oreBlock = b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.deepVariant() != null;
         JsonObject variants = new JsonObject();
         Map<String, String> written = SHARE_MODELS ? new java.util.HashMap<>() : null;

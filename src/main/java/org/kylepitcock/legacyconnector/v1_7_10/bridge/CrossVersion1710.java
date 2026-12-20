@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_7_10.bridge;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossImc;
+import org.kylepitcock.legacyconnector.core.crossversion.CrossMaterials;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossOreDict;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossVersion;
 
@@ -13,9 +14,36 @@ public final class CrossVersion1710 {
     private CrossVersion1710() {}
 
     public static void install() {
+        materials();
+        CrossVersion.registerEvents(F, new CrossVersion.Events() {
+            @Override
+            public Class<?> base() {
+                return legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.class;
+            }
+
+            @Override
+            public boolean post(Object event) {
+                return legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post((legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event) event);
+            }
+
+            @Override
+            public Object carrier(Object foreign, java.util.function.Predicate<Object> home) {
+                return new CrossEvent1710(foreign, home);
+            }
+        });
         CrossVersion.register(F, "itemstack", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, net.minecraft.world.item.ItemStack.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.item.ItemStack) o).mcc$modern(),
                 o -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(modernStack(o)));
+        // 1.7.10 behaviours reach other versions' dispenser registries (a 1.12.2 add-on's behaviour extending 1.7.10 Botania's); the other way
+        // has no 1.7.10 registry that takes one
+        CrossVersion.register(F, "dispenser", legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem.class,
+                net.minecraft.core.dispenser.DispenseItemBehavior.class,
+                o -> DispenserBridge.toModern((legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem) o), o -> null);
+        CrossVersion.registerHybridHost(F, new Hybrids1710());
+        CrossVersion.registerNames(F, (namespace, path, damage) -> {
+            var item = ItemBridge.byLooseName(namespace, path);
+            return item == null ? null : ItemBridge.toModern(item, 1, damage);
+        });
         CrossVersion.register(F, "item", legacyconnector.v1_7_10.net.minecraft.item.Item.class, net.minecraft.world.item.Item.class,
                 o -> ItemBridge.toModern((legacyconnector.v1_7_10.net.minecraft.item.Item) o, 1, 0).getItem(),
                 o -> {
@@ -31,6 +59,10 @@ public final class CrossVersion1710 {
         CrossVersion.register(F, "entity", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, net.minecraft.world.entity.Entity.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.entity.Entity) o).mcc$entity,
                 o -> EntityBridge.wrap((net.minecraft.world.entity.Entity) o));
+        // a thrown entity (another version's code casts a burst or projectile of this version's mods to its own EntityThrowable)
+        CrossVersion.register(F, "throwable", legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable.class, net.minecraft.world.entity.Entity.class,
+                o -> ((legacyconnector.v1_7_10.net.minecraft.entity.Entity) o).mcc$entity,
+                o -> EntityBridge.wrap((net.minecraft.world.entity.Entity) o) instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t ? t : null);
         CrossVersion.register(F, "nbt", legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound.class, net.minecraft.nbt.CompoundTag.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound) o).mcc$modern(),
                 o -> new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound((net.minecraft.nbt.CompoundTag) o));
@@ -111,7 +143,7 @@ public final class CrossVersion1710 {
                 });
         CrossVersion.register(F, "potioneffect", legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.class, net.minecraft.world.effect.MobEffectInstance.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect) o).mcc$modern(),
-                o -> legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap((net.minecraft.world.effect.MobEffectInstance) o));
+                o -> legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrapAny((net.minecraft.world.effect.MobEffectInstance) o));
         CrossVersion.register(F, "hit", legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class, net.minecraft.world.phys.HitResult.class,
                 CrossVersion1710::hit, o -> hit((net.minecraft.world.phys.HitResult) o));
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.install();
@@ -208,5 +240,69 @@ public final class CrossVersion1710 {
     static BlockState state(Object o) {
         if (o instanceof BlockState s) return s;
         return ((net.minecraft.world.level.block.Block) o).defaultBlockState();
+    }
+
+    // ---- tool and armor materials, rarities (CrossMaterials) ----
+
+    private static void materials() {
+        CrossVersion.register(F, "toolmaterial", legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial.class, CrossMaterials.Tool.class,
+                o -> {
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial) o;
+                    return new CrossMaterials.Tool(CrossMaterials.origin(m), m.name(), m.getHarvestLevel(), m.getMaxUses(), m.getEfficiencyOnProperMaterial(),
+                            m.getDamageVsEntity(), m.getEnchantability(), m.customCraftingMaterial == null ? null : CrossVersion.modern(m.customCraftingMaterial));
+                },
+                o -> {
+                    var t = (CrossMaterials.Tool) o;
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial) CrossMaterials.in(F, t.origin(),
+                            () -> CrossMaterials.byName(legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial.values(), Enum::name, t.name()),
+                            () -> legacyconnector.v1_7_10.net.minecraftforge.common.util.EnumHelper.addToolMaterial(t.name(), t.harvestLevel(), t.maxUses(),
+                                    t.efficiency(), t.damage(), t.enchantability()));
+                    if (m != null && m.customCraftingMaterial == null && t.repairItem() != null) m.customCraftingMaterial = repairItem(t.repairItem());
+                    return m;
+                });
+        CrossVersion.register(F, "armormaterial", legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial.class, CrossMaterials.Armor.class,
+                o -> {
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial) o;
+                    int[] reduction = new int[4];
+                    for (int i = 0; i < 4; i++) reduction[i] = m.getDamageReductionAmount(i);
+                    return new CrossMaterials.Armor(CrossMaterials.origin(m), m.name(), m.getDurability(0) / 11, reduction, m.getEnchantability(), 0.0F,
+                            m.customCraftingMaterial == null ? null : CrossVersion.modern(m.customCraftingMaterial));
+                },
+                o -> {
+                    var a = (CrossMaterials.Armor) o;
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial) CrossMaterials.in(F, a.origin(),
+                            () -> CrossMaterials.byName(legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial.values(), Enum::name, a.name()),
+                            () -> legacyconnector.v1_7_10.net.minecraftforge.common.util.EnumHelper.addArmorMaterial(a.name(), a.durabilityFactor(),
+                                    a.reductionHeadFirst().clone(), a.enchantability()));
+                    if (m != null && m.customCraftingMaterial == null && a.repairItem() != null) m.customCraftingMaterial = repairItem(a.repairItem());
+                    return m;
+                });
+        CrossVersion.register(F, "rarity", legacyconnector.v1_7_10.net.minecraft.item.EnumRarity.class, CrossMaterials.Rarity.class,
+                o -> {
+                    var r = (legacyconnector.v1_7_10.net.minecraft.item.EnumRarity) o;
+                    return new CrossMaterials.Rarity(CrossMaterials.origin(r), r.name(), r.rarityColor == null ? "WHITE" : r.rarityColor.name(), r.rarityName);
+                },
+                o -> {
+                    var r = (CrossMaterials.Rarity) o;
+                    return CrossMaterials.in(F, r.origin(),
+                            () -> CrossMaterials.byName(legacyconnector.v1_7_10.net.minecraft.item.EnumRarity.values(), Enum::name, r.name()),
+                            () -> legacyconnector.v1_7_10.net.minecraftforge.common.util.EnumHelper.addRarity(r.name(), formatting(r.formatting()), r.displayName()));
+                });
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.item.Item repairItem(Object modernItem) {
+        try {
+            return (legacyconnector.v1_7_10.net.minecraft.item.Item) CrossVersion.convert(modernItem, legacyconnector.v1_7_10.net.minecraft.item.Item.class);
+        } catch (RuntimeException e) {
+            return null; // an item this version has no form of: the material has no repair item here
+        }
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting formatting(String name) {
+        try {
+            return legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.valueOf(name);
+        } catch (RuntimeException e) {
+            return legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.WHITE;
+        }
     }
 }

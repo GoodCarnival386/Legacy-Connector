@@ -180,6 +180,8 @@ public final class LegacyConnector {
                     org.kylepitcock.legacyconnector.vb1_7_3.LegacyB173Menu::client));
 
     public LegacyConnector(IEventBus modBus, ModContainer container) {
+        // legacy ModLauncher services (1.20.1 service jars): on a client they ran before the options were read (ClientLegacyServicesMixin)
+        org.kylepitcock.legacyconnector.v1_20_1.LegacyServices1201.runEarly();
         BETA_ENTITIES.register(modBus);
         // what the mixin plugin found during class transforms (it must not load the report classes there)
         org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin.recordDroppedInjections();
@@ -229,6 +231,7 @@ public final class LegacyConnector {
         CompatComponents.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.vb1_7_3.SpawnOverrideModifierB173.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.vb1_7_3.BetaMetadataIngredient.REGISTER.register(modBus);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.PredicateIngredient1201.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.core.recipe.OversizedCraftingRecipe.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.core.recipe.StrictShapedRecipe.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyCraftingRecipe.REGISTER.register(modBus);

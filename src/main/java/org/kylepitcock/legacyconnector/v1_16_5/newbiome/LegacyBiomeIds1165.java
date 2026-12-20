@@ -82,6 +82,11 @@ public final class LegacyBiomeIds1165 {
         lastRegistry = registry;
     }
 
+    /** The biome registry a 1.16 biome source last read while the data loaded, or null. */
+    public static Registry<Biome> loadingRegistry() {
+        return lastRegistry;
+    }
+
     // ---- Forge 36's numeric biome registry queries of 1.16 jars (forge-call-rewrites.tsv) -------------------------------------------------------------
 
     private static boolean biomes(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry<?> registry) {

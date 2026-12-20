@@ -64,6 +64,42 @@ class PickerTest(unittest.TestCase):
         self.assertEqual(picker.infer("Y:/r/test-mods-152/Thing-1.5.2.jar"), "1.5.2")
         self.assertEqual(picker.infer("Y:/r/1.12.2 test mods/Old-1.5.2.jar"), "1.5.2")
 
+    def test_mod_version_token_loses_to_mcmod_info_and_an_earlier_minecraft_version(self):
+        # an unlabelled folder: the Minecraft major.minor written first wins over the mod's own version (1.5.2)
+        self.assertEqual(picker.infer("Y:/r/corpus/Baubles-1.12-1.5.2.jar"), "1.12.2")
+        self.assertEqual(picker.infer("Y:/r/corpus/Thaumcraft-1.7.10-4.2.3.5.jar"), "1.7.10")
+        self.assertEqual(picker.infer("Y:/r/corpus/Thing-1.5.2.jar"), "1.5.2")
+        self.assertEqual(picker.infer("Y:/r/corpus/Thing-1.7-1.5.2.jar"), "1.5.2")  # 1.7 names two hosted versions: no answer
+        import zipfile
+        with tempfile.TemporaryDirectory() as t:
+            jar = os.path.join(t, "Odd-1.5.2.jar")
+            with zipfile.ZipFile(jar, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "odd", "mcversion": "1.12"}]')
+            self.assertEqual(picker.infer(jar), "1.12.2")
+            jar2 = os.path.join(t, "Odd2-1.5.2.jar")
+            with zipfile.ZipFile(jar2, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "odd", "mcversion": "${mcversion}"}]')
+            self.assertEqual(picker.infer(jar2), "1.5.2")
+            st, path, _ = picker.pick("1.12.2", "Odd", [(t, picker.listing(t))])
+            self.assertEqual((st, os.path.basename(path)), ("ok", "Odd-1.5.2.jar"))
+            # a stale mcmod.info of the same Minecraft line does not move the name's version (1.7.2 left in a 1.7.10 build)
+            stale = os.path.join(t, "Stale-1.7.10-1.1.jar")
+            with zipfile.ZipFile(stale, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "stale", "mcversion": "1.7.2"}]')
+            self.assertEqual(picker.infer(stale), "1.7.10")
+            # a version folder that agrees with the name wins over an mcmod.info of another line
+            os.makedirs(os.path.join(t, "1.5.2"))
+            agreed = os.path.join(t, "1.5.2", "Items 1.5.2.28.jar")
+            with zipfile.ZipFile(agreed, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "items", "mcversion": "1.4.7"}]')
+            self.assertEqual(picker.infer(agreed), "1.5.2")
+            # a mod's own version that reads as a hosted Minecraft version (1.20.1) loses to mcmod.info and the folder
+            os.makedirs(os.path.join(t, "1.6.4"))
+            tf = os.path.join(t, "1.6.4", "forest-1.20.1.jar")
+            with zipfile.ZipFile(tf, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "forest", "mcversion": "1.6.4"}]')
+            self.assertEqual(picker.infer(tf), "1.6.4")
+
     def test_a_suite_line_keeps_a_jar_name_with_spaces(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "s.txt")
@@ -89,6 +125,32 @@ class PickerTest(unittest.TestCase):
             roots = roots_for(t, [("1.12.2", ["Bar-1.14.2.jar"])])
             self.assertEqual(picker.pick("1.12.2", "Bar", roots)[0], "ok")  # a version folder still wins
             self.assertEqual(picker.pick("lib", "cbcmodernwarfare", roots_for(t, [("pack", [])]), os.path.join(t, "pack"))[0], "ok")
+
+    def test_a_jar_name_pins_that_exact_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["CodeChickenCore-1.7.10-1.0.7.47-universal.jar"]), ("b", ["CodeChickenCore-1.7.10-1.0.7.48-universal.jar"])])
+            st, path, _ = picker.pick("1.7.10", "CodeChickenCore-1.7.10-1.0.7.48-universal.jar", roots)
+            self.assertEqual(st, "ok")
+            self.assertTrue(path.endswith("CodeChickenCore-1.7.10-1.0.7.48-universal.jar"), path)
+
+    def test_a_pinned_jar_absent_with_another_build_present_is_setup(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["CodeChickenLib-1.7.10-1.1.3.140-universal.jar"])])
+            st, _, note = picker.pick("1.7.10", "CodeChickenLib-1.7.10-1.1.3.138-universal.jar", roots)
+            self.assertEqual(st, "setup")
+            self.assertIn("CodeChickenLib-1.7.10-1.1.3.140-universal.jar", note)
+
+    def test_another_minecraft_versions_build_is_not_drift(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["journeymap-1.7.10-5.1.4p2-unlimited.jar"])])
+            st, _, _ = picker.pick("1.12.2", "journeymap-1.12.2-5.5.5b7.jar", roots)
+            self.assertEqual(st, "missing")
+
+    def test_a_pinned_jar_with_nothing_like_it_is_missing(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = roots_for(t, [("a", ["Other-1.0.jar"])])
+            st, _, _ = picker.pick("1.7.10", "Traincraft-4.4.1_021.jar", roots)
+            self.assertEqual(st, "missing")
 
     def test_beta_173_is_not_confused_with_a_mod_version(self):
         self.assertIsNone(picker.infer("mowziesmobs-1.7.3.jar"))

@@ -123,7 +123,14 @@ public class ShapedRecipes extends IForgeRegistryEntry.Impl<IRecipe> implements 
     public static ItemStack deserializeItem(com.google.gson.JsonObject json, boolean useCount) {
         String name = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "item");
         legacyconnector.v1_12_2.net.minecraft.item.Item item = legacyconnector.v1_12_2.net.minecraft.item.Item.REGISTRY.getObject(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));
-        if (item == null) throw new com.google.gson.JsonSyntaxException("Unknown item '" + name + "'");
+        if (item == null) {
+            // an add-on's name for another version's mod's item (its mod's 1.12.2 name)
+            ItemStack foreign = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.foreign(name,
+                    legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "data", 0),
+                    useCount ? legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "count", 1) : 1);
+            if (foreign != null) return foreign;
+            throw new com.google.gson.JsonSyntaxException("Unknown item '" + name + "'");
+        }
         if (item.getHasSubtypes() && !json.has("data")) throw new com.google.gson.JsonParseException("Missing data for item '" + name + "'");
         int data = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "data", 0);
         int count = useCount ? legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "count", 1) : 1;

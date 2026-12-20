@@ -2535,6 +2535,18 @@ public final class RenderContext {
         st().matrixMode = mode;
     }
 
+    /** Sets the legacy matrix mode to the model view and returns the mode before (for {@link #restoreMatrixMode}). */
+    public static int modelViewMode() {
+        State s = st();
+        int before = s.matrixMode;
+        s.matrixMode = GL_MODELVIEW;
+        return before;
+    }
+
+    public static void restoreMatrixMode(int mode) {
+        st().matrixMode = mode;
+    }
+
     /** glLoadIdentity: the texture or legacy projection matrix, or the model-view while a legacy projection is in use. */
     public static void loadIdentity() {
         loadMatrix(new org.joml.Matrix4f());

@@ -191,4 +191,57 @@ public final class Generators1182 {
         Optional<? extends Holder<StructureSet>> holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getHolder(set);
         return holder.isPresent() && level.getChunkSource().getGeneratorState().hasStructureChunkInRange(holder.get(), chunkX, chunkZ, range);
     }
+
+    /**
+     * {@code ChunkGenerator.getPlacementsForFeature(structure)} (1.18.2): the placements of the structure sets holding it. 1.19.3 moved them to the
+     * level's {@code ChunkGeneratorStructureState}; it is the one of the level this generator generates (no placements before a world runs).
+     */
+    @SuppressWarnings("rawtypes")
+    public static java.util.List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement> getPlacementsForFeature(ChunkGenerator generator,
+            net.minecraft.core.Holder structure) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.ReflectiveAdapters1192.getPlacementsForStructure(generator, structure, null);
+    }
+
+    /** The structure state of the loaded level this generator generates; null before a world runs. */
+    private static net.minecraft.world.level.chunk.ChunkGeneratorStructureState stateOf(ChunkGenerator generator) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            if (level.getChunkSource().getGenerator() == generator) return level.getChunkSource().getGeneratorState();
+        }
+        return null;
+    }
+
+    /**
+     * {@code ChunkGenerator.getNearestGeneratedStructure(pos, placement)} (1.18.2): the ring position of the concentric rings placement nearest to
+     * {@code pos} (the middle of its chunk, at y 32), from the ring positions of the level's structure state; null when it has none.
+     */
+    public static net.minecraft.core.BlockPos getNearestGeneratedStructure(ChunkGenerator generator, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement placement) {
+        net.minecraft.world.level.chunk.ChunkGeneratorStructureState state = stateOf(generator);
+        java.util.List<net.minecraft.world.level.ChunkPos> rings = state == null ? null : state.getRingPositionsFor(placement);
+        if (rings == null) return null;
+        net.minecraft.core.BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (net.minecraft.world.level.ChunkPos chunk : rings) {
+            net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(net.minecraft.core.SectionPos.sectionToBlockCoord(chunk.x, 8), 32,
+                    net.minecraft.core.SectionPos.sectionToBlockCoord(chunk.z, 8));
+            double d = at.distSqr(pos);
+            if (best == null || d < bestDistance) {
+                best = at;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * {@code StructurePlacement.isFeatureChunk(generator, seed, chunkX, chunkZ)} (1.18.2; 1.19.2 took a random state too, 1.19.3 the generator's
+     * structure state): asked with the state of the loaded level this generator generates; false before a world runs.
+     */
+    public static boolean isFeatureChunk(net.minecraft.world.level.levelgen.structure.placement.StructurePlacement placement, ChunkGenerator generator,
+            long seed, int chunkX, int chunkZ) {
+        net.minecraft.world.level.chunk.ChunkGeneratorStructureState state = stateOf(generator);
+        return state != null && placement.isStructureChunk(state, chunkX, chunkZ);
+    }
 }

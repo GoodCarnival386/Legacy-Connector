@@ -37,12 +37,28 @@ public abstract class Option1165 {
             },
             (o, option) -> option.genericValueLabel(net.minecraft.network.chat.CommonComponents.optionStatus(o.ambientOcclusion().get())));
 
-    /** 1.16's {@code AbstractOption.FRAMERATE_LIMIT}: 10 to 260 (260 shows as unlimited). */
+    /**
+     * 1.16 to 1.18's {@code Option.FRAMERATE_LIMIT}: 10 to 260 in steps of 10, the top step shown as unlimited (mods read its range for their own
+     * settings: FPS Reducer, BetterF3). 1.21.1's option applies the limit to the window itself.
+     */
     public static final ProgressOption1165 FRAMERATE_LIMIT = new ProgressOption1165("options.framerateLimit", 10.0, 260.0, 10.0F,
             o -> (double) o.framerateLimit().get(),
             (o, v) -> o.framerateLimit().set(Math.max(10, Math.min(260, v.intValue()))),
-            (o, option) -> option.genericValueLabel(o.framerateLimit().get() >= 260
-                    ? Component.translatable("options.framerateLimit.max") : Component.literal(Integer.toString(o.framerateLimit().get()))));
+            (o, option) -> {
+                double value = option.get(o);
+                return value == option.getMaxValue() ? option.genericValueLabel(Component.translatable("options.framerateLimit.max"))
+                        : option.genericValueLabel(Component.translatable("options.framerate", (int) value));
+            });
+
+    /** 1.16 to 1.18's {@code Option.GUI_SCALE}: a cycle from auto (0) to the largest scale the window allows; 1.21.1's option resizes the display. */
+    public static final CycleOption1165 GUI_SCALE = new CycleOption1165("options.guiScale",
+            (o, step) -> {
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                int max = mc.getWindow().calculateScale(0, mc.isEnforceUnicode()) + 1;
+                o.guiScale().set(Math.floorMod(o.guiScale().get() + step, max));
+            },
+            (o, option) -> o.guiScale().get() == 0 ? option.genericValueLabel(Component.translatable("options.guiScale.auto"))
+                    : option.genericValueLabel(o.guiScale().get()));
 
     /** 1.16's {@code AbstractOption.USE_FULLSCREEN}: on/off over the window's fullscreen state. */
     public static final BooleanOption1165 USE_FULLSCREEN = new BooleanOption1165("options.fullscreen", o -> o.fullscreen().get(), (o, v) -> o.fullscreen().set(v));

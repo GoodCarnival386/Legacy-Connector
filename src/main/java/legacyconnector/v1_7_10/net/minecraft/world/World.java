@@ -3072,7 +3072,8 @@ public class World implements IBlockAccess {
                         net.minecraft.resources.ResourceLocation.withDefaultNamespace(id))).ifPresent(holders::add);
             }
             if (holders.isEmpty()) return null;
-            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holders), pos(x, y, z), 100, false);
+            var found = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.locateNatively(() -> level.getChunkSource().getGenerator()
+                    .findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holders), pos(x, y, z), 100, false));
             if (found == null) return null;
             BlockPos at = found.getFirst();
             return new ChunkPosition(at.getX(), legacyY(at.getY()), at.getZ());

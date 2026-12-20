@@ -251,6 +251,7 @@ net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/en
 net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Early.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Early.modFileVersionString
+net/neoforged/fml/loading/moddiscovery/ModFileInfo.getTrustData()Ljava/util/Optional;	Early.modFileTrustData
 net/neoforged/neoforge/event/entity/EntityAttributeCreationEvent.put(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier;)V	Tail.attributeCreationPut
 net/neoforged/fml/ModLoadingContext.getActiveContainer()Lnet/neoforged/fml/ModContainer;	Tail.activeContainer
 net/neoforged/fml/ModLoadingContext.getActiveNamespace()Ljava/lang/String;	Tail.activeNamespace
@@ -285,6 +286,10 @@ net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.ge
 net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.setCanRefillAir(Z)V	Tail.breatheSetCanRefillAir
 net/neoforged/neoforge/event/entity/living/LivingBreatheEvent.canRefillAir()Z	Tail.breatheCanRefillAir
 # --- ATM 9 link audit (2026-12-16): config API members NeoForge 1.21.1 lacks ---
+# Builder.define(path, enumConstant): stored by name, read back as a String the default's class check rejects (a correction on every load, a loop
+# with the file watcher): defined as defineEnum (SilentGear's gear.dummyToolTier)
+net/neoforged/neoforge/common/ModConfigSpec$Builder.define(Ljava/lang/String;Ljava/lang/Object;)Lnet/neoforged/neoforge/common/ModConfigSpec$ConfigValue;	legacyconnector/v1_20_1/ConfigSpecs1201.builderDefine
+net/neoforged/neoforge/common/ModConfigSpec$Builder.define(Ljava/util/List;Ljava/lang/Object;)Lnet/neoforged/neoforge/common/ModConfigSpec$ConfigValue;	legacyconnector/v1_20_1/ConfigSpecs1201.builderDefine
 net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/lang/String;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.specGetRaw
 net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.specGetRaw
 net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.configSpecGet

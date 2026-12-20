@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
 import org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers;
 import org.joml.Matrix4f;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
 
 /**
@@ -14,6 +15,82 @@ import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
  */
 public final class RawGl1165 {
     private RawGl1165() {}
+
+    /**
+     * Raw {@code glPushAttrib(mask)}/{@code glPopAttrib()} (gone from the core profile: the driver call did nothing and the state was not restored): the
+     * layer's attribute stack, which saves what 1.21.1 still has of the mask's groups ({@link GlAttributes1165}).
+     */
+    /**
+     * Raw {@code glEnable}/{@code glDisable}/{@code glIsEnabled}: the user clip planes ({@code GL_CLIP_PLANE0..5}) are the layer's
+     * ({@link GlFixed1165#clipEnable}: in the core profile they would switch on clip distances no 1.21.1 shader writes); any other capability is GL's.
+     */
+    public static void glEnable(int cap) {
+        if (!GlFixed1165.clipEnable(cap, true)) org.lwjgl.opengl.GL11.glEnable(cap);
+    }
+
+    public static void glDisable(int cap) {
+        if (!GlFixed1165.clipEnable(cap, false)) org.lwjgl.opengl.GL11.glDisable(cap);
+    }
+
+    public static boolean glIsEnabled(int cap) {
+        if (cap >= 0x3000 && cap <= 0x3005) return GlFixed1165.clipEnabled(cap - 0x3000);
+        return org.lwjgl.opengl.GL11.glIsEnabled(cap);
+    }
+
+    /** Raw {@code glShadeModel}: the shade model is gone from the core profile; the shaders interpolate (GL_SMOOTH). Remembered for {@code glGetInteger}. */
+    public static void glShadeModel(int mode) {
+        shadeModel = mode;
+    }
+
+    static int shadeModel = 0x1D01; // GL_SMOOTH
+
+    /** Raw {@code glLineStipple}: gone from the core profile; the factor and pattern are remembered, lines draw solid. */
+    public static void glLineStipple(int factor, short pattern) {
+        lineStippleFactor = factor;
+        lineStipplePattern = pattern;
+    }
+
+    static int lineStippleFactor = 1;
+    static short lineStipplePattern = (short) 0xFFFF;
+
+    public static void glPushAttrib(int mask) {
+        GlAttributes1165.push(mask);
+    }
+
+    public static void glPopAttrib() {
+        GlAttributes1165.pop();
+    }
+
+    /** {@code GL_TEXTURE_ENV_MODE} values set with {@code glTexEnv}, per texture unit; GL's initial mode is {@code GL_MODULATE}. */
+    private static final int GL_TEXTURE_ENV = 0x2300, GL_TEXTURE_ENV_MODE = 0x2200, GL_MODULATE = 0x2100;
+    private static final int[] TEX_ENV_MODE = new int[GlAttributes1165.UNITS];
+
+    static {
+        java.util.Arrays.fill(TEX_ENV_MODE, GL_MODULATE);
+    }
+
+    /**
+     * Raw {@code glTexEnvi}/{@code glTexEnvf}: the texture environment is gone from the core profile. The shaders combine texture and colour as
+     * {@code GL_MODULATE} did, the mode every caller sets (an ImGui GL2 backend, a TrueType font loader); the mode is remembered for
+     * {@link #glGetTexEnvi}. Other modes draw as modulate.
+     */
+    public static void glTexEnvi(int target, int pname, int param) {
+        if (target == GL_TEXTURE_ENV && pname == GL_TEXTURE_ENV_MODE) {
+            int unit = com.mojang.blaze3d.platform.GlStateManager._getActiveTexture() - org.lwjgl.opengl.GL13.GL_TEXTURE0;
+            if (unit >= 0 && unit < TEX_ENV_MODE.length) TEX_ENV_MODE[unit] = param;
+        }
+    }
+
+    public static void glTexEnvf(int target, int pname, float param) {
+        glTexEnvi(target, pname, (int) param);
+    }
+
+    /** Raw {@code glGetTexEnvi}: the mode set last on the active unit ({@code GL_MODULATE} at first); other parameters answer 0. */
+    public static int glGetTexEnvi(int target, int pname) {
+        if (target != GL_TEXTURE_ENV || pname != GL_TEXTURE_ENV_MODE) return 0;
+        int unit = com.mojang.blaze3d.platform.GlStateManager._getActiveTexture() - org.lwjgl.opengl.GL13.GL_TEXTURE0;
+        return unit >= 0 && unit < TEX_ENV_MODE.length ? TEX_ENV_MODE[unit] : GL_MODULATE;
+    }
 
     public static void glMatrixMode(int mode) {
         Render1165.matrixMode(mode);
@@ -130,7 +207,7 @@ public final class RawGl1165 {
         return switch (pname) {
             case GL_MODELVIEW_MATRIX -> new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
             case GL_PROJECTION_MATRIX -> new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
-            case GL_TEXTURE_MATRIX -> new Matrix4f(org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165.textureMatrix());
+            case GL_TEXTURE_MATRIX -> new Matrix4f(GlFixed1165.textureMatrix());
             default -> null;
         };
     }

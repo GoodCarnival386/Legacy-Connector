@@ -785,8 +785,19 @@ public final class LegacyJarTransformer {
             for (ClassNode node : nodes.values()) potionGuards += PotionIdCeiling.apply(node, version.linkPrefix());
             if (potionGuards > 0) result.notes.add(potionGuards + " potion id guard(s) at 128 raised to the layer's 256");
         }
+        if (version == LegacyVersion.VB1_7_3) {
+            int counters = 0;
+            for (ClassNode node : nodes.values()) counters += ByteLoopCounter.apply(node);
+            if (counters > 0) result.notes.add(counters + " byte loop counter(s) kept as int (a Beta height loop bounded by 127 would wrap forever in the taller world)");
+        }
         int clientGuards = 0;
-        for (ClassNode node : nodes.values()) clientGuards += ClientOnlyMethodGuard.apply(node, version.linkPrefix());
+        java.util.function.UnaryOperator<String> superOf = name -> {
+            ClassNode local = nodes.get(name);
+            if (local != null) return local.superName;
+            ClassInfo info = hierarchy.find(name);
+            return info == null ? null : info.superName;
+        };
+        for (ClassNode node : nodes.values()) clientGuards += ClientOnlyMethodGuard.apply(node, version.linkPrefix(), superOf);
         if (clientGuards > 0) result.notes.add(clientGuards + " method(s) that always reach client classes return at once on a dedicated server (single player runs them)");
         int downloaders = 0;
         for (ClassNode node : nodes.values()) downloaders += DependencyLoaderStubs.apply(node);

@@ -16,15 +16,20 @@ public final class DispenserBridge {
 
     public static void register(Object key, Object behavior) {
         if (!(key instanceof Item item) || !(behavior instanceof IBehaviorDispenseItem legacy)) return;
-        DispenseItemBehavior modern = (source, stack) -> {
-            ItemStack legacyStack = ItemStack.mcc$wrap(stack);
-            ItemStack rest = legacy.dispense(new Source(source), legacyStack);
-            return rest == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(rest);
-        };
+        DispenseItemBehavior modern = toModern(legacy);
         if (item.mcc$vanilla != null && item.mcc$vanilla.modern() instanceof net.minecraft.world.item.Item vanilla) {
             DispenserBlock.registerBehavior(vanilla, modern);
         }
         for (var variant : item.mcc$variants.values()) DispenserBlock.registerBehavior(variant, modern);
+    }
+
+    /** A 1.7.10 behaviour as a modern one: runs with the legacy view of the dispenser. */
+    public static DispenseItemBehavior toModern(IBehaviorDispenseItem legacy) {
+        return (source, stack) -> {
+            ItemStack legacyStack = ItemStack.mcc$wrap(stack);
+            ItemStack rest = legacy.dispense(new Source(source), legacyStack);
+            return rest == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(rest);
+        };
     }
 
     /** The legacy view of the dispenser a behaviour runs for. */

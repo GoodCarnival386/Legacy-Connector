@@ -141,6 +141,32 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aSetterOfAFieldWhoseTypeBecameASuperTypeIsReSignedAndItsCallersFollow() {
+        // 1.16 Template.size was a BlockPos; StructureTemplate.size is a Vec3i (BlockPos extends Vec3i): @Accessor setSize(BlockPos)
+        String template = "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate";
+        ClassNode n = mixin("m/TemplateAccess", template);
+        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        MethodNode set = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "setSize", "(Lnet/minecraft/core/BlockPos;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(set);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        List<String> done = Mixin1201.resignCompatibleAccessors(n, List.of(template), new Mc1201Hierarchy(), st);
+        assertEquals(1, done.size(), done.toString());
+        assertEquals("(Lnet/minecraft/core/Vec3i;)V", set.desc);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(template), new Mc1201Hierarchy()));
+        // a caller of the old shape
+        ClassNode caller = new ClassNode();
+        caller.name = "m/Sync";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "apply", "()V", null, null);
+        org.objectweb.asm.tree.MethodInsnNode call = new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEINTERFACE, n.name, "setSize",
+                "(Lnet/minecraft/core/BlockPos;)V", true);
+        use.instructions.add(call);
+        caller.methods.add(use);
+        assertTrue(Mixin1201.redirectStandIns(List.of(caller), st) > 0);
+        assertEquals("(Lnet/minecraft/core/Vec3i;)V", call.desc);
+    }
+
+    @Test
     void anInvokerWithoutAValueThatLostItsTargetGoesAndTheAccessorsStay() {
         // Balm's screen accessor: @Invoker callRenderSlot(PoseStack, Slot) (1.21.1: renderSlot(GuiGraphics, Slot)) beside @Accessor getImageWidth
         String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
@@ -354,6 +380,43 @@ class Mixin1201RepairTest implements Opcodes {
         st.refmapNames = Map.of("m/FireInvoker2", Map.of("setFireInfo", "setFlammable(Lnet/minecraft/world/level/block/Block;II)V"));
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         assertEquals(List.of("value", "setFlammable"), inv.values);
+    }
+
+    /**
+     * 1.20.1 EnchantmentHelper.selectEnchantment(random, stack, level, treasure); 1.21 passes the candidate enchantments instead. An enchanting overhaul's
+     * overwrite moves, its treasure flag read from the candidates; an inject into the same method is not wrapped (that would empty the stream the original
+     * body reads), so it drops as before (row flag overwriteOnly).
+     */
+    @Test
+    void overwriteOnlyRowMovesTheOverwriteAndLeavesInjectorsAlone_selectEnchantment() {
+        String old = "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;";
+        String now = "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;ILjava/util/stream/Stream;)Ljava/util/List;";
+        ClassNode n = mixin("m/EnchantingMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode o = new MethodNode(ACC_PUBLIC | ACC_STATIC, "selectEnchantment", old, null, null);
+        o.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        o.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        o.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        n.methods.add(o);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        MethodNode moved = n.methods.stream().filter(m -> m.name.equals("selectEnchantment") && m.desc.equals(now)).findFirst().orElse(null);
+        assertNotNull(moved, "an overwrite in the 1.21.1 shape");
+        assertTrue(java.util.stream.StreamSupport.stream(moved.instructions.spliterator(), false)
+                .anyMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("treasureOf")), "the flag comes from the candidates");
+        assertNotNull(n.methods.stream().filter(m -> m.name.equals("legacyconnector$overwritten$selectEnchantment") && m.desc.equals(old)).findFirst()
+                .orElse(null), "the mod's body keeps the old shape");
+
+        var row = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.method("net/minecraft/world/item/enchantment/EnchantmentHelper",
+                "selectEnchantment", old);
+        assertNotNull(row);
+        assertTrue(row.overwriteOnly());
+        ClassNode inj = mixin("m/EnchantingInject", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode h = new MethodNode(ACC_PRIVATE | ACC_STATIC, "pick", "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ"
+                + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", null, null);
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        inj.methods.add(h);
+        assertTrue(!org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.wrap(inj, h,
+                new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;"), row), "no wrapper reads the stream before the original");
     }
 
     @Test

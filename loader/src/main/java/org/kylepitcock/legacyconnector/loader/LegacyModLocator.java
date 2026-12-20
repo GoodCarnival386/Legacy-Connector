@@ -859,9 +859,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Set<String> forge1201Mods = new java.util.LinkedHashSet<>();
             Set<String> nestedForge1201Mods = new java.util.LinkedHashSet<>();
             List<String> forge1201Sources = new ArrayList<>(); // id=version of the jars of an older version on the 1.20.1 pipeline
+            List<String> forge1201Services = new ArrayList<>(); // ModLauncher services of service jars (LegacyServices1201)
             Path nestedModScanDir = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
             for (LegacyJar jar : loading) {
                 if (jar.version != LegacyVersion.V1_20_1) continue;
+                forge1201Services.addAll(jar.transformationServices);
                 for (LegacyModDecl mod : jar.mods) {
                     // the id its container has (the in-place pipeline keeps the jar's own id: a reserved one is not renamed there)
                     String id = mod.inPlaceId();
@@ -879,6 +881,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             forge1201Mods.addAll(nestedForge1201Mods);
             LoaderFlags.FORGE1201_MODS.set(String.join(",", forge1201Mods));
             LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
+            LoaderFlags.FORGE1201_SERVICES.set(String.join(",", forge1201Services));
+            if (!forge1201Services.isEmpty()) LOG.info("Legacy Connector: legacy ModLauncher service(s) run before the game starts: {}", forge1201Services);
             Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);

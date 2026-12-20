@@ -51,6 +51,10 @@ public abstract class Render {
         return shadowSize;
     }
 
+    public float mcc$shadowOpaque() {
+        return shadowOpaque;
+    }
+
     public void setRenderManager(RenderManager manager) {
         this.renderManager = manager;
     }

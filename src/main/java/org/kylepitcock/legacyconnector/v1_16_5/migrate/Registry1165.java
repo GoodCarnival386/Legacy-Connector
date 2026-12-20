@@ -8,6 +8,7 @@ import legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry;
 import legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoadingContext;
@@ -71,6 +72,16 @@ public final class Registry1165 {
         if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
         else bus.addListener(NewRegistryEvent.class, (Consumer<NewRegistryEvent>) e -> e.register(registry));
         return new ForgeRegistryWrapper(registry);
+    }
+
+    /**
+     * A registry a legacy mod made with {@code RegistryBuilder.create()}, by name, or null. NeoForge adds a registry made in its
+     * {@code NewRegistryEvent} to the registry of registries only after the event, while Forge 36's {@code create()} made it a registry at once:
+     * a mod that looks its new registry up right after making it ({@code RegistryManager.ACTIVE.getRegistry(Type.class)}, a
+     * {@code DeferredRegister.create} in a class the handler loads) gets it from here.
+     */
+    public static Registry<?> made(ResourceLocation name) {
+        return name == null ? null : MADE.get(name);
     }
 
     /**

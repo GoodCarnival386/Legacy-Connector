@@ -50,6 +50,27 @@ public final class LegacyQueries1201 {
         if (level > 0) event.getEntity().igniteForSeconds(level * 4);
     }
 
+    private static volatile Method upgradeHover;
+    private static volatile boolean upgradeHoverFailed;
+
+    /** 1.20.1's {@code ArmorTrim.appendUpgradeHoverText(stack, registryAccess, lines)}: what mods' injections into it add (nothing when absent or failing). */
+    public static void upgradeHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.core.RegistryAccess access, java.util.List<net.minecraft.network.chat.Component> lines) {
+        if (upgradeHoverFailed) return;
+        Method m = upgradeHover;
+        try {
+            if (m == null) {
+                m = net.minecraft.world.item.armortrim.ArmorTrim.class.getDeclaredMethod("appendUpgradeHoverText", net.minecraft.world.item.ItemStack.class,
+                        net.minecraft.core.RegistryAccess.class, java.util.List.class);
+                m.setAccessible(true);
+                upgradeHover = m;
+            }
+            m.invoke(null, stack, access, lines);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("1.20.1 ArmorTrim.appendUpgradeHoverText failed (reported once): {}", e.toString());
+            upgradeHoverFailed = true;
+        }
+    }
+
     /** 1.20.1's {@code EnchantmentHelper.getFireAspect(attacker)} as mods' injections answer it (0 without one, or when the method is absent). */
     public static int fireAspect(LivingEntity attacker) {
         Method m = method();
@@ -144,6 +165,73 @@ public final class LegacyQueries1201 {
     /** 1.20.1's {@code getMobType()} for an entity whose class does not answer it itself (null for one that does, or when the method fails). */
     public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType legacyMobType(LivingEntity entity) {
         return entity instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobTypeSource ? null : mobType(entity);
+    }
+
+    private static Method exitPortal;
+    private static boolean exitPortalFailed;
+
+    /**
+     * 1.20.1's {@code ServerPlayer.getExitPortal(level, exitPos, isNether, border)} as mods' injections answer it ({@code ServerPlayerExitPortalLegacy1201Mixin}):
+     * the corner of the portal it answers, or null (no answer, or the method is absent or fails). 1.20.1 asked it while the player was still inside the portal;
+     * 1.21.1 has already cleared that when it looks for the exit, so the player's portal process counts as inside for the call.
+     */
+    @SuppressWarnings("unchecked")
+    public static BlockPos exitPortal(ServerPlayer player, ServerLevel level, BlockPos exitPos, boolean isNether, net.minecraft.world.level.border.WorldBorder border) {
+        Method m;
+        synchronized (LegacyQueries1201.class) {
+            if (exitPortal == null && !exitPortalFailed) {
+                try {
+                    Method g = ServerPlayer.class.getDeclaredMethod("getExitPortal", ServerLevel.class, BlockPos.class, boolean.class,
+                            net.minecraft.world.level.border.WorldBorder.class);
+                    g.setAccessible(true);
+                    exitPortal = g;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    exitPortalFailed = true;
+                }
+            }
+            m = exitPortal;
+        }
+        if (m == null) return null;
+        net.minecraft.world.entity.PortalProcessor process = player.portalProcess;
+        boolean inside = process != null && process.isInsidePortalThisTick();
+        if (process != null) process.setAsInsidePortalThisTick(true);
+        try {
+            Object r = m.invoke(player, level, exitPos, isNether, border);
+            return r instanceof java.util.Optional<?> o && o.orElse(null) instanceof net.minecraft.BlockUtil.FoundRectangle rect ? rect.minCorner : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        } finally {
+            if (process != null) process.setAsInsidePortalThisTick(inside);
+        }
+    }
+
+    private static Method ingredientSerializer;
+    private static boolean ingredientSerializerFailed;
+
+    /**
+     * Forge 1.20.1's {@code Ingredient.getSerializer()} as mods' injections answer it ({@code IngredientSerializerLegacy1201Mixin}; without one the
+     * vanilla serializer); null when the method is absent or fails.
+     */
+    public static Object ingredientSerializer(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        Method m;
+        synchronized (LegacyQueries1201.class) {
+            if (ingredientSerializer == null && !ingredientSerializerFailed) {
+                try {
+                    Method g = net.minecraft.world.item.crafting.Ingredient.class.getDeclaredMethod("getSerializer");
+                    g.setAccessible(true);
+                    ingredientSerializer = g;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    ingredientSerializerFailed = true;
+                }
+            }
+            m = ingredientSerializer;
+        }
+        if (m == null) return null;
+        try {
+            return m.invoke(ingredient);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     private static synchronized Method mobTypeMethod() {

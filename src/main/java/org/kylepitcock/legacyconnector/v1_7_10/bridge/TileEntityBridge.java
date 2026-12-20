@@ -223,6 +223,9 @@ public final class TileEntityBridge {
             }
         }
         if (be == null) return stateView(world, pos);
+        // another version's block entity hosting a 1.7.10 hybrid tile (a 1.12.2 add-on's block, the tile on a 1.7.10 mod's): its 1.7.10 host
+        LegacyBlockEntity foreign = org.kylepitcock.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
+        if (foreign != null) be = foreign;
         if (be instanceof LegacyBlockEntity l) {
             TileEntity te = l.legacy(world);
             // A tile entity placed while a chunk is generated has no level yet: it lives in the world it was asked through.
@@ -326,6 +329,8 @@ public final class TileEntityBridge {
 
     /** A legacy view over a vanilla or foreign block entity (a fresh one; the cached one is TileEntityBridge.legacyAt). */
     public static TileEntity viewOf(net.minecraft.world.level.block.entity.BlockEntity be) {
+        LegacyBlockEntity foreign = org.kylepitcock.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
+        if (foreign != null) return foreign.legacy();
         return view(be);
     }
 

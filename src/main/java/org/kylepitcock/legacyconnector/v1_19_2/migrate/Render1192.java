@@ -56,7 +56,11 @@ public final class Render1192 {
         return (int) sprite.contents().getUniqueFrames().count();
     }
 
-    /** {@code TextureAtlasSprite.atlas()}: the atlas the sprite was stitched into, from the model manager. */
+    /**
+     * {@code TextureAtlasSprite.atlas()}: the atlas the sprite was stitched into. The model manager holds only the model atlases (blocks, signs,
+     * banners, ...); the mob effect, painting and GUI atlases live in their own holders, and every atlas is registered with the texture manager by its
+     * location. The model manager threw for those (a mob effect icon drawn by an effect list in JEI).
+     */
     public static TextureAtlas atlas(TextureAtlasSprite sprite) {
         return atlasOf(Minecraft.getInstance(), sprite.atlasLocation());
     }

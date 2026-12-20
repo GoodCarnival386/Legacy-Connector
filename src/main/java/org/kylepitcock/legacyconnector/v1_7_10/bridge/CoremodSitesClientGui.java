@@ -53,6 +53,25 @@ public final class CoremodSitesClientGui {
             "net/minecraft/client/gui/inventory/GuiContainerCreative.func_146976_a(FII)V#replace:func_73729_b(IIIIII)V");
 
     /**
+     * GuiContainerCreative.handleMouseInput: the mouse wheel turn (Mouse.getEventDWheel, 120 a notch) passed through a hook before the item list scrolls
+     * (Fisk's Superheroes cycles its suit pack filter while the pointer is on its button and answers 0). Place: the vertical scroll of 1.21's
+     * {@code mouseScrolled} (one notch = 1.0). Values: the wheel turn, the creative inventory (its legacy view, holding the buttons mods added).
+     */
+    public static final Site CREATIVE_SCROLL = CoremodSites.site("creative inventory mouse wheel",
+            new Class<?>[] {int.class, legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainerCreative.class},
+            "net/minecraft/client/gui/inventory/GuiContainerCreative.func_146274_d()V#after:invokestatic org/lwjgl/input/Mouse.getEventDWheel()I").returns(int.class);
+
+    /** {@link #CREATIVE_SCROLL}: the vertical scroll after the hooks. */
+    public static double creativeScroll(CreativeModeInventoryScreen screen, double scrollY) {
+        if (!CREATIVE_SCROLL.active() || scrollY == 0.0) return scrollY;
+        if (!(org.kylepitcock.legacyconnector.v1_7_10.client.ModernViews1710.openView(screen)
+                instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainerCreative view)) return scrollY;
+        int wheel = (int) Math.round(scrollY * 120.0);
+        Object answer = CREATIVE_SCROLL.modify(0, wheel, view);
+        return answer instanceof Number n && n.intValue() != wheel ? n.intValue() / 120.0 : scrollY;
+    }
+
+    /**
      * GuiContainer.drawScreen: stands in for the first {@code drawItemStack} (the stack at the pointer). Values: the GUI, the stack, x, y (GUI
      * coordinates), the count text, the item renderer, the font, the stack being spread by touch dragging (null: none).
      */

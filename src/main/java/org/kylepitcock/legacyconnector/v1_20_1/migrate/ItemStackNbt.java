@@ -84,7 +84,7 @@ public final class ItemStackNbt {
             if (data == null) {
                 // a damageable item: 1.20.1's constructor gave every such stack a tag ({Damage:0}), so getTag never answered null for one (a flask's
                 // effect list read from it). The view writes no data until the mod puts a key of its own (LiveItemTag.pending)
-                return stack.isDamageableItem() ? LiveItemTag.pending(stack, null) : null;
+                return depletable(stack) ? LiveItemTag.pending(stack, null) : null;
             }
             return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
         }
@@ -426,14 +426,23 @@ public final class ItemStackNbt {
         stack.remove(DataComponents.STORED_ENCHANTMENTS);
         stack.remove(DataComponents.BLOCK_ENTITY_DATA);
         stack.remove(DataComponents.DAMAGE);
-        if (stack.isDamageableItem()) stack.set(DataComponents.DAMAGE, 0);
+        if (depletable(stack)) stack.set(DataComponents.DAMAGE, 0);
+    }
+
+    /**
+     * 1.20.1's {@code getItem().canBeDepleted()} (max damage above 0), which gave a stack its {@code Damage} tag: the item's max_damage component. Not
+     * {@code isDamageableItem()}: that also asks for the damage component (just removed while converting) and the unbreakable flag, and mods inject
+     * into it with handlers that read the stack's tag through this class (a modifier that makes a tool unbreakable), which would recurse.
+     */
+    private static boolean depletable(ItemStack stack) {
+        return stack.has(DataComponents.MAX_DAMAGE);
     }
 
     /** Moves the converted keys out of {@code tag} (what stays is custom data) into components. */
     private static void applyConverted(ItemStack stack, CompoundTag tag) {
         clearConverted(stack);
         if (tag.contains("Damage", Tag.TAG_ANY_NUMERIC)) {
-            if (stack.isDamageableItem()) stack.set(DataComponents.DAMAGE, tag.getInt("Damage"));
+            if (depletable(stack)) stack.set(DataComponents.DAMAGE, tag.getInt("Damage"));
             tag.remove("Damage");
         }
         if (tag.contains("RepairCost", Tag.TAG_ANY_NUMERIC)) {

@@ -239,7 +239,31 @@ public class Loader {
     }
 
     public ModContainer activeModContainer() {
-        return LegacyModContainer1710.active();
+        ModContainer active = LegacyModContainer1710.active();
+        return active != null ? active : mcc$otherVersionActive();
+    }
+
+    private static final java.util.Map<org.kylepitcock.legacyconnector.core.LegacyModRecord, ModContainer> MCC_OTHER_VERSION =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * No 1.7.10 mod is active, but a legacy mod of another version is in its lifecycle step (a 1.12.2 add-on whose preInit starts the API of
+     * a hosted 1.7.10 mod): Forge answered the mod that ran the code, so the 1.7.10 view of it is answered (its id, name and version).
+     */
+    private static ModContainer mcc$otherVersionActive() {
+        var running = org.kylepitcock.legacyconnector.core.LegacyLifecycle.activeOutside("1.7.10");
+        if (running == null) return null;
+        return MCC_OTHER_VERSION.computeIfAbsent(running, r -> {
+            ModMetadata md = new ModMetadata();
+            md.modId = r.legacyId;
+            md.name = r.name();
+            try {
+                md.version = r.modVersion();
+            } catch (RuntimeException e) {
+                md.version = ""; // no version known: the answer must never throw into the code that asked (a static initializer)
+            }
+            return new DummyModContainer(md);
+        });
     }
 
     public String getMCVersionString() {

@@ -264,6 +264,24 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    /** An affix library adds protection at RETURN of 1.20.1 getDamageProtection(armor, source) -> int; 1.21.1 takes the entity and answers a float. */
+    @Test
+    void armorFromTheEntityAndAWholeNumberReturn_enchantmentHelperGetDamageProtection() {
+        ClassNode n = mixin("m/ProtectionMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        String old = "(Ljava/lang/Iterable;Lnet/minecraft/world/damagesource/DamageSource;)I";
+        MethodNode h = handler(n, "prot", "(Ljava/lang/Iterable;Lnet/minecraft/world/damagesource/DamageSource;" + CIR + ")V", "getDamageProtection" + old);
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "prot$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;"
+                + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "armorOf"));
+        assertEquals(1, calls(w, "wholeProtection"));
+        assertEquals(1, calls(w, "protectionWithFraction"));
+        assertEquals(0, st.repair.dropped);
+    }
+
     @Test
     void damageBonusOfAMobTypeIsTheDamageAgainstTheTarget_enchantmentHelperGetDamageBonus() {
         ClassNode n = mixin("m/EnchantmentHelperMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
@@ -302,6 +320,102 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertEquals("assemble(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;",
                 String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
+    }
+
+    /** A @WrapOperation of a call 1.21.1 only renamed (A row, same descriptor, still static) follows it: isSameItemSameTags -> isSameItemSameComponents. */
+    @Test
+    void wrapOperationFollowsARenamedStaticCall_inventoryIsSameItemSameTags() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode n = mixin("m/InventoryMixin", "net/minecraft/world/entity/player/Inventory");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "ignoreNbt", "(" + stack + stack + "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)Z", null, null);
+        h.instructions.add(new InsnNode(ICONST_0));
+        h.instructions.add(new InsnNode(IRETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/item/ItemStack;isSameItemSameTags(" + stack + stack + ")Z"));
+        AnnotationNode w = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("findSlotMatchingItem")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.atDropped);
+        assertEquals("Lnet/minecraft/world/item/ItemStack;isSameItemSameComponents(" + stack + stack + ")Z", at.values.get(at.values.indexOf("target") + 1));
+    }
+
+    /** An @Inject after a call of BlockEntity.load(tag) follows it to loadWithComponents(tag, registries), the call 1.21.1 makes there. */
+    @Test
+    void injectAfterBlockEntityLoadFollowsLoadWithComponents_structureTemplatePlaceInWorld() {
+        ClassNode n = mixin("m/StructureTemplateMixin", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate");
+        MethodNode h = handler(n, "afterLoad", "(" + CI + ")V", "placeInWorld");
+        AnnotationNode at = (AnnotationNode) ((List<?>) h.invisibleAnnotations.get(0).values.get(3)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/level/block/entity/BlockEntity;load(Lnet/minecraft/nbt/CompoundTag;)V"));
+        run(n);
+        assertEquals("Lnet/minecraft/world/level/block/entity/BlockEntity;loadWithComponents(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V",
+                at.values.get(at.values.indexOf("target") + 1));
+    }
+
+    /** A @ModifyArg into a method 1.21.1 removed whose row (name=) names the method that makes the call now: loadStructure -> placeStructure. */
+    @Test
+    void modifyArgFollowsANamedRow_structureBlockEntityLoadStructure() {
+        String level = "Lnet/minecraft/server/level/ServerLevel;", template = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;";
+        String settings = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;";
+        ClassNode n = mixin("m/StructureBlockEntityMixin", "net/minecraft/world/level/block/entity/StructureBlockEntity");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "modifySettings", "(" + settings + ")" + settings, null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;placeInWorld("
+                + "Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;" + settings + "Lnet/minecraft/util/RandomSource;I)Z"));
+        AnnotationNode w = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyArg;");
+        w.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("loadStructure(" + level + "Z" + template + ")Z")),
+                "at", new ArrayList<Object>(List.of(at)), "index", 3));
+        h.visibleAnnotations = new ArrayList<>(List.of(w));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("placeStructure(" + level + template + ")V", String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
+    }
+
+    /**
+     * A renderer mixin that extends the target's superclass has a javac bridge (setupRotations(LivingEntity, ..)) calling its @Shadow of the target's own
+     * overload. 1.21.1 added a scale parameter: the bridge pass keeps the old override as a shadow and adds the new-shape method calling it. Both shadows are
+     * gone in 1.21.1; the new-shape method is the one the target already declares (its own bridge), so it is removed rather than made to answer a default
+     * (merged, it would replace the target's bridge). The mixin and its other injectors stay.
+     */
+    @Test
+    void bridgeChainOfMissingShadowsKeepsTheMixin_playerRendererSetupRotations() {
+        String player = "Lnet/minecraft/client/player/AbstractClientPlayer;", pose = "Lcom/mojang/blaze3d/vertex/PoseStack;", living = "Lnet/minecraft/world/entity/LivingEntity;";
+        ClassNode n = mixin("m/PlayerRendererMixin", "net/minecraft/client/renderer/entity/player/PlayerRenderer");
+        n.superName = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+        MethodNode shadow = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, "setupRotations", "(" + player + pose + "FFF)V", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        MethodNode old = new MethodNode(ACC_PROTECTED, "setupRotations", "(" + living + pose + "FFF)V", null, null);
+        old.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        old.instructions.add(new VarInsnNode(ALOAD, 0));
+        old.instructions.add(new VarInsnNode(ALOAD, 1));
+        old.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "net/minecraft/client/player/AbstractClientPlayer"));
+        old.instructions.add(new VarInsnNode(ALOAD, 2));
+        old.instructions.add(new VarInsnNode(FLOAD, 3));
+        old.instructions.add(new VarInsnNode(FLOAD, 4));
+        old.instructions.add(new VarInsnNode(FLOAD, 5));
+        old.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "m/PlayerRendererMixin", "setupRotations", "(" + player + pose + "FFF)V", false));
+        old.instructions.add(new InsnNode(RETURN));
+        n.methods.add(old);
+        MethodNode adapter = new MethodNode(ACC_PUBLIC | ACC_SYNTHETIC, "setupRotations", "(" + living + pose + "FFFF)V", null, null);
+        adapter.instructions.add(new VarInsnNode(ALOAD, 0));
+        adapter.instructions.add(new VarInsnNode(ALOAD, 1));
+        adapter.instructions.add(new VarInsnNode(ALOAD, 2));
+        adapter.instructions.add(new VarInsnNode(FLOAD, 3));
+        adapter.instructions.add(new VarInsnNode(FLOAD, 4));
+        adapter.instructions.add(new VarInsnNode(FLOAD, 5));
+        adapter.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "m/PlayerRendererMixin", "setupRotations", "(" + living + pose + "FFF)V", false));
+        adapter.instructions.add(new InsnNode(RETURN));
+        n.methods.add(adapter);
+        handler(n, "onRenderHand", "(" + CI + ")V", "renderHand");
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), String.valueOf(st.dropped));
+        assertTrue(n.methods.stream().noneMatch(m -> m == shadow || m == old || m == adapter), "both shadows and the compiler-made adapter are removed");
+        assertNotNull(find(n, "onRenderHand"), "the injector stays");
     }
 
     @Test
@@ -622,6 +736,18 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).equals("disconnect(" + screen + "Z)V")),
                 "an injection into disconnect(Screen, boolean)");
+    }
+
+    /** StructureBlockEntity.loadStructure(level, unlimited, template) is the private placeStructure(level, template), not the public one-argument one. */
+    @Test
+    void loadStructureIsTheTwoArgumentPlaceStructure_structureBlockEntity() {
+        String level = "Lnet/minecraft/server/level/ServerLevel;", template = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;";
+        ClassNode n = mixin("m/StructureBlockEntityMixin", "net/minecraft/world/level/block/entity/StructureBlockEntity");
+        handler(n, "onLoad", "(" + level + "Z" + template + CIR + ")V", "loadStructure(" + level + "Z" + template + ")Z");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null
+                && String.valueOf(selector(m)).equals("placeStructure(" + level + template + ")V")), "an injection into placeStructure(ServerLevel, StructureTemplate)");
     }
 
     /** setViewDistance is setServerViewDistance in 1.21.1, same parameter. */

@@ -198,6 +198,19 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * 1.20.1's fishing speed bonus ({@code EnchantmentHelper.getFishingSpeedBonus(stack)}, the Lure level: the hook waits 5 seconds less per level) from
+     * 1.21.1's fishing time reduction in seconds ({@code getFishingTimeReduction}, Lure: 5 per level).
+     */
+    public static int fishingSpeedLevel(float seconds) {
+        return (int) (seconds / 5.0F);
+    }
+
+    /** The seconds after a handler answered {@code level} for {@link #fishingSpeedLevel} of {@code seconds}: each level it added is 5 seconds more. */
+    public static float fishingSpeedSeconds(int level, float seconds) {
+        return seconds + (level - fishingSpeedLevel(seconds)) * 5.0F;
+    }
+
+    /**
      * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
      * six-argument 1.21.1 method always spawns the experience).
      */
@@ -749,5 +762,32 @@ public final class MixinTargetCompat {
     public static void keepEffect(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
         if (!cir.isCancelled()) return;
         cir.setReturnValue(true);
+    }
+
+    /**
+     * 1.20.1 {@code EnchantmentHelper.selectEnchantment}/{@code getAvailableEnchantmentResults}'s treasure flag, from the candidates 1.21.1 passes instead:
+     * true when they include a treasure enchantment (loot that may roll one), false for the enchanting table's list. Reads the stream up, so only an
+     * {@code @Overwrite} row uses it ({@code overwriteOnly}).
+     */
+    public static boolean treasureOf(java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> candidates) {
+        if (candidates == null) return false;
+        return candidates.anyMatch(h -> h.is(net.minecraft.tags.EnchantmentTags.TREASURE));
+    }
+
+    /** 1.20.1 {@code EnchantmentHelper.getDamageProtection(armor, source)}'s armor: the entity's armor slots (1.21.1 passes the entity). */
+    public static Iterable<net.minecraft.world.item.ItemStack> armorOf(net.minecraft.world.entity.LivingEntity entity) {
+        return entity == null ? java.util.List.of() : entity.getArmorSlots();
+    }
+
+    /** 1.21.1's float protection as 1.20.1's whole number (a handler's {@code CallbackInfoReturnable<Integer>}). */
+    public static Object wholeProtection(Object protection) {
+        return protection instanceof Number n ? (int) n.floatValue() : 0;
+    }
+
+    /** A handler's whole-number protection back as 1.21.1's float: what it added or took away, on top of the fraction the original had. */
+    public static Object protectionWithFraction(Object whole, Object original) {
+        float was = original instanceof Number n ? n.floatValue() : 0.0F;
+        int now = whole instanceof Number n ? n.intValue() : (int) was;
+        return was + (now - (int) was);
     }
 }
