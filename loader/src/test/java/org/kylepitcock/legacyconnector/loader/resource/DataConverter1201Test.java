@@ -345,6 +345,25 @@ class DataConverter1201Test {
                   {"condition":"minecraft:location_check","predicate":{"structures":"m:tower"}}]}]}]}""", r);
     }
 
+    /**
+     * A vanilla biome 1.21.1 does not have (a pre-1.18 name) matched nothing on 1.20.1; on 1.21.1 it fails the whole table, so it becomes an empty
+     * biome list. Existing vanilla biomes and mod biomes stay.
+     */
+    @Test
+    void absentVanillaBiomeMatchesNothingInsteadOfFailingTheTable() {
+        JsonElement r = one("data/m/loot_tables/gameplay/fishing/deep.json", """
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[{"condition":"minecraft:any_of","terms":[
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:deep_warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biome":"minecraft:warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biome":"m:reef"}}]}]}]}]}""",
+                "data/m/loot_table/gameplay/fishing/deep.json");
+        same("""
+                {"type":"minecraft:fishing","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:a","conditions":[{"condition":"minecraft:any_of","terms":[
+                  {"condition":"minecraft:location_check","predicate":{"biomes":[]}},
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"minecraft:warm_ocean"}},
+                  {"condition":"minecraft:location_check","predicate":{"biomes":"m:reef"}}]}]}]}]}""", r);
+    }
+
     /** 1.16 entity predicates: "player", "fishing_hook" and "catType" are type_specific sub-predicates; a game mode is a list. */
     @Test
     void sixteenEntityPredicateKeys() {
