@@ -38,6 +38,30 @@ class ParseTest(unittest.TestCase):
             with self.assertRaises(client.ScenarioError, msg=bad):
                 client.parse_scenario("x", bad)
 
+    def test_data(self):
+        sc = client.parse_scenario("x", "mods: b1.7.3 Millenaire_0.9_b173\ndata: Millenaire_0.9_data_b173\nwait 1")
+        self.assertEqual(sc.data, ["Millenaire_0.9_data_b173"])
+        self.assertEqual(client.parse_scenario("x", "wait 1").data, [])
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "data:\nwait 1")
+
+    def test_extract_data(self):
+        import tempfile, zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = os.path.join(tmp, "d.zip")
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("mod/plans/custom/", "")
+                z.writestr("mod/config.txt", "a=1")
+            game = os.path.join(tmp, "game")
+            os.makedirs(game)
+            self.assertEqual(client.extract_data(archive, game), 1)
+            self.assertTrue(os.path.isdir(os.path.join(game, "mod", "plans", "custom")), "empty folders are kept")
+            bad = os.path.join(tmp, "bad.zip")
+            with zipfile.ZipFile(bad, "w") as z:
+                z.writestr("../escape.txt", "x")
+            with self.assertRaises(client.ScenarioError):
+                client.extract_data(bad, game)
+
     def test_default_world(self):
         self.assertEqual(client.parse_scenario("x", "wait 1").world, "minecraft:flat")
 
