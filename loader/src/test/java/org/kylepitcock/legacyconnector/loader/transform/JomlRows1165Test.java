@@ -14,4 +14,20 @@ class JomlRows1165Test {
             assertNotNull(t.calls.get("org/joml/Vector3f.setX(F)V"), source);
         }
     }
+
+    /** Another jar of the set bundling JOML must not make the game's JOML a peer class: its rows would stop matching for the jars that call it. */
+    @Test
+    void peerCopyOfProvidedLibraryStaysInTheRuleChain() {
+        var peer = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("org/joml/Vector3f", "java/lang/Object", java.util.List.of(), 1);
+        var h = new Mc1201Hierarchy().peers(java.util.Map.of("org/joml/Vector3f", peer));
+        org.junit.jupiter.api.Assertions.assertTrue(h.minecraftAncestors("org/joml/Vector3f").contains("org/joml/Vector3f"));
+    }
+
+    @Test
+    void droppedMembersHaveRows() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        assertNotNull(t.calls.get("net/minecraft/world/level/block/EntityBlock.newBlockEntity(Lnet/minecraft/world/level/BlockGetter;)Lnet/minecraft/world/level/block/entity/BlockEntity;"));
+        assertNotNull(t.calls.get("net/minecraft/world/level/chunk/LevelChunk.removeEntity(Lnet/minecraft/world/entity/Entity;)V"));
+        assertNotNull(t.calls.get("net/minecraft/util/Mth.intFloorDiv(II)I"));
+    }
 }
