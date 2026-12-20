@@ -111,3 +111,9 @@ logabsent Soft link
 logabsent Failed to load config
 logabsent Error upgrading chunk
 logabsent Exception in server tick loop
+logabsent twilight_noise_gen could not be made
+logabsent skylight_noise_gen could not be made
+logabsent everdawn registered in code cannot be written
+logabsent registerReloadListener called on wrong thread
+logabsent Reload listener ModifierManager of tconstruct failed
+logabsent Could not decode GlobalLootModifier with json id tconstruct
