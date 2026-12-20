@@ -17,6 +17,8 @@ import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
 import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
 import org.kylepitcock.legacyconnector.core.glsl.LegacyDrawHook;
 import org.kylepitcock.legacyconnector.core.glsl.LightTint;
+import org.kylepitcock.legacyconnector.core.glsl.TexGenMesh;
+import org.kylepitcock.legacyconnector.core.glsl.FormatBridge;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.client.GlState1165;
 import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
@@ -37,7 +39,8 @@ import org.kylepitcock.legacyconnector.v1_16_5.client.NoTexture1165;
  *   <li>Under an Iris shader pack (whose programs replace the core shaders and skip unknown ones), with the program unavailable or with
  *       {@code legacyconnector.render.fixedFunction=false}, the state draws with the core shader 1.17's own code uses with the format instead
  *       ({@link #coreShader}); the fog shard then runs around the draw on the shader fog, and lights a mod recoloured ({@code glLight}) tint the
- *       vertex colours of a lit state's draw ({@link LightTint}).</li>
+ *       vertex colours of a lit state's draw ({@link LightTint}); texture coordinate generation and the texture matrix are applied to the
+ *       vertices' texture coordinates, a format without them widened ({@link TexGenMesh}).</li>
  *   <li>The draw mode is converted to {@code VertexFormat.Mode} ({@link #create}, {@link #modeOf} for {@code new RenderType(...)}); {@link #glMode}
  *       answers 1.16's {@code mode()}.</li>
  * </ul>
@@ -76,6 +79,15 @@ public final class RenderTypes1165 {
             if (f == null || !FixedFunctionPrograms.enabled() || IrisState.compatPack()) return null;
             return FixedFunctionPrograms.get(f);
         }
+
+        /**
+         * For a draw a core shader makes (no program for its format): unit 0's texture projection when the state textures and coordinates are
+         * generated or the texture matrix is set, as the program would apply it ({@link TexGenMesh}); else null.
+         */
+        final java.util.function.Function<VertexFormat, Matrix4f[]> texGen = f -> {
+            if (program(f) != null || !textured || !f.contains(VertexFormatElement.UV0) && !GlFixed1165.generatesST()) return null;
+            return GlFixed1165.texProj(new Matrix4f(RenderSystem.getModelViewMatrix()));
+        };
 
         /** Armed from the setup to the clear of the state ({@link LegacyDrawHook}). */
         final java.util.function.Consumer<VertexFormat> drawHook = this::atDraw;
@@ -150,12 +162,14 @@ public final class RenderTypes1165 {
             FlatShading.arm(holder.flat);
             LegacyDrawHook.arm(holder.drawHook);
             if (holder.diffuse) LightTint.arm(CORE_SHADER_DRAWS);
+            TexGenMesh.arm(holder.texGen);
         }
 
         @Override
         public void clearRenderState() {
             LegacyDrawHook.disarm(holder.drawHook);
             LightTint.disarm(CORE_SHADER_DRAWS);
+            TexGenMesh.disarm(holder.texGen);
             FlatShading.arm(false);
             FogStateShard1165 fog = holder.fog;
             if (fog == NO_FOG && !programUsed) RenderSystem.setShaderFogStart(savedFogStart);
@@ -371,6 +385,24 @@ public final class RenderTypes1165 {
         if (format == DefaultVertexFormat.PARTICLE) return GameRenderer::getParticleShader;
         Supplier<ShaderInstance> core = Render1165.shaderFor(format);
         return core != null ? core : GameRenderer::getPositionTexColorShader;
+    }
+
+    /**
+     * The setup of a 1.16 {@code new RenderType(name, format, ...)} (a mod's own type, IE's shader layers): GL 1.x drew its {@code format} with
+     * whatever state the setup set, a shader of another format reads it wrongly; the draw converts it ({@link FormatBridge}).
+     */
+    public static Runnable legacySetup(Runnable setup, VertexFormat format) {
+        return () -> {
+            setup.run();
+            FormatBridge.arm(format);
+        };
+    }
+
+    public static Runnable legacyClear(Runnable clear, VertexFormat format) {
+        return () -> {
+            FormatBridge.disarm(format);
+            clear.run();
+        };
     }
 
     /** 1.16's GL draw mode as 1.17's mode (old arguments: the mode, the format). */

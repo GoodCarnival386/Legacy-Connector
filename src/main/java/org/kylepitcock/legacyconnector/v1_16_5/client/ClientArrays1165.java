@@ -91,6 +91,17 @@ public final class ClientArrays1165 {
         boolean usable() {
             return enabled && (buffer != 0 || address != 0);
         }
+
+        void copy(Pointer o) {
+            enabled = o.enabled;
+            size = o.size;
+            type = o.type;
+            stride = o.stride;
+            offset = o.offset;
+            buffer = o.buffer;
+            address = o.address;
+            client = o.client;
+        }
     }
 
     static final Pointer VERTEX = new Pointer(), COLOR = new Pointer(), NORMAL = new Pointer();
@@ -101,6 +112,77 @@ public final class ClientArrays1165 {
         for (int i = 0; i < UNITS; i++) TEXCOORD[i] = new Pointer();
         VERTEX.size = 4;
         NORMAL.size = 3;
+    }
+
+    // ------------------------------------------------------------------ vertex array objects
+
+    /**
+     * The arrays are state of the bound vertex array object, as in GL 3.0: a mod that sets its pointers once with its own object bound
+     * ({@code glBindVertexArray}, {@code setupBufferState}), binds object 0 and clears the arrays there, then draws later with only its object
+     * bound, draws with the pointers it set. The arrays of each object the mod bound, while another is bound (0: the default object).
+     */
+    private static final java.util.Map<Integer, Pointer[]> OBJECTS = new java.util.HashMap<>();
+    private static int boundObject;
+
+    private static Pointer[] arrays() {
+        Pointer[] a = new Pointer[3 + UNITS];
+        a[0] = VERTEX;
+        a[1] = COLOR;
+        a[2] = NORMAL;
+        System.arraycopy(TEXCOORD, 0, a, 3, UNITS);
+        return a;
+    }
+
+    /** {@code glBindVertexArray}: the arrays of {@code array} become current; the real object is bound too (its generic attributes, elements). */
+    public static void glBindVertexArray(int array) {
+        switchObject(array);
+        GL30.glBindVertexArray(array);
+    }
+
+    static void switchObject(int array) {
+        if (array == boundObject) return;
+        Pointer[] current = arrays();
+        Pointer[] saved = new Pointer[current.length];
+        for (int i = 0; i < current.length; i++) {
+            saved[i] = new Pointer();
+            saved[i].copy(current[i]);
+        }
+        OBJECTS.put(boundObject, saved);
+        Pointer[] next = OBJECTS.remove(array);
+        for (int i = 0; i < current.length; i++) {
+            if (next != null) {
+                current[i].copy(next[i]);
+            } else {
+                current[i].copy(new Pointer());
+            }
+        }
+        if (next == null) {
+            VERTEX.size = 4;
+            NORMAL.size = 3;
+        }
+        boundObject = array;
+    }
+
+    public static void glDeleteVertexArrays(int array) {
+        forget(array);
+        GL30.glDeleteVertexArrays(array);
+    }
+
+    public static void glDeleteVertexArrays(java.nio.IntBuffer arrays) {
+        for (int i = arrays.position(); i < arrays.limit(); i++) forget(arrays.get(i));
+        GL30.glDeleteVertexArrays(arrays);
+    }
+
+    public static void glDeleteVertexArrays(int[] arrays) {
+        for (int a : arrays) forget(a);
+        GL30.glDeleteVertexArrays(arrays);
+    }
+
+    /** A deleted object: its arrays are gone, and deleting the bound one binds 0 (GL's rule). */
+    private static void forget(int array) {
+        if (array == 0) return;
+        if (array == boundObject) switchObject(0);
+        OBJECTS.remove(array);
     }
 
     static int width(int type) {

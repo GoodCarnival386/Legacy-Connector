@@ -63,4 +63,24 @@ class ClientArrays1165Test {
         assertEquals(4, p.stride());
         assertFalse(p.usable(), "client memory at address 0: nothing to read");
     }
+
+    /** A mod's vertex array object keeps the pointers set with it bound, though it cleared the arrays after binding 0 (GL 3.0's rule). */
+    @Test
+    void arraysAreStateOfTheBoundVertexArrayObject() {
+        try {
+            ClientArrays1165.switchObject(41);
+            ClientArrays1165.VERTEX.set(3, 0x1406, 36, 0L, 7);
+            ClientArrays1165.VERTEX.enabled = true;
+            ClientArrays1165.switchObject(0);
+            assertFalse(ClientArrays1165.active(), "object 0 has no arrays of its own");
+            ClientArrays1165.VERTEX.enabled = false; // the mod's clearBufferState with 0 bound
+            ClientArrays1165.switchObject(41);
+            org.junit.jupiter.api.Assertions.assertTrue(ClientArrays1165.active());
+            assertEquals(7, ClientArrays1165.VERTEX.buffer);
+            assertEquals(36, ClientArrays1165.VERTEX.stride);
+        } finally {
+            ClientArrays1165.switchObject(0);
+            ClientArrays1165.VERTEX.enabled = false;
+        }
+    }
 }

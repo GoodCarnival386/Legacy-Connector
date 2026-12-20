@@ -51,6 +51,8 @@ public final class Mc1201Migration {
 
     /** What {@link #apply} did, per kind (for the report line). */
     static final class Counts {
+        /** Super calls a superclass swap pointed at its stand-in, which declares the method: no call row applies to them. */
+        final java.util.Set<AbstractInsnNode> standInSuperCalls = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         int calls;
         int constructors;
         int fields;
@@ -109,6 +111,8 @@ public final class Mc1201Migration {
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
         swapBiomeSourceSuper(node);
+        swapDamageSourceSuper(node, c);
+        swapLootContextSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         String recordHost = node.superName;
@@ -573,6 +577,63 @@ public final class Mc1201Migration {
     }
 
     /**
+     * A class extending {@code DamageSource} and calling its 1.19.2 constructor {@code (String msgId)} (Twilight-style "excluded entity" sources made in a
+     * static field while the mod loads): it extends the stand-in {@code LegacyDamageSource1192}, which has that constructor, instead. Its type is then
+     * looked up per use like every other legacy source (the generated {@code damage_type} of its id once a world exists): with {@code super(holder)}
+     * the type was fixed when the class initialised, before any world, as an unregistered type that a damage packet cannot send.
+     */
+    private static void swapDamageSourceSuper(ClassNode node, Counts counts) {
+        final String source = "net/minecraft/world/damagesource/DamageSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192";
+        if (!source.equals(node.superName)) return;
+        boolean legacy = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && call.desc.equals("(Ljava/lang/String;)V")) {
+                    legacy = true;
+                }
+            }
+        }
+        if (!legacy) return;
+        // every super call goes to the stand-in, which declares the 1.19.2 builder and flag methods itself, and keeps no call row: through the static
+        // rows of DamageSource a super.bypassArmor() inside the mod's own bypassArmor() override would call the override again and never return
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source)) {
+                    call.owner = standIn;
+                    if (!call.name.equals("<init>")) counts.standInSuperCalls.add(call);
+                }
+            }
+        }
+        node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code LootContext} and calling its 1.19.2 constructor {@code (random, luck, level, tables, conditions, params, dynamicDrops)}
+     * (a recipe viewer's random context, made without a level): it extends the stand-in {@code LegacyLootContext1192}, which has that constructor.
+     */
+    private static void swapLootContextSuper(ClassNode node) {
+        final String context = "net/minecraft/world/level/storage/loot/LootContext";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192";
+        final String desc = "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/Map;Ljava/util/Map;)V";
+        if (!context.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(context) && call.name.equals("<init>")
+                        && call.desc.equals(desc)) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
+    }
+
+    /**
      * A bucket class extending {@code MobBucketItem} and calling the 1.20.1 supplier constructor (Aquaculture's fish bucket): it extends the stand-in
      * {@code LegacyMobBucketItem}, which has that constructor, instead.
      */
@@ -1006,6 +1067,8 @@ public final class Mc1201Migration {
                 } else if (switchMapSize(m, call)) {
                     // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
+                } else if (c.standInSuperCalls.contains(call)) {
+                    // a super call the superclass swap pointed at its stand-in's own method
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                     // an in-place row keeps the call: what it now names may be a bridged method of a later stage that needs the registry provider
@@ -1392,6 +1455,9 @@ public final class Mc1201Migration {
                 if (rule != null) break;
             }
             if (rule == null) continue;
+            // a mod's own static method with a Minecraft name and descriptor (ModifierItemPredicate::fromJson in a class extending ItemPredicate) is the
+            // mod's, as for a direct INVOKESTATIC: redirecting it to the vanilla helper made the mod's predicate factory call the helper, which called it again
+            if (tag == Opcodes.H_INVOKESTATIC && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD) continue;
             if (rule.helper().equals("=")) {
                 // an in-place rename of a method that kept its descriptor (Holder::get is Holder::value now): the handle follows, unless the mod declares the method
                 if (rule.helperDesc() == null && !rule.helperName().equals("-") && !ctor && tag != Opcodes.H_INVOKESTATIC

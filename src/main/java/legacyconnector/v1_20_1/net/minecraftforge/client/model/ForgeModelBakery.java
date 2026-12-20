@@ -47,6 +47,20 @@ public final class ForgeModelBakery {
         return new ForgeModelBakery(null);
     }
 
+    /** A value 1.18.2 code passes on as a {@code ModelBakery} (an upcast then): the game's bakery behind the stand-in, a bakery as it is. */
+    public static ModelBakery toBakery(Object value) {
+        if (value == null || value instanceof ModelBakery) return (ModelBakery) value;
+        if (value instanceof ForgeModelBakery f) return f.bakery();
+        throw new ClassCastException(value.getClass().getName() + " cannot be cast to " + ModelBakery.class.getName());
+    }
+
+    /** 1.18.2's downcast {@code (ForgeModelBakery) bakery}: the stand-in as it is, or one wrapping the game's bakery. */
+    public static ForgeModelBakery fromBakery(Object value) {
+        if (value == null || value instanceof ForgeModelBakery) return (ForgeModelBakery) value;
+        if (value instanceof ModelBakery b) return of(b);
+        throw new ClassCastException(value.getClass().getName() + " cannot be cast to " + ForgeModelBakery.class.getName());
+    }
+
     /** The game's model bakery behind this instance (null before the first model load). */
     public ModelBakery bakery() {
         if (bakery != null) return bakery;
@@ -109,9 +123,14 @@ public final class ForgeModelBakery {
         return Set.copyOf(SPECIAL);
     }
 
-    /** Forge 40's sprite getter of baking: the material's sprite on its atlas. */
+    /**
+     * Forge 36-40's sprite getter of baking: the material's sprite on its atlas. Asked inside a legacy model bake handler (IE bakes its OBJ models in
+     * {@code ModelBakeEvent} with this getter), it is the bake's own getter: Forge 36-40 posted that event after the atlases were installed, 1.21.1's
+     * {@code ModifyBakingResult} comes before ({@code material.sprite()} would throw "atlas is not initialized"). Elsewhere it looks up the installed atlas.
+     */
     public static Function<Material, TextureAtlasSprite> defaultTextureGetter() {
-        return Material::sprite;
+        Function<Material, TextureAtlasSprite> bake = org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.current();
+        return bake != null ? bake : org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures::sprite;
     }
 
     /** Runs {@code body} (the 1.18.2 event) with {@code event} open for special models, then registers every special model known. */

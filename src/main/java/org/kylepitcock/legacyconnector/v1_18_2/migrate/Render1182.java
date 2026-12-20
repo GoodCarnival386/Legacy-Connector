@@ -23,6 +23,11 @@ public final class Render1182 {
         else ENDED.remove(builder);
     }
 
+    /** The mesh the builder's last {@code end()} finished and nothing took yet, handed over (null for none): 1.16's {@code popNextBuffer()}. */
+    public static MeshData takeEnded(CompatBufferBuilder builder) {
+        return ENDED.remove(builder);
+    }
+
     /** {@code BufferUploader.end(bufferBuilder)}: draws what the builder's {@code end()} finished (nothing for a builder that got no vertex). */
     public static void upload(CompatBufferBuilder builder) {
         MeshData mesh = ENDED.remove(builder);

@@ -801,6 +801,7 @@ public final class Forge1201Transformer {
             Mixin1201.peerStandIns(node, tables, h, scratch);
             info.staticStandIns.putAll(scratch.standIns);
             info.instanceStandIns.putAll(scratch.instanceStandIns);
+            scratch.reshapedInvokers.forEach((k, r) -> info.reshapedInvokers.put(k, r.encode()));
         } catch (RuntimeException ex) {
             // reported when the peer jar is translated
         }
@@ -823,6 +824,7 @@ public final class Forge1201Transformer {
                 if (info == null) continue;
                 st.standIns.putAll(info.staticStandIns);
                 st.instanceStandIns.putAll(info.instanceStandIns);
+                info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
             }
         }
     }
@@ -1402,6 +1404,15 @@ public final class Forge1201Transformer {
             viaCalls += AbstractEventChain1201.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
+            // lambda bridges and markers that one erased or renamed type made identical (IForgeRegistryEntry -> Object): the JVM refuses duplicates
+            viaCalls += LambdaBridges1201.apply(node);
+            // a mixin handler's return value of a class the layer retyped (model location, bakery, model data): the layer's class in the handler, the game's for the game
+            viaCalls += CallbackReturns1201.apply(node);
+            // a static final @ObjectHolder field of a record: Unsafe cannot write it, so it loses final
+            viaCalls += RecordObjectHolders1201.apply(node);
+            // up to 1.18.2: a stand-in value (ForgeModelBakery, a mod's own model data) passed on where the game's class is expected (an upcast then)
+            if (olderSource()) viaCalls += StandInCoercions1201.apply(node,
+                    StandInCoercions1201.coercions(hierarchy, ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)));
             // a class put onto the implementation of a class that became an interface (WritableRegistry -> MappedRegistry) gives up its own overrides
             if (olderSource()) viaCalls += StageInterfaces.retireOverrides(node, hierarchy);
             if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.relaxCasts(node);
@@ -1815,6 +1826,9 @@ public final class Forge1201Transformer {
             dropDuplicateBridges(node, result);
             // two classes renamed onto one (TextureStitchEvent and its Post): the inner class entry would name the class as its own outer class, which the JVM rejects
             if (node.innerClasses != null) node.innerClasses.removeIf(ic -> ic.name.equals(ic.outerName));
+            // an exhaustive switch over a game enum that gained constants: an override answers a new constant as the game does (EnumSwitchDefault1201)
+            int switchDefaults = EnumSwitchDefault1201.apply(node, nodeByName, hierarchy);
+            if (switchDefaults > 0) migrated.merge(node, switchDefaults, Integer::sum);
             int softened = soft == null ? 0 : soft.apply(node);
             if (soft != null && Datagen1201.keptOrNested(node.name, datagen.kept)) {
                 // a data generation class kept for run-time use must link. A method with any stand-in (one that throws, or a no-op that would generate wrong

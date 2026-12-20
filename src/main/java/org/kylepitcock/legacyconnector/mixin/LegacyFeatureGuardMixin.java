@@ -37,11 +37,14 @@ public abstract class LegacyFeatureGuardMixin {
                 return false;
             }
         }
+        LegacyFeatureGuard.enter();
         try {
             return original.call(level, generator, random, origin);
         } catch (RuntimeException | LinkageError | StackOverflowError e) {
             LegacyFeatureGuard.failed(feature, origin, e);
             return false;
+        } finally {
+            LegacyFeatureGuard.exit();
         }
     }
 }

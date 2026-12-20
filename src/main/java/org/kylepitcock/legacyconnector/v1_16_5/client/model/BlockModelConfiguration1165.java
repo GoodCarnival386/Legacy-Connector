@@ -106,7 +106,8 @@ public class BlockModelConfiguration1165 implements IModelConfiguration1182 {
 
     @Override
     public ModelState getCombinedTransform() {
-        return new SimpleModelState(context.getRootTransform());
+        // with the parts of a Forge 36-40 per display context "transform" (PerspectiveTransforms1165)
+        return org.kylepitcock.legacyconnector.v1_16_5.client.model.PerspectiveTransforms1165.combined(context);
     }
 
     @Override

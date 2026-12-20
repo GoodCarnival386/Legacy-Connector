@@ -111,6 +111,8 @@ final class Forge1201Client {
 
     /** {@code ConfigScreenFactory} extension points become NeoForge's {@code IConfigScreenFactory}. */
     private static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        // sign materials of wood types a mod added before the registries were loaded (Sheets1201)
+        event.enqueueWork(org.kylepitcock.legacyconnector.v1_20_1.migrate.Sheets1201::flush);
         for (String id : Forge1201Runtime.modIds()) {
             ModList.get().getModContainerById(id).ifPresent(c -> c.getCustomExtension(ConfigScreenHandler$ConfigScreenFactory.class).ifPresent(f ->
                     c.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> f.screenFunction().apply(Minecraft.getInstance(), parent))));

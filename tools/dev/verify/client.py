@@ -11,6 +11,7 @@ A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
   # comment
 """
+import json
 import os
 import re
 import shutil
@@ -147,6 +148,31 @@ def find_jar(fragment, roots=None):
 
 # ---- runner ----
 
+def crash_report(game_dir, since=0.0):
+    """The newest crash report of the game directory written at or after `since` (epoch seconds), or None."""
+    d = os.path.join(game_dir, "crash-reports")
+    try:
+        names = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".txt")]
+    except OSError:
+        return None
+    names = [n for n in names if os.path.getmtime(n) >= since]
+    return max(names, key=os.path.getmtime) if names else None
+
+
+def crash_summary(path):
+    """The crash's own words: NeoForge's mod loading failure message, else the report's description."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return ""
+    for key in ("Failure message:", "Description:"):
+        for line in text.splitlines():
+            if line.strip().startswith(key):
+                return line.strip()[len(key):].strip()
+    return ""
+
+
 class Client:
     def __init__(self, game_dir):
         self.dir = game_dir
@@ -154,8 +180,17 @@ class Client:
         self.cout = os.path.join(game_dir, "control", "out")
         self.proc = None
         self.n = 0
+        # a crash report written after this time fails the run at once: after a crash at mod loading the game stays open on its error
+        # screen (the process does not exit) and would never answer, so the run waited out the whole world timeout
+        self.started = time.time()
+
+    # Scenarios load their scripts from the checkout as mc.gameDirectory.toPath().resolve("../../tools/..."), which is the checkout only
+    # when the game directory is run-verify-client/<scenario>; with VERIFY_CLIENT_DIR elsewhere the path is made absolute here
+    GAME_RELATIVE = 'mc.gameDirectory.toPath().resolve("../../'
 
     def send(self, line, timeout):
+        if self.GAME_RELATIVE in line:
+            line = line.replace(self.GAME_RELATIVE, 'new java.io.File(%s).toPath().resolve("' % json.dumps(ROOT.replace("\\", "/")))
         self.n += 1
         cid = "v%04d" % self.n
         os.makedirs(self.cin, exist_ok=True)
@@ -172,6 +207,10 @@ class Client:
                     return f.read().strip()
             if self.proc is not None and self.proc.poll() is not None:
                 raise RuntimeError("the game exited (code %s)" % self.proc.returncode)
+            crash = crash_report(self.dir, self.started)
+            if crash:
+                why = crash_summary(crash)
+                raise RuntimeError("the game crashed: %s%s" % (crash, (" (" + why + ")") if why else ""))
             time.sleep(0.2)
         raise TimeoutError("no answer to '%s' within %ds" % (line[:80], timeout))
 
@@ -184,6 +223,10 @@ class Client:
 
 
 def kill_client(game_dir):
+    if os.name != "nt":  # Linux/macOS runners: the same match through /proc or ps
+        subprocess.run([sys.executable, os.path.join(HERE, "kill_java.py"), "client", ROOT, os.path.abspath(game_dir)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
     ps = os.path.join(HERE, "kill-client.ps1")
     subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Root", ROOT, "-GameDir", os.path.abspath(game_dir)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -246,7 +289,8 @@ def run_scenario(sc, out_root):
     # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
     # layer's own Scala library on the development class path would otherwise clash with)
     extra = ("-PshotDir=" + shot_dir(game_dir) + " " + os.environ.get("VERIFY_EXTRA", "")).strip()
-    env = dict(os.environ, SCENARIO="control", WORLD=sc.world, EXTRA=extra)
+    # LC_REPO_ROOT: the checkout, for scenario JavaScript that loads its helper files (the game folder may be elsewhere: VERIFY_CLIENT_DIR)
+    env = dict(os.environ, SCENARIO="control", WORLD=sc.world, EXTRA=extra, LC_REPO_ROOT=ROOT)
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     glog = open(os.path.join(shots, "gradle.log"), "w")
     cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)

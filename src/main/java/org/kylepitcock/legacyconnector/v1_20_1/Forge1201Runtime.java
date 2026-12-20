@@ -82,6 +82,8 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.PotPatterns1201.fix());
         // Forge 1.18.2's RegistryEvent.Register<T> for jars hosted through forward stage B (before the deferred entries and holders of the same registry)
         org.kylepitcock.legacyconnector.v1_18_2.Registry1182.install(modBus, modIds);
+        // legacy features drawing from a level's random off the server thread (it was a java.util.Random up to 1.18.2)
+        org.kylepitcock.legacyconnector.core.worldgen.LegacyLevelRandom.install();
         // stairs whose base block (Forge's private stateSupplier, set by reflection) and liquid blocks whose fluid was a supplier: written once it answers
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
             if (!e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) {

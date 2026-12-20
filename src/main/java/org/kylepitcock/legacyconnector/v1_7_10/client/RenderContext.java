@@ -709,7 +709,7 @@ public final class RenderContext {
     public static void readProjection(java.nio.FloatBuffer out) {
         State s = st();
         org.joml.Matrix4f m = s.projection != null ? s.projection : RenderSystem.isOnRenderThread() ? RenderSystem.getProjectionMatrix() : null;
-        if (m != null) m.get(out.position(), out);
+        if (m != null) org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.put(m, out);
     }
 
     /**
@@ -787,7 +787,7 @@ public final class RenderContext {
         if (Math.abs(m.m00()) < c0 * 1e-6f) m.m00(m.m00() + c0 * 1.2e-7f);
         if (Math.abs(m.m11()) < c1 * 1e-6f) m.m11(m.m11() + c1 * 1.2e-7f);
         if (Math.abs(m.m20()) < c2 * 1e-6f) m.m20(m.m20() + c2 * 1.2e-7f);
-        m.get(out.position(), out);
+        org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers.put(m, out);
     }
 
     /**

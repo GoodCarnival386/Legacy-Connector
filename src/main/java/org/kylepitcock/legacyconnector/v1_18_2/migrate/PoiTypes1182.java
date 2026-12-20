@@ -101,4 +101,54 @@ public final class PoiTypes1182 {
     public static BehaviorControl<LivingEntity> validateNearbyPoi(PoiType type, MemoryModuleType<GlobalPos> memory) {
         return ValidateNearbyPoi.create(holders(type), memory);
     }
+
+    // ---- PoiManager queries with a 1.18.2 type predicate --------------------------------------------------------------------------------------------
+    // 1.18.2 tested PoiType objects; since 1.19 the queries hand the predicate a Holder<PoiType>. The descriptor (an erased Predicate) did not change, so
+    // a mod's own lambda (`type -> type == MY_POI`, Blue Skies' trough search on every animal's tick) failed its cast inside the query.
+
+    /** The mod's type predicate as a holder predicate: it is given the type (a layer predicate that already takes holders accepts a type too). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Predicate<Holder<PoiType>> holderTest(Predicate typePredicate) {
+        if (typePredicate == null) return null;
+        return holder -> typePredicate.test(holder == null ? null : holder.value());
+    }
+
+    public static long getCountInRange(PoiManager m, Predicate p, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.getCountInRange(holderTest(p), pos, distance, status);
+    }
+
+    public static java.util.stream.Stream<PoiRecord> getInSquare(PoiManager m, Predicate p, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.getInSquare(holderTest(p), pos, distance, status);
+    }
+
+    public static java.util.stream.Stream<PoiRecord> getInRange(PoiManager m, Predicate p, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.getInRange(holderTest(p), pos, distance, status);
+    }
+
+    public static java.util.stream.Stream<PoiRecord> getInChunk(PoiManager m, Predicate p, net.minecraft.world.level.ChunkPos chunk, PoiManager.Occupancy status) {
+        return m.getInChunk(holderTest(p), chunk, status);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static java.util.stream.Stream<BlockPos> findAll(PoiManager m, Predicate p, Predicate posPredicate, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.findAll(holderTest(p), posPredicate, pos, distance, status);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Optional<BlockPos> find(PoiManager m, Predicate p, Predicate posPredicate, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.find(holderTest(p), posPredicate, pos, distance, status);
+    }
+
+    public static Optional<BlockPos> findClosest(PoiManager m, Predicate p, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.findClosest(holderTest(p), pos, distance, status);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Optional<BlockPos> findClosest(PoiManager m, Predicate p, Predicate posPredicate, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        return m.findClosest(holderTest(p), posPredicate, pos, distance, status);
+    }
+
+    public static boolean exists(PoiManager m, BlockPos pos, Predicate p) {
+        return m.exists(pos, holderTest(p));
+    }
 }

@@ -24,7 +24,28 @@ public final class Pools1192 {
 
     private static final Map<StructureTemplatePool, ResourceLocation> NAMES = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Empty stand-ins of the game's own pools, by id ({@link #placeholder}). */
+    private static final Map<ResourceLocation, StructureTemplatePool> PLACEHOLDERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * An empty pool named {@code id}, standing for one of the game's own pools that a 1.19.2 mod reads from the built-in registry before a world exists
+     * (the pool is the world's data in 1.21.1). One per id; it falls back to the empty pool.
+     */
+    static StructureTemplatePool placeholder(ResourceLocation id) {
+        return PLACEHOLDERS.computeIfAbsent(id, k -> {
+            StructureTemplatePool pool = new StructureTemplatePool(fallback(net.minecraft.data.worldgen.Pools.EMPTY.location()), List.<Pair<StructurePoolElement, Integer>>of());
+            NAMES.put(pool, k);
+            return pool;
+        });
+    }
+
+    static boolean isPlaceholder(Object pool) {
+        return pool instanceof StructureTemplatePool && PLACEHOLDERS.containsValue(pool);
+    }
+
     private static Holder<StructureTemplatePool> fallback(ResourceLocation id) {
+        // no fallback name (a copy of a pool whose fallback the mod read as null): the empty pool, 1.18.2's own default for village pools
+        if (id == null) id = net.minecraft.data.worldgen.Pools.EMPTY.location();
         return BuiltinRegistries1192.reference(ResourceKey.create(Registries.TEMPLATE_POOL, id));
     }
 
@@ -71,6 +92,8 @@ public final class Pools1192 {
         } catch (RuntimeException e) {
             // no registry reachable yet: the fallback below
         }
+        ResourceLocation vanilla = BuiltinRegistries1192.vanillaName(pool); // one of the game's pools read before a world
+        if (vanilla != null) return vanilla;
         return net.minecraft.data.worldgen.Pools.EMPTY.location();
     }
 
@@ -126,12 +149,21 @@ public final class Pools1192 {
             return BuiltinRegistries1192.register((Registry) registry, key, value);
         }
         Object existing = registry.get(key);
-        if (existing != null) return BuiltinRegistries1192.register((Registry) registry, key, value);
+        // a pool a mod registered in code is overridden; a placeholder, or one of the game's pools read before a world (vanillaValue), is the world's
+        // data and is extended below
+        if (existing != null && !isPlaceholder(existing) && BuiltinRegistries1192.vanillaName(existing) == null)
+            return BuiltinRegistries1192.register((Registry) registry, key, value);
         var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
         int added = 0;
+        // a copy of one of the game's pools (read before a world, BuiltinRegistries1192.vanillaValue): its own elements are the world's pool's already
+        java.util.Set<StructurePoolElement> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (BuiltinRegistries1192.vanillaValue(Registries.TEMPLATE_POOL, key.location()) instanceof StructureTemplatePool vanilla) {
+            for (Pair<StructurePoolElement, Integer> e : rawTemplates(vanilla)) own.add(e.getFirst());
+        }
         synchronized (ADDITIONS) {
             List<Pair<com.google.gson.JsonElement, Integer>> list = ADDITIONS.computeIfAbsent((ResourceKey<StructureTemplatePool>) key, k -> new java.util.ArrayList<>());
             for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) {
+                if (own.contains(e.getFirst())) continue;
                 var json = StructurePoolElement.CODEC.encodeStart(ops, e.getFirst()).result();
                 if (json.isEmpty()) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").warn("1.19.2 template pool element {} of {} cannot be written as data; left out", e.getFirst(), key.location());

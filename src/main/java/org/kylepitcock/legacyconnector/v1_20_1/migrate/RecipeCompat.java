@@ -40,28 +40,41 @@ public final class RecipeCompat {
 
     public static Optional getRecipeFor(RecipeManager manager, RecipeType type, Container container, Level level) {
         Optional<RecipeHolder> found = manager.getRecipeFor(type, BridgeHelpers.input(type, container), level);
-        return found.map(RecipeHolder::value);
+        return found.map(RecipeCompat::unwrap);
     }
 
     public static List getRecipesFor(RecipeManager manager, RecipeType type, Container container, Level level) {
         List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(type, container), level);
-        return found.stream().map(RecipeHolder::value).toList();
+        return found.stream().map(RecipeCompat::unwrap).toList();
+    }
+
+    /**
+     * The recipe of a holder the layer hands a legacy mod (1.20.1 and older listed recipes, each carrying its id): the id is remembered for
+     * {@link #getId}. While the server's first data load runs the server is not "current" and the client may read another manager than the level's,
+     * so the id was not found again: the server answered null (a mod's map keyed by id died on the null) and the client the shared placeholder (two
+     * recipes under one key: "Duplicate key legacyconnector:unknown").
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static <R> R unwrap(RecipeHolder holder) {
+        Object recipe = holder.value();
+        rememberId(recipe, holder.id());
+        return (R) recipe;
     }
 
     /** {@code getAllRecipesFor(type)}: 1.21.1 lists {@code RecipeHolder}s, 1.20.1 listed the recipes (the erased list type is the same: a cast failed in the mod). */
     public static List getAllRecipesFor(RecipeManager manager, RecipeType type) {
         List<RecipeHolder> found = manager.getAllRecipesFor(type);
-        return found.stream().map(RecipeHolder::value).toList();
+        return found.stream().map(RecipeCompat::unwrap).toList();
     }
 
     /** {@code getRecipes()}: 1.20.1 listed the recipes, 1.21.1 lists {@code RecipeHolder}s (same erased type: the cast fails in the mod). */
     public static java.util.Collection<Recipe<?>> getRecipes(RecipeManager manager) {
-        return manager.getRecipes().stream().<Recipe<?>>map(RecipeHolder::value).toList();
+        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).toList();
     }
 
     /** {@code byKey(id)}: the recipe, not its holder. */
     public static Optional<Recipe<?>> byKey(RecipeManager manager, net.minecraft.resources.ResourceLocation id) {
-        return manager.byKey(id).map(RecipeHolder::value);
+        return manager.byKey(id).map(RecipeCompat::unwrap);
     }
 
     /**

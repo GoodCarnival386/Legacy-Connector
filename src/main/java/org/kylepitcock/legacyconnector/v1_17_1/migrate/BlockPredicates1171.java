@@ -15,4 +15,9 @@ public final class BlockPredicates1171 {
     public static Predicate<BlockInWorld> create(BlockPredicateArgument.Result result, TagContainer1171 tags) {
         return result;
     }
+
+    /** 1.18.2's {@code Result.create(Registry<Block>)} (the registry its tags were read from): the result is the test since 1.19. */
+    public static Predicate<BlockInWorld> create(BlockPredicateArgument.Result result, net.minecraft.core.Registry<?> blocks) {
+        return result;
+    }
 }

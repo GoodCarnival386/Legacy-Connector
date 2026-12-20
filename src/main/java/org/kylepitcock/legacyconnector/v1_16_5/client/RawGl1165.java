@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
+import org.kylepitcock.legacyconnector.core.glsl.MatrixBuffers;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
 
@@ -30,10 +31,13 @@ public final class RawGl1165 {
         Render1165.loadIdentity();
     }
 
-    /** {@code glLoadMatrixf}: sixteen floats in column order replace the current matrix. */
+    /**
+     * {@code glLoadMatrixf}: sixteen floats in column order replace the current matrix. Read through {@link MatrixBuffers}: LWJGL 2 took heap
+     * buffers, which JOML's raw-address path would read at a wrong address.
+     */
     public static void glLoadMatrixf(FloatBuffer m) {
         Render1165.loadIdentity();
-        Render1165.multMatrix(new Matrix4f().set(m.position(), m));
+        Render1165.multMatrix(MatrixBuffers.read(m));
     }
 
     public static void glLoadMatrixf(float[] m) {
@@ -47,7 +51,7 @@ public final class RawGl1165 {
     }
 
     public static void glMultMatrixf(FloatBuffer m) {
-        Render1165.multMatrix(new Matrix4f().set(m.position(), m));
+        Render1165.multMatrix(MatrixBuffers.read(m));
     }
 
     public static void glMultMatrixf(float[] m) {
@@ -59,9 +63,7 @@ public final class RawGl1165 {
     }
 
     private static Matrix4f matrix(java.nio.DoubleBuffer m) {
-        float[] f = new float[16];
-        for (int i = 0; i < 16; i++) f[i] = (float) m.get(m.position() + i);
-        return new Matrix4f().set(f);
+        return MatrixBuffers.read(m);
     }
 
     public static void glTranslatef(float x, float y, float z) {
@@ -112,6 +114,57 @@ public final class RawGl1165 {
 
     public static void glColor4d(double r, double g, double b, double a) {
         Render1165.color4f((float) r, (float) g, (float) b, (float) a);
+    }
+
+    // ------------------------------------------------------------------ matrix queries
+
+    static final int GL_MODELVIEW_MATRIX = 0x0BA6, GL_PROJECTION_MATRIX = 0x0BA7, GL_TEXTURE_MATRIX = 0x0BA8;
+
+    /**
+     * The matrix {@code glGet*(pname)} asks for, or null for any other query: the core profile has no matrix queries (it answered nothing, and a
+     * mod that builds its transform on the read-back model-view, as one that draws its own vertex buffers does, drew nowhere). The model-view
+     * the game draws with now (in 1.21.1 it holds what 1.16 kept in the pose stack it handed out, and the pose stack does not: the product a
+     * mod forms is the same), the projection, the texture matrix of the active unit.
+     */
+    static Matrix4f queried(int pname) {
+        return switch (pname) {
+            case GL_MODELVIEW_MATRIX -> new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            case GL_PROJECTION_MATRIX -> new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
+            case GL_TEXTURE_MATRIX -> new Matrix4f(org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165.textureMatrix());
+            default -> null;
+        };
+    }
+
+    public static void glGetFloatv(int pname, FloatBuffer out) {
+        Matrix4f m = queried(pname);
+        if (m != null) MatrixBuffers.put(m, out);
+        else org.lwjgl.opengl.GL11.glGetFloatv(pname, out);
+    }
+
+    public static void glGetFloatv(int pname, float[] out) {
+        Matrix4f m = queried(pname);
+        if (m != null) m.get(out);
+        else org.lwjgl.opengl.GL11.glGetFloatv(pname, out);
+    }
+
+    public static void glGetDoublev(int pname, java.nio.DoubleBuffer out) {
+        Matrix4f m = queried(pname);
+        if (m == null) {
+            org.lwjgl.opengl.GL11.glGetDoublev(pname, out);
+            return;
+        }
+        float[] f = m.get(new float[16]);
+        for (int i = 0; i < 16; i++) out.put(out.position() + i, f[i]);
+    }
+
+    public static void glGetDoublev(int pname, double[] out) {
+        Matrix4f m = queried(pname);
+        if (m == null) {
+            org.lwjgl.opengl.GL11.glGetDoublev(pname, out);
+            return;
+        }
+        float[] f = m.get(new float[16]);
+        for (int i = 0; i < 16; i++) out[i] = f[i];
     }
 
     public static void glActiveTexture(int unit) {

@@ -39,6 +39,30 @@ final class Mixin1201 {
     /** Totals for the report line. */
     /** An invoker re-declared with {@code newDesc}; {@code from[j]} is the old parameter that new parameter j gets. */
     record Reshaped(String newDesc, int[] from, String[] supply) {
+        /** One line for another jar of the set ({@code ClassInfo.reshapedInvokers}): new descriptor, the map, the suppliers ("-" for none). */
+        String encode() {
+            StringBuilder f = new StringBuilder(), s = new StringBuilder();
+            for (int i = 0; i < from.length; i++) {
+                if (i > 0) { f.append(','); s.append(','); }
+                f.append(from[i]);
+                s.append(supply[i] == null ? "-" : supply[i]);
+            }
+            return newDesc + "|" + f + "|" + s;
+        }
+
+        static Reshaped decode(String line) {
+            String[] p = line.split("\\|", -1);
+            String[] fs = p[1].isEmpty() ? new String[0] : p[1].split(",", -1);
+            String[] ss = p[2].isEmpty() ? new String[0] : p[2].split(",", -1);
+            int[] from = new int[fs.length];
+            String[] supply = new String[fs.length];
+            for (int i = 0; i < fs.length; i++) {
+                from[i] = Integer.parseInt(fs[i]);
+                supply[i] = "-".equals(ss[i]) ? null : ss[i];
+            }
+            return new Reshaped(p[0], from, supply);
+        }
+
         Reshaped(String newDesc, int[] from) {
             this(newDesc, from, new String[from.length]);
         }
@@ -128,12 +152,20 @@ final class Mixin1201 {
          */
         String droppedSummary() {
             int n = repair.dropped + repair.atDropped + dropped.size() + refDropped.size();
+            // neutralised: a member that answers a default (a loss); rerouted: a shadow whose accesses go through the migration helpers, as the same
+            // access does in any other class (no loss: listed in its own bucket, the run-time summary does not count it)
             List<String> neutralised = new ArrayList<>();
-            for (String note : repair.notes) if (note.contains("answers a default") || note.contains("goes through the migration help")) neutralised.add(note);
-            if (n == 0 && neutralised.isEmpty()) return null;
-            if (n == 0) {   // only neutralised members (the offline audit reads them; the run-time summary skips the file's first line when it has no counts)
-                StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised").append((char) 10);
+            List<String> rerouted = new ArrayList<>();
+            for (String note : repair.notes) {
+                if (note.contains("answers a default")) neutralised.add(note);
+                else if (note.contains("goes through the migration help")) rerouted.add(note);
+            }
+            if (n == 0 && neutralised.isEmpty() && rerouted.isEmpty()) return null;
+            if (n == 0) {   // no drop (the offline audit reads the members; the run-time summary skips the file's first line when it has no counts)
+                StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised; ")
+                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers").append((char) 10);
                 for (String note : neutralised) only.append("neutralised ").append(note).append((char) 10);
+                for (String note : rerouted) only.append("rerouted ").append(note).append((char) 10);
                 return only.toString();
             }
             List<String> first = new ArrayList<>();
@@ -150,6 +182,7 @@ final class Mixin1201 {
             for (String d : dropped) sb.append("class ").append(d).append((char) 10);
             for (String d : refDropped) sb.append(d).append((char) 10);
             for (String note : neutralised) sb.append("neutralised ").append(note).append((char) 10);
+            for (String note : rerouted) sb.append("rerouted ").append(note).append((char) 10);
             if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
@@ -776,6 +809,8 @@ final class Mixin1201 {
                 // a new parameter no old one carries, which the call table's own row for the method computes from an old argument
                 // ({@code LivingEntityRenderer.setupRotations} gained a scale: {@code RoundCompat.defaultScale@4})
                 Mc1201Tables.Call c = tables.calls.get(b.owner() + "." + name + b.oldDesc() + "@virtual");
+                // a plain row applies to virtual calls as well (1.19.2 renderSlot: the graphics from the pose stack, Gui1192.graphics@0)
+                if (c == null) c = tables.calls.get(b.owner() + "." + name + b.oldDesc());
                 if (c != null && "=args".equals(c.helper()) && b.newDesc().equals(c.helperDesc())) from = argsMap(c.helperName(), oldArgs, newArgs, supply);
             }
             if (from == null && !typed) continue;
@@ -1229,6 +1264,12 @@ final class Mixin1201 {
         if (targets.size() != 1) return;
         for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
         for (MethodNode m : node.methods) {
+            // an invoker the peer's own translation re-declares with the 1.21.1 descriptor (its jar's calls go through a bridge): this jar's calls do too.
+            // A copy is reshaped: the peer's class is only read here
+            MethodNode copy = new MethodNode(m.access, m.name, m.desc, null, null);
+            copy.visibleAnnotations = m.visibleAnnotations;
+            copy.invisibleAnnotations = m.invisibleAnnotations;
+            if (reshapeBridgedInvoker(copy, targets.get(0), node.name, st, t, h)) continue;
             if (!standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t)) standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h);
         }
     }
@@ -2231,7 +2272,13 @@ final class Mixin1201 {
     static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
         Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
         Mc1201Tables.Call set = t.calls.get(target + ".$set$" + f.name + "(" + f.desc + ")V");
-        if (get == null || set == null || get.helper().startsWith("=") || set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
+        // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
+        boolean writes = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD && fi.owner.equals(node.name)
+                    && fi.name.equals(f.name) && fi.desc.equals(f.desc);
+        }
+        if (get == null || writes && set == null || get.helper().startsWith("=") || set != null && set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
             if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
             int op = fi.getOpcode();
@@ -2701,6 +2748,10 @@ final class Mixin1201 {
             return null;
         }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
+        // a method the layer puts back on the class (mixin-targets.tsv E row) is there when legacy mixins apply, so a shadow of it holds
+        if (method && key.indexOf('(') > 0
+                && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(owner, key.substring(0, key.indexOf('('))).contains(key.substring(key.indexOf('('))))
+            return true;
         Boolean result = false;
         for (String s : h.supers(owner)) {
             Boolean r = hasMember(s, key, method, h, seen);

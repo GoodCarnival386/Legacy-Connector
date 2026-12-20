@@ -239,7 +239,7 @@ public final class LegacyFixedState {
             for (int i = 0; i < 16; i += 5) b.put(i, 1f);
             org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.readModelView(b);
             b.rewind();
-            return new Matrix4f(b);
+            return MatrixBuffers.read(b); // a heap buffer: never JOML's Unsafe path, which reads at its raw address
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
