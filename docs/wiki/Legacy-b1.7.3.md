@@ -234,6 +234,12 @@ IndustrialCraft doors and MineFactory conveyors. It checks modern placement, met
 generated models, support removal, door clicks/redstone, and all 12 conveyor states for items/mobs/players,
 plus actual dropped-item ticks, pressure plate activation/release, furnace placement faces, chest neighbour
 and paired textures, and the original conveyor renderer's vertices/UVs in all 12 states.
+Which way each conveyor value runs, whether sneaking or redstone stops it, and which sprites animate differ between
+MineFactory builds, so the test takes them from the installed build: the direction its own callback gives a dropped item
+is the reference for the other entities and the slopes, the sneaking and redstone stops are checked when its class calls
+for them, and the eight custom-sheet animations are checked against their source images only for the build that has
+them (1.1.2 animates three terrain sprites; they are checked for delivery and changing pixels). MineFactory 1.1.2 and
+Equivalent Exchange 3.55 pass the Beta single-mod run (server self test only, not in a game client).
 Standard fence render type 11 uses the shared Beta renderer; custom fences continue to call the original
 ModLoader renderer. Fence tests cover isolated posts and all four neighbour directions using NetherCraft
 and IndustrialCraft 2. The shared `DoubleInventory` now delegates to both live inventories, so NetherCraft

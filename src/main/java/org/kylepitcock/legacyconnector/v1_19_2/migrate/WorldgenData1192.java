@@ -286,6 +286,10 @@ public final class WorldgenData1192 {
                 }
                 String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + at;
                 errors.add(message);
+            } catch (StackOverflowError e) {
+                // plain JSON writes every holder whole: a reference chain that comes back to itself (a template pool's fallback, the empty pool
+                // falling back to itself) never ends. The entry fails like any other, with the reasons of the attempts that write by id
+                errors.add("a reference cycle written whole (" + value.getClass().getSimpleName() + ")");
             }
         }
         // every attempt's reason: the first (writing by id) usually names the cause, the last (plain JSON) only the first reference it met

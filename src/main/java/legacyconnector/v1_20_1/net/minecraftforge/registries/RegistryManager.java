@@ -26,6 +26,8 @@ public final class RegistryManager {
             // lookups also answer the world's entries (and stand-ins before a world exists)
             return (ForgeRegistry<V>) (Object) ForgeRegistries.ENCHANTMENTS;
         }
+        // a registry a legacy mod made in the running NewRegistryEvent: NeoForge adds it to the registry of registries after the event
+        if (reg == null) reg = org.kylepitcock.legacyconnector.v1_16_5.migrate.Registry1165.made(key);
         return reg == null ? null : ForgeRegistryWrapper.of((net.minecraft.core.Registry) reg);
     }
 
