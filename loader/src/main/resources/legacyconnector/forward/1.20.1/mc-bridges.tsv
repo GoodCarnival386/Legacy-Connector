@@ -271,3 +271,6 @@ net/minecraft/client/gui/components/EditBox	tick	()V	tick	()V	-	mark:LegacyTicki
 # Entity.doEnchantDamageEffects(attacker, target) (G-105): a melee hit's after-effects; 1.21.1 calls EnchantmentHelper.doPostAttackEffects there, and
 # Mob/SlimeLegacyEnchantDamage1201Mixin ask the override in its place (a slime that teleports what it hits)
 net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	-	mark:LegacyEnchantDamageEffects	-
+# Entity.findDimensionEntryPoint(destination) (G-107, O-D-8 Create): 1.20.1's changeDimension stayed put when it answered null; 1.21.1 takes the
+# destination from the portal, and EntityLegacyEntryPoint1201Mixin asks the override first (an override's super call answers "as the portal says")
+net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	findDimensionEntryPoint	(Lnet/minecraft/server/level/ServerLevel;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	-	mark:LegacyEntryPointSource	-
