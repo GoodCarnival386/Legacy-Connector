@@ -251,6 +251,7 @@ net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/en
 net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Early.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Early.modFileVersionString
+net/neoforged/fml/loading/moddiscovery/ModFileInfo.getTrustData()Ljava/util/Optional;	Early.modFileTrustData
 net/neoforged/neoforge/event/entity/EntityAttributeCreationEvent.put(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier;)V	Tail.attributeCreationPut
 net/neoforged/fml/ModLoadingContext.getActiveContainer()Lnet/neoforged/fml/ModContainer;	Tail.activeContainer
 net/neoforged/fml/ModLoadingContext.getActiveNamespace()Ljava/lang/String;	Tail.activeNamespace

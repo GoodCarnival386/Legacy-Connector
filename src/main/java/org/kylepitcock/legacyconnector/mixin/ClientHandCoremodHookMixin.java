@@ -23,7 +23,7 @@ import org.kylepitcock.legacyconnector.mixinplugin.CoremodHook;
  */
 @CoremodHook
 @Mixin(ItemInHandRenderer.class)
-public abstract class ClientCoremodSitesMixin1710 {
+public abstract class ClientHandCoremodHookMixin {
     @ModifyExpressionValue(method = "renderHandsWithItems", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;getAttackAnim(F)F"), require = 0)
     private float legacyconnector$coremodHandSwing(float swing, float partialTick, PoseStack pose, MultiBufferSource.BufferSource buffers, LocalPlayer player,

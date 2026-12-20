@@ -380,6 +380,18 @@ public final class Early1201 {
         return file.versionString();
     }
 
+    /**
+     * {@code ModFileInfo.getTrustData()}: Forge's answered empty for a jar without signatures; NeoForge's reads the jar's signers and fails on a jar
+     * that has none (the translated jar), and mods called it in their constructor only to log it.
+     */
+    public static java.util.Optional<String> modFileTrustData(net.neoforged.fml.loading.moddiscovery.ModFileInfo file) {
+        try {
+            return file.getTrustData();
+        } catch (RuntimeException e) {
+            return java.util.Optional.empty();
+        }
+    }
+
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */
     public static net.neoforged.fml.loading.targets.CommonLaunchHandler launchHandler() {
         try {

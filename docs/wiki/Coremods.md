@@ -81,11 +81,20 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
      `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
    - `ItemRenderer.renderItemInFirstPerson`'s held stack and swing progress reads answered by hooks (Fisk's Superheroes adds its own punch swing) ->
-     `HAND_ITEM` / `HAND_SWING`, on the main hand stack and the attack animation of 1.21's `renderHandsWithItems` (`ClientCoremodSitesMixin1710`).
+     `HAND_ITEM` / `HAND_SWING`, on the main hand stack and the attack animation of 1.21's `renderHandsWithItems` (`ClientHandCoremodHookMixin`).
      Client scenario `fisk1710-hand`.
    - `EntityPlayer.getItemIcon`'s bow draw times (18 and 13 ticks) answered by hooks (Fisk's Superheroes scales them by a hero's draw speed) ->
      `BOW_FULL_DRAW` / `BOW_HALF_DRAW`, on the bow's `pull` item property, wrapped through `ItemProperties.register` (`CoremodClientSites`): the pull
      is moved into the model bracket 1.7.10 showed for that use time. Client scenario `fisk1710-bow`.
+   - `EffectRenderer.renderParticles`' layer step, the texture bound when a layer's batch starts and `getStatistics`' count, answered by hooks (Fisk's
+     Superheroes adds a fifth particle layer with its own sheet) -> `PARTICLE_NEXT_LAYER` / `PARTICLE_LAYER_TEXTURE` / `PARTICLE_COUNT`, in the shim's
+     `EffectRenderer`: with a step hook, particles of layers past 3 keep their own list, and the unlit pass walks the lists the hooks step to (the
+     lit layer 3 keeps its own pass). Client scenario `fisk1710-particles`.
+   - `RenderGlobal.doSpawnParticle`'s spell particle size (from the particle's name) and the block of a `blockcrack_` / `blockdust_` particle, answered
+     by hooks (Fisk's Superheroes sizes potion swirls by a hero's size and hides its barrier's step particles) -> `POTION_PARTICLE_SCALE` /
+     `BLOCK_PARTICLE`, in `LevelRenderer.addParticleInternal` (`ClientParticleCoremodHookMixin`): the potion particle `POTION_PARTICLE_NAME` chose
+     on the client is scaled by the factor of its name, and a hook's false drops a block or dust pillar particle. Client scenario
+     `fisk1710-spawn-particles`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

@@ -233,3 +233,5 @@ org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$CoolWarm	jav
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$HeatIce	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/AddEdgeLayer$IntroduceSpecial	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/Layers$Category	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/world/ChunkDelegate1165	net/minecraft/world/level/chunk/ChunkAccess
+org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165	net/minecraft/world/level/levelgen/structure/BoundingBox
