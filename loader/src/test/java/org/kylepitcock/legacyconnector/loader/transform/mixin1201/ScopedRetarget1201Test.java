@@ -245,6 +245,20 @@ class ScopedRetarget1201Test {
     }
 
     @Test
+    void aRedirectNamingGetPlayersAmongOtherMethodsMovesThatEntryOnly() {
+        // a selector list (the method, a lambda of another method, another mapping's name), name-only: the getPlayers entry moves, the rest stay
+        String map = "net/minecraft/server/level/ChunkMap";
+        String call = "Lnet/minecraft/server/level/ServerPlayer;getLastSectionPos()Lnet/minecraft/core/SectionPos;";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("getPlayers", "lambda$setViewDistance$0", "m_ntjylyau")), "at", at));
+        assertTrue(InjectionRepair.scopedCall(a, List.of(map), null, "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$playerSection(Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/core/SectionPos;", "lambda$setViewDistance$0",
+                "m_ntjylyau"), value(a, "method"));
+    }
+
+    @Test
     void anInjectAtThePlayersSectionInGetPlayersMovesToBothTrackingChecks() {
         // a camera mod adding the players who view the chunk elsewhere: @Inject(method = "getPlayers", at = getLastSectionPos, locals captured)
         String map = "net/minecraft/server/level/ChunkMap";

@@ -171,6 +171,8 @@ S	net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/Chu
 S	net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	Lnet/minecraft/server/level/ServerPlayer;getLastSectionPos(	Lnet/minecraft/server/level/ChunkMap;isChunkOnTrackedBorder(Lnet/minecraft/server/level/ServerPlayer;II)Z|Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z
 # 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
 E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
+# 1.19.2 ArmorStandItem.randomizePose(stand, random): an armor stand item's override point, called by useOn (ArmorStandItemRandomizePose1192Mixin)
+E	net/minecraft/world/item/ArmorStandItem	randomizePose	(Lnet/minecraft/world/entity/decoration/ArmorStand;Lnet/minecraft/util/RandomSource;)V
 # Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
 # classes that do not declare it (IngredientSerializerLegacy1201Mixin)
 E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;
@@ -683,3 +685,14 @@ M	net/minecraft/world/item/crafting/ShapelessRecipe	matches	(Lnet/minecraft/worl
 M	net/minecraft/world/item/crafting/ShapelessRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0,BridgeHelpers.registryAccess@1
 # ItemStack.isSameIgnoreDurability(a, b) (1.19.2) is isSameItem(a, b) since 1.20: an @At on the call (Player.tick comparing the held item)
 A	net/minecraft/world/item/ItemStack	isSameIgnoreDurability	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	isSameItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+# I TAB stand-in interface TAB 1.21.1 class: a mixin of a 1.20.1 class the layer hosts with that stand-in applies to the 1.21.1 class, which the layer's
+# mixin makes implement it. 1.20.1 BookViewScreen.WrittenBookAccess (a class made from the book stack) is the BookAccess record made by fromItem in
+# 1.21.1 (BookAccessLegacy1201Mixin); its constructor's work is put back as lc$fromItem, called where fromItem makes a written book's access
+I	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess	net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess
+K	net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess	<init>	(Lnet/minecraft/world/item/ItemStack;)V	lc$fromItem
+# 1.19.2 BookViewScreen.render and PageButton.renderButton bound the book texture and drew with it; an injector after the bind (another page look) moves
+# to just before 1.21.1's draw, which takes the texture legacy code bound since its method began (BookViewScreen/PageButton texture mixins)
+S	net/minecraft/client/gui/screens/inventory/BookViewScreen	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	renderBackground	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	Lcom/mojang/blaze3d/systems/RenderSystem;setShaderTexture(	Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V	-				BEFORE
+S	net/minecraft/client/gui/screens/inventory/PageButton	renderButton	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	renderWidget	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	Lcom/mojang/blaze3d/systems/RenderSystem;setShaderTexture(	Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V	-				BEFORE
+# WalkNodeEvaluator.isBurningBlock(state) (1.20.1, static) is NodeEvaluator's since 1.20.5 (a mob avoiding a mod's hot blocks hooks its head)
+C	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	isBurningBlock	net/minecraft/world/level/pathfinder/NodeEvaluator	-

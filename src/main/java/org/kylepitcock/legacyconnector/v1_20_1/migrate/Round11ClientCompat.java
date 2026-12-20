@@ -106,6 +106,11 @@ public final class Round11ClientCompat {
         return connection == null ? null : connection.getAdvancements().getTree().get(holder);
     }
 
+    /** {@code BookViewScreen.bookAccess} (a mixin's shadow of it, through {@code mc-calls.tsv}): the screen's book as a {@code LegacyBookAccess}. */
+    public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyBookAccess bookOf(net.minecraft.client.gui.screens.inventory.BookViewScreen screen) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyBookAccess.wrap(screen.bookAccess);
+    }
+
     /**
      * {@code BookViewScreen.loadPages(tag, consumer)} (1.20.1, removed with the book components): each page string of the tag's {@code pages} list, or its
      * filtered text from {@code filtered_pages} when the client filters text, in order; as the 1.20.1 method did.
