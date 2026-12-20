@@ -9,6 +9,7 @@ shows "Engine mod: not needed" unless a better-sourced entry (maintainer, client
 partial), in which case nothing is added.  In docs/data/probe.json every run's per-mod list is reclassified the same way and its counts moved to "engine".
 Future probe runs do this themselves (probe.py annotate_engine); this script is for data that already exists.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse
 import collections
 import datetime

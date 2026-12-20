@@ -19,6 +19,7 @@ the jar's classes (class or member) is hard too.
 reproduced from the same detail file.
 
 usage: link_rate_1192.py [--legacy] [--json] <detail.tsv> [more detail.tsv ...]"""
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse
 import json
 import os

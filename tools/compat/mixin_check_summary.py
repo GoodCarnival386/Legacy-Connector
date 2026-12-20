@@ -6,6 +6,7 @@ Per sample (LABEL=report or a report path): jars with mixins, mixin classes, mem
 unresolved name. Then the most frequent unresolved owners/members and the jars with the most unresolved names.
 
 usage: mixin_check_summary.py [--top 25] [--json] [LABEL=]report.txt ..."""
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse
 import collections
 import json
