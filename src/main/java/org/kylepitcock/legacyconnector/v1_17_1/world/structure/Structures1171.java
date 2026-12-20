@@ -55,7 +55,7 @@ public final class Structures1171 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.17.1");
     private static final Map<StructureFeature1171<?>, Set<ResourceLocation>> BIOMES = new ConcurrentHashMap<>();
     private static final Set<StructureFeature1171<?>> ADAPTS = ConcurrentHashMap.newKeySet();
-    private static final Map<StructureFeature1171<?>, HolderSet<Biome>> RESOLVED = new ConcurrentHashMap<>();
+    private static final Map<Object, HolderSet<Biome>> RESOLVED = new ConcurrentHashMap<>();
     private static volatile Object resolvedFor;
     private static volatile boolean warnedNoContext;
     private static volatile StructureSettings1171 shared;
@@ -188,25 +188,36 @@ public final class Structures1171 {
             return;
         }
         BIOMES.computeIfAbsent(f, k -> ConcurrentHashMap.newKeySet()).add(biome);
-        RESOLVED.remove(f);
+        RESOLVED.clear();
     }
 
-    /** The biomes of a 1.17 feature in the running world, or null before biomes loaded. */
-    static HolderSet<Biome> biomes(StructureFeature1171<?> feature) {
+    /**
+     * The biomes of a 1.17 configured structure in the running world, or null before the server's registries exist: the biomes mods added its
+     * feature to while biomes loaded, and the biomes whose 1.16 files list the structure among their {@code starts} (the loader writes those into
+     * {@code <mod>:has_structure/<name>}, the name of the configured structure).
+     */
+    static HolderSet<Biome> biomes(StructureFeature1171<?> feature, ConfiguredStructureFeature1171<?> structure) {
         Set<ResourceLocation> ids = BIOMES.get(feature);
-        if (ids == null) return null;
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return null;
-        Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
+        RegistryAccess access = server.registryAccess();
+        Registry<Biome> registry = access.registryOrThrow(Registries.BIOME);
         if (resolvedFor != registry) {
             RESOLVED.clear();
             resolvedFor = registry;
         }
-        return RESOLVED.computeIfAbsent(feature, f -> {
-            List<Holder<Biome>> holders = new ArrayList<>();
-            for (ResourceLocation id : ids) registry.getHolder(ResourceKey.create(Registries.BIOME, id)).ifPresent(holders::add);
-            return HolderSet.direct(holders);
-        });
+        HolderSet<Biome> known = RESOLVED.get(structure);
+        if (known != null) return known;
+        ResourceLocation key = access.registryOrThrow(Registries.STRUCTURE).getKey(structure);
+        java.util.Optional<HolderSet.Named<Biome>> started = key == null ? java.util.Optional.empty()
+                : registry.getTag(net.minecraft.tags.TagKey.create(Registries.BIOME, key.withPrefix("has_structure/")));
+        if (ids == null && started.isEmpty()) return null;
+        java.util.LinkedHashSet<Holder<Biome>> holders = new java.util.LinkedHashSet<>();
+        started.ifPresent(t -> t.forEach(holders::add));
+        if (ids != null) for (ResourceLocation id : ids) registry.getHolder(ResourceKey.create(Registries.BIOME, id)).ifPresent(holders::add);
+        HolderSet<Biome> set = HolderSet.direct(new ArrayList<>(holders));
+        RESOLVED.put(structure, set);
+        return set;
     }
 
     static void adaptsTerrain(StructureFeature1171<?> feature) {
