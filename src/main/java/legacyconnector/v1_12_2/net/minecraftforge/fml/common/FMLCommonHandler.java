@@ -219,6 +219,12 @@ public class FMLCommonHandler {
         }
 
         static void show(Object screen) {
+            // single player: a block's onBlockActivated also runs on the server thread, where FML's side is still CLIENT; screens belong to the render thread
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (!mc.isSameThread()) {
+                mc.execute(() -> show(screen));
+                return;
+            }
             if (screen == null) {
                 net.minecraft.client.Minecraft.getInstance().setScreen(null);
             } else if (screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen legacy) {
