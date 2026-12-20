@@ -727,6 +727,39 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
 - **Mansions and monuments of a mod:** a mod's own mansion fills its cobblestone foundation in 1.21.1's post-placement step; a mod's own monument read
   back from a chunk gets its rooms built again, as 1.21.1 does for its own (`StructureStartMonument1171Mixin`).
 
+1.16 terrain for world types (row 94, 2026-12-20; unit tests against 1.16.5's numbers, offline check and a hidden client with Quark):
+
+- **What changed.** A 1.16 world type builds `new NoiseChunkGenerator(source, seed, settings)` or a subclass of it (Quark's realistic type
+  overrides `fillNoiseColumn`). That became 1.21.1's noise generator, whose density router never calls 1.16's column method, so such worlds had
+  1.21 terrain. A world made now runs 1.16's own steps in front of the mod's generator (`v1_16_5/world/NoiseGenerator1165`,
+  `NoiseTerrain1165`):
+  - noise: 1.16's noises seeded from the world seed in 1.16's order, the mod's `fillNoiseColumn` override per noise column (else 1.16's 5x5
+    depth and scale blend), 1.16's trilinear interpolation, stone and water to the sea level; structures adapt the terrain through 1.21.1's
+    beardifier (the same kernel 1.16 used);
+  - surface: each column's 1.16 surface builder with 1.16's surface noise and chunk random, then 1.16's bedrock floor at y 0;
+  - carvers: 1.16's carver loop (`GeneratorBridge1165.defaultCarvers`, no aquifers, as 1.16 had none);
+  - heights for structures and spawn: 1.16's column, y 0 to 256 inside the level's -64 to 320 (below y 0 stays empty: 1.21 features that ask for
+    y < 0 find no stone and place nothing);
+  - biomes: 1.16's overworld biome source answers 1.16's biome layers (`Layers.getDefaultLayer`, hash-tested against 1.16.5). Terrain depth and
+    scale are read by the 1.16 biome number (1.16.5's own table), because 1.18 folded several 1.16 biomes into one (mountain_edge and mountains
+    are both windswept_hills now); a mod's biome uses its recorded or inferred depth and scale.
+  A mod's calls of 1.16's noise generator members (`sampleAndClampNoise`, `getRandomDensity`, `fillNoiseColumn`, `islandNoise`, `chunkCountY`,
+  `settings`, `BIOME_WEIGHTS`) answer from that terrain (rows in `forward/1.16.5/mc-calls.tsv` and `mc-fields.tsv`); Quark's realistic generator
+  links with none of them soft any more.
+- **Old worlds keep their terrain.** The world type's saved generator carries `terrain_1165: true` (the presets write it) and the overworld
+  biome source `layers_1165: true`. A world saved without them, made under the layer before this change, keeps the 1.21 terrain and biomes it
+  was generated with, so its new chunks meet its old ones without seams. Only new worlds get 1.16 terrain.
+- **Not covered.** A generator with its own `fillFromNoise` (Lost Cities) keeps its own steps (its calls of the members above do answer from 1.16
+  terrain); a generator over 1.21.1's climate biome source keeps 1.21 terrain (its biomes follow it); dimensions made in code
+  (`legacyconnector:code_dimension`) and data-driven 1.16 dimensions are unchanged (`Terrain1165`). The Architectury world types stay a partial
+  loss: the default overworld has no depth and scale.
+- **Checked.** `NoiseTerrain1165Test` compares density columns and a 182-column height hash with 1.16.5's own noise classes and layer stack
+  (two seeds, normal and large biomes: exact); `NoiseGenerator1165Test` (old and new saves, the filled chunk's heights, bedrock, nothing below
+  y 0), `DefaultCarvers1165Test`. Client scenario `quark1165-realistic` (hidden, muted, with the performance mods including C2ME): the hosted
+  generator runs Quark's columns, 49 of 49 sampled biomes are the layers', 49 of 49 surface columns stand where the generator says, no block
+  below y 0, a full bedrock floor, no linkage error. Chunk rate (`quark1165-normal-rate`, same mods and measure, 144 chunks to full status):
+  1.16 terrain 5.4 s, the game's 1.21 overworld 7.1 s, so no cache was needed. Not played by hand.
+
 World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and server runs, not a client):
 
 - **World types** (row 4): a Forge 36 `ForgeWorldType` is a world preset in `#minecraft:normal`, named by the mod's own

@@ -53,12 +53,30 @@ public final class Biomes1165 {
 
     /** 1.16 {@code biome.getDepth()}: the depth the biome was built with (else the one its name suggests). */
     public static float getDepth(Biome biome) {
+        long layered = layeredTerrain(biome);
+        if (layered != NoiseTerrain1165.NONE) return NoiseTerrain1165.depth(layered);
         return BiomeTerrain1165.depth(idOf(biome));
     }
 
     /** 1.16 {@code biome.getScale()}. */
     public static float getScale(Biome biome) {
+        long layered = layeredTerrain(biome);
+        if (layered != NoiseTerrain1165.NONE) return NoiseTerrain1165.scale(layered);
         return BiomeTerrain1165.scale(idOf(biome));
+    }
+
+    /**
+     * The biome this thread last read from 1.16's overworld layers and its 1.16 number. 1.18 folded several 1.16 biomes into one (mountain_edge and
+     * mountains are both windswept_hills), but a 1.16 generator's column ({@code getNoiseBiome(...)} then {@code getDepth()}) needs the depth of the
+     * biome the layer meant: the number answers it.
+     */
+    private static final ThreadLocal<Object[]> LAST_LAYERED = ThreadLocal.withInitial(() -> new Object[2]);
+
+    /** The 1.16 depth and scale of {@code biome} when it is the one this thread just read from 1.16's layers, else {@link NoiseTerrain1165#NONE}. */
+    static long layeredTerrain(Biome biome) {
+        Object[] last = LAST_LAYERED.get();
+        if (last[0] != biome || !(last[1] instanceof Integer number)) return NoiseTerrain1165.NONE;
+        return NoiseGenerator1165.terrainOfNumber(number);
     }
 
     /** 1.16 Forge {@code BiomeLoadingEvent.getDepth()}: the depth the loading biome was built or set with (else the one its name suggests). */
@@ -87,6 +105,15 @@ public final class Biomes1165 {
 
     /** 1.16 {@code source.getNoiseBiome(x, y, z)} (quarter positions): the biome, sampled with the climate of the generator using the source. */
     public static Biome getNoiseBiome(BiomeSource source, int x, int y, int z) {
+        if (source instanceof OverworldBiomeSource1165 overworld && overworld.layered()) {
+            // 1.16's layers read no climate (and the sampler search below walks every level)
+            int number = overworld.legacyNumber(x, z);
+            Biome biome = overworld.biomeOf(number).value();
+            Object[] last = LAST_LAYERED.get();
+            last[0] = biome;
+            last[1] = number;
+            return biome;
+        }
         return source.getNoiseBiome(x, y, z, samplerFor(source)).value();
     }
 
