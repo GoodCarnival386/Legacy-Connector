@@ -1531,6 +1531,8 @@ net/minecraft/client/multiplayer/PlayerInfo	getLastHealthTime	()J	org/kylepitcoc
 net/minecraft/client/multiplayer/PlayerInfo	setLastHealthTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setLastHealthTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 net/minecraft/client/multiplayer/PlayerInfo	getHealthBlinkTime	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
 net/minecraft/client/multiplayer/PlayerInfo	setHealthBlinkTime	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setHealthBlinkTime	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
+net/minecraft/client/multiplayer/PlayerInfo	getRenderVisibilityId	()J	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	getRenderVisibilityId	(Lnet/minecraft/client/multiplayer/PlayerInfo;)J
+net/minecraft/client/multiplayer/PlayerInfo	setRenderVisibilityId	(J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfo1192	setRenderVisibilityId	(Lnet/minecraft/client/multiplayer/PlayerInfo;J)V
 
 # 1.16-1.19.2 mip levels of one image (1.19.3: of the levels made so far; Sprites1165)
 net/minecraft/client/renderer/texture/MipmapGenerator	generateMipLevels	(Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	generateMipLevels	-
@@ -1667,3 +1669,8 @@ net/minecraft/client/gui/components/toasts/ToastComponent	$get$visible	()[Lorg/k
 # jar up to 1.19.2 (Blue Skies' Crogre set it in travel())
 net/minecraft/world/entity/LivingEntity	$get$flyingSpeed	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	flyingSpeed
 net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setFlyingSpeed
+# 1.19.2 MultiNoiseBiomeSource.parameters (the climate list; since 1.19.4 an Either of the list or a preset) and Forge's BiomeSource.lazyPossibleBiomes
+# (vanilla 1.21.1 possibleBiomes, a final supplier): region mods read the list and replace the set, also through their mixins' shadows (BiomeSourceFields1192)
+net/minecraft/world/level/biome/MultiNoiseBiomeSource	$get$parameters	()Lnet/minecraft/world/level/biome/Climate$ParameterList;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	parameters	-
+net/minecraft/world/level/biome/BiomeSource	$get$lazyPossibleBiomes	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	lazyPossibleBiomes	-
+net/minecraft/world/level/biome/BiomeSource	$set$lazyPossibleBiomes	(Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	setLazyPossibleBiomes	-
