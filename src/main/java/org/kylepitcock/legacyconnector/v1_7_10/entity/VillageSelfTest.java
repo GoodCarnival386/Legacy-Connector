@@ -161,7 +161,18 @@ public final class VillageSelfTest {
                 var grown = new net.minecraft.world.level.levelgen.structure.BoundingBox(box.minX() - 1, box.minY() - 8, box.minZ() - 1, box.maxX() + 1, box.maxY() + 8, box.maxZ() + 1);
                 for (var s : streets) if (s.intersects(grown)) beside = true;
                 int overlapping = 0;
-                for (var o : all) if (o != p && o.getBoundingBox().intersects(box)) overlapping++;
+                java.util.List<String> overlapped = new java.util.ArrayList<>();
+                for (var o : all) {
+                    if (o == p || !o.getBoundingBox().intersects(box)) continue;
+                    // the water tiles under a village with legacy buildings (VillageAdditions.beard) place nothing: only their box
+                    // guides the terrain adaptation, so a building over them overlaps nothing
+                    if (o instanceof org.kylepitcock.legacyconnector.core.worldgen.LegacyMarkerPiece) continue;
+                    overlapping++;
+                    var ob = o.getBoundingBox();
+                    String what = o instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece ope ? ope.getElement().toString() : o.getClass().getSimpleName();
+                    if (overlapped.size() < 8) overlapped.add(what + " " + ob.minX() + " " + ob.minY() + " " + ob.minZ() + " to " + ob.maxX() + " " + ob.maxY() + " " + ob.maxZ());
+                }
+                if (overlapping > 0) log.info("VILLAGE TEST: {} overlaps: {}", element, overlapped);
                 pieces++;
                 for (int n : ns.values()) modBlocks += n;
                 overlaps += overlapping;

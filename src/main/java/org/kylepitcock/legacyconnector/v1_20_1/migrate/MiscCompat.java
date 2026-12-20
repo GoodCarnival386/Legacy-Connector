@@ -811,8 +811,10 @@ public final class MiscCompat {
         if (entity instanceof LegacyMobTypeSource source) {
             LegacyMobType own = source.getMobType();
             if (own != null) return own;
+            return superMobType(entity);
         }
-        return superMobType(entity);
+        LegacyMobType asked = org.kylepitcock.legacyconnector.v1_20_1.LegacyQueries1201.mobType(entity); // the put-back method, with mods' injections
+        return asked != null ? asked : superMobType(entity);
     }
 
     /** {@code super.getMobType()} in a mod override: the tags only (the override itself must not run again). */
