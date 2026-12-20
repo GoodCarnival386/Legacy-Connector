@@ -52,6 +52,7 @@ public final class BotaniaFills {
         network.registerMessage(PacketJump.class, PacketJump.class, 0, Side.SERVER);
         network.registerMessage(PacketBotaniaEffect.class, PacketBotaniaEffect.class, 1, Side.CLIENT);
         FlowerTextures.install();
+        legacyconnector.v1_12_2.compat.botania.InvWithLocation.install(); // converts back to the 1.7.10 inventory it wraps
     }
 
     // ---- BotaniaAPI and recipes ----
@@ -75,6 +76,15 @@ public final class BotaniaFills {
     }
 
     /** {@code super(spark)} of a corporea inventory wrapper: 1.7.10's base takes no spark and leaves its field to the subclass. */
+    /** 1.12.2's {@code ICorporeaSpark.getSparkInventory()}: the 1.7.10 spark's inventory ({@code getInventory()}) with its world and position. */
+    public static legacyconnector.v1_12_2.compat.botania.InvWithLocation getSparkInventory(Object spark) {
+        try {
+            return legacyconnector.v1_12_2.compat.botania.InvWithLocation.of(spark.getClass().getMethod("getInventory").invoke(spark));
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     public static void superInit(Object wrapper, Object spark) {
         CrossReflect.set(wrapper, "spark", spark);
     }

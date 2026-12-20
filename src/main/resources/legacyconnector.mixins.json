@@ -428,6 +428,7 @@
     "TreeLegacyPlace1165Mixin",
     "TrunkReplace1165Mixin",
     "LivingEntityFlyingSpeed1165Mixin",
+    "MinecartContainerDropFlag1165Mixin",
     "BowItemLegacyLooseMixin",
     "ProjectileWeaponLegacyArrow1122Mixin",
     "ItemStackShareTag1122Mixin",
@@ -459,6 +460,9 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "ScreenPassEvents1192KeyMixin",
+    "ScreenPassEvents1192MouseMixin",
+    "ScreenPassEvents1192TickMixin",
     "ItemBlockRenderTypesLegacy1182Mixin",
     "ModelBakerImplAccessor",
     "DebugScreenOverlayDrawPathMixin",

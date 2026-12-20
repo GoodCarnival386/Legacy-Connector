@@ -9,6 +9,7 @@ import net.neoforged.fml.event.IModBusEvent;
  */
 public class RegisterCapabilitiesEvent extends Event implements IModBusEvent {
     public void register(Class<?> type) {
-        // the capability exists once named
+        // the capability exists once named; one that waited for its interface counts as registered from now on
+        CapabilityManager.registered(type);
     }
 }
