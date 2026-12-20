@@ -150,16 +150,27 @@ class ModelParts1165Test {
         assertEquals(6.5F / 16, max(draw(ClientCalls1165.armorStandRoot(0.5F).getChild("body")), 0), 1.0E-5F, "1.16 inflated every box");
         assertTrue(ClientCalls1165.armorStandRoot().hasChild("base_plate"));
         assertEquals(16.0F / 64, max(draw(ClientCalls1165.armorStandArmorRoot(0.0F, 64, 64).getChild("head")), 4), 1.0E-6F, "the subclass's texture size");
+        ModelPart standArmor = ClientCalls1165.armorStandArmorRoot(1.0F);
+        assertEquals(3.0F / 16, max(draw(standArmor.getChild("left_leg")), 0), 1.0E-5F, "1.16's armour-stand legs carry the inflation only");
+        assertEquals(11.0F, standArmor.getChild("left_leg").y, "the pivot 1.16's setupAnim set");
+        assertEquals(1.0F, standArmor.getChild("head").y);
 
         ModelPart armor = ClientCalls1165.drownedRoot(0.5F, true);
         assertEquals(16.0F / 32, max(draw(armor.getChild("head")), 4), 1.0E-6F, "armor drowned use a 64 x 32 texture");
         assertEquals(4.5F / 16, max(draw(armor.getChild("head")), 0), 1.0E-5F);
         assertEquals(16.0F / 64, max(draw(ClientCalls1165.drownedRoot(0.0F, false).getChild("head")), 4), 1.0E-6F);
 
+        assertEquals(32.0F / 32, max(draw(armor.getChild("left_arm")), 4), 1.0E-6F, "the armour drowned is a plain zombie: no arm from v 48");
+        assertEquals(32.0F / 32, max(draw(armor.getChild("right_arm")), 4), 1.0E-6F);
+
         ModelPart moved = ClientCalls1165.drownedRoot(0.0F, 2.0F, 64, 64);
-        assertEquals(4.0F, moved.getChild("left_arm").y, "1.16 placed the drowned arm at 2 + yOffset");
-        assertEquals(14.0F, moved.getChild("left_leg").y);
+        assertEquals(4.0F, moved.getChild("right_arm").y, "1.16 placed the drowned arm at 2 + yOffset");
+        assertEquals(-5.0F, moved.getChild("right_arm").x, "1.16 rebuilt the right arm");
+        assertEquals(14.0F, moved.getChild("right_leg").y);
         assertEquals(2.0F, moved.getChild("head").y);
-        assertEquals(48.0F / 64, min(draw(moved.getChild("left_arm")), 4), 1.0E-6F, "the drowned's own arm texture");
+        assertEquals(48.0F / 64, min(draw(moved.getChild("right_arm")), 4), 1.0E-6F, "the drowned's own arm texture");
+        assertEquals(-3.0F / 16, min(draw(moved.getChild("right_arm")), 0), 1.0E-5F, "1.16's box: x -3 to 1");
+        assertEquals(48.0F / 64, min(draw(moved.getChild("right_leg")), 4), 1.0E-6F);
+        assertEquals(32.0F / 64, max(draw(moved.getChild("left_arm")), 4), 1.0E-6F, "the left arm stays the biped's (texture 40, 16)");
     }
 }

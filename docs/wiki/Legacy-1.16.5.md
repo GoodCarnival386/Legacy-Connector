@@ -203,7 +203,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
   arguments: the inflation on every box 1.16 inflated (`VillagerModel`, `EndermanModel` except the head, `SkeletonModel`), the slime cube's texture
   offset, and the illager's and drowned's inflation and y offset (`IllagerModel(inflate, yOffset, w, h)`, `DrownedModel`, which mods extend);
-  `ChickenModel()`, `ArmorStandModel(inflate)` and the armour-stand armour model's texture size are adapted too. The texture size a 1.16 model
+  `ChickenModel()`, `ArmorStandModel(inflate)` and the armour-stand armour model are adapted too, each as 1.16.5's bytecode built it: the
+  drowned's own arm and leg (texture row 48) replace the right ones, where 1.17 moved them to the left, and `DrownedModel(inflate, armor)` is a plain
+  zombie body (1.16 called `ZombieModel(inflate, 0, 64, h)` only); the armour-stand armour model is a biped whose legs keep the inflation (1.17
+  shrinks them by 0.1). The texture size a 1.16 model
   constructor set (`super(0, 0, 64, 64)` of a `BipedModel` subclass, a vanilla model's 64 x 64 or 128 x 64) is the size the subclass's own
   `new ModelRenderer(this, u, v)` parts are cut for (`Parts1165.bake` remembers it on the baked root's parts, `Parts1165.size` reads it back); before,
   such parts fell back to 1.16's default 64 x 32 and sampled the wrong half of the texture (Twilight Forest's minotaur and troll were drawn with holes).
