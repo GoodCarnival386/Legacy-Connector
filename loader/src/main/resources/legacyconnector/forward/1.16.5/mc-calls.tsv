@@ -1823,6 +1823,9 @@ org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	(Ljava/nio/IntBuffer;
 org/lwjgl/opengl/ARBVertexArrayObject	glDeleteVertexArrays	([I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glDeleteVertexArrays	-
 # raw GL 1.x matrix stacks, current colour and active unit (2026-12-19): the model-view, projection and texture matrices the layer keeps for
 # 1.16's RenderSystem calls, the shader colour, GlStateManager's active unit (RawGl1165)
+# MatrixStack.push()/pop(): a new entry per push and none reused, as 1.16 did, so a matrix a mod keeps past the pop stays its own (PoseStack1165)
+com/mojang/blaze3d/vertex/PoseStack	pushPose	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PoseStack1165	push	-
+com/mojang/blaze3d/vertex/PoseStack	popPose	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PoseStack1165	pop	-
 # raw immediate mode and display lists (gone from the core profile: LWJGL aborted the JVM): collected and drawn as client arrays (Immediate1165),
 # recorded and replayed (DisplayLists1165); a tesselator draw while a list compiles is recorded into it
 org/lwjgl/opengl/GL11	glBegin	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Immediate1165	glBegin	-
