@@ -141,6 +141,8 @@ S	net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/Chu
 S	net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	Lnet/minecraft/server/level/ServerPlayer;getLastSectionPos(	Lnet/minecraft/server/level/ChunkMap;isChunkOnTrackedBorder(Lnet/minecraft/server/level/ServerPlayer;II)Z|Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z
 # 1.20.1 LivingEntity.getMobType() (1.21.1: entity type tags): asked by the heal/harm and effect checks (LivingEntityMobTypeLegacy1201Mixin)
 E	net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;
+# 1.19.2 ArmorStandItem.randomizePose(stand, random): an armor stand item's override point, called by useOn (ArmorStandItemRandomizePose1192Mixin)
+E	net/minecraft/world/item/ArmorStandItem	randomizePose	(Lnet/minecraft/world/entity/decoration/ArmorStand;Lnet/minecraft/util/RandomSource;)V
 # Forge 1.20.1 Ingredient.getSerializer() (NeoForge 1.21.1: custom ingredients have their own type): asked by CraftingHelper.serializerOf for ingredient
 # classes that do not declare it (IngredientSerializerLegacy1201Mixin)
 E	net/minecraft/world/item/crafting/Ingredient	getSerializer	()Llegacyconnector/v1_20_1/net/minecraftforge/common/crafting/IIngredientSerializer;

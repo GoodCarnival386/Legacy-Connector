@@ -658,4 +658,161 @@ public final class LinkGaps1192 {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.respawnPacket(type, dimension, seed, mode, previous, debug, flat,
                 keepAll ? net.minecraft.network.protocol.game.ClientboundRespawnPacket.KEEP_ALL_DATA : 0, deathPos, 0);
     }
+
+    // ---- batch B: visible members of the ATM8 link survey
+
+    /** 1.19.2 {@code LocateCommand.showLocateResult(...)} without the search time 1.19.4 added; 1.21.1 only logs that time. */
+    public static int locateResult(net.minecraft.commands.CommandSourceStack source,
+            net.minecraft.commands.arguments.ResourceOrTagKeyArgument.Result<?> result, BlockPos from,
+            Pair<BlockPos, ? extends Holder<?>> found, String key, boolean absoluteY) {
+        return net.minecraft.server.commands.LocateCommand.showLocateResult(source, result, from, found, key, absoluteY, java.time.Duration.ZERO);
+    }
+
+    /**
+     * 1.19.2 {@code Mob.canCutCorner(type)} (1.20 moved it to PathNavigation): not through fire, other danger or a walkable door. 1.19.2 also named
+     * DANGER_CACTUS, which 1.20 folded into DANGER_OTHER, so the rule is the same. Kept as the rule itself, not a call on the mob's navigation, which
+     * may be the very mod class asking.
+     */
+    public static boolean canCutCorner(net.minecraft.world.entity.Mob mob, net.minecraft.world.level.pathfinder.PathType type) {
+        return type != net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE && type != net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER
+                && type != net.minecraft.world.level.pathfinder.PathType.WALKABLE_DOOR;
+    }
+
+    /** 1.19.2 {@code SingleItemRecipeBuilder.stonecutting(ingredient, result)}: 1.19.4 added the recipe book category; stone cutting is building blocks. */
+    public static net.minecraft.data.recipes.SingleItemRecipeBuilder stonecutting(net.minecraft.world.item.crafting.Ingredient ingredient,
+            net.minecraft.world.level.ItemLike result) {
+        return net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(ingredient, net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, result);
+    }
+
+    /** 1.19.2 {@code SignBlockEntity.messages}: the sign's one side, now its front text (unfiltered). */
+    public static net.minecraft.network.chat.Component[] signMessages(net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+        return sign.getFrontText().getMessages(false);
+    }
+
+    /** 1.19.2 {@code DoorBlock.playSound(level, pos, open)}: the door type's open or close sound, as 1.21.1's private method plays it, with no source. */
+    public static void doorSound(net.minecraft.world.level.block.DoorBlock door, net.minecraft.world.level.Level level, BlockPos pos, boolean open) {
+        level.playSound(null, pos, open ? door.type().doorOpen() : door.type().doorClose(), SoundSource.BLOCKS, 1.0F,
+                level.getRandom().nextFloat() * 0.1F + 0.9F);
+    }
+
+    /**
+     * 1.19.2 {@code new PackSelectionScreen(lastScreen, repository, output, dir, title)}: 1.21.1 takes a Path and no last screen, and its onClose only
+     * commits; 1.19.2's onClose committed (the output) and then went back to the last screen, so the output does both.
+     */
+    public static net.minecraft.client.gui.screens.packs.PackSelectionScreen packScreen(net.minecraft.client.gui.screens.Screen last,
+            net.minecraft.server.packs.repository.PackRepository repository,
+            java.util.function.Consumer<net.minecraft.server.packs.repository.PackRepository> output, File dir, net.minecraft.network.chat.Component title) {
+        return new net.minecraft.client.gui.screens.packs.PackSelectionScreen(repository, r -> {
+            output.accept(r);
+            Minecraft.getInstance().setScreen(last);
+        }, dir.toPath(), title);
+    }
+
+    /** 1.19.2 {@code PlaceRecipe.placeRecipe(..., recipe, ...)}: 1.21.1 takes the recipe's holder and only reads the recipe from it. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void placeRecipe(net.minecraft.recipebook.PlaceRecipe place, int width, int height, int output,
+            net.minecraft.world.item.crafting.Recipe recipe, java.util.Iterator ingredients, int max) {
+        place.placeRecipe(width, height, output, new net.minecraft.world.item.crafting.RecipeHolder<>(
+                ResourceLocation.fromNamespaceAndPath("legacyconnector", "placed_recipe"), recipe), ingredients, max);
+    }
+
+    /**
+     * 1.19.2 {@code RecipeHolder.awardUsedRecipes(player)} (the interface is RecipeCraftingHolder now): 1.21.1 also passes the items crafted from, for the
+     * crafting trigger; a holder that is a container gives its own items.
+     */
+    public static void awardUsedRecipes(net.minecraft.world.inventory.RecipeCraftingHolder holder, net.minecraft.world.entity.player.Player player) {
+        List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+        if (holder instanceof net.minecraft.world.Container c) for (int i = 0; i < c.getContainerSize(); i++) items.add(c.getItem(i));
+        holder.awardUsedRecipes(player, items);
+    }
+
+    // ---- batch C: overrides and helper calls whose 1.19.2 form 1.21.1 changed
+
+    /** 1.19.2 {@code DiodeBlock.getAlternateSignalAt(level, pos, side)}: a side input's power, as 1.21.1's {@code SignalGetter.getControlInputSignal} reads it. */
+    public static int alternateSignalAt(net.minecraft.world.level.block.DiodeBlock diode, net.minecraft.world.level.LevelReader level, BlockPos pos,
+            Direction side) {
+        return level instanceof net.minecraft.world.level.SignalGetter signals ? signals.getControlInputSignal(pos, side, false) : 0;
+    }
+
+    /** 1.19.2 {@code RecipeBookMenu.handlePlacement(placeAll, recipe, player)}: 1.20.2 takes the recipe's holder (looked up by the recipe). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void handlePlacement(net.minecraft.world.inventory.RecipeBookMenu menu, boolean placeAll, net.minecraft.world.item.crafting.Recipe recipe,
+            ServerPlayer player) {
+        menu.handlePlacement(placeAll, holderOf(recipe, player.server.getRecipeManager()), player);
+    }
+
+    /** 1.19.2 {@code RecipeBook.add(recipe)}: 1.20.2 takes the recipe's holder (looked up by the recipe). */
+    public static void recipeBookAdd(net.minecraft.stats.RecipeBook book, net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        book.add(holderOf(recipe, recipeManager()));
+    }
+
+    /** The recipe manager of the running game: the server's, else (a client on a remote server) the client level's. */
+    private static net.minecraft.world.item.crafting.RecipeManager recipeManager() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.getRecipeManager();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return ClientRecipes.manager();
+        return null;
+    }
+
+    /** Client-only part of {@link #recipeManager}, in its own class so a dedicated server never loads the client classes. */
+    private static final class ClientRecipes {
+        static net.minecraft.world.item.crafting.RecipeManager manager() {
+            var level = Minecraft.getInstance().level;
+            return level == null ? null : level.getRecipeManager();
+        }
+    }
+
+    /** The holder the manager keeps for {@code recipe}, else a holder under a placeholder id (the callers only read the recipe from it). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static net.minecraft.world.item.crafting.RecipeHolder<?> holderOf(net.minecraft.world.item.crafting.Recipe<?> recipe,
+            net.minecraft.world.item.crafting.RecipeManager manager) {
+        if (manager != null) for (var h : manager.getRecipes()) if (h.value() == recipe) return h;
+        return new net.minecraft.world.item.crafting.RecipeHolder(ResourceLocation.fromNamespaceAndPath("legacyconnector", "unlisted_recipe"), recipe);
+    }
+
+    /** 1.19.2 {@code Fallable.getFallDamageSource()} (a falling-block source; 1.19.4 passes the falling entity): the source with no entity. */
+    public static net.minecraft.world.damagesource.DamageSource fallDamageSource(net.minecraft.world.level.block.Fallable fallable) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.overworld().damageSources().fallingBlock(null);
+    }
+
+    /** 1.19.2 {@code GameEvent.is(tag)}: the event's registry holder in the tag. */
+    public static boolean gameEventIs(net.minecraft.world.level.gameevent.GameEvent event,
+            net.minecraft.tags.TagKey<net.minecraft.world.level.gameevent.GameEvent> tag) {
+        return net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.wrapAsHolder(event).is(tag);
+    }
+
+    /** 1.19.2 {@code FlowingFluid.spreadToSides(level, pos, fluid, state)}: 1.20 takes a Level (the tick's level is one). */
+    public static void spreadToSides(net.minecraft.world.level.material.FlowingFluid fluid, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
+            net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.block.state.BlockState block) {
+        if (level instanceof net.minecraft.world.level.Level l)
+            ((org.kylepitcock.legacyconnector.mixin.FlowingFluidSpreadInvoker1192) fluid).legacyconnector$spreadToSides(l, pos, state, block);
+    }
+
+    /**
+     * 1.19.2 {@code TreeFeature.doPlace(..., foliageSetter, config)}: the foliage setter was a {@code BiConsumer}; 1.20 made it a FoliageSetter that also
+     * answers whether a position was set, which the placers ask of the positions this setter set (as 1.21.1's own setter tracks them).
+     */
+    public static boolean treeDoPlace(net.minecraft.world.level.levelgen.feature.TreeFeature feature, net.minecraft.world.level.WorldGenLevel level,
+            RandomSource random, BlockPos pos,
+            java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> roots,
+            java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> trunk,
+            java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> foliage,
+            net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration config) {
+        Set<BlockPos> set = new java.util.HashSet<>();
+        net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageSetter setter =
+                new net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer.FoliageSetter() {
+            @Override
+            public void set(BlockPos p, net.minecraft.world.level.block.state.BlockState state) {
+                set.add(p.immutable());
+                foliage.accept(p, state);
+            }
+
+            @Override
+            public boolean isSet(BlockPos p) {
+                return set.contains(p);
+            }
+        };
+        return ((org.kylepitcock.legacyconnector.mixin.TreeFeatureDoPlaceInvoker1192) feature).legacyconnector$doPlace(level, random, pos, roots, trunk, setter, config);
+    }
 }
