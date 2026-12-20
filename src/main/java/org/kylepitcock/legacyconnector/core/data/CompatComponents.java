@@ -18,6 +18,15 @@ public final class CompatComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LEGACY_META = REGISTER.register("legacy_meta",
             () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+    /**
+     * Forge's {@code ForgeCaps} tag of an item stack: the saved data of the legacy capability providers of the stack (the item's
+     * {@code initCapabilities} provider under {@code Parent}, attached providers under their ids). Forge kept it beside the stack's tag and carried
+     * it through copies and saves; here it is persisted and synced like any component (written back by {@code Caps1201.writeBack}).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> FORGE_CAPS = REGISTER.register("forge_caps",
+            () -> DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC)
+                    .networkSynchronized(ByteBufCodecs.COMPOUND_TAG).build());
+
     private CompatComponents() {}
 
     public static DataComponentType<Integer> legacyMeta() {

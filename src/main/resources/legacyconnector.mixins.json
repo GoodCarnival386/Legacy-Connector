@@ -264,6 +264,7 @@
     "EntityForgeCapsMixin",
     "BlockEntityForgeCapsMixin",
     "ItemStackForgeCapsMixin",
+    "ItemStackStreamCodecCapsMixin",
     "LevelChunkForgeCapsMixin",
     "ItemStackSaveHolderMixin",
     "ItemStackStreamHolderMixin",
