@@ -368,9 +368,11 @@ public final class OreDictBridge {
         reg("plankWood", new ItemStack(Blocks.planks, 1, w));
         // logs newer than 1.7.10 (cherry, mangrove, stripped, wood): mods derive recipes from this list while they load, before tags are bound
         try {
-            for (var item : org.kylepitcock.legacyconnector.core.ModernCrafting.vanillaTagItems("minecraft:logs")) {
-                ItemStack s = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(item));
-                if (s != null && !registered("logWood", s)) OreDictionary.registerOre("logWood", s);
+            for (String tag : new String[] {"minecraft:logs", "minecraft:bamboo_blocks"}) {
+                for (var item : org.kylepitcock.legacyconnector.core.ModernCrafting.vanillaTagItems(tag)) {
+                    ItemStack s = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(item));
+                    if (s != null && !registered("logWood", s)) OreDictionary.registerOre("logWood", s);
+                }
             }
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("The modern logs could not be added to logWood", e);
