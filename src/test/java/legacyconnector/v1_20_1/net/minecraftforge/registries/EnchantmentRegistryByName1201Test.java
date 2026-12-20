@@ -36,4 +36,14 @@ class EnchantmentRegistryByName1201Test {
         assertNotNull(RegistryManager.ACTIVE.getRegistry(ResourceLocation.withDefaultNamespace("item")));
         assertNull(RegistryManager.ACTIVE.getRegistry(ResourceLocation.withDefaultNamespace("no_such_registry")));
     }
+
+    /**
+     * Biomes too: a Forge registry up to 1.20.1, data-driven now. A 1.16 mod's config reload asked {@code RegistryManager.ACTIVE.getRegistry(Biome.class)}
+     * for the biome names in its spawn config and got null (Pixelmon 9's config manager, so its spawn and NPC data never loaded).
+     */
+    @Test
+    void theBiomeRegistryIsFoundByName() {
+        assertSame(ForgeRegistries.BIOMES, RegistryManager.ACTIVE.getRegistry(Registries.BIOME.location()));
+        assertSame(ForgeRegistries.BIOMES, RegistryManager.ACTIVE.getRegistry(Registries.BIOME));
+    }
 }
