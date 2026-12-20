@@ -611,8 +611,9 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 String name = nameOf(icon);
                 if (!name.contains("missing_icon_block_") && !name.contains("missing_icon_item_")) return name;
             }
+            // no report yet: the fallbacks below may still find one of its icons (the final choice is reported where it is made)
             if (meta == 0 && ICON_FAILURES.add(b.getClass().getName())) {
-                LOG.warn("getIcon({}, 0) of {} returned null; its model uses the missing texture", side, b.getClass().getName());
+                LOG.debug("getIcon({}, 0) of {} returned null; trying its other icons", side, b.getClass().getName());
             }
         } catch (RuntimeException e) {
             // invalid metadata for this block (array index etc.): fall back to metadata 0
@@ -640,10 +641,15 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             String name = nameOf(registered);
             if (!placeholder(name)) return name;
         }
+        String neutral = neutralTexture(b);
         if (ICON_FAILURES.add(b.getClass().getName() + "#none")) {
-            LOG.warn("{} has no icon for side {} in any metadata; its model uses a neutral texture if something else draws it", b.getClass().getName(), side);
+            if (placeholder(neutral)) {
+                LOG.warn("{} has no icon for side {} in any metadata and nothing else draws it; its model uses the missing texture", b.getClass().getName(), side);
+            } else {
+                LOG.info("{} has no icon for side {} in any metadata; its own renderer draws it, and its model (breaking particles) uses {}", b.getClass().getName(), side, neutral);
+            }
         }
-        return neutralTexture(b);
+        return neutral;
     }
 
     /**
