@@ -374,7 +374,8 @@ public final class ForgeApiTail1201 {
 
     /**
      * {@code RegistryObject.create(name, registryName, modid)} (also {@code createOptional}): the registry given by its name. Forge's own registries
-     * ({@code forge:fluid_type}...) are NeoForge's ({@code neoforge:}) when one of that name exists.
+     * ({@code forge:fluid_type}...) are NeoForge's ({@code neoforge:}) when one of that name exists; {@code minecraft:enchantment} is the layer's registry of
+     * legacy enchantments ({@link #registrationKey}).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.neoforged.neoforge.registries.DeferredHolder holderCreateWithRegistryName(net.minecraft.resources.ResourceLocation name,
@@ -384,6 +385,9 @@ public final class ForgeApiTail1201 {
     }
 
     static net.minecraft.resources.ResourceLocation hostRegistryName(net.minecraft.resources.ResourceLocation registryName) {
+        // enchantments: the layer's registry of legacy enchantments, as for a holder made by key (registrationKey); Registrate makes its holders by name
+        if (registryName.equals(net.minecraft.core.registries.Registries.ENCHANTMENT.location()))
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY.location();
         if (registryName.getNamespace().equals("forge")) {
             net.minecraft.resources.ResourceLocation neo = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoforge", registryName.getPath());
             if (neoForgeRegistryNames().contains(neo)) return neo;

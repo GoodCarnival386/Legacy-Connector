@@ -1908,6 +1908,7 @@ public final class InjectionRepair {
     /** Repairs and prunes the {@code @At(target)} of an injector; returns true when something changed. */
     private static boolean callShape(ClassNode node, MethodNode handler, AnnotationNode injector, String id, Counts counts) {
         if (!CallShape1201.WRAP_OPERATION.equals(injector.desc) && !CallShape1201.REDIRECT.equals(injector.desc)
+                && !CallShape1201.MODIFY_EXPRESSION.equals(injector.desc)
                 && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) || injector.values == null) return false;
         AnnotationNode at = null;
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {

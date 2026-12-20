@@ -547,6 +547,9 @@ net/minecraft/world/item/Rarity	name	()Ljava/lang/String;	RoundCompat	rarityName
 net/minecraft/world/item/Rarity	toString	()Ljava/lang/String;	RoundCompat	rarityName	-
 net/minecraft/world/item/Item	toString	()Ljava/lang/String;@virtual	RoundCompat	itemName	-
 net/minecraft/world/item/Item	toString	()Ljava/lang/String;@special	RoundCompat	itemPath	-
+net/minecraft/world/item/ItemStack	toString	()Ljava/lang/String;@virtual	RoundCompat	stackName	-
+# Forge kept every mod jar in mods/; listing the game's mods folder also shows the legacy jars of the version folders (ModsFolder1201)
+java/io/File	listFiles	()[Ljava/io/File;@virtual	ModsFolder1201	listFiles	-
 java/lang/Object	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	-
 java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
 # --- round 2 batch 4
@@ -931,6 +934,7 @@ net/minecraft/world/item/SuspiciousStewItem	saveMobEffect	(Lnet/minecraft/world/
 net/minecraft/world/item/Tier	getTag	()Lnet/minecraft/tags/TagKey;	Round6Compat	tierTag
 net/minecraft/world/item/armortrim/ArmorTrim	innerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimInner
 net/minecraft/world/item/armortrim/ArmorTrim	outerTexture	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	trimOuter
+net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;)Ljava/lang/String;	Round6Compat	trimPaletteSuffix
 net/minecraft/world/item/crafting/RecipeManager	$get$recipes	()Ljava/util/Map;	Round6Compat	recipes
 net/minecraft/world/item/crafting/RecipeManager	$set$recipes	(Ljava/util/Map;)V	Round6Compat	setRecipes
 net/minecraft/world/item/crafting/RecipeManager	$get$byName	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeMaps	byName
@@ -968,6 +972,10 @@ com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Sche
 net/minecraft/world/level/storage/DimensionDataStorage	<init>	(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V	MiscCompat	dimensionDataStorage	-
 net/minecraft/world/item/Item	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
 net/minecraft/world/level/block/Block	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	blockRenderProperties	-
+# Forge 1.20.1's Item.renderProperties field (what getRenderPropertiesInternal answered; a mod's mixin on Item may set it at client setup):
+# NeoForge 1.21.1 keeps item client extensions in ClientExtensionsManager's map
+net/minecraft/world/item/Item	$get$renderProperties	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
+net/minecraft/world/item/Item	$set$renderProperties	(Ljava/lang/Object;)V	ApiCompatClient	setItemRenderProperties	-
 net/minecraft/world/level/block/StemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MiscCompat.stemFruitKey@0,MiscCompat.stemAttachedKey@0,MiscCompat.stemSeedKey@1,2;MiscCompat.stemSeedLater@1	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/item/SwordItem	getDamage	()F	MiscCompat	swordDamage	-
 net/minecraft/world/level/block/AttachedStemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MiscCompat.stemOfFruitKey@0,MiscCompat.stemFruitKey@0,MiscCompat.stemSeedKey@1,2;MiscCompat.stemSeedLater@1	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
@@ -1067,6 +1075,8 @@ net/minecraft/world/level/block/entity/BannerBlockEntity	getItemPatterns	(Lnet/m
 net/minecraft/world/level/block/entity/BannerBlockEntity	getPatternCount	(Lnet/minecraft/world/item/ItemStack;)I	Round9Compat	getPatternCount
 net/minecraft/world/level/block/entity/BannerBlockEntity	removeLastPattern	(Lnet/minecraft/world/item/ItemStack;)V	Round9Compat	removeLastPattern
 net/minecraft/world/level/block/entity/BannerBlockEntity	getPatterns	()Ljava/util/List;	Round9Compat	getPatternsList
+net/minecraft/world/level/block/entity/BannerBlockEntity	fromItem	(Lnet/minecraft/world/item/ItemStack;)V	Round19Compat	bannerFromItem
+net/minecraft/world/inventory/AnvilMenu	setMaximumCost	(I)V	Round19Compat	setMaximumCost
 net/minecraft/core/cauldron/CauldronInteraction	interact	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/InteractionResult;	Round9Compat	cauldronInteract
 net/minecraft/world/effect/MobEffectInstance	getFactorData	()Ljava/util/Optional;	Round9Compat	getFactorData
 net/minecraft/world/effect/MobEffect	createFactorData	()Ljava/util/Optional;	Round9Compat	createFactorData
@@ -1083,7 +1093,7 @@ net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network
 net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	MiscCompat	serializerRead	-
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
 # the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
-net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	MiscCompat	modVersion	-
+net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	ModInfo1201	modVersion	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -1559,6 +1569,7 @@ net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/r
 # IntProvider.codec(min, max, codec) (bounds check around a provider codec) is validateCodec in 1.21.1, same arguments
 net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
+net/minecraft/world/entity/projectile/ThrownTrident	$set$tridentItem	(Lnet/minecraft/world/item/ItemStack;)V	Round19Compat	setTridentItem	-
 # TestFunction(batch, name, structure, rotation, maxTicks, setupTicks, required, requiredSuccesses, maxAttempts, function) is the 1.21.1 record constructor with manualOnly and skyAccess off (1.20.1 had neither) and the two counts in the record order; =args so a subclass's super call is rewritten too
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	=args	0,1,2,3,4,5,6,false,8,7,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
 # TestFunction is a record in 1.21.1: its 1.20.1 getters are the record accessors (a subclass that overrides one gets a bridge, mc-bridges.tsv)
@@ -1644,7 +1655,7 @@ net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/No
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
 net/minecraft/advancements/CriteriaTriggers	$put$INVENTORY_CHANGED	(Lnet/minecraft/advancements/critereon/InventoryChangeTrigger;)V	MiscCompat	keepInventoryChangedTrigger	-
 net/minecraft/advancements/CriteriaTriggers	$put$ENCHANTED_ITEM	(Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;)V	MiscCompat	keepEnchantedItemTrigger	-
-net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
+net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	ModInfo1201	scanTargets
 net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
 net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
 # new OptionalFieldCodec(name, codec) and a subclass's super(name, codec) (DFU 6): DFU 7 adds the lenient flag. The DFU 6 codec answered empty for a
@@ -2028,6 +2039,9 @@ net/minecraft/advancements/Advancement$Builder	parent	(Lnet/minecraft/resources/
 net/minecraft/client/gui/screens/inventory/BookViewScreen	loadPages	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)V	Round11ClientCompat	loadBookPages
 # GameRenderer.getPositionTexColorNormalShader (1.20.1's position_tex_color_normal program, renamed rendertype_clouds and without its blending in 1.20.5)
 net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexColorNormalShaderClient1201	get
+# GameRenderer.getBlockShader / getNewEntityShader (1.17-1.19.4's block and new_entity programs, removed in 1.20)
+net/minecraft/client/renderer/GameRenderer	getBlockShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	block
+net/minecraft/client/renderer/GameRenderer	getNewEntityShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	newEntity
 # 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
 # take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
 # data packs at run time). unlockedBy rows are per builder: each answers its own type.

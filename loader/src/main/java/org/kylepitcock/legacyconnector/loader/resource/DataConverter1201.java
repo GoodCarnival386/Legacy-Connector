@@ -997,22 +997,42 @@ public final class DataConverter1201 {
     private static final Map<String, String> VANILLA_PARENTS = Map.of("block/door_bottom", "block/door_bottom_left", "block/door_bottom_rh",
             "block/door_bottom_right", "block/door_top", "block/door_top_left", "block/door_top_rh", "block/door_top_right");
 
-    /** Vanilla textures a model may name that 1.20.3 to 1.21.1 renamed (1.21.1 has no texture under the old name); keys are paths without namespace. */
-    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass");
+    /**
+     * Vanilla textures a model may name that 1.20.2 to 1.21.1 moved (1.21.1 has no texture under the old name); keys are paths without namespace. The
+     * player skin moved under {@code entity/player/wide/} in 1.20.2.
+     */
+    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve");
+    /** Forge's textures that NeoForge ships under its own namespace ({@code forge:white}, the plain white sprite, is {@code neoforge:white}). */
+    private static final java.util.Set<String> LOADER_TEXTURES = java.util.Set.of("white", "block/milk_still", "block/milk_flowing", "item/mask/bucket_fluid",
+            "item/mask/bucket_fluid_cover", "item/mask/bucket_fluid_drip", "item/mask/bucket_fluid_cover_drip");
 
-    /** A model's {@code textures} entries naming a renamed vanilla texture ({@code minecraft:block/grass} or the bare {@code block/grass}) get the new name. */
+    /** The 1.21.1 name of a texture reference a 1.20.1-or-older model may use ({@code block/grass}, {@code minecraft:entity/steve}, {@code forge:white}), or null. */
+    public static String renamedTexture(String ref) {
+        if (ref.startsWith("forge:") && LOADER_TEXTURES.contains(ref.substring(6))) return "neoforge:" + ref.substring(6);
+        boolean prefixed = ref.startsWith("minecraft:");
+        String renamed = VANILLA_TEXTURES.get(prefixed ? ref.substring(10) : ref);
+        return renamed == null ? null : prefixed ? "minecraft:" + renamed : renamed;
+    }
+
+    /** A model's {@code textures} entries (also those of its loader's parts and children) naming a moved texture get the new name. */
     private static void vanillaTextureRenames(JsonObject model, Ctx c) {
-        if (!model.has("textures") || !model.get("textures").isJsonObject()) return;
-        JsonObject textures = model.getAsJsonObject("textures");
-        for (String k : new ArrayList<>(textures.keySet())) {
-            JsonElement v = textures.get(k);
-            if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) continue;
-            String s = v.getAsString();
-            boolean prefixed = s.startsWith("minecraft:");
-            String renamed = VANILLA_TEXTURES.get(prefixed ? s.substring(10) : s);
-            if (renamed == null) continue;
-            textures.addProperty(k, prefixed ? "minecraft:" + renamed : renamed);
-            c.hit("vanilla_texture");
+        for (Map.Entry<String, JsonElement> e : model.entrySet()) {
+            JsonElement v = e.getValue();
+            if (v.isJsonObject() && e.getKey().equals("textures")) {
+                JsonObject textures = v.getAsJsonObject();
+                for (String k : new ArrayList<>(textures.keySet())) {
+                    JsonElement t = textures.get(k);
+                    if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isString()) continue;
+                    String renamed = renamedTexture(t.getAsString());
+                    if (renamed == null) continue;
+                    textures.addProperty(k, renamed);
+                    c.hit("vanilla_texture");
+                }
+            } else if (v.isJsonObject()) {
+                vanillaTextureRenames(v.getAsJsonObject(), c);
+            } else if (v.isJsonArray() && !e.getKey().equals("elements")) {
+                for (JsonElement x : v.getAsJsonArray()) if (x.isJsonObject()) vanillaTextureRenames(x.getAsJsonObject(), c);
+            }
         }
     }
 
@@ -1873,6 +1893,7 @@ public final class DataConverter1201 {
                     location.add("biomes", location.remove("biome"));
                     c.hit("advancement_location_biomes");
                 }
+                if (location.has("biomes")) vanillaBiomes(location, c);
             }
             advancementLocationPredicates(value, c);
         }
@@ -1907,6 +1928,44 @@ public final class DataConverter1201 {
         }
     }
 
+    /**
+     * A location predicate's vanilla biome ids that 1.21.1 does not have: a renamed one gets its new id, a removed one is left out. Up to 1.20.1 the
+     * predicate held a biome key that was never looked up, so a removed biome simply never matched; 1.21.1 resolves the list and fails the whole file
+     * (a fishing loot table naming {@code minecraft:deep_warm_ocean}). Left out of the list, it still never matches; an emptied list matches nothing.
+     */
+    static void vanillaBiomes(JsonObject o, Ctx c) {
+        JsonElement b = o.get("biomes");
+        if (isString(b)) {
+            String id = id(b.getAsString());
+            String now = VanillaBiomes.current(id);
+            if (now == null) {
+                o.add("biomes", new JsonArray());
+                c.hit("removed_vanilla_biome");
+            } else if (!now.equals(id)) {
+                o.addProperty("biomes", now);
+                c.hit("renamed_vanilla_biome");
+            }
+        } else if (b != null && b.isJsonArray()) {
+            JsonArray out = new JsonArray();
+            boolean changed = false;
+            for (JsonElement x : b.getAsJsonArray()) {
+                String id = isString(x) ? id(x.getAsString()) : null;
+                String now = id == null ? null : VanillaBiomes.current(id);
+                if (id != null && now == null) {
+                    changed = true;
+                    c.hit("removed_vanilla_biome");
+                } else if (id != null && !now.equals(id)) {
+                    out.add(now);
+                    changed = true;
+                    c.hit("renamed_vanilla_biome");
+                } else {
+                    out.add(x);
+                }
+            }
+            if (changed) o.add("biomes", out);
+        }
+    }
+
     /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
     private static final Map<String, String> FEATURE_STRUCTURES = Map.of(
             "minecraft:village", "#minecraft:village", "minecraft:mineshaft", "#minecraft:mineshaft", "minecraft:ocean_ruin", "#minecraft:ocean_ruin",
@@ -1920,6 +1979,7 @@ public final class DataConverter1201 {
             o.addProperty("biomes", id(o.remove("biome").getAsString()));
             c.hit("legacy_predicate_location");
         }
+        if (o.has("biomes")) vanillaBiomes(o, c);
         for (String old : new String[] {"feature", "structure"}) {
             if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
                 String name = id(o.remove(old).getAsString().toLowerCase(java.util.Locale.ROOT));

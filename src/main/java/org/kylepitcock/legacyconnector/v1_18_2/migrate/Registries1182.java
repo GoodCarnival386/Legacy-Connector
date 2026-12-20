@@ -217,6 +217,9 @@ public final class Registries1182 {
     static boolean hadForgeRegistry(net.minecraft.resources.ResourceLocation name) {
         if (name == null) return false;
         if (!name.getNamespace().equals("minecraft")) return true;
+        // enchantments: a Forge registry in 1.18.2, data-driven in 1.21.1; RegistryManager answers the legacy registry ForgeRegistries.ENCHANTMENTS reads
+        // (JEI wraps it by the vanilla key and lists every enchantment for its anvil recipes)
+        if (name.getPath().equals("enchantment")) return true;
         return Registry1182.typeOf(ResourceKey.createRegistryKey(name)) != null;
     }
 

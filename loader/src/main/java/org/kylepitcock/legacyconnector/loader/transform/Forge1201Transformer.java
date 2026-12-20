@@ -1348,6 +1348,9 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
+            // IE 1.16.5: the shadow-pass flush Iris calls by name
+            if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165))
+                viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
             int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
@@ -1413,6 +1416,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
                 // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.apply(node);
+                // 1.18.2: a mod interface's abstract getRegistryName() that Forge 40's Item/Block implemented for the mod's subclass
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.implementInterfaceEntryMethods(node, hierarchy);
                 // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
                 // 1.16.5: renderer constructors take a provider context instead of the dispatcher
@@ -1797,6 +1802,19 @@ public final class Forge1201Transformer {
             migrated.put(copy, 1);
             mixinStats.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(copy.name);
         }
+        // a recipe viewer plugin is built on the viewer's first call, after all mods are constructed (RecipeViewerPlugins1201)
+        int lazyPlugins = 0;
+        for (ClassNode node : new ArrayList<>(nodes)) {
+            ClassNode lazy = RecipeViewerPlugins1201.wrap(node);
+            if (lazy == null) continue;
+            nodes.add(lazy);
+            jarClasses.add(lazy.name);
+            hierarchy.add(lazy);
+            migrated.merge(node, 1, Integer::sum);
+            migrated.put(lazy, 1);
+            lazyPlugins++;
+        }
+        if (lazyPlugins > 0) result.notes.add("Recipe viewer plugins: " + lazyPlugins + " built on the viewer's first call instead of while mods are constructed (their constructors read state their mod's constructor sets up)");
         java.util.function.UnaryOperator<String> loadsAs = id -> ownIds.contains(id.toLowerCase(java.util.Locale.ROOT)) ? plan.newId(VER, id.toLowerCase(java.util.Locale.ROOT)) : id;
         ModConstructors1201.rememberInstances(nodes, loadsAs);
         for (ClassNode contained : ModConstructors1201.containFailures(nodes, loadsAs)) migrated.merge(contained, 1, Integer::sum);
@@ -1814,6 +1832,11 @@ public final class Forge1201Transformer {
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
         Mixin1201.droppedClassNames(nodes, mixinStats);
+        {
+            // a duck mixin onto a library class mixins cannot reach (1.18's Matrix4f is JOML's now): its interface methods as static copies (DuckMixins1201)
+            int ducks = DuckMixins1201.apply(nodes, tables().calls, node -> migrated.merge(node, 1, Integer::sum));
+            if (ducks > 0) result.notes.add("Mixins onto library classes (JOML): " + ducks + " interface method(s) and call site(s) answered by static copies of the mixin's methods");
+        }
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
@@ -2334,6 +2357,11 @@ public final class Forge1201Transformer {
             result.notes.add(functionNote + ": " + functionStats.categories);
         }
 
+        // a ModLauncher service jar: NeoForge runs no service of the game layer; the runtime runs it before the game reads its options (LegacyServices1201)
+        if (!jar.transformationServices.isEmpty() && outResources.remove(LegacyServices1201.SERVICE_FILE) != null) {
+            result.notes.add("ModLauncher service " + String.join(", ", jar.transformationServices)
+                    + " runs before the game reads its options (onLoad and initialize; transformers it returns are not applied)");
+        }
         Manifest outManifest = LegacyJarTransformer.cleanManifest(manifest, jar);
         String originalSha = Provenance.sha256Hex(jar.existing());
         Provenance.addManifest(outManifest.getMainAttributes(), jar, originalSha);

@@ -33,6 +33,29 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         n.methods.add(m);
     }
 
+    /** {@code void AddRenderer(Map map) { map.put(Mob.class, new <client renderer>()); }} */
+    @Test
+    void modLoaderAddRendererRunsOnADedicatedServer() {
+        // the layer reads the renderers a Beta mod registers there to decide which of its mobs it hosts, on both sides
+        ClassNode n = node();
+        String client = "legacyconnector/vb1_7_3/net/minecraft/client/render/entity/model/BipedEntityModel";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "AddRenderer", "(Ljava/util/Map;)V", null, null);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitLdcInsn(org.objectweb.asm.Type.getObjectType("mod/Mob"));
+        m.visitTypeInsn(NEW, client);
+        m.visitInsn(DUP);
+        m.visitMethodInsn(INVOKESPECIAL, client, "<init>", "()V", false);
+        m.visitMethodInsn(INVOKEINTERFACE, "java/util/Map", "put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", true);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        m.visitMaxs(4, 2);
+        n.methods.add(m);
+        assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/vb1_7_3/"));
+        // the same body under another name is still a client-only method
+        m.name = "drawMobs";
+        assertEquals(1, ClientOnlyMethodGuard.apply(n, "legacyconnector/vb1_7_3/"));
+    }
+
     @Test
     void aMethodThatAlwaysBuildsAClientObjectIsGuarded() {
         ClassNode n = node();
@@ -151,5 +174,25 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         m.visitMaxs(3, 2);
         n.methods.add(m);
         assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/v1_7_10/"));
+    }
+
+    /** A Beta mod's own screen or model (through a mod base class) keeps its drawing methods on a dedicated server. */
+    @Test
+    void betaScreensAndModelsTheLayerDrivesOnTheServerAreNotGuarded() {
+        String beta = "legacyconnector/vb1_7_3/";
+        java.util.Map<String, String> supers = java.util.Map.of("mod/Gui", "mod/BaseGui", "mod/BaseGui", beta + "net/minecraft/client/gui/screen/Screen",
+                "mod/Model", beta + "net/minecraft/client/render/entity/model/EntityModel", "mod/Other", "java/lang/Object");
+        for (String name : new String[] {"mod/Gui", "mod/Model", "mod/Other"}) {
+            ClassNode n = node();
+            n.name = name;
+            n.superName = supers.get(name);
+            method(n, beta + "net/minecraft/client/model/ModelPart");
+            int guarded = ClientOnlyMethodGuard.apply(n, beta, supers::get);
+            assertEquals(name.equals("mod/Other") ? 1 : 0, guarded, name);
+        }
+        ClassNode other = node();
+        other.superName = beta + "net/minecraft/client/gui/screen/Screen";
+        method(other, SHIM + "net/minecraft/client/Minecraft");
+        assertEquals(1, ClientOnlyMethodGuard.apply(other, SHIM, supers::get), "only Beta's host drives screens on the server");
     }
 }

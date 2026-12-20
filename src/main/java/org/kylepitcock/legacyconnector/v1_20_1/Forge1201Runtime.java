@@ -124,6 +124,8 @@ public final class Forge1201Runtime {
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
+        // the map icon sheet legacy models and code name (1.20.5 split it into single icons)
+        org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.client.MapIcons1201::contribute);
         // custom stats legacy mods make in common setup: their constant ids into the stat registry while it is open
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201::onRegister);
         // what legacy mods put in vanilla maps NeoForge reads from data maps (hero gifts, compost chances, stripped logs)
@@ -293,6 +295,15 @@ public final class Forge1201Runtime {
             bridge(event, type, Capabilities.FluidHandler.BLOCK, ForgeCapabilities.FLUID_HANDLER);
             bridge(event, type, Capabilities.EnergyStorage.BLOCK, ForgeCapabilities.ENERGY);
             types++;
+        }
+        // vanilla furnaces: Forge 1.20.1 let mods inject into their getCapability (put back by FurnaceCapabilitiesLegacy1201Mixin); what a mod adds
+        // there reaches NeoForge's fluid and energy lookups (the item handlers stay NeoForge's own: hoppers ask them often)
+        if (!modIds.isEmpty()) {
+            for (var type : java.util.List.of(net.minecraft.world.level.block.entity.BlockEntityType.FURNACE, net.minecraft.world.level.block.entity.BlockEntityType.BLAST_FURNACE,
+                    net.minecraft.world.level.block.entity.BlockEntityType.SMOKER)) {
+                bridge(event, type, Capabilities.FluidHandler.BLOCK, ForgeCapabilities.FLUID_HANDLER);
+                bridge(event, type, Capabilities.EnergyStorage.BLOCK, ForgeCapabilities.ENERGY);
+            }
         }
         for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
             if (!modIds.contains(entry.getKey().location().getNamespace())) continue;

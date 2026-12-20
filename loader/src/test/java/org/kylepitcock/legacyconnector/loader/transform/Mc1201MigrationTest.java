@@ -1725,6 +1725,34 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void entitySpawnPacketOverrideGetsABridgeAndItsSuperCallGetsTheTrackerEntry() {
+        String mob = "net/minecraft/world/entity/Mob";
+        String packet = "net/minecraft/network/protocol/Packet";
+        String serverEntity = "net/minecraft/server/level/ServerEntity";
+        ClassNode c = cls("test/MyMob", mob);
+        MethodNode get = method(c, ACC_PUBLIC, "getAddEntityPacket", "()L" + packet + ";");
+        get.instructions.add(new VarInsnNode(ALOAD, 0));
+        get.instructions.add(new MethodInsnNode(INVOKESPECIAL, mob, "getAddEntityPacket", "()L" + packet + ";", false));
+        get.instructions.add(new InsnNode(ARETURN));
+
+        Mc1201Migration.Counts counts = apply(c);
+        assertEquals(1, counts.bridges);
+        assertEquals(1, counts.providerCalls);
+
+        // super.getAddEntityPacket() is 1.21.1's, with the tracker entry the bridge was called with
+        MethodInsnNode sup = find(get, mob, "getAddEntityPacket");
+        assertNotNull(sup);
+        assertEquals("(L" + serverEntity + ";)L" + packet + ";", sup.desc);
+        assertNotNull(find(get, MIGRATE + "MigrateContext", "serverEntity"));
+
+        MethodNode bridge = null;
+        for (MethodNode m : c.methods) if (m.name.equals("getAddEntityPacket") && m.desc.startsWith("(L" + serverEntity)) bridge = m;
+        assertNotNull(bridge);
+        assertNotNull(find(bridge, MIGRATE + "MigrateContext", "remember"));
+        verify(c);
+    }
+
+    @Test
     void blockEntityOverrideGetsABridgeAndSuperCallsGetTheProvider() {
         ClassNode c = cls("test/MyBE", BE);
         MethodNode load = method(c, ACC_PUBLIC, "load", "(L" + CT + ";)V");

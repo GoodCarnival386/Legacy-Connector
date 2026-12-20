@@ -1535,7 +1535,7 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferred(IForgeRegistry registry, String modid) {
         // the key is enough for DeferredRegister (data driven registries have no object before a world loads)
-        return DeferredRegister.create((net.minecraft.resources.ResourceKey) registry.getRegistryKey(), modid);
+        return DeferredRegister.create(ForgeApiTail1201.registrationKey(registry.getRegistryKey()), modid);
     }
 
     /** {@code RegisterRecipeBookCategoriesEvent.registerRecipeCategoryFinder(type, f)}: 1.20.1 handed the recipe to {@code f}, NeoForge 1.21.1 the holder. */
@@ -1642,7 +1642,7 @@ public final class ForgeApi1201 {
     /** {@code RegistryObject.create(name, registry)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder holderCreate(ResourceLocation name, IForgeRegistry registry) {
-        return DeferredHolder.create((net.minecraft.resources.ResourceKey) registry.getRegistryKey(), name);
+        return DeferredHolder.create(ForgeApiTail1201.registrationKey(registry.getRegistryKey()), name);
     }
 
     public static boolean holderIsPresent(DeferredHolder<?, ?> holder) {
