@@ -11,9 +11,11 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class SpriteInfo1165 implements Stitcher.Entry {
     private final ResourceLocation name;
-    private final int width;
-    private final int height;
-    private final AnimationMetadataSection metadata;
+    // 1.16's fields were private and final; mods that read them opened them with an access transformer ("public-f"), which
+    // names vanilla's class and so cannot reach this stand-in: open as such a transformer leaves them
+    public int width;
+    public int height;
+    public AnimationMetadataSection metadata;
 
     public SpriteInfo1165(ResourceLocation name, int width, int height, AnimationMetadataSection metadata) {
         this.name = name;

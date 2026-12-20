@@ -79,6 +79,44 @@ public final class Sprites1165 {
         SUB_FRAMES.computeIfAbsent(sprite, s -> new int[1])[0] = subFrame;
     }
 
+    /** 1.16's {@code TextureAtlasSprite.frame}: the index of the current frame in the animation, which 1.16 sprite classes count for their own animation. */
+    private static final java.util.Map<TextureAtlasSprite, int[]> FRAMES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    public static int frame(TextureAtlasSprite sprite) {
+        int[] value = FRAMES.get(sprite);
+        return value == null ? 0 : value[0];
+    }
+
+    public static void setFrame(TextureAtlasSprite sprite, int frame) {
+        FRAMES.computeIfAbsent(sprite, s -> new int[1])[0] = frame;
+    }
+
+    /** A sprite's 1.16 {@code interpolationData} (a field on the sprite, {@code LegacySpriteState1165Mixin}): the blend a 1.16 sprite class keeps. */
+    public interface State {
+        InterpolationData1165 legacyconnector$interpolationData();
+
+        void legacyconnector$setInterpolationData(InterpolationData1165 data);
+    }
+
+    /** 1.16's {@code TextureAtlasSprite.interpolationData}. */
+    public static InterpolationData1165 interpolationData(TextureAtlasSprite sprite) {
+        return ((State) sprite).legacyconnector$interpolationData();
+    }
+
+    /** A write of 1.16's {@code interpolationData}; the images of the one it replaces are closed, as 1.16 closed them with the sprite. */
+    public static void setInterpolationData(TextureAtlasSprite sprite, InterpolationData1165 data) {
+        InterpolationData1165 before = interpolationData(sprite);
+        ((State) sprite).legacyconnector$setInterpolationData(data);
+        if (before != null && before != data) before.close();
+    }
+
+    /** The atlas is cleared (its sprites closed, 1.16: {@code sprite.close()} closed the blend too): the sprites' blend images are closed. */
+    public static void closeInterpolationData(java.util.Collection<TextureAtlasSprite> sprites) {
+        for (TextureAtlasSprite sprite : sprites) {
+            if (sprite instanceof State) setInterpolationData(sprite, null);
+        }
+    }
+
     /** 1.16's {@code TextureAtlasSprite.upload(frameX, frameY, images)}: the frame at that place of the images, uploaded to the sprite's place. */
     public static void upload(TextureAtlasSprite sprite, int frameX, int frameY, NativeImage[] images) {
         sprite.contents().upload(sprite.getX(), sprite.getY(), frameX, frameY, images);
