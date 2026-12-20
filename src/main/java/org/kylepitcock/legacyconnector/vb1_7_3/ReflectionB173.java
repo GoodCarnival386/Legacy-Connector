@@ -92,6 +92,12 @@ public final class ReflectionB173 {
     /** The field of that name on the class or the shim/synthesized classes above it (a field may live on a superclass here). */
     private static Field byName(Class<?> owner, String named) throws NoSuchFieldException {
         for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
+            // a shim field whose reflected value differs from the declared one (the scoped Minecraft instance) publishes a stand-in
+            try {
+                return c.getDeclaredField("mcc$reflect$" + named);
+            } catch (NoSuchFieldException ignored) {
+                // no stand-in
+            }
             try {
                 return c.getDeclaredField(named);
             } catch (NoSuchFieldException e) {

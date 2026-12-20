@@ -228,10 +228,26 @@ public final class Immediate1165 {
         draw(batch);
     }
 
+    /** {@code b}'s lines drawn wide when the line width asks for it (the vertices carry the colour: the shader colour is white meanwhile). */
+    private static boolean wideLines(Batch b) {
+        float[] shaderColor = RenderSystem.getShaderColor().clone();
+        org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.shaderColour(1.0F, 1.0F, 1.0F, 1.0F);
+        try {
+            return org.kylepitcock.legacyconnector.core.glsl.WideLines.drawVertices(b.vertices, b.count, FLOATS, 3, b.mode == GL_LINE_STRIP);
+        } finally {
+            org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.shaderColour(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
+        }
+    }
+
     /** Draws a batch as client arrays (also a display list's batch when the list is called), flat when GL's shade model is ({@link ShadeModel1165}). */
     static void draw(Batch b) {
         b = currentColour(b, org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.get());
         if (ShadeModel1165.flat()) b = flat(b);
+        // a line wider than a pixel, as the compatibility profile drew it: quads of that width (WideLines)
+        if (!b.textured && (b.mode == GL_LINES || b.mode == GL_LINE_STRIP) && RawPrograms1165.currentProgram() == 0 && wideLines(b)) {
+            if (b.colored) org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.set(b.colorAfter[0], b.colorAfter[1], b.colorAfter[2], b.colorAfter[3]);
+            return;
+        }
         if (b.count > 0) {
             ByteBuffer buf = MemoryUtil.memAlloc(b.count * STRIDE);
             ClientArrays1165.Pointer[] saved = ClientArrays1165.save();

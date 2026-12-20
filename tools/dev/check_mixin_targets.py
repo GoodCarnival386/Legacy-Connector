@@ -9,6 +9,7 @@ their file names and packages; a listed class without a source file is a problem
 not looked for in the game jar, nor are the methods it names (another mod may add them to a game class).
 Run: py -3 tools/dev/check_mixin_targets.py [--jar <neoforge-<version>.jar or -merged.jar>] [--any] [name-fragment ...]   (exit 1 on a problem)
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import glob, json, os, re, shutil, subprocess, sys, collections
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")

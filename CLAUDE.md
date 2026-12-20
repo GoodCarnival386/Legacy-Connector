@@ -147,8 +147,9 @@ Say plainly in commits and replies what was not tested in a game client. Pushing
 master is meant to take reviewed pull requests, and workflows do not push to it (on 2026-12-08 GitHub reported branch protection as disabled; the new owner decides whether to turn it back on). Jobs that generate site data (`compat-data.yml`, `probe.yml`)
 write `docs/data/{mods,probe,reports,resources}.json` to the unprotected branch `site-data` through `tools/compat/site_data.sh`
 (`pull` takes the newer copy before a job runs, `push` commits there). The site (`docs/assets/site.js`) reads that branch first and
-falls back to master. `site-data-sync.yml` copies the files to `site-data` whenever they change on master, so results committed by a
-maintainer win. To fold bot results back into master: `bash tools/compat/site_data.sh pull`, then commit. `sync-description.yml` cannot commit the
+falls back to master. `site-data-sync.yml` copies a file to `site-data` when its last commit on master is newer than its last commit there
+(`site_data.sh push-newer`), so results committed by a maintainer win and an untouched file does not undo bot results; jobs that produce no data
+(`sync-description.yml`) use `push-pages`, never `push` (plain `push` from a master checkout put master's old copies back and wiped the CI probe runs until 2026-12-20). To fold bot results back into master: `bash tools/compat/site_data.sh pull`, then commit. `sync-description.yml` cannot commit the
 rendered store pages to master: it publishes them to `site-data` (`description/curseforge.md`, `modrinth.md`) and as a run artifact.
 **Whenever `description.md` changes, render and commit the copies on master yourself**:
 `py -3 tools/release/render_description.py curseforge .github/description/curseforge.md` (same for `modrinth`); the CurseForge page is

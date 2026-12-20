@@ -184,6 +184,27 @@ class Worldgen1165Test {
         assertEquals("m:converted", elements.get(2).getAsJsonObject().getAsJsonObject("element").get("feature").getAsString());
     }
 
+    /** Pixelmon 9's shrine pools: an element of weight 0 (never picked in 1.16) made 1.21.1 reject the pool and with it every new world. */
+    @Test
+    void poolElementsOfWeightZeroAreLeftOutAndHugeWeightsCapped() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("pack.mcmeta", "{\"pack\":{\"pack_format\":6,\"description\":\"x\"}}".getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/template_pool/shrine.json", """
+                {"name":"m:shrine","fallback":"minecraft:empty","elements":[
+                  {"weight":2,"element":{"element_type":"minecraft:single_pool_element","location":"m:a","processors":"minecraft:empty","projection":"rigid"}},
+                  {"weight":0,"element":{"element_type":"minecraft:single_pool_element","location":"m:never","processors":"minecraft:empty","projection":"rigid"}},
+                  {"weight":400,"element":{"element_type":"minecraft:single_pool_element","location":"m:b","processors":"minecraft:empty","projection":"rigid"}}]}"""
+                .getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = Worldgen1165.applyAll(m, stats);
+        var elements = json(out.get("data/m/worldgen/template_pool/shrine.json")).getAsJsonArray("elements");
+        assertEquals(2, elements.size());
+        assertEquals("m:a", elements.get(0).getAsJsonObject().getAsJsonObject("element").get("location").getAsString());
+        assertEquals(2, elements.get(0).getAsJsonObject().get("weight").getAsInt());
+        assertEquals("m:b", elements.get(1).getAsJsonObject().getAsJsonObject("element").get("location").getAsString());
+        assertEquals(150, elements.get(1).getAsJsonObject().get("weight").getAsInt());
+    }
+
     @Test
     void modernJarsAreLeftAlone() {
         Map<String, byte[]> m = new LinkedHashMap<>();

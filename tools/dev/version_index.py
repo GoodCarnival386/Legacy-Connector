@@ -18,6 +18,7 @@ Output files (in --out, default build/version-index/diff-<a>-<b>/):
   removed.tsv      kind TAB owner TAB name TAB descriptor          gone with no candidate
   hierarchy.tsv    class TAB oldSuper TAB newSuper TAB interfaces-removed TAB interfaces-added
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse, collections, difflib, gzip, io, json, os, pathlib, re, struct, sys, urllib.request, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

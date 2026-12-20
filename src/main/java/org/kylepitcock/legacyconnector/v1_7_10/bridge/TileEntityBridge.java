@@ -300,10 +300,40 @@ public final class TileEntityBridge {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote(level, pos);
         } else if (block instanceof net.minecraft.world.level.block.FlowerPotBlock) {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot(level, pos);
+        } else if (block instanceof net.minecraft.world.WorldlyContainerHolder holder) {
+            // a block that is an inventory without a block entity (the composter): its container, as a hopper reaches it
+            var state = level.getBlockState(pos);
+            view = new VanillaSidedInventoryTile(holder.getContainer(state, level, pos));
         } else {
             return null;
         }
         view.worldObj = world;
+        view.xCoord = pos.getX();
+        view.yCoord = pos.getY();
+        view.zCoord = pos.getZ();
+        return view;
+    }
+
+    private static final class HolderView {
+        static final VanillaInventoryTile VIEW = new VanillaInventoryTile(new net.minecraft.world.SimpleContainer(1));
+    }
+
+    /** What a block renderer sees at a block that is an inventory without a block entity (composter): an inventory, nothing it could change. */
+    public static TileEntity renderViewOfHolder(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.WorldlyContainerHolder ? HolderView.VIEW : null;
+    }
+
+    /**
+     * The cached legacy view of a vanilla or foreign block entity for a block renderer (chunk meshing threads: no state is refreshed, the
+     * position and the client world are set so the view answers like the one {@link #legacyAt} gives). Null when no legacy view applies.
+     */
+    public static TileEntity renderViewOf(net.minecraft.world.level.block.entity.BlockEntity be, BlockPos pos) {
+        TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+        if (view == null) return null;
+        if (view.worldObj == null) {
+            var level = be.getLevel();
+            if (level != null) view.worldObj = World.mcc$wrap(level);
+        }
         view.xCoord = pos.getX();
         view.yCoord = pos.getY();
         view.zCoord = pos.getZ();

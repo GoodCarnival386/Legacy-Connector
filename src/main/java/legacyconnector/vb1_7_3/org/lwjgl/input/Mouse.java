@@ -4,6 +4,7 @@ package legacyconnector.vb1_7_3.org.lwjgl.input;
 public class Mouse {
     public static boolean isButtonDown(int button) {
         try {
+            if (org.kylepitcock.legacyconnector.core.input.MouseButtons.forced(button)) return true;
             var mc = net.minecraft.client.Minecraft.getInstance();
             if (mc == null || mc.getWindow() == null) return false;
             if (org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().getWindow(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS) return true;

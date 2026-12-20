@@ -184,4 +184,35 @@ class LoginExchange1201Test {
         assertEquals(1, finished[0]);
         assertTrue(timeouts.isEmpty());
     }
+
+    @Test
+    void aPayloadThatCannotBeWrittenLeavesTheOthersAndTheLogin() {
+        // a mod's payload whose writer fails (here a linkage error, as a call to an inaccessible member throws) is left out; the other payloads go
+        // out and the login goes on, instead of the configuration task never finishing
+        String ns = "lcexchange_broken";
+        ResourceLocation bad = ResourceLocation.fromNamespaceAndPath(ns, "bad");
+        ResourceLocation good = ResourceLocation.fromNamespaceAndPath(ns, "good");
+        LoginExchange.source(new LoginExchange.Source() {
+            @Override
+            public boolean active() {
+                return true;
+            }
+
+            @Override
+            public List<LoginExchange.Outgoing> payloads(boolean isLocal) {
+                return List.of(new LoginExchange.Outgoing(bad, "bad", true, i -> {
+                    throw new IllegalAccessError("cannot write");
+                }), new LoginExchange.Outgoing(good, "good", false, i -> new byte[] {7}));
+            }
+        });
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        int[] finished = {0};
+        List<CustomPacketPayload> sent = new ArrayList<>();
+        List<Runnable> timeouts = new ArrayList<>();
+        LoginExchange.begin(connection, false, id -> ours(id, ns), sent::add, () -> finished[0]++, timeouts::add);
+        assertEquals(1, sent.size());
+        assertEquals(good, ((LoginExchange.Wrapped) sent.get(0)).channel());
+        assertEquals(1, finished[0]);
+        assertTrue(LoginExchange.awaiting(connection).isEmpty());
+    }
 }

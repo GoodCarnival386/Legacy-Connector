@@ -154,6 +154,9 @@ def find_jar(fragment, roots=None):
 
 # ---- runner ----
 
+MTIME_SLACK = 2.0
+
+
 def crash_report(game_dir, since=0.0):
     """The newest crash report of the game directory written at or after `since` (epoch seconds), or None."""
     d = os.path.join(game_dir, "crash-reports")
@@ -161,7 +164,9 @@ def crash_report(game_dir, since=0.0):
         names = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".txt")]
     except OSError:
         return None
-    names = [n for n in names if os.path.getmtime(n) >= since]
+    # file times come from a coarser clock than time.time() (NTFS: the system tick), so a report written right after `since` can carry a time
+    # a few milliseconds before it; a report older than the run is older by far more than this slack
+    names = [n for n in names if os.path.getmtime(n) >= since - MTIME_SLACK]
     return max(names, key=os.path.getmtime) if names else None
 
 

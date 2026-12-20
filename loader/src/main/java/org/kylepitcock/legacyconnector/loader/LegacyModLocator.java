@@ -714,6 +714,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LIBRARY_SKIPS.putAll(libraries.unsupported());
             if (forge1201Enabled(modsDir)) {
                 Map<LegacyJar, NativeLibraries1201.RefusedDep> refusedDeps = NativeLibraries1201.dependentsOfRefusedDetails(legacy, LibraryBridges.installedModernIds());
+                refusedDeps.putAll(org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumKubeJSHost1201.refusedHostedJars(legacy, LibraryBridges.installedModernIds()));
                 for (Map.Entry<LegacyJar, NativeLibraries1201.RefusedDep> e : refusedDeps.entrySet()) {
                     LIBRARY_SKIPS.put(e.getKey(), e.getValue().reason());
                     LOG.error("Legacy Connector: {} {}", e.getKey().fileName(), e.getValue().reason());

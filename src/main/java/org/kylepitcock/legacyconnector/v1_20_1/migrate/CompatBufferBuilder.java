@@ -85,9 +85,17 @@ public class CompatBufferBuilder implements VertexConsumer {
         return OF_TESSELATOR.computeIfAbsent(tesselator, CompatBufferBuilder::new);
     }
 
+    /**
+     * Set while a mod type's 1.20.1 {@code ParticleRenderType.end} runs after the particle engine drew its particles itself
+     * ({@code Round10ClientCompat.flushParticleEnd}): its {@code tesselator.end()} has nothing left to draw then.
+     */
+    static final ThreadLocal<Boolean> AFTER_ENGINE_DRAW = new ThreadLocal<>();
+
     /** {@code Tesselator.end()}: build and draw with the current shader. */
     public static void end(Tesselator tesselator) {
-        MeshData mesh = of(tesselator).end();
+        CompatBufferBuilder b = of(tesselator);
+        if (AFTER_ENGINE_DRAW.get() != null && b.real == null && b.finished == null && b.restored == null) return;
+        MeshData mesh = b.end();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
@@ -119,6 +127,15 @@ public class CompatBufferBuilder implements VertexConsumer {
     /** Takes over a builder that 1.21.1 code started ({@code ParticleRenderType.begin(Tesselator, TextureManager)}): a mod's 1.20.1 code then fills and ends it. */
     public void adopt(BufferBuilder started) {
         this.real = started;
+    }
+
+    /**
+     * The builder holds a mesh 1.21.1 code built for it (1.16's {@code drawClouds} began and filled the caller's builder; 1.21.1's {@code buildClouds}
+     * answers the mesh): the next {@link #end()} answers it, as the end of the builder that wrote it.
+     */
+    public void hold(MeshData mesh) {
+        if (finished != null) finished.close();
+        finished = mesh;
     }
 
     /** The 1.21.1 builder this one writes into while it is building; null before {@code begin} and after {@code end}. */

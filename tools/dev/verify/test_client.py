@@ -143,6 +143,16 @@ class CrashTest(unittest.TestCase):
             self.assertEqual(path, client.crash_report(d, 0))
             self.assertEqual("old", client.crash_summary(path))
 
+    def test_a_report_stamped_just_before_the_start_counts(self):
+        # the file clock runs behind time.time(): a report written right after the start can be stamped a little before it
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "crash-reports"))
+            path = os.path.join(d, "crash-reports", "new.txt")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("Description: new\n")
+            os.utime(path, (1999.99, 1999.99))
+            self.assertEqual(path, client.crash_report(d, 2000))
+
 
 if __name__ == "__main__":
     unittest.main()

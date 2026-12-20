@@ -58,6 +58,22 @@ public final class ReflectiveAdapters1201 {
             if (owner == net.minecraft.world.item.crafting.RecipeManager.class && "byType".equals(name) && params.length == 1
                     && params[0] == net.minecraft.world.item.crafting.RecipeType.class)
                 return ReflectiveAdapters1201.class.getMethod("recipeManagerByType", Object.class, net.minecraft.world.item.crafting.RecipeType.class);
+            // ChunkGenerator.codec() / BiomeSource.codec() up to 1.20.1 answered a Codec; 1.21.1's answer a MapCodec, which the caller's cast to Codec fails on
+            // (a mod asks a generator's codec to find its registry name). The Codec view of the map codec, as a direct call gets (mc-bridges.tsv, EntityCompat.toMapCodec)
+            if (owner == net.minecraft.world.level.chunk.ChunkGenerator.class && "codec".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("chunkGeneratorCodec", Object.class);
+            if (owner == net.minecraft.world.level.biome.BiomeSource.class && "codec".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("biomeSourceCodec", Object.class);
+            // members of entities that 1.21.1 reshaped, looked up by reflection (a direct call gets the same through mc-calls.tsv / mc-bridges.tsv): a lookup
+            // that only "succeeds" would fail when the mod calls it
+            if (name.equals("onEffectUpdated") && params.length == 2 && params[0] == net.minecraft.world.effect.MobEffectInstance.class && params[1] == boolean.class
+                    && owner != null && net.minecraft.world.entity.LivingEntity.class.isAssignableFrom(owner))
+                return ReflectiveAdapters1201.class.getMethod("livingOnEffectUpdated", Object.class, net.minecraft.world.effect.MobEffectInstance.class, boolean.class);
+            if (name.equals("dropAllDeathLoot") && params.length == 1 && params[0] == net.minecraft.world.damagesource.DamageSource.class
+                    && owner != null && net.minecraft.world.entity.LivingEntity.class.isAssignableFrom(owner))
+                return ReflectiveAdapters1201.class.getMethod("livingDropAllDeathLoot", Object.class, net.minecraft.world.damagesource.DamageSource.class);
+            if (name.equals("getItemRaw") && params.length == 0 && owner == net.minecraft.world.entity.projectile.ThrowableItemProjectile.class)
+                return ReflectiveAdapters1201.class.getMethod("throwableItemRaw", Object.class);
             if (owner == net.minecraft.world.item.crafting.ShapedRecipe.class) {
                 Method shaped = shapedStatic(name, params);
                 if (shaped != null) return shaped;
@@ -66,6 +82,60 @@ public final class ReflectiveAdapters1201 {
             throw new IllegalStateException(e);
         }
         return null;
+    }
+
+    /** 1.16's {@code LivingEntity.onEffectUpdated(effect, reapply)}: 1.21.1's takes the entity that caused it too (none). */
+    public static void livingOnEffectUpdated(Object entity, net.minecraft.world.effect.MobEffectInstance effect, boolean reapply) {
+        try {
+            Method m = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("onEffectUpdated", net.minecraft.world.effect.MobEffectInstance.class,
+                    boolean.class, net.minecraft.world.entity.Entity.class);
+            m.setAccessible(true);
+            m.invoke(entity, effect, reapply, null);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Legacy Connector: LivingEntity.onEffectUpdated is not callable", e);
+        }
+    }
+
+    /** {@code LivingEntity.dropAllDeathLoot(source)}: 1.21.1's takes the server level first (it only ever ran on the server). */
+    public static void livingDropAllDeathLoot(Object entity, net.minecraft.world.damagesource.DamageSource source) {
+        if (!(((net.minecraft.world.entity.LivingEntity) entity).level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        try {
+            Method m = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("dropAllDeathLoot", net.minecraft.server.level.ServerLevel.class,
+                    net.minecraft.world.damagesource.DamageSource.class);
+            m.setAccessible(true);
+            m.invoke(entity, level, source);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Legacy Connector: LivingEntity.dropAllDeathLoot is not callable", e);
+        }
+    }
+
+    /** {@code ThrowableItemProjectile.getItemRaw()}: the thrown stack, as 1.21.1's {@code getItem()} answers it. */
+    public static net.minecraft.world.item.ItemStack throwableItemRaw(Object projectile) {
+        return ((net.minecraft.world.entity.projectile.ThrowableItemProjectile) projectile).getItem();
+    }
+
+    /** {@code chunkGenerator.codec()} as 1.20.1 and older answered it: a Codec (the receiver comes first, as Method.invoke hands it on). */
+    public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(Object generator) {
+        return mapCodecOf(net.minecraft.world.level.chunk.ChunkGenerator.class, generator);
+    }
+
+    public static com.mojang.serialization.Codec<?> biomeSourceCodec(Object source) {
+        return mapCodecOf(net.minecraft.world.level.biome.BiomeSource.class, source);
+    }
+
+    /** The protected {@code codec()} of a generator or biome source, as the Codec view of its map codec. */
+    private static com.mojang.serialization.Codec<?> mapCodecOf(Class<?> owner, Object receiver) {
+        try {
+            java.lang.reflect.Method codec = owner.getDeclaredMethod("codec");
+            codec.setAccessible(true);
+            return ((com.mojang.serialization.MapCodec<?>) codec.invoke(receiver)).codec();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Legacy Connector: " + owner.getSimpleName() + ".codec() is not callable", e);
+        }
     }
 
     private static Method shapedStatic(String name, Class<?>[] params) throws NoSuchMethodException {

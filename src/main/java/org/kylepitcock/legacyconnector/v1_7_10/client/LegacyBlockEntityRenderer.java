@@ -110,7 +110,29 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         } catch (RuntimeException | LinkageError ignored) {
             // the renderer then draws against whatever the block renderer has
         }
+        // A renderer that is also the block handler of its block (MalisisRenderer: one object for the world block, the tile entity and the item) is
+        // called by chunk meshing threads (IsbrhBlockModel.capture) while it draws here: its fields (the shape, the vertex lists, the Tessellator it kept)
+        // are shared, so two threads drew into each other (an IndexOutOfBounds in the Tessellator, a door drawn at a quarter of its size). Same
+        // lock order as the capture: capture lock first, then the renderer's monitor. The capture lock is taken for every tile renderer, as for items:
+        // renderers keep the Tessellator they read at construction (the render thread's) and the capture draws into it from a mesh thread.
+        boolean shared = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$isBlockHandler(renderer);
+        boolean heldLock = RenderContext.holdItemLock(); // every tile renderer: a mod's renderers keep the one Tessellator (and the capture's thread-bound ones are not theirs)
         try {
+            if (shared) {
+                synchronized (renderer) {
+                    renderPassesLocked(te, renderer, x, y, z, partialTick);
+                }
+            } else {
+                renderPassesLocked(te, renderer, x, y, z, partialTick);
+            }
+        } finally {
+            RenderContext.releaseItemLock(heldLock);
+            legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previous);
+        }
+    }
+
+    private static void renderPassesLocked(TileEntity te, TileEntitySpecialRenderer renderer, double x, double y, double z, float partialTick) {
+        {
             for (int pass = 0; pass < 2; pass++) {
                 if (!te.shouldRenderInPass(pass)) continue;
                 legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
@@ -124,8 +146,6 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
                     if (audit) org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
                 }
             }
-        } finally {
-            legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previous);
         }
     }
 

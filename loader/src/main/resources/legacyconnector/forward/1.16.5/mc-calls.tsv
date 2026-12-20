@@ -59,6 +59,7 @@ com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/
 com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableLight	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -131,6 +132,10 @@ net/minecraft/world/entity/Entity	$set$removed	(Z)V	org/kylepitcock/legacyconnec
 net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;IILcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderStatic
 net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/Level;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderStatic
 net/minecraft/client/renderer/entity/ItemRenderer	getModel	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	getModel
+
+# 1.16 WorldRenderer.drawClouds(builder, x, y, z, colour) began the builder and wrote the clouds into it (a dimension's own cloud renderer opened it
+# with an access transformer); 1.21.1 builds them on the tesselator and answers the mesh, which the builder then holds for the caller's end and upload
+net/minecraft/client/renderer/LevelRenderer	buildClouds	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Clouds1165	buildClouds
 
 # item renderers given with the properties (Forge 36 setISTER; NeoForge takes them in RegisterClientExtensionsEvent), and their 1.17 constructor
 net/minecraft/world/item/Item$Properties	setISTER	(Ljava/util/function/Supplier;)Lnet/minecraft/world/item/Item$Properties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Isters1165	setISTER
@@ -476,6 +481,8 @@ net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/
 net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
 net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
 net/minecraft/world/level/block/entity/BannerPattern	location	(Z)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	location	-
+# the field BannerPattern.filename read directly or by reflection (Supplementaries' Textures reads it with ObfuscationReflectionHelper; FieldAccessRows1201)
+net/minecraft/world/level/block/entity/BannerPattern	$get$filename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
 net/minecraft/client/resources/model/ModelState	getPartTransformation	(Ljava/lang/Object;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getPartTransformation	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(IIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawTexturedModalRect	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawTexturedModalRect	-
@@ -723,6 +730,7 @@ net/minecraft/server/packs/resources/ReloadableResourceManager	add	(Lnet/minecra
 net/minecraft/client/gui/components/OptionsList	addBig	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)I	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addBig	-
 net/minecraft/client/gui/components/OptionsList	addSmall	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addSmall	-
 net/minecraft/client/gui/components/OptionsList	addSmall	([Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addSmall	-
+net/minecraft/client/gui/components/OptionsList	findOption	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)Lnet/minecraft/client/gui/components/AbstractWidget;	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	findOption	-
 
 # rendering leftovers (session mc1165-render, 2026-12-17): fog, attribute stack, projection, threads and smaller fixed-function calls (GlState1165,
 # Projection1165); fog equation and density are remembered only, the attribute stack restores 1.16.5's push masks (GlAttributes1165)
@@ -1470,6 +1478,9 @@ net/neoforged/neoforge/common/CommonHooks	canEntitySpawn	(Lnet/minecraft/world/e
 # the sound packet without a seed (1.19 added it), AABB.ofSize around the origin (1.17 added the center), DiscreteVoxelShape.setFull (1.17: fill),
 # MapItem.getOrCreateSavedData (1.17: getSavedData only), CraftingContainer.items (1.16 CraftingInventory.stackList)
 net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundPacket	-
+net/minecraft/network/protocol/game/ClientboundSoundEntityPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;Lnet/minecraft/world/entity/Entity;FF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundEntityPacket	-
+net/minecraft/world/phys/shapes/Shapes	collide	(Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/AABB;Ljava/util/stream/Stream;D)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	shapesCollide	-
+net/minecraft/world/phys/shapes/Shapes	collide	(Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/world/level/LevelReader;DLnet/minecraft/world/phys/shapes/CollisionContext;Ljava/util/stream/Stream;)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	shapesCollideWorld	-
 net/minecraft/world/phys/AABB	ofSize	(DDD)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	aabbOfSize	-
 net/minecraft/world/phys/shapes/DiscreteVoxelShape	setFull	(IIIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setFull	-
 net/minecraft/world/item/MapItem	getOrCreateSavedData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	getOrCreateSavedData	-
@@ -2888,6 +2899,11 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite	$get$info	()Lorg/kylepi
 net/minecraft/client/renderer/texture/TextureAtlas	$get$animatedTextures	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	animatedTextures	-
 net/minecraft/client/renderer/texture/TextureAtlasSprite	$get$subFrame	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	subFrame	-
 net/minecraft/client/renderer/texture/TextureAtlasSprite	$set$subFrame	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	setSubFrame	-
+# 1.16's sprite frame index and its interpolated-frame blend (InterpolationData1165), which 1.16 sprite classes keep in the sprite
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$get$frame	()I	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	frame	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	setFrame	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$get$interpolationData	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/InterpolationData1165;	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	interpolationData	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	$set$interpolationData	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/InterpolationData1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	setInterpolationData	-
 net/minecraft/client/renderer/texture/TextureAtlasSprite	upload	(II[Lcom/mojang/blaze3d/platform/NativeImage;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Sprites1165	upload	-
 # rendering round 10 sprites: a 1.16 mod's own atlas stitched with 1.16's stitcher and sheet data (1.19.3: SpriteLoader and its preparations) (Atlases1165)
 net/minecraft/client/renderer/texture/Stitcher	registerSprite	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Atlases1165	registerSprite	-
@@ -3635,3 +3651,21 @@ net/neoforged/fml/VersionChecker$CheckResult	$get$status	()Lnet/neoforged/fml/Ve
 net/neoforged/fml/VersionChecker$CheckResult	$get$target	()Lorg/apache/maven/artifact/versioning/ComparableVersion;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkTarget	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Lorg/apache/maven/artifact/versioning/ComparableVersion;
 net/neoforged/fml/VersionChecker$CheckResult	$get$changes	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkChanges	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/util/Map;
 net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165	checkUrl	(Lnet/neoforged/fml/VersionChecker$CheckResult;)Ljava/lang/String;
+
+# heightmaps (1.17): an empty column read 0, the floor of 1.16's worlds; it reads the minimum height now (Heightmaps1165)
+net/minecraft/world/level/levelgen/Heightmap	getFirstAvailable	(II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Heightmaps1165	getFirstAvailable	-
+# GameRenderer.effectIndex (the cycling post-effect index of 1.16-1.20; 1.21 has no cycle): a field the mod only stores; read answers the last value set
+net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
+net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
+# Camera.mirror (1.16 ActiveRenderInfo.mirror; 1.21 has no such field): a field the mod only stores; read answers the last value set
+net/minecraft/client/Camera	$get$mirror	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	cameraMirror	(Lnet/minecraft/client/Camera;)Z
+net/minecraft/client/Camera	$set$mirror	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setCameraMirror	(Lnet/minecraft/client/Camera;Z)V
+net/minecraft/client/model/TurtleModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.turtleRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
+
+# members of other mods' calls dropped or reshaped in 1.21 (Misc1165; top-80 survey 2026-12-20)
+net/minecraft/util/Mth	intFloorDiv	(II)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	intFloorDiv
+net/minecraft/network/FriendlyByteBuf	getVarIntSize	(I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getVarIntSize
+net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket	getEntityIds	()[I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	removedEntityIds
+net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	onDisconnect
+net/minecraft/world/level/block/EntityBlock	newBlockEntity	(Lnet/minecraft/world/level/BlockGetter;)Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	newBlockEntity
+net/minecraft/world/level/chunk/LevelChunk	removeEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkRemoveEntity

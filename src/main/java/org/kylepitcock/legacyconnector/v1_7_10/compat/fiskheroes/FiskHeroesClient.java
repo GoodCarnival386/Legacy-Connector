@@ -158,6 +158,13 @@ public final class FiskHeroesClient {
             try {
                 boolean defaultArm = (boolean) renderArm.invoke(null, render, legacy);
                 if (!defaultArm) e.setCanceled(true);
+                // 1.7.10's renderFirstPersonArm posed the player model between the hook at its start and the one at its end
+                // (onGround 0, all angles 0): the suit's arm copies the player model's arm in the end hook, and the model held the pose of its last use
+                var main = render.modelBipedMain;
+                if (main != null && legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+                    main.onGround = 0.0F;
+                    main.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, entity);
+                }
                 renderArmPost.invoke(null, render, legacy);
             } finally {
                 RenderContext.end();

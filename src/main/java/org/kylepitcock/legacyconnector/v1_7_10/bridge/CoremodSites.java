@@ -996,6 +996,17 @@ public final class CoremodSites {
                 RP + "func_77029_c(Lnet/minecraft/client/entity/AbstractClientPlayer;F)V#after:getfield net/minecraftforge/client/event/RenderPlayerEvent$Specials$Pre.renderCape Z")
                 .returns(boolean.class);
 
+        /**
+         * RenderPlayer.renderModel, an override a transformer adds to the player renderer (1.7.10's RenderPlayer inherited it): a hook that answers true
+         * has drawn the model itself (a player-model mod draws invisible players see-through for those allowed to see them). Place: the shim's
+         * {@code RenderPlayer.renderModel}, first thing. Values: the renderer, the entity, the six render arguments.
+         */
+        public static final Site PLAYER_MODEL_RENDER = site("player model render", new Class<?>[] {PLAYER_RENDERER, LIVING, float.class, float.class,
+                float.class, float.class, float.class, float.class},
+                RP + "func_77036_a(Lnet/minecraft/entity/EntityLivingBase;FFFFFF)V#head-cancel",
+                // the loader lists an added override's hook at the head (CoremodHookDiscovery.inherited)
+                RP + "func_77036_a(Lnet/minecraft/entity/EntityLivingBase;FFFFFF)V#head").returns(boolean.class);
+
         private static final String SKULL = "net/minecraft/client/renderer/tileentity/TileEntitySkullRenderer.func_152674_a(FFFIFILcom/mojang/authlib/GameProfile;)V";
         private static final Class<?>[] SKULL_VALUES = {legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase.class, com.mojang.authlib.GameProfile.class,
                 float.class, float.class, float.class, int.class, float.class, int.class};
@@ -1616,6 +1627,14 @@ public final class CoremodSites {
         public int failureCount() {
             return failures;
         }
+
+        private int cancelAsked;
+        private int cancelAnswered;
+
+        /** How many times {@link #cancels} was asked here, and how many of those a hook answered "cancel" (diagnostics; scenarios read it). */
+        public int[] cancelCounts() {
+            return new int[] {cancelAsked, cancelAnswered};
+        }
         private Class<?> result;
         private boolean plain;
         private String constant;
@@ -1675,6 +1694,8 @@ public final class CoremodSites {
                 // a coremod that jumps over its return on true (ifne) returns on false
                 if (RETURNS_ON_FALSE.equals(b.op) ? Boolean.FALSE.equals(call(b, values)) : Boolean.TRUE.equals(call(b, values))) cancel = true;
             }
+            cancelAsked++;
+            if (cancel) cancelAnswered++;
             return cancel;
         }
 

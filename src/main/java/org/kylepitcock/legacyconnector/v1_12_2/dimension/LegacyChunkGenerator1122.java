@@ -75,6 +75,9 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
     public static void attach(net.minecraft.server.level.ServerLevel level) {
         if (level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator1122 g) {
             if (!g.worldType.isEmpty()) g.attachTo(level);
+            // a mod dimension's generator works on the level it was made for: two levels of one dimension id (the named key and the numeric
+            // alias of an upgraded save) must not share the level the id resolves to, or a decoration reads the other level from a worker
+            // thread and the server waits for itself (#526)
             else g.bind(level);
         } else if (level.getChunkSource().getGenerator() instanceof SwitchGenerator1122 s) {
             s.attach(level);

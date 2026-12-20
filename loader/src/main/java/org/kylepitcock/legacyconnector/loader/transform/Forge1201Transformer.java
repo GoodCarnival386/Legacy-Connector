@@ -1201,7 +1201,7 @@ public final class Forge1201Transformer {
                     String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
                     if (arg != null) entryType = mapper.map(arg);
                 }
-                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests))), 0);
+                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader))), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
@@ -1527,6 +1527,7 @@ public final class Forge1201Transformer {
             palladiumAccessoryScreenChanges += palladiumAccessoryScreenChange;
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
+            SlimeDimensions1201.apply(node);
             int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
             palladiumPowersScreenChanges += palladiumPowersScreenChange;
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
@@ -1845,6 +1846,8 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        // a mixin of a stand-in that casts it to the mod's accessor of the stood-in class's old superclass: the accessor also targets the stand-in
+        StandInAccessors1201.apply(nodes, mixinStats.repair.notes);
         Mixin1201.droppedClassNames(nodes, mixinStats);
         {
             // a duck mixin onto a library class mixins cannot reach (1.18's Matrix4f is JOML's now): its interface methods as static copies (DuckMixins1201)

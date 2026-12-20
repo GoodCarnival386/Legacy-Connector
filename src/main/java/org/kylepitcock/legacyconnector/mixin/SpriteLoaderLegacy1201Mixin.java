@@ -162,8 +162,18 @@ public abstract class SpriteLoaderLegacy1201Mixin {
             if (now == null || now == was) continue;
             if (now instanceof LegacyAtlasSprite1192 legacy) legacy.adopt(was);
             out.put(was.contents().name(), now);
+            // a sprite with contents of its own (a 1.16 sprite class): the atlas keeps only the map's sprites' contents, so the replaced ones close here
+            if (now.contents() != was.contents()) was.contents().close();
         }
         return out;
+    }
+
+    /** The entries the atlas stitches: 1.16's per-texture step may have queued pieces of a texture in its place ({@link LegacyAtlasPoints1192#legacyconnector$entries}). */
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "stitch(Ljava/util/List;ILjava/util/concurrent/Executor;)Lnet/minecraft/client/renderer/texture/SpriteLoader$Preparations;",
+            at = @At("HEAD"), argsOnly = true, require = 0)
+    private List<SpriteContents> lc$legacyEntries(List<SpriteContents> contents) {
+        LegacyAtlasPoints1192 atlas = lc$legacyAtlas();
+        return atlas == null ? contents : atlas.legacyconnector$entries(contents);
     }
 
     /** The sprite's metadata: the sections the atlas asks for, or the animation section alone (a legacy call outside an atlas load). */

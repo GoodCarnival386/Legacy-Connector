@@ -19,6 +19,22 @@ public final class MinecraftForgeClient {
 
     private MinecraftForgeClient() {}
 
+    /**
+     * Forge 36's registration of a custom sprite loader, named by a texture's {@code .mcmeta} ({@code "forge": {"loader": "modid:name"}}); Forge 37 moved
+     * it to an event. A second loader for the same name is refused as Forge refused it.
+     */
+    public static void registerTextureAtlasSpriteLoader(net.minecraft.resources.ResourceLocation name,
+            legacyconnector.v1_20_1.net.minecraftforge.client.textures.ITextureAtlasSpriteLoader loader) {
+        if (!legacyconnector.v1_20_1.net.minecraftforge.client.textures.TextureAtlasSpriteLoaderManager.mcc$register(name, loader))
+            throw new IllegalStateException("TextureAtlasSpriteLoader " + name + " already registered");
+    }
+
+    /** Forge 36's lookup of a registered sprite loader, null when none has the name. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.client.textures.ITextureAtlasSpriteLoader getTextureAtlasSpriteLoader(
+            net.minecraft.resources.ResourceLocation name) {
+        return legacyconnector.v1_20_1.net.minecraftforge.client.textures.TextureAtlasSpriteLoaderManager.get(name);
+    }
+
     /** The chunk layer the current thread meshes (set by the bridge of a 1.18.2 model's {@code getQuads}), or null. */
     public static RenderType getRenderType() {
         return Render1182.currentLayer();

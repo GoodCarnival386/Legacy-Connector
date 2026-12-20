@@ -20,4 +20,12 @@ public interface LegacyAtlasPoints1192 {
 
     /** The stitched sprites as {@code getLoadedSprites} answers them: legacy mixins may have replaced some in the list. */
     List<TextureAtlasSprite> legacyconnector$loadedSprites(List<TextureAtlasSprite> stitched, Stitcher<?> stitcher, int mipLevel);
+
+    /**
+     * The entries the atlas stitches: a texture for which a 1.16 mixin queued other infos than the texture's own in 1.16's per-texture step (a mod's
+     * texture type cut into pieces, each its own sprite) is stitched as those infos, as 1.16's stitcher took the queue.
+     */
+    default List<net.minecraft.client.renderer.texture.SpriteContents> legacyconnector$entries(List<net.minecraft.client.renderer.texture.SpriteContents> contents) {
+        return contents;
+    }
 }

@@ -174,7 +174,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Menus without a title (2026-12-20) | Forge 36-47 wrote an open-screen title through Gson, which carried a null one as `null`; 1.21.1's component codec threw while encoding and the player was disconnected (Trash Cans' providers answer null). `NetworkHooks.openScreen` (every hosted version's `openGui`/`openScreen`) sends an empty title then; the mods' screens pass their own, as before (unit test `NetworkHooksTitleTest`). |
 | Smithing recipe queries (2026-12-20) | 1.16-1.19.2 smithing held only upgrade recipes: `byType(SMITHING)`, `getRecipesFor` and `getRecipeFor` from 1.19.2-and-older code (stage C rows, `Common1192`) answer the transform recipes only, as `getAllRecipesFor` already did; JEI 1.16's smithing category cast each to the upgrade recipe and a trim recipe stopped JEI's start (unit test `SmithingAsIn1192Test`). |
 | Item drawn without an entity (2026-12-20) | `renderAndDecorateItem(entity, stack, x, y)` took a null entity until 1.19.4 (JEI 1.16's ingredient list); 1.21.1's public overload reads the entity's level, so a null entity draws as `renderFakeItem` (no entity, the client level). |
-| Raw `glLineWidth` (2026-12-20) | The core profile accepts only 1 for lines GL draws (JEI 1.16's ghost drag set 2: a GL error each frame); a raw call is the line width 1.21.1's line shaders read (`RenderSystem.lineWidth`, as `GlStateManager._lineWidth` maps), recorded by a list being compiled. Lines a 1.16 mod draws through the tesselator are still 1 pixel wide. |
+| Raw `glLineWidth` (2026-12-20) | The core profile accepts only 1 for lines GL draws (JEI 1.16's ghost drag set 2: a GL error each frame); a raw call is the line width 1.21.1's line shaders read (`RenderSystem.lineWidth`, as `GlStateManager._lineWidth` maps), recorded by a list being compiled. A 1.16 mod's own tesselator line draw (`GL_LINES`/`GL_LINE_STRIP` with colours) wider than a pixel is redrawn as 1.21.1 draws lines: quads of that width through the line shader (`WideLines`, segment direction as the normal), as the compatibility profile drew it. |
+| Sprites a mod adds to an atlas (2026-12-20) | 1.16's `TextureAtlas` loaded sprites from a queue of `TextureAtlasSprite.Info` the mod could add to (Fusion's connected textures queue one sprite per piece) and built each sprite through a method a mod could inject into (`getLoadedSprites`' loader lambda): the 1.16 copies of both run on 1.21.1's stitch, every queued piece becomes a sprite of its own, and a sprite class a mod returns (also one extending `InterpolationData`, 1.16's frame blending) replaces the plain one. A mixin selector of a method the layer adds keeps the stand-in class in its descriptor (`Mixin1201`). `TextureAtlasSprite.Info`'s size and metadata are public fields, as mods' access transformers opened them. |
+| Forge 36 sprite loaders (2026-12-20) | `MinecraftForgeClient.registerTextureAtlasSpriteLoader(name, loader)` and 1.16's `ITextureAtlasSpriteLoader.load(atlas, resources, info, resource, atlasWidth, atlasHeight, x, y, mip, image)` (ZYCraft's animated cloud). NeoForge runs client setup while the first stitch already reads sprites, so a sprite whose metadata names a loader not yet registered waits for client setup (2 minutes at most) and is built by that loader then. |
+| Building the clouds (2026-12-20) | `WorldRenderer.buildClouds(BufferBuilder, x, y, z, colour)` (Pixelmon draws its own sky) is 1.21.1's private `LevelRenderer.buildClouds`, opened by the access transformer; its finished mesh is what the mod's builder ends with (`Clouds1165`). Checked offline only. |
 | Container screens that draw their panel first (2026-12-20) | 1.20.1's `AbstractContainerScreen.render` drew the container's `renderBg` and no screen background; 1.21.1's starts with `renderBackground` (gradient, then `renderBg`), which a mod that draws its panel and then calls `super.render` (SuperMartijn642's core library) got over its panel. A mod class right below a Minecraft container screen gets a gate (`Mc1201Migration.addContainerBackgroundGate`, like the plain screens' one): the gradient where the screen asks for it, `renderBg` where `render` asks (unit test `ScreenBackgroundGate1201Test`). |
 
 ## Known limits
@@ -401,6 +404,34 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   as 1.16 carved) and 1.16's surface repair (dirt a cave opens below the surface takes the biome's 1.16 top material). Biomes that list no
   carver (the mod biomes of all but RFTools in the test sets) still carve nothing, as in 1.16. Checked in a hidden client (scenario
   `rftoolsdim1165-carvers`): RFTools Dimensions' normal terrain over a desert has caves and canyons below y 40 (6357 air blocks of 123000).
+- Pixelmon 9.1.13 (2026-12-20). Causes found and fixed generically on the way to a world:
+  - A static call to a host class that became an interface (NeoForge's `BusBuilder.builder()`) needs the interface flag on the call, or the JVM
+    throws `IncompatibleClassChangeError`. The 1.20.1 pipeline took a host class's kind from its name tables and knew none; `mc-hierarchy.tsv.gz`
+    now has a kind column (`tools/dev/gen_mc_hierarchy.py`) and `Mc1201Hierarchy.exactInterface` answers from it.
+  - Forge's private `NetworkRegistry.createInstance(...)` (called reflectively by mods that ship their own copy of `SimpleChannel`) and the raw
+    listener members of `NetworkInstance` (`addListener`, `addGatherListener`, `registerObject`, `isRemotePresent`); `NetworkEvent.ChannelRegistrationChangeEvent`
+    exists for listeners that test for it (nothing posts it: NeoForge negotiates channels in the configuration phase).
+  - Template pool elements of weight 0 (1.16 never picked them; 1.18+ rejects the whole pool) are left out by the loader, weights over 150 are capped.
+  - 1.16's `VillageConfig(Supplier<JigsawPattern>, int)` constructor, the super constructor of mods' own jigsaw configurations, on
+    `JigsawConfiguration1182` (the supplier is read on first use, as 1.16 read it at placement).
+  - Entity data a mod defines on an existing entity (`define` in an `EntityConstructing` handler whose class reserves the ids in its static
+    initializer, so the first player is built before the ids exist): `LegacyEntityData.defineLate` adds the entry, as 1.16's `define` did.
+    Before, the first player who joined was refused ("Invalid player data").
+  - 1.18.2's horse stat rolls (`generateRandomJumpStrength()` and the others; 1.19 gave them a `RandomSource`, 1.20.5 made them static) are
+    `forward/1.18.2/mc-calls.tsv` rows on `Horses1182`, rolling as 1.18.2 did.
+  - `RegistryManager.getRegistry` answers biomes again (a Forge registry up to 1.20.1, data-driven now), so a config reload that resolves biome names
+    at server start works.
+  - The creative search trees are 1.16's `ReloadableIdSearchTree` again for mods that cast them and add stacks (the added stacks are found through
+    that tree; the creative screen itself searches the game's tree and does not show them). The stand-in's members are public, as mods' access
+    transformers made them.
+  - `Heightmap.getFirstAvailable(x, z)` read 0 for an empty column in 1.16 (the world's floor) and reads the minimum height (-64) since 1.17; mods
+    that test for 0 ("not computed yet": Pixelmon's spawning heightmap caches one per chunk) never computed a column. A `forward/1.16.5/mc-calls.tsv`
+    row on `Heightmaps1165` answers 0 for a column at the minimum height again; every other height is as 1.21.1 answers it.
+  Checked in a hidden client (scenario `pixelmon1165-worldgen`): the world is created, the player joins, 195 Pixelmon template pools are bound, and its spawning heightmap matches a scan of each column. The
+  Drowned World's 1.16 settings give vanilla ocean structures 10/5 grids, but its biomes never held those structures (Pixelmon adds only its own to
+  biomes), so they are placed there neither in 1.16 nor now. Not fixed (Pixelmon's own code paths that need more): TCG's client setup
+  (`UnsupportedOperationException` in its renderer registration), the bundled `clientresetpacket` and `serverredirect` (Forge handshake internals),
+  Pixelmon's mixins into Forge's handshake, and the main menu's Realms button (absent in 1.21.1).
 - A generator that extends `ChunkGenerator` itself inherited three answers from 1.16's base class, which 1.18 made abstract: `spawnOriginalMobs`
   (nothing), `getGenDepth` (256) and `getSeaLevel` (63). They are `mc-defaults.tsv` rows now. Before, such a dimension hung its server on the first
   chunk that reached the spawn step (an `AbstractMethodError` on a chunk worker; the chunk never finished, so the player's teleport waited forever).

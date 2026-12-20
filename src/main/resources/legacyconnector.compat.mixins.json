@@ -17,6 +17,7 @@
     "DragonApiBiomeIdMixin",
     "KubeJSBlockBuilderLegacyAliasesMixin",
     "KubeJSLegacyScriptTagsMixin",
+    "KubeJSLegacyScriptSourceMixin",
     "KubeJSBlockEntityLegacyInventoryMixin",
     "KubeJSItemBuilderLegacyGlowMixin",
     "KubeJSItemModificationLegacyBuilderMixin",
