@@ -85,9 +85,17 @@ public class CompatBufferBuilder implements VertexConsumer {
         return OF_TESSELATOR.computeIfAbsent(tesselator, CompatBufferBuilder::new);
     }
 
+    /**
+     * Set while a mod type's 1.20.1 {@code ParticleRenderType.end} runs after the particle engine drew its particles itself
+     * ({@code Round10ClientCompat.flushParticleEnd}): its {@code tesselator.end()} has nothing left to draw then.
+     */
+    static final ThreadLocal<Boolean> AFTER_ENGINE_DRAW = new ThreadLocal<>();
+
     /** {@code Tesselator.end()}: build and draw with the current shader. */
     public static void end(Tesselator tesselator) {
-        MeshData mesh = of(tesselator).end();
+        CompatBufferBuilder b = of(tesselator);
+        if (AFTER_ENGINE_DRAW.get() != null && b.real == null && b.finished == null && b.restored == null) return;
+        MeshData mesh = b.end();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
