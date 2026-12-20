@@ -484,6 +484,29 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
     }
 
+    /**
+     * {@code ns:path} -> the part of the older release's image the newer texture is ({@code x0,y0,x1,y1} as fractions of its width and height): a
+     * texture the newer release cut out of an older model sheet (1.12.2 Botania's 32x32 tiny potato is the box area of 1.7.10's 128x64 one).
+     */
+    private static final Map<String, String> TEXTURE_CROPS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The image cut to {@code x0,y0,x1,y1} (fractions), as PNG; the image unchanged when it cannot be read or the crop is malformed. */
+    static byte[] cropped(byte[] png, String crop) {
+        try {
+            String[] f = crop.split(",");
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+            if (img == null || f.length != 4) return png;
+            int x0 = (int) Math.round(Double.parseDouble(f[0].trim()) * img.getWidth()), y0 = (int) Math.round(Double.parseDouble(f[1].trim()) * img.getHeight());
+            int x1 = (int) Math.round(Double.parseDouble(f[2].trim()) * img.getWidth()), y1 = (int) Math.round(Double.parseDouble(f[3].trim()) * img.getHeight());
+            if (x0 < 0 || y0 < 0 || x1 > img.getWidth() || y1 > img.getHeight() || x1 <= x0 || y1 <= y0) return png;
+            var bytes = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img.getSubimage(x0, y0, x1 - x0, y1 - y0), "png", bytes);
+            return bytes.toByteArray();
+        } catch (IOException | RuntimeException e) {
+            return png;
+        }
+    }
+
     /** {@code ns:path} (1.12.2 texture name, under textures/) -> the older release's path, for renames no rule derives (cross-textures.tsv). */
     private static volatile Map<String, String> textureAliases;
 
@@ -496,6 +519,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                         String[] f = line.trim().split("\t");
                         if (f.length >= 3 && !f[0].startsWith("#")) map.put(f[0] + ":" + f[1], f[2]);
+                        if (f.length >= 4 && !f[0].startsWith("#") && f[3].startsWith("crop=")) TEXTURE_CROPS.put(f[0] + ":" + f[1], f[3].substring(5));
                     }
                 }
             } catch (IOException e) {
@@ -549,14 +573,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 if (source == null && resourceExists("assets/" + ns + "/textures/" + d + n + ".png")) source = "assets/" + ns + "/textures/" + d + n;
             }
         }
-        if (source == null) return;
+        if (source == null) {
+            if (alias != null) LOG.info("cross-textures.tsv: {} names {}{} of {}, which the hosted release does not have", ref, oldDir, oldName, ns);
+            return;
+        }
+        String crop = TEXTURE_CROPS.get(ref);
         for (String d : new String[] {dir, dirs[1]}) {
             for (String suffix : new String[] {".png", ".png.mcmeta"}) {
                 String from = source + suffix;
-                if (suffix.endsWith(".mcmeta") && !resourceExists(from)) continue;
+                if (suffix.endsWith(".mcmeta") && (crop != null || !resourceExists(from))) continue;
                 out.putIfAbsent("assets/" + ns + "/textures/" + d + name + suffix, () -> {
                     try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(from, Thread.currentThread().getContextClassLoader())) {
-                        return in == null ? new byte[0] : in.readAllBytes();
+                        byte[] bytes = in == null ? new byte[0] : in.readAllBytes();
+                        return crop == null || bytes.length == 0 ? bytes : cropped(bytes, crop);
                     } catch (IOException e) {
                         return new byte[0];
                     }
@@ -2644,7 +2673,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     String tns = Ids.namespace(ref.substring(0, c));
                     String path = Ids.normalizePath(ref.substring(c + 1));
                     if (tns.equals("minecraft") || path.startsWith("blocks/") || path.startsWith("items/") || path.startsWith("block/") || path.startsWith("item/")) continue;
-                    if (!resourceExists("assets/" + tns + "/textures/" + path + ".png")) continue;
+                    // a mod's file, or one this pack made (an older release's texture under the newer name, renamedTexture)
+                    String file = "assets/" + tns + "/textures/" + path + ".png";
+                    if (!resourceExists(file) && !out.containsKey(file)) continue;
                     org.kylepitcock.legacyconnector.v1_12_2.client.Sprites1122.register(tns + ":" + path);
                     added++;
                 }
@@ -2816,6 +2847,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return exists;
     }
 
+    /**
+     * A stand-in for a model of a library's 1.12.2 release that a 1.12.2 add-on names as its parent while the library is hosted at an older release
+     * (1.7.10 mods have no json models): {@code /legacyconnector/cross-models/<ns>/<path>.json}, the same shape written for the layer; null if none.
+     */
+    private static byte[] crossModel(String ns, String path) {
+        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/cross-models/" + ns + "/" + path + ".json")) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     /** True when the model file exists (in the mods or this pack) and so does every non-vanilla parent up its chain. */
     private static boolean modelResolves(String ns, String path, Map<String, Supplier<byte[]>> out, int depth) {
         if (ns.equals("minecraft")) return true;
@@ -2823,6 +2866,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (out.containsKey(file)) return true;
         if (depth > 12) return false;
         JsonObject m = readJson(file);
+        if (m == null && crossModel(ns, path) instanceof byte[] standIn) {
+            // a shared model of a library's 1.12.2 release (an add-on's parent) whose hosted release is older and has no json models
+            out.put(file, () -> standIn);
+            return true;
+        }
         if (m == null) return false;
         if (!m.has("parent") || !m.get("parent").isJsonPrimitive()) return true;
         String parent = m.get("parent").getAsString().toLowerCase(java.util.Locale.ROOT);

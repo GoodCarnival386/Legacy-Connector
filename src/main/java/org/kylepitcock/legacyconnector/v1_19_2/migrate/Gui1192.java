@@ -139,7 +139,8 @@ public final class Gui1192 {
         b.addVertex(m, x2, y2, z).setUv(u1, v1);
         b.addVertex(m, x2, y1, z).setUv(u1, v0);
         b.addVertex(m, x1, y1, z).setUv(u0, v0);
-        BufferUploader.drawWithShader(b.buildOrThrow());
+        // a legacy blit has no colour per vertex: GL's current colour (a 1.16 mod's raw glColor) coloured it
+        org.kylepitcock.legacyconnector.core.glsl.GlCurrentColour.legacyDraw(() -> BufferUploader.drawWithShader(b.buildOrThrow()));
     }
 
     /** {@code innerBlit(PoseStack, x1, x2, y1, y2, z, uWidth, vHeight, u, v, textureWidth, textureHeight)} of 1.19.2. */
@@ -513,8 +514,13 @@ public final class Gui1192 {
         items(g -> g.renderItem(stack, x, y, seed, depth));
     }
 
+    /**
+     * {@code renderAndDecorateItem(entity, stack, x, y, seed)}: the entity was nullable until 1.19.4 (JEI 1.16 draws its ingredient list with none); 1.21.1's
+     * public overload reads the entity's level, so a null entity draws as 1.21.1's {@code renderFakeItem} does (no entity, the client level).
+     */
     public static void renderAndDecorateItem(Object itemRenderer, LivingEntity entity, ItemStack stack, int x, int y, int seed) {
-        items(g -> g.renderItem(entity, stack, x, y, seed));
+        if (entity == null) items(g -> g.renderFakeItem(stack, x, y, seed));
+        else items(g -> g.renderItem(entity, stack, x, y, seed));
     }
 
     public static void renderAndDecorateFakeItem(Object itemRenderer, ItemStack stack, int x, int y) {

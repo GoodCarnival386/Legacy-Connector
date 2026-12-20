@@ -91,6 +91,8 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         return (String) ((List<Object>) a.values.get(a.values.indexOf("method") + 1)).get(0);
     }
 
+    private static final String CHUNK_CACHE = "net/minecraft/client/multiplayer/ClientChunkCache";
+
     @Test
     void aRedirectInsideAReshapedMethodOnlyMovesItsSelector() {
         ClassNode n = mixin("m/EntitiesMixin", LEVEL_RENDERER);
@@ -118,10 +120,11 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertEquals(REDIRECT, a.desc);
         assertEquals(NEW_RENDER_LEVEL, selector(a));
         assertTrue(h.invisibleAnnotations.stream().noneMatch(x -> x.desc.equals(REDIRECT)), "the redirect left the mod's handler");
-        // the old pose stack and partial tick are rebuilt by the row (freshPoseStack@, partialTick@0 of the DeltaTracker in slot 2)
+        // the old pose stack and partial tick are rebuilt by the row (cameraPose@5: a stack holding the frustum matrix; partialTick@0 of the DeltaTracker
+        // in slot 2)
         List<String> helpers = new ArrayList<>();
         for (AbstractInsnNode i : w.instructions) if (i instanceof MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC) helpers.add(mi.name);
-        assertEquals(List.of("freshPoseStack", "partialTick"), helpers);
+        assertEquals(List.of("cameraPose", "partialTick"), helpers);
         MethodInsnNode tick = null;
         for (AbstractInsnNode i : w.instructions) if (i instanceof MethodInsnNode mi && mi.name.equals("partialTick")) tick = mi;
         assertTrue(tick.getPrevious() instanceof VarInsnNode v && v.var == 2, "the DeltaTracker follows the receiver");
@@ -160,17 +163,18 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
 
     @Test
     void aModifyVariableOfARebuiltParameterBecomesAHeadInjection() {
-        ClassNode n = mixin("m/PoseMixin", LEVEL_RENDERER);
-        handler(n, "rememberPose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
+        // ClientChunkCache.drop(int, int)'s chunk x: 1.21.1 takes a ChunkPos, which carries no replaced value (no rewrap), so the handler reads it at HEAD
+        ClassNode n = mixin("m/DropMixin", CHUNK_CACHE);
+        handler(n, "rememberX", "(I)I", MODIFY_VARIABLE, "drop(II)V", at("HEAD", null), "ordinal", 0);
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped);
-        for (String name : new String[] {"rememberPose"}) {
+        for (String name : new String[] {"rememberX"}) {
             MethodNode w = method(n, name + "$mcc1201head");
             assertNotNull(w, name + " has its HEAD wrapper");
             assertEquals(1, n.methods.stream().filter(m -> m.name.startsWith(name + "$")).count(), "one wrapper, one path");
             AnnotationNode a = w.invisibleAnnotations.get(0);
             assertEquals(INJECT, a.desc);
-            assertEquals(NEW_RENDER_LEVEL, selector(a));
+            assertEquals("drop(Lnet/minecraft/world/level/ChunkPos;)V", selector(a));
             assertTrue(w.desc.endsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V"));
             boolean callsHandler = false;
             for (AbstractInsnNode i : w.instructions) callsHandler |= i instanceof MethodInsnNode mi && mi.name.equals(name);
@@ -265,8 +269,9 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
 
     @Test
     void theHeadInjectionKeepsRequireAndVisibility() {
-        ClassNode n = mixin("m/RequiredPoseMixin", LEVEL_RENDERER);
-        MethodNode h = handler(n, "pose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null), "require", 1);
+        ClassNode n = mixin("m/RequiredDropMixin", CHUNK_CACHE);
+        MethodNode h = handler(n, "pose", "(I)I", MODIFY_VARIABLE, "drop(II)V", at("HEAD", null), "require", 1);
+        h.invisibleAnnotations.get(0).values.addAll(List.of("ordinal", 0));
         // compiled with a runtime-visible copy of the annotation
         h.visibleAnnotations = h.invisibleAnnotations;
         h.invisibleAnnotations = null;
@@ -285,10 +290,10 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
 
     @Test
     void twoHandlersOnOneMethodGetTheirOwnWrappersAndTheValuesComeFromTheRow() {
-        // LevelRenderer's pose stack and ClientChunkCache.drop(int, int)'s chunk x have no single source in 1.21.1: both keep HEAD wrappers
+        // renderLevel's frame-time budget (nanoTime) and ClientChunkCache.drop(int, int)'s chunk x carry no replaced value in 1.21.1: both keep HEAD wrappers
         ClassNode n = mixin("m/TwoCapturesMixin", LEVEL_RENDERER);
-        handler(n, "pose", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
-        handler(n, "pose2", "(" + POSE + ")" + POSE, MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
+        handler(n, "pose", "(J)J", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
+        handler(n, "pose2", "(J)J", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("HEAD", null));
         Mixin1201.Stats st = run(n);
         ClassNode g = mixin("m/ChunkDropMixin", "net/minecraft/client/multiplayer/ClientChunkCache");
         MethodNode x = handler(g, "chunkX", "(I)I", MODIFY_VARIABLE, "drop(II)V", at("HEAD", null));
@@ -300,10 +305,9 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         MethodNode wt = method(g, "chunkX$mcc1201head");
         assertTrue(wp != null && wp2 != null && wp != wp2 && wt != null, st.repair.notes + " " + gt.repair.notes);
         assertEquals(2, st.repair.notes.stream().filter(s -> s.contains("its answer replaces nothing")).count(), "the report notes each injection");
-        // helper without an argument (freshPoseStack@) and helper of a new parameter (chunkX@0: the ChunkPos in slot 1)
+        // helper without an argument (nanoTime@) and helper of a new parameter (chunkX@0: the ChunkPos in slot 1)
         MethodInsnNode poseSource = firstStaticCall(wp);
-        assertEquals("freshPoseStack", poseSource.name);
-        assertEquals("()" + POSE, poseSource.desc);
+        assertEquals("()J", poseSource.desc, poseSource.name);
         MethodInsnNode tickSource = firstStaticCall(wt);
         assertEquals("chunkX", tickSource.name);
         assertEquals("(Lnet/minecraft/world/level/ChunkPos;)I", tickSource.desc);

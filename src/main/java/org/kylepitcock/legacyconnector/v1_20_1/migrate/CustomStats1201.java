@@ -17,7 +17,8 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * Forge's {@code registerCustom}), after 1.21.1 froze the stat registry, which NeoForge syncs to clients by numeric id. The loader lists the ids each
  * mod makes with a constant name ({@code META-INF/legacyconnector/custom-stats.txt} of the translated jar); they are registered here, while the
  * registry is open, and the mod's late call finds its stat already there. A name the loader could not see (built at run time) is registered late
- * into the frozen registry, and logged: that one is not in the frozen snapshot NeoForge syncs and restores.
+ * into the frozen registry, and logged; NeoForge's frozen snapshot (what it restores on leaving a world) is then taken again. The client still numbers
+ * such a stat by its own registration, which the server's registry sync remaps by name.
  */
 public final class CustomStats1201 {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Stats");
@@ -56,6 +57,36 @@ public final class CustomStats1201 {
     }
 
     /**
+     * NeoForge restores the registries to the snapshot it took when they froze ({@code RegistryManager.revertToFrozen}, on leaving a world or a
+     * server); a stat registered after that would be dropped then. The snapshot is taken again, as NeoForge takes it, while no world is open (mod
+     * setup, where legacy mods make their stats): with a server's snapshot applied it would record the server's numbering.
+     */
+    private static void refreshFrozenSnapshot() {
+        if (net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null) return;
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && ClientState.connected()) return;
+        takeFrozenSnapshot();
+    }
+
+    /** NeoForge's package-private {@code RegistryManager.takeFrozenSnapshot()}; false when it could not be called. */
+    static boolean takeFrozenSnapshot() {
+        try {
+            var take = net.neoforged.neoforge.registries.RegistryManager.class.getDeclaredMethod("takeFrozenSnapshot");
+            take.setAccessible(true);
+            take.invoke(null);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("Legacy Connector: could not refresh the frozen registry snapshot after a late custom stat: {}", e.toString());
+            return false;
+        }
+    }
+
+    private static final class ClientState {
+        static boolean connected() {
+            return net.minecraft.client.Minecraft.getInstance() != null && net.minecraft.client.Minecraft.getInstance().getConnection() != null;
+        }
+    }
+
+    /**
      * The registered id object equal to {@code id} (a stat's registry looks its value up by identity, so {@code Stats.CUSTOM.get(id)} needs the very
      * object registered ahead), else {@code id}.
      */
@@ -74,7 +105,9 @@ public final class CustomStats1201 {
         if (registry instanceof MappedRegistry<?> mapped && mapped.frozen) {
             if (LATE.add(id)) LOG.warn("Legacy Connector: custom stat {} registered after the stat registry froze (its name is not a constant the loader could "
                     + "list): clients joining a server may number it differently", id);
-            return MiscCompat.registerLate(registry, id, value);
+            Object out = MiscCompat.registerLate(registry, id, value);
+            refreshFrozenSnapshot();
+            return out;
         }
         return normal.get();
     }

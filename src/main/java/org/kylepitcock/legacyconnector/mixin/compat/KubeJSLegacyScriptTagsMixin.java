@@ -13,13 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * KubeJS 2001 and 1902 (hosted 1.20.1 and 1.19.2 KubeJS): a script's source lines, once read, get their Forge tag literals in the converted data's spelling
  * ({@link LegacyScriptTags}; in memory only, the file is never written). Only while the hosted 1.20.1 KubeJS is loaded: a native KubeJS is never touched.
+ * The lines are read by reflection, not shadowed: KubeJS 1802 has the 1902 preload shape but keeps no lines (a shadow failed the whole mixin there); its
+ * source is translated as it is evaluated ({@link KubeJSLegacyScriptSourceMixin}).
  */
 @Pseudo
 @Mixin(targets = "dev.latvian.mods.kubejs.script.ScriptFileInfo", remap = false)
 public abstract class KubeJSLegacyScriptTagsMixin {
-    @Shadow(remap = false)
-    public String[] lines;
-
     @Shadow(remap = false)
     @Final
     public String location;
@@ -37,6 +36,6 @@ public abstract class KubeJSLegacyScriptTagsMixin {
     }
 
     private void legacyconnector$translate() {
-        if (org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains("kubejs")) LegacyScriptTags.translate(location, lines);
+        if (org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains("kubejs")) LegacyScriptTags.translate(location, LegacyScriptTags.linesOf(this));
     }
 }

@@ -119,8 +119,13 @@ public final class ClientCompat {
         model.renderToBuffer(ps, vc, light, overlay, packColor(r, g, b, a));
     }
 
-    /** {@code EditBox.tick()}: the cursor blink uses the clock now. */
-    public static void editBoxTick(net.minecraft.client.gui.components.EditBox box) {}
+    /**
+     * {@code EditBox.tick()}: the cursor blink uses the clock now, so a plain edit box has nothing to do; a mod's box that overrides it (suggestions,
+     * its own counters) ticks as its screen asks. The override's own {@code super.tick()} lands here too and is answered as the base class: nothing.
+     */
+    public static void editBoxTick(net.minecraft.client.gui.components.EditBox box) {
+        if (box instanceof LegacyTickingEditBox ticking && !SuperCalls.pending(box, "tick()V")) ticking.tick();
+    }
 
     public static float getU(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, double u) {
         return sprite.getU((float) (u / 16.0));
@@ -264,6 +269,11 @@ public final class ClientCompat {
     }
 
     private static final ThreadLocal<Boolean> DRAWING_NOW = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** Whether the screen's background is drawn now because the screen asked for it (the container screens' gate, {@code addContainerBackgroundGate}). */
+    public static boolean backgroundDrawingNow() {
+        return DRAWING_NOW.get();
+    }
 
     /** Whether a mod class between the screen and {@code Screen} carries the background gate (a direct Screen subclass, see {@code addScreenBackgroundGate}). */
     private static boolean gated(Class<?> type) {

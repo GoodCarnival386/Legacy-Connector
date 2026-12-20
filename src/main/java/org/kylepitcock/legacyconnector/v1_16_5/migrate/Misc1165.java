@@ -556,9 +556,9 @@ public final class Misc1165 {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.EntityCompat.setMaxUpStep(entity, height);
     }
 
-    /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): 1.17's combat conditions, which the plain constructor was. */
+    /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): conditions that test as 1.16's did, with its three switches ({@link Targeting1165}). */
     public static net.minecraft.world.entity.ai.targeting.TargetingConditions targeting() {
-        return net.minecraft.world.entity.ai.targeting.TargetingConditions.forCombat();
+        return new Targeting1165();
     }
 
     /** {@code serverLevel.getEntities()} (a stream until 1.17). */

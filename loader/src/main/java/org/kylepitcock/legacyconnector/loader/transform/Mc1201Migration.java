@@ -154,6 +154,7 @@ public final class Mc1201Migration {
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
             addPackLocation(node, h, c);
             addScreenBackgroundGate(node, c);
+            addContainerBackgroundGate(node, h, c);
             addRecipeSerializerCodecs(node, c);
             addTriggerCodec(node, c);
             addInstanceValidate(node, c);
@@ -224,6 +225,43 @@ public final class Mc1201Migration {
      * {@code Screen} gets an override that only draws the background once the screen has asked for it (the explicit call, rewritten to
      * {@code ClientCompat.renderBackground}, records the request).
      */
+    /**
+     * The same for a container screen (a mod class right below a Minecraft container screen): 1.20.1's {@code AbstractContainerScreen.render} drew the
+     * container's own background layer ({@code renderBg}) and no screen background; the dimming gradient came only from the screen's explicit
+     * {@code renderBackground(GuiGraphics)}. 1.21.1's {@code render} starts with {@code renderBackground}, which draws the gradient and then {@code renderBg},
+     * so a mod that draws its panel first and then calls {@code super.render} (as 1.16-1.20.1 code could) got the gradient laid over its panel.
+     * The override draws the gradient only when the screen asks for it ({@code ClientCompat.renderBackground}, drawn right there, as 1.20.1 did),
+     * and {@code renderBg} where {@code render} asks.
+     */
+    private static void addContainerBackgroundGate(ClassNode node, Mc1201Hierarchy h, Counts c) {
+        String container = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+        if (node.superName == null || !node.superName.startsWith("net/minecraft/")) return;
+        if (!node.superName.equals(container) && !h.isSubclassOf(node.superName, container)) return;
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+        if (declared(node, "renderBackground", desc) != null) return;
+        String compat = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientCompat";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "renderBackground", desc, null, null);
+        LabelNode layer = new LabelNode();
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, compat, "backgroundDrawingNow", "()Z", false));
+        m.instructions.add(new JumpInsnNode(Opcodes.IFEQ, layer));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.instructions.add(layer);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new VarInsnNode(Opcodes.FLOAD, 4));
+        m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2));
+        m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderBg", "(Lnet/minecraft/client/gui/GuiGraphics;FII)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 5;
+        m.maxLocals = 5;
+        node.methods.add(m);
+        c.bridges++;
+    }
+
     private static void addScreenBackgroundGate(ClassNode node, Counts c) {
         if (!"net/minecraft/client/gui/screens/Screen".equals(node.superName)) return;
         String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
@@ -2260,7 +2298,11 @@ public final class Mc1201Migration {
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;
-                viaInterface(node, old, b);
+                MethodNode self = viaInterface(node, old, b);
+                // as for the other bridges: a mod's super call of the old method, redirected to a helper that calls the 1.21.1 one on the object, passes
+                // this bridge on to the superclass's 1.21.1 method instead of running the mod's old override again (a 1.18.2 model wrapper's super.getQuads)
+                if (self != null && !isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
+                        && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, self, b);
                 c.bridges++;
                 continue;
             }
@@ -2349,14 +2391,15 @@ public final class Mc1201Migration {
      * {@code mark:Interface} and {@code self:Helper.method:Interface} rows: the old method has no 1.21.1 counterpart it could be called from with converted
      * arguments, so the layer calls it through an interface of the migrate package (its method must be public for that). With {@code self:} the 1.21.1 method is
      * answered by the static helper, which gets the receiver and all new parameters (types of the library itself as Object: the layer does not compile against it).
+     * Returns the {@code self:} bridge it added, else null.
      */
-    private static void viaInterface(ClassNode node, MethodNode old, Bridge b) {
+    private static MethodNode viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
         String itf = helperClass(parts[parts.length - 1]);
         Mc1201Hierarchy.layerMarker(itf);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
-        if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return;   // the helper asks for every interface of the class
+        if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return null;   // the helper asks for every interface of the class
         MethodNode out = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, b.newName(), b.newDesc(), null, null);
         out.visitVarInsn(Opcodes.ALOAD, 0);
         StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
@@ -2375,6 +2418,7 @@ public final class Mc1201Migration {
         out.maxStack = Math.max(slot, 2);
         out.maxLocals = slot;
         node.methods.add(out);
+        return out;
     }
 
     /** A helper or interface name of a table: a bare name is in the 1.20.1 helper package, a name with '/' is a full internal name (a later stage's own package). */

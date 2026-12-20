@@ -206,6 +206,11 @@ public final class RemoteControl {
                 if (mc.screen != null) click(mc.screen, x, y, button);
                 waitTicks = 5;
             }
+            // holds a mouse button (0 left, 1 right, 2 middle) for legacy mods that poll Mouse.isButtonDown: "forcebutton 2 on", "forcebutton 2 off"
+            case "forcebutton" -> {
+                org.kylepitcock.legacyconnector.core.input.MouseButtons.force(Integer.parseInt(a[0]), !"off".equals(a.length > 1 ? a[1] : "on"));
+                waitTicks = 3;
+            }
             // holds an LWJGL 2 key code for legacy mods that poll Keyboard.isKeyDown: "forcekey 41 on"
             case "forcekey" -> {
                 legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.mcc$forceKey(Integer.parseInt(a[0]), !"off".equals(a.length > 1 ? a[1] : "on"));

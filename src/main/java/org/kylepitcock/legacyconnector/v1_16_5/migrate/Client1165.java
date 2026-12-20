@@ -117,12 +117,17 @@ public final class Client1165 {
 
     /**
      * The mob effects of Forge 1.16.5 mods that override Forge 36's {@code shouldRender}, {@code shouldRenderHUD} or {@code shouldRenderInvText}
-     * (marked {@link Hooks1165.EffectVisible} and so on). NeoForge asks the effect's client extensions; a hidden text means the extension drew it
-     * (nothing), so the inventory leaves the name and time out.
+     * (marked {@link Hooks1165.EffectVisible} and so on), or that draw their own {@code renderInventoryEffect} / {@code renderHUDEffect}. NeoForge asks
+     * the effect's client extensions; a hidden text means the extension drew it, so the inventory leaves the name and time out. Forge 36 called
+     * {@code renderInventoryEffect} in the inventory's text pass before asking {@code shouldRenderInvText} (NeoForge's {@code renderInventoryText}),
+     * and {@code renderHUDEffect} where the HUD queues the vanilla icon, which it still draws (so the extension answers false).
      */
     private static void registerEffectHooks(RegisterClientExtensionsEvent e) {
         for (net.minecraft.world.effect.MobEffect effect : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT) {
-            if (!(effect instanceof Hooks1165.EffectVisible || effect instanceof Hooks1165.EffectHudVisible || effect instanceof Hooks1165.EffectText)) continue;
+            boolean inventory = org.kylepitcock.legacyconnector.v1_16_5.client.BlockItemClient1165.drawsInventory(effect);
+            boolean hud = org.kylepitcock.legacyconnector.v1_16_5.client.BlockItemClient1165.drawsHud(effect);
+            if (!(inventory || hud || effect instanceof Hooks1165.EffectVisible || effect instanceof Hooks1165.EffectHudVisible
+                    || effect instanceof Hooks1165.EffectText)) continue;
             try {
                 e.registerMobEffect(new net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions() {
                     @Override
@@ -139,7 +144,21 @@ public final class Client1165 {
                     public boolean renderInventoryText(net.minecraft.world.effect.MobEffectInstance instance,
                             net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen<?> screen, net.minecraft.client.gui.GuiGraphics graphics,
                             int x, int y, int blitOffset) {
+                        if (inventory) {
+                            org.kylepitcock.legacyconnector.v1_16_5.client.BlockItemClient1165.renderInventoryEffect(instance, screen,
+                                    org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose(graphics), x, y, blitOffset);
+                        }
                         return effect instanceof Hooks1165.EffectText own && !guarded(() -> own.shouldRenderInvText(instance), effect, "shouldRenderInvText", true);
+                    }
+
+                    @Override
+                    public boolean renderGuiIcon(net.minecraft.world.effect.MobEffectInstance instance, net.minecraft.client.gui.Gui gui,
+                            net.minecraft.client.gui.GuiGraphics graphics, int x, int y, float z, float alpha) {
+                        if (hud) {
+                            org.kylepitcock.legacyconnector.v1_16_5.client.BlockItemClient1165.renderHUDEffect(instance, gui,
+                                    org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose(graphics), x, y, z, alpha);
+                        }
+                        return false;
                     }
                 }, effect);
             } catch (RuntimeException ex) {

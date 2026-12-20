@@ -21,6 +21,13 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final com.google.gson.Gson GSON = new com.google.gson.Gson();
 
+    /**
+     * The members 1.18.2/1.19.2 LootTables had from its superclass SimpleJsonResourceReloadListener (its Gson, its data folder): a mod's accessor of that
+     * class reads them from the loot tables (stand-in-old-members.tsv; Enhanced Celestials parses its appended pools with the Gson).
+     */
+    private final com.google.gson.Gson gson = GSON;
+    private final String directory = "loot_tables";
+
     /** The registries read, each time (the server's change with every reload); null: an empty manager, or one that loads its own data. */
     private final Supplier<ReloadableServerRegistries.Holder> registries;
     /** What {@link #reload} loaded, by loot data type (null until a reload finished). */
@@ -128,6 +135,11 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
     /** What parses one loot table's JSON during {@link #apply(java.util.Map, net.minecraft.server.packs.resources.ResourceManager, net.minecraft.util.profiling.ProfilerFiller)}. */
     private java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> tableParser = (id, json) -> {};
 
+    /** The parser of this load (package-private: a test's hook passes tables on as a 1.19.2 hook of the parse loop does). */
+    java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> tableParser() {
+        return tableParser;
+    }
+
     /**
      * 1.19.2 {@code LootTables.apply(json, resources, profiler)}: the loot tables' JSON by id, each handed to the parser with {@code json.forEach}. Mods
      * hook that call (a script mod's loot table events read and change the JSON, add tables and remove them, then pass each on); it runs at each 1.21.1
@@ -162,9 +174,26 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
     static void run(LegacyLootData step, java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
             java.util.function.BiConsumer<ResourceLocation, com.google.gson.JsonElement> parse, net.minecraft.server.packs.resources.ResourceManager resources,
             com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
-        step.tableParser = parse;
+        // the tables handed to 1.21.1's parser: a hook that throws part way must not take the tables after it with it
+        java.util.Set<ResourceLocation> passed = new java.util.HashSet<>();
+        step.tableParser = (id, table) -> {
+            passed.add(id);
+            parse.accept(id, table);
+        };
         step.tables = new java.util.HashMap<>();
-        step.apply(json, resources, net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+        try {
+            step.apply(json, resources, net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+        } catch (RuntimeException | LinkageError e) {
+            // a hook the loader could not guard on its own (an @Inject is: LootHookGuard1201) failed: the tables not passed on yet go to the parser as
+            // the hooks before it left them, once each
+            int rest = 0;
+            for (var e2 : json.entrySet()) {
+                if (e2.getKey() == null || e2.getValue() == null || !passed.add(e2.getKey())) continue;
+                parse.accept(e2.getKey(), e2.getValue());
+                rest++;
+            }
+            LOGGER.error("A legacy loot table hook failed; {} table(s) not yet loaded were loaded as the hooks before it left them", rest, e);
+        }
         if (step.tables == null) return;
         int added = 0;
         for (var e : step.tables.entrySet()) {

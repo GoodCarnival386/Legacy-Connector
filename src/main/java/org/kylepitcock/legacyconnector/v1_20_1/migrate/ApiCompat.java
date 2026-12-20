@@ -183,6 +183,39 @@ public final class ApiCompat {
     /** {@code BlockEntity.reviveCaps()}, {@code Entity.invalidateCaps()}, {@code Entity.reviveCaps()}: capabilities have no lifecycle of their own any more. */
     public static void noCapsLifecycle(Object receiver) {}
 
+    private static volatile java.lang.reflect.Method upgradeHoverHook;
+    private static volatile boolean upgradeHoverHookFailed;
+
+    /**
+     * 1.20.1 {@code ArmorTrim.appendUpgradeHoverText(stack, registryAccess, lines)} called by a mod: the stack's trim lines (upgrade title, pattern,
+     * material), then the put-back method of the same name (private static, as Mixin adds statics; {@code ArmorTrimUpgradeHoverLegacy1201Mixin}),
+     * which runs mods' injections into it, as the 1.20.1 method did after its own lines.
+     */
+    public static void appendUpgradeHoverText(ItemStack stack, net.minecraft.core.RegistryAccess registryAccess, java.util.List<net.minecraft.network.chat.Component> lines) {
+        net.minecraft.world.item.armortrim.ArmorTrim trim = stack.get(DataComponents.TRIM);
+        if (trim != null) {
+            trim.addToTooltip(net.minecraft.world.item.Item.TooltipContext.of(registryAccess), lines::add, net.minecraft.world.item.TooltipFlag.NORMAL);
+        }
+        java.lang.reflect.Method m = upgradeHoverHook;
+        if (m == null && !upgradeHoverHookFailed) {
+            try {
+                m = net.minecraft.world.item.armortrim.ArmorTrim.class.getDeclaredMethod("appendUpgradeHoverText", ItemStack.class,
+                        net.minecraft.core.RegistryAccess.class, java.util.List.class);
+                m.setAccessible(true);
+                upgradeHoverHook = m;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                upgradeHoverHookFailed = true;
+            }
+        }
+        if (m == null) return;
+        try {
+            m.invoke(null, stack, registryAccess, lines);
+        } catch (ReflectiveOperationException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+        }
+    }
+
     // ------------------------------------------------------------------ hooks that moved
 
     /** Return value of a mod's {@code Item.getBurnTime(stack, type)} override: -1 meant "the vanilla value" in 1.20.1, 1.21.1 throws on it; take the furnace fuel data map's. */

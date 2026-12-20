@@ -129,6 +129,15 @@ public final class CoremodSites {
             new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
             "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V#after:fload 2");
 
+    /**
+     * NetHandlerPlayServer.processVanilla250Packet, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
+     * registered with it ({@code FmlChannelBridge.deliver} calls the place there, before the game's own {@code MC|} channels). Values: packet, net handler.
+     */
+    public static final Site SERVER_PAYLOAD = site("custom payload (server)", new Class<?>[] {
+            legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload.class, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer.class},
+            "net/minecraft/network/NetHandlerPlayServer.func_147349_a(Lnet/minecraft/network/play/client/C17PacketCustomPayload;)V#head-cancel")
+            .returns(boolean.class);
+
     /** EntityPlayer.isInBed (the check that wakes a sleeper whose bed is gone), first thing: true keeps the player asleep. Value: player. */
     public static final Site IN_BED = site("sleeping without a bed", new Class<?>[] {PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_71065_l()Z#after:aload 0");
@@ -493,6 +502,26 @@ public final class CoremodSites {
         public static final Site LEFT_CLICK = site("left click", new Class<?>[0], MC + "func_147116_af()V#head-cancel", MC + "func_147115_a(Z)V#head-cancel");
         /** Minecraft.rightClickMouse: the ticks before the next right click (4). */
         public static final Site RIGHT_CLICK_DELAY = site("right click delay", new Class<?>[] {int.class}, MC + "func_147121_ag()V#const:4").returns(int.class);
+        /**
+         * NetHandlerPlayClient.handleCustomPayload, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
+         * registered with it ({@code FmlChannelBridge.deliver} calls the place there). Values: packet, net handler.
+         */
+        public static final Site CUSTOM_PAYLOAD = site("custom payload (client)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload.class,
+                legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.class},
+                "net/minecraft/client/network/NetHandlerPlayClient.func_147240_a(Lnet/minecraft/network/play/server/S3FPacketCustomPayload;)V#head-cancel")
+                .returns(boolean.class);
+        /**
+         * Minecraft.loadWorld(world, message), early (after the achievement toast is cleared): it ran on joining, on every dimension change and on leaving
+         * (null world). The modern place is {@code updateLevelInEngines}, which the game calls on each of those.
+         */
+        public static final Site WORLD_CHANGE = site("client world loaded or left", new Class<?>[0],
+                MC + "func_71353_a(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V#after:invokevirtual net/minecraft/client/gui/achievement/GuiAchievement.func_146257_b()V");
+        /** SkinManager.loadSkin(texture, type, callback), first thing (the shim's own method). Values: texture, type, callback. */
+        public static final Site SKIN_LOAD = site("skin texture load", new Class<?>[] {com.mojang.authlib.minecraft.MinecraftProfileTexture.class,
+                com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.class,
+                legacyconnector.v1_7_10.net.minecraft.client.resources.SkinManager.SkinAvailableCallback.class},
+                "net/minecraft/client/resources/SkinManager.func_152789_a(Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;Lnet/minecraft/client/resources/SkinManager$SkinAvailableCallback;)Lnet/minecraft/util/ResourceLocation;#head");
         /** PlayerControllerMP.onPlayerDestroyBlock, first thing: true leaves the block. */
         public static final Site BLOCK_DESTRUCTION = site("block destruction", new Class<?>[0], "net/minecraft/client/multiplayer/PlayerControllerMP.func_78751_a(IIII)Z#head");
         /** EntityPlayerSP.setSprinting: true keeps the player from sprinting. Values: player, sprinting. */
@@ -905,6 +934,105 @@ public final class CoremodSites {
         public static final Site FIRST_PERSON_ARM_END = site("first person arm (end)", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
                 "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#tail");
+        /**
+         * RenderPlayer.renderFirstPersonArm, first thing, for hooks that answer nothing (a mod binds its own model parts to the renderer's main model there;
+         * the arm is then drawn through those parts, see {@code CoremodClientSites}). Values: the player renderer, the player.
+         */
+        public static final Site FIRST_PERSON_ARM_START = site("first person arm (start)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(void.class);
+
+        private static final Class<?> LIVING_RENDERER = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RendererLivingEntity.class;
+        private static final Class<?> PLAYER_RENDERER = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class;
+        private static final String RP = "net/minecraft/client/renderer/entity/RenderPlayer.";
+        private static final Class<?>[] COLOR3 = {float.class, float.class, float.class};
+        private static final Class<?>[] COLOR4 = {float.class, float.class, float.class, float.class};
+
+        /**
+         * RendererLivingEntity.doRender, first thing: the shim's method, which draws the living entities and players the legacy renderers draw. Values: the
+         * renderer, the entity, x, y, z, yaw, partial tick.
+         */
+        public static final Site LIVING_RENDER_START = site("living entity render (start)", new Class<?>[] {LIVING_RENDERER, LIVING, double.class, double.class,
+                double.class, float.class, float.class}, RLE + "#head");
+        /**
+         * RendererLivingEntity.doRender's render pass model calls, in 1.7.10's order: the pass, its second layer (the overlay of dyed armour), the
+         * enchantment glint. A hook stands in for the call (it draws the model itself). Values: the model, the entity, the six render arguments, the
+         * renderer, which call it is (0, 1, 2). The calls 4 to 7 (the model drawn again with the hurt and the colour tint) have no place: the modern
+         * overlay texture tints in the one draw.
+         */
+        public static final Site[] PASS_MODEL_RENDER = occurrences("render pass model draw", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase.class, ENTITY, float.class, float.class, float.class, float.class, float.class,
+                float.class, LIVING_RENDERER, int.class}, RLE + "#replace:func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V", 3);
+        /**
+         * RendererLivingEntity.doRender's colour calls of the enchantment glint, in 1.7.10's order (before the glint, each glint layer, after it). A hook
+         * stands in for the call (a coremod that tracks the colour sets it itself). Values: red, green, blue, alpha. The calls 4 to 7 (the hurt and the colour
+         * tint) have no place, as above.
+         */
+        public static final Site[] LIVING_COLOR = occurrences("living entity render colour", COLOR4, RLE + "#replace:glColor4f(FFFF)V", 3);
+        /** RenderPlayer.doRender's colour reset before the player is drawn. Values: red, green, blue. */
+        public static final Site PLAYER_COLOR = site("player render colour", COLOR3,
+                RP + "func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#replace:glColor3f(FFF)V");
+        /** RenderPlayer.shouldRenderPass's colours: dyed armour's colour, then plain armour's white. Values: red, green, blue. */
+        public static final Site[] ARMOR_COLOR = occurrences("armour pass colour", COLOR3,
+                RP + "func_77032_a(Lnet/minecraft/client/entity/AbstractClientPlayer;IF)I#replace:glColor3f(FFF)V", 2);
+        /** RenderPlayer.func_82408_c's colour (the overlay layer of dyed armour). Values: red, green, blue. */
+        public static final Site ARMOR_OVERLAY_COLOR = site("armour overlay colour", COLOR3,
+                RP + "func_82408_c(Lnet/minecraft/client/entity/AbstractClientPlayer;IF)V#replace:glColor3f(FFF)V");
+        /**
+         * RenderPlayer.renderEquippedItems' colour reset before the specials. Values: red, green, blue. (Its two colour calls of the held item have no place:
+         * the modern item renderer that draws it tints each layer itself.)
+         */
+        public static final Site SPECIALS_COLOR = site("player specials colour", COLOR3,
+                RP + "func_77029_c(Lnet/minecraft/client/entity/AbstractClientPlayer;F)V#replace:glColor3f(FFF)V");
+        /** RenderPlayer.renderFirstPersonArm's colour reset. Values: red, green, blue. */
+        public static final Site ARM_COLOR = site("first person arm colour", COLOR3,
+                RP + "func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#replace:glColor3f(FFF)V");
+        /**
+         * RenderPlayer.renderEquippedItems' read of {@code Specials.Pre.renderCape}: the hook's answer is whether the cape is drawn. Values: the flag, the
+         * renderer, the player, partial tick.
+         */
+        public static final Site CAPE_FLAG = site("whether the cape is drawn", new Class<?>[] {boolean.class, PLAYER_RENDERER,
+                legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer.class, float.class},
+                RP + "func_77029_c(Lnet/minecraft/client/entity/AbstractClientPlayer;F)V#after:getfield net/minecraftforge/client/event/RenderPlayerEvent$Specials$Pre.renderCape Z")
+                .returns(boolean.class);
+
+        /**
+         * RenderPlayer.renderModel, an override a transformer adds to the player renderer (1.7.10's RenderPlayer inherited it): a hook that answers true
+         * has drawn the model itself (a player-model mod draws invisible players see-through for those allowed to see them). Place: the shim's
+         * {@code RenderPlayer.renderModel}, first thing. Values: the renderer, the entity, the six render arguments.
+         */
+        public static final Site PLAYER_MODEL_RENDER = site("player model render", new Class<?>[] {PLAYER_RENDERER, LIVING, float.class, float.class,
+                float.class, float.class, float.class, float.class},
+                RP + "func_77036_a(Lnet/minecraft/entity/EntityLivingBase;FFFFFF)V#head-cancel",
+                // the loader lists an added override's hook at the head (CoremodHookDiscovery.inherited)
+                RP + "func_77036_a(Lnet/minecraft/entity/EntityLivingBase;FFFFFF)V#head").returns(boolean.class);
+
+        private static final String SKULL = "net/minecraft/client/renderer/tileentity/TileEntitySkullRenderer.func_152674_a(FFFIFILcom/mojang/authlib/GameProfile;)V";
+        private static final Class<?>[] SKULL_VALUES = {legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase.class, com.mojang.authlib.GameProfile.class,
+                float.class, float.class, float.class, int.class, float.class, int.class};
+        /** TileEntitySkullRenderer.func_152674_a, right before the head model is drawn. Values: the model, the profile, x, y, z, face, rotation, type. */
+        public static final Site SKULL_MODEL = site("skull model (before it is drawn)", SKULL_VALUES, SKULL + "#after:aload 8");
+        /** TileEntitySkullRenderer.func_152674_a, last thing. Values as {@link #SKULL_MODEL}. */
+        public static final Site SKULL_END = site("skull drawn", SKULL_VALUES, SKULL + "#tail");
+
+        /** One place per occurrence of a call in a method: the first key without a number, the others {@code @2}, {@code @3}... */
+        private static Site[] occurrences(String label, Class<?>[] offered, String key, int count) {
+            Site[] out = new Site[count];
+            for (int i = 0; i < count; i++) out[i] = site(label + " (" + (i + 1) + ")", offered, i == 0 ? key : key + "@" + (i + 1));
+            return out;
+        }
+
+        /** A colour call of a legacy renderer: through the hooks that stand in for it, or GL's own. */
+        public static void color3(Site site, float r, float g, float b) {
+            if (site.active() && site.stands(r, g, b)) return;
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor3f(r, g, b);
+        }
+
+        /** {@link #color3} with alpha. */
+        public static void color4(Site site, float r, float g, float b, float a) {
+            if (site.active() && site.stands(r, g, b, a)) return;
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(r, g, b, a);
+        }
 
         /**
          * RenderPlayer.doRender: how far a sneaking player is drawn lower (0.125; a size mod scales it). Place: 1.21's crouch offset of the player renderer
@@ -1499,6 +1627,14 @@ public final class CoremodSites {
         public int failureCount() {
             return failures;
         }
+
+        private int cancelAsked;
+        private int cancelAnswered;
+
+        /** How many times {@link #cancels} was asked here, and how many of those a hook answered "cancel" (diagnostics; scenarios read it). */
+        public int[] cancelCounts() {
+            return new int[] {cancelAsked, cancelAnswered};
+        }
         private Class<?> result;
         private boolean plain;
         private String constant;
@@ -1558,6 +1694,8 @@ public final class CoremodSites {
                 // a coremod that jumps over its return on true (ifne) returns on false
                 if (RETURNS_ON_FALSE.equals(b.op) ? Boolean.FALSE.equals(call(b, values)) : Boolean.TRUE.equals(call(b, values))) cancel = true;
             }
+            cancelAsked++;
+            if (cancel) cancelAnswered++;
             return cancel;
         }
 

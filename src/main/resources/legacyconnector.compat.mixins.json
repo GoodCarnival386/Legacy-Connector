@@ -17,13 +17,15 @@
     "DragonApiBiomeIdMixin",
     "KubeJSBlockBuilderLegacyAliasesMixin",
     "KubeJSLegacyScriptTagsMixin",
+    "KubeJSLegacyScriptSourceMixin",
     "KubeJSBlockEntityLegacyInventoryMixin",
     "KubeJSItemBuilderLegacyGlowMixin",
     "KubeJSItemModificationLegacyBuilderMixin",
     "KubeJSBlockEntityTickLegacyViewMixin",
     "KubeJSConsoleExecutorShutdownRaceMixin",
     "UniDictIeIntegrationGuardMixin",
-    "UniversalTweaksDimensionUnloadMixin"
+    "UniversalTweaksDimensionUnloadMixin",
+    "AstralCollision1165Mixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",

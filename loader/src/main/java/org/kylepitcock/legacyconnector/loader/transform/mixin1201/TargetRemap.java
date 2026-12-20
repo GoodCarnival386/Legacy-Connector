@@ -205,6 +205,15 @@ public final class TargetRemap {
             return flag("rewrap" + p + "=");
         }
 
+        /**
+         * {@code answer<p>=Class.method}: old parameter {@code p} has no new parameter or expression that carries it (looting in
+         * {@code dropCustomDeathLoot}); the static helper {@code (OldType read, OldType answer) -> void} takes what a {@code @ModifyVariable} at the
+         * head of it answered, and the layer applies it where 1.21.1 uses the value ({@link TargetRemap#headCaptureWrapper}). Null without such a flag.
+         */
+        public String answer(int p) {
+            return flag("answer" + p + "=");
+        }
+
         /** The new parameter old parameter {@code p} is rebuilt from ({@code Helper.method@N}), or -1. */
         public int source(int p) {
             if (p < 0 || p >= argMap.size()) return -1;
@@ -344,6 +353,18 @@ public final class TargetRemap {
 
     /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
     private static final Map<String, List<String>> EMULATED = new HashMap<>();
+
+    /** {@code E} rows: the access the layer's mixin gives each put-back method ("owner.name" + desc to public, protected, package, private or layer). */
+    private static final Map<String, String> EMULATED_ACCESS = new HashMap<>();
+
+    /**
+     * The access of a method the layer's mixin puts back on {@code owner} ({@code E} row): "public", "protected", "package", "private" or "layer" (the
+     * layer's own method); null when {@code owner.name+desc} is not a put-back method or its row names none.
+     */
+    public static synchronized String emulatedAccess(String owner, String name, String desc) {
+        load();
+        return EMULATED_ACCESS.get(owner + "." + name + desc);
+    }
 
     /**
      * Descriptors of {@code owner.name} that the layer's mixins add to the 1.21.1 class ({@code E} rows: 1.20.1 methods 1.21.1 removed, put back so that mods'
@@ -488,7 +509,16 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {
-                    EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (f.length > 4 && f[4].trim().equals("static") ? " static" : ""));
+                    boolean isStatic = false;
+                    String access = null;
+                    for (int i = 4; i < f.length; i++) {
+                        for (String flag : f[i].trim().split(" ")) {
+                            if (flag.equals("static")) isStatic = true;
+                            else if (flag.equals("public") || flag.equals("protected") || flag.equals("package") || flag.equals("private") || flag.equals("layer")) access = flag;
+                        }
+                    }
+                    EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (isStatic ? " static" : ""));
+                    if (access != null) EMULATED_ACCESS.put(f[1] + "." + f[2] + f[3].trim(), access);
                     continue;
                 }
                 if (f.length < 6) continue;
@@ -703,8 +733,8 @@ public final class TargetRemap {
             slots[i] = slot;
             slot += newArgs[i].getSize();
         }
+        // the old value, rebuilt by the row
         InsnList il = new InsnList();
-        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         String tok = e.argMap().get(p).trim();
         int at = tok.indexOf('@');
         if (tok.equals(THIS)) return null;
@@ -738,12 +768,27 @@ public final class TargetRemap {
             if (cast) il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        // the value is kept in a local past the callback: the handler gets it, and an answer helper gets it with the handler's answer
+        int value = slot + 1;
+        il.add(new VarInsnNode(want.getOpcode(Opcodes.ISTORE), value));
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(new VarInsnNode(want.getOpcode(Opcodes.ILOAD), value));
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
-        il.add(new InsnNode(want.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        String answer = e.answer(p);
+        if (answer != null) {
+            // (answer) -> helper(read, answer)
+            int answerSlot = value + want.getSize();
+            il.add(new VarInsnNode(want.getOpcode(Opcodes.ISTORE), answerSlot));
+            il.add(new VarInsnNode(want.getOpcode(Opcodes.ILOAD), value));
+            il.add(new VarInsnNode(want.getOpcode(Opcodes.ILOAD), answerSlot));
+            il.add(helperCall(answer, "(" + want.getDescriptor() + want.getDescriptor() + ")V"));
+        } else {
+            il.add(new InsnNode(want.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+        }
         il.add(new InsnNode(Opcodes.RETURN));
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (wrapperStatic ? Opcodes.ACC_STATIC : 0) | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
         w.instructions = il;
-        w.maxLocals = slot + 1;
+        w.maxLocals = value + 2 * want.getSize();
         w.maxStack = 4;
         node.methods.add(w);
         return w;

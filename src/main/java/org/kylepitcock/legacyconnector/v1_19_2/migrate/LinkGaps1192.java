@@ -815,4 +815,80 @@ public final class LinkGaps1192 {
         };
         return ((org.kylepitcock.legacyconnector.mixin.TreeFeatureDoPlaceInvoker1192) feature).legacyconnector$doPlace(level, random, pos, roots, trunk, setter, config);
     }
+
+    /**
+     * 1.19.2's {@code ServerLevel} constructor had no random sequences (1.20 added them). A level a mod makes is never the overworld, so it gets the
+     * overworld's, as MinecraftServer.createLevels hands them to every other level; null (the level keeps its own) only before the overworld exists.
+     */
+    public static net.minecraft.world.RandomSequences randomSequencesOf(net.minecraft.server.MinecraftServer server) {
+        net.minecraft.server.level.ServerLevel overworld = server == null ? null : server.overworld();
+        return overworld == null ? null : overworld.getRandomSequences();
+    }
+
+    // ---- batch E: fields and calls of blocks, world generation and trades whose 1.19.2 form 1.21.1 changed
+
+    /**
+     * 1.19.2/1.20.1 {@code plate.sensitivity}: 1.20 moved it to the plate's block set type (stone plates react to mobs, others to every entity);
+     * null for a 1.19.2 plate made without one (Blocks1192.NO_SENSITIVITY).
+     */
+    public static org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacySensitivity plateSensitivity(net.minecraft.world.level.block.PressurePlateBlock plate) {
+        if (plate.type == Blocks1192.NO_SENSITIVITY) return null;
+        return plate.type.pressurePlateSensitivity() == net.minecraft.world.level.block.state.properties.BlockSetType.PressurePlateSensitivity.MOBS
+                ? org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacySensitivity.MOBS
+                : org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacySensitivity.EVERYTHING;
+    }
+
+    /** 1.19.2 {@code properties.materialColor} (1.20: {@code mapColor}, the same function of the state). */
+    public static java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> propertiesMapColor(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return properties.mapColor;
+    }
+
+    public static void setPropertiesMapColor(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties,
+            java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> color) {
+        properties.mapColor = color;
+    }
+
+    /** 1.19.2 {@code state.materialColor} (1.20: {@code mapColor}, the state's own color before the block's getMapColor hook). */
+    public static net.minecraft.world.level.material.MapColor stateMapColor(net.minecraft.world.level.block.state.BlockState state) {
+        return state.mapColor;
+    }
+
+    public static void setStateMapColor(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.MapColor color) {
+        state.mapColor = color;
+    }
+
+    /**
+     * 1.19.2 {@code generator.getPlacementsForStructure(structure, randomState)}: 1.19.3 moved the placements to the level's
+     * {@code ChunkGeneratorStructureState}; the one of the server level running this generator (with this random state) answers.
+     */
+    public static java.util.List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement> placementsForStructure(
+            net.minecraft.world.level.chunk.ChunkGenerator generator,
+            net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> structure,
+            net.minecraft.world.level.levelgen.RandomState randomState) {
+        net.minecraft.server.level.ServerChunkCache source = chunkSourceOf(generator, randomState);
+        return source == null ? java.util.List.of() : source.getGeneratorState().getPlacementsForStructure(structure);
+    }
+
+    /** 1.19.2 {@code randomState.legacyLevelSeed()}: the seed of the level it was made for (every level of a server shares the world seed). */
+    public static long legacyLevelSeed(net.minecraft.world.level.levelgen.RandomState randomState) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return 0L;
+        for (ServerLevel level : server.getAllLevels()) if (level.getChunkSource().randomState() == randomState) return level.getSeed();
+        return server.overworld().getSeed();
+    }
+
+    private static net.minecraft.server.level.ServerChunkCache chunkSourceOf(net.minecraft.world.level.chunk.ChunkGenerator generator,
+            net.minecraft.world.level.levelgen.RandomState randomState) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        net.minecraft.server.level.ServerChunkCache any = null;
+        for (ServerLevel level : server.getAllLevels()) {
+            net.minecraft.server.level.ServerChunkCache source = level.getChunkSource();
+            if (source.getGenerator() != generator) continue;
+            if (randomState == null || source.randomState() == randomState) return source;
+            if (any == null) any = source;
+        }
+        return any;
+    }
 }

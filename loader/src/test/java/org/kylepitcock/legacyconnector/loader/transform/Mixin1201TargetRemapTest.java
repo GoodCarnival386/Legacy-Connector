@@ -212,7 +212,9 @@ class Mixin1201TargetRemapTest implements Opcodes {
         MethodNode w = find(n, "onLoot$mcc1201");
         assertNotNull(w);
         assertEquals("(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;Z" + CI + ")V", w.desc);
-        assertEquals(1, calls(w, "zeroInt"), "the removed looting level is zero");
+        // the removed looting level is the one Forge passed for this death (DeathLooting1201.read); the injection answers nothing, so no answer call
+        assertEquals(1, calls(w, "read"), "the removed looting level is read for this death");
+        assertEquals(0, calls(w, "zeroInt"));
         assertEquals(1, st.repair.repaired);
 
         ClassNode m = mixin("m/MobMixin", "net/minecraft/world/entity/Mob");
