@@ -646,6 +646,54 @@ public final class CoremodSites {
         public static final Site FIRST_PERSON_ARM = site("first person arm", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
                 "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head-cancel");
+        /**
+         * RenderPlayer.renderFirstPersonArm, first thing, the other way round: a hook that answers false leaves the game's own arm out, the method goes
+         * on after it (Fisk's Superheroes draws a suit's arm there). Values: the player renderer, the player.
+         */
+        public static final Site FIRST_PERSON_ARM_DRAWS = site("first person arm (whether the game draws it)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(boolean.class);
+        /** RenderPlayer.renderFirstPersonArm, last thing (after the arm is drawn). Values: the player renderer, the player. */
+        public static final Site FIRST_PERSON_ARM_END = site("first person arm (end)", new Class<?>[] {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#tail");
+
+        /**
+         * RenderPlayer.doRender: how far a sneaking player is drawn lower (0.125; a size mod scales it). Place: 1.21's crouch offset of the player renderer
+         * (2/16 times the player's scale), scaled by the hook's answer over 0.125. Values: the player, the offset.
+         */
+        public static final Site SNEAK_RENDER_OFFSET = site("sneaking player render offset", new Class<?>[] {PLAYER, double.class},
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125")
+                .returns(double.class);
+
+        /** {@link #SNEAK_RENDER_OFFSET}: the factor for the modern crouch offset (1 without a hook). */
+        public static double sneakRenderFactor(net.minecraft.world.entity.player.Player player) {
+            if (!SNEAK_RENDER_OFFSET.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return 1.0;
+            return ((Number) SNEAK_RENDER_OFFSET.modify(1, view, 0.125)).doubleValue() / 0.125;
+        }
+
+        private static final String GUI_ENTITY = "net/minecraft/client/gui/inventory/GuiInventory.func_147046_a(IIIFFLnet/minecraft/entity/EntityLivingBase;)V";
+        /**
+         * GuiInventory.drawEntityOnScreen: the size the entity is drawn at (each argument of its glScalef; a size mod keeps a giant in the box). Place:
+         * the scale 1.21's {@code renderEntityInInventoryFollowsAngle} starts from (before it divides by the entity's own scale). Values: the scale, the
+         * entity.
+         */
+        public static final Site INVENTORY_ENTITY_SCALE = site("inventory entity scale", new Class<?>[] {int.class, LIVING},
+                GUI_ENTITY + "#before:iload 2", GUI_ENTITY + "#before:invokestatic org/lwjgl/opengl/GL11.glScalef(FFF)V").returns(float.class);
+        /** GuiInventory.drawEntityOnScreen: the x the entity is drawn at. Values: x, y (the feet), the entity. */
+        public static final Site INVENTORY_ENTITY_X = site("inventory entity x", new Class<?>[] {int.class, int.class, LIVING},
+                GUI_ENTITY + "#before:ldc 50.0").returns(float.class);
+        /** {@link #INVENTORY_ENTITY_SCALE}. */
+        public static float inventoryScale(net.minecraft.world.entity.LivingEntity entity, int scale) {
+            if (!INVENTORY_ENTITY_SCALE.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return scale;
+            return ((Number) INVENTORY_ENTITY_SCALE.modify(0, scale, view)).floatValue();
+        }
+
+        /** {@link #INVENTORY_ENTITY_X}. */
+        public static float inventoryX(net.minecraft.world.entity.LivingEntity entity, float x, float feetY) {
+            if (!INVENTORY_ENTITY_X.active() || !(EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase view)) return x;
+            return ((Number) INVENTORY_ENTITY_X.modify(0, Math.round(x), Math.round(feetY), view)).floatValue();
+        }
 
         /** {@link #LIMB_SWING_RENDER} and {@link #LIMB_AMOUNT_RENDER}. */
         public static float limb(Site site, net.minecraft.world.entity.LivingEntity entity, float value) {

@@ -1419,6 +1419,21 @@ Follow-up isolated tests and original bytecode review:
   callback failures, 3 tile entities saved and loaded, 48 menus opened with matching client layouts, 134 recipes, the strip's
   source-pixel checks. Still unverified as above. `test_b173_one.py` starts the Gradle wrapper by its absolute path (Windows
   found no bare `gradlew.bat`).
+- IndustrialCraft v1.00 alone (2026-12-20) passes the isolated headless smoke test: 27 of 27 blocks placed, 8 tile entities
+  saved and loaded, 23 menus opened with matching client layouts, shift-click 20 of 20. Two of its shaped recipes name a pattern
+  letter with no ingredient (one key defined twice and another never; a lower-case letter for an upper-case key). Beta's
+  `CraftingManager.addRecipe` read such a letter as an empty slot and the recipe crafted; the layer dropped the whole recipe.
+  It now keeps an empty slot there (`RecipesB173.keptRow`, any mod): 257 of 259 recipes translate. The two left turn matter
+  into water and lava blocks, which have no item in the host game (counted as not translated). The generator's shift-click logs
+  an out-of-bounds index: its own container counts 3 machine slots and adds 2, so Beta failed the same way; the layer catches it.
+  Not tested in a game client.
+- Equivalent Exchange 3.53 alone (2026-12-20; the local archive holds 3.53, not the queued 3.55) passes the isolated headless
+  smoke test: 11 blocks, 42 items, 626 of 626 recipes, 128 menus opened with matching client layouts, shift-click 32 of 32.
+  It replaces vanilla farmland: it clears id 60, builds its own block there and writes `Block.FARMLAND` through
+  `ModLoader.setPrivateValue`. The layer serves that constant at run time (reads answer the id table's entry), so the write
+  failed with "no such field". Such a write to a vanilla `Block`/`Item` constant is now accepted when its value is that id's entry
+  (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The replacement itself stays the vanilla block,
+  as for every replacement (counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
 - The runner requires every staged entrypoint to construct and rejects logged callback failures even without exception stacks.
   A successful Gradle exit alone never establishes compatibility.
 

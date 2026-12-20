@@ -64,6 +64,25 @@ class PickerTest(unittest.TestCase):
         self.assertEqual(picker.infer("Y:/r/test-mods-152/Thing-1.5.2.jar"), "1.5.2")
         self.assertEqual(picker.infer("Y:/r/1.12.2 test mods/Old-1.5.2.jar"), "1.5.2")
 
+    def test_mod_version_token_loses_to_mcmod_info_and_an_earlier_minecraft_version(self):
+        # an unlabelled folder: the Minecraft major.minor written first wins over the mod's own version (1.5.2)
+        self.assertEqual(picker.infer("Y:/r/corpus/Baubles-1.12-1.5.2.jar"), "1.12.2")
+        self.assertEqual(picker.infer("Y:/r/corpus/Thaumcraft-1.7.10-4.2.3.5.jar"), "1.7.10")
+        self.assertEqual(picker.infer("Y:/r/corpus/Thing-1.5.2.jar"), "1.5.2")
+        self.assertEqual(picker.infer("Y:/r/corpus/Thing-1.7-1.5.2.jar"), "1.5.2")  # 1.7 names two hosted versions: no answer
+        import zipfile
+        with tempfile.TemporaryDirectory() as t:
+            jar = os.path.join(t, "Odd-1.5.2.jar")
+            with zipfile.ZipFile(jar, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "odd", "mcversion": "1.12"}]')
+            self.assertEqual(picker.infer(jar), "1.12.2")
+            jar2 = os.path.join(t, "Odd2-1.5.2.jar")
+            with zipfile.ZipFile(jar2, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "odd", "mcversion": "${mcversion}"}]')
+            self.assertEqual(picker.infer(jar2), "1.5.2")
+            st, path, _ = picker.pick("1.12.2", "Odd", [(t, picker.listing(t))])
+            self.assertEqual((st, os.path.basename(path)), ("ok", "Odd-1.5.2.jar"))
+
     def test_a_suite_line_keeps_a_jar_name_with_spaces(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "s.txt")
