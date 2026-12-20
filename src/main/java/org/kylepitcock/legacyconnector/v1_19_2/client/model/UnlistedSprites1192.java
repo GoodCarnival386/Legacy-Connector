@@ -106,7 +106,8 @@ public final class UnlistedSprites1192 implements SpriteSource {
         } else if (json instanceof JsonObject o) {
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                 if (e.getKey().equals(key) && e.getValue().isJsonPrimitive()) {
-                    ResourceLocation id = ResourceLocation.tryParse(e.getValue().getAsString());
+                    String v = e.getValue().getAsString();
+                    ResourceLocation id = v.equals(v.toLowerCase(java.util.Locale.ROOT)) ? ResourceLocation.tryParse(v) : null;
                     if (id != null) out.add(id);
                 } else {
                     collect(e.getValue(), key, out);
@@ -115,18 +116,26 @@ public final class UnlistedSprites1192 implements SpriteSource {
         }
     }
 
-    /** Every string value that reads as an id (texture names; a "#name" reference is not one). */
+    /** The values of every {@code textures} object (at any depth: a loader's parts and children have their own) that read as a texture id. */
     private static void strings(JsonElement json, Deque<ResourceLocation> out) {
         if (json == null) return;
         if (json.isJsonArray()) {
             for (JsonElement e : json.getAsJsonArray()) strings(e, out);
         } else if (json instanceof JsonObject o) {
-            for (Map.Entry<String, JsonElement> e : o.entrySet()) strings(e.getValue(), out);
-        } else if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
-            String s = json.getAsString();
-            if (s.isEmpty() || s.startsWith("#")) return;
-            ResourceLocation id = ResourceLocation.tryParse(s);
-            if (id != null) out.add(id);
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                if (e.getKey().equals("textures") && e.getValue() instanceof JsonObject textures) {
+                    for (JsonElement t : textures.asMap().values()) {
+                        if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isString()) continue;
+                        String v = t.getAsString();
+                        // "#name" is a reference; an id is lower case (a stray capitalised string is not one)
+                        if (v.isEmpty() || v.startsWith("#") || !v.equals(v.toLowerCase(java.util.Locale.ROOT))) continue;
+                        ResourceLocation id = ResourceLocation.tryParse(v);
+                        if (id != null) out.add(id);
+                    }
+                } else if (!e.getKey().equals("elements")) {
+                    strings(e.getValue(), out);
+                }
+            }
         }
     }
 }

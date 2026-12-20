@@ -29,7 +29,8 @@ public abstract class ReloadableServerRegistriesLegacyTables1192Mixin {
             return;
         }
         try {
-            LegacyLootData.applyTables((Map<ResourceLocation, JsonElement>) map, (BiConsumer<ResourceLocation, JsonElement>) parse, resources);
+            LegacyLootData.applyTables((Map<ResourceLocation, JsonElement>) map, (BiConsumer<ResourceLocation, JsonElement>) parse, resources,
+                    (RegistryOps<JsonElement>) ops);
         } catch (RuntimeException | LinkageError e) {
             // not parsed again: tables the hooks already passed on are registered, a second pass would register them twice
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Loot").warn("Legacy loot table hooks failed part way; tables after the failure are missing", e);

@@ -286,6 +286,31 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
+    void missingArrayFieldReadsAnEmptyArray() {
+        // 1.18.2's ToastComponent.visible (an array, a List since 1.20): the mod's clear() ran Arrays.fill(visible, null) and threw on null
+        ClassNode c = cls("mod/A", "java/lang/Object");
+        MethodNode m = method(c);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, SUB, "visible", "[Lnet/minecraft/world/Base;");
+        m.visitInsn(POP);
+        m.visitFieldInsn(GETSTATIC, SUB, "counts", "[I");
+        m.visitInsn(POP);
+        m.visitFieldInsn(GETSTATIC, SUB, "grid", "[[Ljava/lang/String;");
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        assertTrue(s.apply(c) > 0);
+        java.util.List<String> made = new java.util.ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) {
+            assertFalse(in instanceof FieldInsnNode);
+            assertFalse(in.getOpcode() == ACONST_NULL);
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == ANEWARRAY) made.add(t.desc);
+            if (in instanceof org.objectweb.asm.tree.IntInsnNode i && i.getOpcode() == NEWARRAY) made.add("T" + i.operand);
+        }
+        assertEquals(java.util.List.of(BASE, "T" + T_INT, "[Ljava/lang/String;"), made);
+    }
+
+    @Test
     void tagConstantOfAMissingClassIsAKeyNotNull() {
         // a library's tag holder class its native build renamed: ItemStack.is(null) threw in the mod's right-click handler
         String tag = "Lnet/minecraft/tags/TagKey;";

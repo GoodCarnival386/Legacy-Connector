@@ -195,7 +195,8 @@ public final class RenderTypes1165 {
                 h.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST()));
         FixedFunctionPrograms.shading(program, h.diffuse, h.lightmap, h.overlay);
         FixedFunctionPrograms.texProj(program, tex == null ? null : tex[0], tex == null ? null : tex[1]);
-        FixedFunctionPrograms.clip(program, null, null);
+        Matrix4f[] clip = GlFixed1165.clip(); // raw glClipPlane planes that are on (a render type's own setup sets them)
+        FixedFunctionPrograms.clip(program, clip == null ? null : clip[0], clip == null ? null : clip[1]);
         float[] c = RenderSystem.getShaderFogColor();
         int mode = fogMode(h.fog, RenderSystem.getShaderFogStart(), GlState1165.fogEquation());
         // the own modes measure the frame's fog distance, as the core shaders do (1.16 asked for NVIDIA's eye-radial distance)

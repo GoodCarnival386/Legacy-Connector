@@ -37,7 +37,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     /** Forge 36's tag folder of this registry ({@code RegistryBuilder.tagFolder}), or null when it was given none. */
     public String getTagFolder() {
-        return org.kylepitcock.legacyconnector.v1_16_5.migrate.TagFolders1165.folder(getRegistryKey());
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.TagFolders1165.folder(mcc$key());
     }
 
     public ResourceLocation getKey(int id) {
@@ -64,7 +64,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (mcc$view() != null) return getValue(k) != null;
         // enchantments: a vanilla or native one (data-driven in 1.21.1, never in the legacy registry) is known when getValue finds it, as on 1.20.1 where
         // they shared one registry; a loot function checking containsKey before getValue rejected every vanilla enchantment
-        if (k != null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return getValue(k) != null;
+        if (k != null && ((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return getValue(k) != null;
         Registry<V> r = mcc$registryOrNull();
         // an alias (a Forge id NeoForge renamed, registered by ForgeIds1201) answers like the id it stands for, as Forge's registry did. Followed with
         // resolve, never get(k) != null: a defaulted registry (items, blocks, fluids, entity types) answers an unknown id with its default, and every
@@ -77,7 +77,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             return true;
         }
         // a vanilla or native enchantment (data-driven in 1.21.1): known when the registries of the running reload or server have it, as getValue reads it
-        return k != null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY
+        return k != null && ((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY
                 && org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.lookupLegacy(
                         (ResourceLocation) org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat.renamedEnchantmentId(k)) != null;
     }
@@ -106,7 +106,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
         V v = r == null ? null : mcc$get(r, k);
         if (v != null && mcc$view() != null) return mcc$legacy(v);
-        if (v == null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
+        if (v == null && ((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
             // a vanilla or native enchantment: data-driven in 1.21.1, read from the registries of the running reload (recipes parse before any server exists);
             // under its 1.21.1 name when 1.21 renamed it (sweeping)
             k = (ResourceLocation) org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat.renamedEnchantmentId(k);
@@ -209,7 +209,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public Codec<V> getCodec() {
-        if (((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
+        if (((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
             // the legacy registry holds only the mods' own enchantments; a vanilla or native one (data-driven in 1.21.1, "minecraft:efficiency" in a
             // mod's data file) is found the way getValue finds it, and written back under its own id
             return ResourceLocation.CODEC.comapFlatMap(id -> {
@@ -233,7 +233,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public Optional<Holder.Reference<V>> getHolder(ResourceLocation location) {
-        return getHolder(ResourceKey.create(getRegistryKey(), location));
+        return getHolder(ResourceKey.create(mcc$key(), location));
     }
 
     public Optional<Holder.Reference<V>> getHolder(V value) {
@@ -295,12 +295,21 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     protected abstract ITagManager<V> mcc$tags();
 
+    /**
+     * The registry's key as Forge answered it. Enchantments: Forge 37-47's enchantment registry was the game's {@code minecraft:enchantment}; the
+     * layer keeps the mods' enchantments in a registry of its own ({@code LegacyEnchantments.KEY}, {@link #mcc$key}), but a library comparing this key
+     * with the vanilla one (Registrate files its entries under {@code Registries.ENCHANTMENT} and registers the ones under the event registry's key)
+     * must see the vanilla key, or it registers nothing.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public ResourceKey<? extends Registry<V>> getRegistryKey() {
-        return mcc$key();
+        ResourceKey<? extends Registry<V>> key = mcc$key();
+        return ((Object) key) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY
+                ? (ResourceKey) net.minecraft.core.registries.Registries.ENCHANTMENT : key;
     }
 
     public ResourceLocation getRegistryName() {
-        return mcc$key().location();
+        return getRegistryKey().location();
     }
 
     public ITagManager<V> tags() {

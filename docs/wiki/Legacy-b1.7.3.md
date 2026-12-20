@@ -1576,6 +1576,12 @@ chain reaches the shim's `Screen`, `EntityModel` or `EntityRenderer` is no longe
 player, particles) still are. Suite `b173-mocreatures` (the inner `MoCreatures.zip` of the 2.12.2 archive as a flat file) keeps it
 covered. Server self test only, not run in a game client.
 
+Client scenario `b173-millenaire-village` (hidden window; jars and data as flat files in `suite-jars-older/b1.7.3`, passed through
+`SEARCH_EXTRA`): Millénaire alone on a normal world. It finds a villager the village spawned, counts the village's built blocks around
+it, checks that the client draws the villager through the hosted-animal renderer, and takes shots (the villager with the mod's own name
+tag and activity, "Resting"; the village from above and from inside). PASS on 2026-12-20. The village behaviour (work, trade, building
+over time) is not checked yet.
+
 | Set | Before | After |
 |---|---|---|
 | Somnia | 4 helper classes (`mod_Somnia_GuiBed`, ...) constructed as mods, `NoSuchMethodException`, 4 failed mods | 1 mod constructs, 0 failed |
@@ -1602,7 +1608,7 @@ is synthesized, so a mod's chest subclass gets a null block entity (Pfaeff); (4)
 unverified here: BabyAnimals, NetherCraft, Fossil, Zeppelin, Dragon); (5) Portal Gun `mod_PortalGun.getInstance()` is null during block callbacks;
 (6) an unregistered legacy `Biome` instance in a mod dimension falls back with one logged failure (Labyrinths).
 
-Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`); `verify.py`
+Regression suites: `tools/dev/verify.sh b173-redpower b173-content b173-aether b173-mocreatures` (jars from `test-mods-b173`, `test-mods-mcarchive/b1.7.3`, or a folder of flat jars passed as `SEARCH_EXTRA`: a suite line names one jar, so a nested or rooted archive goes in as the payload `test_b173_one.py` stages, resources included; Aether's Phoenix bow test fails on a jar without the archive's textures. b173-redpower stays jar-missing: no Beta RedPower build is downloadable); `verify.py`
 reports `b173Mod`, `b173Blk`, `b173CbF` (failed legacy callbacks) and `b173TstF` (self tests that logged `TEST failed`). The stub list was regenerated
 (`tools/compat/probe.py <dir> --mc b1.7.3 --json raw.json --dry-run --no-history`, then `tools/dev/agent-tasks/make_stub_list.py b1.7.3 raw.json`):
 placeholders 2686 to 2528, unlinkable members 296 unchanged.

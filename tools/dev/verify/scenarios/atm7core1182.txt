@@ -54,6 +54,11 @@ mods: 1.18.2 tombstone-1.18.2-7.6.8
 mods: 1.18.2 twilightforest-1.18.2-4.1.1494-universal
 mods: 1.18.2 valhelsia_core-1.18.2-0.3.1
 mods: 1.18.2 productivebees-1.18.2-0.9.3.0
+mods: 1.18.2 Botania-1.18.2-435
+mods: 1.18.2 jei-1.18.2-9.7.2.1001
+mods: 1.18.2 Iceberg-1.18.2-forge-1.0.49
+mods: 1.18.2 LegendaryTooltips-1.18.2-1.3.1
+mods: 1.18.2 Prism-1.18.2-1.0.1
 mods: . kotlinforforge
 world: minecraft:normal
 wait 100
@@ -76,6 +81,37 @@ look 270 20
 wait 60
 expect ^create:andesite_casing productivebees:oak_wood_nest$ :: String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(2,200,0)).getBlock())) + ' ' + String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(3,200,2)).getBlock()))
 shot atm7-blocks
+# Botania's flowers draw as cutouts: its render layers are set in its model-registry handler, which threw before (the cast of the layer's
+# ForgeModelBakery to Botania's accessor mixin: AccessorCasts, and the ModelBakery.resourceManager accessor body); solid quads around the petals otherwise
+cmd /setblock 4 199 0 minecraft:grass_block
+cmd /setblock 4 199 1 minecraft:grass_block
+cmd /setblock 4 199 -1 minecraft:grass_block
+cmd /setblock 4 200 0 botania:white_mystical_flower
+cmd /setblock 4 200 1 botania:red_mystical_flower
+cmd /setblock 4 200 -1 botania:pure_daisy
+# beside the flowers, looking down at them (the block row hides them from the first spot)
+cmd /tp @s 4.5 201 -2.5
+look 0 50
+wait 40
+expect ^botania:white_mystical_flower botania:pure_daisy$ :: String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(4,200,0)).getBlock())) + ' ' + String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(4,200,-1)).getBlock()))
+shot atm7-botania-flowers
+# an item tooltip drawn through Iceberg (Legendary Tooltips frames it) on the inventory screen, with hosted JEI's item list beside it
+expect ^jei iceberg legendarytooltips botania$ :: ['jei','iceberg','legendarytooltips','botania'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
+cmd /clear @s
+cmd /give @s botania:manasteel_ingot
+# the survival inventory: the creative one opens on a tab without the player's slots; the cursor moves through MouseHandler.onMove (a hidden window
+# sends no cursor callback)
+cmd /gamemode survival @s
+wait 20
+inv
+wait 100
+expect (?i)CreativeModeInventoryScreen|InventoryScreen :: mc.screen == null ? 'none' : mc.screen.getClass().getName()
+js (function(){ var s=mc.screen; var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var slot=null; s.getMenu().slots.forEach(function(x){ if (slot == null && String(R.ITEM.getKey(x.getItem().getItem())) == 'botania:manasteel_ingot') slot=x; }); if (slot == null) return 'no ingot slot'; var w=mc.getWindow(); var gx=(s.getGuiLeft() + slot.x + 8) * w.getGuiScale(); var gy=(s.getGuiTop() + slot.y + 8) * w.getGuiScale(); Java.type('org.lwjgl.glfw.GLFW').glfwSetCursorPos(w.getWindow(), gx, gy); var L=Java.type('java.lang.Long').TYPE, D=Java.type('java.lang.Double').TYPE; var mv=Java.type('net.minecraft.client.MouseHandler').class.getDeclaredMethod('onMove', L, D, D); mv.setAccessible(true); mv.invoke(mc.mouseHandler, w.getWindow(), gx, gy); return 'hover ' + gx + ' ' + gy; })()
+wait 40
+shot atm7-tooltip
+js mc.setScreen(null); "closed"
+wait 10
+cmd /gamemode creative @s
 cmd /clear @s
 cmd /give @s sophisticatedbackpacks:backpack
 slot 0
@@ -126,6 +162,8 @@ wait 200
 shot atm7-everdawn
 expect ^everdawn terrain [0-9]+$ :: (function(){ var H=Java.type('net.minecraft.world.level.levelgen.Heightmap$Types'); var p=mc.player; if (String(mc.level.dimension().location()) != 'blue_skies:everdawn') return 'not in everdawn: ' + mc.level.dimension().location(); var h=mc.level.getHeight(H.WORLD_SURFACE, Math.floor(p.getX()), Math.floor(p.getZ())); return h > mc.level.getMinBuildHeight() + 1 ? 'everdawn terrain ' + h : 'no terrain under the player'; })()
 logabsent Legacy mod productivebees's feature
+logabsent Legacy 1.18.2 mod botania threw
+logabsent Exception caught during firing event
 logabsent ThreadLocalRandom accessed from a different thread
 logabsent loaded too early
 logabsent Soft link

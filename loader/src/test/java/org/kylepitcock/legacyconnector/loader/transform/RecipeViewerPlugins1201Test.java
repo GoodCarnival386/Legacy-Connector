@@ -70,6 +70,15 @@ class RecipeViewerPlugins1201Test implements Opcodes {
         assertNull(RecipeViewerPlugins1201.wrap(n), "a second pass adds nothing");
     }
 
+    /** ATM7 client run 21: a hosted JEI 9 looks its VanillaPlugin up by class and refused to start when that plugin was wrapped. */
+    @Test
+    void theViewersOwnPluginsStay() {
+        ClassNode vanilla = plugin(true, "()V");
+        vanilla.name = "mezz/jei/plugins/vanilla/VanillaPlugin";
+        assertNull(RecipeViewerPlugins1201.wrap(vanilla));
+        assertEquals(1, vanilla.visibleAnnotations.size(), "the annotation stays on the viewer's own plugin");
+    }
+
     @Test
     void otherClassesAndPluginsWithoutANoArgumentConstructorStay() {
         assertNull(RecipeViewerPlugins1201.wrap(plugin(false, "()V")));

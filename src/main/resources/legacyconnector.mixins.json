@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
-    "LegacyMerchantOffersSaveMixin",
+    "LegacyMerchantOffersSaveMixin", "SavedDataWriteAttributionMixin",
     "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin", "RepairItemRecipeLegacy1201Mixin", "MapItemDataPacketLegacy1201Mixin", "FilePackResourcesLegacy1201Mixin", "ResourcePackLoaderLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin",
     "ItemStackLegacyDurability1201Mixin",
@@ -455,7 +455,7 @@
     "BoatRendererLegacyModelMixin",
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
-    "PlayerTabOverlayVisibilityMixin",
+    "PlayerTabOverlayVisibilityMixin", "ToastComponentLegacySlotsMixin",
     "SelectionListRenderAccess",
     "ButtonRenderBg1165Mixin",
     "ClientHandshakeLoginListener1165Mixin",
