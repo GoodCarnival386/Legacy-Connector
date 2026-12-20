@@ -914,6 +914,20 @@ public final class CoremodSites {
                 "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125")
                 .returns(double.class);
 
+        /**
+         * RenderBiped.doRender: how far a sneaking biped mob is drawn lower (0.125; a size mod scales it). Place: the shim's RenderBiped.doRender, which
+         * draws legacy biped mobs as 1.7.10 did. Values: the entity, the offset.
+         */
+        public static final Site BIPED_SNEAK_OFFSET = site("sneaking biped render offset", new Class<?>[] {LIVING, double.class},
+                "net/minecraft/client/renderer/entity/RenderBiped.func_76986_a(Lnet/minecraft/entity/EntityLiving;DDDFF)V#const:0.125")
+                .returns(double.class);
+
+        /** {@link #BIPED_SNEAK_OFFSET}: how far a sneaking legacy biped mob is drawn lower (0.125 without a hook). */
+        public static double bipedSneakOffset(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+            if (!BIPED_SNEAK_OFFSET.active()) return 0.125;
+            return BIPED_SNEAK_OFFSET.modify(1, entity, 0.125) instanceof Number n && Double.isFinite(n.doubleValue()) ? n.doubleValue() : 0.125;
+        }
+
         /** {@link #SNEAK_RENDER_OFFSET}: the factor for the modern crouch offset (1 without a hook). */
         public static double sneakRenderFactor(net.minecraft.world.entity.player.Player player) {
             if (!SNEAK_RENDER_OFFSET.active() || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer view)) return 1.0;
@@ -1876,6 +1890,7 @@ public final class CoremodSites {
         CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
         CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
+        CoremodSitesNet.touch(); // the play connection: world info, join, close, block and chunk packets, respawn, model parts
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
         // real key; it resolves again so the hook runs at one place only
