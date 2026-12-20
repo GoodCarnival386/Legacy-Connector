@@ -1822,6 +1822,7 @@ public final class DataConverter1201 {
                         && location.get("biome").getAsJsonPrimitive().isString()) {
                     location.add("biomes", location.remove("biome"));
                     c.hit("advancement_location_biomes");
+                    absentVanillaBiome(location, c);
                 }
             }
             advancementLocationPredicates(value, c);
@@ -1857,6 +1858,30 @@ public final class DataConverter1201 {
         }
     }
 
+    /** Minecraft 1.21.1's biomes. */
+    static final Set<String> VANILLA_BIOMES = Set.of("badlands", "bamboo_jungle", "basalt_deltas", "beach", "birch_forest", "cherry_grove",
+            "cold_ocean", "crimson_forest", "dark_forest", "deep_cold_ocean", "deep_dark", "deep_frozen_ocean", "deep_lukewarm_ocean", "deep_ocean",
+            "desert", "dripstone_caves", "end_barrens", "end_highlands", "end_midlands", "eroded_badlands", "flower_forest", "forest", "frozen_ocean",
+            "frozen_peaks", "frozen_river", "grove", "ice_spikes", "jagged_peaks", "jungle", "lukewarm_ocean", "lush_caves", "mangrove_swamp",
+            "meadow", "mushroom_fields", "nether_wastes", "ocean", "old_growth_birch_forest", "old_growth_pine_taiga", "old_growth_spruce_taiga",
+            "plains", "river", "savanna", "savanna_plateau", "small_end_islands", "snowy_beach", "snowy_plains", "snowy_slopes", "snowy_taiga",
+            "soul_sand_valley", "sparse_jungle", "stony_peaks", "stony_shore", "sunflower_plains", "swamp", "taiga", "the_end", "the_void",
+            "warm_ocean", "warped_forest", "windswept_forest", "windswept_gravelly_hills", "windswept_hills", "windswept_savanna", "wooded_badlands");
+
+    /**
+     * A location predicate's {@code biomes} naming a vanilla biome that does not exist ({@code minecraft:deep_warm_ocean}, a name from before 1.18):
+     * 1.20.1 kept the biome as a key and the predicate never matched; 1.21.1 resolves the name and fails the whole file (a fishing loot table
+     * lost every entry). An empty biome list matches nothing, as before.
+     */
+    static void absentVanillaBiome(JsonObject location, Ctx c) {
+        JsonElement b = location.get("biomes");
+        if (!isString(b)) return;
+        String name = b.getAsString();
+        if (!name.startsWith("minecraft:") || VANILLA_BIOMES.contains(name.substring("minecraft:".length()))) return;
+        location.add("biomes", new JsonArray());
+        c.hit("legacy_predicate_absent_biome");
+    }
+
     /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
     private static final Map<String, String> FEATURE_STRUCTURES = Map.of(
             "minecraft:village", "#minecraft:village", "minecraft:mineshaft", "#minecraft:mineshaft", "minecraft:ocean_ruin", "#minecraft:ocean_ruin",
@@ -1869,6 +1894,7 @@ public final class DataConverter1201 {
         if (o.has("biome") && !o.has("biomes") && isString(o.get("biome"))) {
             o.addProperty("biomes", id(o.remove("biome").getAsString()));
             c.hit("legacy_predicate_location");
+            absentVanillaBiome(o, c);
         }
         for (String old : new String[] {"feature", "structure"}) {
             if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
