@@ -382,6 +382,13 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 - **Metrics** are parsed from `logs/latest.log` by `tools/dev/verify/verify.py` (`python verify.py parse <log> <crash-dir>`; unit tests:
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached.
+  The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
+  Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
+  without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
+  blocks gone after 60 ticks are listed (`Blocks gone after 60 ticks:`); most are meant to go in the original too: flowing fluid levels (a mod's
+  own fluid class may keep its source at another metadata, PowerCrystalsCore's at `quantaPerBlock - 1`), plants and blocks without support,
+  falling blocks, lights and markers. The village test counts a legacy building overlapping another building or a street; the water tiles under a
+  village with legacy buildings (`LegacyMarkerPiece`, they place nothing) do not count, and an overlap names the pieces it hits.
   When the server stops, the self test logs one `LEDGER SUMMARY:` line (`LedgerSummary`) with the diagnostics ledgers' totals as
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
   dropped, tile entities lost and entity spawns refused during generation, empty renders and models, shaders) and the number of probes the
