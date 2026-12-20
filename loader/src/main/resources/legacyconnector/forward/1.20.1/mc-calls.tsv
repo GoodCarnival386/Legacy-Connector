@@ -476,6 +476,7 @@ net/minecraft/world/item/ItemStack	equals	(Lnet/minecraft/world/item/ItemStack;Z
 net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	getEntries	()Lnet/neoforged/neoforge/common/util/MutableHashedLinkedMap;	RoundCompat	tabEntries	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasFrostWalker	(Lnet/minecraft/world/entity/LivingEntity;)Z	RoundCompat	hasFrostWalker	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getFireAspect	-
+net/minecraft/world/item/armortrim/ArmorTrim	appendUpgradeHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	ApiCompat	appendUpgradeHoverText	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getKnockbackBonus	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasBindingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasBindingCurse	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasVanishingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasVanishingCurse	-
@@ -2288,3 +2289,8 @@ net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupantWithPresetT
 net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
 net/minecraft/world/item/trading/MerchantOffer	$set$baseCostA	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostA	-
 net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/item/crafting/Ingredient;)V	MiscCompat	setTemptItems	-
+# 1.20.1 ContainerSingleItem defaults over slot 0 (1.21.1: getTheItem/removeTheItem/setTheItem); a call on any implementing class, unless the mod
+# declares the method itself (a respawn spawner block entity saved getFirstItem(), which was soft-linked to an empty stack)
+net/minecraft/world/ticks/ContainerSingleItem	getFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	firstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/ticks/ContainerSingleItem	removeFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	removeFirstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/ticks/ContainerSingleItem	setFirstItem	(Lnet/minecraft/world/item/ItemStack;)V	AbstractGaps1201	setFirstItem	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)V

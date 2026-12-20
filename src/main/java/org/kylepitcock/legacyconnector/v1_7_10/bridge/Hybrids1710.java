@@ -12,6 +12,7 @@ import org.kylepitcock.legacyconnector.core.crossversion.Hybrid;
  * replacing a registered block does ({@link BlockBridge#adoptModBlock}).
  */
 final class Hybrids1710 implements Hybrid.Host {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/CrossVersion");
     private static final ThreadLocal<Boolean> REGISTERING = ThreadLocal.withInitial(() -> false);
     /** The name each held-back hybrid's parent registered it under (Botania's {@code setBlockName("terraPlate")}). */
     private static final java.util.Map<Object, String> HELD = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
@@ -52,6 +53,45 @@ final class Hybrids1710 implements Hybrid.Host {
             REGISTERING.set(false);
         }
         return block.mcc$modern == null ? null : BlockBridge.modernBlock(block);
+    }
+
+    @Override
+    public int registerUnclaimed() {
+        java.util.List<java.util.Map.Entry<Object, String>> held;
+        synchronized (HELD) {
+            held = new java.util.ArrayList<>(HELD.entrySet());
+        }
+        int n = 0;
+        for (var e : held) {
+            if (!(e.getKey() instanceof Block block) || block.mcc$modern != null) continue;
+            String name = defaultName(block);
+            int colon = name == null ? -1 : name.indexOf(':');
+            if (colon <= 0) continue;
+            // only a block the parent's own block fields hold now: the parent's later release registered from those fields (an add-on that
+            // swapped one in preInit); a hybrid only the add-on holds (ExtraBotany's creative-tab flower) was never registered there either
+            Block taken = BlockBridge.byLooseName(name.substring(0, colon), name.substring(colon + 1));
+            if (taken == null || taken == block || !heldBy(BlockBridge.constructedBy(taken), block)) continue;
+            if (register(block, name.substring(0, colon), name.substring(colon + 1)) == null) continue;
+            n++;
+            LOG.info("Registered {} as {} in the place of the block registered there: a field of {} holds it now, which its parent's release for "
+                    + "the add-on's version registered", block.getClass().getName(), name, BlockBridge.constructedBy(taken).getName());
+        }
+        return n;
+    }
+
+    /** Whether a static field of {@code holder} holds {@code value}. */
+    private static boolean heldBy(Class<?> holder, Object value) {
+        if (holder == null) return false;
+        for (java.lang.reflect.Field f : holder.getDeclaredFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || !f.getType().isInstance(value)) continue;
+            try {
+                f.setAccessible(true);
+                if (f.get(null) == value) return true;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // a field this layer cannot read: not evidence
+            }
+        }
+        return false;
     }
 
     @Override

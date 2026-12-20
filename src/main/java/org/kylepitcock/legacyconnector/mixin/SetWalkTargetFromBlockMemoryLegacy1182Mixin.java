@@ -28,7 +28,7 @@ public abstract class SetWalkTargetFromBlockMemoryLegacy1182Mixin {
     }
 
     /** 1.18.2 {@code start}: its own work is the 1.21.1 behavior, run after it when no mod cancelled it. */
-    private void start(ServerLevel level, Villager villager, long time) {
+    protected void start(ServerLevel level, Villager villager, long time) {
         WalkTargets1182.proceed(this);
     }
 }

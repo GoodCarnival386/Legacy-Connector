@@ -141,6 +141,7 @@ public final class CoremodHookDiscovery {
         for (MethodNode m : before.methods) methods.put(m.name + m.desc, m);
         for (MethodNode m : after.methods) {
             MethodNode old = methods.get(m.name + m.desc);
+            if (old == null) old = inherited(after, m);
             if (old == null) continue;
             Map<String, Integer> seen = new HashMap<>();
             Map<String, Integer> seenRaw = new HashMap<>();
@@ -328,6 +329,19 @@ public final class CoremodHookDiscovery {
     }
 
     /** A method's instructions as text, one per instruction; labels, line numbers and jump targets are left out (they move with every insertion). */
+    /**
+     * A game method the transformer added to the class as an override (an SRG {@code func_} name, returning nothing; it asks the mod's hook and then,
+     * or instead, calls the inherited one): before, the class inherited it. Compared with an empty body, the override's hook is a place at the head of
+     * that method ({@code Class.func_x(...)#head}), which the layer offers where its class declares the method;
+     * mods' own added methods have other names and stay structural additions. Null for anything else.
+     */
+    static MethodNode inherited(ClassNode after, MethodNode m) {
+        if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0 || !m.name.startsWith("func_") || !m.desc.endsWith(")V")) return null;
+        MethodNode empty = new MethodNode(m.access, m.name, m.desc, null, null);
+        empty.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
+        return empty;
+    }
+
     public static List<String> text(MethodNode m) {
         List<String> out = new ArrayList<>();
         for (AbstractInsnNode insn : m.instructions) {
