@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** 1.18.2's {@code SurfaceSystem.getOrCreateNoise}/{@code getOrCreateRandomFactor} give what the world's {@code RandomState} gives since 1.19. */
+/** 1.18.2's {@code SurfaceSystem.getOrCreateNoise}/{@code getOrCreateRandomFactory} give what the world's {@code RandomState} gives since 1.19. */
 class SurfaceNoise1182Test {
     @BeforeAll
     static void bootstrap() {
@@ -42,7 +42,7 @@ class SurfaceNoise1182Test {
     void randomFactorIsTheRandomStatesFactory() {
         RandomState state = RandomState.create(VanillaRegistries.createLookup().asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, 7L);
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("blue_skies", "test");
-        PositionalRandomFactory bridged = NoiseChunks1182.getOrCreateRandomFactor(state.surfaceSystem(), id);
+        PositionalRandomFactory bridged = NoiseChunks1182.getOrCreateRandomFactory(state.surfaceSystem(), id);
         PositionalRandomFactory own = state.getOrCreateRandomFactory(id);
         assertEquals(own.at(3, 64, -9).nextLong(), bridged.at(3, 64, -9).nextLong());
     }
