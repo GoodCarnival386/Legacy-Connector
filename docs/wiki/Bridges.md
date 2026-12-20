@@ -292,10 +292,22 @@ translated in place) meet through that modern object. One copy of a mod serves t
   preInit on (`VersionBridges1710`, bound to the hosted items once that version's registry events ran), the ore dictionary already answers
   across versions, and old message formats go through `CrossImc.registerTranslator`. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
   (`compat/enderio/EnderIO1710On1122`): 1.7.10 Simply Jetpacks' Dark Soularium alloy and flight control unit soul binding reach the 1.12.2
-  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat` (XML) and `recipe:soulbinder` (NBT) are rewritten
-  as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads; fuels, coolants and the other keys 1.12.2 still reads
-  go through unchanged. Not carried over (logged once each): `recipe:enchanter`, `recipe:slicensplice`, the painter, powered spawner and soul
-  vial lists, and disabled recipe groups. ME and OpenComputers conduit names bind only when those modules load, as in 1.7.10.
+  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
+  (XML) and `recipe:soulbinder` (NBT) are rewritten as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads.
+  They go under the sender's id marked `(1.7.10)`: 1.12.2 EnderIO groups IMC recipes by sender and refuses a duplicate name inside a group,
+  and a mod present in both releases (EnderCore) sends its own 1.12.2 recipe for the same enchantment.
+  An enchanter recipe is named the way EnderIO names its own (`Enchanter: <enchantment>`), so it replaces the recipe for that enchantment as
+  1.7.10's merge did. It names the 1.12.2 enchantment with the same translation key (vanilla's keep their numeric ids) and costs what 1.12.2
+  charges for that enchantment (`costMultiplier="1"`, the value EnderIO gave all of its own recipes when 1.12.2 dropped the cost per level).
+  The powered spawner's blacklist and cost multipliers go into 1.12.2 EnderIO's entity data registry right after its IMC handler has read
+  its spawner file (`CrossImc.afterImc`); a cost replaces the value on that entity's entry and keeps its other settings, as 1.7.10's cost map
+  did. The soul vial blacklist goes as 1.12.2's own `soulVial:blacklist:add` with the entity's registry name; entity names are those the
+  sender gave (Blood Magic 1.7.10 sends its demons' bare names, which never matched their registered names in 1.7.10 either). Fuels,
+  coolants, the painter lists and the other keys 1.12.2 still reads go through unchanged. Not carried over (logged): disabled recipe groups,
+  a slice'n'splice recipe with an empty slot (1.12.2's reads exactly six inputs), and an enchantment that has no 1.12.2 counterpart of the
+  same name. 1.7.10 EnderIO passed its message key instead of the XML to the slice'n'splice parser, so `recipe:slicensplice` added nothing
+  there; it is translated as the sender meant it. ME and OpenComputers conduit names bind only when those modules load, as in 1.7.10.
+  Both platforms post the IMC event to every mod, with or without messages, as FML does (1.12.2 EnderIO reads its recipe files there).
 - **Another version's coremods.** A coremod's hooks into a mod that the pack runs in another version's release go into that release
   (`transform/ForeignCoremods`, called from the locator's coremod patcher). For example, Incorporeal (1.12.2) hooks its corporea inhibitor
   and inventory wrap into the hosted 1.7.10 Botania. FML ran every transformer on every class, so this matches what the coremod expects. A

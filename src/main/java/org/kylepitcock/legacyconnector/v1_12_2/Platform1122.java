@@ -500,9 +500,12 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void interMod(LegacyModRecord mod) throws Exception {
         Loader.mcc$setState(LoaderState.INITIALIZATION);
-        // IMC is delivered after every mod's init and before any postInit
+        // IMC is delivered after every mod's init and before any postInit; FML posts the event to every mod, with or without messages (1.12.2
+        // EnderIO reads its own recipe files in its handler)
+        org.kylepitcock.legacyconnector.core.crossversion.CrossImc.imcStarting("1.12.2", mod.legacyId);
         var messages = legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.mcc$drain(mod.legacyId);
-        if (!messages.isEmpty()) dispatch(mod, new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(messages));
+        dispatch(mod, new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(messages));
+        org.kylepitcock.legacyconnector.core.crossversion.CrossImc.imcDone("1.12.2", mod.legacyId);
     }
 
     @Override
