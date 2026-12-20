@@ -18,7 +18,7 @@ RESOURCE_DIRS = [os.path.join(ROOT, 'build', 'resources', 'main'), os.path.join(
 IGNORE = {
     'META-INF/legacyconnector/custom-stats.txt', 'META-INF/legacyconnector/map-decorations.txt', 'META-INF/legacyconnector/milk-fluid.txt',
     'META-INF/legacyconnector/mixin-dropped.txt', 'META-INF/legacyconnector/original-files.tsv', 'META-INF/legacyconnector/provenance.json',
-    'legacyconnector/native_items.png',
+    'legacyconnector/native_items.png', 'META-INF/legacyconnector/loot-serializer-hooks.txt',
 }
 # names built at run time: SrgNames / NotchNames (1.7.10, 1.12.2, 1.6.4 .. 1.4.7), Vanilla1122, BlockBridge, Frames1192, LegacyGson
 DYNAMIC = (
