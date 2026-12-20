@@ -58,6 +58,12 @@ public final class ReflectiveAdapters1201 {
             if (owner == net.minecraft.world.item.crafting.RecipeManager.class && "byType".equals(name) && params.length == 1
                     && params[0] == net.minecraft.world.item.crafting.RecipeType.class)
                 return ReflectiveAdapters1201.class.getMethod("recipeManagerByType", Object.class, net.minecraft.world.item.crafting.RecipeType.class);
+            // ChunkGenerator.codec() / BiomeSource.codec() up to 1.20.1 answered a Codec; 1.21.1's answer a MapCodec, which the caller's cast to Codec fails on
+            // (a mod asks a generator's codec to find its registry name). The Codec view of the map codec, as a direct call gets (mc-bridges.tsv, EntityCompat.toMapCodec)
+            if (owner == net.minecraft.world.level.chunk.ChunkGenerator.class && "codec".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("chunkGeneratorCodec", Object.class);
+            if (owner == net.minecraft.world.level.biome.BiomeSource.class && "codec".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("biomeSourceCodec", Object.class);
             if (owner == net.minecraft.world.item.crafting.ShapedRecipe.class) {
                 Method shaped = shapedStatic(name, params);
                 if (shaped != null) return shaped;
@@ -66,6 +72,26 @@ public final class ReflectiveAdapters1201 {
             throw new IllegalStateException(e);
         }
         return null;
+    }
+
+    /** {@code chunkGenerator.codec()} as 1.20.1 and older answered it: a Codec (the receiver comes first, as Method.invoke hands it on). */
+    public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(Object generator) {
+        return mapCodecOf(net.minecraft.world.level.chunk.ChunkGenerator.class, generator);
+    }
+
+    public static com.mojang.serialization.Codec<?> biomeSourceCodec(Object source) {
+        return mapCodecOf(net.minecraft.world.level.biome.BiomeSource.class, source);
+    }
+
+    /** The protected {@code codec()} of a generator or biome source, as the Codec view of its map codec. */
+    private static com.mojang.serialization.Codec<?> mapCodecOf(Class<?> owner, Object receiver) {
+        try {
+            java.lang.reflect.Method codec = owner.getDeclaredMethod("codec");
+            codec.setAccessible(true);
+            return ((com.mojang.serialization.MapCodec<?>) codec.invoke(receiver)).codec();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Legacy Connector: " + owner.getSimpleName() + ".codec() is not callable", e);
+        }
     }
 
     private static Method shapedStatic(String name, Class<?>[] params) throws NoSuchMethodException {
