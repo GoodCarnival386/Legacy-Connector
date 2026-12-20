@@ -206,6 +206,8 @@ class FieldAccessRows1201Test {
         var trident = FieldAccessRows1201.find(net.minecraft.world.entity.projectile.ThrownTrident.class, "tridentItem");
         assertNotNull(trident);
         assertTrue(trident.instance());
+        // a mod sets the stack of a trident it built (setPrivateValue): the write goes to AbstractArrow's pickup stack
+        assertNotNull(trident.setter());
     }
 
     @Test

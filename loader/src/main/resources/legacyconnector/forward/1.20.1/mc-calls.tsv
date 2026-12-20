@@ -1563,6 +1563,7 @@ net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/r
 # IntProvider.codec(min, max, codec) (bounds check around a provider codec) is validateCodec in 1.21.1, same arguments
 net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
+net/minecraft/world/entity/projectile/ThrownTrident	$set$tridentItem	(Lnet/minecraft/world/item/ItemStack;)V	Round19Compat	setTridentItem	-
 # TestFunction(batch, name, structure, rotation, maxTicks, setupTicks, required, requiredSuccesses, maxAttempts, function) is the 1.21.1 record constructor with manualOnly and skyAccess off (1.20.1 had neither) and the two counts in the record order; =args so a subclass's super call is rewritten too
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	=args	0,1,2,3,4,5,6,false,8,7,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
 # TestFunction is a record in 1.21.1: its 1.20.1 getters are the record accessors (a subclass that overrides one gets a bridge, mc-bridges.tsv)
