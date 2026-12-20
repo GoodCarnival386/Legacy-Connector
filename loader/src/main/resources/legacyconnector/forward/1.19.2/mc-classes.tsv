@@ -113,6 +113,11 @@ net/neoforged/neoforge/common/crafting/MultiItemValue	org/kylepitcock/legacyconn
 net/minecraft/client/OptionInstance$TooltipSupplierFactory	java/util/function/Function	hand
 # --- ATM8 common gaps: 1.19.2 GameEvent.Message (gone in 1.19.4), the argument of a 1.19.2 listener's handleGameEvent
 net/minecraft/world/level/gameevent/GameEvent$Message	org/kylepitcock/legacyconnector/v1_19_2/migrate/GameEventMessage1192	hand
+# 1.19.2 VibrationListener (gone in 1.19.4, VibrationSystem took its place): a listener an entity of a 1.19.2 mod builds and ticks itself, on 1.21.1's
+# vibration system; its config interface (implemented by the entity) and the vibration on its way keep their 1.19.2 shapes
+net/minecraft/world/level/gameevent/vibrations/VibrationListener	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192	hand
+net/minecraft/world/level/gameevent/vibrations/VibrationListener$VibrationListenerConfig	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192$Config	hand
+net/minecraft/world/level/gameevent/vibrations/VibrationListener$ReceivingEvent	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192$ReceivingEvent	hand
 # --- ATM8 gaps: the pack section serializer (gone in 1.19.3; PackMetadataSection.TYPE reads the section now)
 net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	hand
 net/minecraft/network/protocol/game/ClientboundPlayerPositionPacket$RelativeArgument	net/minecraft/world/entity/RelativeMovement	hand
