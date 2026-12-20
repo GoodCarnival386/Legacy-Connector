@@ -3039,6 +3039,9 @@ public final class Forge1201Transformer {
      * and FML 4 stops the launch on them. A valid value stays as written; a leading {@code v} goes; anything else gets a {@code 0-} prefix, an empty
      * one {@code 0.0.0-legacy}.
      */
+    /** Key of a {@code [[mods]]} entry holding the version as the mod declared it, when {@link #modVersion} changed it (NeoForge ignores the key). */
+    public static final String LEGACY_VERSION_KEY = "legacyConnectorVersion";
+
     static String modVersion(String value, String jarVersion) {
         String v = value;
         Matcher ph = TOML_PLACEHOLDER.matcher(v);
@@ -3159,6 +3162,10 @@ public final class Forge1201Transformer {
                 if (fixed != null) {
                     out.append(m.group(1)).append("version").append(m.group(3)).append('"').append(fixed.replace("\\", "\\\\").replace("\"", "\\\""))
                             .append("\" # made valid for NeoForge by Legacy Connector (was ").append(quoted.group(2)).append(")\n");
+                    // the version Forge gave the mod's code (IModInfo.getVersion(), MiscCompat.modVersion): FML filled ${file.jarVersion} only
+                    String legacy = jarVersion == null ? quoted.group(2) : quoted.group(2).replace("${file.jarVersion}", jarVersion);
+                    out.append(m.group(1)).append(LEGACY_VERSION_KEY).append("=\"").append(legacy.replace("\\", "\\\\").replace("\"", "\\\""))
+                            .append("\"\n");
                     continue;
                 }
             }
