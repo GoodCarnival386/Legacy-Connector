@@ -3564,6 +3564,9 @@ net/neoforged/fml/VersionChecker$CheckResult	$get$url	()Ljava/lang/String;	org/k
 # GameRenderer.effectIndex (the cycling post-effect index of 1.16-1.20; 1.21 has no cycle): a field the mod only stores; read answers the last value set
 net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
 net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
+# Camera.mirror (1.16 ActiveRenderInfo.mirror; 1.21 has no such field): a field the mod only stores; read answers the last value set
+net/minecraft/client/Camera	$get$mirror	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	cameraMirror	(Lnet/minecraft/client/Camera;)Z
+net/minecraft/client/Camera	$set$mirror	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setCameraMirror	(Lnet/minecraft/client/Camera;Z)V
 net/minecraft/client/model/TurtleModel	<init>	(F)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.turtleRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 
 # members of other mods' calls dropped or reshaped in 1.21 (Misc1165; top-80 survey 2026-12-20)

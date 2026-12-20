@@ -865,6 +865,17 @@ public final class Misc1165 {
         EFFECT_INDEX.put(renderer, index);
     }
 
+    private static final java.util.Map<Object, Boolean> CAMERA_MIRROR = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code Camera.mirror} (1.16's "looking back" flag, only set by the setup call; 1.21.1 has no such field): the value a mod last stored, else false. */
+    public static boolean cameraMirror(net.minecraft.client.Camera camera) {
+        return CAMERA_MIRROR.getOrDefault(camera, Boolean.FALSE);
+    }
+
+    public static void setCameraMirror(net.minecraft.client.Camera camera, boolean mirror) {
+        CAMERA_MIRROR.put(camera, mirror);
+    }
+
     // 1.16.5 members of other mods' calls that 1.21.1 dropped or reshaped (top-80 survey, 2026-12-20)
 
     /** {@code Mth.intFloorDiv}: Java's own floor division. */
