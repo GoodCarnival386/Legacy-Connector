@@ -29,7 +29,7 @@ public final class VillageSelfTest {
         // generating and scanning a dozen villages takes ~40 s; with no legacy village handler there is nothing of a mod to find in them
         // (the summary line keeps its shape, all zeros, for the suite metrics; -Dlegacyconnector.villageTestAlways=true runs it anyway)
         if (org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.creationHandlers().isEmpty()
-                && !org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyVillages1122.active()
+                && !org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyVillages1122.anyHandler()
                 && !Boolean.getBoolean("legacyconnector.villageTestAlways")) {
             log.info("VILLAGE TEST SUMMARY: 0 villages, 0 legacy pieces, 0 blocks of mods in them, 0 overlapping, 0 away from a street, 0 vanilla buildings (skipped: no legacy village handler registered)");
             return;
