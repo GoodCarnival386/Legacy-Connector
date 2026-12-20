@@ -2313,3 +2313,5 @@ net/minecraft/world/entity/decoration/Painting	loadVariant	(Lnet/minecraft/nbt/C
 # Advancement.getChildren() / addChild(child): the links live in the AdvancementTree's nodes now (a scripting mod's advancement wrapper)
 net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	CallGaps1201	getChildren	(Lnet/minecraft/advancements/AdvancementHolder;)Ljava/lang/Iterable;
 net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	CallGaps1201	addChild	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementHolder;)V
+# Forge 1.20.1 ForgeHooksClient.drawForgePingInfo: put back private static on ClientHooks (mixin-targets E row); a mod's own call runs it there
+net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	ClientCompat	drawForgePingInfo	-

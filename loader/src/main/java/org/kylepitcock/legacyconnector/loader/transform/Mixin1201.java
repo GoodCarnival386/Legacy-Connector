@@ -3261,7 +3261,9 @@ final class Mixin1201 {
         Map<String, String> fields = new java.util.HashMap<>();   // old name + desc -> new name
         Map<String, String> methods = new java.util.HashMap<>();
         for (org.objectweb.asm.tree.FieldNode f : node.fields) {
-            if (!hasAnnotation(f.visibleAnnotations, f.invisibleAnnotations, SHADOW_DESC) || f.name.indexOf('$') >= 0) continue;
+            // names with '$' are skipped, except a local an anonymous class captured (val$data of ServerStatusPinger$1 is val$serverData now: the
+            // captured local was renamed)
+            if (!hasAnnotation(f.visibleAnnotations, f.invisibleAnnotations, SHADOW_DESC) || f.name.indexOf('$') >= 0 && !f.name.startsWith("val$")) continue;
             for (String target : targets) {
                 String r = t.renamedMember(target, f.name, ":" + f.desc);
                 if (!r.equals(f.name)) {
