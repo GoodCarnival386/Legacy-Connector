@@ -588,6 +588,19 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
   changed cells are written into the sections the next time it is asked for and at the end of each level tick (`ChunkBiomeContainer1165`).
 - **Structures of a biome:** `addDefaultOverworldLandStructures` and the badlands variant add 1.16's mineshaft and stronghold to the biome's structure
   tags; `settings.structures()` answers the structures whose biomes hold the biome (a mod's own as configured, the game's as 1.16's constants).
+- **Generators that place structures themselves:** the vanilla structure features carry 1.16's names (`Structure.NAME_STRUCTURE_BIMAP`:
+  `stronghold`, `village`, ...) and default grids (`DimensionStructuresSettings.DEFAULTS`, spacing, separation and salt as in 1.16.5), so a generator
+  with its own `createStructures` and structure settings (TerraForged's world type) places the vanilla structures with them, as in 1.16; before, its
+  settings came out empty and it placed none. A start made from a 1.16 `StructureFeatures` constant is stored under the 1.21.1 structure the constant
+  stands for, and 1.16's `chunk.getAllStarts()` / `getAllReferences()` answer by 1.16 feature. The world's own structures keep 1.21.1's structure sets.
+- **A generator's own locate and strongholds:** a generator whose class declares 1.16's `findNearestMapFeature` answers `/locate`, explorer maps and
+  eyes of ender (one call per 1.16 feature of the structures asked for; its own super call searches as the game does), and one that declares
+  `hasStronghold(chunk)` decides where the game's strongholds start, as 1.16's stronghold feature asked the generator (`Locate1165`,
+  `ChunkGeneratorLegacyLocate1165Mixin`). Client scenario `terraforged1165-world`: TerraForged's locate names a chunk that holds a stronghold.
+- **Seeded copies:** 1.16 asked every dimension's generator for its copy for the world's seed (`DimensionGeneratorSettings.withSeed`) when a world was
+  made. A generator or biome source whose class overrides 1.16's `withSeed` (16 surveyed jars, e.g. Bumblezone, AE2 spatial storage, Twilight Forest)
+  gives the level its copy for the world's seed (`MinecraftServerReseedLevels1165Mixin`); `generator.withSeed(seed)` calls answer the override too.
+  Client scenario `bumblezone1165-seed`.
 - **Badlands pillars and icebergs:** a 1.16 biome whose surface builder is `eroded_badlands` or `frozen_ocean` (from code or a data file) joins the tag
   `legacyconnector:surface_1165/eroded_badlands` or `frozen_ocean`, and 1.21.1's surface system runs its pillar or iceberg extension for those biomes
   as for the vanilla ones (`SurfaceExtensions1165`).

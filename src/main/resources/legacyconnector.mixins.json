@@ -196,6 +196,7 @@
     "WorldGenRegionFarBiomeMixin",
     "WorldGenRegionFarWriteMixin",
     "MinecraftServerReseedLevels1165Mixin",
+    "ChunkGeneratorLegacyLocate1165Mixin",
     "RegistryDataSizeMixin",
     "RegistrySyncFullMixin",
     "ItemStackOversizedResultMixin",
