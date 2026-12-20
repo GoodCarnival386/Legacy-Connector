@@ -82,6 +82,23 @@ class PickerTest(unittest.TestCase):
             self.assertEqual(picker.infer(jar2), "1.5.2")
             st, path, _ = picker.pick("1.12.2", "Odd", [(t, picker.listing(t))])
             self.assertEqual((st, os.path.basename(path)), ("ok", "Odd-1.5.2.jar"))
+            # a stale mcmod.info of the same Minecraft line does not move the name's version (1.7.2 left in a 1.7.10 build)
+            stale = os.path.join(t, "Stale-1.7.10-1.1.jar")
+            with zipfile.ZipFile(stale, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "stale", "mcversion": "1.7.2"}]')
+            self.assertEqual(picker.infer(stale), "1.7.10")
+            # a version folder that agrees with the name wins over an mcmod.info of another line
+            os.makedirs(os.path.join(t, "1.5.2"))
+            agreed = os.path.join(t, "1.5.2", "Items 1.5.2.28.jar")
+            with zipfile.ZipFile(agreed, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "items", "mcversion": "1.4.7"}]')
+            self.assertEqual(picker.infer(agreed), "1.5.2")
+            # a mod's own version that reads as a hosted Minecraft version (1.20.1) loses to mcmod.info and the folder
+            os.makedirs(os.path.join(t, "1.6.4"))
+            tf = os.path.join(t, "1.6.4", "forest-1.20.1.jar")
+            with zipfile.ZipFile(tf, "w") as z:
+                z.writestr("mcmod.info", '[{"modid": "forest", "mcversion": "1.6.4"}]')
+            self.assertEqual(picker.infer(tf), "1.6.4")
 
     def test_a_suite_line_keeps_a_jar_name_with_spaces(self):
         with tempfile.TemporaryDirectory() as d:

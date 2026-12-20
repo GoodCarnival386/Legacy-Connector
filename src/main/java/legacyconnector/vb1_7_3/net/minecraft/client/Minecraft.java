@@ -145,9 +145,13 @@ public class Minecraft {
         Minecraft scoped=SCOPED.get();return scoped==null?INSTANCE:scoped;
     }
 
-    /** The world legacy code is about to run on (set before a block callback or a mod's tick). */
+    /**
+     * The world legacy code is about to run on (set before a block callback or a mod's tick). The acting entity of the current context
+     * stays when the world is the same: a block callback inside a player's action (placing a block) still sees that player as
+     * {@code thePlayer}, as Beta's single player did.
+     */
     public static void mcc$use(World world) {
-        if (world != null){mcc$instance().world=world;CONTEXT.set(new Context(world,null));}
+        if (world != null){Context current=CONTEXT.get();mcc$instance().world=world;CONTEXT.set(new Context(world,current!=null&&current.world==world?current.focus:null));}
     }
     public static void mcc$use(World world,legacyconnector.vb1_7_3.net.minecraft.entity.Entity focus){
         if(world!=null){mcc$instance().world=world;CONTEXT.set(new Context(world,focus));}

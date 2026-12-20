@@ -1434,6 +1434,12 @@ Follow-up isolated tests and original bytecode review:
   failed with "no such field". Such a write to a vanilla `Block`/`Item` constant is now accepted when its value is that id's entry
   (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The replacement itself stays the vanilla block,
   as for every replacement (counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
+- Portal Gun v5 (client payload) alone (2026-12-20) passes the isolated headless smoke test: 9 blocks, 22 items, 28 of 28
+  recipes, 4 tile entities. Its portal spawner faces its placer by reading `Minecraft.thePlayer` in `onBlockPlaced`, as a single
+  player mod could. Block placement callbacks now run in a context naming the placing player, and `Minecraft.mcc$use(world)`
+  (called before every block callback) keeps the context's acting entity when the world is the same; it used to drop it, so the
+  player read as null in any block callback inside a player action. Generic: any mod's placement callbacks. Not tested in a
+  game client.
 - The runner requires every staged entrypoint to construct and rejects logged callback failures even without exception stacks.
   A successful Gradle exit alone never establishes compatibility.
 
