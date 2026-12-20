@@ -1304,6 +1304,72 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * ATM7 pack run: Refined Storage's cover tooltip casts {@code item.getName(stack)} to 1.18.2's BaseComponent (the stand-in LegacyBaseComponent1182);
+     * the game's component is a plain MutableComponent, so the cast failed. As a value type the stand-in becomes MutableComponent: the cast, instanceof
+     * (every mutable component was a BaseComponent), the call of withStyle (virtual, on MutableComponent), plainCopy() answering the old class, and the
+     * mod's own method descriptors. A mod component still extends the stand-in and calls its constructor, and a layer helper keeps its descriptor.
+     */
+    @Test
+    void baseComponentAsAValueTypeIsMutableComponent() {
+        String base = "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyBaseComponent1182";
+        String mc = "net/minecraft/network/chat/MutableComponent";
+        String layer = "org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165";
+        String layerDesc = "(Lnet/minecraft/commands/CommandSource;Ljava/lang/String;[Ljava/lang/Object;)L" + base + ";";
+        ClassNode c = cls("test/Cover", "java/lang/Object");
+        MethodNode tip = method(c, ACC_PUBLIC | ACC_STATIC, "name", "(Lnet/minecraft/network/chat/Component;)L" + base + ";");
+        tip.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        tip.instructions.add(new TypeInsnNode(INSTANCEOF, base));
+        tip.instructions.add(new InsnNode(POP));
+        tip.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        tip.instructions.add(new TypeInsnNode(CHECKCAST, base));
+        tip.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "net/minecraft/ChatFormatting", "GRAY", "Lnet/minecraft/ChatFormatting;"));
+        tip.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, base, "withStyle", "(Lnet/minecraft/ChatFormatting;)L" + mc + ";", false));
+        tip.instructions.add(new InsnNode(POP));
+        tip.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        tip.instructions.add(new TypeInsnNode(CHECKCAST, base));
+        tip.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, base, "plainCopy", "()L" + base + ";", false));
+        tip.instructions.add(new InsnNode(POP));
+        tip.instructions.add(new InsnNode(ACONST_NULL));
+        tip.instructions.add(new InsnNode(ACONST_NULL));
+        tip.instructions.add(new InsnNode(ACONST_NULL));
+        tip.instructions.add(new MethodInsnNode(INVOKESTATIC, layer, "componentTranslation", layerDesc, false));
+        tip.instructions.add(new InsnNode(ARETURN));
+        tip.maxStack = 3;
+        tip.maxLocals = 1;
+        ClassNode own = cls("test/OwnComponent", base);
+        MethodNode init = method(own, ACC_PUBLIC, "<init>", "()V");
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, base, "<init>", "()V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 1;
+        init.maxLocals = 1;
+        MethodNode copy = method(own, ACC_PUBLIC, "plainCopy", "()L" + base + ";");
+        copy.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        copy.instructions.add(new MethodInsnNode(INVOKESPECIAL, base, "plainCopy", "()L" + base + ";", false));
+        copy.instructions.add(new InsnNode(ARETURN));
+        copy.maxStack = 1;
+        copy.maxLocals = 1;
+        Mc1201Hierarchy h = hierarchy(c, own);
+
+        assertTrue(WidenedTypes.apply(c, "1.18.2", h) > 0);
+        WidenedTypes.apply(own, "1.18.2", h);
+
+        assertEquals("(Lnet/minecraft/network/chat/Component;)L" + mc + ";", tip.desc);
+        List<String> seen = new java.util.ArrayList<>();
+        for (var in : tip.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add((t.getOpcode() == INSTANCEOF ? "instanceof " : "cast ") + t.desc);
+            if (in instanceof MethodInsnNode m) seen.add(m.getOpcode() + " " + m.owner + "." + m.name + m.desc);
+        }
+        assertEquals(List.of("instanceof " + mc, "cast " + mc, INVOKEVIRTUAL + " " + mc + ".withStyle(Lnet/minecraft/ChatFormatting;)L" + mc + ";",
+                "cast " + mc, INVOKEVIRTUAL + " " + mc + ".plainCopy()L" + mc + ";", INVOKESTATIC + " " + layer + ".componentTranslation" + layerDesc), seen);
+        assertEquals(base, own.superName, "a mod component still extends the stand-in");
+        MethodInsnNode superInit = find(init, base, "<init>");
+        assertEquals(INVOKESPECIAL, superInit.getOpcode());
+        assertEquals("()L" + mc + ";", copy.desc, "the mod's plainCopy overrides 1.21.1's");
+        verify(c);
+    }
+
+    /**
      * ATM8 client run 3: a 1.19.2 mod method takes a GuiComponent (Create's texture render, CyclopsCore's progress bar) and is handed a screen; in
      * 1.21.1 a screen is no LegacyGuiComponent, so the verifier rejected the caller. The value type becomes Object, an instance call on it goes to
      * GuiComponentCalls1192 (any receiver), and a mod HUD class still extends the stand-in.
