@@ -53,7 +53,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (74)
+### Test (75)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -124,6 +124,7 @@ How they behave:
 | `legacyconnector.standinsDir` | path | `unset` | loader | Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them). |
 | `legacyconnector.testWindow` | string | `hidden` | runtime | Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window. |
 | `legacyconnector.tileRoundTrip` | string | empty | runtime | place: tile entities with an inventory get a stack and are listed; check: a second run over the same world verifies them. |
+| `legacyconnector.villageTestAlways` | flag | `false` | runtime | Runs the village self test even when no legacy mod registered a village creation handler (it is skipped then, with an all-zero summary). |
 | `legacyconnector.worldGenSelfTest` | flag | `false` | runtime | Beta 1.7.3 world generation self test diagnostics. |
 | `legacyconnector.zsCorpus` | string | `unset` | runtime | Folder of MineTweaker/CraftTweaker scripts the ZenScript corpus tests translate and run (ZenCorpusTest, ZenCorpusRunTest); unset means test-mods-zs, and a missing folder skips those tests. |
 | `legacytest.autostop` | flag | `false` | runtime | Marks an unattended test run (the fixture mod stops the server; implies the real-level guard). |
