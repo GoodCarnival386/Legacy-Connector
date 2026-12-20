@@ -464,6 +464,7 @@
     "ItemBlockRenderTypesLegacy1182Mixin",
     "ModelBakerImplAccessor",
     "ModelManagerUnlistedAssetsMixin",
+    "ModelManagerBakeView1165Mixin",
     "SpriteSourceListUnlistedMixin",
     "TextureManagerLegacySheetsMixin",
     "BoatRendererLegacyModelMixin",
