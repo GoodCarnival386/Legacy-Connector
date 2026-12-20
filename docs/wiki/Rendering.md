@@ -170,6 +170,11 @@ reference (`glAlphaFunc` `GL_GREATER`/`GL_GEQUAL`). `glGetInteger(GL_CURRENT_PRO
 target (pixel unpack/pack buffers for texture uploads, ...) gets a real GL buffer on its first bind there, and binding 0 there unbinds, so data,
 mapping and uploads through it reach the driver.
 
+**Stencil bits** (1.7.10 `MinecraftForgeClient`): Forge 1.7.10 answered 8 stencil bits when it created the display with a stencil buffer; the
+layer always answers 8, and the first bit a mod takes (`reserveStencilBit`) gives the main render target its stencil buffer (the 1.21 target has
+none by default). OpenMods Lib takes Forge's bits then, so its own framebuffer stencil hooks (its fallback without Forge bits) have nothing to
+do. Client scenario `openblocks1710-sky`.
+
 **User vertex attributes** (`core/glsl/UserAttributes`): `glEnableVertexAttribArray`, `glVertexAttribPointer` (over the emulated buffer objects, or client memory),
 `glVertexAttribDivisor`, `glVertexAttrib4f`, vertex array objects (emulated while `render.legacyShaders` is on) and instanced draws are recorded. A
 `glDrawArrays`/`glDrawElements`/`glDrawArraysInstanced`/`glDrawElementsInstanced` while a program with user attributes is bound, and one of them has an
