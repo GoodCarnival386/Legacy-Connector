@@ -260,3 +260,6 @@ net/minecraft/world/item/Item	getFoodProperties	()Lnet/minecraft/world/food/Food
 net/minecraft/world/item/SpawnEggItem	getType	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/EntityType;	getType	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EntityType;	ItemStackNbt.getTag@0	-	-
 # DispenserBlockEntity.addItem(stack) (G-155): 1.21.1 puts a dispense remainder back through insertItem(stack), answering what is left
 net/minecraft/world/level/block/entity/DispenserBlockEntity	addItem	(Lnet/minecraft/world/item/ItemStack;)I	insertItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	-	self:OverrideBridges1201.insertItem:LegacyDispenserAdd	-
+# MobEffect.getAttributeModifierValue(amplifier, modifier) (G-36): the amount of each modifier at a level; 1.21.1 scales its templates itself, and
+# MobEffectLegacyModifierValue1201Mixin asks the override instead (an effect whose amounts do not grow with the level, or grow another way)
+net/minecraft/world/effect/MobEffect	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	-	mark:LegacyEffectModifierValue	-
