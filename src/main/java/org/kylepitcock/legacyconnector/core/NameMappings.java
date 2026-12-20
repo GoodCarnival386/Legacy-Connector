@@ -346,11 +346,44 @@ public final class NameMappings {
                 }
             }
             ResourceLocation id = mapped(kind, derived, legacyModId, legacyKeys);
+            if (kind == Kind.BLOCK_ITEM && id.equals(derived) && !org.kylepitcock.legacyconnector.core.flags.Flags.KEEP_ID_PREFIXES.on()) {
+                ResourceLocation unprefixed = unprefixed(derived);
+                if (unprefixed != null) {
+                    if (!OWN_IDS.contains(unprefixed) && (taken == null || !taken.test(unprefixed))) {
+                        OWN_IDS.add(unprefixed);
+                        ALIASES.computeIfAbsent(kind, k -> new LinkedHashMap<>()).putIfAbsent(derived, unprefixed);
+                        Object first = null;
+                        for (Object k : legacyKeys) if (first == null) first = k;
+                        record(kind, derived.getNamespace(), first, unprefixed, "prefix");
+                        return unprefixed;
+                    }
+                    if (PREFIX_KEPT.add(derived)) LOG.info("{} keeps its prefix: {} is already the id of other content", derived, unprefixed);
+                }
+            }
             if (!OWN_IDS.contains(id)) return id;
             ResourceLocation moved = unique(id.getNamespace(), id.getPath(), taken);
             LOG.warn("{} is the own name of other content of {}; {} becomes {}", id, legacyModId, derived, moved);
             return moved;
         }
+    }
+
+    /** Derived ids whose unprefixed form was taken (logged once each). */
+    private static final java.util.Set<ResourceLocation> PREFIX_KEPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code ns:foo} for a derived id {@code ns:item.foo} or {@code ns:tile.foo}, else null. Legacy mods often registered their content under
+     * its translation key ({@code GameRegistry.registerItem(item, item.getUnlocalizedName())}), and 1.7.10 showed that name nowhere; as a
+     * modern id the prefix only clutters /give, F3+H and JEI. The legacy name (findItem, findUniqueIdentifierFor, the ore dictionary) keeps
+     * it; the prefixed id stays an alias, so saved worlds keep their content.
+     */
+    public static ResourceLocation unprefixed(ResourceLocation derived) {
+        String path = derived.getPath();
+        for (String prefix : new String[] {"item.", "tile."}) {
+            if (path.startsWith(prefix) && path.length() > prefix.length() && path.charAt(prefix.length()) != '.') {
+                return ResourceLocation.fromNamespaceAndPath(derived.getNamespace(), path.substring(prefix.length()));
+            }
+        }
+        return null;
     }
 
     /** The id the layer derived for a renamed id (its alias), or the id itself. */
@@ -702,6 +735,7 @@ public final class NameMappings {
             ALIASES.remove(kind);
             OWN_IDS.clear();
             OWN_BASES.clear();
+            PREFIX_KEPT.clear();
             SUBTYPES.clear();
             RENAMED.remove(kind);
             AMBIGUOUS.remove(kind);

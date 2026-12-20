@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-201 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+202 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (33)
 
@@ -53,7 +53,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (75)
+### Test (76)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -80,6 +80,7 @@ How they behave:
 | `legacyconnector.glslDir` | string | `unset` | runtime | Folder of name.vert/name.frag legacy GLSL pairs that GlslDriverTest translates, compiles and links with the real driver (hidden window); unset skips that test (gradle -PglslDir=...). |
 | `legacyconnector.hotdogPersistenceSelfTest` | flag | `false` | runtime | Beta 1.7.3 roster persistence self test (also part of the entity self test). |
 | `legacyconnector.joinSizeTest` | flag | `false` | runtime | Logs the size of the join payload (also part of the entity self test). |
+| `legacyconnector.keepIdPrefixes` | flag | `false` | runtime | Keeps the item./tile. prefix in the modern ids of legacy blocks and items, as before 2026-12-20 (for testing that older worlds load). |
 | `legacyconnector.libsDir` | path | `unset` | loader | Folder with the bundled-library layout used instead of the embedded resources. |
 | `legacyconnector.naturalSpawnTickSelfTest` | flag | `false` | runtime | Beta 1.7.3 natural spawning tick self test. |
 | `legacyconnector.naturalSpawnTickTestTicks` | int | `unset` | runtime | Duration in ticks of the natural spawning tick self test. |
