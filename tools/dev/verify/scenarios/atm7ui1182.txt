@@ -28,10 +28,16 @@ cmd /recipe take @s *
 wait 20
 cmd /advancement grant @s only minecraft:story/root
 wait 15
+js (function(){ var t=mc.getToasts(); var out=[t.getClass().getName()]; var c=t.getClass(); while (c != null) { c.getDeclaredFields().forEach(function(f){ if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) return; try { f.setAccessible(true); var v=f.get(t); var n=v == null ? 'null' : (v.size ? 'size ' + v.size() : (v.length !== undefined ? 'len ' + v.length : String(v).substring(0,40))); out.push(f.getName() + '=' + n); } catch (e) {} }); c=c.getSuperclass(); } return out.join(' '); })()
 shot atm7ui-advancement-toast
 cmd /recipe give @s minecraft:furnace
 wait 15
 shot atm7ui-recipe-toast
+# a vanilla system toast added directly: tells the toast component apart from the advancement and recipe triggers
+js (function(){ var ST=Java.type('net.minecraft.client.gui.components.toasts.SystemToast'); var C=Java.type('net.minecraft.network.chat.Component'); ST.add(mc.getToasts(), ST.SystemToastId.PERIODIC_NOTIFICATION, C.literal('Scenario toast'), C.literal('drawn by the toast component')); return 'system toast added'; })()
+wait 10
+js (function(){ var t=mc.getToasts(); var out=[t.getClass().getName()]; var c=t.getClass(); while (c != null) { c.getDeclaredFields().forEach(function(f){ if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) return; try { f.setAccessible(true); var v=f.get(t); var n=v == null ? 'null' : (v.size ? 'size ' + v.size() : (v.length !== undefined ? 'len ' + v.length : String(v).substring(0,40))); out.push(f.getName() + '=' + n); } catch (e) {} }); c=c.getSuperclass(); } return out.join(' '); })()
+shot atm7ui-system-toast
 expect ^toasts ok$ :: (function(){ var t=mc.getToasts(); return t == null ? 'no toast component' : 'toasts ok'; })()
 wait 120
 # tooltips: an epic item (Legendary Tooltips frames by rarity) and a Botania ingot, in the survival inventory at GUI scale 1, where JEI's list has room
@@ -44,7 +50,7 @@ inv
 wait 100
 expect (?i)InventoryScreen :: mc.screen == null ? 'none' : mc.screen.getClass().getName()
 # JEI's own state, reported only (its internal API differs between JEI versions): the shot is the check
-js (function(){ try { var rt=Java.type('mezz.jei.Internal').getRuntime(); if (rt == null || !rt.isPresent || !rt.isPresent()) return 'no jei runtime'; var o=rt.get().getIngredientListOverlay(); return 'jei list ' + (o.isListDisplayed() ? 1 : 0); } catch (e) { return 'jei probe: ' + e; } })()
+js (function(){ try { var rt=Java.type('mezz.jei.Internal').getRuntime(); if (rt != null && rt.isPresent) rt = rt.isPresent() ? rt.get() : null; if (rt == null) return 'no jei runtime'; var o=rt.getIngredientListOverlay(); return 'jei list ' + (o.isListDisplayed() ? 1 : 0) + ' screen ' + mc.getWindow().getGuiScaledWidth() + 'x' + mc.getWindow().getGuiScaledHeight(); } catch (e) { return 'jei probe: ' + e; } })()
 js (function(){ var s=mc.screen; var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var slot=null; s.getMenu().slots.forEach(function(x){ if (slot == null && String(R.ITEM.getKey(x.getItem().getItem())) == 'minecraft:enchanted_golden_apple') slot=x; }); if (slot == null) return 'no apple slot'; var w=mc.getWindow(); var gx=(s.getGuiLeft() + slot.x + 8) * w.getGuiScale(); var gy=(s.getGuiTop() + slot.y + 8) * w.getGuiScale(); Java.type('org.lwjgl.glfw.GLFW').glfwSetCursorPos(w.getWindow(), gx, gy); var L=Java.type('java.lang.Long').TYPE, D=Java.type('java.lang.Double').TYPE; var mv=Java.type('net.minecraft.client.MouseHandler').class.getDeclaredMethod('onMove', L, D, D); mv.setAccessible(true); mv.invoke(mc.mouseHandler, w.getWindow(), gx, gy); return 'hover ' + gx + ' ' + gy; })()
 wait 40
 shot atm7ui-epic-tooltip-jei
