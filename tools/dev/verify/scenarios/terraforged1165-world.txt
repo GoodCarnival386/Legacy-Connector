@@ -14,3 +14,6 @@ logabsent IncompatibleClassChangeError
 logabsent NoSuchMethodError
 logabsent AbstractMethodError
 logabsent NoClassDefFoundError
+logabsent minecraft:worldgen/feature]: minecraft:decorated
+logabsent Can.t access registry ResourceKey\[minecraft:root / minecraft:(block|fluid)\]
+logabsent Detected setBlock in a far chunk

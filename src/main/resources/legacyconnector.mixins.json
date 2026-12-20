@@ -194,6 +194,7 @@
     "MappedRegistryLazyViewMixin",
     "MappedRegistryNullTagMixin",
     "WorldGenRegionFarBiomeMixin",
+    "WorldGenRegionFarWriteMixin",
     "RegistryDataSizeMixin",
     "RegistrySyncFullMixin",
     "ItemStackOversizedResultMixin",
