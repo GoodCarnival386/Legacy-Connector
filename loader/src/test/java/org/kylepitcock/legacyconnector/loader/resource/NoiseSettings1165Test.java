@@ -121,9 +121,57 @@ class NoiseSettings1165Test {
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
         Map<String, byte[]> out = NoiseSettings1165.applyAll(m, stats);
         JsonObject tag = json(out.get("data/m/tags/worldgen/biome/has_structure/configured_tower.json"));
-        assertEquals("m:sandy", tag.getAsJsonArray("values").get(0).getAsString());
+        JsonObject entry = tag.getAsJsonArray("values").get(0).getAsJsonObject();
+        assertEquals("m:sandy", entry.get("id").getAsString());
+        assertFalse(entry.get("required").getAsBoolean());
         assertFalse(tag.get("replace").getAsBoolean());
         assertEquals(1, stats.counts.get("structure_starts_tagged_mod"));
+    }
+
+    @Test
+    void aModGeneratorsOwnStructureSettingsGiveTheirGridsToo() {
+        Map<String, byte[]> m = new java.util.LinkedHashMap<>();
+        m.put("data/m/dimension/hive.json", ("{\"type\":\"m:hive\",\"generator\":{\"type\":\"m:own_generator\",\"biome_source\":{\"type\":\"m:source\"},"
+                + "\"settings\":{\"structures\":{\"m:cave_room\":{\"spacing\":3,\"separation\":1,\"salt\":722299384}}}}}").getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/sandy.json", SANDY.replace("{\"depth\"", "{\"starts\":[\"m:cave_room\"],\"depth\"")
+                .getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, new DataConverter1201.Stats());
+        JsonObject placement = json(out.get("data/m/worldgen/structure_set/cave_room.json")).getAsJsonObject("placement");
+        assertEquals(3, placement.get("spacing").getAsInt());
+        assertEquals(1, placement.get("separation").getAsInt());
+        // the mod's generator settings stay as they were
+        assertTrue(new String(out.get("data/m/dimension/hive.json"), StandardCharsets.UTF_8).contains("m:own_generator"));
+    }
+
+    @Test
+    void aModGeneratorsOwnStructuresFieldGivesItsGrids() {
+        Map<String, byte[]> m = new java.util.LinkedHashMap<>();
+        m.put("data/m/dimension/hive.json", ("{\"type\":\"m:hive\",\"generator\":{\"type\":\"m:own_generator\",\"biome_source\":{\"type\":\"m:source\"},"
+                + "\"structures\":{\"structures\":{\"m:stream\":{\"spacing\":8,\"separation\":6,\"salt\":938497222}}}}}").getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/sandy.json", SANDY.replace("{\"depth\"", "{\"starts\":[\"m:stream\"],\"depth\"")
+                .getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, new DataConverter1201.Stats());
+        assertEquals(8, json(out.get("data/m/worldgen/structure_set/stream.json")).getAsJsonObject("placement").get("spacing").getAsInt());
+    }
+
+    @Test
+    void aModStructureGridInTheDimensionSettingsBecomesItsStructureSet() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        m.put("data/m/worldgen/noise_settings/other.json", SETTINGS.replace("\"structures\":{\"structures\":{}}",
+                "\"structures\":{\"structures\":{\"m:tower\":{\"spacing\":20,\"separation\":6,\"salt\":1637078000},"
+                        + "\"m:unstarted\":{\"spacing\":9,\"separation\":2,\"salt\":5}}}").getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/biome/sandy.json", SANDY.replace("{\"depth\"", "{\"starts\":[\"m:tower\"],\"depth\"")
+                .getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, new DataConverter1201.Stats());
+        JsonObject set = json(out.get("data/m/worldgen/structure_set/tower.json"));
+        assertEquals("m:tower", set.getAsJsonArray("structures").get(0).getAsJsonObject().get("structure").getAsString());
+        JsonObject placement = set.getAsJsonObject("placement");
+        assertEquals("minecraft:random_spread", placement.get("type").getAsString());
+        assertEquals(20, placement.get("spacing").getAsInt());
+        assertEquals(6, placement.get("separation").getAsInt());
+        assertEquals(1637078000, placement.get("salt").getAsInt());
+        // a grid for a structure no biome starts under that id: no set
+        assertNull(out.get("data/m/worldgen/structure_set/unstarted.json"));
     }
 
     @Test

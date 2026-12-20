@@ -350,6 +350,31 @@ public final class GeneratorBridge1165 {
         superStep(generator, "createStructures", CREATE_STRUCTURES, registries, server.getChunkSource().getGeneratorState(), structures, chunk, templates);
     }
 
+    /**
+     * {@code applyCarvers} of a 1.16 generator that never wrote one: 1.16's base generator had a concrete carving step (the carvers its biomes list, over
+     * the chunks within 8), 1.21.1's is abstract. Where no biome of the chunk lists a carver for the step, as for a mod dimension without caves, that step
+     * carved nothing, and so does this one. 1.21.1's carvers run only with a noise generator's context (its aquifer and surface rules), which such a
+     * generator does not have: a biome's listed carvers are then left out, logged once per generator class.
+     */
+    public static void defaultCarvers(Object generator, WorldGenRegion region, long seed, RandomState random, net.minecraft.world.level.biome.BiomeManager biomes,
+            StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
+        if (!(generator instanceof net.minecraft.world.level.chunk.ChunkGenerator g)) return;
+        net.minecraft.world.level.ChunkPos pos = chunk.getPos();
+        int qx = net.minecraft.core.QuartPos.fromBlock(pos.getMinBlockX());
+        int qz = net.minecraft.core.QuartPos.fromBlock(pos.getMinBlockZ());
+        int qy = net.minecraft.core.QuartPos.fromBlock(chunk.getMinBuildHeight());
+        try {
+            net.minecraft.core.Holder<Biome> biome = g.getBiomeSource().getNoiseBiome(qx, qy, qz, random.sampler());
+            if (g.getBiomeGenerationSettings(biome).getCarvers(step).iterator().hasNext()
+                    && FAILED.add("carvers:" + generator.getClass().getName())) {
+                LOG.warn("The 1.16 chunk generator {} relies on the old base generator's carving step; its biomes list carvers, which 1.21.1 runs only for a"
+                        + " noise generator, so that dimension has no carved caves", generator.getClass().getName());
+            }
+        } catch (RuntimeException | LinkageError e) {
+            failed(generator, "applyCarvers", e);
+        }
+    }
+
     /** {@code getMinY()} of a 1.16 generator: 1.16 worlds started at y 0. */
     public static int getMinY(Object generator) {
         return 0;

@@ -554,6 +554,31 @@ class DataConverter1201Test {
     }
 
     @Test
+    void aDimensionsInlineTypeGetsTheSameFields() {
+        JsonObject o = one("data/m/dimension/d.json", "{\"type\":{\"name\":\"m:d\",\"logical_height\":256,\"infiniburn\":\"minecraft:infiniburn_overworld\"},"
+                + "\"generator\":{\"type\":\"minecraft:debug\"}}", "data/m/dimension/d.json").getAsJsonObject().getAsJsonObject("type");
+        assertEquals(256, o.get("height").getAsInt());
+        assertEquals("#minecraft:infiniburn_overworld", o.get("infiniburn").getAsString());
+        assertEquals(0, o.get("monster_spawn_block_light_limit").getAsInt());
+        assertTrue(o.has("monster_spawn_light_level"));
+    }
+
+    @Test
+    void aDimensionsInlineTypeBecomesATypeFileOfTheDimensionsId() {
+        Map<String, byte[]> m = new java.util.LinkedHashMap<>();
+        m.put("data/m/dimension/d.json", ("{\"type\":{\"name\":\"m:d\",\"logical_height\":256,\"infiniburn\":\"minecraft:infiniburn_overworld\"},"
+                + "\"generator\":{\"type\":\"minecraft:debug\"}}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = DataConverter1201.inlineDimensionTypes(m, stats);
+        JsonObject dim = JsonParser.parseString(new String(out.get("data/m/dimension/d.json"), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("m:d", dim.get("type").getAsString());
+        JsonObject type = JsonParser.parseString(new String(out.get("data/m/dimension_type/d.json"), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        assertFalse(type.has("name"));
+        assertEquals(256, type.get("logical_height").getAsInt());
+        assertEquals(1, stats.counts.get("dimension_type_inline_extracted"));
+    }
+
+    @Test
     void lenientJsonIsAccepted() {
         JsonElement r = one("data/m/recipes/l.json", "{\"type\":\"minecraft:smelting\", // comment\n \"ingredient\":{\"item\":\"a:b\"},\"result\":\"c:d\"}", "data/m/recipe/l.json");
         assertEquals("c:d", r.getAsJsonObject().getAsJsonObject("result").get("id").getAsString());
