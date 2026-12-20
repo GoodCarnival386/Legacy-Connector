@@ -610,7 +610,6 @@
     "CameraZoomHookMixin",
     "ClientHandCoremodHookMixin",
     "ClientParticleCoremodHookMixin",
-    "PlayerRendererSneakCoremodHookMixin",
     "CameraSneakCoremodHookMixin",
     "BlockAndTintGetterSkyLightHookMixin",
     "RenderChunkRegionLevelAccess",

@@ -95,11 +95,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `BLOCK_PARTICLE`, in `LevelRenderer.addParticleInternal` (`ClientParticleCoremodHookMixin`): the potion particle `POTION_PARTICLE_NAME` chose
      on the client is scaled by the factor of its name, and a hook's false drops a block or dust pillar particle. Client scenario
      `fisk1710-spawn-particles`.
-   - `Entity.getShadowSize` (tail), the sneaking body drop of `RenderPlayer` / `RenderBiped` (0.125) and the sneaking eye drop of `EntityPlayerSP`
-     (`ySize` 0.2), answered by hooks (Fisk's Superheroes scales them by a hero's size) -> `SHADOW_SIZE` (the shim's `Entity.getShadowSize`; for
-     other entities the shadow source moves by the hooks' change, `shadowShift`), `SNEAK_BODY_DROP` (`PlayerRenderer.getRenderOffset`, scaled by
-     the answer over 0.125) and `SNEAK_EYE_DROP` (the crouching eye height `Camera.tick` moves to, its drop scaled by the answer over 0.2). Client
-     scenario `fisk1710-size`.
+   - `Entity.getShadowSize` (tail) and the sneaking eye drop of `EntityPlayerSP` (`ySize` 0.2), answered by hooks (Fisk's Superheroes scales them
+     by a hero's size) -> `SHADOW_SIZE` (the shim's `Entity.getShadowSize`; for other entities the shadow source moves by the hooks' change,
+     `shadowShift`) and `SNEAK_EYE_DROP` (the crouching eye height `Camera.tick` moves to, its drop scaled by the answer over 0.2). `RenderBiped`'s
+     sneaking drop (0.125) has no place: 1.21 mobs do not crouch (the player's is `SNEAK_RENDER_OFFSET`). Client scenario `fisk1710-size`.
    - `World.getSkyBlockTypeBrightness` (tail), answered by hooks (Fisk's Superheroes darkens the sky light inside its shadow domes) -> `SKY_LIGHT`,
      on `BlockAndTintGetter.getBrightness` for the client level and the chunk meshing region, and on Sodium's `LevelSlice.getBrightness` (compat
      `SodiumSliceSkyLightMixin`). `ChunkCache`'s hooks of the same method name an interface the coremod adds to `ChunkCache` and end in the

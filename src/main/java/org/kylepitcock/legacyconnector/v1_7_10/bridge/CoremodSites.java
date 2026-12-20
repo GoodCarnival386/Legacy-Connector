@@ -621,26 +621,11 @@ public final class CoremodSites {
                 .returns(float.class);
 
         /**
-         * RenderPlayer / RenderBiped.doRender: how far a sneaking body is drawn lower (0.125), as hooks answer it (Fisk's Superheroes scales it by a
-         * hero's size). Values: drop, entity. 1.21 draws a crouching player lower by its own amount (PlayerRenderer.getRenderOffset), scaled by the
-         * hooks' answer over 0.125.
-         */
-        public static final Site SNEAK_BODY_DROP = site("sneaking body drop", new Class<?>[] {double.class, LIVING},
-                "net/minecraft/client/renderer/entity/RenderPlayer.func_76986_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V#const:0.125",
-                "net/minecraft/client/renderer/entity/RenderBiped.func_76986_a(Lnet/minecraft/entity/EntityLiving;DDDFF)V#const:0.125").returns(double.class);
-        /**
          * EntityPlayerSP.onLivingUpdate: how far sneaking lowers the player's eyes (ySize 0.2), as hooks answer it. Values: drop, player. 1.21 lowers
          * the camera by the crouching pose's eye height; that drop is scaled by the hooks' answer over 0.2.
          */
         public static final Site SNEAK_EYE_DROP = site("sneaking eye drop", new Class<?>[] {double.class, LIVING},
                 "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:ldc 0.2").returns(double.class);
-
-        /** {@link #SNEAK_BODY_DROP}: the render offset of a crouching player. */
-        public static net.minecraft.world.phys.Vec3 sneakBodyOffset(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 offset) {
-            if (!SNEAK_BODY_DROP.active() || !player.isCrouching() || offset.y == 0.0D) return offset;
-            double factor = sneakFactor(SNEAK_BODY_DROP, 0.125D, player);
-            return factor == 1.0D ? offset : new net.minecraft.world.phys.Vec3(offset.x, offset.y * factor, offset.z);
-        }
 
         /** {@link #SNEAK_EYE_DROP}: the eye height the camera moves to for the local player while it crouches. */
         public static float sneakEyeHeight(net.minecraft.world.entity.Entity entity, float eyeHeight) {
