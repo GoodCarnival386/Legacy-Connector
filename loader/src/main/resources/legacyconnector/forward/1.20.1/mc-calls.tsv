@@ -130,6 +130,7 @@ net/minecraft/world/level/block/Block	playerWillDestroy	(Lnet/minecraft/world/le
 net/minecraft/world/phys/AABB	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V	=args	RemovedCalls1201.blockX@0,RemovedCalls1201.blockY@0,RemovedCalls1201.blockZ@0,RemovedCalls1201.blockX@1,RemovedCalls1201.blockY@1,RemovedCalls1201.blockZ@1	(DDDDDD)V
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier
 net/minecraft/world/item/DyeColor	getTextureDiffuseColors	()[F	MiscCompat	dyeColors
+net/minecraft/world/item/DyeColor	getColor	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;	MiscCompat	dyeColorOf	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;
 net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	HolderCompat	getEnchantments
 net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V	HolderCompat	setEnchantments
 net/minecraft/world/item/ItemStack	enchant	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;I)V	HolderCompat	enchant

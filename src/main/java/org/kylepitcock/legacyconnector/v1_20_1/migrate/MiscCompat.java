@@ -135,6 +135,30 @@ public final class MiscCompat {
         return new float[] {(c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F};
     }
 
+    /** Forge's {@code forge:dyes/<colour>} item tags, in colour id order (read beside NeoForge's {@code c:dyes/<colour>}). */
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] FORGE_DYES = forgeDyeTags();
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] forgeDyeTags() {
+        var colours = net.minecraft.world.item.DyeColor.values();
+        var tags = new net.minecraft.tags.TagKey[colours.length];
+        for (var c : colours) tags[c.getId()] = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("forge", "dyes/" + c.getName()));
+        return tags;
+    }
+
+    /**
+     * Forge 1.16.5-1.20.1 {@code DyeColor.getColor(ItemStack)}: a dye item's own colour, else the first colour (by id) whose dye tag holds the item.
+     * NeoForge 1.21.1 answers only for {@code DyeItem}s, so an item a pack adds to a colour's dye tag (ink sac in {@code dyes/black}) had no colour.
+     */
+    public static net.minecraft.world.item.DyeColor dyeColorOf(ItemStack stack) {
+        if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) return dye.getDyeColor();
+        for (var colour : net.minecraft.world.item.DyeColor.values()) {
+            if (stack.is(colour.getTag()) || stack.is(FORGE_DYES[colour.getId()])) return colour;
+        }
+        return null;
+    }
+
     public static Component readComponent(FriendlyByteBuf buf) {
         return fromJson(buf.readUtf(262144));
     }

@@ -6,6 +6,8 @@ net/minecraftforge/fml/RegistryObject	net/minecraftforge/registries/RegistryObje
 net/minecraftforge/common/extensions/IForgeContainerType	net/minecraftforge/common/extensions/IForgeMenuType	hand
 net/minecraftforge/common/extensions/IForgeTileEntity	net/minecraftforge/common/extensions/IForgeBlockEntity	hand
 net/minecraftforge/common/ToolType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165	hand
+# Forge 36's structure spawn lookup (NeoForge: the structure's own spawn overrides)
+net/minecraftforge/common/world/StructureSpawnManager	org/kylepitcock/legacyconnector/v1_16_5/world/StructureSpawnManager1165	hand
 net/minecraftforge/fml/ExtensionPoint	org/kylepitcock/legacyconnector/v1_16_5/migrate/ExtensionPoint1165	hand
 net/minecraftforge/fml/client/registry/ClientRegistry	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientRegistry1165	hand
 net/minecraftforge/fml/client/registry/RenderingRegistry	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderingRegistry1165	hand

@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The legacy {@code textures/gui/container/creative_inventory/tabs.png}: the tab shapes of the creative screen, 28x32 each, columns 0-6 at
- * x = 28 * column, top tabs unselected at y 0 and selected at y 32, bottom tabs at 64 and 96. Vanilla made them GUI sprites in 1.20.2;
+ * x = 28 * column, top tabs unselected at y 0 and selected at y 32, bottom tabs at 64 and 96, the scroll bar handle at (232, 0) and disabled at (244, 0). Vanilla made them GUI sprites in 1.20.2;
  * mods still draw their own tabs from the sheet (the Galacticraft inventory tab API, shipped by Techguns, drew no tab background), so it is
  * composed once from the modern sprites at the old positions and registered under the old name.
  */
@@ -30,6 +30,9 @@ public final class LegacyCreativeTabs {
             for (int row = 0; row < rows.length; row++) {
                 for (int column = 0; column < 7; column++) put(sheet, "container/creative_inventory/" + rows[row] + (column + 1), column * 28, row * 32);
             }
+            // the scroll bar handle, enabled and disabled (12x15): mods' own scroll bars draw from here too (a storage terminal's grid)
+            put(sheet, "container/creative_inventory/scroller", 232, 0);
+            put(sheet, "container/creative_inventory/scroller_disabled", 244, 0);
             Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy creative tabs sheet: {}", e.toString());

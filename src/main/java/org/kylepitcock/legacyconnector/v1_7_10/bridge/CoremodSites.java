@@ -433,9 +433,13 @@ public final class CoremodSites {
                 BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#head");
         public static final Site ANGLES_POST = site("biped model pose (end)", MODEL, BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#tail");
 
-        /** EntityPlayerSP.onLivingUpdate, after the keyboard was read. Values: player, its movement input. */
+        /**
+         * EntityPlayerSP.onLivingUpdate, right after the keyboard was read (MovementInput.updatePlayerMoveState), before the slowdown of an item in use.
+         * Values: player, its movement input. The second key is the one hook lists written before the loader found the real anchor carry.
+         */
         public static final Site MOVEMENT_INPUT = site("movement input",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP.class, legacyconnector.v1_7_10.net.minecraft.util.MovementInput.class},
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:invokevirtual net/minecraft/util/MovementInput.func_78898_a()V",
                 "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:aload 0");
         /** Minecraft.rightClickMouse, first thing: true drops the click. */
         public static final Site USE_CLICK = site("right click", new Class<?>[0], "net/minecraft/client/Minecraft.func_147121_ag()V#head-cancel");
@@ -1452,6 +1456,7 @@ public final class CoremodSites {
         CoremodSitesWorld.touch(); // the second part of the catalog
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
         CoremodSitesGen.touch(); // generation and block updates
+        CoremodSitesPlants.touch(); // the random tick of the vanilla plants
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
