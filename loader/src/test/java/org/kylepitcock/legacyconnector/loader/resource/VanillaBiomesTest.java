@@ -14,5 +14,7 @@ class VanillaBiomesTest {
         assertEquals("minecraft:deep_lukewarm_ocean", VanillaBiomes.current("minecraft:deep_lukewarm_ocean"));
         assertEquals("m:mountains", VanillaBiomes.current("m:mountains"), "a mod's biome of the same name is not vanilla's");
         assertNull(VanillaBiomes.current(null));
+        assertNull(VanillaBiomes.current("minecraft:no_such_biome"), "a vanilla name 1.21.1 lacks, in no table");
+        assertEquals("minecraft:cherry_grove", VanillaBiomes.current("minecraft:cherry_grove"));
     }
 }

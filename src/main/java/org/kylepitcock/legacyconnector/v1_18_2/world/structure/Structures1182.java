@@ -159,4 +159,9 @@ public final class Structures1182 {
         if (structure instanceof ConfiguredStructureFeature1182<?> legacy) return legacy.config;
         return FOREIGN_CONFIGS.computeIfAbsent(structure, s -> new ForeignConfiguration());
     }
+
+    /** {@code configuredStructureFeature.biomes} (1.18.2's field; 1.19's {@code Structure.biomes()}): the biomes of any structure, the stand-in or not. */
+    public static net.minecraft.core.HolderSet<net.minecraft.world.level.biome.Biome> biomesOf(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        return structure.biomes();
+    }
 }

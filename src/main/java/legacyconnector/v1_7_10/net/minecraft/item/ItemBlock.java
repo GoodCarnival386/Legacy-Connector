@@ -85,6 +85,11 @@ public class ItemBlock extends Item {
         if (!player.canPlayerEdit(x, y, z, side, stack)) return false;
         if (y >= world.mcc$maxBuildHeight() - 1 && blockInstance.getMaterial().isSolid()) return false;
         if (!world.canPlaceEntityOnSide(blockInstance, x, y, z, false, side, player, stack)) return false;
+        // a 1.7.10 coremod's "may the block go here" (a box of another block reaching into the space keeps it out)
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesCollision.PLACE_ALLOWED.listed()
+                && !org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesCollision.placeAllowed(stack, player, world, blockInstance, x, y, z, side)) {
+            return false;
+        }
         int meta = getMetadata(stack.getItemDamage());
         int placedMeta = blockInstance.onBlockPlaced(world, x, y, z, side, hitX, hitY, hitZ, meta);
         if (placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, placedMeta)) {

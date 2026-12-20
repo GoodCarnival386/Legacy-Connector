@@ -276,6 +276,88 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         populate(level, chunk, true);
     }
 
+    private static final ThreadLocal<Boolean> LOCATING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /**
+     * Eyes of ender and {@code /locate} in a dimension whose mod chunk provider answers {@code findClosestStructure} itself: as in 1.7.10
+     * ({@code ItemEnderEye} asked {@code World.findClosestStructure("Stronghold", ...)}, which asked the dimension's chunk provider), the
+     * vanilla structures of the request are looked up by their legacy names ("Stronghold", "Village", "Mineshaft", "Temple", "Fortress",
+     * "Monument") through the provider, and its answer is the answer for them. Other structures of the request (modern mods') and every
+     * dimension whose provider has no answer of its own go through the modern locator. Maps that skip known structures (explorer maps,
+     * which 1.7.10 did not have) always do.
+     */
+    @Override
+    public com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> findNearestMapStructure(
+            net.minecraft.server.level.ServerLevel level,
+            net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures, BlockPos pos, int radius, boolean skipKnown) {
+        IChunkProvider provider = skipKnown || LOCATING.get() ? null : legacy();
+        if (provider == null || !providerOverridesLocate(provider)) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
+        java.util.Map<String, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> byName = new java.util.LinkedHashMap<>();
+        List<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> modern = new java.util.ArrayList<>();
+        for (var holder : structures) {
+            String name = holder.unwrapKey().map(k -> legacyStructureName(k.location())).orElse(null);
+            if (name == null) modern.add(holder);
+            else byName.putIfAbsent(name, holder);
+        }
+        if (byName.isEmpty()) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
+        com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> best = null;
+        double bestDistance = Double.MAX_VALUE;
+        World world = World.mcc$wrap(level);
+        LOCATING.set(Boolean.TRUE);
+        try {
+            for (var entry : byName.entrySet()) {
+                legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition at;
+                try {
+                    at = provider.findClosestStructure(world, entry.getKey(), pos.getX(), pos.getY(), pos.getZ());
+                } catch (RuntimeException | LinkageError failure) {
+                    org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy findClosestStructure", provider, failure);
+                    continue;
+                }
+                if (at == null) continue;
+                BlockPos found = new BlockPos(at.chunkPosX, at.chunkPosY, at.chunkPosZ);
+                double distance = found.distSqr(pos);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = com.mojang.datafixers.util.Pair.of(found, entry.getValue());
+                }
+            }
+        } finally {
+            LOCATING.set(Boolean.FALSE);
+        }
+        if (!modern.isEmpty()) {
+            var other = super.findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(modern), pos, radius, skipKnown);
+            if (other != null && other.getFirst().distSqr(pos) < bestDistance) best = other;
+        }
+        return best;
+    }
+
+    /**
+     * Runs the modern locator without asking the mod's chunk provider again: what the game itself knows, the default answer of a provider
+     * that has none of its own (a provider's {@code findClosestStructure} that falls back to its parent ends here, never in itself).
+     */
+    public static <T> T locateNatively(java.util.function.Supplier<T> locate) {
+        boolean previous = LOCATING.get();
+        LOCATING.set(Boolean.TRUE);
+        try {
+            return locate.get();
+        } finally {
+            LOCATING.set(previous);
+        }
+    }
+
+    /** The 1.7.10 name of a vanilla structure (the names {@code World.findClosestStructure} took), null for any other. */
+    static String legacyStructureName(net.minecraft.resources.ResourceLocation id) {
+        if (!"minecraft".equals(id.getNamespace())) return null;
+        String path = id.getPath();
+        if (path.equals("stronghold")) return "Stronghold";
+        if (path.startsWith("village_")) return "Village";
+        if (path.startsWith("mineshaft")) return "Mineshaft";
+        if (path.equals("desert_pyramid") || path.equals("jungle_pyramid") || path.equals("swamp_hut") || path.equals("igloo")) return "Temple";
+        if (path.equals("fortress")) return "Fortress";
+        if (path.equals("monument")) return "Monument";
+        return null;
+    }
+
     private static final ClassValue<Boolean> OVERRIDES_LOCATE = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
@@ -436,6 +518,14 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             }
             // Chunk.populateChunk ran the mods' IWorldGenerators right after the provider's populate, in every dimension
             // (Thaumcraft's Outer Lands maze, ores and structures other mods add to a mod's dimension).
+            // a coremod's check before that pass (ChunkProviderServer.populate) may skip it for the chunk
+            if (!intercepted && worldGenerators && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.SKIP_GENERATORS.listed()) {
+                var wp = LegacyDimensions.provider(dimension);
+                World world = wp == null ? null : wp.worldObj;
+                IChunkProvider own = world == null ? null : world.getChunkProvider();
+                intercepted = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.generatorsSkipped(chunk.getPos().x, chunk.getPos().z, world,
+                        provider, own != null ? own : provider);
+            }
             if (!intercepted && worldGenerators) WorldGenBridge.decorateModDimension(level, chunk.getPos().x, chunk.getPos().z, provider);
         } finally {
             World.mcc$leaveRegion(previous);

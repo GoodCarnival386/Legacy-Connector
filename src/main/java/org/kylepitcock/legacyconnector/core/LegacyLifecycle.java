@@ -383,6 +383,17 @@ public final class LegacyLifecycle {
         void run(LegacyModRecord mod) throws Exception;
     }
 
+    /** The mod whose lifecycle step runs now (null between steps). */
+    private static volatile LegacyModRecord RUNNING;
+
+    /**
+     * The legacy mod whose construction, preInit, init, IMC or postInit runs now, of any version: code of another version's API it reaches
+     * (a 1.12.2 add-on's preInit starting 1.7.10 Botania's API class) asks its own Loader for the active mod and gets this one, as under Forge.
+     */
+    public static LegacyModRecord running() {
+        return RUNNING;
+    }
+
     private static void phase(List<LegacyModRecord> mods, String name, Phase phase) {
         long phaseStart = System.nanoTime();
         StringBuilder perMod = new StringBuilder();
@@ -400,6 +411,7 @@ public final class LegacyLifecycle {
             org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("the code before " + mod.legacyId + "'s " + name);
             try {
                 if (mod.mainClass != null) thread.setContextClassLoader(mod.mainClass.getClassLoader());
+                RUNNING = mod;
                 phase.run(mod);
             } catch (Throwable t) {
                 // the failure must be logged: a mod that broke log4j's state on this thread would make that log call throw out of the phase
@@ -431,6 +443,7 @@ public final class LegacyLifecycle {
                 org.kylepitcock.legacyconnector.api.internal.AddonHost.modFailed(mod, name);
                 if ("b1.7.3".equals(mod.version)) org.kylepitcock.legacyconnector.vb1_7_3.dimension.DimensionRegistrationsB173.removeOwner(mod);
             } finally {
+                RUNNING = null;
                 org.kylepitcock.legacyconnector.core.SafeLog.repairAfter(mod.legacyId + " (" + name + ")");
                 if (numericIds) legacyconnector.v1_6_4.net.minecraft.util.Ids.leave(previousIds);
                 thread.setContextClassLoader(previous);

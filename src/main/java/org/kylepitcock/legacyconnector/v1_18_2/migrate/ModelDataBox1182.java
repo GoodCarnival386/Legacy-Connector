@@ -22,6 +22,19 @@ public final class ModelDataBox1182 {
         throw new ClassCastException(data.getClass().getName() + " is not model data");
     }
 
+    /**
+     * {@code collection.toArray(new IModelData[n])}: the legacy element type is now the final {@code ModelData}, which a mod's own data cannot be
+     * stored in; the elements are boxed into an array of the type asked for (as large as the collection, or the given array when it fits).
+     */
+    public static Object[] toArray(java.util.Collection<?> collection, Object[] into) {
+        Object[] out = into.length >= collection.size() ? into
+                : (Object[]) java.lang.reflect.Array.newInstance(into.getClass().getComponentType(), collection.size());
+        int i = 0;
+        for (Object e : collection) out[i++] = into instanceof ModelData[] ? box(e) : e;
+        if (i < out.length) out[i] = null;
+        return out;
+    }
+
     /** The mod's own data a {@code ModelData} carries, or the value itself. */
     public static Object unbox(Object data) {
         if (data instanceof ModelData md && md != ModelData.EMPTY) {

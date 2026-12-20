@@ -28,14 +28,28 @@ public final class VanillaBiomes {
             "minecraft:modified_jungle", "minecraft:modified_jungle_edge", "minecraft:modified_badlands_plateau", "minecraft:modified_wooded_badlands_plateau",
             "minecraft:modified_gravelly_mountains", "minecraft:shattered_savanna_plateau", "minecraft:bamboo_jungle_hills", "minecraft:mushroom_field_shore");
 
+    /** Minecraft 1.21.1's biomes. */
+    private static final Set<String> CURRENT = Set.of("badlands", "bamboo_jungle", "basalt_deltas", "beach", "birch_forest", "cherry_grove",
+            "cold_ocean", "crimson_forest", "dark_forest", "deep_cold_ocean", "deep_dark", "deep_frozen_ocean", "deep_lukewarm_ocean", "deep_ocean",
+            "desert", "dripstone_caves", "end_barrens", "end_highlands", "end_midlands", "eroded_badlands", "flower_forest", "forest", "frozen_ocean",
+            "frozen_peaks", "frozen_river", "grove", "ice_spikes", "jagged_peaks", "jungle", "lukewarm_ocean", "lush_caves", "mangrove_swamp",
+            "meadow", "mushroom_fields", "nether_wastes", "ocean", "old_growth_birch_forest", "old_growth_pine_taiga", "old_growth_spruce_taiga",
+            "plains", "river", "savanna", "savanna_plateau", "small_end_islands", "snowy_beach", "snowy_plains", "snowy_slopes", "snowy_taiga",
+            "soul_sand_valley", "sparse_jungle", "stony_peaks", "stony_shore", "sunflower_plains", "swamp", "taiga", "the_end", "the_void",
+            "warm_ocean", "warped_forest", "windswept_forest", "windswept_gravelly_hills", "windswept_hills", "windswept_savanna", "wooded_badlands");
+
     /**
      * The 1.21.1 id of a vanilla biome id ({@code "minecraft:mountains"} is {@code "minecraft:windswept_hills"}), null for one 1.21.1 removed without a
-     * successor, and the id itself for any other (a current vanilla biome or a mod's).
+     * successor or any other vanilla name 1.21.1 lacks, and the id itself for any other (a current vanilla biome or a mod's).
      */
     public static String current(String id) {
         if (id == null) return null;
         String full = id.indexOf(':') < 0 ? "minecraft:" + id : id;
         if (REMOVED.contains(full)) return null;
-        return RENAMED.getOrDefault(full, id);
+        String renamed = RENAMED.get(full);
+        if (renamed != null) return renamed;
+        // any other vanilla name 1.21.1 does not have (older or mistyped): no biome, as a removed one
+        if (full.startsWith("minecraft:") && !CURRENT.contains(full.substring("minecraft:".length()))) return null;
+        return id;
     }
 }

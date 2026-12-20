@@ -265,6 +265,14 @@ public final class DataConverter1201 {
      * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...}; anything else unchanged. Public: the runtime's {@code ConventionTags1201}
      * maps the tag keys a legacy mod builds in code with the same table.
      */
+    /**
+     * A 1.16 configured feature a mod decodes at run time (its own JSON, read with the configured feature codec), in 1.21.1's form, or null when it is
+     * no 1.16 form. The runtime calls it reflectively ({@code Features1165}).
+     */
+    public static String configuredFeature1165(String json) {
+        return Worldgen1165.configuredFeature(json);
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
@@ -431,6 +439,8 @@ public final class DataConverter1201 {
             }
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
+            // a dimension may give its type inline (1.16's dimension files often did): the same fields
+            if (dir.equals("dimension") && root.isJsonObject() && root.getAsJsonObject().get("type") instanceof JsonObject inlineType) dimensionType(inlineType, c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
             if (np.contains("/worldgen/structure_set/") && root.isJsonObject()) structureSet(root.getAsJsonObject(), c);
             if (np.contains("/worldgen/template_pool/") && root.isJsonObject()) templatePool(root.getAsJsonObject(), c);
@@ -521,6 +531,45 @@ public final class DataConverter1201 {
         }
     }
 
+    /**
+     * A dimension that gives its type inline (1.16's dimension files often did) gets it as a dimension type file of the same id, named by the
+     * dimension: 1.21.1 loads an inline type, but the game sends a player's dimension type by its registry id (the respawn and login packets), so a
+     * player entering the dimension is disconnected. The file is then converted as any dimension type ({@link #dimensionType}). A type file of the
+     * same id the jar already has is not overwritten: the type goes to {@code <name>_inline}.
+     */
+    static Map<String, byte[]> inlineDimensionTypes(Map<String, byte[]> entries, Stats stats) {
+        Map<String, byte[]> out = null;
+        for (var e : entries.entrySet()) {
+            String name = e.getKey();
+            java.util.regex.Matcher m = INLINE_DIMENSION.matcher(name);
+            if (!m.matches()) continue;
+            JsonElement root;
+            try {
+                root = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8));
+            } catch (RuntimeException ex) {
+                continue;
+            }
+            if (!(root instanceof JsonObject dim) || !(dim.get("type") instanceof JsonObject type)) continue;
+            if (out == null) out = new LinkedHashMap<>(entries);
+            String ns = m.group(1);
+            String path = m.group(2);
+            String typePath = "data/" + ns + "/dimension_type/" + path + ".json";
+            String typeId = ns + ":" + path;
+            if (entries.containsKey(typePath) || out.containsKey(typePath)) {
+                typePath = "data/" + ns + "/dimension_type/" + path + "_inline.json";
+                typeId = ns + ":" + path + "_inline";
+            }
+            type.remove("name");
+            out.put(typePath, GSON.toJson(type).getBytes(StandardCharsets.UTF_8));
+            dim.addProperty("type", typeId);
+            out.put(name, GSON.toJson(dim).getBytes(StandardCharsets.UTF_8));
+            stats.add("dimension_type_inline_extracted");
+        }
+        return out == null ? entries : out;
+    }
+
+    private static final java.util.regex.Pattern INLINE_DIMENSION = java.util.regex.Pattern.compile("data/([^/]+)/dimension/(.+)\\.json");
+
     /** Converts a whole set of entries (a jar's resources);{@code pack.mcmeta} is brought to the 1.21.1 formats, using what the set contains. */
     public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, Stats stats) {
         entries = applyOverlays(entries, stats);
@@ -532,6 +581,7 @@ public final class DataConverter1201 {
             case DATA_ONLY -> entries = PatchouliBooks1201.toDataLayout(entries, stats);
             default -> { }
         }
+        entries = inlineDimensionTypes(entries, stats);
         // 1.16 noise settings with the biomes of the dimensions that use them (an approximation: NoiseSettings1165)
         entries = NoiseSettings1165.applyAll(entries, stats);
         // 1.16 configured features (decorated chains) as configured + placed features, biomes listing placed ones

@@ -17,7 +17,7 @@ picked (a 1.4.7 Thermal Expansion for a 1.12.2 line). Status per line:
 usage: picker.py resolve --search <dir> [<dir> ...] [--lib <dir>] [--big <dir>] -- <suite.txt> [<suite.txt> ...]
 prints TSV lines `suite<TAB>status<TAB>ver<TAB>fragment<TAB>path<TAB>note`.
 """
-import os, re, sys
+import os, re, sys, zipfile
 
 VERSIONS = ["1.12.2", "1.11.2", "1.7.10", "1.7.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.20.1", "1.19.2", "1.18.2", "1.16.5", "b1.7.3"]
 NAME_TOKEN = re.compile(r"(?<![\d.])(1\.(?:12\.2|11\.2|7\.10|6\.4|5\.2|4\.7|2\.5|20\.1|19\.2|18\.2|16\.5)|b1\.7\.3)(?![\d])")
@@ -35,6 +35,47 @@ FOLDER = {
 
 ATM9 = None
 
+# a version-like word of a file name (1.12, 1.5.2, 4.2.3.5), the first one is usually the Minecraft version ("<mod>-<mc>-<modversion>")
+VERSION_WORD = re.compile(r"(?<![\d.])\d+\.\d+(?:\.\d+)*(?![\d])")
+_MCMOD = {}
+
+
+def short_version(text):
+    """A hosted Minecraft version named in full or by its major.minor when that names only one (1.12 -> 1.12.2; 1.7 names two: None)."""
+    text = (text or "").strip()
+    if text in VERSIONS:
+        return text
+    hits = [v for v in VERSIONS if not v.startswith("b") and v.rsplit(".", 1)[0] == text]
+    return hits[0] if len(hits) == 1 else None
+
+
+def mc_line(version):
+    """The Minecraft line of a version: major.minor (1.7.2 and 1.7.10 are one line), b1.7.3 itself."""
+    return version if version.startswith("b") else version.rsplit(".", 1)[0] if version.count(".") > 1 else version
+
+
+def mcmod_version(path):
+    """The Minecraft version a jar's own mcmod.info declares (`mcversion`), or None (no such file, a placeholder, unreadable)."""
+    if path in _MCMOD:
+        return _MCMOD[path]
+    found = None
+    try:
+        import json
+        with zipfile.ZipFile(path) as z:
+            if "mcmod.info" in z.namelist():
+                text = z.read("mcmod.info").decode("utf-8", "replace")
+                try:
+                    data = json.loads(text, strict=False)
+                    mods = data.get("modList", []) if isinstance(data, dict) else data
+                    names = {short_version(str(m.get("mcversion", ""))) for m in mods if isinstance(m, dict)} - {None}
+                except ValueError:
+                    names = {short_version(v) for v in re.findall(r'"mcversion"\s*:\s*"([^"]*)"', text)} - {None}
+                found = names.pop() if len(names) == 1 else None
+    except (OSError, ValueError, RuntimeError, KeyError, zipfile.BadZipFile):
+        found = None
+    _MCMOD[path] = found
+    return found
+
 
 def infer(path, atm9=None):
     atm9 = atm9 or ATM9
@@ -46,10 +87,23 @@ def infer(path, atm9=None):
             break
     m = NAME_TOKEN.search(name)
     if m:
-        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2): a version folder whose major.minor the name also
-        # carries (1.12) wins over a different token
+        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2, twilightforest-1.20.1 for 1.6.4). A version folder that
+        # agrees with the token settles it. Else the jar's mcmod.info decides when it names another Minecraft line than the token (1.12
+        # against 1.5.2); within one line (1.7.2 against 1.7.10) the name wins, since mcmod.info files are often left from an older
+        # build. Then a version folder whose major.minor the name also carries (1.12), then a Minecraft major.minor written before the
+        # token: the usual "<mod>-<mc>-<modversion>" order
+        if folder == m.group(1):
+            return folder
+        declared = mcmod_version(path) if os.path.isfile(path) else None
+        if declared and mc_line(declared) != mc_line(m.group(1)):
+            return declared
         if folder and folder != m.group(1) and re.search(r"(?<![\d.])" + re.escape(folder.rsplit(".", 1)[0]) + r"(?![\d])", name):
             return folder
+        first = VERSION_WORD.search(name)
+        if first and first.start() < m.start() and m.group(1) != "b1.7.3":
+            earlier = short_version(first.group(0))
+            if earlier and earlier != m.group(1):
+                return earlier
         return m.group(1)
     if atm9 and os.path.normpath(path).lower().startswith(os.path.normpath(atm9).lower()):
         return "1.20.1"

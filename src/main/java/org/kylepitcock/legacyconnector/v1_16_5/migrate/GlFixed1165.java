@@ -210,10 +210,28 @@ public final class GlFixed1165 {
      * coordinates set for the lightmap unit ({@code GL_TEXTURE1}) in {@code GlStateManager.lastBrightnessX/Y}, which mods read to restore them.
      */
     public static void multiTexCoord2f(int target, float s, float t) {
+        int unit = target - 0x84C0; // GL_TEXTURE0
+        if (unit >= 0 && unit < CURRENT_TEX.length) {
+            CURRENT_TEX[unit][0] = s;
+            CURRENT_TEX[unit][1] = t;
+        }
         if (target == 0x84C1) {
             lastBrightnessX = s;
             lastBrightnessY = t;
         }
+    }
+
+    /** GL's current texture coordinate of units 0 (texture), 1 (overlay) and 2 (lightmap): what a draw without that attribute read. */
+    private static final float[][] CURRENT_TEX = new float[3][2];
+
+    /** The current s coordinate of texture unit {@code unit} ({@code glMultiTexCoord2f}; 0 before any call, as GL started). */
+    public static float currentTexCoordS(int unit) {
+        return unit >= 0 && unit < CURRENT_TEX.length ? CURRENT_TEX[unit][0] : 0.0F;
+    }
+
+    /** The current t coordinate of texture unit {@code unit}. */
+    public static float currentTexCoordT(int unit) {
+        return unit >= 0 && unit < CURRENT_TEX.length ? CURRENT_TEX[unit][1] : 0.0F;
     }
 
     /** Forge 36 {@code GlStateManager.lastBrightnessX}. */
@@ -224,5 +242,64 @@ public final class GlFixed1165 {
     /** Forge 36 {@code GlStateManager.lastBrightnessY}. */
     public static float lastBrightnessY() {
         return lastBrightnessY;
+    }
+
+    // ------------------------------------------------------------------ clip planes
+
+    /** User clip planes ({@code glClipPlane}) in eye space, and which of {@code GL_CLIP_PLANE0..5} are on. */
+    private static final float[][] CLIP = new float[6][4];
+    private static int clipMask;
+
+    /**
+     * {@code glClipPlane}: the plane (a, b, c, d) in the coordinates of the current model-view, kept in eye space as GL does (multiplied by the
+     * inverse of the model-view at the call), so later matrix changes do not move it. The core profile has no {@code glClipPlane} (LWJGL aborted
+     * the JVM); the fixed-function programs of 1.16 render types clip with it ({@link #clip}).
+     */
+    public static void clipPlane(int plane, double a, double b, double c, double d) {
+        clipPlane(plane, a, b, c, d, new Matrix4f(RenderSystem.getModelViewMatrix()));
+    }
+
+    /** {@link #clipPlane(int, double, double, double, double)} under the model-view {@code m}. */
+    static void clipPlane(int plane, double a, double b, double c, double d, Matrix4f m) {
+        int index = plane - 0x3000;
+        if (index < 0 || index >= 6) return;
+        Vector4f v = new Vector4f((float) a, (float) b, (float) c, (float) d);
+        if (Math.abs(m.determinant()) > 1e-20) m.invert().transformTranspose(v);
+        CLIP[index][0] = v.x;
+        CLIP[index][1] = v.y;
+        CLIP[index][2] = v.z;
+        CLIP[index][3] = v.w;
+    }
+
+    public static void clipPlane(int plane, java.nio.DoubleBuffer equation) {
+        int p = equation.position();
+        clipPlane(plane, equation.get(p), equation.get(p + 1), equation.get(p + 2), equation.get(p + 3));
+    }
+
+    public static void clipPlane(int plane, double[] equation) {
+        clipPlane(plane, equation[0], equation[1], equation[2], equation[3]);
+    }
+
+    /** {@code glEnable}/{@code glDisable} of {@code GL_CLIP_PLANE0..5}: false for any other capability. */
+    public static boolean clipEnable(int cap, boolean on) {
+        int index = cap - 0x3000;
+        if (index < 0 || index >= 6) return false;
+        clipMask = on ? clipMask | 1 << index : clipMask & ~(1 << index);
+        return true;
+    }
+
+    public static boolean clipEnabled(int index) {
+        return (clipMask & 1 << index) != 0;
+    }
+
+    /** The planes that are on as the programs' columns (four in the first matrix, two in the second, an off plane (0, 0, 0, 1)); null: none on. */
+    public static Matrix4f[] clip() {
+        if (clipMask == 0) return null;
+        float[] m = new float[32];
+        for (int i = 0; i < 8; i++) {
+            boolean on = i < 6 && (clipMask & 1 << i) != 0;
+            for (int k = 0; k < 4; k++) m[i * 4 + k] = on ? CLIP[i][k] : (k == 3 ? 1.0F : 0.0F);
+        }
+        return new Matrix4f[] {new Matrix4f().set(m, 0), new Matrix4f().set(m, 16)};
     }
 }

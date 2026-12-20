@@ -46,7 +46,15 @@ public final class BiomeSources1192 {
      */
     public static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> serverHolder(net.minecraft.world.level.biome.Biome biome) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null || biome == null) return net.minecraft.core.Holder.direct(biome);
+        if (biome == null) return net.minecraft.core.Holder.direct(biome);
+        if (server == null) {
+            // asked while the world's data loads (vanilla reads a generator's possible biomes then, and keeps the answer): the registry being loaded
+            // holds the same holders the server will have; only a biome object of that registry is looked up there (never one of an earlier world)
+            var loading = org.kylepitcock.legacyconnector.v1_16_5.newbiome.LegacyBiomeIds1165.loadingRegistry();
+            var key = loading == null ? java.util.Optional.<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>>empty()
+                    : loading.getResourceKey(biome);
+            return key.isPresent() ? loading.getHolderOrThrow(key.get()) : net.minecraft.core.Holder.direct(biome);
+        }
         var registry = server.registryAccess().registry(net.minecraft.core.registries.Registries.BIOME).orElse(null);
         if (registry == null) return net.minecraft.core.Holder.direct(biome);
         if (cachedFor != registry) {

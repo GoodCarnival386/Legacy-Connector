@@ -37,6 +37,14 @@ public final class ForgeModelBakery {
         this.bakery = bakery;
     }
 
+    /**
+     * Forge 40's bakery (a {@code ModelBakery}) held the resource manager it loaded models from; mods read it through an accessor mixin on
+     * {@code ModelBakery} (Botania's {@code getResourceManager}), which reaches this through {@code AccessorCasts}. The game's resource manager.
+     */
+    public net.minecraft.server.packs.resources.ResourceManager getResourceManager() {
+        return Minecraft.getInstance().getResourceManager();
+    }
+
     /** The bakery as Forge 36 to 40 handed it out (the game's model bakery when {@code bakery} is null). */
     public static ForgeModelBakery of(ModelBakery bakery) {
         return new ForgeModelBakery(bakery);
@@ -81,8 +89,15 @@ public final class ForgeModelBakery {
         return b.new ModelBakerImpl((id, material) -> material.sprite(), ModelResourceLocation.standalone(location));
     }
 
-    /** {@code getModel(location)}: the unbaked model (the missing model when there is none). */
+    /**
+     * {@code getModel(location)}: the unbaked model (the missing model when there is none). Asked while a legacy model loader reads its file, before this
+     * load's bakery exists: a model resolved through that bakery later ({@code DeferredUnbakedModel1201}), as Forge 36's loader read it on demand.
+     */
     public UnbakedModel getModel(ResourceLocation location) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.DeferredUnbakedModel1201.reading()
+                && org.kylepitcock.legacyconnector.v1_19_2.client.model.Bakery1192.current() == null) {
+            return new org.kylepitcock.legacyconnector.v1_20_1.DeferredUnbakedModel1201(location);
+        }
         return baker(location).getModel(location);
     }
 
@@ -119,8 +134,17 @@ public final class ForgeModelBakery {
         if (current != null) org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.registerAdditional(current, model);
     }
 
-    public static synchronized Set<ResourceLocation> getSpecialModels() {
+    /** The models mods asked for with {@link #addSpecialModel}. */
+    public static synchronized Set<ResourceLocation> specialModels() {
         return Set.copyOf(SPECIAL);
+    }
+
+    /**
+     * The models mods asked for with {@link #addSpecialModel} (static, as jars linked against this shim call it). Forge 37 to 40 had an instance method of
+     * that name (Integrated Dynamics reads it on the bakery): a 1.18.2 jar's call goes to {@code ClientHooks1182.specialModels(bakery)}.
+     */
+    public static Set<ResourceLocation> getSpecialModels() {
+        return specialModels();
     }
 
     /**

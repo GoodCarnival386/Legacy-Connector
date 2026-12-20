@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_7_10.bridge;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossImc;
+import org.kylepitcock.legacyconnector.core.crossversion.CrossMaterials;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossOreDict;
 import org.kylepitcock.legacyconnector.core.crossversion.CrossVersion;
 
@@ -13,6 +14,7 @@ public final class CrossVersion1710 {
     private CrossVersion1710() {}
 
     public static void install() {
+        materials();
         CrossVersion.register(F, "itemstack", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, net.minecraft.world.item.ItemStack.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.item.ItemStack) o).mcc$modern(),
                 o -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(modernStack(o)));
@@ -208,5 +210,69 @@ public final class CrossVersion1710 {
     static BlockState state(Object o) {
         if (o instanceof BlockState s) return s;
         return ((net.minecraft.world.level.block.Block) o).defaultBlockState();
+    }
+
+    // ---- tool and armor materials, rarities (CrossMaterials) ----
+
+    private static void materials() {
+        CrossVersion.register(F, "toolmaterial", legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial.class, CrossMaterials.Tool.class,
+                o -> {
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial) o;
+                    return new CrossMaterials.Tool(CrossMaterials.origin(m), m.name(), m.getHarvestLevel(), m.getMaxUses(), m.getEfficiencyOnProperMaterial(),
+                            m.getDamageVsEntity(), m.getEnchantability(), m.customCraftingMaterial == null ? null : CrossVersion.modern(m.customCraftingMaterial));
+                },
+                o -> {
+                    var t = (CrossMaterials.Tool) o;
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial) CrossMaterials.in(F, t.origin(),
+                            () -> CrossMaterials.byName(legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial.values(), Enum::name, t.name()),
+                            () -> legacyconnector.v1_7_10.net.minecraftforge.common.util.EnumHelper.addToolMaterial(t.name(), t.harvestLevel(), t.maxUses(),
+                                    t.efficiency(), t.damage(), t.enchantability()));
+                    if (m != null && m.customCraftingMaterial == null && t.repairItem() != null) m.customCraftingMaterial = repairItem(t.repairItem());
+                    return m;
+                });
+        CrossVersion.register(F, "armormaterial", legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial.class, CrossMaterials.Armor.class,
+                o -> {
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial) o;
+                    int[] reduction = new int[4];
+                    for (int i = 0; i < 4; i++) reduction[i] = m.getDamageReductionAmount(i);
+                    return new CrossMaterials.Armor(CrossMaterials.origin(m), m.name(), m.getDurability(0) / 11, reduction, m.getEnchantability(), 0.0F,
+                            m.customCraftingMaterial == null ? null : CrossVersion.modern(m.customCraftingMaterial));
+                },
+                o -> {
+                    var a = (CrossMaterials.Armor) o;
+                    var m = (legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial) CrossMaterials.in(F, a.origin(),
+                            () -> CrossMaterials.byName(legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.ArmorMaterial.values(), Enum::name, a.name()),
+                            () -> legacyconnector.v1_7_10.net.minecraftforge.common.util.EnumHelper.addArmorMaterial(a.name(), a.durabilityFactor(),
+                                    a.reductionHeadFirst().clone(), a.enchantability()));
+                    if (m != null && m.customCraftingMaterial == null && a.repairItem() != null) m.customCraftingMaterial = repairItem(a.repairItem());
+                    return m;
+                });
+        CrossVersion.register(F, "rarity", legacyconnector.v1_7_10.net.minecraft.item.EnumRarity.class, CrossMaterials.Rarity.class,
+                o -> {
+                    var r = (legacyconnector.v1_7_10.net.minecraft.item.EnumRarity) o;
+                    return new CrossMaterials.Rarity(CrossMaterials.origin(r), r.name(), r.rarityColor == null ? "WHITE" : r.rarityColor.name(), r.rarityName);
+                },
+                o -> {
+                    var r = (CrossMaterials.Rarity) o;
+                    return CrossMaterials.in(F, r.origin(),
+                            () -> CrossMaterials.byName(legacyconnector.v1_7_10.net.minecraft.item.EnumRarity.values(), Enum::name, r.name()),
+                            () -> legacyconnector.v1_7_10.net.minecraftforge.common.util.EnumHelper.addRarity(r.name(), formatting(r.formatting()), r.displayName()));
+                });
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.item.Item repairItem(Object modernItem) {
+        try {
+            return (legacyconnector.v1_7_10.net.minecraft.item.Item) CrossVersion.convert(modernItem, legacyconnector.v1_7_10.net.minecraft.item.Item.class);
+        } catch (RuntimeException e) {
+            return null; // an item this version has no form of: the material has no repair item here
+        }
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting formatting(String name) {
+        try {
+            return legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.valueOf(name);
+        } catch (RuntimeException e) {
+            return legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.WHITE;
+        }
     }
 }

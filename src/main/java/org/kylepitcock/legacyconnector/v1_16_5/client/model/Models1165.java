@@ -91,7 +91,7 @@ public final class Models1165 {
 
     /** Forge 36 {@code ModelLoader.getSpecialModels()}: the models mods asked for with {@code addSpecialModel}. */
     public static java.util.Set<ResourceLocation> getSpecialModels(ModelBakery bakery) {
-        return ForgeModelBakery.getSpecialModels();
+        return ForgeModelBakery.specialModels();
     }
 
     /** Forge 36 {@code ModelLoader.addSpecialModel(location)}. */

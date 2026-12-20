@@ -153,6 +153,8 @@ net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<in
 net/minecraft/client/gui/components/OptionsList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	newOptionsList	-
 org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	<init>	(Ljava/util/function/Supplier;Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)V	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171	config1171
 org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	$get$feature	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171	feature1171
+# 1.16/1.17 WeightedConfiguredFeature.feature: a supplier of the configured feature (1.18 holds the placed feature it became)
+net/minecraft/world/level/levelgen/feature/WeightedPlacedFeature	$get$feature	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/GenerationSettings1165	weightedFeature
 org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	$get$decorator	()Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171	decorator1171
 net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration	<init>	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	simpleRandom
 net/minecraft/world/level/levelgen/feature/configurations/SimpleRandomFeatureConfiguration	$get$features	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	simpleRandomFeatures

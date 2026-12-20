@@ -82,6 +82,8 @@ public class StructureVillagePieces {
     /** A village piece: knows its village's style (plains, desert, savanna, taiga) and ground level. */
     public abstract static class Village extends StructureComponent {
         protected int averageGroundLvl = -1;
+        /** The ground the village assembly planned this piece on (-1: none); see {@link #mcc$setGroundLevel}. Not saved: placement only. */
+        private int mcc$plannedGround = -1;
         private int villagersSpawned;
         protected int structureType;
         protected boolean isZombieInfested;
@@ -127,14 +129,22 @@ public class StructureVillagePieces {
 
         /** The average height of the top solid blocks under the piece (at least sea level), or -1 when none of it is in the box. */
         protected int getAverageGroundLevel(World worldIn, StructureBoundingBox structurebb) {
+            // A piece placed on a planned street builds at that street's ground. The layer places a legacy piece chunk by chunk, each time a
+            // fresh component asking with that chunk's box only; a component that keeps the average in a field of its own (out of reach of
+            // averageGroundLvl) would get one height per chunk and be built in steps (a mod house by water stood 1-2 blocks lower in the
+            // chunks over the water). 1.12 asked once, for the first chunk, and kept the answer for every other one.
+            if (mcc$plannedGround >= 0) return mcc$plannedGround;
             int sum = 0;
             int count = 0;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            // 1.12 floors each column at the provider's average ground level - 1 (sea level in the overworld, 3 in a flat world)
+            var provider = World.mcc$get$provider(worldIn);
+            int floor = (provider == null ? worldIn.getSeaLevel() + 1 : provider.getAverageGroundLevel()) - 1;
             for (int k = this.boundingBox.minZ; k <= this.boundingBox.maxZ; ++k) {
                 for (int l = this.boundingBox.minX; l <= this.boundingBox.maxX; ++l) {
                     pos.setPos(l, 64, k);
                     if (structurebb.isVecInside(pos)) {
-                        sum += Math.max(worldIn.getTopSolidOrLiquidBlock(pos).getY(), worldIn.getSeaLevel() - 1);
+                        sum += Math.max(worldIn.getTopSolidOrLiquidBlock(pos).getY(), floor);
                         ++count;
                     }
                 }
@@ -264,6 +274,7 @@ public class StructureVillagePieces {
         /** The ground height the component builds from (set when the village assembly already placed it on its street). */
         public void mcc$setGroundLevel(int y) {
             this.averageGroundLvl = y;
+            this.mcc$plannedGround = y;
         }
     }
 

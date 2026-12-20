@@ -45,6 +45,7 @@ public final class ContainedGeometry1201 {
     public static IUnbakedGeometry<?> read(IGeometryLoader<?> loader, JsonObject json, JsonDeserializationContext context) {
         String mod = ownerOf(loader);
         if (mod == null) return loader.read(json, context);
+        DeferredUnbakedModel1201.enter();
         try {
             return loader.read(json, context);
         } catch (JsonParseException e) {
@@ -52,6 +53,8 @@ public final class ContainedGeometry1201 {
         } catch (RuntimeException | LinkageError | StackOverflowError e) {
             lost(mod, loader, "reading a model", e);
             throw new JsonParseException("model loader " + loader.getClass().getName() + " of " + mod + " failed: " + e, e);
+        } finally {
+            DeferredUnbakedModel1201.exit();
         }
     }
 

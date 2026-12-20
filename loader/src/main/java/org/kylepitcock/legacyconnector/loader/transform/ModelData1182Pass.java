@@ -10,6 +10,11 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.tree.analysis.Analyzer;
+import org.objectweb.asm.tree.analysis.AnalyzerException;
+import org.objectweb.asm.tree.analysis.BasicInterpreter;
+import org.objectweb.asm.tree.analysis.BasicValue;
+import org.objectweb.asm.tree.analysis.Frame;
 
 /**
  * Forward stage B: Forge 1.18.2's {@code IModelData} was an interface that mods implemented with their own classes (a cable bus's connection data, a
@@ -20,7 +25,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>turns every {@code getData}/{@code hasProperty}/{@code setData} call on model data into {@code ModelDataBox1182}, which answers for both kinds;</li>
  *   <li>boxes the value where a {@code ModelData} is handed over without the layer knowing its class: a return, the last argument of a call, a field
  *       write ({@code ModelDataBox1182.box}, a no-op on a real {@code ModelData});</li>
- *   <li>unboxes before a cast to or {@code instanceof} test of a mod's own model data class.</li>
+ *   <li>unboxes before a cast to or {@code instanceof} test of a mod's own model data class, and boxes before a cast to the old interface;</li>
+ *   <li>boxes the elements when a collection is copied into a new model data array ({@code list.toArray(new IModelData[0])}), and the value of every
+ *       array store into a model data array ({@code new IModelData[] {own, other}}).</li>
  * </ul>
  * The runtime classes are in {@code org.kylepitcock.legacyconnector.v1_18_2.migrate}.
  */
@@ -60,10 +67,21 @@ final class ModelData1182Pass {
         }
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
+            n += boxArrayStores(node, m);
             boolean returnsData = Type.getReturnType(m.desc).getDescriptor().equals(MD);
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call) {
                     if (call.owner.equals(BOX)) continue;
+                    // collection.toArray(new IModelData[n]): the array is a ModelData[] now, which a mod's own data cannot be stored in
+                    if (call.name.equals("toArray") && call.desc.equals("([Ljava/lang/Object;)[Ljava/lang/Object;") && call.getOpcode() != Opcodes.INVOKESTATIC
+                            && previous(call) instanceof TypeInsnNode t && t.getOpcode() == Opcodes.ANEWARRAY && t.desc.equals(MODEL_DATA)) {
+                        call.setOpcode(Opcodes.INVOKESTATIC);
+                        call.owner = BOX;
+                        call.desc = "(Ljava/util/Collection;[Ljava/lang/Object;)[Ljava/lang/Object;";
+                        call.itf = false;
+                        n++;
+                        continue;
+                    }
                     // an interface call of the old interface's methods (the call kept INVOKEINTERFACE when the owner became the final class): a 1.16.5 jar's
                     // IModelData.hasProperty is ModelData.has, which only an INVOKEVIRTUAL (or the helper below) can reach
                     if (call.owner.equals(MODEL_DATA) && call.getOpcode() == Opcodes.INVOKEINTERFACE) {
@@ -92,6 +110,11 @@ final class ModelData1182Pass {
                 } else if (insn instanceof FieldInsnNode f && (f.getOpcode() == Opcodes.PUTFIELD || f.getOpcode() == Opcodes.PUTSTATIC) && f.desc.equals(MD)) {
                     m.instructions.insertBefore(insn, box());
                     n++;
+                } else if (insn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.CHECKCAST && t.desc.equals(MODEL_DATA)) {
+                    // (IModelData) data.getData(SUB): a mod's own data (Framed Blocks' FramedBlockData, a ModelDataMap) held as the old interface, which is
+                    // the final ModelData now: boxed, as where it is handed over (a no-op on a real ModelData)
+                    m.instructions.insertBefore(insn, box());
+                    n++;
                 } else if (insn instanceof TypeInsnNode t && (t.getOpcode() == Opcodes.CHECKCAST || t.getOpcode() == Opcodes.INSTANCEOF) && ownData(t.desc, h)) {
                     m.instructions.insertBefore(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, BOX, "unbox", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
                     n++;
@@ -99,6 +122,66 @@ final class ModelData1182Pass {
             }
         }
         return n;
+    }
+
+    private static final String MD_ARRAY = "[" + MD;
+
+    /**
+     * {@code IModelData[]} is a {@code ModelData[]} now, which a mod's own model data cannot be stored in ({@code ArrayStoreException}): the value of
+     * an array store into such an array is boxed. Only methods that make or receive such an array are analysed (array types followed through locals
+     * and stack copies).
+     */
+    private static int boxArrayStores(ClassNode owner, MethodNode m) {
+        boolean touches = m.desc.contains(MD_ARRAY);
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null && !touches; insn = insn.getNext()) {
+            touches = insn instanceof TypeInsnNode t && t.getOpcode() == Opcodes.ANEWARRAY && t.desc.equals(MODEL_DATA)
+                    || insn instanceof MethodInsnNode c && c.desc.contains(MD_ARRAY)
+                    || insn instanceof FieldInsnNode f && f.desc.equals(MD_ARRAY);
+        }
+        if (!touches) return 0;
+        Frame<BasicValue>[] frames;
+        try {
+            frames = new Analyzer<>(new ExactReferences()).analyze(owner.name, m);
+        } catch (AnalyzerException | RuntimeException e) {
+            return 0;
+        }
+        java.util.List<AbstractInsnNode> stores = new java.util.ArrayList<>();
+        AbstractInsnNode[] insns = m.instructions.toArray();
+        for (int i = 0; i < insns.length; i++) {
+            if (insns[i].getOpcode() != Opcodes.AASTORE || frames[i] == null) continue;
+            Frame<BasicValue> f = frames[i];
+            BasicValue array = f.getStack(f.getStackSize() - 3);
+            if (array.getType() != null && array.getType().getDescriptor().equals(MD_ARRAY)) stores.add(insns[i]);
+        }
+        for (AbstractInsnNode store : stores) m.instructions.insertBefore(store, box());
+        return stores.size();
+    }
+
+    /** {@link BasicInterpreter} keeping each reference's exact type (two different ones merge to a plain reference). */
+    private static final class ExactReferences extends BasicInterpreter {
+        ExactReferences() {
+            super(Opcodes.ASM9);
+        }
+
+        @Override
+        public BasicValue newValue(Type type) {
+            if (type != null && (type.getSort() == Type.OBJECT || type.getSort() == Type.ARRAY)) return new BasicValue(type);
+            return super.newValue(type);
+        }
+
+        @Override
+        public BasicValue merge(BasicValue a, BasicValue b) {
+            if (a.equals(b)) return a;
+            if (a.isReference() && b.isReference()) return BasicValue.REFERENCE_VALUE;
+            return super.merge(a, b);
+        }
+    }
+
+    /** The instruction before {@code insn}, skipping labels, line numbers and frames. */
+    private static AbstractInsnNode previous(AbstractInsnNode insn) {
+        AbstractInsnNode p = insn.getPrevious();
+        while (p != null && p.getOpcode() < 0) p = p.getPrevious();
+        return p;
     }
 
     /** The helper of a call of the old interface's methods on model data (names after the member renames, or the old ones), or null. */

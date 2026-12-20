@@ -329,6 +329,30 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         return null;
     }
 
+    /**
+     * 1.7.10's armor slots asked {@code Item.isValidArmor(stack, armorType, entity)} (0 helmet .. 3 boots): a mod item that is no
+     * {@code ItemArmor} may be worn (a mask, a backpack on the chest), an armor piece may refuse a slot. NeoForge's armor slots ask
+     * {@code canEquip}; other slots keep the default.
+     */
+    @Override
+    public boolean canEquip(ItemStack stack, net.minecraft.world.entity.EquipmentSlot armorType, net.minecraft.world.entity.LivingEntity entity) {
+        int type = switch (armorType) {
+            case HEAD -> 0;
+            case CHEST -> 1;
+            case LEGS -> 2;
+            case FEET -> 3;
+            default -> -1;
+        };
+        if (type < 0) return super.canEquip(stack, armorType, entity);
+        try {
+            return binding.legacy().isValidArmor(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack), type,
+                    entity == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(entity));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn("isValidArmor of {} failed: {}", binding.legacy().getClass().getName(), e.toString());
+            return super.canEquip(stack, armorType, entity);
+        }
+    }
+
     private static final net.minecraft.world.entity.EquipmentSlot[] ARMOR_SLOTS = {
             net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
             net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};

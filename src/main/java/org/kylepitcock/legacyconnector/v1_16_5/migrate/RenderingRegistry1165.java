@@ -20,10 +20,17 @@ public final class RenderingRegistry1165 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.16.5");
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
+    /** Forge 36's instance, which mods reach through an accessor mixin ({@code INSTANCE}) to read the factories registered so far. */
+    private static final RenderingRegistry1165 INSTANCE = new RenderingRegistry1165();
+
+    /** Forge 36's {@code entityRenderers}: each entity type's factory as the mod registered it, the last one per type. */
+    private final java.util.Map<EntityType<?>, IRenderFactory1165<?>> entityRenderers = new ConcurrentHashMap<>();
+
     private RenderingRegistry1165() {}
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends Entity> void registerEntityRenderingHandler(EntityType<T> type, IRenderFactory1165<? super T> factory) {
+        INSTANCE.entityRenderers.put(type, factory);
         EntityRendererProvider<Entity> provider = context -> {
             try {
                 EntityRenderer renderer = (EntityRenderer) factory.createRenderFor(context.getEntityRenderDispatcher());
