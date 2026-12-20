@@ -536,6 +536,13 @@ public final class CoremodSites {
         /** EntityRenderer.updateFogColor: the fog colour as a hook gives it. Value: world. */
         public static final Site FOG_COLOR_HOOK = site("fog colour", new Class<?>[] {WORLD}, ER + "func_78466_h(F)V#after:astore 9")
                 .returns(legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
+        /**
+         * EntityRenderer.setupCameraTransform, right before orientCamera (after the nausea wobble's last GL rotation): hooks turn the view with GL calls before
+         * the camera's own pitch and yaw, a turn in view space (a flight bank, a camera shake). Values: the renderer, partial tick.
+         */
+        public static final Site CAMERA_START = site("camera orientation (start)",
+                new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer.class, float.class},
+                ER + "func_78479_a(FI)V#after:invokestatic org/lwjgl/opengl/GL11.glRotatef(FFFF)V");
         /** EntityRenderer.orientCamera, last thing: hooks rotate the view (GL calls). Value: partial tick. */
         public static final Site CAMERA_END = site("camera orientation (end)", new Class<?>[] {float.class}, ER + "func_78467_g(F)V#tail");
         /** PlayerControllerMP.getBlockReachDistance, last thing. Values: distance, the controller (always null here). */

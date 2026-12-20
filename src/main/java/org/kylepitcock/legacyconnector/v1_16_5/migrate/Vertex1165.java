@@ -107,11 +107,14 @@ public final class Vertex1165 {
 
     /**
      * {@code builder.popNextBuffer()}: the finished vertices as a new direct buffer (native order, positioned at 0) and how to draw them. The mesh 1.21.1
-     * built is closed; the copy belongs to the caller as 1.16's slice of the builder's memory did until the next {@code begin}.
+     * built is closed; the copy belongs to the caller as 1.16's slice of the builder's memory did until the next {@code begin}. A mod calls it after
+     * {@code end()} (1.16's {@code finishDrawing}, which queued the vertices): what that {@code end()} finished is popped.
      */
     public static Pair<MeshData.DrawState, ByteBuffer> popNextBuffer(CompatBufferBuilder builder) {
         VertexFormat format = builder.format != null ? builder.format : DefaultVertexFormat.POSITION;
-        MeshData mesh = builder.isBuilding() ? builder.end() : null;
+        // the vertices 1.16's end() finished (kept by the 1.18.2 row for it), else the ones still being built
+        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.takeEnded(builder);
+        if (mesh == null && builder.isBuilding()) mesh = builder.end();
         if (mesh == null) {
             return Pair.of(new MeshData.DrawState(format, 0, 0, VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT),
                     ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder()));

@@ -92,6 +92,11 @@ public final class RawPrograms1165 {
         if (t != null) LegacyPrograms.shaderSource(t, join(sources));
     }
 
+    /** LWJGL's unchecked {@code nglShaderSource} (a mod's own pointer array, Flywheel 0.2's {@code GlCompat}): as {@link #glShaderSource(int, CharSequence...)}. */
+    public static void nglShaderSource(int shader, int count, long strings, long lengths) {
+        glShaderSource(shader, ShaderCompat1201.sources(count, strings, lengths));
+    }
+
     public static void glShaderSourceARB(int shader, CharSequence source) {
         ShaderCompat1201.glShaderSourceARB(shader, source);
         Integer t = SHADER_TWIN.get(shader);

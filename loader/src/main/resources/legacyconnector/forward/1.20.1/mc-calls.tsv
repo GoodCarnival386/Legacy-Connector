@@ -73,6 +73,8 @@ net/minecraft/world/level/block/state/BlockBehaviour	use	(Lnet/minecraft/world/l
 net/minecraft/world/item/Item	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V@special	BridgeHelpers	superAppendHoverText	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V
 net/minecraft/nbt/NbtUtils	readBlockPos	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/core/BlockPos;	MiscCompat	readBlockPos	-
 net/minecraft/nbt/NbtUtils	writeBlockPos	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	writeBlockPos	-
+# a stack tag is a live view (CompoundTag subclass); 1.21.1 compares tag classes first, so a mod comparing a stack tag with a plain one never matched
+net/minecraft/nbt/NbtUtils	compareNbt	(Lnet/minecraft/nbt/Tag;Lnet/minecraft/nbt/Tag;Z)Z	ItemStackNbt	compareNbt	-
 net/minecraft/world/ContainerHelper	loadAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)V	MiscCompat	loadAllItems	-
 net/minecraft/world/ContainerHelper	saveAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveAllItems	-
 net/minecraft/world/ContainerHelper	saveAllItems	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/NonNullList;Z)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveAllItems	-
@@ -1337,6 +1339,8 @@ com/mojang/blaze3d/systems/RenderSystem	assertInInitPhase	()V	Round15ClientCompa
 com/mojang/blaze3d/systems/RenderSystem	setInverseViewRotationMatrix	(Lorg/joml/Matrix3f;)V	Round15ClientCompat	setInverseViewRotationMatrix	-
 com/mojang/blaze3d/systems/RenderSystem	getInverseViewRotationMatrix	()Lorg/joml/Matrix3f;	Round15ClientCompat	getInverseViewRotationMatrix	-
 net/minecraft/client/gui/screens/TitleScreen	$get$panorama	()Lnet/minecraft/client/renderer/PanoramaRenderer;	Round15ClientCompat	titlePanorama	-
+# DisconnectedScreen.reason (1.21.1 keeps it in its DisconnectionDetails); a reconnect helper reads it by reflection, through this row too
+net/minecraft/client/gui/screens/DisconnectedScreen	$get$reason	()Lnet/minecraft/network/chat/Component;	Round15ClientCompat	disconnectedReason	-
 net/minecraft/client/renderer/block/model/BlockElementFace	getFaceData	()Lnet/neoforged/neoforge/client/model/ExtraFaceData;	=	faceData
 net/minecraft/client/renderer/LevelRenderer	countRenderedChunks	()I	=	countRenderedSections
 net/minecraft/client/renderer/LevelRenderer	getChunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	=	getSectionRenderDispatcher
@@ -1678,6 +1682,8 @@ java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
+org/lwjgl/opengl/GL20C	nglShaderSource	(IIJJ)V	ShaderCompat1201	nglShaderSource	-
 org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
 org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
@@ -2148,5 +2154,12 @@ net/minecraft/advancements/critereon/ItemPredicate	$get$storedEnchantments	()[Ln
 net/minecraft/advancements/critereon/ItemPredicate	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	PredicateCompat	itemPredicatePotion	-
 net/minecraft/advancements/critereon/ItemPredicate	$get$nbt	()Lnet/minecraft/advancements/critereon/NbtPredicate;	PredicateCompat	itemPredicateNbt	-
 net/neoforged/neoforgespi/locating/IModFile	findResource	([Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/compat/kubejs/HostedKubeJSFiles	findResource	-
+# a property a vanilla super class adds itself since (LeavesBlock waterlogged, 1.19) added again by the mod: skipped, not "duplicate property"
+net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecraft/world/level/block/state/properties/Property;)Lnet/minecraft/world/level/block/state/StateDefinition$Builder;	StateBuilders1201	add	-
+# Sheets.addWoodType from a mod constructor loaded Sheets before the registries ("Sheets loaded too early"): kept until client setup
+net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-
+# 1.20.1 FilePackResources.file (1.21.1: in the pack's SharedZipFileAccess): a mixin's shadow of it reads the pack's zip file
+net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTargetCompat	filePackFile	-
+net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-

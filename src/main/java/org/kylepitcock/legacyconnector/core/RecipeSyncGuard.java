@@ -19,7 +19,12 @@ public final class RecipeSyncGuard {
 
     private RecipeSyncGuard() {}
 
-    public static void register() {
+    private static boolean registered;
+
+    /** Once, for every legacy version (the main mod class registers it; a platform's own call is then a no-op). */
+    public static synchronized void register() {
+        if (registered) return;
+        registered = true;
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e) -> clean(e.getPlayerList().getServer().getRecipeManager(),
                 e.getPlayerList().getServer().registryAccess()));
     }
@@ -28,8 +33,12 @@ public final class RecipeSyncGuard {
         List<RecipeHolder<?>> keep = new ArrayList<>();
         List<String> dropped = new ArrayList<>();
         for (RecipeHolder<?> holder : manager.getRecipes()) {
-            if (sendable(holder, access)) keep.add(holder);
-            else dropped.add(holder.id().toString());
+            RuntimeException failure = failure(holder, access);
+            if (failure == null) keep.add(holder);
+            else {
+                if (dropped.size() < 20) LOG.warn("Recipe {} (serializer {}) cannot be encoded: {}", holder.id(), serializerName(holder), failure.toString());
+                dropped.add(holder.id().toString());
+            }
         }
         if (dropped.isEmpty()) return;
         manager.replaceRecipes(keep);
@@ -38,8 +47,20 @@ public final class RecipeSyncGuard {
 
     /** A recipe is sendable when it encodes with its own serializer: the true test, and it keeps recipes of other mods
      * whose results are not item stacks (CustomMachinery machine recipes have an empty result item). */
+    static boolean sendable(RecipeHolder<?> holder, net.minecraft.core.RegistryAccess access) {
+        return failure(holder, access) == null;
+    }
+
+    private static String serializerName(RecipeHolder<?> holder) {
+        try {
+            return String.valueOf(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.getKey(holder.value().getSerializer()));
+        } catch (RuntimeException e) {
+            return "?";
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static boolean sendable(RecipeHolder<?> holder, net.minecraft.core.RegistryAccess access) {
+    static RuntimeException failure(RecipeHolder<?> holder, net.minecraft.core.RegistryAccess access) {
         try {
             var recipe = holder.value();
             var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), access);
@@ -48,9 +69,9 @@ public final class RecipeSyncGuard {
             } finally {
                 buf.release();
             }
-            return true;
+            return null;
         } catch (RuntimeException e) {
-            return false;
+            return e;
         }
     }
 }

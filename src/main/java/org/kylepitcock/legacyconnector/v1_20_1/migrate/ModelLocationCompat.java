@@ -72,6 +72,16 @@ public final class ModelLocationCompat {
         return m == null ? null : new LegacyModelResourceLocation(m.id().getNamespace(), m.id().getPath(), m.variant());
     }
 
+    /** A mixin handler's {@code getReturnValue()} of a game method returning a model location: the record as the legacy class, others as they are. */
+    public static Object fromReturnValue(Object value) {
+        return value instanceof ModelResourceLocation m ? legacyLocation(m) : value;
+    }
+
+    /** A mixin handler's {@code setReturnValue(value)} for a game method returning a model location: a legacy location as the record. */
+    public static Object toReturnValue(Object value) {
+        return value instanceof LegacyModelResourceLocation l ? modern(l) : value;
+    }
+
     // ---- calls into the modern game -------------------------------------------------------------------------------------------------------
 
     /** {@code ModelEvent.ModifyBakingResult.getModels()} and {@code BakingCompleted.getModels()}. */

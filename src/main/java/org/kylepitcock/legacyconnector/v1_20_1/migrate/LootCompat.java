@@ -97,8 +97,8 @@ public final class LootCompat {
     @SuppressWarnings("unchecked")
     public static net.minecraft.world.level.storage.loot.predicates.LootItemConditionType registerCondition(String name, LegacyLootSerializer serializer) {
         var type = new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(codec(serializer));
-        return net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE,
-                net.minecraft.resources.ResourceLocation.parse(name), type);
+        // Registry.register as the mod's own call would go (MiscCompat.registerLate): mods register in common setup, after the registries froze
+        return MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, net.minecraft.resources.ResourceLocation.parse(name), type);
     }
 
     /**
@@ -109,8 +109,8 @@ public final class LootCompat {
     @SuppressWarnings("unchecked")
     public static net.minecraft.world.level.storage.loot.functions.LootItemFunctionType registerFunction(String name, LegacyLootSerializer serializer) {
         var type = new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(codec(serializer));
-        return net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_FUNCTION_TYPE,
-                net.minecraft.resources.ResourceLocation.parse(name), type);
+        // Registry.register as the mod's own call would go (MiscCompat.registerLate): mods register in common setup, after the registries froze
+        return MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.LOOT_FUNCTION_TYPE, net.minecraft.resources.ResourceLocation.parse(name), type);
     }
 
     /** {@code new LootItemFunctionType(serializer)} and {@code new LootItemConditionType(serializer)}. */

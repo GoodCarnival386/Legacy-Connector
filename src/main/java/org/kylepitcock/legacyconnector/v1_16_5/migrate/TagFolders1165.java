@@ -19,9 +19,13 @@ public final class TagFolders1165 {
     /** NeoForge's tag directory of a registry -> the old directory ({@code tags/<folder>}). */
     private static final Map<String, String> OLD = new ConcurrentHashMap<>();
 
-    /** Records the folder a mod gave its registry; a folder that is already NeoForge's own (or none) is not recorded. */
+    /** The folder each registry was given, as given (Forge 36's {@code ForgeRegistry.getTagFolder()}). */
+    private static final Map<net.minecraft.resources.ResourceLocation, String> GIVEN = new ConcurrentHashMap<>();
+
+    /** Records the folder a mod gave its registry; a folder that is already NeoForge's own (or none) is not read a second time. */
     public static void register(ResourceKey<? extends Registry<?>> registry, String folder) {
         if (registry == null || folder == null) return;
+        GIVEN.put(registry.location(), folder);
         String f = folder.trim();
         while (f.startsWith("/")) f = f.substring(1);
         while (f.endsWith("/")) f = f.substring(0, f.length() - 1);
@@ -30,6 +34,14 @@ public final class TagFolders1165 {
         String now = Registries.tagsDirPath(registry);
         if (old.equals(now) || isTagsDirOfAnother(old)) return;
         OLD.put(now, old);
+    }
+
+    /**
+     * Forge 36's {@code ForgeRegistry.getTagFolder()}: the folder under {@code tags/} its builder named ({@code tagFolder(folder)}), or null for a registry
+     * given none (vanilla's, whose tags Forge 36 did not load through the registry). Mods build tag file paths from it ({@code "tags/" + folder}).
+     */
+    public static String folder(ResourceKey<?> registry) {
+        return registry == null ? null : GIVEN.get(registry.location());
     }
 
     /** The old directory the tag loader of {@code directory} also reads, or null. */

@@ -19,6 +19,12 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
     private final boolean builtin;
     /** The mod file this pack reads, when it is a mod's own pack (Forge 36-37's {@code ModFileResourcePack}); null otherwise. */
     private net.neoforged.fml.loading.moddiscovery.ModFile modFile;
+    /**
+     * Forge 1.19.2-1.20.1's index of this pack's files (mods' mixins shadow it). 1.21.1 packs keep no index, so it never caches
+     * ({@link ResourceCacheManager#shouldUseCache()}).
+     */
+    private final ResourceCacheManager cacheManager = new ResourceCacheManager(true, "indexModPackCachesOnThread",
+            (packType, namespace) -> resolve(packType.getDirectory(), namespace).toAbsolutePath());
 
     public PathPackResources(String packId, Path source) {
         this(packId, true, source);
@@ -31,6 +37,13 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
                 isBuiltin ? PackSource.BUILT_IN : PackSource.DEFAULT,
                 Optional.empty()),
                 java.util.Objects.requireNonNull(source, "source"));
+        this.source = source;
+        this.builtin = isBuiltin;
+    }
+
+    /** A mod's own pack opened at the location the game asks for (the layer's {@code createPackForMod} for NeoForge's mod packs). */
+    public PathPackResources(PackLocationInfo location, boolean isBuiltin, Path source) {
+        super(location, java.util.Objects.requireNonNull(source, "source"));
         this.source = source;
         this.builtin = isBuiltin;
     }

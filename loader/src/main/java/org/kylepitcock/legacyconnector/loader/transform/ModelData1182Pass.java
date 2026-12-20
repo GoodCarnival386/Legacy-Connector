@@ -28,6 +28,8 @@ final class ModelData1182Pass {
     static final String MODEL_DATA = "net/neoforged/neoforge/client/model/data/ModelData";
     static final String LEGACY = "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyModelData1182";
     static final String BOX = "org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelDataBox1182";
+    /** the layer's stand-in super class for a mod's subclass of 1.18.2's ModelDataMap (mapped to the final ModelData) */
+    static final String MAP = "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyModelDataMap1182";
     private static final String OLD_INTERFACE = "net/minecraftforge/client/model/data/IModelData";
     private static final String PROPERTY = "net/neoforged/neoforge/client/model/data/ModelProperty";
     private static final String MD = "L" + MODEL_DATA + ";";
@@ -38,6 +40,20 @@ final class ModelData1182Pass {
         int n = 0;
         if (node.interfaces.remove(MODEL_DATA) | node.interfaces.remove(OLD_INTERFACE)) {
             if (!node.interfaces.contains(LEGACY)) node.interfaces.add(LEGACY);
+            bridge(node, "get", "getData", "(L" + PROPERTY + ";)Ljava/lang/Object;");
+            bridge(node, "has", "hasProperty", "(L" + PROPERTY + ";)Z");
+            n++;
+        }
+        if (MODEL_DATA.equals(node.superName)) {
+            // a subclass of 1.18.2's ModelDataMap: the map stand-in below it, its super calls (constructor, getData/hasProperty/setData) go there
+            node.superName = MAP;
+            for (MethodNode m : node.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(MODEL_DATA)) call.owner = MAP;
+                }
+            }
+            // its overrides under the old names answer the interface's get/has too
             bridge(node, "get", "getData", "(L" + PROPERTY + ";)Ljava/lang/Object;");
             bridge(node, "has", "hasProperty", "(L" + PROPERTY + ";)Z");
             n++;
