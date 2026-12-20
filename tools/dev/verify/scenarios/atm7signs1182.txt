@@ -1,0 +1,12 @@
+# ATM7 (1.18.2): Supplementaries draws its hanging signs from templates in its jar (Selene reads textures/blocks/hanging_signs/*.png and
+# textures/items/hanging_signs/template.png through the resource manager during the first resource reload, then paints one sign per wood type).
+# The pack run logged "Could not find texture at path supplementaries:blocks/hanging_signs/hanging_sign_oak" although the file is in the jar.
+# The probes read the templates the way Selene does, after the world loads, and name the exception Selene swallows. The jars are the user's (gitignored):
+#   JAR_ROOT=<folder with run-perfmods> SEARCH_EXTRA="<ATM7 jar folder>" VERIFY_CLIENT_DIR=<data drive>/verify-client tools/dev/verify-client.sh atm7signs1182
+mods: 1.18.2 supplementaries-1.18.2-1.5.18
+mods: 1.18.2 selene-1.18.2-1.17.14
+world: minecraft:flat
+wait 60
+js (function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var out=[]; var paths=['textures/blocks/hanging_signs/hanging_sign_oak.png','textures/items/hanging_signs/template.png']; for (var i=0;i<paths.length;i++) { var loc=RL.fromNamespaceAndPath('supplementaries', paths[i]); out.push(paths[i] + ' present ' + mc.getResourceManager().getResource(loc).isPresent()); try { var img=Java.type('net.mehvahdjukaar.selene.client.asset_generators.textures.SpriteUtils').readImage(mc.getResourceManager(), loc); out.push('read ' + img.getWidth() + 'x' + img.getHeight()); } catch (e) { var t=e; var s='read failed:'; while (t != null && s.length < 900) { s += ' ' + t; t = t.getCause ? t.getCause() : null; } out.push(s); } } return 'signs ' + out.join(' | '); })()
+js (function(){ try { var TI=Java.type('net.mehvahdjukaar.selene.client.asset_generators.textures.TextureImage'); var RL=Java.type('net.minecraft.resources.ResourceLocation'); var t=TI.open(mc.getResourceManager(), RL.fromNamespaceAndPath('supplementaries', 'blocks/hanging_signs/hanging_sign_oak')); return 'signs open ' + t.getImage().getWidth(); } catch (e) { return 'signs open failed: ' + e; } })()
+logabsent Could not find texture at path supplementaries:blocks/hanging_signs
