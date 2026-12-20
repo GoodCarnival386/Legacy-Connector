@@ -2347,6 +2347,11 @@ public final class Forge1201Transformer {
             result.notes.add(functionNote + ": " + functionStats.categories);
         }
 
+        // a ModLauncher service jar: NeoForge runs no service of the game layer; the runtime runs it before the game reads its options (LegacyServices1201)
+        if (!jar.transformationServices.isEmpty() && outResources.remove(LegacyServices1201.SERVICE_FILE) != null) {
+            result.notes.add("ModLauncher service " + String.join(", ", jar.transformationServices)
+                    + " runs before the game reads its options (onLoad and initialize; transformers it returns are not applied)");
+        }
         Manifest outManifest = LegacyJarTransformer.cleanManifest(manifest, jar);
         String originalSha = Provenance.sha256Hex(jar.existing());
         Provenance.addManifest(outManifest.getMainAttributes(), jar, originalSha);

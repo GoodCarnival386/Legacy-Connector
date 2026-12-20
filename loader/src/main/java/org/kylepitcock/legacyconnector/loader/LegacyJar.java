@@ -28,6 +28,8 @@ public final class LegacyJar {
     public String sourceVersionDetail;
     public char notchSide = 'c';
     public final List<LegacyModDecl> mods = new ArrayList<>();
+    /** ModLauncher transformation service classes of a 1.20.1 service jar without mod metadata ({@code transform.LegacyServices1201}); run by the runtime. */
+    public final List<String> transformationServices = new ArrayList<>();
     /** Value of the FMLCorePlugin manifest attribute, if the jar ships a coremod. */
     public String coreModClass;
     public boolean coreModContainsMod;
