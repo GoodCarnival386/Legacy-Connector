@@ -805,6 +805,20 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** Set while a legacy equipment override runs: its super call (the shim's slot view) reaches the host's own slots. */
     private boolean inEquipment;
 
+    /**
+     * Runs the shim's own slot access (the {@code super} of a legacy {@code getItemStackFromSlot}/{@code setItemStackToSlot}) on the host's
+     * own slots: the override must not be asked again, or a legacy override that calls super for a slot it does not keep would recurse.
+     */
+    public <T> T mcc$ownSlots(java.util.function.Supplier<T> access) {
+        boolean was = inEquipment;
+        inEquipment = true;
+        try {
+            return access.get();
+        } finally {
+            inEquipment = was;
+        }
+    }
+
     @Override
     protected int decreaseAirSupply(int air) {
         EntityLivingBase l = living();

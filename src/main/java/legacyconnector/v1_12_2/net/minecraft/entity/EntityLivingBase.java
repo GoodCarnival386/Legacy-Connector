@@ -1306,8 +1306,9 @@ public abstract class EntityLivingBase extends Entity {
         }, stack == null ? ItemStack.EMPTY : stack);
     }
 
+    /** 1.12: {@code getItemStackFromSlot(hand)}, so an entity that keeps its equipment itself (an override) answers with the stack it keeps, one object. */
     public ItemStack getHeldItem(EnumHand hand) {
-        return mcc$slotView(hand == EnumHand.OFF_HAND ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        return getItemStackFromSlot(hand == EnumHand.OFF_HAND ? EntityEquipmentSlot.OFFHAND : EntityEquipmentSlot.MAINHAND);
     }
 
     public ItemStack getHeldItemMainhand() {
@@ -1319,16 +1320,25 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void setHeldItem(EnumHand hand, ItemStack stack) {
-        mcc$slotPut(hand == EnumHand.OFF_HAND ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack);
+        setItemStackToSlot(hand == EnumHand.OFF_HAND ? EntityEquipmentSlot.OFFHAND : EntityEquipmentSlot.MAINHAND, stack);
     }
 
     public ItemStack getItemStackFromSlot(EntityEquipmentSlot slot) {
-        return slot == null ? ItemStack.EMPTY : mcc$slotView(mcc$slot(slot));
+        if (slot == null) return ItemStack.EMPTY;
+        return mcc$ownSlots(() -> mcc$slotView(mcc$slot(slot)));
+    }
+
+    /** The shim's own slot access: a legacy override of the equipment accessors is not asked again from inside its super call. */
+    private <T> T mcc$ownSlots(java.util.function.Supplier<T> access) {
+        return mcc$living() instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.MobHost1122 h ? h.mcc$ownSlots(access) : access.get();
     }
 
     @Override
     public void setItemStackToSlot(EntityEquipmentSlot slot, ItemStack stack) {
-        if (slot != null) mcc$slotPut(mcc$slot(slot), stack);
+        if (slot != null) mcc$ownSlots(() -> {
+            mcc$slotPut(mcc$slot(slot), stack);
+            return null;
+        });
     }
 
     /** Phantom: redirected to {@link #mcc$get$handInventory} (main hand, off hand: a live view of the entity's equipment). */
