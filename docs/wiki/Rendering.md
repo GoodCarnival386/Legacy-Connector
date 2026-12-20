@@ -368,6 +368,14 @@ Not covered: entity (mob) textures (their layouts changed), animated textures (w
 sheets of 1.5.2/1.6.4 mods that have no vanilla counterpart. Offline report: `./gradlew checkLegacyMod -PlegacyJar=... -PkeepDir=<dir>`
 keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.translated.jar`. Pictures: `docs/screenshots/modernize/`.
 
+## Entity shadows (1.7.10 to 1.4.7)
+
+A legacy entity's shadow is the one its `Render.renderShadow` drew: the radius is the renderer's `shadowSize`, times a living entity's
+`getRenderSizeModifier()` and halved for a child, the darkness its `shadowOpaque`, and the blocks it falls on and its fading are measured
+from `posY + getShadowSize()` (Forge's default is half the entity's height, so a tall mob's shadow on the floor is fainter than a modern
+one; mods return their own, 0 for projectiles). The shadow stays on the same blocks; only its source moves (`ShadowOffset1710`, through
+the same `EntityRenderDispatcher` hook as Beta entities' `ShadowOffsetB173`).
+
 ## The player's eye in legacy rendering (1.7.10)
 
 1.7.10's client player stood at eye level: its `posY` is the feet plus 1.62 (and `yOffset` 1.62), and legacy renderers place things
