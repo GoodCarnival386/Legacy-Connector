@@ -848,4 +848,20 @@ public final class Misc1165 {
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
         return BannerData1165.create(enumName, fileName, hashName, hasPatternItem);
     }
+
+    /** {@code IForgePacketBuffer.getBuffer()} (Forge 36): the buffer itself. */
+    public static net.minecraft.network.FriendlyByteBuf packetBuffer(net.neoforged.neoforge.common.extensions.IFriendlyByteBufExtension self) {
+        return (net.minecraft.network.FriendlyByteBuf) self;
+    }
+
+    private static final java.util.Map<Object, Integer> EFFECT_INDEX = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code GameRenderer.effectIndex} (1.16-1.20 cycled post effects by it; 1.21.1 has no such field): the value a mod last stored, else the old "none" slot. */
+    public static int effectIndex(net.minecraft.client.renderer.GameRenderer renderer) {
+        return EFFECT_INDEX.getOrDefault(renderer, 0);
+    }
+
+    public static void setEffectIndex(net.minecraft.client.renderer.GameRenderer renderer, int index) {
+        EFFECT_INDEX.put(renderer, index);
+    }
 }
