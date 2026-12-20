@@ -62,10 +62,12 @@ public final class Render1165 {
     // ------------------------------------------------------------------ color
 
     public static void color4f(float r, float g, float b, float a) {
+        if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, a)) return; // inside glBegin: the next vertices' colour
         RenderSystem.setShaderColor(r, g, b, a);
     }
 
     public static void color3f(float r, float g, float b) {
+        if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, 1.0F)) return;
         RenderSystem.setShaderColor(r, g, b, 1.0F);
     }
 
@@ -183,6 +185,11 @@ public final class Render1165 {
         }
         stack().identity();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    /** The matrix mode set last ({@code GL_MODELVIEW} at start), for an attribute push of {@code GL_TRANSFORM_BIT}. */
+    public static int currentMatrixMode() {
+        return matrixMode;
     }
 
     public static void matrixMode(int mode) {
@@ -316,15 +323,19 @@ public final class Render1165 {
     public static BlockEntityRendererProvider.Context blockEntityContext(BlockEntityRenderDispatcher dispatcher) {
         Minecraft mc = Minecraft.getInstance();
         return new BlockEntityRendererProvider.Context(dispatcher != null ? dispatcher : mc.getBlockEntityRenderDispatcher(), mc.getBlockRenderer(),
-                mc.getItemRenderer(), mc.getEntityRenderDispatcher(), mc.getEntityModels(), mc.font);
+                mc.getItemRenderer(), mc.getEntityRenderDispatcher(), entityModels(), mc.font);
     }
 
-    /** The context a 1.17+ entity renderer is built with, for a legacy renderer built with the dispatcher. */
+    /**
+     * The context a 1.17+ entity renderer is built with, for a legacy renderer built with the dispatcher. 1.16 mods built renderers during client
+     * setup, before the game's model set has its layers; the context's models are {@link #entityModels()} (the early set until then), so a 1.17
+     * super constructor that bakes layers (a humanoid renderer's head layer bakes the skull models) builds instead of failing on an empty set.
+     */
     public static EntityRendererProvider.Context entityContext(EntityRenderDispatcher dispatcher) {
         Minecraft mc = Minecraft.getInstance();
         EntityRenderDispatcher d = dispatcher != null ? dispatcher : mc.getEntityRenderDispatcher();
         return new EntityRendererProvider.Context(d, mc.getItemRenderer(), mc.getBlockRenderer(), d.getItemInHandRenderer(), mc.getResourceManager(),
-                mc.getEntityModels(), mc.font);
+                entityModels(), mc.font);
     }
 
     /** {@code new ItemStackTileEntityRenderer()}: 1.17's item renderer is built with the block entity dispatcher and the entity models. */

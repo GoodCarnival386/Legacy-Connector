@@ -36,3 +36,7 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityLoot1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContext1192	net/minecraft/world/level/storage/loot/LootContext
 org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192	java/lang/Object
+# nested stand-in classes the class tables rename to (their super class as the source declares it; a nested stand-in event is an event)
+org/kylepitcock/legacyconnector/v1_19_2/migrate/Bridge1192$BridgePackType	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192$Builder	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192$ReceivingEvent	java/lang/Record

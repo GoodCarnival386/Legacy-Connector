@@ -211,6 +211,16 @@ public final class Round6Compat {
         return trim.innerTexture(ArmorCompat.holder(material));
     }
 
+    /**
+     * 1.20.1 {@code ArmorTrim.getColorPaletteSuffix(armorMaterial)} (an instance method then): the trim material's palette for that armor material, its
+     * override for it or else its asset name. 1.21.1's is a private static of the trim material and armor material entries with the same answer.
+     */
+    public static String trimPaletteSuffix(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
+        net.minecraft.world.item.armortrim.TrimMaterial trimMaterial = trim.material().value();
+        String s = material == null ? null : trimMaterial.overrideArmorMaterials().get(ArmorCompat.holder(material));
+        return s != null ? s : trimMaterial.assetName();
+    }
+
     /** {@code ArmorTrim.outerTexture(material)} for a 1.20.1 armor material. */
     public static ResourceLocation trimOuter(net.minecraft.world.item.armortrim.ArmorTrim trim, LegacyArmorMaterial material) {
         return trim.outerTexture(ArmorCompat.holder(material));
@@ -408,6 +418,16 @@ public final class Round6Compat {
             if (items.length > 0) return items[0];
         }
         return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /**
+     * {@code x instanceof BowlFoodItem} (gone in 1.21.1): the layer's stand-in a mod's own bowl food extends ({@code LegacyBowlFoodItem}), or one of
+     * the vanilla items that were a {@code BowlFoodItem} in 1.20.1 (mushroom stew, beetroot soup, rabbit stew; plain items with a food component that
+     * leaves a bowl in 1.21.1). Suspicious stew was its own class then and is not one. A cast to the class keeps the stand-in.
+     */
+    public static boolean isBowlFood(Object item) {
+        return item instanceof LegacyBowlFoodItem || item == net.minecraft.world.item.Items.MUSHROOM_STEW
+                || item == net.minecraft.world.item.Items.BEETROOT_SOUP || item == net.minecraft.world.item.Items.RABBIT_STEW;
     }
 
     /**

@@ -24,7 +24,10 @@ final class SuperStandIn1165Pass {
             new Rebase("com/mojang/blaze3d/pipeline/RenderTarget", "(IIZZ)V", "com/mojang/blaze3d/pipeline/TextureTarget"),
             "net/minecraft/client/renderer/RenderStateShard$TextureStateShard",
             new Rebase("net/minecraft/client/renderer/RenderStateShard$TextureStateShard", "()V",
-                    "org/kylepitcock/legacyconnector/v1_16_5/client/TextureStateShard1165"));
+                    "org/kylepitcock/legacyconnector/v1_16_5/client/TextureStateShard1165"),
+            // MutableBoundingBox(minX, minZ, maxX, maxZ): a column box of every 1.16 height (a mod's own box class, a chunk region's)
+            "net/minecraft/world/level/levelgen/structure/BoundingBox",
+            new Rebase("net/minecraft/world/level/levelgen/structure/BoundingBox", "(IIII)V", "org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165"));
 
     private SuperStandIn1165Pass() {}
 

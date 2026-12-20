@@ -19,6 +19,8 @@ public final class ObjectNames1201 {
     private ObjectNames1201() {}
 
     private static final String ITEM = "net.minecraft.world.item.Item";
+    /** 1.20.1's {@code ItemStack.toString()} was {@code count + " " + item}, with the item's 1.20.1 text; a final class, so compared by name. */
+    private static final String STACK = "net.minecraft.world.item.ItemStack";
 
     /** Whether instances of a class are items (the class is {@code Item} or extends it), without loading {@code Item}. */
     private static final ClassValue<Boolean> IS_ITEM = new ClassValue<>() {
@@ -35,9 +37,17 @@ public final class ObjectNames1201 {
         return object != null && IS_ITEM.get(object.getClass());
     }
 
-    /** {@code object.toString()} called on a receiver typed {@code Object}: an item answers its 1.20.1 name, anything else its own text. */
+    static boolean isStack(Object object) {
+        return object != null && object.getClass().getName().equals(STACK);
+    }
+
+    /**
+     * {@code object.toString()} called on a receiver typed {@code Object}: an item answers its 1.20.1 name, an item stack its 1.20.1 text, anything
+     * else its own text.
+     */
     public static String objectName(Object object) {
-        return isItem(object) ? RoundCompat.itemNameOf(object) : object.toString();
+        if (isItem(object)) return RoundCompat.itemNameOf(object);
+        return isStack(object) ? RoundCompat.stackNameOf(object) : object.toString();
     }
 
     /** {@code String.valueOf(object)}: {@link #objectName}, and "null" for null as before. */
@@ -77,11 +87,11 @@ public final class ObjectNames1201 {
         return new ConstantCallSite(target);
     }
 
-    /** Whether a value of a static type may be an item: {@code Object}, an interface outside the JDK, or a class of the item hierarchy. */
+    /** Whether a value of a static type may be an item or a stack: {@code Object}, an interface outside the JDK, the item hierarchy, {@code ItemStack}. */
     static boolean mayBeItem(Class<?> p) {
         if (p.isPrimitive() || p.isArray()) return false;
         if (p == Object.class) return true;
         if (p.isInterface()) return !p.getName().startsWith("java.");
-        return IS_ITEM.get(p);
+        return IS_ITEM.get(p) || p.getName().equals(STACK);
     }
 }

@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -31,6 +32,25 @@ class GlFixed1165Test {
         assertEquals(expected.y, actual.y, 1.0E-5F, "t");
         assertEquals(expected.z, actual.z, 1.0E-5F, "r");
         assertEquals(expected.w, actual.w, 1.0E-5F, "q");
+    }
+
+    /** A raw glClipPlane (identity model-view) as the programs' columns: on planes in place, off planes (0, 0, 0, 1), nothing when none is on. */
+    @Test
+    void clipPlanesAreTheProgramsColumns() {
+        GlFixed1165.clipPlane(0x3001, 0, 1, 0, -64, new Matrix4f());
+        assertNull(GlFixed1165.clip(), "no plane on");
+        assertTrue(GlFixed1165.clipEnable(0x3001, true));
+        assertFalse(GlFixed1165.clipEnable(0x0BE2, true), "GL_BLEND is GL's");
+        Matrix4f[] ab = GlFixed1165.clip();
+        // the shader's clipA = eye * LegacyClipA: one signed distance per column
+        Vector4f above = new Vector4f(0, 70, 0, 1).mulTranspose(ab[0]);
+        Vector4f below = new Vector4f(0, 10, 0, 1).mulTranspose(ab[0]);
+        assertEquals(6.0F, above.y, 1.0E-5F);
+        assertEquals(-54.0F, below.y, 1.0E-5F, "below the plane: dropped");
+        assertEquals(1.0F, below.x, 1.0E-5F, "plane 0 is off");
+        assertTrue(GlFixed1165.clipEnabled(1));
+        GlFixed1165.clipEnable(0x3001, false);
+        assertNull(GlFixed1165.clip());
     }
 
     /** GL's initial state (nothing generated, identity texture matrix) is plain texturing. */

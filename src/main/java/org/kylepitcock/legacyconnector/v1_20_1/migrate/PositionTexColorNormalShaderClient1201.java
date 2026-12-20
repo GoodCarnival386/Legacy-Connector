@@ -26,7 +26,8 @@ public final class PositionTexColorNormalShaderClient1201 {
     public static void register(RegisterShadersEvent event) {
         shader = null; // a resource reload closes the previous program
         try {
-            event.registerShader(new Blending(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("legacyconnector", "position_tex_color_normal")),
+            event.registerShader(new Blending(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("legacyconnector", "position_tex_color_normal"),
+                    DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL),
                     loaded -> shader = loaded);
         } catch (IOException | RuntimeException error) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("Could not load the 1.20.1 position_tex_color_normal shader", error);
@@ -39,8 +40,11 @@ public final class PositionTexColorNormalShaderClient1201 {
         return current != null ? current : GameRenderer.getRendertypeCloudsShader();
     }
 
-    /** The 1.20.1 program's {@code "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha"}} while it draws. */
-    private static final class Blending extends ShaderInstance {
+    /**
+     * The 1.17-1.20.4 program files' {@code "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha"}} while the program draws (also
+     * {@link RemovedCoreShadersClient1201}).
+     */
+    static final class Blending extends ShaderInstance {
         private boolean wasEnabled;
         private int srcRgb;
         private int dstRgb;
@@ -48,8 +52,8 @@ public final class PositionTexColorNormalShaderClient1201 {
         private int dstAlpha;
         private boolean applied;
 
-        Blending(ResourceProvider resources, ResourceLocation name) throws IOException {
-            super(resources, name, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+        Blending(ResourceProvider resources, ResourceLocation name, com.mojang.blaze3d.vertex.VertexFormat format) throws IOException {
+            super(resources, name, format);
         }
 
         @Override

@@ -146,6 +146,44 @@ public final class LegacyQueries1201 {
         return entity instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobTypeSource ? null : mobType(entity);
     }
 
+    private static Method exitPortal;
+    private static boolean exitPortalFailed;
+
+    /**
+     * 1.20.1's {@code ServerPlayer.getExitPortal(level, exitPos, isNether, border)} as mods' injections answer it ({@code ServerPlayerExitPortalLegacy1201Mixin}):
+     * the corner of the portal it answers, or null (no answer, or the method is absent or fails). 1.20.1 asked it while the player was still inside the portal;
+     * 1.21.1 has already cleared that when it looks for the exit, so the player's portal process counts as inside for the call.
+     */
+    @SuppressWarnings("unchecked")
+    public static BlockPos exitPortal(ServerPlayer player, ServerLevel level, BlockPos exitPos, boolean isNether, net.minecraft.world.level.border.WorldBorder border) {
+        Method m;
+        synchronized (LegacyQueries1201.class) {
+            if (exitPortal == null && !exitPortalFailed) {
+                try {
+                    Method g = ServerPlayer.class.getDeclaredMethod("getExitPortal", ServerLevel.class, BlockPos.class, boolean.class,
+                            net.minecraft.world.level.border.WorldBorder.class);
+                    g.setAccessible(true);
+                    exitPortal = g;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    exitPortalFailed = true;
+                }
+            }
+            m = exitPortal;
+        }
+        if (m == null) return null;
+        net.minecraft.world.entity.PortalProcessor process = player.portalProcess;
+        boolean inside = process != null && process.isInsidePortalThisTick();
+        if (process != null) process.setAsInsidePortalThisTick(true);
+        try {
+            Object r = m.invoke(player, level, exitPos, isNether, border);
+            return r instanceof java.util.Optional<?> o && o.orElse(null) instanceof net.minecraft.BlockUtil.FoundRectangle rect ? rect.minCorner : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        } finally {
+            if (process != null) process.setAsInsidePortalThisTick(inside);
+        }
+    }
+
     private static Method ingredientSerializer;
     private static boolean ingredientSerializerFailed;
 

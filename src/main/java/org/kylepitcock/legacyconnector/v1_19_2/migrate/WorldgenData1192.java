@@ -166,8 +166,48 @@ public final class WorldgenData1192 {
             JsonElement json = encodeOther(e.getKey(), e.getValue());
             if (json == null) continue;
             if (json.isJsonObject()) withoutUnwritten(e.getKey(), json.getAsJsonObject(), unwritten);
+            if (json.isJsonObject() && e.getValue().value() instanceof net.minecraft.world.level.biome.Biome biome
+                    && "1.16.5".equals(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(lossOwner(e.getKey()))))
+                ownFeatures1165(e.getKey(), json.getAsJsonObject(), biome);
             put(out, "data/" + e.getKey().getNamespace() + "/" + Registries.elementsDirPath(Registries.BIOME) + "/" + e.getKey().getPath() + ".json", json);
         }
+    }
+
+    /**
+     * A biome a 1.16 mod made: its features written in place, each with a {@code legacyconnector:distinct} step naming the biome, its step and its
+     * place, so they are the biome's own objects. 1.16 decorated every biome in its own order and had no order across biomes; 1.18's feature index
+     * joins the orders of all biomes listing equal features, and a 1.16 mod's biomes list the game's features (copied from a game biome, or by id) in
+     * orders of their own: two of them, or one and a game biome, in opposite orders make a feature order cycle and no chunk can be decorated
+     * ("Feature order cycle found"). A feature that cannot be written is left out, as in the biome's own written form.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void ownFeatures1165(ResourceLocation biome, JsonObject json, net.minecraft.world.level.biome.Biome value) {
+        com.google.gson.JsonArray steps = new com.google.gson.JsonArray();
+        try {
+            var features = value.getGenerationSettings().features();
+            for (int s = 0; s < features.size(); s++) {
+                com.google.gson.JsonArray list = new com.google.gson.JsonArray();
+                int i = 0;
+                for (var holder : features.get(s)) {
+                    DataResult<JsonElement> result = encode((Codec) net.minecraft.world.level.levelgen.placement.PlacedFeature.DIRECT_CODEC, holder.value());
+                    JsonElement placed = result.result().orElse(null);
+                    if (placed == null || !placed.isJsonObject() || !placed.getAsJsonObject().has("placement")
+                            || !placed.getAsJsonObject().get("placement").isJsonArray()) {
+                        i++;   // left out, as the biome's written form leaves a feature that cannot be written
+                        continue;
+                    }
+                    JsonObject step = new JsonObject();
+                    step.addProperty("type", "legacyconnector:distinct");
+                    step.addProperty("of", biome + "#" + s + "/" + i++);
+                    placed.getAsJsonObject().getAsJsonArray("placement").add(step);
+                    list.add(placed);
+                }
+                steps.add(list);
+            }
+        } catch (RuntimeException | StackOverflowError e) {
+            return;
+        }
+        json.add("features", steps);
     }
 
     /**
@@ -286,6 +326,10 @@ public final class WorldgenData1192 {
                 }
                 String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + at;
                 errors.add(message);
+            } catch (StackOverflowError e) {
+                // plain JSON writes every holder whole: a reference chain that comes back to itself (a template pool's fallback, the empty pool
+                // falling back to itself) never ends. The entry fails like any other, with the reasons of the attempts that write by id
+                errors.add("a reference cycle written whole (" + value.getClass().getSimpleName() + ")");
             }
         }
         // every attempt's reason: the first (writing by id) usually names the cause, the last (plain JSON) only the first reference it met

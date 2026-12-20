@@ -152,4 +152,83 @@ public final class Features1165 {
     public static Codec<?> treeDecoratorCodec(TreeDecoratorType<?> type) {
         return type.codec().codec();
     }
+
+    // ------------------------------------------------------------------ ConfiguredFeature.DIRECT_CODEC as 1.16 code decodes with it
+
+    private static volatile java.lang.invoke.MethodHandle convert1165;
+    private static volatile boolean convertLooked;
+    private static volatile Codec<ConfiguredFeature<?, ?>> directCodec;
+
+    /**
+     * 1.16's {@code ConfiguredFeature.DIRECT_CODEC} (stage A1 field row): what 1.16 code decodes its own JSON with. That JSON is in 1.16's form (a
+     * {@code minecraft:decorated} chain, 1.16's ore, patch, tree and selector configurations), which the loader's data converter turns into 1.21.1's
+     * (the decorators become the layer's decorated feature's placement); 1.16 decoded with plain JSON ops, as block and fluid names were static
+     * then, so plain ops are given the world's registries (block tags, holder sets). Encoding and 1.21.1-form input go through the game's codec.
+     */
+    public static Codec<ConfiguredFeature<?, ?>> directCodec() {
+        Codec<ConfiguredFeature<?, ?>> c = directCodec;
+        if (c == null) {
+            Codec<ConfiguredFeature<?, ?>> game = ConfiguredFeature.DIRECT_CODEC;
+            c = new Codec<>() {
+                @Override
+                public <T> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<ConfiguredFeature<?, ?>, T>> decode(
+                        com.mojang.serialization.DynamicOps<T> ops, T input) {
+                    com.mojang.serialization.DynamicOps<T> registryOps = withRegistries(ops);
+                    T converted = convert1165(ops, input);
+                    return game.decode(registryOps, converted != null ? converted : input);
+                }
+
+                @Override
+                public <T> com.mojang.serialization.DataResult<T> encode(ConfiguredFeature<?, ?> input, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+                    return game.encode(input, withRegistries(ops), prefix);
+                }
+
+                @Override
+                public String toString() {
+                    return "ConfiguredFeature1165[" + game + "]";
+                }
+            };
+            directCodec = c;
+        }
+        return c;
+    }
+
+    /** Plain ops with the world's registries (a 1.16 mod's {@code JsonOps.INSTANCE}); registry ops as they are. */
+    static <T> com.mojang.serialization.DynamicOps<T> withRegistries(com.mojang.serialization.DynamicOps<T> ops) {
+        if (ops instanceof net.minecraft.resources.RegistryOps<T>) return ops;
+        net.minecraft.core.RegistryAccess access = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.worldAccess();
+        return access == null ? ops : net.minecraft.resources.RegistryOps.create(ops, access);
+    }
+
+    /** The input in 1.21.1's form when it is a 1.16 configured feature, else null. */
+    private static <T> T convert1165(com.mojang.serialization.DynamicOps<T> ops, T input) {
+        java.lang.invoke.MethodHandle h = convertHandle();
+        if (h == null) return null;
+        try {
+            com.google.gson.JsonElement json = ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input);
+            if (!json.isJsonObject()) return null;
+            String out = (String) h.invokeExact(json.toString());
+            if (out == null) return null;
+            return com.mojang.serialization.JsonOps.INSTANCE.convertTo(ops, com.google.gson.JsonParser.parseString(out));
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static java.lang.invoke.MethodHandle convertHandle() {
+        if (convertLooked) return convert1165;
+        synchronized (Features1165.class) {
+            if (!convertLooked) {
+                try {
+                    Class<?> c = Class.forName("org.kylepitcock.legacyconnector.loader.resource.DataConverter1201", true, Features1165.class.getClassLoader());
+                    convert1165 = java.lang.invoke.MethodHandles.publicLookup().findStatic(c, "configuredFeature1165",
+                            java.lang.invoke.MethodType.methodType(String.class, String.class));
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    convert1165 = null; // no loader: 1.21.1-form input only
+                }
+                convertLooked = true;
+            }
+        }
+        return convert1165;
+    }
 }

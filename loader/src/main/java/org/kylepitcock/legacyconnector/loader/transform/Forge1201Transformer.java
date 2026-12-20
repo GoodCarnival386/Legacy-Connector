@@ -1221,6 +1221,8 @@ public final class Forge1201Transformer {
         mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
+        // casts to the jar's accessor-only mixins, for objects of layer stand-ins that are not the mixin's target (AccessorCasts1201)
+        Set<String> accessorMixins = AccessorCasts1201.accessorMixins(nodes);
         Set<String> modifierSubclasses = new HashSet<>();
         for (ClassNode node : nodes) {
             jarClasses.add(node.name);
@@ -1346,6 +1348,9 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
+            // IE 1.16.5: the shadow-pass flush Iris calls by name
+            if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165))
+                viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
             int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
@@ -1363,6 +1368,7 @@ public final class Forge1201Transformer {
             // a mod event whose own interface asks for Forge's isCanceled/setCanceled (NeoForge's Event has neither)
             if (modEvents.test(node.name)) viaCalls += ForgeApiRewrites1201.addEventContract(node, hierarchy);
             viaCalls += AttachGuards1201.apply(node, jarClasses);
+            viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
@@ -1794,6 +1800,19 @@ public final class Forge1201Transformer {
             migrated.put(copy, 1);
             mixinStats.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(copy.name);
         }
+        // a recipe viewer plugin is built on the viewer's first call, after all mods are constructed (RecipeViewerPlugins1201)
+        int lazyPlugins = 0;
+        for (ClassNode node : new ArrayList<>(nodes)) {
+            ClassNode lazy = RecipeViewerPlugins1201.wrap(node);
+            if (lazy == null) continue;
+            nodes.add(lazy);
+            jarClasses.add(lazy.name);
+            hierarchy.add(lazy);
+            migrated.merge(node, 1, Integer::sum);
+            migrated.put(lazy, 1);
+            lazyPlugins++;
+        }
+        if (lazyPlugins > 0) result.notes.add("Recipe viewer plugins: " + lazyPlugins + " built on the viewer's first call instead of while mods are constructed (their constructors read state their mod's constructor sets up)");
         java.util.function.UnaryOperator<String> loadsAs = id -> ownIds.contains(id.toLowerCase(java.util.Locale.ROOT)) ? plan.newId(VER, id.toLowerCase(java.util.Locale.ROOT)) : id;
         ModConstructors1201.rememberInstances(nodes, loadsAs);
         for (ClassNode contained : ModConstructors1201.containFailures(nodes, loadsAs)) migrated.merge(contained, 1, Integer::sum);
@@ -2331,6 +2350,11 @@ public final class Forge1201Transformer {
             result.notes.add(functionNote + ": " + functionStats.categories);
         }
 
+        // a ModLauncher service jar: NeoForge runs no service of the game layer; the runtime runs it before the game reads its options (LegacyServices1201)
+        if (!jar.transformationServices.isEmpty() && outResources.remove(LegacyServices1201.SERVICE_FILE) != null) {
+            result.notes.add("ModLauncher service " + String.join(", ", jar.transformationServices)
+                    + " runs before the game reads its options (onLoad and initialize; transformers it returns are not applied)");
+        }
         Manifest outManifest = LegacyJarTransformer.cleanManifest(manifest, jar);
         String originalSha = Provenance.sha256Hex(jar.existing());
         Provenance.addManifest(outManifest.getMainAttributes(), jar, originalSha);

@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -19,6 +20,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL15;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
 
 /**
@@ -89,8 +91,25 @@ public final class Vertex1165 {
 
     // ------------------------------------------------------------------ vertex buffers
 
-    /** {@code buffer.draw(matrix, glMode)}: the mode is the one the buffer was uploaded with since 1.17. */
+    /**
+     * {@code buffer.bindBuffer()}: 1.16 bound the buffer's vertices to {@code GL_ARRAY_BUFFER}, which the mod's next
+     * {@code format.setupBufferState(0L)} pointed the attributes at. 1.17+ {@code bind()} binds only the buffer's vertex array, so those attributes
+     * were pointed at whatever buffer was bound last and the vertices drawn were another buffer's. Both are bound here.
+     */
+    public static void bind(VertexBuffer buffer) {
+        buffer.bind();
+        GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer.vertexBufferId);
+    }
+
+    /**
+     * {@code buffer.draw(matrix, glMode)}: the mode is the one the buffer was uploaded with since 1.17. Inside a legacy render state's setup and clear
+     * (a mod drawing its own buffers after {@code renderType.setupRenderState()}) the state picks its program for the buffer's own vertex format, as
+     * {@code BufferUploader} draws do ({@code LegacyDrawHook}); the shader the state set for its declared format would read attributes the buffer
+     * does not have. A shader of another format than the buffer's reads the buffer's attributes by name, and GL's current value for those the buffer
+     * lacks, as 1.16's fixed-function draw did ({@link VertexAttributes1165}).
+     */
     public static void draw(VertexBuffer buffer, Matrix4f matrix, int glMode) {
+        if (buffer.getFormat() != null) org.kylepitcock.legacyconnector.core.glsl.LegacyDrawHook.beforeDraw(buffer.getFormat());
         ShaderInstance shader = RenderSystem.getShader();
         if (shader == null) {
             Supplier<ShaderInstance> forFormat = buffer.getFormat() == null ? null : Render1165.shaderFor(buffer.getFormat());
@@ -99,7 +118,13 @@ public final class Vertex1165 {
         if (shader == null) return; // nothing to draw with (1.16 needed none): skipped rather than failing the frame
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrix);
         buffer.bind();
-        buffer.drawWithShader(modelView, new Matrix4f(RenderSystem.getProjectionMatrix()), shader);
+        VertexFormat drawn = buffer.getFormat();
+        int[] pointed = VertexAttributes1165.needed(shader.getVertexFormat(), drawn) ? VertexAttributes1165.bind(shader, drawn, buffer.vertexBufferId) : null;
+        try {
+            buffer.drawWithShader(modelView, new Matrix4f(RenderSystem.getProjectionMatrix()), shader);
+        } finally {
+            if (pointed != null) VertexAttributes1165.restore(pointed, drawn, buffer.vertexBufferId);
+        }
         VertexBuffer.unbind();
     }
 

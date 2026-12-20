@@ -59,6 +59,8 @@ public final class Early1201 {
         if (field.getDeclaringClass().getName().equals(CONFIG_INTERNALS_1201)) {
             return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.get(field, target);
         }
+        // a stand-in for a game object (Forge 40's model bakery): the field is read of the object behind it
+        if (target != null && !field.getDeclaringClass().isInstance(target)) target = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveFields1201.receiver(target);
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);
@@ -376,6 +378,18 @@ public final class Early1201 {
             if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
         }
         return file.versionString();
+    }
+
+    /**
+     * {@code ModFileInfo.getTrustData()}: Forge's answered empty for a jar without signatures; NeoForge's reads the jar's signers and fails on a jar
+     * that has none (the translated jar), and mods called it in their constructor only to log it.
+     */
+    public static java.util.Optional<String> modFileTrustData(net.neoforged.fml.loading.moddiscovery.ModFileInfo file) {
+        try {
+            return file.getTrustData();
+        } catch (RuntimeException e) {
+            return java.util.Optional.empty();
+        }
     }
 
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */

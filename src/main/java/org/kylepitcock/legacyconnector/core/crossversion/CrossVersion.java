@@ -178,6 +178,57 @@ public final class CrossVersion {
         }
     }
 
+    // ---- one enum of two versions (the same legacy class in each: EnumCreatureType, EnumAction, ...) ----
+
+    /** The class name past its version's shim package ({@code net.minecraft.entity.EnumCreatureType}), or null for a class of no family. */
+    private static String legacyName(Class<?> c) {
+        String n = c.getName();
+        if (familyOf(c) == null) return null;
+        int at = n.indexOf('.', n.indexOf('.') + 1); // past "legacyconnector.vX_Y_Z."
+        return at < 0 ? null : n.substring(at + 1);
+    }
+
+    /**
+     * True when {@code from} and {@code to} are the same enum-shaped legacy class in two versions (a Java enum, or the layer's classes with
+     * {@code values()} and {@code name()} that EnumHelper extends): their constants convert by name. Kinds with stats of their own (tool and
+     * armor materials, rarities) are registered kinds instead.
+     */
+    static boolean sameEnum(Class<?> from, Class<?> to) {
+        if (from == to) return false;
+        String a = legacyName(from), b = legacyName(to);
+        if (a == null || !a.equals(b) || familyOf(from).equals(familyOf(to))) return false;
+        return enumShaped(from) && enumShaped(to);
+    }
+
+    private static boolean enumShaped(Class<?> c) {
+        if (c.isEnum()) return true;
+        try {
+            var values = c.getMethod("values");
+            return java.lang.reflect.Modifier.isStatic(values.getModifiers()) && values.getReturnType().getComponentType() == c && c.getMethod("name") != null;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    private static String enumName(Object value) {
+        if (value instanceof Enum<?> e) return e.name();
+        try {
+            return String.valueOf(value.getClass().getMethod("name").invoke(value));
+        } catch (ReflectiveOperationException e) {
+            return String.valueOf(value);
+        }
+    }
+
+    /** {@code target}'s constant of the same name as {@code value} (case and the versions' vanilla renames folded), or null. */
+    private static Object enumConstant(Object value, Class<?> target) {
+        try {
+            Object[] values = (Object[]) target.getMethod("values").invoke(null);
+            return CrossMaterials.byName(values, CrossVersion::enumName, enumName(value));
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     /** The family of a shim class by its package ({@code legacyconnector.v1_6_4.} forwards to 1.7.10), or null for anything else. */
     public static String familyOf(Class<?> c) {
         while (c.isArray()) c = c.getComponentType();
@@ -229,7 +280,7 @@ public final class CrossVersion {
         if (from.isArray() || to.isArray()) return false;
         Kind src = kindOf(from);
         Kind dst = kindForTarget(to);
-        if (src == null && dst == null) return false;
+        if (src == null && dst == null) return sameEnum(from, to);
         if (src != null && dst == null) return to.isAssignableFrom(src.modernType) || src.modernType.isAssignableFrom(to);
         if (src == null) return dst.modernType.isAssignableFrom(from) || from.isAssignableFrom(dst.modernType) || from == Object.class;
         return src.modernType.isAssignableFrom(dst.modernType) || dst.modernType.isAssignableFrom(src.modernType)
@@ -256,6 +307,11 @@ public final class CrossVersion {
             return out;
         }
         Kind src = kindOf(value.getClass());
+        if (src == null && kindForTarget(target) == null && sameEnum(value.getClass(), target)) {
+            Object constant = enumConstant(value, target);
+            if (constant != null) return constant;
+            throw new ClassCastException("Legacy Connector: " + target.getName() + " has no constant named " + enumName(value));
+        }
         Object modern = src == null ? value : src.toModern.apply(value);
         if (modern == null) return null;
         if (target.isInstance(modern)) return modern;

@@ -1866,6 +1866,9 @@ public final class ForgeApi1201 {
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         builder.mcc$runCreate(reg.key());
         typeForLegacyEvent(reg.key(), builder);
+        // an @ObjectHolder without a registry name (Forge until 1.18.2) picks the registry by the field's type: a registry made here is one of them
+        // (Common Capabilities' IngredientComponent.ITEMSTACK, read in its common setup). RegistryBuilder.create() recorded it; this path did not
+        if (builder.mcc$type() != null) org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.registryType(builder.mcc$type(), reg);
         return () -> ForgeRegistryWrapper.of(reg);
     }
 

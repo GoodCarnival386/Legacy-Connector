@@ -1064,10 +1064,16 @@ public class Block {
 
     /** 1.7.10: a side shows unless it is flush with the block's cell and the neighbour (at x, y, z) is an opaque cube. */
     public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
+        boolean shown;
         if (side == 0 && minY > 0.0D || side == 1 && maxY < 1.0D || side == 2 && minZ > 0.0D || side == 3 && maxZ < 1.0D
-                || side == 4 && minX > 0.0D || side == 5 && maxX < 1.0D) return true;
-        Block neighbour = world.getBlock(x, y, z);
-        return neighbour == null || !neighbour.isOpaqueCube();
+                || side == 4 && minX > 0.0D || side == 5 && maxX < 1.0D) {
+            shown = true;
+        } else {
+            Block neighbour = world.getBlock(x, y, z);
+            shown = neighbour == null || !neighbour.isOpaqueCube();
+        }
+        var hooks = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.SIDE_RENDERED;
+        return hooks.active() && hooks.modify(0, shown, this, world, x, y, z, side) instanceof Boolean b ? b : shown;
     }
 
     public int getBlockColor() {

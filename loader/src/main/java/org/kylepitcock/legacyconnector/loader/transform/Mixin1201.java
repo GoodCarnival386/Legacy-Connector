@@ -1912,7 +1912,11 @@ final class Mixin1201 {
             m.instructions.clear();
             m.tryCatchBlocks = new ArrayList<>();
             m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
-            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+            // cast to what the helper takes (the target unless the row says otherwise; none for Object: a receiver the layer stands in for)
+            Type receiver = Type.getArgumentTypes(helperDesc).length > 0 ? Type.getArgumentTypes(helperDesc)[0] : Type.getObjectType(target);
+            if (receiver.getSort() == Type.OBJECT && !receiver.getInternalName().equals("java/lang/Object")) {
+                m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, receiver.getInternalName()));
+            }
             if (setter) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Type.getArgumentTypes(m.desc)[0].getOpcode(org.objectweb.asm.Opcodes.ILOAD), 1));
             m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner, rule.helperName(), helperDesc, false));
             Type ret = Type.getReturnType(m.desc);

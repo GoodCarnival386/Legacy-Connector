@@ -39,11 +39,28 @@ class GlAttributes1165Test {
         @Override public void bindTexture(int unit, int texture) { active = unit; bound[unit] = texture; }
         @Override public int shaderTexture(int slot) { return shader[slot]; }
         @Override public void shaderTexture(int slot, int texture) { shader[slot] = texture; }
+        float[] color = {1, 1, 1, 1};
+        float[] fog = {0, 1, 0, 0, 0, 0};
+        int[] viewport = {0, 0, 854, 480};
+        int[] scissor = {0, 0, 0, 0};
+        int mode = 0x1700;
+        @Override public float[] shaderColor() { return color; }
+        @Override public void shaderColor(float[] c) { color = c.clone(); }
+        @Override public float[] fog() { return fog; }
+        @Override public void fog(float[] f) { fog = f.clone(); }
+        @Override public int[] viewport() { return viewport; }
+        @Override public void viewport(int[] b) { viewport = b.clone(); }
+        @Override public int[] scissorBox() { return scissor; }
+        @Override public void scissorBox(int[] b) { scissor = b.clone(); }
+        @Override public int matrixMode() { return mode; }
+        @Override public void matrixMode(int m) { mode = m; }
 
         private static GlStateBackup copy(GlStateBackup s) {
             GlStateBackup c = new GlStateBackup();
             c.blendEnabled = s.blendEnabled;
             c.blendSrcRgb = s.blendSrcRgb;
+            c.blendDestRgb = s.blendDestRgb;
+            c.depthFunc = s.depthFunc;
             c.depthEnabled = s.depthEnabled;
             c.depthMask = s.depthMask;
             c.cullEnabled = s.cullEnabled;
@@ -72,6 +89,56 @@ class GlAttributes1165Test {
     void restore() {
         GlAttributes1165.gl = live;
         GlAttributes1165.clear();
+    }
+
+    @Test
+    void aRawPushOfEveryGroupRestoresWhatTheCoreProfileStillHas() {
+        gl.state.blendEnabled = true;
+        gl.state.blendSrcRgb = 0x0302;
+        gl.state.blendDestRgb = 0x0303;
+        gl.state.depthMask = true;
+        gl.state.depthFunc = 0x0203;
+        gl.state.scissorEnabled = false;
+        gl.color = new float[] {1, 1, 1, 1};
+        gl.viewport = new int[] {0, 0, 854, 480};
+
+        RawGl1165.glPushAttrib(0xFFFFF); // GL_ALL_ATTRIB_BITS
+        gl.state.blendEnabled = false;
+        gl.state.blendSrcRgb = 1;
+        gl.state.blendDestRgb = 0;
+        gl.state.depthMask = false;
+        gl.state.depthFunc = 0x0207;
+        gl.state.scissorEnabled = true;
+        gl.scissor = new int[] {10, 10, 50, 50};
+        gl.color = new float[] {0.5F, 0, 0, 1};
+        gl.viewport = new int[] {0, 0, 64, 64};
+        gl.mode = 0x1701;
+        RawGl1165.glPopAttrib();
+
+        assertTrue(gl.state.blendEnabled);
+        assertEquals(0x0302, gl.state.blendSrcRgb);
+        assertEquals(0x0303, gl.state.blendDestRgb);
+        assertTrue(gl.state.depthMask);
+        assertEquals(0x0203, gl.state.depthFunc);
+        assertFalse(gl.state.scissorEnabled);
+        assertEquals(0, gl.scissor[2], "the scissor box");
+        assertEquals(1.0F, gl.color[1], "the current colour");
+        assertEquals(854, gl.viewport[2]);
+        assertEquals(0x1700, gl.mode, "the matrix mode");
+        assertEquals(0, GlAttributes1165.depth());
+    }
+
+    @Test
+    void aRawScissorPushRestoresTheScissorOnly() {
+        gl.state.blendEnabled = true;
+        RawGl1165.glPushAttrib(0x80000); // GL_SCISSOR_BIT
+        gl.state.scissorEnabled = true;
+        gl.scissor = new int[] {1, 2, 3, 4};
+        gl.state.blendEnabled = false;
+        RawGl1165.glPopAttrib();
+        assertFalse(gl.state.scissorEnabled);
+        assertEquals(0, gl.scissor[0]);
+        assertFalse(gl.state.blendEnabled, "the blend switch is not in GL_SCISSOR_BIT");
     }
 
     @Test

@@ -265,6 +265,14 @@ public final class DataConverter1201 {
      * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...}; anything else unchanged. Public: the runtime's {@code ConventionTags1201}
      * maps the tag keys a legacy mod builds in code with the same table.
      */
+    /**
+     * A 1.16 configured feature a mod decodes at run time (its own JSON, read with the configured feature codec), in 1.21.1's form, or null when it is
+     * no 1.16 form. The runtime calls it reflectively ({@code Features1165}).
+     */
+    public static String configuredFeature1165(String json) {
+        return Worldgen1165.configuredFeature(json);
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
@@ -989,22 +997,42 @@ public final class DataConverter1201 {
     private static final Map<String, String> VANILLA_PARENTS = Map.of("block/door_bottom", "block/door_bottom_left", "block/door_bottom_rh",
             "block/door_bottom_right", "block/door_top", "block/door_top_left", "block/door_top_rh", "block/door_top_right");
 
-    /** Vanilla textures a model may name that 1.20.3 to 1.21.1 renamed (1.21.1 has no texture under the old name); keys are paths without namespace. */
-    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass");
+    /**
+     * Vanilla textures a model may name that 1.20.2 to 1.21.1 moved (1.21.1 has no texture under the old name); keys are paths without namespace. The
+     * player skin moved under {@code entity/player/wide/} in 1.20.2.
+     */
+    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve");
+    /** Forge's textures that NeoForge ships under its own namespace ({@code forge:white}, the plain white sprite, is {@code neoforge:white}). */
+    private static final java.util.Set<String> LOADER_TEXTURES = java.util.Set.of("white", "block/milk_still", "block/milk_flowing", "item/mask/bucket_fluid",
+            "item/mask/bucket_fluid_cover", "item/mask/bucket_fluid_drip", "item/mask/bucket_fluid_cover_drip");
 
-    /** A model's {@code textures} entries naming a renamed vanilla texture ({@code minecraft:block/grass} or the bare {@code block/grass}) get the new name. */
+    /** The 1.21.1 name of a texture reference a 1.20.1-or-older model may use ({@code block/grass}, {@code minecraft:entity/steve}, {@code forge:white}), or null. */
+    public static String renamedTexture(String ref) {
+        if (ref.startsWith("forge:") && LOADER_TEXTURES.contains(ref.substring(6))) return "neoforge:" + ref.substring(6);
+        boolean prefixed = ref.startsWith("minecraft:");
+        String renamed = VANILLA_TEXTURES.get(prefixed ? ref.substring(10) : ref);
+        return renamed == null ? null : prefixed ? "minecraft:" + renamed : renamed;
+    }
+
+    /** A model's {@code textures} entries (also those of its loader's parts and children) naming a moved texture get the new name. */
     private static void vanillaTextureRenames(JsonObject model, Ctx c) {
-        if (!model.has("textures") || !model.get("textures").isJsonObject()) return;
-        JsonObject textures = model.getAsJsonObject("textures");
-        for (String k : new ArrayList<>(textures.keySet())) {
-            JsonElement v = textures.get(k);
-            if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) continue;
-            String s = v.getAsString();
-            boolean prefixed = s.startsWith("minecraft:");
-            String renamed = VANILLA_TEXTURES.get(prefixed ? s.substring(10) : s);
-            if (renamed == null) continue;
-            textures.addProperty(k, prefixed ? "minecraft:" + renamed : renamed);
-            c.hit("vanilla_texture");
+        for (Map.Entry<String, JsonElement> e : model.entrySet()) {
+            JsonElement v = e.getValue();
+            if (v.isJsonObject() && e.getKey().equals("textures")) {
+                JsonObject textures = v.getAsJsonObject();
+                for (String k : new ArrayList<>(textures.keySet())) {
+                    JsonElement t = textures.get(k);
+                    if (!t.isJsonPrimitive() || !t.getAsJsonPrimitive().isString()) continue;
+                    String renamed = renamedTexture(t.getAsString());
+                    if (renamed == null) continue;
+                    textures.addProperty(k, renamed);
+                    c.hit("vanilla_texture");
+                }
+            } else if (v.isJsonObject()) {
+                vanillaTextureRenames(v.getAsJsonObject(), c);
+            } else if (v.isJsonArray() && !e.getKey().equals("elements")) {
+                for (JsonElement x : v.getAsJsonArray()) if (x.isJsonObject()) vanillaTextureRenames(x.getAsJsonObject(), c);
+            }
         }
     }
 
@@ -1864,6 +1892,7 @@ public final class DataConverter1201 {
                         && location.get("biome").getAsJsonPrimitive().isString()) {
                     location.add("biomes", location.remove("biome"));
                     c.hit("advancement_location_biomes");
+                    absentVanillaBiome(location, c);
                 }
             }
             advancementLocationPredicates(value, c);
@@ -1899,6 +1928,30 @@ public final class DataConverter1201 {
         }
     }
 
+    /** Minecraft 1.21.1's biomes. */
+    static final Set<String> VANILLA_BIOMES = Set.of("badlands", "bamboo_jungle", "basalt_deltas", "beach", "birch_forest", "cherry_grove",
+            "cold_ocean", "crimson_forest", "dark_forest", "deep_cold_ocean", "deep_dark", "deep_frozen_ocean", "deep_lukewarm_ocean", "deep_ocean",
+            "desert", "dripstone_caves", "end_barrens", "end_highlands", "end_midlands", "eroded_badlands", "flower_forest", "forest", "frozen_ocean",
+            "frozen_peaks", "frozen_river", "grove", "ice_spikes", "jagged_peaks", "jungle", "lukewarm_ocean", "lush_caves", "mangrove_swamp",
+            "meadow", "mushroom_fields", "nether_wastes", "ocean", "old_growth_birch_forest", "old_growth_pine_taiga", "old_growth_spruce_taiga",
+            "plains", "river", "savanna", "savanna_plateau", "small_end_islands", "snowy_beach", "snowy_plains", "snowy_slopes", "snowy_taiga",
+            "soul_sand_valley", "sparse_jungle", "stony_peaks", "stony_shore", "sunflower_plains", "swamp", "taiga", "the_end", "the_void",
+            "warm_ocean", "warped_forest", "windswept_forest", "windswept_gravelly_hills", "windswept_hills", "windswept_savanna", "wooded_badlands");
+
+    /**
+     * A location predicate's {@code biomes} naming a vanilla biome that does not exist ({@code minecraft:deep_warm_ocean}, a name from before 1.18):
+     * 1.20.1 kept the biome as a key and the predicate never matched; 1.21.1 resolves the name and fails the whole file (a fishing loot table
+     * lost every entry). An empty biome list matches nothing, as before.
+     */
+    static void absentVanillaBiome(JsonObject location, Ctx c) {
+        JsonElement b = location.get("biomes");
+        if (!isString(b)) return;
+        String name = b.getAsString();
+        if (!name.startsWith("minecraft:") || VANILLA_BIOMES.contains(name.substring("minecraft:".length()))) return;
+        location.add("biomes", new JsonArray());
+        c.hit("legacy_predicate_absent_biome");
+    }
+
     /** 1.16's {@code feature} names of structures, where 1.21.1 names a structure tag (several structures now) or another id. */
     private static final Map<String, String> FEATURE_STRUCTURES = Map.of(
             "minecraft:village", "#minecraft:village", "minecraft:mineshaft", "#minecraft:mineshaft", "minecraft:ocean_ruin", "#minecraft:ocean_ruin",
@@ -1911,6 +1964,7 @@ public final class DataConverter1201 {
         if (o.has("biome") && !o.has("biomes") && isString(o.get("biome"))) {
             o.addProperty("biomes", id(o.remove("biome").getAsString()));
             c.hit("legacy_predicate_location");
+            absentVanillaBiome(o, c);
         }
         for (String old : new String[] {"feature", "structure"}) {
             if (o.has(old) && !o.has("structures") && isString(o.get(old))) {
