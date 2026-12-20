@@ -721,6 +721,8 @@ public final class ClientCalls1165 {
         boolean minecrafts = !OWN_RENDER_MODEL.get(dispatcher.getClass())
                 || org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.pending(dispatcher, RENDER_MODEL_KEY);
         if (minecrafts && state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
+        // a section mesher that tesselates models itself drew Minecraft's part already (DispatcherSections1165): only the mod's own draw is added
+        if (minecrafts && org.kylepitcock.legacyconnector.v1_16_5.client.DispatcherSections1165.inPass()) return true;
         dispatcher.renderBatched(state, pos, level, pose, consumer, checkSides, RandomSource.create(),
                 data != null ? data : net.neoforged.neoforge.client.model.data.ModelData.EMPTY, Render1165.getRenderLayer());
         return true;
@@ -730,6 +732,11 @@ public final class ClientCalls1165 {
     private static final String RENDER_MODEL_KEY = "renderModel(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;"
             + "Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;"
             + "Lnet/neoforged/neoforge/client/model/data/ModelData;)Z";
+
+    /** Whether a dispatcher (a mod's subclass) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
+    public static boolean ownsRenderModel(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher) {
+        return OWN_RENDER_MODEL.get(dispatcher.getClass());
+    }
 
     /** Whether a dispatcher class (a mod's) declares its own 1.16 {@code renderModel} below Minecraft's dispatcher. */
     private static final ClassValue<Boolean> OWN_RENDER_MODEL = new ClassValue<>() {
