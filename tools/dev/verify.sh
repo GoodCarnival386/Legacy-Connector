@@ -19,6 +19,9 @@ if [ -z "${JAR_ROOT:-}" ]; then
   JAR_ROOT="$(cd "$(git rev-parse --git-common-dir 2>/dev/null)/.." 2>/dev/null && pwd)" || JAR_ROOT="$ROOT"
 fi
 PY="${PYTHON:-python}"
+# Linux/macOS runners have no cygpath: paths are already native there, so it passes its path arguments through unchanged
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINHOST=1 ;; *) WINHOST=0 ;; esac
+if [ "$WINHOST" = 0 ] && ! command -v cygpath >/dev/null 2>&1; then cygpath() { local a; for a in "$@"; do case "$a" in -*) ;; *) printf '%s\n' "$a" ;; esac; done; }; fi
 SUITES_DIR=tools/dev/verify/suites
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
@@ -81,7 +84,7 @@ resolve_suites() {
 
 # kill only the server java of THIS worktree (its program-args file lives under this checkout's build directory)
 kill_server() {
-  if ! command -v cygpath >/dev/null 2>&1; then "$PY" "$ROOT/tools/dev/verify/kill_java.py" server "$ROOT" >&2 2>/dev/null; return 0; fi  # Linux/macOS
+  if [ "$WINHOST" = 0 ]; then "$PY" "$ROOT/tools/dev/verify/kill_java.py" server "$ROOT" >&2 2>/dev/null; return 0; fi  # Linux/macOS
   powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/dev/verify/kill-server.ps1")" -Root "$(cygpath -w "$ROOT")" >&2 2>/dev/null
 }
 
