@@ -1087,6 +1087,13 @@ Modern tools decide speed and drops from block tags, so the layer writes them fr
   never called `setHarvestLevel("axe")` is still mined fast by an axe. These tags only set speed: drops still need the
   declared tool only where the material requires one.
 
+Area tools (1.12.2, `v1_12_2/bridge/StartBreak1122`): the client asks the held item's `onBlockStartBreak` before it removes a
+block, as `PlayerControllerMP` did. Area tools (CoFH's drills, saws, hammers and excavators) break their other blocks there on the
+client and send a start-digging packet for each. 1.12 sent those after the client's stop packet for the target block; the modern
+client sends its stop packet after it has removed the block, so the packets legacy code sends during that call wait and go out right
+after it. Sent first, they moved the server's dig position away from the target, the target's stop broke nothing, and the other
+blocks came back on the client (#311; scenario `thermal1122-tools-survival`).
+
 ## Translations
 
 1.7.10 had two tables: the server's `StringTranslate` (what `StatCollector` reads) and the client's `Locale` (`I18n`, which
