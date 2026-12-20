@@ -7,11 +7,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.neoforged.neoforgespi.language.IModInfo;
 import net.neoforged.neoforgespi.locating.IDependencyLocator;
 import net.neoforged.neoforgespi.locating.IDiscoveryPipeline;
 import net.neoforged.neoforgespi.locating.IModFile;
 import net.neoforged.neoforgespi.locating.IOrderedProvider;
+import net.neoforged.neoforgespi.locating.InvalidModFileException;
+import net.neoforged.neoforgespi.locating.ModFileInfoParser;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
 import org.apache.maven.artifact.versioning.VersionRange;
@@ -28,7 +31,8 @@ import org.slf4j.LoggerFactory;
  *   the mod present);</li>
  *   <li>an incompatible or discouraged rule on a hosted id whose range takes the hosted version in is dropped.</li>
  * </ul>
- * Each relaxed rule is logged once at INFO (native mod, target, range, hosted version). Rules on ids no hosted mod provides, and mandatory presence,
+ * FML reads each mod list a second time in its first validation ({@code ModFile.identifyMods}); the native file's parser is wrapped so that copy is
+ * relaxed too. Each relaxed rule is logged once at INFO (native mod, target, range, hosted version). Rules on ids no hosted mod provides, and mandatory presence,
  * are untouched.
  */
 public final class HostedDependencyRules implements IDependencyLocator {
@@ -70,17 +74,59 @@ public final class HostedDependencyRules implements IDependencyLocator {
         }
         List<String> report = new ArrayList<>();
         if (hosted.isEmpty()) return report;
+        Map<String, ArtifactVersion> frozen = Map.copyOf(hosted);
         for (IModFile file : mods) {
             if (isHosted(file)) continue;
-            for (IModInfo info : file.getModInfos()) {
-                List<String> lines = new ArrayList<>();
-                List<IModInfo.ModVersion> relaxed = relax(info.getModId(), info.getDependencies(), hosted, lines);
-                if (relaxed == null) continue;
-                if (replaceDependencies(info, relaxed)) report.addAll(lines);
-                else report.add("could not relax the rules of native mod " + info.getModId() + " on hosted mods (" + String.join("; ", lines) + ")");
-            }
+            List<String> lines = relaxInfos(file.getModInfos(), frozen);
+            if (lines.isEmpty()) continue;
+            // FML parses the mods.toml again in its first validation (ModFile.identifyMods), after discovery: the file's parser relaxes that copy too
+            if (!wrapParser(file, frozen)) lines.add("could not hook the mod list parser of " + file.getFileName() + "; FML may still apply the rules above");
+            report.addAll(lines);
         }
         return report;
+    }
+
+    /** Relaxes the infos' rules in place; one line per relaxed rule. */
+    static List<String> relaxInfos(List<IModInfo> infos, Map<String, ArtifactVersion> hosted) {
+        List<String> report = new ArrayList<>();
+        for (IModInfo info : infos) {
+            List<String> lines = new ArrayList<>();
+            List<IModInfo.ModVersion> relaxed = relax(info.getModId(), info.getDependencies(), hosted, lines);
+            if (relaxed == null) continue;
+            if (replaceDependencies(info, relaxed)) report.addAll(lines);
+            else report.add("could not relax the rules of native mod " + info.getModId() + " on hosted mods (" + String.join("; ", lines) + ")");
+        }
+        return report;
+    }
+
+    /** Puts a parser around the file's own one that relaxes what it reads (silently: the rules were reported once already). */
+    private static boolean wrapParser(IModFile file, Map<String, ArtifactVersion> hosted) {
+        for (Class<?> c = file.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField("parser");
+                if (!ModFileInfoParser.class.isAssignableFrom(f.getType())) return false;
+                f.setAccessible(true);
+                ModFileInfoParser original = (ModFileInfoParser) f.get(file);
+                if (original == null || original instanceof RelaxingParser) return original != null;
+                f.set(file, new RelaxingParser(original, hosted));
+                return true;
+            } catch (NoSuchFieldException e) {
+                // a super class may hold it
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** The mod list parser of a native file whose rules on hosted mods are relaxed. */
+    record RelaxingParser(ModFileInfoParser original, Map<String, ArtifactVersion> hosted) implements ModFileInfoParser {
+        @Override
+        public IModFileInfo build(IModFile file) throws InvalidModFileException {
+            IModFileInfo info = original.build(file);
+            if (info != null) relaxInfos(info.getMods(), hosted);
+            return info;
+        }
     }
 
     private static boolean isHosted(IModFile file) {
