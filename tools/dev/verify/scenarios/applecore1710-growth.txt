@@ -1,0 +1,28 @@
+# 1.7.10 coremod places in the random tick of the vanilla plants (CoremodSitesPlants; AppleCore 3.1.1 + Hunger Overhaul 1.7.10-1.0.0, in
+# <test jars>/applecore-1710-lf). Hunger Overhaul answers AppleCore's "may this plant grow" question; with its noSunlightRegrowthMultiplier at 0 a crop
+# that cannot see the sky never grows (DENY every tick). Two wheat crops on wet farmland, lit to 14+: one under a glowstone roof, one open to the sky.
+# Each gets 600 forced random ticks on the server thread. Checks: the places took AppleCore's hooks, the roofed crop stays at age 0, the open one grows.
+mods: 1.7.10 AppleCore-mc1.7.10
+mods: 1.7.10 HungerOverhaul-1.7.10
+cmd /fill -6 148 -12 6 148 6 minecraft:stone
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /gamerule randomTickSpeed 0
+cmd /time set 6000
+cmd /tp @s 0.5 149 4.5 180 30
+wait 40
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+# roofed: farmland at (-2,148,-4) with water next to it, wheat above, glowstone two above (light, no sky); open: the same at (2,148,-4) without a roof
+cmd /setblock -2 148 -4 minecraft:farmland[moisture=7]
+cmd /setblock -3 148 -4 minecraft:water
+cmd /setblock -2 149 -4 minecraft:wheat[age=0]
+cmd /fill -3 151 -5 -1 151 -3 minecraft:glowstone
+cmd /setblock 2 148 -4 minecraft:farmland[moisture=7]
+cmd /setblock 3 148 -4 minecraft:water
+cmd /setblock 2 149 -4 minecraft:wheat[age=0]
+wait 10
+expect ^places crops=1 stem=1 sapling=1 reed=1 cactus=1 cocoa=1 wart=1 mushroom=1$ :: var C=Java.type('java.lang.Class');var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();var P=C.forName('org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesPlants$Plant',true,L);var f=P.getDeclaredField('allow');f.setAccessible(true);function a(n){return f.get(P.getField(n).get(null)).active()?1:0;}'places crops='+a('CROPS')+' stem='+a('STEM')+' sapling='+a('SAPLING')+' reed='+a('REED')+' cactus='+a('CACTUS')+' cocoa='+a('COCOA')+' wart='+a('NETHER_WART')+' mushroom='+a('MUSHROOM')
+expect ^sunlight only 0(\.0)?$ :: var C=Java.type('java.lang.Class');var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();var c=C.forName('iguanaman.hungeroverhaul.config.IguanaConfig',true,L);var f=c.getDeclaredField('noSunlightRegrowthMultiplier');f.setAccessible(true);f.setFloat(null,0.0);'sunlight only '+f.getFloat(null)
+expect ^ticked roofed 0 open [1-7] light [0-9]+ [0-9]+$ :: var out='not run';server.executeBlocking(function(){var BP=Java.type('net.minecraft.core.BlockPos');var lv=server.overworld();var r=new BP(-2,149,-4),o=new BP(2,149,-4);for(var i=0;i<600;i++){lv.getBlockState(r).randomTick(lv,r,lv.random);lv.getBlockState(o).randomTick(lv,o,lv.random);}var CB=Java.type('net.minecraft.world.level.block.CropBlock');out='ticked roofed '+lv.getBlockState(r).getValue(CB.AGE)+' open '+lv.getBlockState(o).getValue(CB.AGE)+' light '+lv.getRawBrightness(r,0)+' '+lv.getRawBrightness(o,0);});out
+shot applecore-growth
+logabsent A coremod hook failed \((may|it grew|.*growth)
