@@ -170,6 +170,8 @@ snownee/jade/api/IWailaClientRegistration	registerEntityIcon	(Lsnownee/jade/api/
 snownee/jade/api/IWailaCommonRegistration	registerBlockDataProvider	(Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V@native	JadeCompat	registerBlockDataProvider	(Lsnownee/jade/api/IWailaCommonRegistration;Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V
 snownee/jade/api/IWailaCommonRegistration	registerEntityDataProvider	(Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V@native	JadeCompat	registerEntityDataProvider	(Lsnownee/jade/api/IWailaCommonRegistration;Lsnownee/jade/api/IServerDataProvider;Ljava/lang/Class;)V
 snownee/jade/api/ITooltip	getElementHelper	()Lsnownee/jade/api/ui/IElementHelper;	JadeCompat	elementHelper	-
+snownee/jade/api/config/IWailaConfig$IConfigFormatting	getModName	()Ljava/lang/String;	JadeCompat	modNameFormat	-
+snownee/jade/impl/Tooltip$Line	getAlignedElements	(Lsnownee/jade/api/ui/IElement$Align;)Ljava/util/List;	=	alignedElements
 snownee/jade/api/ITooltip	remove	(Lnet/minecraft/resources/ResourceLocation;)V	JadeCompat	remove	-
 snownee/jade/api/ui/IElementHelper	text	(Lnet/minecraft/network/chat/Component;)Lsnownee/jade/api/ui/IElement;	=	-	(Lnet/minecraft/network/chat/Component;)Lsnownee/jade/api/ui/ITextElement;
 # JEI 19: crafting category type, fluid holders, subtype interpreters
