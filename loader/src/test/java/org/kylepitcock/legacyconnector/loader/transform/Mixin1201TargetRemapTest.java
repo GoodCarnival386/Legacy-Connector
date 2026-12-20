@@ -357,6 +357,49 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals("placeStructure(" + level + template + ")V", String.valueOf(((List<?>) w.values.get(w.values.indexOf("method") + 1)).get(0)));
     }
 
+    /**
+     * A renderer mixin that extends the target's superclass has a javac bridge (setupRotations(LivingEntity, ..)) calling its @Shadow of the target's own
+     * overload. 1.21.1 added a scale parameter: the bridge pass keeps the old override as a shadow and adds the new-shape method calling it. Both shadows are
+     * gone in 1.21.1; the new-shape method is the one the target already declares (its own bridge), so it is removed rather than made to answer a default
+     * (merged, it would replace the target's bridge). The mixin and its other injectors stay.
+     */
+    @Test
+    void bridgeChainOfMissingShadowsKeepsTheMixin_playerRendererSetupRotations() {
+        String player = "Lnet/minecraft/client/player/AbstractClientPlayer;", pose = "Lcom/mojang/blaze3d/vertex/PoseStack;", living = "Lnet/minecraft/world/entity/LivingEntity;";
+        ClassNode n = mixin("m/PlayerRendererMixin", "net/minecraft/client/renderer/entity/player/PlayerRenderer");
+        n.superName = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+        MethodNode shadow = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, "setupRotations", "(" + player + pose + "FFF)V", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        MethodNode old = new MethodNode(ACC_PROTECTED, "setupRotations", "(" + living + pose + "FFF)V", null, null);
+        old.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        old.instructions.add(new VarInsnNode(ALOAD, 0));
+        old.instructions.add(new VarInsnNode(ALOAD, 1));
+        old.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "net/minecraft/client/player/AbstractClientPlayer"));
+        old.instructions.add(new VarInsnNode(ALOAD, 2));
+        old.instructions.add(new VarInsnNode(FLOAD, 3));
+        old.instructions.add(new VarInsnNode(FLOAD, 4));
+        old.instructions.add(new VarInsnNode(FLOAD, 5));
+        old.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "m/PlayerRendererMixin", "setupRotations", "(" + player + pose + "FFF)V", false));
+        old.instructions.add(new InsnNode(RETURN));
+        n.methods.add(old);
+        MethodNode adapter = new MethodNode(ACC_PUBLIC | ACC_SYNTHETIC, "setupRotations", "(" + living + pose + "FFFF)V", null, null);
+        adapter.instructions.add(new VarInsnNode(ALOAD, 0));
+        adapter.instructions.add(new VarInsnNode(ALOAD, 1));
+        adapter.instructions.add(new VarInsnNode(ALOAD, 2));
+        adapter.instructions.add(new VarInsnNode(FLOAD, 3));
+        adapter.instructions.add(new VarInsnNode(FLOAD, 4));
+        adapter.instructions.add(new VarInsnNode(FLOAD, 5));
+        adapter.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "m/PlayerRendererMixin", "setupRotations", "(" + living + pose + "FFF)V", false));
+        adapter.instructions.add(new InsnNode(RETURN));
+        n.methods.add(adapter);
+        handler(n, "onRenderHand", "(" + CI + ")V", "renderHand");
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), String.valueOf(st.dropped));
+        assertTrue(n.methods.stream().noneMatch(m -> m == shadow || m == old || m == adapter), "both shadows and the compiler-made adapter are removed");
+        assertNotNull(find(n, "onRenderHand"), "the injector stays");
+    }
+
     @Test
     void lookupWithTheLastRecipeIdFollowsTheHolderOverload_recipeManagerGetRecipeFor() {
         // 1.20.1 getRecipeFor(type, container, level, lastRecipeId) -> Optional<Pair<id, recipe>>, HEAD cancellable (a mod choosing the recipe)
