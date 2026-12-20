@@ -1,0 +1,71 @@
+// The Betweenlands 3.9.6 (1.12.2, #316): natural Sludge counts. Finds a Sludge Plains position by the dimension's biome source, puts a real player
+// (lib.js realPlayer) there and logs, every 300 ticks, how many Sludges / Smoll Sludges / living entities stand within 160 blocks, next to what the
+// mod's own spawner (WorldMobSpawner.INSTANCE, field entityCounts of AreaMobSpawner) believes it has counted for them. Lines start with BLSLUDGE.
+//   cat tools/dev/server-scripts/lib.js tools/dev/server-scripts/betweenlands-sludge-count-1122.js > run.js
+//   ./gradlew runServerSubTest -PautostopTicks=5200 -PserverTickScriptFrom=100 -PserverTickScript=<abs path of run.js>
+// (native 1.12.2 held 0-5 Sludges there after 4 minutes; the layer 12-17.)
+var BL_Registries = Java.type("net.minecraft.core.registries.Registries");
+var BL_RK = Java.type("net.minecraft.resources.ResourceKey");
+var BL_RL = Java.type("net.minecraft.resources.ResourceLocation");
+var BL_BP = Java.type("net.minecraft.core.BlockPos");
+var BL_BIR = Java.type("net.minecraft.core.registries.BuiltInRegistries");
+var BL_AABB = Java.type("net.minecraft.world.phys.AABB");
+function blOut(s) { log.info("BLSLUDGE: " + s); }
+function blLevel() { return server.getLevel(BL_RK.create(BL_Registries.DIMENSION, BL_RL.parse("thebetweenlands:betweenlands"))); }
+var blPos = null, blPlayer = null;
+function blRun(label, fn) { try { fn(); } catch (e) { blOut(label + " threw " + e + (e.printStackTrace ? "" : "")); } }
+if (tick == 20) blRun("find", function () {
+  var lvl = blLevel();
+  var ids = [];
+  BL_BIR.ENTITY_TYPE.keySet().forEach(function (k) { if (("" + k).indexOf("sludge") >= 0) ids.push("" + k); });
+  blOut("sludge entity types: " + ids.join(","));
+  var seen = {};
+  for (var r = 0; r <= 40 && blPos == null; r++) {
+    for (var dx = -r; dx <= r && blPos == null; dx++) for (var dz = -r; dz <= r; dz++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+      var x = dx * 96, z = dz * 96;
+      var b = lvl.getUncachedNoiseBiome(x >> 2, 20, z >> 2);
+      var name = "" + b.unwrapKey().get().location();
+      seen[name] = (seen[name] || 0) + 1;
+      if (name.indexOf("sludge_plains") >= 0 && name.indexOf("clearing") < 0) { blPos = [x, z]; blOut("sludge plains at " + x + "," + z + " (" + name + ")"); break; }
+    }
+  }
+  blOut("biomes seen: " + JSON.stringify(seen));
+});
+if (tick == 40 && blPos != null) blRun("teleport", function () {
+  var lvl = blLevel();
+  blPlayer = realPlayer("sludgewatch");
+  lvl.getChunk(blPos[0] >> 4, blPos[1] >> 4);
+  var y = lvl.getHeight(Java.type("net.minecraft.world.level.levelgen.Heightmap$Types").MOTION_BLOCKING_NO_LEAVES, blPos[0], blPos[1]);
+  blOut("surface y=" + y);
+  blPlayer.teleportTo(lvl, blPos[0] + 0.5, y + 1, blPos[1] + 0.5, 0.0, 0.0);
+  blPlayer.setGameMode(Java.type("net.minecraft.world.level.GameType").SPECTATOR);
+  blOut("player in " + blPlayer.level().dimension().location() + " at " + blPlayer.blockPosition());
+});
+function blCounts() {
+  var lvl = blLevel(), p = blPlayer.blockPosition();
+  var box = new BL_AABB(p.getX() - 160, -64, p.getZ() - 160, p.getX() + 160, 400, p.getZ() + 160);
+  var counts = {}, living = 0, total = 0;
+  lvl.getAllEntities().forEach(function (e) {
+    total++;
+    var id = "" + BL_BIR.ENTITY_TYPE.getKey(e.getType());
+    if (!box.contains(e.getX(), e.getY(), e.getZ())) return;
+    if (e instanceof Java.type("net.minecraft.world.entity.LivingEntity")) living++;
+    counts[id] = (counts[id] || 0) + 1;
+  });
+  var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 8).map(function (k) { return k + "=" + counts[k]; });
+  var spawner = "?";
+  try {
+    var AMS = Java.type("thebetweenlands.common.world.biome.spawning.AreaMobSpawner");
+    var f = AMS.class.getDeclaredField("entityCounts"); f.setAccessible(true);
+    var WMS = Java.type("thebetweenlands.common.world.biome.spawning.WorldMobSpawner");
+    var m = f.get(WMS.INSTANCE);
+    var ec = f.get(WMS.INSTANCE);
+    spawner = "" + ec;
+    var f2 = AMS.class.getDeclaredField("eligibleChunksForSpawning"); f2.setAccessible(true);
+    spawner += " eligibleChunks=" + f2.get(WMS.INSTANCE).size();
+  } catch (e) { spawner = "unreadable " + e; }
+  blOut("tick " + tick + ": sludge=" + (counts["thebetweenlands:sludge"] || 0) + " smoll=" + (counts["thebetweenlands:smoll_sludge"] || 0) + " living(160)=" + living
+    + " all(dim)=" + total + " top=[" + top.join(", ") + "]\n    spawner counts: " + spawner);
+}
+if (tick > 60 && tick % 300 == 0 && blPlayer != null) blRun("count", blCounts);
