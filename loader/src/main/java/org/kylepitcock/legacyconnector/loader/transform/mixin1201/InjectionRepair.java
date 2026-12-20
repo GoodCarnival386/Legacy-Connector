@@ -602,8 +602,9 @@ public final class InjectionRepair {
         String desc = m.group(3) != null ? m.group(3) : hint;
         if (desc == null) return false;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        Integer oldOrdinal = intValue(at, "ordinal");
         for (String owner : owners) {
-            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
+            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
             if (s == null || !s.newDesc().equals(desc)) continue;
             boolean renamed = !s.newName().equals(m.group(2));
             if (m.group(3) == null && renamed && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
@@ -618,6 +619,18 @@ public final class InjectionRepair {
                     break;
                 }
                 if (!"-".equals(s.ordinal())) at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+            }
+            if (s.shift() != null) {
+                for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                    if (!"shift".equals(at.values.get(i))) continue;
+                    at.values.remove(i + 1);
+                    at.values.remove(i);
+                    break;
+                }
+                if (!"BEFORE".equals(s.shift())) {
+                    if (at.values == null) at.values = new ArrayList<>();
+                    at.values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", s.shift()}));
+                }
             }
             TargetRemap.captureAt(a, s);
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");

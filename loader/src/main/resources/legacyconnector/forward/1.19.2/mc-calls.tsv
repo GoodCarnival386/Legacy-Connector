@@ -179,6 +179,9 @@ net/minecraft/world/level/block/WeightedPressurePlateBlock	<init>	(ILnet/minecra
 net/minecraft/world/level/block/BasePressurePlateBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.basePlateSet@0	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/world/level/block/state/properties/BlockSetType;)V
 net/minecraft/world/level/block/MushroomBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Supplier;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.mushroomFeature@1,0	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/inventory/CraftingContainer	<init>	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	craftingContainer	-
+# CraftingContainer.items (1.19.2 the grid class held it; 1.21.1 TransientCraftingContainer): mods' accessors read the grid or swap in their own list
+net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	craftingItems	-
+net/minecraft/world/inventory/CraftingContainer	$set$items	(Lnet/minecraft/core/NonNullList;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192	setCraftingItems	-
 net/minecraft/world/level/block/state/properties/WoodType	create	(Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
 net/minecraft/world/level/block/state/properties/WoodType	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
 # registries made in code (1.19.2 Registry.registerDefaulted/registerSimple, private: reached through invoker mixins, Mixin1201.standInRemovedStaticMember)
@@ -1675,6 +1678,13 @@ net/minecraft/world/entity/LivingEntity	$set$flyingSpeed	(F)V	org/kylepitcock/le
 net/minecraft/world/level/biome/MultiNoiseBiomeSource	$get$parameters	()Lnet/minecraft/world/level/biome/Climate$ParameterList;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	parameters	-
 net/minecraft/world/level/biome/BiomeSource	$get$lazyPossibleBiomes	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	lazyPossibleBiomes	-
 net/minecraft/world/level/biome/BiomeSource	$set$lazyPossibleBiomes	(Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomeSourceFields1192	setLazyPossibleBiomes	-
+# game methods mods reach through their own @Invoker that 1.21.1 reshaped (the invoker stands in with the helper): PoiTypes.registerBlockStates(holder)
+# took the type's own states, Forge's furnace canBurn was an instance method without the registries, Screen.openLink opened the browser, the armour
+# layer's renderModel took the glint flag and float colours
+net/minecraft/world/entity/ai/village/poi/PoiTypes	registerBlockStates	(Lnet/minecraft/core/Holder;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Invokers1192	poiRegisterBlockStates	-
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/core/NonNullList;I)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Invokers1192	furnaceCanBurn	-
+net/minecraft/client/gui/screens/Screen	openLink	(Ljava/net/URI;)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	openLink	-
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderModel	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IZLnet/minecraft/client/model/Model;FFFLnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	armorRenderModel	-
 # Screen.passEvents (removed in 1.19.4), for every jar up to 1.19.2: kept per screen, and ScreenPassEvents1192*Mixin lets key presses, mouse buttons and
 # key binding handling reach the game while such a screen is open, as 1.19.2 did
 net/minecraft/client/gui/screens/Screen	$get$passEvents	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	passEvents	-
