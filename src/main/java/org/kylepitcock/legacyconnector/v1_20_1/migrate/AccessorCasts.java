@@ -25,13 +25,41 @@ public final class AccessorCasts {
 
     private AccessorCasts() {}
 
-    public static Object cast(Object o, Class<?> accessor) {
-        if (o == null || accessor.isInstance(o) || !accessor.isInterface()) return o;
-        if (REPORTED.add(accessor.getName() + "<-" + o.getClass().getName())) {
-            LOG.info("{} is not a {} (an accessor mixin of a class the layer's {} stands in for): its accessors are answered from the object",
-                    o.getClass().getName(), accessor.getName(), o.getClass().getSimpleName());
+    /** Every interface name of a class, its superclasses' and their superinterfaces' included. */
+    private static final ClassValue<Set<String>> INTERFACES = new ClassValue<>() {
+        @Override
+        protected Set<String> computeValue(Class<?> type) {
+            Set<String> out = new java.util.HashSet<>();
+            java.util.ArrayDeque<Class<?>> todo = new java.util.ArrayDeque<>();
+            for (Class<?> c = type; c != null; c = c.getSuperclass()) todo.addAll(java.util.Arrays.asList(c.getInterfaces()));
+            while (!todo.isEmpty()) {
+                Class<?> i = todo.poll();
+                if (out.add(i.getName())) todo.addAll(java.util.Arrays.asList(i.getInterfaces()));
+            }
+            return Set.copyOf(out);
         }
-        return Proxy.newProxyInstance(accessor.getClassLoader(), new Class<?>[] {accessor}, new Handler(o));
+    };
+
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /**
+     * {@code accessor} is the interface's binary name: the mod's own cast resolves the class right after this, as before; this never loads it for an
+     * object that is one (Mixin refuses a mixin class loaded other than through its target).
+     */
+    public static Object cast(Object o, String accessor) {
+        if (o == null || INTERFACES.get(o.getClass()).contains(accessor)) return o;
+        Class<?> itf;
+        try {
+            itf = Class.forName(accessor, false, WALKER.getCallerClass().getClassLoader());
+        } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
+            return o;   // the cast fails as it did
+        }
+        if (itf.isInstance(o) || !itf.isInterface()) return o;
+        if (REPORTED.add(accessor + "<-" + o.getClass().getName())) {
+            LOG.info("{} is not a {} (an accessor mixin of a class the layer's {} stands in for): its accessors are answered from the object",
+                    o.getClass().getName(), accessor, o.getClass().getSimpleName());
+        }
+        return Proxy.newProxyInstance(itf.getClassLoader(), new Class<?>[] {itf}, new Handler(o));
     }
 
     private record Handler(Object target) implements InvocationHandler {

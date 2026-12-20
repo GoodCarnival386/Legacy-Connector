@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
@@ -16,7 +15,8 @@ import org.objectweb.asm.tree.TypeInsnNode;
 /**
  * Casts to a jar's own accessor-only mixin interfaces go through {@code AccessorCasts.cast} first: an object of a layer class that stands in for a
  * subclass of the mixin's target (Forge 40's {@code ForgeModelBakery}, a {@code ModelBakery}) is not one of them, and the runtime answers it with a
- * proxy of the interface instead of a {@code ClassCastException}. Mixin classes themselves are left alone.
+ * proxy of the interface instead of a {@code ClassCastException}. The interface goes as its name: a class constant would load the mixin class
+ * itself, which Mixin refuses ("cannot be referenced directly"). Mixin classes themselves are left alone.
  */
 final class AccessorCasts1201 {
     static final String HELPER = "org/kylepitcock/legacyconnector/v1_20_1/migrate/AccessorCasts";
@@ -40,8 +40,8 @@ final class AccessorCasts1201 {
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn.getOpcode() != Opcodes.CHECKCAST || !accessors.contains(((TypeInsnNode) insn).desc)) continue;
                 InsnList before = new InsnList();
-                before.add(new LdcInsnNode(Type.getObjectType(((TypeInsnNode) insn).desc)));
-                before.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "cast", "(Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;", false));
+                before.add(new LdcInsnNode(((TypeInsnNode) insn).desc.replace('/', '.')));
+                before.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "cast", "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;", false));
                 m.instructions.insertBefore(insn, before);
                 n++;
             }

@@ -51,7 +51,7 @@ class AccessorCasts1201Test {
         Set<String> accessors = AccessorCasts1201.accessorMixins(List.of(accessor(), caller));
         assertEquals(Set.of(ACCESSOR), accessors);
         assertEquals(1, AccessorCasts1201.apply(caller, accessors));
-        assertTrue(m.instructions.get(1) instanceof LdcInsnNode);
+        assertEquals("mod.mixin.AccessorModelBakery", ((LdcInsnNode) m.instructions.get(1)).cst, "the name: a class constant would load the mixin");
         MethodInsnNode call = (MethodInsnNode) m.instructions.get(2);
         assertEquals(AccessorCasts1201.HELPER, call.owner);
         assertEquals(Opcodes.CHECKCAST, m.instructions.get(3).getOpcode());
