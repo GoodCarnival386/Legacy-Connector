@@ -32,6 +32,12 @@ if (tick == 20) blRun("find", function () {
   }
   blOut("biomes seen: " + JSON.stringify(seen));
 });
+// BLNOSPAWN: set the line below to true to run the same sample with doMobSpawning off (what remains was spawned by chunk generation)
+if (tick == 10 && typeof BL_NOSPAWN !== "undefined" && BL_NOSPAWN) {
+  var DMS = Java.type("net.minecraft.world.level.GameRules").RULE_DOMOBSPAWNING;
+  for (var lv = server.getAllLevels().iterator(); lv.hasNext();) lv.next().getGameRules().getRule(DMS).set(false, server);
+  blOut("doMobSpawning off");
+}
 if (tick == 40 && blPos != null) blRun("teleport", function () {
   var lvl = blLevel();
   blPlayer = realPlayer("sludgewatch");
@@ -65,7 +71,17 @@ function blCounts() {
     var f2 = AMS.class.getDeclaredField("eligibleChunksForSpawning"); f2.setAccessible(true);
     spawner += " eligibleChunks=" + f2.get(WMS.INSTANCE).size();
   } catch (e) { spawner = "unreadable " + e; }
-  blOut("tick " + tick + ": sludge=" + (counts["thebetweenlands:sludge"] || 0) + " smoll=" + (counts["thebetweenlands:smoll_sludge"] || 0) + " living(160)=" + living
+  var listed = "?";
+  try {
+    var WB = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122");
+    var LW = Java.type("legacyconnector.v1_12_2.net.minecraft.world.World");
+    var w = WB.wrap(lvl);
+    var lst = LW.mcc$get$loadedEntityList(w);
+    var lb = 0, LB = Java.type("legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase");
+    for (var li = 0; li < lst.size(); li++) if (lst.get(li) instanceof LB) lb++;
+    listed = "loadedEntityList=" + lst.size() + " living=" + lb;
+  } catch (e) { listed = "unreadable " + e; }
+  blOut("tick " + tick + ": " + listed + " sludge=" + (counts["thebetweenlands:sludge"] || 0) + " smoll=" + (counts["thebetweenlands:smoll_sludge"] || 0) + " living(160)=" + living
     + " all(dim)=" + total + " top=[" + top.join(", ") + "]\n    spawner counts: " + spawner);
 }
 if (tick > 60 && tick % 300 == 0 && blPlayer != null) blRun("count", blCounts);
