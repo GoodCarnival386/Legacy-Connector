@@ -462,6 +462,12 @@ public final class CrossVersion {
     public static Object convert(Object value, Class<?> target) {
         if (value == null) return empty(target);
         if (target.isInstance(value)) return value;
+        // a fill standing for another family's object (1.12.2 Botania's InvWithLocation over a 1.7.10 inventory) converts back to that object
+        var unwrap = UNWRAP.get(value.getClass());
+        if (unwrap != null) {
+            Object inner = unwrap.apply(value);
+            if (inner != null && inner != value) return convert(inner, target);
+        }
         // a hybrid object's view converts back to the object itself, and the object travels as its view (Hybrid)
         if (value instanceof Hybrid.View v && target.isInstance(v.mcc$hybrid())) return v.mcc$hybrid();
         if (value instanceof Hybrid) {
@@ -535,6 +541,16 @@ public final class CrossVersion {
         Kind k = kindOf(block.getClass());
         States s = k == null ? null : STATES.get(k.family);
         return convert(s == null ? block : s.modern(block, meta), target);
+    }
+
+    private static final Map<Class<?>, Function<Object, Object>> UNWRAP = new ConcurrentHashMap<>();
+
+    /**
+     * Objects of {@code type} (a fill class of one family's API that wraps another family's object) convert to the object {@code inner} answers
+     * wherever another type is expected ({@link #convert}); null leaves them as they are.
+     */
+    public static void registerUnwrap(Class<?> type, Function<Object, Object> inner) {
+        UNWRAP.put(type, inner);
     }
 
     // ---- values behind Object, arrays and collections ----
