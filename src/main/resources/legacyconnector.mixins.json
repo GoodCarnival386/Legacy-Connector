@@ -457,6 +457,9 @@
   ],
   "client": [
     "ModelBakerImplAccessor",
+    "DebugScreenOverlayDrawPathMixin",
+    "AbstractContainerScreenSlotDecorationsMixin",
+    "ItemRendererFillRectLegacy1192Mixin",
     "ModelManagerUnlistedAssetsMixin",
     "SpriteSourceListUnlistedMixin",
     "TextureManagerLegacySheetsMixin",

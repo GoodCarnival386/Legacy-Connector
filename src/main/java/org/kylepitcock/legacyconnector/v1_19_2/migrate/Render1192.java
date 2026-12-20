@@ -150,6 +150,57 @@ public final class Render1192 {
         else SCREEN_ITEM_RENDERERS.put(self, renderer);
     }
 
+    /** Per item renderer class: its own 1.19.2 {@code renderGuiItemDecorations(Font, ItemStack, int, int, String)}, or null when it has none. */
+    private static final ClassValue<java.lang.reflect.Method> OWN_DECORATIONS = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != net.minecraft.client.renderer.entity.ItemRenderer.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("renderGuiItemDecorations", net.minecraft.client.gui.Font.class,
+                            net.minecraft.world.item.ItemStack.class, int.class, int.class, String.class);
+                    m.setAccessible(true);
+                    return m;
+                } catch (NoSuchMethodException ignored) {
+                    // not in this class
+                } catch (RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    private static final java.util.Set<Class<?>> DECORATIONS_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * A container screen's slot decorations (count, bars) while the screen has an item renderer of its own ({@code Screen.itemRenderer = ...}) whose class
+     * draws them itself: that renderer's 1.19.2 {@code renderGuiItemDecorations} runs on {@code graphics}, as 1.19.2's {@code renderSlot} called it. False when
+     * the game draws them (no such renderer, or it failed once).
+     */
+    public static boolean slotDecorations(Object screen, net.minecraft.client.gui.GuiGraphics graphics, net.minecraft.client.gui.Font font,
+            net.minecraft.world.item.ItemStack stack, int x, int y, String text) {
+        net.minecraft.client.renderer.entity.ItemRenderer own = SCREEN_ITEM_RENDERERS.isEmpty() ? null : SCREEN_ITEM_RENDERERS.get(screen);
+        if (own == null || DECORATIONS_FAILED.contains(own.getClass())) return false;
+        java.lang.reflect.Method m = OWN_DECORATIONS.get(own.getClass());
+        if (m == null) return false;
+        Gui1192.pose(graphics);
+        try {
+            m.invoke(own, font, stack, x, y, text);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            DECORATIONS_FAILED.add(own.getClass());
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Item renderer {} failed to draw slot decorations; the game draws them from now on",
+                    own.getClass().getName(), e instanceof java.lang.reflect.InvocationTargetException t && t.getCause() != null ? t.getCause() : e);
+            return false;
+        }
+    }
+
+    /** 1.19.2 {@code ItemRenderer.fillRect(builder, x, y, width, height, r, g, b, a)}: a flat quad on the current GUI graphics. */
+    public static void fillRect(int x, int y, int width, int height, int red, int green, int blue, int alpha) {
+        int argb = (alpha & 0xFF) << 24 | (red & 0xFF) << 16 | (green & 0xFF) << 8 | blue & 0xFF;
+        Gui1192.graphics().fill(x, y, x + width, y + height, argb);
+    }
+
     /** Bridge token for the blit offset parameter 1.20 dropped (the pose's z translation carries it now). */
     public static int zero(Object self) {
         return 0;

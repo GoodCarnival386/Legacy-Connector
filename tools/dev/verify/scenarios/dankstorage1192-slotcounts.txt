@@ -1,0 +1,17 @@
+# 1.19.2 container screens with an item renderer of their own for some slots: the mod sets Screen.itemRenderer before the slot's item is drawn
+# (S rows: renderSlot's getBlitOffset / renderAndDecorateItem points move to the renderSlotContents call) and the layer draws the slot's
+# decorations through that renderer's renderGuiItemDecorations (AbstractContainerScreenSlotDecorationsMixin); its durability bars use the put-back
+# ItemRenderer.fillRect (E row). The shot shows the storage screen with its own counts; no draw failure is logged.
+# Run: SEARCH_EXTRA=<atm8 pack mods folder> tools/dev/verify-client.sh dankstorage1192-slotcounts
+mods: 1.19.2 dankstorage-1.19.2
+world: minecraft:flat
+wait 40
+cmd /give @s dankstorage:dank_1
+cmd /give @s minecraft:cobblestone 64
+cmd /give @s minecraft:iron_pickaxe{Damage:100}
+wait 10
+expect ^DANK used .*$ :: (function(){var H=Java.type('net.minecraft.world.InteractionHand');var inv=mc.player.getInventory();for(var k=0;k<9;k++){if(inv.getItem(k).getItem().toString().indexOf('dank')>=0){inv.selected=k;break;}}var r='DANK used '+mc.gameMode.useItem(mc.player,H.MAIN_HAND);log.info('SCENARIO '+r);return r;})()
+wait 20
+expect ^SCREEN (?!none).*$ :: (function(){var s=mc.screen;var r='SCREEN '+(s==null?'none':s.getClass().getName());log.info('SCENARIO '+r);return r;})()
+shot dank-screen
+logabsent (?i)failed to draw slot decorations|NoSuchMethodError.*fillRect|Exception.*dankstorage
