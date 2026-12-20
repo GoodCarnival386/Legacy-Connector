@@ -145,6 +145,40 @@ class ModelData1182PassTest {
         assertEquals("java/util/List", plain.owner);
     }
 
+    @Test
+    void storesIntoAModelDataArrayAreBoxed() {
+        // new IModelData[] {own, other}: anewarray (a ModelData[] now), dup, index, value, aastore; a String[] store is left alone
+        ClassNode user = cls("x/SplitModel");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "combine", "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        m.instructions.add(new TypeInsnNode(Opcodes.ANEWARRAY, MD));
+        m.instructions.add(new VarInsnNode(Opcodes.ASTORE, 3));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 3));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        InsnNode store = new InsnNode(Opcodes.AASTORE);
+        m.instructions.add(store);
+        m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        m.instructions.add(new TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/String"));
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        InsnNode plain = new InsnNode(Opcodes.AASTORE);
+        m.instructions.add(plain);
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 3));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 4;
+        m.maxLocals = 4;
+        user.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(user);
+        assertTrue(ModelData1182Pass.apply(user, h) > 0);
+        assertTrue(store.getPrevious() instanceof MethodInsnNode c && c.owner.equals(ModelData1182Pass.BOX) && c.name.equals("box"),
+                "the value stored into the model data array is boxed");
+        assertTrue(plain.getPrevious() instanceof VarInsnNode, "the String[] store is left alone");
+    }
+
     private static AbstractInsnNode last(MethodNode m, Class<?> type) {
         AbstractInsnNode found = null;
         for (AbstractInsnNode insn : m.instructions) if (type.isInstance(insn)) found = insn;

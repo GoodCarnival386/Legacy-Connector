@@ -81,8 +81,15 @@ public final class ForgeModelBakery {
         return b.new ModelBakerImpl((id, material) -> material.sprite(), ModelResourceLocation.standalone(location));
     }
 
-    /** {@code getModel(location)}: the unbaked model (the missing model when there is none). */
+    /**
+     * {@code getModel(location)}: the unbaked model (the missing model when there is none). Asked while a legacy model loader reads its file, before this
+     * load's bakery exists: a model resolved through that bakery later ({@code DeferredUnbakedModel1201}), as Forge 36's loader read it on demand.
+     */
     public UnbakedModel getModel(ResourceLocation location) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.DeferredUnbakedModel1201.reading()
+                && org.kylepitcock.legacyconnector.v1_19_2.client.model.Bakery1192.current() == null) {
+            return new org.kylepitcock.legacyconnector.v1_20_1.DeferredUnbakedModel1201(location);
+        }
         return baker(location).getModel(location);
     }
 
