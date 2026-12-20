@@ -38,4 +38,37 @@ class InjectOverload1201Test {
         assertNull(InjectionRepair.overloadOfCallback(handler("(Ljava/util/Map;" + CI + ")V"), List.of(NEW, "(Ljava/util/Map;)Z")));
         assertNull(InjectionRepair.overloadOfCallback(handler("(Ljava/lang/String;" + CI + ")V"), APPLY));
     }
+
+    /** End to end: the stand-in LegacyLootData is outside the 1.21.1 index; the refmap's descriptor, confirmed by the handler, pins the selector. */
+    @Test
+    void aNameOnlyInjectIntoALayerStandInTakesTheRefmapDescriptor() {
+        String host = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData";
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        node.name = "mod/MixinLootTableManager";
+        MethodNode h = handler("(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;" + CI + ")V");
+        org.objectweb.asm.tree.AnnotationNode at = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new java.util.ArrayList<>(List.of("value", "HEAD"));
+        org.objectweb.asm.tree.AnnotationNode inject = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new java.util.ArrayList<>(List.of("method", new java.util.ArrayList<>(List.of("apply")), "at", at));
+        h.visibleAnnotations = new java.util.ArrayList<>(List.of(inject));
+        node.methods.add(h);
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return false; }
+            public Lookup methods(String owner, String name) { return null; }
+            public Boolean isStatic(String owner, String name, String d) { return null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        InjectionRepair.run(node, List.of(host), idx, java.util.Map.of(inject, List.of(OLD)), new InjectionRepair.Counts());
+        assertEquals(List.of("apply" + OLD), inject.values.get(1));
+
+        // a hint the handler does not capture (no arguments before the callback) is not trusted
+        MethodNode bare = handler("(" + CI + ")V");
+        org.objectweb.asm.tree.AnnotationNode inject2 = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject2.values = new java.util.ArrayList<>(List.of("method", new java.util.ArrayList<>(List.of("apply")), "at", at));
+        bare.visibleAnnotations = new java.util.ArrayList<>(List.of(inject2));
+        bare.name = "other";
+        node.methods.add(bare);
+        InjectionRepair.run(node, List.of(host), idx, java.util.Map.of(inject2, List.of(OLD)), new InjectionRepair.Counts());
+        assertEquals(List.of("apply"), inject2.values.get(1));
+    }
 }

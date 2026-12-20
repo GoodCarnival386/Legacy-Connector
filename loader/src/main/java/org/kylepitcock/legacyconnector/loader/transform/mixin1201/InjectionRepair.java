@@ -154,7 +154,7 @@ public final class InjectionRepair {
     public static boolean run(ClassNode node, List<String> targets, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
-        if (hosts.isEmpty()) return standInCalls(node, targets, counts);
+        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts);
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
@@ -168,6 +168,44 @@ public final class InjectionRepair {
         }
         return changed;
     }
+
+    /**
+     * A mixin whose targets are only the layer's stand-ins of removed classes (1.19.2 {@code LootTables} is {@code LegacyLootData}): a stand-in keeps the
+     * old methods beside the new ones under one name (1.19.2's {@code apply(json, resources, profiler)} and 1.20.1's {@code apply(collected)}), so a
+     * name-only {@code @Inject} takes Mixin's first overload and fails "Invalid descriptor". The refmap's descriptor, when the arguments the handler
+     * captures before its callback are exactly its parameters, is the overload meant: the selector takes it. (The stand-in is outside the 1.21.1 index,
+     * so the descriptor is not proven: a translated injector applies where it exists.)
+     */
+    private static boolean standInSelectors(ClassNode node, List<String> targets, Map<AnnotationNode, List<String>> hints, Counts counts) {
+        boolean layer = false;
+        for (String t : targets) layer |= t.startsWith("org/kylepitcock/legacyconnector/");
+        if (!layer) return false;
+        boolean changed = false;
+        for (MethodNode handler : node.methods) {
+            for (AnnotationNode a : injectorAnnotations(handler)) {
+                if (!INJECT.equals(a.desc)) continue;
+                List<Object> methods = stringList(a, "method");
+                List<String> hs = hints.getOrDefault(a, List.of());
+                if (methods == null) continue;
+                List<Object> out = new ArrayList<>(methods);
+                boolean pinned = false;
+                for (int i = 0; i < methods.size() && i < hs.size(); i++) {
+                    String hint = hs.get(i);
+                    if (!(methods.get(i) instanceof String sel) || hint == null || !SIMPLE_NAME.matcher(sel).matches()) continue;
+                    if (overloadOfCallback(handler, List.of(hint)) == null) continue;
+                    out.set(i, sel + hint);
+                    pinned = true;
+                    counts.notes.add("Mixin " + node.name + "." + handler.name + ": @Inject " + sel + " pinned to the stand-in's overload " + sel + hint);
+                }
+                if (!pinned) continue;
+                for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, out);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static final Pattern SIMPLE_NAME = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
 
     /**
      * A mixin whose targets are only the layer's stand-ins of removed classes (1.16 {@code DataPackRegistries} is {@code ServerResources1165}): the
