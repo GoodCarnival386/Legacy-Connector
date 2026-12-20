@@ -69,6 +69,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      hero's size) -> `CoremodSites.Client.VIEW_BOB_DISTANCE` / `VIEW_BOB_AMOUNT`, on the same reads of 1.21's `bobView`. `getNightVisionBrightness`
      asking a hook whether the effect counts -> `NIGHT_VISION_GATE`; a hook right after `orientCamera` -> `CAMERA_END` (which now also offers the
      renderer). Client scenario `fisk1710-viewbob`.
+   - `RenderPlayer.renderFirstPersonArm` hooked the other way round (a head hook answering false leaves the game's arm out, an end hook after it) ->
+     `FIRST_PERSON_ARM_DRAWS` / `FIRST_PERSON_ARM_END`, at the first person arm event (with an end hook the layer draws the game's arm there itself,
+     so the hook comes after it). `RenderPlayer.doRender`'s sneak offset 0.125 -> `SNEAK_RENDER_OFFSET`, scaling the player renderer's crouch offset.
+     `GuiInventory.drawEntityOnScreen`'s scale and x -> `INVENTORY_ENTITY_SCALE` / `INVENTORY_ENTITY_X` (`InventoryScreenEntityHookMixin`); its
+     hook right after the scale has no place yet (it reads the player's `yOffset`, which the legacy player view keeps at 0). Client scenario `fisk1710-arm`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
