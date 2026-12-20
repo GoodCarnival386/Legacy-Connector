@@ -195,6 +195,7 @@
     "MappedRegistryNullTagMixin",
     "WorldGenRegionFarBiomeMixin",
     "WorldGenRegionFarWriteMixin",
+    "MinecraftServerReseedLevels1165Mixin",
     "RegistryDataSizeMixin",
     "RegistrySyncFullMixin",
     "ItemStackOversizedResultMixin",
