@@ -2417,7 +2417,7 @@ final class Mixin1201 {
         // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
         boolean writes = false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
-            writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD && fi.owner.equals(node.name)
+            writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && (fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD || fi.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC) && fi.owner.equals(node.name)
                     && fi.name.equals(f.name) && fi.desc.equals(f.desc);
         }
         if (get == null || writes && set == null || get.helper().startsWith("=") || set != null && set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
@@ -2435,6 +2435,13 @@ final class Mixin1201 {
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
                 l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, set.helper(), set.helperName(),
                         set.helperDesc() != null ? set.helperDesc() : "(L" + target + ";" + f.desc + ")V", false));
+            } else if (op == org.objectweb.asm.Opcodes.GETSTATIC) {
+                // a static field 1.21.1 no longer has (OreFeatures.NETHERRACK, a local of the data bootstrap now): the helper is its value
+                l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, get.helper(), get.helperName(),
+                        get.helperDesc() != null ? get.helperDesc() : "()" + f.desc, false));
+            } else if (op == org.objectweb.asm.Opcodes.PUTSTATIC) {
+                l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, set.helper(), set.helperName(),
+                        set.helperDesc() != null ? set.helperDesc() : "(" + f.desc + ")V", false));
             } else continue;
             m.instructions.insertBefore(fi, l);
             m.instructions.remove(fi);

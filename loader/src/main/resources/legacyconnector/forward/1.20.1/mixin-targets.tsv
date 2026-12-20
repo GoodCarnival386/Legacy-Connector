@@ -169,6 +169,8 @@ E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I
 # Forge 40's ItemBlockRenderTypes.canRenderInLayer(state, layer) (gone since 1.19: a layer set per state), put back by ItemBlockRenderTypesLegacy1182Mixin;
 # mods' answers pick the block's layers (Blue Skies' leaves, Fusion's models)
 E	net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	static
+# 1.18.2 SetWalkTargetFromBlockMemory.start(level, villager, time) (a mod cancels it to keep a villager in place): put back, run before 1.21.1's behavior
+E	net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	start	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;J)V
 # 1.18.2 BufferUploader._end drew every immediate buffer (an @Inject at its setupShaderLights call, capturing the byte count, GL index type and shader,
 # sets a mod's uniforms); BufferUploaderLegacy1182Mixin puts back lc$legacyEnd with those locals, run at the head of each immediate draw
 E	com/mojang/blaze3d/vertex/BufferUploader	lc$legacyEnd	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V	static
