@@ -44,7 +44,7 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | `ClientRegistry` (key mappings, block entity renderers) | drained in the matching NeoForge events |
 | `IModelData`, `ModelDataMap`, `EmptyModelData` | `ModelData` (a mutable `setData` writes the instance's own map) |
 | `getQuads(state, side, Random, data)` overrides | the 1.21.1 `getQuads` bridge records the render layer; `MinecraftForgeClient.getRenderType()` answers it |
-| `TextureStitchEvent.Pre` | posted while the client resources load; the sprites become `single` sources of the atlas definitions |
+| `TextureStitchEvent.Pre` | posted when an atlas reads its definition from the generated pack (after the model manager registered the geometry loaders and posted `ModelRegistryEvent`; on the first load after client setup, as Forge did); the sprites become `single` sources of that atlas definition |
 | `ModelRegistryEvent`, `ForgeModelBakery.addSpecialModel` | posted in `ModelEvent.RegisterAdditional`; special models are standalone models |
 | `RenderLevelLastEvent` | posted at `RenderLevelStageEvent` `AFTER_LEVEL` |
 | `MinecraftForgeClient.registerTooltipComponentFactory` | queued until NeoForge's tooltip factory event, afterwards added to its table |
