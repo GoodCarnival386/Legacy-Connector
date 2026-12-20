@@ -23,6 +23,10 @@ public class EntityLoot1192 implements Consumer<BiConsumer<ResourceLocation, Loo
     public static final Set<EntityType<?>> SPECIAL_LOOT_TABLE_TYPES = Set.of(EntityType.PLAYER, EntityType.ARMOR_STAND, EntityType.IRON_GOLEM,
             EntityType.SNOW_GOLEM, EntityType.VILLAGER);
 
+    /** The predicate "the entity is on fire" (1.16 to 1.19.2; cooked drops of a subclass's tables use it). */
+    public static final net.minecraft.advancements.critereon.EntityPredicate.Builder ENTITY_ON_FIRE = net.minecraft.advancements.critereon.EntityPredicate.Builder
+            .entity().flags(net.minecraft.advancements.critereon.EntityFlagsPredicate.Builder.flags().setOnFire(true));
+
     private final Map<ResourceLocation, LootTable.Builder> map = new HashMap<>();
 
     public EntityLoot1192() {}

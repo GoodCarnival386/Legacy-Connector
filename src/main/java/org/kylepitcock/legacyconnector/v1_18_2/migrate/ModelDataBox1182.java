@@ -31,6 +31,19 @@ public final class ModelDataBox1182 {
         return data;
     }
 
+    /**
+     * {@code data instanceof ModelDataMap} (Forge 36/40): model data built with properties, which every {@code ModelData} but the empty one is; a mod's own
+     * data class inside one ({@link #box}) was not a map.
+     */
+    public static boolean isModelDataMap(Object data) {
+        return data instanceof ModelData md && md != ModelData.EMPTY && !md.has(LEGACY);
+    }
+
+    /** {@code data instanceof EmptyModelData} (Forge 36/40): the empty instance, which 1.21.1's {@code ModelData.EMPTY} is. */
+    public static boolean isEmptyModelData(Object data) {
+        return data == ModelData.EMPTY;
+    }
+
     /** {@code data.getData(property)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object get(Object data, ModelProperty property) {

@@ -13,8 +13,8 @@ import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.Unbreakable;
 
 /**
- * The tag {@code getOrCreateTag} (and a live {@code getTag}) hands a 1.20.1 mod: the stack's live custom data, plus the four number keys 1.20.1 kept
- * in the same tag that are components now ({@code Damage}, {@code RepairCost}, {@code Unbreakable}, {@code CustomModelData}). Reading or writing one
+ * The tag {@code getOrCreateTag} (and a live {@code getTag}) hands a 1.20.1 mod: the stack's live custom data, plus the number keys 1.20.1 kept
+ * in the same tag that are components now ({@code Damage}, {@code RepairCost}, {@code Unbreakable}, {@code CustomModelData}, a map item's {@code map}). Reading or writing one
  * of those goes to its component, so {@code stack.getOrCreateTag().putInt("Damage", n)} still damages the item and {@code putInt("CustomModelData", n)}
  * still picks the model, as they did in 1.20.1; every other key is the custom data itself (the map is shared, writes land in the stack).
  *
@@ -29,6 +29,9 @@ final class LiveItemTag extends CompoundTag {
     private static final String REPAIR_COST = "RepairCost";
     private static final String UNBREAKABLE = "Unbreakable";
     private static final String CUSTOM_MODEL_DATA = "CustomModelData";
+    /** A filled map's id (1.20.1 and older: {@code map} in the stack tag; 1.21.1: the map id component); routed only on a map item. */
+    private static final String MAP = "map";
+    private static final String[] ROUTED = {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA, MAP};
 
     private static final Set<String> SHOWN_KEYS = Set.of("display", "Enchantments", "StoredEnchantments", "BlockEntityTag");
 
@@ -83,11 +86,12 @@ final class LiveItemTag extends CompoundTag {
 
     /** The number keys that are components on 1.21.1 (true also when the stack lacks the value). */
     static boolean isRoutedKey(String key) {
-        return DAMAGE.equals(key) || REPAIR_COST.equals(key) || UNBREAKABLE.equals(key) || CUSTOM_MODEL_DATA.equals(key);
+        return DAMAGE.equals(key) || REPAIR_COST.equals(key) || UNBREAKABLE.equals(key) || CUSTOM_MODEL_DATA.equals(key) || MAP.equals(key);
     }
 
     private boolean routes(String key) {
         if (!isRoutedKey(key)) return false;
+        if (MAP.equals(key)) return stack.getItem() instanceof net.minecraft.world.item.MapItem;
         return !DAMAGE.equals(key) || stack.has(DataComponents.MAX_DAMAGE) || LegacyDurability1201.declares(stack.getItem());
     }
 
@@ -111,6 +115,10 @@ final class LiveItemTag extends CompoundTag {
             case UNBREAKABLE -> {
                 return stack.has(DataComponents.UNBREAKABLE) ? 1 : null;
             }
+            case MAP -> {
+                net.minecraft.world.level.saveddata.maps.MapId id = stack.get(DataComponents.MAP_ID);
+                return id == null ? null : id.id();
+            }
             default -> {
                 CustomModelData cmd = stack.get(DataComponents.CUSTOM_MODEL_DATA);
                 return cmd == null ? null : cmd.value();
@@ -131,6 +139,7 @@ final class LiveItemTag extends CompoundTag {
                 if (value != 0) stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
                 else stack.remove(DataComponents.UNBREAKABLE);
             }
+            case MAP -> stack.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(value));
             default -> stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(value));
         }
     }
@@ -141,13 +150,14 @@ final class LiveItemTag extends CompoundTag {
             case DAMAGE -> stack.set(DataComponents.DAMAGE, 0);
             case REPAIR_COST -> stack.remove(DataComponents.REPAIR_COST);
             case UNBREAKABLE -> stack.remove(DataComponents.UNBREAKABLE);
+            case MAP -> stack.remove(DataComponents.MAP_ID);
             default -> stack.remove(DataComponents.CUSTOM_MODEL_DATA);
         }
     }
 
     /** Moves number keys that sit in the shared map (written before, or merged in) to their components. */
     void absorb() {
-        for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
+        for (String key : ROUTED) {
             if (routes(key) && super.get(key) instanceof NumericTag n) write(key, n.getAsInt());
         }
     }
@@ -542,7 +552,7 @@ final class LiveItemTag extends CompoundTag {
             keys = new HashSet<>(super.getAllKeys());
             keys.addAll(shown.getAllKeys());
         }
-        for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
+        for (String key : ROUTED) {
             if (routes(key) && read(key) != null) {
                 if (keys == null) keys = new HashSet<>(super.getAllKeys());
                 keys.add(key);
@@ -564,7 +574,7 @@ final class LiveItemTag extends CompoundTag {
     /** True when the 1.20.1 tag held more than the shared map: a shown compound key or a number key that lives in a component. */
     private boolean holdsMore() {
         if (shown != null && !shown.isEmpty()) return true;
-        for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
+        for (String key : ROUTED) {
             if (routes(key) && super.get(key) == null && read(key) != null) return true;
         }
         return false;
@@ -610,7 +620,7 @@ final class LiveItemTag extends CompoundTag {
     public CompoundTag copy() {
         CompoundTag out = super.copy();
         if (shown != null) for (String key : shown.getAllKeys()) out.put(key, shown.get(key).copy());
-        for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
+        for (String key : ROUTED) {
             if (!routes(key)) continue;
             Integer v = read(key);
             if (v != null) out.put(key, tagOf(key, v));

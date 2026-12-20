@@ -78,4 +78,24 @@ class CoremodHookIndexTest {
         assertEquals(List.of("second"), new Place(index, "=a/B.m()V#after:aload 0@2").calls());
         assertEquals(List.of(), new Place(index, "=a/B.m()V#after:aload 0").calls());
     }
+
+    @Test
+    void theMovementInputPlaceTakesHooksByTheRealAnchorAndByTheEarlierKey() {
+        String tick = "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V";
+        String real = tick + "#after:invokevirtual net/minecraft/util/MovementInput.func_78898_a()V";
+        List<String> lines = List.of(
+                // two mods' lists carry the earlier key, a third (a no-argument hook) only the real anchor
+                line(real, "mod/a/Hooks", "updateInput", "(Lnet/minecraft/client/entity/EntityPlayerSP;)V", tick + "#after:aload 0"),
+                line(real, "mod/b/Movement", "updateState", "(Lnet/minecraft/client/entity/EntityPlayerSP;Lnet/minecraft/util/MovementInput;)V",
+                        tick + "#after:aload 0"),
+                line(real, "mod/c/Gui", "overrideKeyboard", "()V", ""));
+        CoremodHookIndex index = new CoremodHookIndex();
+        lines.forEach(index::add);
+        // the place's keys (CoremodSites.Client.MOVEMENT_INPUT): every hook once
+        assertEquals(List.of("updateInput", "updateState", "overrideKeyboard"), new Place(index, real, tick + "#after:aload 0").calls());
+        // by the earlier key alone the third hook had no place
+        CoremodHookIndex before = new CoremodHookIndex();
+        lines.forEach(before::add);
+        assertEquals(List.of("updateInput", "updateState"), new Place(before, tick + "#after:aload 0").calls());
+    }
 }

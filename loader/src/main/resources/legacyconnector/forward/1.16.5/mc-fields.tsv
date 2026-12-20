@@ -64,6 +64,10 @@ net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none
 net/minecraft/world/item/Item	random	Ljava/util/Random;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165.random
 # worldgen round 2 (2026-12-17): 1.16 loot range types by id (mods add their own through a static accessor; LootRanges1165 reports them)
 net/minecraft/world/level/storage/loot/providers/number/NumberProviders	GENERATORS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootRanges1165.generators
+# 1.16 RandomIntGenerator.CONSTANT/UNIFORM/BINOMIAL, the range type ids (1.17 NumberProvider has none): the number provider type's id
+net/minecraft/world/level/storage/loot/providers/number/NumberProvider	CONSTANT	Lnet/minecraft/resources/ResourceLocation;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootRanges1165.typeId
+net/minecraft/world/level/storage/loot/providers/number/NumberProvider	UNIFORM	Lnet/minecraft/resources/ResourceLocation;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootRanges1165.typeId
+net/minecraft/world/level/storage/loot/providers/number/NumberProvider	BINOMIAL	Lnet/minecraft/resources/ResourceLocation;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootRanges1165.typeId
 # worldgen round 2 (2026-12-17): 1.16 Carvers.X (the game's configured carvers; data since 1.18): the game's own carver, named by id in a biome (VanillaCarvers1165)
 net/minecraft/data/worldgen/Carvers	CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
 net/minecraft/data/worldgen/Carvers	CANYON	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
@@ -172,6 +176,8 @@ org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	SWA
 # round 10 (fork B): 1.16 ConfiguredSurfaceBuilders.STONE (the stone shore's), and Biome.LOGGER
 net/minecraft/data/worldgen/SurfaceBuilders	STONE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
 net/minecraft/world/level/biome/Biome	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165.logger
+# 1.16 FilePackResources.LOGGER (a zip pack mixin logs through it): log4j there, slf4j and package-private in 1.21.1
+net/minecraft/server/packs/FilePackResources	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165.filePackLogger
 # 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)
 net/minecraft/data/worldgen/ProcessorLists	ADD_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.addGildedBlackstone
 net/minecraft/data/worldgen/ProcessorLists	REMOVE_GILDED_BLACKSTONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.removeGildedBlackstone

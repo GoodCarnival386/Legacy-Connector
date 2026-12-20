@@ -79,6 +79,37 @@ public final class MixinTargets1165 {
         return pose;
     }
 
+    /**
+     * The pose stack of 1.16 {@code renderChunkLayer(type, pose, x, y, z)} for a handler that runs at its end (1.21.1's {@code renderSectionLayer}), and the
+     * texture bindings 1.16 left there. 1.16 ended the layer with {@code clearRenderState}, which left the layer's texture bound on unit 0 and the
+     * lightmap on unit 2 (it only disabled the latter for the fixed pipeline), and mods that draw their own geometry after each layer with their own
+     * shaders sample those units (instancing renderers). 1.21.1's {@code ShaderInstance.clear()} unbinds every sampler first, so the handler would
+     * sample nothing: the layer's texture ({@code setShaderTexture(0)}, which the texture shard's clear keeps) and the lightmap are bound again, the
+     * active unit left at 0 as 1.16's {@code turnOffLightLayer} left it.
+     */
+    public static PoseStack chunkLayerPose(Matrix4f view) {
+        int atlas = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(0);
+        var lightTexture = net.minecraft.client.Minecraft.getInstance().gameRenderer.lightTexture();
+        lightTexture.turnOnLightLayer();
+        int lightmap = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(2);
+        lightTexture.turnOffLightLayer();
+        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE2);
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(lightmap);
+        com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(atlas);
+        return viewPose(view);
+    }
+
+    private static int frameId;
+
+    /**
+     * 1.16 {@code setupRender(ActiveRenderInfo, ClippingHelper, boolean, int frameId, boolean)}: {@code renderLevel} passed {@code frameId++}, a number that
+     * only tells frames apart (1.18 dropped it with the chunk visibility pass that read it). Each call answers the next number, as each frame did.
+     */
+    public static int frameId() {
+        return frameId++;
+    }
+
     // ---- rendering targets (session mc1165-render, 2026-12-18)
 
     /** 1.16 GUI draws took the pose stack; 1.20 hands a GuiGraphics, whose pose is that stack ({@code LoadingOverlay.drawProgressBar}). */

@@ -315,8 +315,13 @@ public final class EntityCompat {
     /** The map codec behind a record codec (1.21.1's {@code IGlobalLootModifier.codec()} is a {@code MapCodec}). */
     public static com.mojang.serialization.MapCodec<?> toMapCodec(com.mojang.serialization.Codec<?> codec) {
         if (codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m) return m.codec();
-        return codec.fieldOf("value");
+        // the same map codec for the same codec: a registry finds a type by its map codec, so the registration and a later codec() must agree
+        synchronized (FIELD_CODECS) {
+            return FIELD_CODECS.computeIfAbsent(codec, c -> c.fieldOf("value"));
+        }
     }
+
+    private static final java.util.Map<com.mojang.serialization.Codec<?>, com.mojang.serialization.MapCodec<?>> FIELD_CODECS = new java.util.WeakHashMap<>();
 
     /**
      * A 1.20.1 {@code () -> CODEC} lambda for a type interface (StructureType, PlacementModifierType, ...) whose {@code codec()} is a {@code MapCodec} now:

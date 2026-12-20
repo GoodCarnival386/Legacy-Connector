@@ -60,6 +60,15 @@ public final class Pathing1165 {
         return ((NodeEvaluator) evaluator).canPassDoors();
     }
 
+    /**
+     * {@code super.evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, type)} (1.16 to 1.18; 1.19 dropped the door flags, which the method never
+     * read): the walkable type refined by the neighbouring blocks, as the 1.20.1 three-argument form ({@code FacadeCompat.evaluateBlockPathType}).
+     */
+    public static PathType evaluateBlockPathType(net.minecraft.world.level.pathfinder.WalkNodeEvaluator evaluator, BlockGetter level, boolean canOpenDoors,
+            boolean canEnterDoors, BlockPos pos, PathType type) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.FacadeCompat.evaluateBlockPathType(evaluator, level, pos, type);
+    }
+
     // ------------------------------------------------------------------ mobs and navigation
 
     /** {@code mob.canCutCorner(type)} (moved to the navigation in 1.19.4). */
