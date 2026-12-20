@@ -356,6 +356,19 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `/locate` and maps use vanilla's search), `hasStronghold` (1.21.1 places strongholds by structure placement), `withSeed` (1.21.1 never re-seeds a
   generator), and the noise column internals a `NoiseChunkGenerator` subclass overrides (`fillNoiseColumn`, Quark's realistic generator: 1.21.1's noise is
   a density function router). Unit tests only; not yet run on a server or in a client.
+- A generator that extends `ChunkGenerator` itself inherited three answers from 1.16's base class, which 1.18 made abstract: `spawnOriginalMobs`
+  (nothing), `getGenDepth` (256) and `getSeaLevel` (63). They are `mc-defaults.tsv` rows now. Before, such a dimension hung its server on the first
+  chunk that reached the spawn step (an `AbstractMethodError` on a chunk worker; the chunk never finished, so the player's teleport waited forever).
+  Jars of the test sets that inherit at least one: DivineRPG (Arcana, Vethea, ...), Applied Energistics 2 (spatial storage), Botania (Garden of Glass),
+  KubeJS (flat generator), RFTools Dimensions, Woot (Tartarus), AoA3 (Asteroids), SkyblockBuilder, Terra. Checked in a hidden client with
+  DivineRPG (scenario `divinerpg1165-dimensions`): a chunk of Arcana holds its maze bricks and traps, one of Vethea its dream stone layers.
+- Spawners in a mod's structure templates. 1.18 changed the spawner data (`SpawnData` became `{entity: ...}`, a `SpawnPotentials` entry
+  `{data: {entity}, weight}`). Vanilla's data fixer makes that change only for vanilla mobs: it reads the spawned entity as a typed entity, so a
+  spawner of a mod's mob leaves the fixer in the old shape (the rest of the template is upgraded), 1.21.1 rejects it ("Invalid SpawnData") and the
+  spawner spawns nothing. After the fixer ran on a template older than data version 2831, `LegacySpawnerData` makes the same change to every
+  spawner left in the old shape (`StructureTemplateSpawnersMixin`, around `readStructure`'s fixer call). 1.16 jars of the test sets with such
+  templates: about 25, among them Repurposed Structures (143 templates), When Dungeons Arise (99), AoA3 (57), IDAS, Dungeons Enhanced, Quark,
+  Better Dungeons, Ice and Fire, DivineRPG. Checked in a hidden client with DivineRPG's Arcana maze (no "Invalid SpawnData" left in the log).
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome lists the
   structures whose biomes hold it (since 1.18 structures name their biomes); the superflat structure map is kept but not read.
   A start a mod stores (`setStartForFeature`) is kept under the 1.21.1 structure it was generated as (else the feature's first structure);
