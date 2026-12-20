@@ -4,6 +4,7 @@
 # configuration). Carvers leave cave air, noise caves plain air: fresh overworld chunks must hold cave air. The jars are the user's (gitignored):
 #   JAR_ROOT=<folder with run-perfmods> SEARCH_EXTRA="<ATM7 jar folder>" VERIFY_CLIENT_DIR=<data drive>/verify-client tools/dev/verify-client.sh atm7caves1182
 mods: 1.18.2 allthemodium-1.9.6-1.18.2-40.1.51
+mods: 1.18.2 geckolib-forge-1.18-3.0.57
 world: minecraft:normal
 wait 100
 expect ^allthemodium$ :: Java.type('net.neoforged.fml.ModList').get().isLoaded('allthemodium') ? 'allthemodium' : 'missing'
