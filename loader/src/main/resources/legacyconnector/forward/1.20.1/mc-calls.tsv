@@ -2162,6 +2162,8 @@ net/minecraft/world/level/block/state/StateDefinition$Builder	add	([Lnet/minecra
 net/minecraft/client/renderer/Sheets	addWoodType	(Lnet/minecraft/world/level/block/state/properties/WoodType;)V	Sheets1201	addWoodType	-
 # a reflected field the layer stands in (ReflectedFields1165: Forge's item model locations, capNBT...): the getter handle reads the stand-in
 java/lang/invoke/MethodHandles$Lookup	unreflectGetter	(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReflectedFields1165	unreflectGetter	-
+# A mod's ReloadableResourceManager.registerReloadListener off the render thread (client setup runs on reload workers): handed to the game thread
+net/minecraft/server/packs/resources/ReloadableResourceManager	registerReloadListener	(Lnet/minecraft/server/packs/resources/PreparableReloadListener;)V	ReloadListeners1201	register	-
 # 1.20.1 FilePackResources.file (1.21.1: in the pack's SharedZipFileAccess): a mixin's shadow of it reads the pack's zip file
 net/minecraft/server/packs/FilePackResources	$get$file	()Ljava/io/File;	MixinTargetCompat	filePackFile	-
 net/minecraft/server/packs/FilePackResources	$set$file	(Ljava/io/File;)V	MixinTargetCompat	filePackFileSet	-
