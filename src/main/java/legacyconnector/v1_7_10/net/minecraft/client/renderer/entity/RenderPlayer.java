@@ -30,6 +30,20 @@ public class RenderPlayer extends RendererLivingEntity {
      */
     public static boolean mcc$additionsOnly;
 
+    /**
+     * Whether a mod put parts of its own into the player model ({@code RenderPlayerEvent.Pre} handlers that bind a custom player model swap the biped's
+     * parts for their own {@code ModelRenderer} subclasses until the post event): such a player is drawn through this renderer, as in 1.7.10, since
+     * the modern model does not have those parts.
+     */
+    public static boolean mcc$partsReplaced(ModelBiped model) {
+        return model != null && (mcc$replaced(model.bipedHead) || mcc$replaced(model.bipedHeadwear) || mcc$replaced(model.bipedBody)
+                || mcc$replaced(model.bipedRightArm) || mcc$replaced(model.bipedLeftArm) || mcc$replaced(model.bipedRightLeg) || mcc$replaced(model.bipedLeftLeg));
+    }
+
+    private static boolean mcc$replaced(legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer part) {
+        return part != null && part.getClass() != legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer.class;
+    }
+
     /** Whether this renderer still draws the stock player model it was built with (a mod's subclass that only adds to the player). */
     public boolean mcc$stockModel() {
         return mainModel == modelBipedMain && modelBipedMain != null && modelBipedMain.getClass() == ModelBiped.class;
@@ -49,6 +63,14 @@ public class RenderPlayer extends RendererLivingEntity {
     public void renderFirstPersonArm(EntityPlayer player) {
         var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.pose();
         if (pose == null || player == null || !(player.mcc$entity instanceof net.minecraft.client.player.AbstractClientPlayer modern)) return;
+        if (modelBipedMain != null && mcc$replaced(modelBipedMain.bipedRightArm)) {
+            // a mod put its own part in the arm's place: 1.7.10's arm, drawn through the model's parts
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.ARM_COLOR, 1.0F, 1.0F, 1.0F);
+            modelBipedMain.onGround = 0.0F;
+            modelBipedMain.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, player);
+            modelBipedMain.bipedRightArm.render(0.0625F);
+            return;
+        }
         if (net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(modern)
                 instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer) {
             renderer.renderRightHand(pose, org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.buffers(),
@@ -127,6 +149,7 @@ public class RenderPlayer extends RendererLivingEntity {
             m.aimedBow = bow;
             m.isSneak = sneak;
         }
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PLAYER_COLOR, 1.0F, 1.0F, 1.0F);
         try {
             super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) player, x, feet, z, yaw, partialTicks);
         } finally {
@@ -170,11 +193,25 @@ public class RenderPlayer extends RendererLivingEntity {
      * ({@link #mcc$additionsOnly}) its own layers drew them.
      */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
+        if (mcc$additionsOnly) {
+            super.renderEquippedItems(player, partialTicks);
+            return;
+        }
+        // 1.7.10: the specials events around the specials (the modern specials layer posts them for players the game draws)
+        var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(player, this, partialTicks);
+        if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre.class) && bus.post(pre)) return;
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.SPECIALS_COLOR, 1.0F, 1.0F, 1.0F);
         super.renderEquippedItems(player, partialTicks);
-        if (mcc$additionsOnly) return;
-        RenderBiped.mcc$renderHeadItem(modelBipedMain, player);
-        mcc$renderCape(player, partialTicks);
-        if (modelBipedMain != null) RenderBiped.mcc$renderHeldItem(player, modelBipedMain.bipedRightArm);
+        if (pre.renderHelmet) RenderBiped.mcc$renderHeadItem(modelBipedMain, player);
+        boolean cape = pre.renderCape;
+        var capeFlag = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.CAPE_FLAG;
+        if (capeFlag.active() && capeFlag.modify(0, cape, this, player, partialTicks) instanceof Boolean answer) cape = answer;
+        if (cape) mcc$renderCape(player, partialTicks);
+        if (pre.renderItem && modelBipedMain != null) RenderBiped.mcc$renderHeldItem(player, modelBipedMain.bipedRightArm);
+        if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post.class)) {
+            bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post(player, this, partialTicks));
+        }
     }
 
     /**
@@ -250,7 +287,13 @@ public class RenderPlayer extends RendererLivingEntity {
         model.isSneak = modelBipedMain.isSneak;
         model.aimedBow = modelBipedMain.aimedBow;
         setRenderPassModel(model);
-        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor3f(1.0F, 1.0F, 1.0F);
+        int color = ((legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) stack.getItem()).getColor(stack);
+        if (color != -1) {
+            // dyed (leather) armour: tinted, and its undyed overlay drawn over it (func_82408_c)
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.ARMOR_COLOR[0], (color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F);
+            return stack.isItemEnchanted() ? 31 : 16;
+        }
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.ARMOR_COLOR[1], 1.0F, 1.0F, 1.0F);
         return stack.isItemEnchanted() ? 15 : 1;
     }
 
@@ -264,7 +307,7 @@ public class RenderPlayer extends RendererLivingEntity {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = player.inventory.armorItemInSlot(3 - pass);
         if (stack != null && stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) {
             bindTexture(RenderBiped.getArmorResource(player, stack, pass, "overlay"));
-            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor3f(1.0F, 1.0F, 1.0F);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Client.ARMOR_OVERLAY_COLOR, 1.0F, 1.0F, 1.0F);
         }
     }
 

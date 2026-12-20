@@ -65,6 +65,29 @@ public final class MixinTargetCompat {
         return net.minecraft.util.Mth.clamp(net.minecraft.util.FastColor.as8BitChannel(value), 0, 255);
     }
 
+    /**
+     * 1.16-1.20 {@code GrindstoneMenu.removeNonCurses(stack, damage, count)} set the damage and count it was given on its copy; 1.21.1's
+     * {@code removeNonCursesFrom(stack)} gets a copy that already holds them. The damage and count read from it, and a replaced value put back
+     * ({@code rewrap}; 1.16 removed the damage when it was not above 0).
+     */
+    public static int stackDamage(net.minecraft.world.item.ItemStack stack) {
+        return stack.getDamageValue();
+    }
+
+    public static int stackCount(net.minecraft.world.item.ItemStack stack) {
+        return stack.getCount();
+    }
+
+    public static net.minecraft.world.item.ItemStack withStackDamage(net.minecraft.world.item.ItemStack stack, int damage) {
+        if (damage != stack.getDamageValue()) stack.setDamageValue(Math.max(damage, 0));
+        return stack;
+    }
+
+    public static net.minecraft.world.item.ItemStack withStackCount(net.minecraft.world.item.ItemStack stack, int count) {
+        if (count != stack.getCount()) stack.setCount(count);
+        return stack;
+    }
+
     /** The {@code DataFixer} parameter 1.21.1 dropped ({@code PrimaryLevelData.parse}): the game's data fixer, which 1.20.1 passed there. */
     public static com.mojang.datafixers.DataFixer dataFixer() {
         return net.minecraft.util.datafix.DataFixers.getDataFixer();
