@@ -1630,3 +1630,30 @@ net/minecraft/client/gui/screens/Screen	$set$tooltipStack	(Lnet/minecraft/world/
 net/minecraft/client/gui/screens/Screen	$get$tooltipStack	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	tooltipStack	(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/world/item/ItemStack;
 # up to 1.19.2 a sprite lookup on an atlas not stitched yet answered null (TextureStitchEvent.Pre); 1.19.3 throws
 net/minecraft/client/renderer/texture/TextureAtlas	getSprite	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	getSprite	-
+# DamageSource's 1.19.2 flag fields, for a mixin's @Shadow of them (1.19.4 moved the flags into the type; a legacy source keeps them as fields)
+net/minecraft/world/damagesource/DamageSource	$get$damageHelmet	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	damageHelmet	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$damageHelmet	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	damageHelmet	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassArmor	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassArmor	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassArmor	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassArmor	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassInvul	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassInvul	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassInvul	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassInvul	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassMagic	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassMagic	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassMagic	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassMagic	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$bypassEnchantments	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassEnchantments	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$bypassEnchantments	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	bypassEnchantments	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$exhaustion	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	exhaustion	(Lnet/minecraft/world/damagesource/DamageSource;)F
+net/minecraft/world/damagesource/DamageSource	$set$exhaustion	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	exhaustion	(Lnet/minecraft/world/damagesource/DamageSource;F)V
+net/minecraft/world/damagesource/DamageSource	$get$isFireSource	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFireSource	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isFireSource	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFireSource	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isProjectile	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isProjectile	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isProjectile	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isProjectile	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$scalesWithDifficulty	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	scalesWithDifficulty	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$scalesWithDifficulty	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	scalesWithDifficulty	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isMagic	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isMagic	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isMagic	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isMagic	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isExplosion	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isExplosion	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isExplosion	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isExplosion	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$isFall	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFall	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$isFall	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	isFall	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
+net/minecraft/world/damagesource/DamageSource	$get$noAggro	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/damagesource/DamageSource	$set$noAggro	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DamageFields1192	noAggro	(Lnet/minecraft/world/damagesource/DamageSource;Z)V
