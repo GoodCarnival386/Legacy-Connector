@@ -476,7 +476,7 @@ mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fr
 world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
-cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, ...)
+cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, forcekey/forcebutton n on|off, ...)
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
