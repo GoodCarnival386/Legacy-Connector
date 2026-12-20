@@ -128,37 +128,47 @@ public final class LegacyRecipeJson1201 {
     }
 
     /**
-     * A changed entry with one key per item stack, as a 1.20.1 file had it: where {@code item} and {@code id} still agree, {@code item}; where they
-     * differ, the one the hook changed, i.e. the one that no longer matches the {@code id} at the same place of the recipe the hook was given
-     * ({@code original}); with nothing to compare, {@code item}. A new tree where something changed, the same object where nothing did (the
-     * view shares unchanged parts with the real map).
+     * A changed entry with one key per item stack. Where {@code item} and {@code id} differ, the one the hook changed wins: the one that no longer
+     * matches the {@code id} at the same place of the recipe the hook was given ({@code original}); otherwise {@code item}. A stack that was a stack in
+     * the original recipe gets the winner under {@code id}, its 1.21.1 key (the loader's conversion renames {@code item} only for the recipe types it
+     * knows, and a codec-based reader needs {@code id}), also when the hook put a whole new {@code {"item": ...}} object there; a stack the hook
+     * added keeps {@code item} for the conversion. A new tree where something changed, the same object where nothing did (the view shares unchanged
+     * parts with the real map).
      */
     static JsonElement settle(JsonElement legacy, JsonElement original) {
         if (legacy instanceof JsonObject o) {
             JsonObject before = original instanceof JsonObject b ? b : null;
-            boolean both = o.get("item") instanceof JsonPrimitive item && item.isString() && o.get("id") instanceof JsonPrimitive id && id.isString();
+            boolean wasStack = before != null && isItemStack(before);
+            String item = o.get("item") instanceof JsonPrimitive i && i.isString() ? i.getAsString() : null;
+            String id = o.get("id") instanceof JsonPrimitive i && i.isString() ? i.getAsString() : null;
+            if (item != null && (id != null || wasStack) && stackKeysOnly(o)) {
+                String was = wasStack ? before.get("id").getAsString() : null;
+                String winner = id != null && !item.equals(id) && item.equals(was) ? id : item;
+                String key = wasStack ? "id" : "item";
+                JsonObject copy = new JsonObject();
+                boolean placed = false;
+                for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                    if (e.getKey().equals("item") || e.getKey().equals("id")) {
+                        if (!placed) copy.addProperty(key, winner);
+                        placed = true;
+                    } else {
+                        copy.add(e.getKey(), e.getValue());
+                    }
+                }
+                return copy;
+            }
             JsonObject copy = null;
             for (Map.Entry<String, JsonElement> e : o.entrySet()) {
                 String key = e.getKey();
-                JsonElement value;
-                if (both && key.equals("id")) {
-                    value = null; // dropped: item carries the winner
-                } else if (both && key.equals("item")) {
-                    String item = e.getValue().getAsString();
-                    String id = o.get("id").getAsString();
-                    String was = before != null && before.get("id") instanceof JsonPrimitive w && w.isString() ? w.getAsString() : null;
-                    value = !item.equals(id) && item.equals(was) ? o.get("id") : e.getValue();
-                } else {
-                    value = settle(e.getValue(), before == null ? null : before.get(key));
-                }
+                JsonElement value = settle(e.getValue(), before == null ? null : before.get(key));
                 if (copy == null && value != e.getValue()) {
                     copy = new JsonObject();
                     for (Map.Entry<String, JsonElement> earlier : o.entrySet()) {
                         if (earlier.getKey().equals(key)) break;
-                        if (!(both && earlier.getKey().equals("id"))) copy.add(earlier.getKey(), earlier.getValue());
+                        copy.add(earlier.getKey(), earlier.getValue());
                     }
                 }
-                if (copy != null && value != null) copy.add(key, value);
+                if (copy != null) copy.add(key, value);
             }
             return copy != null ? copy : o;
         }
@@ -188,6 +198,14 @@ public final class LegacyRecipeJson1201 {
             if (!key.equals("id") && !key.equals("count") && !key.equals("components") && !key.equals("item") && !key.equals("nbt")) return false;
         }
         return !o.has("item") || o.get("item") instanceof JsonPrimitive item && item.isString();
+    }
+
+    /** Only the keys an item stack has, in either version: {@code item}/{@code id}, {@code count}, {@code nbt}, {@code components}. */
+    private static boolean stackKeysOnly(JsonObject o) {
+        for (String key : o.keySet()) {
+            if (!key.equals("id") && !key.equals("count") && !key.equals("components") && !key.equals("item") && !key.equals("nbt")) return false;
+        }
+        return true;
     }
 
     /** A {@code c:} tag back to the {@code forge:} tag the loader maps to it, when there is one; otherwise unchanged. */

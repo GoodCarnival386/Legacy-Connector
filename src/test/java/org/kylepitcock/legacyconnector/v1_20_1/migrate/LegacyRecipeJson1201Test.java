@@ -112,12 +112,29 @@ class LegacyRecipeJson1201Test {
         JsonObject original = json("{\"a\":{\"x\":1},\"result\":{\"id\":\"m:a\",\"count\":2}}");
         JsonObject legacy = LegacyRecipeJson1201.toLegacy(original).getAsJsonObject();
         JsonObject settled = LegacyRecipeJson1201.settle(legacy, original).getAsJsonObject();
-        assertEquals("m:a", settled.getAsJsonObject("result").get("item").getAsString());
-        assertFalse(settled.getAsJsonObject("result").has("id"));
+        assertEquals("m:a", settled.getAsJsonObject("result").get("id").getAsString(), "a stack of the original keeps its 1.21.1 key");
+        assertFalse(settled.getAsJsonObject("result").has("item"));
         assertEquals(2, settled.getAsJsonObject("result").get("count").getAsInt());
         assertSame(original.getAsJsonObject("a"), settled.getAsJsonObject("a"));
         assertTrue(original.getAsJsonObject("result").has("id"), "the original tree is not changed");
         assertFalse(original.getAsJsonObject("result").has("item"));
+    }
+
+    /** A unifier puts a whole new {"item": ...} result in a codec-read recipe: it goes back under "id", the key the recipe's reader takes. */
+    @Test
+    void aReplacedResultObjectGoesBackUnderId() {
+        Map<ResourceLocation, JsonElement> real = new HashMap<>();
+        real.put(id("lctest:plate"), json("{\"type\":\"lctest:compressing\",\"ingredient\":{\"tag\":\"c:ingots/iron\"},"
+                + "\"result\":{\"count\":1,\"id\":\"lctest:iron_plate\"}}"));
+        Map<ResourceLocation, JsonElement> view = LegacyRecipeJson1201.enter(real);
+        view.get(id("lctest:plate")).getAsJsonObject().add("result", json("{\"count\":1,\"item\":\"other:iron_plate\"}"));
+        LegacyRecipeJson1201.exit(view);
+        JsonObject back = real.get(id("lctest:plate")).getAsJsonObject().getAsJsonObject("result");
+        assertEquals("other:iron_plate", back.get("id").getAsString());
+        assertFalse(back.has("item"));
+        assertEquals(1, back.get("count").getAsInt());
+        JsonObject added = LegacyRecipeJson1201.settle(json("{\"result\":{\"item\":\"x:y\"}}"), null).getAsJsonObject();
+        assertEquals("x:y", added.getAsJsonObject("result").get("item").getAsString(), "a recipe the hook added stays legacy for the conversion");
     }
 
     @Test
