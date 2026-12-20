@@ -33,6 +33,29 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         n.methods.add(m);
     }
 
+    /** {@code void AddRenderer(Map map) { map.put(Mob.class, new <client renderer>()); }} */
+    @Test
+    void modLoaderAddRendererRunsOnADedicatedServer() {
+        // the layer reads the renderers a Beta mod registers there to decide which of its mobs it hosts, on both sides
+        ClassNode n = node();
+        String client = "legacyconnector/vb1_7_3/net/minecraft/client/render/entity/model/BipedEntityModel";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "AddRenderer", "(Ljava/util/Map;)V", null, null);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitLdcInsn(org.objectweb.asm.Type.getObjectType("mod/Mob"));
+        m.visitTypeInsn(NEW, client);
+        m.visitInsn(DUP);
+        m.visitMethodInsn(INVOKESPECIAL, client, "<init>", "()V", false);
+        m.visitMethodInsn(INVOKEINTERFACE, "java/util/Map", "put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", true);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        m.visitMaxs(4, 2);
+        n.methods.add(m);
+        assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/vb1_7_3/"));
+        // the same body under another name is still a client-only method
+        m.name = "drawMobs";
+        assertEquals(1, ClientOnlyMethodGuard.apply(n, "legacyconnector/vb1_7_3/"));
+    }
+
     @Test
     void aMethodThatAlwaysBuildsAClientObjectIsGuarded() {
         ClassNode n = node();

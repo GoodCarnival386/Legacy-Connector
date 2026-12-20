@@ -1396,7 +1396,13 @@ For a fresh single-target run, use:
 ```text
 python tools/dev/test_b173_one.py buildcraft-client-A-core-2.1.1_b173.zip --label buildcraft-core-211 --run
 python tools/dev/test_b173_one.py "PlasticCraft_(v2.1.3)_b173.zip" --root minecraft/ --label plasticcraft-213 --run
+python tools/dev/test_b173_one.py "Millenaire0.9.zip!Millénaire 0.9/Put in mods folder/millenaire0.9.zip" --label millenaire-09 \
+    --data "Millénaire 0.9/Put in minecraft folder/" --level minecraft:normal --run
 ```
+
+`--data <folder>` copies the part of the outer archive a mod's readme puts in the minecraft folder into the game directory (empty folders
+included: Millénaire lists `buildingplans/custom`, which it never creates). `--level minecraft:normal` replaces the flat test world for
+mods whose work happens in world generation (the flat world runs no decoration, so their generators never run).
 
 Set `JAVA_HOME` to JDK 21 first. The runner stages only the selected payload into a new `run-b173-single/` directory, checks source
 hashes, binds the headless server to loopback on an ephemeral port, and writes `audit-manifest.json` and `test.log`. It does not change
@@ -1538,7 +1544,27 @@ reviewed dependencies. Archives that are nested or rooted (BuildCraft's module z
 PremiumWood's `Add-to-minecraft.jar/`, ScotTools' `add-to-minecraft-jar/`, Portal Gun's `Server/Vanilla/`) must be staged by their root as
 `tools/dev/test_b173_one.py` does; dropping a whole archive into `mods/b1.7.3/` mixes builds (Portal Gun's two server builds then fail with a
 duplicate `canDespawn`, GuiAPI as a mod set shadows the shim's own GuiAPI with `VerifyError`). Jar-mod archives that replace vanilla classes
-(Fringe Lands, Single Player Commands, Millenaire) have no ModLoader entry point and are not testable this way.
+(Fringe Lands, Single Player Commands) have no ModLoader entry point and are not testable this way. Millénaire 0.9 is a mods-folder zip
+with a `mod_Millenaire` entry point plus a data folder (see `--data` above); the 0.9 archive has no vanilla-class edits.
+
+### Millénaire 0.9 alone (2026-12-20)
+
+Run alone on a normal world with its data folder (server self test, not in a game client): spawn preparation completes and its own
+generator builds a village (`New village generated at -512/0/16`, town hall and lumberman hut placed by its building plans); 3 blocks,
+31 items, every villager type hosted with its original renderer. Three generic loader fixes came from it:
+
+- **Byte height loops.** Beta heights fit a byte, so mods counted them in `byte` loops; Millénaire's world-info scan runs
+  `for (byte y = ...; y <= min(baseline + 25, 127); y++)`, which can never pass 127 and wraps to -128 forever once the modern terrain puts
+  a village baseline above 102. `ByteLoopCounter` keeps such a counter as an int when its step jumps straight back to a header comparing it
+  (nothing changes below 128; a byte wrapped on purpose elsewhere keeps its narrowing). Before the fix the world stopped at 51% spawn
+  preparation.
+- **`AddRenderer` on a dedicated server.** `ClientOnlyMethodGuard` returned at once from methods that reach a client class on every path,
+  which included ModLoader's `AddRenderer(Map)` whenever it builds a shim model (`new ModelBiped()`); the server then captured no
+  renderer and hosted none of the mod's mobs, so a client would register entity types the server lacks. `AddRenderer` is no longer
+  guarded (the layer calls it on both sides; constructing the models needs no client).
+- **MCP package in generic signatures.** A mod built in MCP's `net.minecraft.src` and moved to the default package by its release
+  obfuscator keeps `net/minecraft/src/<Class>` in generic signatures; those now name the mod's own moved class instead of 29 synthesized
+  stand-ins (Millénaire: 36 synthesized classes down to 7; the rest are MCP names of vanilla classes, also signature-only).
 
 | Set | Before | After |
 |---|---|---|
