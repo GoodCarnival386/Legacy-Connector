@@ -43,6 +43,7 @@ final class ClientOnlyMethodGuard {
         for (MethodNode m : node.methods) {
             if (!m.desc.endsWith(")V") || m.name.startsWith("<") || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
             if (m.instructions.size() == 0) continue;
+            if (linkPrefix.contains("vb1_7_3") && layerCapturedRegistration(m)) continue;
             if (alwaysTouchesClient(m, client)) {
                 if (lifecycleHandler(m)) {
                     // an FML init handler does common work before it reaches the client (Thaumic Exploration's load registers wand rods, then
@@ -57,6 +58,15 @@ final class ClientOnlyMethodGuard {
             }
         }
         return n;
+    }
+
+    /**
+     * Beta ModLoader's {@code BaseMod.AddRenderer(Map)}: the Beta host calls it on both sides and reads the renderers it puts in the map, to know
+     * which of the mod's mobs it can host. Dropping it on a dedicated server (it always builds client models) left the server without
+     * the mobs the client registers, so it is never guarded.
+     */
+    static boolean layerCapturedRegistration(MethodNode m) {
+        return m.name.equals("AddRenderer") && m.desc.equals("(Ljava/util/Map;)V") && (m.access & Opcodes.ACC_STATIC) == 0;
     }
 
     private static final String SKIP = GUARD + "$ServerSkip";

@@ -788,6 +788,7 @@ net/minecraft/client/resources/model/BakedModel	getLayerModels	(Lnet/minecraft/w
 # rendering leftovers: vertex formats and buffers a mod draws itself, the 1.16 BufferBuilder members 1.21.1 has not (Vertex1165)
 com/mojang/blaze3d/vertex/VertexFormat	<init>	(Lcom/google/common/collect/ImmutableList;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	newVertexFormat
 com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	setupBufferState	-
+com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	sortQuads	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	sortQuads	-
