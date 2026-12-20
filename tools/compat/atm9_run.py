@@ -11,6 +11,7 @@ The mods folder is only read. Nothing from it is copied. Without --write docs/da
 with --write the run is recorded in docs/data/mods.json and probe.json and mods with a 1.21.1 version get the note 'has a 1.21.1 version'.
 --no-probe reuses <out>/records.json and <out>/detail.tsv. Needs JDK 21 on JAVA_HOME and a built neoforge artifact (see probe.py).
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse, collections, datetime, json, pathlib, re, subprocess, sys, time, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
