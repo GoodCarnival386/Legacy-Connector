@@ -538,7 +538,8 @@ final class Mixin1201 {
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
-        st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes, t);
+        // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
+        for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
@@ -2183,6 +2184,14 @@ final class Mixin1201 {
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
         for (MethodNode m : stubbed) {
+            // a compiler-made method (a javac bridge of a mixin that extends the target's superclass) the target declares itself: the target's own does the
+            // same dispatch, and a merged copy answering a default would replace it (PlayerRenderer's setupRotations bridge: no player body rotation)
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && Boolean.TRUE.equals(hasMember(target, m.name + m.desc, true, h, new java.util.HashSet<>()))) {
+                node.methods.remove(m);
+                notes.add("Mixin " + node.name + ": compiler-made method " + m.name + m.desc + " removed: it used a @Shadow member that " + target
+                        + " no longer has, and " + target + " declares the method itself");
+                continue;
+            }
             stubToDefault(m);
             notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
         }
