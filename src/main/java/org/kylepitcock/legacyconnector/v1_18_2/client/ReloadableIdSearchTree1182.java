@@ -17,14 +17,15 @@ import net.minecraft.resources.ResourceLocation;
  * {@code ReloadableIdSearchTree} of Minecraft 1.16 to 1.18.2 (mc-classes.tsv renames it to this class for those jars; 1.19 made search trees immutable):
  * a search tree that values are added to and that answers searches by id ({@code namespace:path} parts) after a refresh. Kept as 1.16 built it, on
  * 1.21.1's {@link SuffixArray} and {@link IntersectionIterator}: the protected {@code namespaceTree}, {@code pathTree} and {@code orderT} that a mod's
- * subclass reads or fills (Pixelmon's) are the state the search uses, and a search finds what the last refresh saw.
+ * subclass reads or fills (Pixelmon's) are the state the search uses, and a search finds what the last refresh saw. Its members are public: mods' access
+ * transformers widened the whole class ({@code public net.minecraft.client.util.SearchTreeReloadable *}, Pixelmon 9 reads {@code orderT} from outside).
  */
 public class ReloadableIdSearchTree1182<T> implements SearchTree<T> {
-    protected SuffixArray<T> namespaceTree = new SuffixArray<>();
-    protected SuffixArray<T> pathTree = new SuffixArray<>();
-    protected final Function<T, Stream<ResourceLocation>> idGetter;
-    private final List<T> contents = new ArrayList<>();
-    protected final Object2IntMap<T> orderT = new Object2IntOpenHashMap<>();
+    public SuffixArray<T> namespaceTree = new SuffixArray<>();
+    public SuffixArray<T> pathTree = new SuffixArray<>();
+    public final Function<T, Stream<ResourceLocation>> idGetter;
+    public final List<T> contents = new ArrayList<>();
+    public final Object2IntMap<T> orderT = new Object2IntOpenHashMap<>();
 
     public ReloadableIdSearchTree1182(Function<T, Stream<ResourceLocation>> idGetter) {
         this.idGetter = idGetter;
@@ -53,7 +54,7 @@ public class ReloadableIdSearchTree1182<T> implements SearchTree<T> {
         });
     }
 
-    protected int comparePosition(T a, T b) {
+    public int comparePosition(T a, T b) {
         return Integer.compare(this.orderT.getInt(a), this.orderT.getInt(b));
     }
 

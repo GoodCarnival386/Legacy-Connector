@@ -84,21 +84,54 @@ public class LegacySearchRegistry {
     @SuppressWarnings("unchecked")
     public <T> SearchTree<T> getTree(Key<T> key) {
         if (key == null) return SearchTree.empty();
-        if (key == RECIPE_COLLECTIONS || key.vanilla != null) {
+        if (key == RECIPE_COLLECTIONS) {
             SessionSearchTrees session = session();
-            if (session == null) return SearchTree.empty();
-            if (key == RECIPE_COLLECTIONS) return (SearchTree<T>) session.recipes();
-            return (SearchTree<T>) (key == CREATIVE_TAGS ? session.creativeTagSearch() : session.creativeNameSearch());
+            return session == null ? SearchTree.empty() : (SearchTree<T>) session.recipes();
         }
+        if (key.vanilla != null) return (SearchTree<T>) creativeTree(key == CREATIVE_TAGS);
         Entry<T> e = (Entry<T>) trees.get(key);
         return e == null ? SearchTree.empty() : e.tree;
+    }
+
+    private volatile CreativeTree names;
+    private volatile CreativeTree tags;
+
+    private synchronized CreativeTree creativeTree(boolean byTag) {
+        if (byTag) return tags == null ? tags = new CreativeTree(true) : tags;
+        return names == null ? names = new CreativeTree(false) : names;
+    }
+
+    /**
+     * A creative search tree as 1.16 to 1.18.2 gave it out: a {@code ReloadableIdSearchTree} (mods cast it to that and add stacks to it; Pixelmon 9 adds
+     * its poke balls and cards). A search answers the connection's own tree first, then the stacks mods added (found by id once refreshed). The added
+     * stacks are not shown by the creative screen, which searches the connection's tree itself.
+     */
+    static final class CreativeTree extends org.kylepitcock.legacyconnector.v1_18_2.client.ReloadableIdSearchTree1182<ItemStack> {
+        private final boolean byTag;
+
+        CreativeTree(boolean byTag) {
+            super(stack -> stack.getItemHolder().unwrapKey().map(k -> k.location()).stream());
+            this.byTag = byTag;
+        }
+
+        @Override
+        public List<ItemStack> search(String query) {
+            SessionSearchTrees session = session();
+            List<ItemStack> own = session == null ? List.of() : (byTag ? session.creativeTagSearch() : session.creativeNameSearch()).search(query);
+            List<ItemStack> added = super.search(query);
+            if (added.isEmpty()) return own;
+            List<ItemStack> all = new java.util.ArrayList<>(own);
+            all.addAll(added);
+            return all;
+        }
     }
 
     /** 1.20.1's resource reload of the registry: the trees of the mods' keys are built again from their last lists by the next populate. */
     public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager) {}
 
     private static SessionSearchTrees session() {
-        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc == null ? null : mc.getConnection();
         return connection == null ? null : connection.searchTrees();
     }
 

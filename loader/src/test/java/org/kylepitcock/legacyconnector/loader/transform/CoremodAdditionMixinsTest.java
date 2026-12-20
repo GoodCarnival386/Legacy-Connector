@@ -67,6 +67,21 @@ class CoremodAdditionMixinsTest {
     }
 
     @Test
+    void overrideTheShimDeclaresIsNotCopiedBesideAnInterface() {
+        // a coremod adds an interface with its accessors and, beside them, an override of a game method the shim class implements itself
+        ClassNode after = extended();
+        MethodNode override = new MethodNode(Opcodes.ACC_PROTECTED, "func_76590_a", "()V", null, null);
+        override.visitInsn(Opcodes.RETURN);
+        after.methods.add(override);
+        ClassNode mixin = CoremodAdditionMixins.mixin(chunk(), after, "mcc_coremod/j1/", Set.of("mod/IExtraChunkData"), new HashSet<>(), false, true,
+                n -> n.equals("func_76590_a"));
+        assertNotNull(mixin);
+        assertEquals(List.of("mod/IExtraChunkData"), mixin.interfaces);
+        assertEquals(2, mixin.methods.size());
+        for (MethodNode m : mixin.methods) assertTrue(!m.name.equals("func_76590_a"), "the shim's own method would be overwritten");
+    }
+
+    @Test
     void interfaceOfNoJarClassIsLeftAlone() {
         assertNull(CoremodAdditionMixins.mixin(chunk(), extended(), "mcc_coremod/j1/", Set.of(), new HashSet<>()));
     }

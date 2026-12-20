@@ -196,6 +196,8 @@
     "SynchedEntityDataBuilderMixin",
     "EntityEarlyDataMixin",
     "SynchedEntityDataUnknownIdMixin",
+    "SynchedEntityDataItemsAccess",
+    "HeightmapChunkAccess",
     "MappedRegistryIntrusiveHolderMixin",
     "MappedRegistryCodecKeyMixin",
     "SynchedEntityDataDefineIdMixin",

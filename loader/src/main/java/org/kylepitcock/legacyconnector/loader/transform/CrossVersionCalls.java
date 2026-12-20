@@ -911,6 +911,7 @@ public final class CrossVersionCalls {
         }
         if (filledSuperConstructor(m, mi, fam)) return;
         String reshaped = reshapedConstructor(mi, mapped, fam);
+        Type[] before = Type.getArgumentTypes(mapped);
         if (reshaped != null) mapped = reshaped;
         Type[] from = Type.getArgumentTypes(mi.desc);
         Type[] to = Type.getArgumentTypes(mapped);
@@ -925,7 +926,8 @@ public final class CrossVersionCalls {
         for (int i = from.length - 1; i >= 0; i--) code.add(new VarInsnNode(from[i].getOpcode(Opcodes.ISTORE), slots[i]));
         for (int i = 0; i < from.length; i++) {
             code.add(new VarInsnNode(from[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            if (!from[i].equals(to[i])) convert(code, to[i]);
+            // a reshaped parameter fails closed: a value the run time cannot convert throws instead of arriving as null
+            if (!from[i].equals(to[i])) convert(code, to[i], !before[i].equals(to[i]) ? "convertExact" : "convert");
         }
         m.instructions.insertBefore(mi, code);
         mi.desc = mapped;
@@ -936,8 +938,8 @@ public final class CrossVersionCalls {
 
     /**
      * The constructor of another version's class that a {@code super(args)} of the mapped shape reaches when the class has none of that shape:
-     * its only constructor of as many parameters whose differing parameters are all objects, which the run time converts through the
-     * cross-version kinds (1.12.2 Botania's {@code RelicLexiconEntry(name, category, advancement id)} over 1.7.10 Botania's
+     * its only constructor of as many parameters (none when it has two), whose differing parameters are all game types of both versions,
+     * which the run time converts through the cross-version kinds, failing closed ({@code CrossVersion.convertExact}) (1.12.2 Botania's {@code RelicLexiconEntry(name, category, advancement id)} over 1.7.10 Botania's
      * {@code RLexiconEntry(name, category, achievement)}: 1.12 replaced achievements with advancements). Null to keep the mapped shape.
      */
     private String reshapedConstructor(MethodInsnNode mi, String mapped, LegacyVersion fam) {
@@ -952,20 +954,20 @@ public final class CrossVersionCalls {
                     ? Type.getObjectType(want[i].getInternalName().substring(prefix.length())) : want[i];
         }
         Type[] found = null;
+        int sameArity = 0;
         for (MethodNode c : parent.methods) {
             if (!c.name.equals("<init>")) continue;
             Type[] have = Type.getArgumentTypes(c.desc);
             if (java.util.Arrays.equals(have, plainWant)) return null;
             if (have.length != want.length) continue;
+            if (++sameArity > 1) return null; // two constructors of that arity: not ours to choose
             boolean fits = true;
             for (int i = 0; i < have.length && fits; i++) {
                 // a differing parameter must be a game type of both versions (converted through the cross-version kinds at run time)
                 fits = have[i].equals(plainWant[i]) || have[i].getSort() == Type.OBJECT && want[i].getSort() == Type.OBJECT
                         && want[i].getInternalName().startsWith(prefix) && shim.contains(prefix + have[i].getInternalName());
             }
-            if (!fits) continue;
-            if (found != null) return null; // two candidates: not ours to choose
-            found = have;
+            if (fits) found = have;
         }
         if (found == null) return null;
         StringBuilder sb = new StringBuilder("(");
@@ -973,8 +975,16 @@ public final class CrossVersionCalls {
             if (found[i].equals(plainWant[i])) sb.append(want[i].getDescriptor());
             else sb.append('L').append(prefix).append(found[i].getInternalName()).append(';');
         }
-        return sb.append(")V").toString();
+        sb.append(")V");
+        if (RESHAPE_LOGGED.add(node.name)) {
+            RESHAPE_LOG.info("{}: super({}) of {} reaches {}{}, its only constructor of {} parameters; differing arguments are converted",
+                    node.name, mi.desc, parent.name, parent.name, sb, found.length);
+        }
+        return sb.toString();
     }
+
+    private static final org.slf4j.Logger RESHAPE_LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/CrossVersion");
+    private static final Set<String> RESHAPE_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * {@code super(args)} into another version's class that has no constructor of that many parameters, but a no-argument one and a fill
@@ -1017,8 +1027,12 @@ public final class CrossVersionCalls {
 
     /** Converts the value on the stack to {@code target} ({@code CrossVersion.convert}, then a cast). */
     private static void convert(InsnList code, Type target) {
+        convert(code, target, "convert");
+    }
+
+    private static void convert(InsnList code, Type target, String method) {
         code.add(new LdcInsnNode(target));
-        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CONVERT_OWNER, "convert", CONVERT_DESC, false));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CONVERT_OWNER, method, CONVERT_DESC, false));
         code.add(new TypeInsnNode(Opcodes.CHECKCAST, target.getSort() == Type.ARRAY ? target.getDescriptor() : target.getInternalName()));
     }
 
