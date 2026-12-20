@@ -24,6 +24,9 @@ public final class LegacyInventoryJeiPlugin implements IModPlugin {
 
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        // a hosted legacy JEI (1.18.2 JEI 9) loads this plugin too, but its IGuiProperties names the methods getGuiLeft()...: the properties below
+        // would fail there (AbstractMethodError), and Beta layouts never run beside it; it keeps its own container handler
+        if (!modernApi()) return;
         registration.addGuiScreenHandler(InventoryScreen.class, (IScreenHandler<InventoryScreen>) screen -> {
             // JEI asks the handler of the exact screen class and takes its answer: null would mean "no properties", and JEI then hides its
             // ingredient list beside every survival inventory. An inventory without a moved crafting grid answers the screen's own corner and size.
@@ -40,6 +43,15 @@ public final class LegacyInventoryJeiPlugin implements IModPlugin {
                 @Override public int screenHeight() { return screen.height; }
             };
         });
+    }
+
+    private static boolean modernApi() {
+        try {
+            IGuiProperties.class.getMethod("guiLeft");
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
     }
 
     /** How far an original inventory layout moved the crafting arrow; none for the vanilla layout. */
