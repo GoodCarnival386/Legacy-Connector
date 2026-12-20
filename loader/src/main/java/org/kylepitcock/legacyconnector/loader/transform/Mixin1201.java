@@ -610,6 +610,14 @@ final class Mixin1201 {
             stripMixinMarker(node);
             return 0;
         }
+        // a mixin of a 1.20.1 class the layer hosts with a stand-in interface that a 1.21.1 class is made to implement (I row): onto that class
+        if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) {
+            String host = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.implementedBy(targets.get(0));
+            if (host != null && retargetMixin(mixin, host)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + host + " (the 1.21.1 class that is it)");
+                targets = targets(mixin);
+            }
+        }
         // a mixin whose targets are all gone from 1.21.1 cannot apply
         if (!targets.isEmpty()) {
             boolean anyPresent = false;
@@ -3485,6 +3493,24 @@ final class Mixin1201 {
     }
 
     /** Targets of a {@code @Mixin}: class values and string targets (internal names). */
+    /** Makes {@code @Mixin}'s single target {@code host}; false when the annotation names more than one. */
+    private static boolean retargetMixin(AnnotationNode mixin, String host) {
+        if (mixin.values == null) return false;
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            String key = (String) mixin.values.get(i);
+            if (!(mixin.values.get(i + 1) instanceof List<?> list) || list.size() != 1) continue;
+            if (key.equals("value")) {
+                mixin.values.set(i + 1, new ArrayList<>(List.of(Type.getObjectType(host))));
+                return true;
+            }
+            if (key.equals("targets")) {
+                mixin.values.set(i + 1, new ArrayList<>(List.of(host.replace('/', '.'))));
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static List<String> targets(AnnotationNode mixin) {
         List<String> out = new ArrayList<>();
         if (mixin.values == null) return out;
