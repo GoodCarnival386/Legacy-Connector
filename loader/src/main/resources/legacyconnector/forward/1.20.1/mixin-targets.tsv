@@ -195,6 +195,10 @@ C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minec
 # on this) name the new class. A mixin whose other injectors stay is split: the moving injectors go into a copy (Mixin1201.splitMoved).
 # 1.20 moved the riding statistics from Player to ServerPlayer
 C	net/minecraft/world/entity/player/Player	checkRidingStatistics	net/minecraft/server/level/ServerPlayer	=
+# and the movement statistics (swim, walk-on-water, dive distances; ExpandAbility's custom swimming fluids)
+C	net/minecraft/world/entity/player/Player	checkMovementStatistics	net/minecraft/server/level/ServerPlayer	=
+# 1.20 CombatTracker.prepareForDamage (where a fall started: ladder, vines, water) is FallLocation.getCurrentFallLocation(entity)
+C	net/minecraft/world/damagesource/CombatTracker	prepareForDamage	net/minecraft/world/damagesource/FallLocation	-	getCurrentFallLocation
 # 1.20 moved NbtUtils.update(fixer, type, tag, version, newVersion) onto the type: type.update(fixer, tag, version, newVersion) (M row below)
 C	net/minecraft/nbt/NbtUtils	update(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/util/datafix/DataFixTypes;Lnet/minecraft/nbt/CompoundTag;II)Lnet/minecraft/nbt/CompoundTag;	net/minecraft/util/datafix/DataFixTypes	-
 # 1.20 moved the GUI item drawing of ItemRenderer to GuiGraphics. A seventh column this=Helper.method: handlers that took the mixin for the old class
