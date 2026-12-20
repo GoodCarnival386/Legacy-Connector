@@ -46,6 +46,7 @@
     "IngredientSerializerLegacy1201Mixin",
     "ServerPlayerExitPortalLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
+    "MobEffectNoCounterLegacyMixin",
     "NetherPortalBlockExitPortalLegacy1201Mixin",
     "EntityPose1201Mixin",
     "PlayerPose1201Mixin",

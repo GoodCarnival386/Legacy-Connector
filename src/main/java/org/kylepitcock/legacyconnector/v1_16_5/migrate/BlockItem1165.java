@@ -712,7 +712,8 @@ public final class BlockItem1165 {
 
     // ---- effects -------------------------------------------------------------------------------------------------------------------------------
 
-    private static final Map<MobEffectInstance, Boolean> NO_COUNTER = Collections.synchronizedMap(new WeakHashMap<>());
+    // weak identity keys: MobEffectInstance's hashCode/equals include the remaining duration, so a hash map lost the instance one tick later
+    private static final Map<MobEffectInstance, Boolean> NO_COUNTER = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /**
      * 1.16's {@code effect.setNoCounter(flag)}: the effect's time is hidden (1.16 drew "**:**"). Kept per instance and answered by
