@@ -264,6 +264,20 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    /** An item overlay drawn at HEAD of ItemRenderer.renderGuiItemDecorations(font, stack, x, y, text): 1.20 moved it to GuiGraphics.renderItemDecorations. */
+    @Test
+    void guiItemDecorationsWithTextMoveToGuiGraphics() {
+        ClassNode n = mixin("m/ItemRendererMixin", "net/minecraft/client/renderer/entity/ItemRenderer");
+        String sel = "renderGuiItemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V";
+        handler(n, "overlay", "(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;" + CI + ")V", sel);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.dropped.size(), String.valueOf(st.dropped));
+        // every injector moves and the mixin has no members of the old class: the whole mixin is retargeted
+        Object value = n.invisibleAnnotations.get(0).values.get(1);
+        assertEquals("[Lnet/minecraft/client/gui/GuiGraphics;]", String.valueOf(value));
+        assertEquals("renderItemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", selector(find(n, "overlay")));
+    }
+
     /** An affix library adds protection at RETURN of 1.20.1 getDamageProtection(armor, source) -> int; 1.21.1 takes the entity and answers a float. */
     @Test
     void armorFromTheEntityAndAWholeNumberReturn_enchantmentHelperGetDamageProtection() {
