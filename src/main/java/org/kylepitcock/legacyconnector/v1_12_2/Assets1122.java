@@ -472,9 +472,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                         // this proxy has no such registration
                     }
                 }
+                // a proxy that subscribes itself to ModelRegistryEvent (SpeedsterHeroes' savitar blade model): the client's bus delivers it there
+                for (var m : c.getMethods()) {
+                    if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent.class) {
+                        m.invoke(proxy, new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
+                    }
+                }
                 LOG.info("Ran the client registrations of {}", name);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                LOG.warn("Could not run the client proxy {}: {}", name, e.toString());
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+                LOG.warn("Could not run the client proxy {}: {}", name, cause.toString());
             }
         }
     }
