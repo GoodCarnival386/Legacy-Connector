@@ -1421,6 +1421,7 @@ net/minecraft/util/random/WeightedEntry$Wrapper	$get$model	()Lnet/minecraft/clie
 # NeoForge's setters refuse after client loading. The layer writes the same per-block set itself (ClientCalls1165.setBlockRenderLayer)
 net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setBlockRenderLayer	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	setRenderLayer	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setFluidRenderLayer	-
 # rendering round 8: Forge 36's model bake event came after the atlases were installed; a sprite looked up in a bake handler comes from the bake (BakeTextures)
 net/minecraft/client/resources/model/Material	sprite	()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_20_1/migrate/BakeTextures	sprite	-
 net/minecraft/client/Minecraft	getTextureAtlas	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_20_1/migrate/BakeTextures	textureAtlas	-
