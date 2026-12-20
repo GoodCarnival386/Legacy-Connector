@@ -135,6 +135,7 @@ final class ModTicksClientB173 {
     }
     private static void drawQuad(GuiGraphics graphics,List<RendererContextB173.Vertex> vertices,org.joml.Matrix4f matrix,
             net.minecraft.resources.ResourceLocation texture,int color,RendererContextB173.Style style,float sx,float sy){
+        if(!RawTexturesClientB173.prepare(texture))return;
         double minX=Double.POSITIVE_INFINITY,minY=minX,maxX=Double.NEGATIVE_INFINITY,maxY=maxX,minU=1,minV=1,maxU=0,maxV=0;
         for(var vertex:vertices){var p=matrix.transformPosition(new org.joml.Vector3f((float)vertex.x(),(float)vertex.y(),(float)vertex.z()));
             minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);

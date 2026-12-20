@@ -17,7 +17,15 @@ import org.kylepitcock.legacyconnector.vb1_7_3.MenusB173;
 public class Minecraft {
     private static final Minecraft INSTANCE = new Minecraft();
     private static final ThreadLocal<Minecraft> SCOPED=new ThreadLocal<>();
-    public static void mcc$scope(Minecraft minecraft,Runnable callback){Minecraft previous=SCOPED.get();SCOPED.set(minecraft);try{callback.run();}finally{if(previous==null)SCOPED.remove();else SCOPED.set(previous);}}
+    /**
+     * What a mod reading the private instance field by reflection ({@code Minecraft.class.getDeclaredField("a").get(null)}) gets: the
+     * instance of the hook running now (game hooks run one at a time on the thread that owns them), else the base instance.
+     */
+    private static volatile Minecraft mcc$reflect$INSTANCE=INSTANCE;
+    public static void mcc$scope(Minecraft minecraft,Runnable callback){
+        Minecraft previous=SCOPED.get();Minecraft reflected=mcc$reflect$INSTANCE;SCOPED.set(minecraft);mcc$reflect$INSTANCE=minecraft;
+        try{callback.run();}finally{mcc$reflect$INSTANCE=reflected;if(previous==null)SCOPED.remove();else SCOPED.set(previous);}
+    }
 
     public World world;
     /** Beta single player ran the server in-process: a client world is remote only when it is not the integrated server's. */
