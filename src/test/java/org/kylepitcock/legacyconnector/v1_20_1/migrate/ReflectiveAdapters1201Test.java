@@ -70,6 +70,17 @@ class ReflectiveAdapters1201Test {
     }
 
     @Test
+    void forgesPrivateOpenConfigHasAStandIn() throws Exception {
+        // a server config reset (delete the file, open it again) looks up Forge's ConfigTracker.openConfig(ModConfig, Path); FML 4's takes a third path
+        Method open = legacyconnector.v1_20_1.Early1201.classGetDeclaredMethod(net.neoforged.fml.config.ConfigTracker.class, "openConfig", ModConfig.class,
+                Path.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(open));
+        assertEquals(3, open.getParameterCount(), "takes the null receiver of the static call first");
+        // FML 4's own three-argument method, which the stand-in calls, is still there
+        assertNotNull(net.neoforged.fml.config.ConfigTracker.class.getDeclaredMethod("openConfig", ModConfig.class, Path.class, Path.class));
+    }
+
+    @Test
     void otherMethodsAreInvokedUnchanged() throws Exception {
         Method length = String.class.getMethod("length");
         assertEquals(3, ForgeApi1201.methodInvoke(length, "abc"));
