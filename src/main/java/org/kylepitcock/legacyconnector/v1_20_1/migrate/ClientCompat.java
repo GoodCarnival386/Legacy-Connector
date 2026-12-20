@@ -141,6 +141,30 @@ public final class ClientCompat {
         model.setColor(net.minecraft.util.FastColor.ARGB32.colorFromFloat(1.0F, r, g, b));
     }
 
+    private static java.lang.reflect.Method pingInfo;
+    private static boolean pingInfoFailed;
+
+    /**
+     * A mod's own call of Forge 1.20.1's {@code ForgeHooksClient.drawForgePingInfo} (its own server list): the put-back method
+     * ({@code ClientHooksPingInfoLegacy1201Mixin}, private static), so other mods' hooks of it draw; NeoForge itself draws nothing there.
+     */
+    public static void drawForgePingInfo(net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen screen, net.minecraft.client.multiplayer.ServerData server,
+            net.minecraft.client.gui.GuiGraphics graphics, int x, int y, int width, int relativeMouseX, int relativeMouseY) {
+        if (pingInfoFailed) return;
+        try {
+            java.lang.reflect.Method m = pingInfo;
+            if (m == null) {
+                m = net.neoforged.neoforge.client.ClientHooks.class.getDeclaredMethod("drawForgePingInfo", net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen.class,
+                        net.minecraft.client.multiplayer.ServerData.class, net.minecraft.client.gui.GuiGraphics.class, int.class, int.class, int.class, int.class, int.class);
+                m.setAccessible(true);
+                pingInfo = m;
+            }
+            m.invoke(null, screen, server, graphics, x, y, width, relativeMouseX, relativeMouseY);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            pingInfoFailed = true;
+        }
+    }
+
     /** The same call made on a {@code WolfModel} (the helper's receiver is the call's owner). */
     public static void wolfModelColor(net.minecraft.client.model.WolfModel<?> model, float r, float g, float b) {
         modelColor(model, r, g, b);

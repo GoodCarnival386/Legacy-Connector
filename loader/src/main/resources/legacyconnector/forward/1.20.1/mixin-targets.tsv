@@ -163,6 +163,9 @@ M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	removeItem	(II)Lnet/
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	private
 # 1.20.1 TheEndGatewayBlockEntity.teleportEntity(level, pos, state, entity, gateway): an entity passing a gateway (EndGatewayBlockTeleportLegacy1201Mixin)
 E	net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	teleportEntity	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/entity/TheEndGatewayBlockEntity;)V	static	private source=public
+# Forge 1.20.1 ForgeHooksClient.drawForgePingInfo(screen, server, graphics, x, y, width, mouseX, mouseY): a server list entry's compatibility
+# marker (ClientHooksPingInfoLegacy1201Mixin, called by OnlineServerEntryPingInfoLegacy1201Mixin)
+E	net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	static	private source=public
 # 1.20.1 ChunkMap.updateChunkTracking(player, chunk, packetCache, wasLoaded, load): camera mixins on ChunkMap.move send the chunks around the camera
 # (Ars Nouveau, SecurityCraft; ChunkMapTrackingLegacy1201Mixin)
 E	net/minecraft/server/level/ChunkMap	updateChunkTracking	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;Lorg/apache/commons/lang3/mutable/MutableObject;ZZ)V	protected
