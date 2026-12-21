@@ -354,9 +354,6 @@ class SoftLink1201Test implements Opcodes {
         m.visitVarInsn(ALOAD, 0);
         m.visitFieldInsn(GETFIELD, SUB, "gone", "J");
         m.visitInsn(POP2);
-        m.visitVarInsn(ALOAD, 0);
-        m.visitInsn(LCONST_1);
-        m.visitFieldInsn(PUTFIELD, SUB, "gone", "J");
         m.visitInsn(RETURN);
         SoftLink1201 s = link(c);
         assertEquals(1, s.apply(c));
@@ -368,6 +365,38 @@ class SoftLink1201Test implements Opcodes {
         }
         assertTrue(lconst);
         assertFalse(has(m, ATHROW, null));
+        assertFalse(has(m, INVOKESTATIC, "fieldGetJ"), "a field the mod never writes reads the plain default");
+    }
+
+    @Test
+    void missingFieldTheModWritesKeepsItsValueInTheSideStore() {
+        // a screen's layout field 1.21.1 dropped (TitleScreen.copyrightX): set in init(), read in render(); the read gave 0 before
+        ClassNode c = cls("mod/W", "java/lang/Object");
+        MethodNode m = method(c);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitInsn(LCONST_1);
+        m.visitFieldInsn(PUTFIELD, SUB, "gone", "J");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, SUB, "gone", "J");
+        m.visitInsn(POP2);
+        m.visitLdcInsn("x");
+        m.visitFieldInsn(PUTSTATIC, SUB, "label", "Ljava/lang/String;");
+        m.visitFieldInsn(GETSTATIC, SUB, "label", "Ljava/lang/String;");
+        m.visitInsn(POP);
+        m.visitInsn(DCONST_1);
+        m.visitFieldInsn(PUTSTATIC, SUB, "scale", "D");
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        assertTrue(s.apply(c) > 0);
+        assertEquals(Set.of(SUB + ".gone:J", SUB + ".label:Ljava/lang/String;", SUB + ".scale:D"), s.stats.missingFields);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof FieldInsnNode);
+        for (String call : new String[] {"fieldSetJ", "fieldGetJ", "fieldSetL", "fieldGetL", "fieldSetD"}) assertTrue(has(m, INVOKESTATIC, call), call);
+        assertTrue(s.stats.lines().stream().anyMatch(l -> l.contains("gone") && l.contains("side store")), String.valueOf(s.stats.lines()));
+        // the operand stack still adds up (wide values, the static slot's receiver under the value)
+        m.maxStack = 8;
+        m.maxLocals = Math.max(m.maxLocals, 1);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier())
+                .analyze(c.name, m));
     }
 
     @Test

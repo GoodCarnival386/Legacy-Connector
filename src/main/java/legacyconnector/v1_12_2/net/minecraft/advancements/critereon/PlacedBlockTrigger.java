@@ -30,7 +30,7 @@ public class PlacedBlockTrigger implements ICriterionTrigger<PlacedBlockTrigger.
 
     @Override
     public Instance deserializeInstance(com.google.gson.JsonObject json, com.google.gson.JsonDeserializationContext context) {
-        return new Instance();
+        return (Instance) new Instance().mcc$with(json);
     }
 
     public void trigger(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.item.ItemStack item) {
@@ -42,6 +42,13 @@ public class PlacedBlockTrigger implements ICriterionTrigger<PlacedBlockTrigger.
     public static class Instance extends AbstractCriterionInstance {
         public Instance() {
             super(ID);
+            mcc$with(null);
+        }
+
+        /** 1.12's constructor (its conditions, kept as their 1.12 JSON). */
+        public Instance(legacyconnector.v1_12_2.net.minecraft.block.Block block, java.util.Map<?, ?> state, LocationPredicate location, ItemPredicate item) {
+            super(ID);
+            mcc$with(org.kylepitcock.legacyconnector.v1_12_2.advancement.LegacyJson1122.obj("block", block, "state", org.kylepitcock.legacyconnector.v1_12_2.advancement.LegacyJson1122.state(state), "location", location, "item", item));
         }
     }
 }

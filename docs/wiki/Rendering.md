@@ -244,6 +244,32 @@ changed in between and are put back (loader `transform/Shaders1201`, runtime `v1
 
 Shader attributes are bound the same way in both versions (the vertex format's names), and post-processing chains kept their file format.
 
+## Shader packs: layer-built programs
+
+Some core programs that 1.16.5-1.20.1 code draws with are gone from 1.21.1 (`block` and `new_entity` after 1.19.4, the rest in 1.20.5): `getBlockShader`, `getNewEntityShader`,
+`getPositionColorTexShader`, `getPositionTexColorNormalShader` and `getPositionTexLightmapColorShader`. Their 1.20.1 call rows (stage D, which
+every 1.16.5-1.19.2 jar passes last) answer programs the layer builds itself. While an Iris shader pack renders the level, Iris 1.8.14 skips
+every draw whose program is not one of its own (`MixinShaderInstance.iris$shouldSkipThis`, unless its `allowUnknownShaders` option is on), and
+answers its own programs for vanilla's `GameRenderer` getters. A layer-built program would therefore draw nothing under a pack. Iris has no way
+to take an extra program (its `ShaderKey` is a fixed enum, and its API registers none), so the layer hands the draw to a vanilla getter instead:
+
+- `v1_20_1/migrate/LayerPrograms1201.pick(own, vanilla)` answers the layer's program normally, and the vanilla getter of the same vertex format
+  and element order when the program did not load or while `IrisState.overridingShaders()`: block → `rendertype_solid`, new entity →
+  `rendertype_entity_translucent`, position_tex_color_normal → `rendertype_clouds`, position_color_tex → `rendertype_beacon_beam`.
+  The element order matters, not only the elements: a draw feeds attribute *i* from the mesh's *i*-th element, and a program binds its
+  attribute names in its own format's order.
+- `position_tex_lightmap_color` has no vanilla program in its element order. Its 1.17-1.20.4 code is `position_tex_color`'s (texture times
+  colour, below alpha 0.1 dropped, times `ColorModulator`; the lightmap coordinates are declared and never applied), so
+  `v1_20_1/migrate/LightmapColorDraws1201` repacks such a mesh at upload without the lightmap element and draws it with `position_tex_color`
+  (`CompatBufferBuilder.end`, the `BufferUploader.drawWithShader` row, `Render1182.upload`). It does this under a pack, and whenever the
+  current program is a `POSITION_TEX_COLOR` one (the getter's fallback when the layer's program did not load). Meshes with a sorted index
+  buffer are drawn unchanged.
+- 1.16.5 Tesselator draws pick their program by format (`Render1165.shaderFor`); 1.16's `POSITION_COLOR_TEX` maps to the layer's 1.20.1
+  format and its program (`PositionColorTexClient1201`).
+
+Without a pack, every draw uses the layer's own program as before. The screen blit program (`BlitScreenClient1201`) is left as it is: screen blits
+happen outside the pack's level render, where Iris skips nothing.
+
 ## Iris and Sodium
 
 Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their bytecode. While a shader pack is in use every legacy draw of

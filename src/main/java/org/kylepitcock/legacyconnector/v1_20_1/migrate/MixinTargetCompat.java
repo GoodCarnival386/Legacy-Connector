@@ -500,7 +500,7 @@ public final class MixinTargetCompat {
 
     /** {@code BufferUploader.drawWithShader(RenderedBuffer)} of a builder that wrote no vertex: 1.21.1's {@code build()} answers null for it, 1.20.1's empty buffer drew nothing. */
     public static void uploadShader(com.mojang.blaze3d.vertex.MeshData mesh) {
-        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        if (mesh != null) LightmapColorDraws1201.drawWithShader(mesh);
     }
 
     /** {@code BufferUploader.draw(RenderedBuffer)}, see {@link #uploadShader}. */

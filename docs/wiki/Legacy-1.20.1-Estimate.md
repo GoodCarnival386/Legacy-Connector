@@ -1030,6 +1030,8 @@ Why: a stand-in that throws on a load or world-start path stops the server for e
 | query returning String | DEFAULT | `defaulted` | "" |
 | query returning Collection/List/Iterable, Set, Map (new mutable empty), Optional, Stream, Iterator | DEFAULT | `defaulted` | the empty one |
 | query returning any other reference or an array | DEFAULT | `defaulted` | null |
+| a field the 1.21.1 class lacks, which the mod never writes | (field) | | the default: 0, false, null, an empty array, a tag key that matches nothing |
+| a field the 1.21.1 class lacks, which the mod writes (any class of the jar) | side store (2026-12-21) | `fieldGet*`/`fieldSet*` | what the mod wrote on that object (weak keys by identity; a static field: one slot), the default before any write |
 | primitive result of a non-query name | DEFAULT only inside `<init>`/`<clinit>`/their lambdas, else THROW | | |
 | constructors, factories (create/new/make/build/of/from/copy/parse/register/...), data movers returning a value, non-query reference results, any call on a class 1.21.1 lacks | THROW | `fail(site)` | `SoftLinkException` (an `UnsupportedOperationException`) naming mod and member |
 
