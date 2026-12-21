@@ -801,6 +801,10 @@ com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylepitcock/leg
 com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
+# 1.16 BufferBuilder's queue of finished draws and its buffer (AT-widened fields; VoxelMap's MeshData reads the last draw's count and slices the buffer):
+# the draw the last end() kept
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$vertexCounts	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	vertexCounts	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$buffer	()Ljava/nio/ByteBuffer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	buffer	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	sortQuads	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	sortQuads	-
 net/minecraft/client/renderer/RenderType	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	end	-
 com/mojang/blaze3d/vertex/SheetedDecalTextureGenerator	<init>	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165.pose@1+2,1.0F	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;F)V
