@@ -142,4 +142,17 @@ public final class Render1182 {
         return model.getQuads(state, side, Random1182.source(random), data == null ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : data,
                 LAYER.get());
     }
+
+    /**
+     * A write of 1.18.2's {@code BufferUploader} binding caches ({@code lastVertexArrayObject}, {@code lastVertexBufferObject},
+     * {@code lastIndexBufferObject}): a mod bound its own objects and tells vanilla to bind again; 1.21.1 keeps one cache, invalidated here.
+     */
+    public static void forgetBinding(int ignored) {
+        com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+    }
+
+    /** A write of 1.18.2's {@code BufferUploader.lastFormat}: as {@link #forgetBinding}. */
+    public static void forgetFormat(com.mojang.blaze3d.vertex.VertexFormat ignored) {
+        com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+    }
 }

@@ -100,6 +100,8 @@ net/minecraft/world/level/block/state/BlockState	materialColor	:Lnet/minecraft/w
 net/minecraft/server/level/FullChunkStatus	BORDER	:Lnet/minecraft/server/level/FullChunkStatus;	FULL	hand
 net/minecraft/server/level/FullChunkStatus	TICKING	:Lnet/minecraft/server/level/FullChunkStatus;	BLOCK_TICKING	hand
 net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	structureManager	*	structureTemplateManager	hand
+# the jigsaw piece's template manager (1.19 renamed the field with its type; structure_gel's pieces place their templates with it: null left them unplaced)
+net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece	structureManager	:*	structureTemplateManager	hand
 net/minecraft/server/level/ServerEntity	sentPos	*	getPositionBase	hand
 net/minecraft/server/packs/resources/FallbackResourceManager	add	(Lnet/minecraft/server/packs/PackResources;)V	push	hand
 # SurfaceSystem.randomFactory: noiseRandom since 1.19 (BYG's surface rules read it through an accessor; checked in the 1.21.1 sources)
