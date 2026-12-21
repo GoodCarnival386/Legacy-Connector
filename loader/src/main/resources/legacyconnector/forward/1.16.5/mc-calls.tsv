@@ -3192,7 +3192,10 @@ net/minecraft/client/Screenshot	takeScreenshot	(IILcom/mojang/blaze3d/pipeline/R
 net/minecraft/client/KeyboardHandler	$get$sendRepeatsToGui	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/Keyboard1165	sendRepeatsToGui	-
 net/minecraft/client/KeyboardHandler	$set$sendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/Keyboard1165	setSendRepeatsToGui	-
 # 1.16 Minecraft.getClientPackSource (its vanilla pack is the game's own since 1.20.5; ClientPackSource1165)
-net/minecraft/client/Minecraft	getClientPackSource	()Lnet/minecraft/client/resources/ClientPackSource;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientPackSource1165	getClientPackSource	-
+net/minecraft/client/Minecraft	getClientPackSource	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientPackSource1165	getClientPackSource	-
+# the field itself (private in 1.16; mods read and replace it by reflection, which the access rows answer: FieldAccessRows1201)
+net/minecraft/client/Minecraft	$get$clientPackSource	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165;	org/kylepitcock/legacyconnector/v1_16_5/client/ClientPackSource1165	getClientPackSource
+net/minecraft/client/Minecraft	$set$clientPackSource	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientPackSource1165	setClientPackSource
 # 1.16 Minecraft.fillReport without the game argument, getProfileProperties (the user's game profile since 1.20.2; Minecraft1165)
 net/minecraft/client/Minecraft	fillReport	(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Minecraft1165	fillReport	(Lnet/minecraft/client/resources/language/LanguageManager;Ljava/lang/String;Lnet/minecraft/client/Options;Lnet/minecraft/CrashReport;)V
 net/minecraft/client/Minecraft	getProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	org/kylepitcock/legacyconnector/v1_16_5/client/Minecraft1165	getProfileProperties	-
