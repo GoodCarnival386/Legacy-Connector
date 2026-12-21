@@ -1293,7 +1293,6 @@ net/minecraft/client/gui/components/EditBox	moveCursor	(I)V	Round12ClientCompat	
 net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	=args	Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,0,1	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
 net/minecraft/world/entity/LivingEntity	dropAllDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V
-net/minecraft/world/item/DiggerItem	$get$speed	()F	Round12Compat	diggerSpeed
 net/minecraft/server/level/ServerPlayer	$get$latency	()I	Round12Compat	playerLatency
 net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	=	renderListBackground
 net/minecraft/client/gui/components/AbstractSelectionList	setRenderBackground	(Z)V	Round12ClientCompat	setRenderBackground
@@ -2384,3 +2383,6 @@ net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft
 net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
 # 1.19.2 ChunkGenerator.structureSets (moved out of the generator in 1.19.3): a generator's own read (Twilight Forest's codec getter) answers the stand-in registry
 net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	structureSets	(Ljava/lang/Object;)Lnet/minecraft/core/Registry;
+# DiggerItem.speed: the speed of the item's own rule in its default Tool component (a write gives it a new default Tool component)
+net/minecraft/world/item/DiggerItem	$get$speed	()F	DiggerSpeed1201	speed	-
+net/minecraft/world/item/DiggerItem	$set$speed	(F)V	DiggerSpeed1201	setSpeed	-

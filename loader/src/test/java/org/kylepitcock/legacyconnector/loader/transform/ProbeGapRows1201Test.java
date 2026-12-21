@@ -76,6 +76,28 @@ class ProbeGapRows1201Test {
         }
     }
 
+    /** DiggerItem.speed (1.21.1: the speed in the item's default Tool component) is read and written through DiggerSpeed1201. */
+    @Test
+    void diggerSpeedGoesThroughTheToolComponent() {
+        String owner = "net/minecraft/world/item/DiggerItem";
+        ClassNode c = cls();
+        MethodNode m = method(c, "scale", "(L" + owner + ";)F");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, owner, "speed", "F"));
+        m.instructions.add(new InsnNode(FCONST_2));
+        m.instructions.add(new InsnNode(FMUL));
+        m.instructions.add(new FieldInsnNode(PUTFIELD, owner, "speed", "F"));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, owner, "speed", "F"));
+        m.instructions.add(new InsnNode(FRETURN));
+        Mc1201Migration.apply(c, hierarchy(c));
+        verify(c);
+        assertNotNull(find(m, MIGRATE + "DiggerSpeed1201", "speed"));
+        assertNotNull(find(m, MIGRATE + "DiggerSpeed1201", "setSpeed"));
+        for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof FieldInsnNode f && f.name.equals("speed")), "no field access left");
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");

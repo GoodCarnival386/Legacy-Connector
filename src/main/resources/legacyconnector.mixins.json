@@ -158,6 +158,7 @@
     "ServerPacketListenerPayload1201Mixin",
     "EntityLeashingPlayer1201Mixin",
     "EntityLegacyLeashTick1201Mixin",
+    "RegistrationEventsAccess",
     "PathfinderMobLegacyLeashDistance1201Mixin",
     "EntityHook1122Mixin",
     "EntityCollisionBoxes1122Mixin",
