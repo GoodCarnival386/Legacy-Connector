@@ -278,6 +278,41 @@ public final class Redirects189 {
         return legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(id);
     }
 
+    /** 1.8 potion metadata, by the low four bits: the effect id, the base duration in ticks, the extended one, the tier II one (0: none, instant). */
+    private static final int[][] POTION_DATA18 = new int[16][];
+    static {
+        POTION_DATA18[1] = new int[] {10, 900, 1800, 450};
+        POTION_DATA18[2] = new int[] {1, 3600, 9600, 1800};
+        POTION_DATA18[3] = new int[] {12, 3600, 9600, 0};
+        POTION_DATA18[4] = new int[] {19, 900, 1800, 432};
+        POTION_DATA18[5] = new int[] {6, 0, 0, 0};
+        POTION_DATA18[6] = new int[] {16, 3600, 9600, 0};
+        POTION_DATA18[8] = new int[] {18, 1800, 4800, 0};
+        POTION_DATA18[9] = new int[] {5, 3600, 9600, 1800};
+        POTION_DATA18[10] = new int[] {2, 1800, 4800, 0};
+        POTION_DATA18[11] = new int[] {8, 3600, 9600, 1800};
+        POTION_DATA18[12] = new int[] {7, 0, 0, 0};
+        POTION_DATA18[13] = new int[] {13, 3600, 9600, 0};
+        POTION_DATA18[14] = new int[] {14, 3600, 9600, 0};
+    }
+
+    /**
+     * {@code PotionHelper.getPotionEffects(int meta, boolean)}: the effects of a 1.8 potion's damage value (bits 0-3 the effect, bit 5 tier II,
+     * bit 6 extended). Null for water and the bottles that carry no effect, as in 1.8.
+     */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> potionEffects(int meta, boolean ignored) {
+        int[] d = POTION_DATA18[meta & 15];
+        if (d == null) return null;
+        var potion = legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(d[0]);
+        if (potion == null) return null;
+        boolean tier2 = (meta & 32) != 0 && d[3] > 0 || (meta & 32) != 0 && d[1] == 0;
+        int amp = (meta & 32) != 0 ? 1 : 0;
+        int duration = d[1] == 0 ? 1 : (meta & 64) != 0 ? d[2] : tier2 ? d[3] : d[1];
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> out = new java.util.ArrayList<>();
+        out.add(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(potion, duration, amp));
+        return out;
+    }
+
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */
     public static int biomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(biome);

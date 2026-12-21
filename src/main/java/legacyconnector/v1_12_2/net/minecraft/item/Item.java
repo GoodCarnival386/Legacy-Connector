@@ -260,6 +260,24 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         if (isInCreativeTab(tab)) items.add(new ItemStack(this));
     }
 
+    /** 1.8: the tint of an item layer (a dyed palette); a mod overrides it. */
+    public int getColorFromItemStack(ItemStack stack, int renderPass) {
+        return 0xFFFFFF;
+    }
+
+    /** 1.8: whether an item's class (below the shim's own classes) overrides {@link #getColorFromItemStack}. */
+    public static final ClassValue<Boolean> MCC_COLOR18 = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Item.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
+                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                    if (m.getName().equals("getColorFromItemStack") && m.getParameterCount() == 2 && m.getParameterTypes()[0] == ItemStack.class) return true;
+                }
+            }
+            return false;
+        }
+    };
+
     protected boolean isInCreativeTab(CreativeTabs targetTab) {
         for (CreativeTabs t : getCreativeTabs()) if (t != null && t == targetTab) return true;
         CreativeTabs tab = getCreativeTab();

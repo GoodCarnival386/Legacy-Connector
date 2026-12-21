@@ -340,6 +340,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         vanillaModelAliases(out);
         itemModels(out);
         foreignParentTextures(out);
+        displayKeys18(out);
         orphanObjVariants(out);
         long itemsMs = (System.nanoTime() - t0) / 1_000_000;
         Stats stats = new Stats();
@@ -460,6 +461,33 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * {@code botania:items/lens} over hosted 1.7.10 Botania): each missing one goes through {@link #renamedTexture}. Runs only when mods of
      * another version are loaded, and reads only the 1.12.2 mods' own model files.
      */
+    /**
+     * 1.8 models name their camera transforms {@code thirdperson} and {@code firstperson} (one hand); 1.9 split them into
+     * {@code ..._righthand}/{@code ..._lefthand} and the game now reads only those, so a 1.8 block's item drew with no transform
+     * (an upright, oversized or mis-turned block in the inventory, hand and on the ground). The old keys are copied to both hands.
+     */
+    private static void displayKeys18(Map<String, Supplier<byte[]>> out) {
+        for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            if (r.legacyId == null || !"1.12.2".equals(org.kylepitcock.legacyconnector.core.LegacyMods.family(r.version))) continue;
+            String ns = Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
+            for (String file : org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.paths(ns)) {
+                if (!file.endsWith(".json") || !file.startsWith("assets/" + ns + "/models/") || out.containsKey(file)) continue;
+                JsonObject json = readJson(file);
+                if (json == null || !json.has("display") || !json.get("display").isJsonObject()) continue;
+                JsonObject display = json.getAsJsonObject("display");
+                boolean changed = false;
+                for (String[] k : new String[][] {{"thirdperson", "thirdperson_righthand", "thirdperson_lefthand"}, {"firstperson", "firstperson_righthand", "firstperson_lefthand"}}) {
+                    if (!display.has(k[0])) continue;
+                    var value = display.get(k[0]);
+                    for (int i = 1; i <= 2; i++) if (!display.has(k[i])) { display.add(k[i], value.deepCopy()); changed = true; }
+                }
+                if (!changed) continue;
+                byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
+                out.put(file, () -> bytes);
+            }
+        }
+    }
+
     private static void foreignParentTextures(Map<String, Supplier<byte[]>> out) {
         java.util.Set<String> own = new java.util.HashSet<>(), foreign = new java.util.HashSet<>();
         for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
