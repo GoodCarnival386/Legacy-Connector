@@ -227,7 +227,7 @@ public final class Redirects189 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void getSubItems(Object receiver, Item item, legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
         legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> out = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
-        ((Item) receiver).getSubItems(tab, out);
+        ((Item) receiver).mcc$subItemsAnyTab(tab, out);
         list.addAll(out);
     }
 
@@ -311,6 +311,65 @@ public final class Redirects189 {
         java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> out = new java.util.ArrayList<>();
         out.add(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(potion, duration, amp));
         return out;
+    }
+
+    /**
+     * {@code stack.getMetadata()} / {@code getItemDamage()} of 1.8: a vanilla potion carried its kind in the damage value (8193 regeneration,
+     * 8225 its tier II, 8257 its extended form); the modern potion keeps it in its contents, so the value is rebuilt from them.
+     */
+    public static int itemMeta(Object receiver) {
+        return itemMeta(receiver, "getMetadata");
+    }
+
+    /** {@code getItemDamage()} of any shim type (see {@link #itemMeta(Object)}). */
+    public static int itemDamage(Object receiver) {
+        return itemMeta(receiver, "getItemDamage");
+    }
+
+    /** The rewritten calls name the method on every shim type (a block's EnumType has getMetadata too): other receivers answer as they did. */
+    private static int itemMeta(Object receiver, String method) {
+        if (!(receiver instanceof ItemStack stack)) {
+            try {
+                return (Integer) receiver.getClass().getMethod(method).invoke(receiver);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        int damage = stack.getItemDamage();
+        if (damage != 0 || stack.isEmpty() || stack.getItem() == null
+                || stack.getItem().mcc$vanillaModern != net.minecraft.world.item.Items.POTION) return damage;
+        try {
+            var contents = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class.isInstance(stack)
+                    ? org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS) : null;
+            if (contents == null || contents.potion().isEmpty()) return 0;
+            var key = contents.potion().get().unwrapKey();
+            if (key.isEmpty()) return 0;
+            String name = key.get().location().getPath();
+            int flags = 0;
+            if (name.startsWith("long_")) { flags = 64; name = name.substring(5); }
+            else if (name.startsWith("strong_")) { flags = 32; name = name.substring(7); }
+            return switch (name) {
+                case "awkward" -> 16;
+                case "thick" -> 32;
+                case "mundane" -> 64;
+                case "regeneration" -> 8192 | 1 | flags;
+                case "swiftness" -> 8192 | 2 | flags;
+                case "fire_resistance" -> 8192 | 3 | flags;
+                case "poison" -> 8192 | 4 | flags;
+                case "healing" -> 8192 | 5 | flags;
+                case "night_vision" -> 8192 | 6 | flags;
+                case "weakness" -> 8192 | 8 | flags;
+                case "strength" -> 8192 | 9 | flags;
+                case "slowness" -> 8192 | 10 | flags;
+                case "leaping" -> 8192 | 11 | flags;
+                case "harming" -> 8192 | 12 | flags;
+                case "water_breathing" -> 8192 | 13 | flags;
+                case "invisibility" -> 8192 | 14 | flags;
+                default -> 0;
+            };
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
     }
 
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */

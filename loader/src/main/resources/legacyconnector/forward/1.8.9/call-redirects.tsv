@@ -14,3 +14,5 @@ virtual	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativeta
 static	net/minecraft/world/biome/Biome	getBiomeGenArray	()[L{S}net/minecraft/world/biome/Biome;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getBiomeGenArray
 virtual	*	getRegistryName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	registryName
 static	net/minecraft/potion/PotionHelper	getPotionEffects	(IZ)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionEffects
+virtual	*	getMetadata	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemMeta
+virtual	*	getItemDamage	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemDamage
