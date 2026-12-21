@@ -282,7 +282,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   the upload (`core/glsl/ClipMesh`: each primitive cut against the planes in eye space, before the projection, so the cut is exact; with no plane on
   the draw path does nothing more and allocates nothing), and a vertex buffer a mod keeps and draws again is read back and clipped with the planes
   current at that draw, as GL did. Seen in a client, scenario `clip1165-draw` (plain, Sodium, Iris with Complementary Reimagined): a wall cut at the
-  screen centre by the plane x >= 0, 0 of 18,867 pixels left on the cut side. Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
+  screen centre by the plane x >= 0, 0 of 18,867 pixels left on the cut side, both drawn directly and kept in a vertex buffer uploaded once and drawn
+  each frame through 1.16's `VertexBuffer.draw` (read back and clipped at that draw). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
   GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
   along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
   (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. The shade
@@ -320,7 +321,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
   (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light and computes its smooth-light matrix for the getters) and nothing pipes a world's quads
   through them. The state definitions mods add to `ModelBakery.STATIC_DEFINITIONS` (blocks whose models come from a fake state, such as item
-  frames) are loaded after the game's own, in the same model loading pass (`StaticDefinitions1165`); an id the game already loads is not loaded twice. Not checked in a client.
+  frames) are loaded after the game's own, in the same model loading pass (`StaticDefinitions1165`); an id the game already loads is not loaded twice. Checked in a
+  client (scenario `supplementaries1165-static-models`: every Supplementaries block has a model, the mod's static definitions are in the map).
+- Forge's `EntityType.Builder.setCustomClientFactory` (Forge 36 to 47): the client builds such a type's entity through the mod's factory with a message made from
+  the add packet and NeoForge's extra spawn data payload, then places it, gives it the server's id, uuid and motion and calls `readSpawnData` on the same
+  buffer, as Forge's spawn message did (`ClientSpawn1201`). Types built with `createNothing` (Aquaculture's bobber) were dropped on the client before.
+  Checked in a client (scenario `aquaculture1165-bobber`).
+- Data generation (`Datagen1201`) judges an array type by its element class: a run-time enum in a package called `datagen` (Supplementaries' wood types)
+  keeps `values()`.
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
   all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member
