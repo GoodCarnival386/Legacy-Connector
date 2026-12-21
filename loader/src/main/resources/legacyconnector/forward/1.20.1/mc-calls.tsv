@@ -1300,7 +1300,8 @@ net/minecraft/client/gui/components/EditBox	moveCursor	(I)V	Round12ClientCompat	
 net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	=args	Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,0,1	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
 net/minecraft/world/entity/LivingEntity	dropAllDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V
-net/minecraft/world/item/DiggerItem	$get$speed	()F	Round12Compat	diggerSpeed
+net/minecraft/world/item/DiggerItem	$get$speed	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	diggerSpeed
+net/minecraft/world/item/DiggerItem	$set$speed	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setDiggerSpeed	-
 net/minecraft/server/level/ServerPlayer	$get$latency	()I	Round12Compat	playerLatency
 net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	=	renderListBackground
 net/minecraft/client/gui/components/AbstractSelectionList	setRenderBackground	(Z)V	Round12ClientCompat	setRenderBackground
@@ -2467,3 +2468,8 @@ net/minecraft/world/item/ItemStack	$get$tag	()Lnet/minecraft/nbt/CompoundTag;	It
 net/minecraft/world/item/ItemStack	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	ItemStackNbt	setTag	-
 # Holder.Reference.getType() (private since 1.20.5; a 1.20.1 library telling intrusive holders apart): the 1.19.2 stage's reflective helper
 net/minecraft/core/Holder$Reference	getType	()Lnet/minecraft/core/Holder$Reference$Type;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	referenceType	(Lnet/minecraft/core/Holder$Reference;)Lnet/minecraft/core/Holder$Reference$Type;
+# 1.20.1 SynchedEntityData.itemsById (a map; an array since 1.20.5) and lock (gone since 1.20.5): mahoutsukai collects an entity's data values
+net/minecraft/network/syncher/SynchedEntityData	$get$itemsById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	RemovedCalls1201	entityDataItems	-
+net/minecraft/network/syncher/SynchedEntityData	$get$lock	()Ljava/util/concurrent/locks/ReadWriteLock;	RemovedCalls1201	entityDataLock	-
+# 1.20.1 ClientPacketListener.callbackScreen (moved to the common listener as postDisconnectScreen): JourneyMap tells a Realms world by it
+net/minecraft/client/multiplayer/ClientPacketListener	$get$callbackScreen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	callbackScreen	-
