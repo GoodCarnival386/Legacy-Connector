@@ -307,6 +307,9 @@ public final class ResourceCompat {
                 return java.util.Optional.empty();
             }
         });
-        return names.map(set -> set.contains(entry)).orElse(true);
+        // a folder comes from the union file system without its trailing slash ("assets/mod/recipes"): the jar holds it as "assets/mod/recipes/"
+        // (translated jars write their folder entries). Kept as a union URL, mods that list their own folder through the jar (a jar: URL's
+        // JarFile) failed: they accept jar: and file: only. A folder with no entry of its own cannot be opened as a jar: URL and stays union.
+        return names.map(set -> set.contains(entry) || set.contains(entry + "/")).orElse(true);
     }
 }
