@@ -31,7 +31,6 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumColor120
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCommandFunction1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCoreLightningBoltMixin1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCoreOverlay1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCorePlayerSkin1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCrossbowApi1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCrossbowItem1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCustomProjectile1201;
@@ -43,8 +42,6 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumGeckoRen
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumKubeJS1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumLootCompat1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumMixinCompat1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumPlayerSkinFetcher1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumPowersScreen1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumProjectileExplosion1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumRenderLayer1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumRendererRotation1201;
@@ -1288,7 +1285,6 @@ public final class Forge1201Transformer {
         int palladiumAccessoryScreenChanges = 0;
         int palladiumAddonPackCheckboxChanges = 0;
         int palladiumAdvancementWidgetChanges = 0;
-        int palladiumPowersScreenChanges = 0;
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
@@ -1299,8 +1295,6 @@ public final class Forge1201Transformer {
         int palladiumGeckoAnimationChanges = 0;
         int palladiumGeckoModelAnimationChanges = 0;
         int palladiumCommandFunctionChanges = 0;
-        int palladiumPlayerSkinChanges = 0;
-        int palladiumPlayerSkinFetcherChanges = 0;
         int palladiumFlightHandlerChanges = 0;
         int palladiumFlightTakeoffGraceChanges = 0;
         int palladiumFlightStateTraceChanges = 0;
@@ -1396,13 +1390,6 @@ public final class Forge1201Transformer {
             viaCalls += ForgeNamespace1201.apply(node);
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
-            // Replace the removed SkinTextureCallback API before the generic soft-link pass.
-            int palladiumPlayerSkinFetcherChange = compatPasses.run(node, PalladiumPlayerSkinFetcher1201::apply);
-            palladiumPlayerSkinFetcherChanges += palladiumPlayerSkinFetcherChange;
-            // Adapt before Mc1201Migration redirects AddLayers.getSkin(String) to ClientCompat.getSkin.
-            // The PalladiumCore adapter must see and retarget the original lookup before that generic pass.
-            int palladiumPlayerSkinChange = compatPasses.run(node, PalladiumCorePlayerSkin1201::apply);
-            palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
             if (!olderSource()) viaCalls += FrameNames1192Pass.apply1201(node, hierarchy);
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
             if (olderSource()) {
@@ -1533,8 +1520,6 @@ public final class Forge1201Transformer {
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
             SlimeDimensions1201.apply(node);
-            int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
-            palladiumPowersScreenChanges += palladiumPowersScreenChange;
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
             palladiumSelectionListChanges += palladiumSelectionListChange;
             int mixinResigned = 0;
@@ -1590,11 +1575,11 @@ public final class Forge1201Transformer {
             migrated.put(node, containedHandlers + vertexBridges + mixinResigned + viaCalls + changed.total() + palladiumChanges + palladiumAddonPackChange
                     + palladiumWidgetButtonChange + palladiumMixinChange + palladiumCrossbowChange + palladiumCrossbowApiChange + palladiumLootChange
                     + palladiumAccessoryScreenChange + palladiumAddonPackCheckboxChange
-                    + palladiumAdvancementWidgetChange + palladiumPowersScreenChange
+                    + palladiumAdvancementWidgetChange
                     + palladiumSelectionListChange + palladiumSuitStandChange
                     + palladiumTailoringScreenChange + palladiumSheepColorChange
-                    + palladiumRendererRotationChange + palladiumRenderLayerChange + palladiumPlayerSkinChange
-                    + palladiumPlayerSkinFetcherChange + palladiumCommandFunctionChange
+                    + palladiumRendererRotationChange + palladiumRenderLayerChange
+                    + palladiumCommandFunctionChange
                     + palladiumFlightHandlerChange + palladiumFlightTakeoffGraceChange + palladiumFlightStateTraceChange
                     + palladiumFlightInputTraceChange + palladiumCustomProjectileChange
                     + palladiumProjectileExplosionChange + palladiumCustomProjectileRendererChange
@@ -2117,10 +2102,6 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium TreeAbilityWidget tooltip frame lookup migrated from removed AdvancementWidgetType#getIndex() to the preserved 1.21.1 enum order: "
                     + palladiumAdvancementWidgetChanges + " call site(s)");
         }
-        if (palladiumPowersScreenChanges > 0) {
-            result.notes.add("Palladium PowersScreen suppresses the modern Screen background/blur hook while preserving its custom contents: "
-                    + palladiumPowersScreenChanges + " screen class(es)");
-        }
         if (palladiumSelectionListChanges > 0) {
             result.notes.add("Palladium list widgets: " + palladiumSelectionListChanges
                     + " bytecode site(s) migrated (legacy x0 position fields to getX/setX, three legacy render preferences to 1.21.1 hooks, and verified no-op narration overrides)");
@@ -2148,14 +2129,6 @@ public final class Forge1201Transformer {
         if (palladiumCommandFunctionChanges > 0) {
             result.notes.add("Palladium CommandAbility and EnergyBeamAbility command-function execution migrated to the 1.21.1 queued API: "
                     + palladiumCommandFunctionChanges + " call site(s)");
-        }
-        if (palladiumPlayerSkinChanges > 0) {
-            result.notes.add("PalladiumCore player-skin lambda migrated in place from String to NeoForge PlayerSkin.Model; the original AddLayers callback and per-entity exception handling are preserved: "
-                    + palladiumPlayerSkinChanges + " lambda(s)");
-        }
-        if (palladiumPlayerSkinFetcherChanges > 0) {
-            result.notes.add("Palladium PlayerSkinFetcher migrated from the removed SkinTextureCallback to SkinManager.getOrLoad / CompletableFuture.whenComplete: "
-                    + palladiumPlayerSkinFetcherChanges + " fetcher class(es)");
         }
         if (ownUnit) {
             String suffix = "_l" + VER.id().replaceAll("[^a-z0-9]", "");
