@@ -2,6 +2,8 @@
 # declares it (Mc1201Hierarchy completes superclass chains with it when it merges types for stack map frames: a frame merging two damage source
 # stand-ins must meet at their common stand-in, not at Object). Mc1201TablesAuditTest keeps it equal to the sources. Columns: stand-in, super class.
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/VolumeSlider1192	net/minecraft/client/gui/components/AbstractSliderButton
+org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryResourceAccess1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyTooltipAccessor1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192	net/minecraft/world/damagesource/DamageSource

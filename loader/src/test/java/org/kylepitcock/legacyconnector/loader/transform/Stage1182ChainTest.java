@@ -52,9 +52,11 @@ class Stage1182ChainTest {
             assertTrue(e.getKey().startsWith("net/minecraftforge/"), e.getKey());
             // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client), or the game class a
             // Forge wrapper became (stage C: DataSerializerEntry is the EntityDataSerializer it wrapped), or a Forge 36 stand-in of stage A1 for API
-            // that lasted until Forge 40 (the vertex pipeline, perspective and item models: v1_16_5)
+            // that lasted until Forge 40 (the vertex pipeline, perspective and item models: v1_16_5), or a Forge 43 event no later Forge posts (stage C:
+            // the chat preview event, v1_19_2)
             assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
                     || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/") || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_16_5/")
+                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_19_2/")
                     || e.getValue().startsWith("net/minecraft/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
