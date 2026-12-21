@@ -639,6 +639,11 @@ E	net/minecraft/client/renderer/texture/TextureAtlas	getLoadedSprites	(Lnet/mine
 # for a performance mod's atlas code injects at the loop's return and shadows the file lookup; the loader reaches the step through the loop
 E	net/minecraft/client/renderer/texture/TextureAtlas	getBasicSpriteInfos	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;	private
 E	net/minecraft/client/renderer/texture/TextureAtlas	getResourceLocation	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	private
+# 1.16-1.19.2 zip pack read points (FilePackResourcesLegacy1182Mixin; a library serves a pack's overrides folder by injecting into them): with a
+# legacy mixin on the class, 1.21.1's reads go through them (LegacyMixinPlugin.LEGACY_FILE_PACK)
+E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
+E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.19.2 ItemRenderer.fillRect (the durability bar quads), for mods' invokers (BufferBuilder is the layer's CompatBufferBuilder): ItemRendererFillRectLegacy1192Mixin
 E	net/minecraft/client/renderer/entity/ItemRenderer	fillRect	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIIII)V	private
 # the per-texture step built its TextureAtlasSprite.Info there (1.19.3 folded it into SpriteContents); the layer's copy builds the stand-in

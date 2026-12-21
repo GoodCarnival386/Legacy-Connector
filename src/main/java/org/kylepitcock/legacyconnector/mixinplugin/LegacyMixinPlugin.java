@@ -275,7 +275,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     public static final String LEGACY_SPRITE_LOADER = "legacyconnector.legacySpriteLoader";
     /** Set when a legacy mod's mixin applied to the texture atlas: 1.19.2's atlas points run (TextureAtlasLegacy1192Mixin, SpriteLoaderLegacy1201Mixin). */
     public static final String LEGACY_TEXTURE_ATLAS = "legacyconnector.legacyTextureAtlas";
+    /** Set when a legacy mod's mixin applied to the zip pack: its reads go through 1.18's read points (FilePackResourcesLegacy1182Mixin). */
+    public static final String LEGACY_FILE_PACK = "legacyconnector.legacyFilePack";
+    /** Set when a legacy mod's mixin applied to 1.16-1.19.2's folder pack: pack folders open as it (FolderPacksLegacy1182Mixin). */
+    public static final String LEGACY_FOLDER_PACK = "legacyconnector.legacyFolderPack";
     private static final Map<String, String> LEGACY_COPIES = Map.of(
+            "net/minecraft/server/packs/FilePackResources", LEGACY_FILE_PACK,
+            "org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165", LEGACY_FOLDER_PACK,
             "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask", LEGACY_REBUILD_TASK,
             "net/minecraft/client/renderer/texture/SpriteLoader", LEGACY_SPRITE_LOADER,
             "net/minecraft/client/renderer/texture/TextureAtlas", LEGACY_TEXTURE_ATLAS);

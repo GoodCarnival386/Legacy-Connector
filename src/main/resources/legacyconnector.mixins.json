@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "FilePackResourcesLegacy1182Mixin",
+    "FolderPacksLegacy1182Mixin",
     "SetWalkTargetFromBlockMemoryLegacy1182Mixin",
     "LegacyMerchantOffersSaveMixin", "ArmorStandItemRandomizePose1192Mixin", "MobEffectLegacyModifierValue1201Mixin", "BoatItemLegacyBoat1201Mixin", "MobLegacyEnchantDamage1201Mixin", "SlimeLegacyEnchantDamage1201Mixin", "EntityLegacyEntryPoint1201Mixin", "ThrownPotionLegacySplash1201Mixin", "JeiFluidHelperTooltipLegacy1201Mixin", "StriderSteer1192Mixin", "SavedDataWriteAttributionMixin",
     "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "PoiTypesRegisterAccess", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin", "RepairItemRecipeLegacy1201Mixin", "MapItemDataPacketLegacy1201Mixin", "FilePackResourcesLegacy1201Mixin", "ResourcePackLoaderLegacy1201Mixin",
