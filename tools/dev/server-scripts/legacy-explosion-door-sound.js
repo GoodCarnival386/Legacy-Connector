@@ -18,7 +18,7 @@ if (tick == 0) {
   cmd("gamerule tntExplosionDropDecay false");
   var ys = [64, -50, -60], k = 0;
   function cube(cx, cy, cz) { var n = 0; for (var a = -3; a <= 3; a++) for (var b = -3; b <= 3; b++) for (var c = -3; c <= 3; c++) if (!lvl().getBlockState(bp(cx + a, cy + c, cz + b)).isAir()) n++; return n; }
-  function fill(bx, by, bz) { for (var a = 0; a < 7; a++) for (var b = 0; b < 7; b++) for (var c = 0; c < 7; c++) lvl().setBlock(bp(bx + a, by - 3 + c, bz + b), Blocks.STONE.defaultBlockState(), 2); }
+  function fill(bx, by, bz) { for (var a = 0; a < 7; a++) for (var b = 0; b < 7; b++) for (var c = 0; c < 7; c++) lvl().setBlock(bp(bx + a, by - 3 + c, bz + b), Blocks.DIRT.defaultBlockState(), 2); }
   EXPL = [];
   ys.forEach(function (Y) {
     ["modern", "legacy createExplosion", "legacy newExplosion"].forEach(function (kind) {
@@ -67,7 +67,7 @@ if (tick == 0) {
   // a door through the legacy placement call
   var ID = Java.type("legacyconnector.v1_7_10.net.minecraft.item.ItemDoor");
   SOUNDS.length = 0;
-  lvl().setBlock(bp(X, 63, Z + 40), Blocks.STONE.defaultBlockState(), 2);
+  lvl().setBlock(bp(X, 63, Z + 40), Blocks.DIRT.defaultBlockState(), 2);
   ID.placeDoorBlock(w, X, 64, Z + 40, 0, LB.wooden_door);
   out.push("door placed: " + lvl().getBlockState(bp(X, 64, Z + 40)).getBlock() + " sounds=" + SOUNDS.join(","));
   out.join("\n");
