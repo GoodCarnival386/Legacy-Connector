@@ -115,6 +115,35 @@ class DownloadingPackFinder1165Test {
         assertNull(new AssetIndex1165(assets.toFile(), "missing").getFile(ResourceLocation.withDefaultNamespace("sounds/ambient/cave1.ogg")));
     }
 
+    /** A mod finder with its own download: the queue's downloader hands it each request; the file it selects is the result, a failure fails it. */
+    @Test
+    void aModsOwnDownloadIsTheQueuesDownload() throws Exception {
+        File file = new File("pack.zip");
+        DownloadingPackFinder1165 mine = new DownloadingPackFinder1165(new File("server-resource-packs"), new AssetIndex1165()) {
+            @Override
+            public java.util.concurrent.CompletableFuture<?> downloadAndSelectResourcePack(String url, String hash) {
+                clearServerPack();
+                return java.util.concurrent.CompletableFuture.supplyAsync(() -> url).thenCompose(u -> u.endsWith("/ok") ? setServerPack(file, null)
+                        : java.util.concurrent.CompletableFuture.failedFuture(new java.io.IOException("404")));
+            }
+        };
+        java.util.List<String> game = new java.util.ArrayList<>();
+        net.minecraft.client.resources.server.PackDownloader original = (requests, callback) -> game.add("game");
+        java.util.concurrent.atomic.AtomicReference<net.minecraft.server.packs.DownloadQueue.BatchResult> result = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.UUID ok = java.util.UUID.randomUUID(), bad = java.util.UUID.randomUUID();
+        new ServerPackDownloads1165.Routed(original, () -> mine, Runnable::run, Runnable::run).download(java.util.Map.of(
+                ok, new net.minecraft.server.packs.DownloadQueue.DownloadRequest(java.net.URI.create("http://example.invalid/ok").toURL(), null),
+                bad, new net.minecraft.server.packs.DownloadQueue.DownloadRequest(java.net.URI.create("http://example.invalid/bad").toURL(), null)), result::set);
+        assertEquals(java.util.Map.of(ok, file.toPath()), result.get().downloaded());
+        assertEquals(Set.of(bad), result.get().failed());
+        assertTrue(game.isEmpty());
+        assertFalse(new DownloadingPackFinder1165(new File("x"), new AssetIndex1165()).ownDownload());
+        // the game's own finder: the game's downloader
+        new ServerPackDownloads1165.Routed(original, () -> new DownloadingPackFinder1165(new File("x"), new AssetIndex1165()), Runnable::run, Runnable::run)
+                .download(java.util.Map.of(), r -> {});
+        assertEquals(java.util.List.of("game"), game);
+    }
+
     @SuppressWarnings("unchecked")
     private static Set<RepositorySource> realSources(PackRepository repository) throws Exception {
         Field f = PackRepository.class.getDeclaredField("sources");

@@ -25,13 +25,16 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * {@code PackSources1165}).
  * <p>
  * The server pack operations go to the game's {@link DownloadedPackSource}: {@link #downloadAndSelectResourcePack} pushes the pack (the queue
- * downloads, checks the hash and reloads), {@link #setServerPack} pushes a local file, {@link #clearServerPack} drops them. 1.21.1 never asks a finder
- * to download (a server's pack request goes to the queue directly), so a subclass's own {@code downloadAndSelectResourcePack} is not called by the game.
+ * downloads, checks the hash and reloads), {@link #setServerPack} pushes a local file, {@link #clearServerPack} drops them. A subclass with its own
+ * {@code downloadAndSelectResourcePack} downloads the server's packs itself, as in 1.16: the queue's downloader hands each request to it
+ * ({@link ServerPackDownloads1165}), and the file it then selects ({@code setServerPack}) is the download's result rather than a second push.
  */
 public class DownloadingPackFinder1165 extends ClientPackSource {
     /** 1.16's fields, by their names (mods read them by reflection). */
     private final File serverPackDir;
     private final AssetIndex1165 assetIndex;
+    /** Set while the queue downloads through this finder's own download: the file its {@code setServerPack} selects. */
+    private volatile CompletableFuture<Path> capture;
 
     public DownloadingPackFinder1165(File serverPackDir, AssetIndex1165 assetIndex) {
         super(assetsPath(), validator());
@@ -77,18 +80,50 @@ public class DownloadingPackFinder1165 extends ClientPackSource {
 
     /** 1.16's {@code clearServerPack}: no server pack any more. */
     public void clearServerPack() {
+        if (capture != null) return;   // the queue's own request is being downloaded: it replaces the old pack itself
         DownloadedPackSource packs = packs();
         if (packs != null) packs.popAll();
     }
 
     /** 1.16's {@code setServerPack}: {@code file} becomes the server pack (the source decoration is the queue's own since 1.20.3). */
     public CompletableFuture<Void> setServerPack(File file, PackSource source) {
+        CompletableFuture<Path> c = capture;
+        if (c != null) {
+            if (file != null) c.complete(file.toPath());
+            return CompletableFuture.completedFuture(null);
+        }
         DownloadedPackSource packs = packs();
         if (packs == null || file == null) return CompletableFuture.completedFuture(null);
         UUID id = UUID.nameUUIDFromBytes(file.getAbsolutePath().getBytes(StandardCharsets.UTF_8));
         packs.popAll();
         packs.pushLocalPack(id, file.toPath());
         return packs.waitForPackFeedback(id);
+    }
+
+    /** Whether this finder's class downloads server packs itself (a mod's override of 1.16's download). */
+    boolean ownDownload() {
+        try {
+            return getClass().getMethod("downloadAndSelectResourcePack", String.class, String.class).getDeclaringClass() != DownloadingPackFinder1165.class;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    /** One server pack through this finder's own download: the file it selected, or null when it failed (1.16 handled one pack at a time). */
+    synchronized Path downloadThroughOverride(String url, String hash, long timeoutSeconds) {
+        CompletableFuture<Path> c = new CompletableFuture<>();
+        capture = c;
+        try {
+            CompletableFuture<?> download = downloadAndSelectResourcePack(url, hash == null ? "" : hash);
+            if (download != null) download.get(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            // a failed download: no file, unless it selected one before failing
+        } finally {
+            capture = null;
+        }
+        return c.getNow(null);
     }
 
     private static DownloadedPackSource packs() {

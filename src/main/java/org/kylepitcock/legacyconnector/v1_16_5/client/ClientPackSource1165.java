@@ -34,11 +34,17 @@ public final class ClientPackSource1165 {
     /** A mod's write of {@code Minecraft.clientPackSource}: its finder answers from now on (null: the game's again). */
     public static void setClientPackSource(Minecraft minecraft, DownloadingPackFinder1165 finder) {
         source = finder;
+        if (finder != null && finder.ownDownload()) ServerPackDownloads1165.install(Minecraft.getInstance());
+    }
+
+    /** The finder a mod set, or the game's once asked for; null before either. */
+    static DownloadingPackFinder1165 current() {
+        return source;
     }
 
     /** A finder added to the repository's sources ({@code PackSources1165}): it becomes the game's finder, as 1.16's swap made it. */
     public static void adopt(Object finder) {
-        if (finder instanceof DownloadingPackFinder1165 f) source = f;
+        if (finder instanceof DownloadingPackFinder1165 f) setClientPackSource(Minecraft.getInstance(), f);
     }
 
     private static DownloadingPackFinder1165 gameFinder(Minecraft minecraft) {
