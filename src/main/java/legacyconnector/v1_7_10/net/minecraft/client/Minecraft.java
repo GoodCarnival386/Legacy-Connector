@@ -321,7 +321,8 @@ public class Minecraft {
     }
 
     public static boolean mcc$get$inGameHasFocus(Minecraft m) {
-        return mc().screen == null && mc().mouseHandler.isMouseGrabbed();
+        // a hidden test client never grabs the mouse (TestWindow): with no screen open it stands for the focused game a player has
+        return mc().screen == null && (mc().mouseHandler.isMouseGrabbed() || org.kylepitcock.legacyconnector.v1_7_10.client.TestWindow.hidden());
     }
 
     public static void mcc$set$inGameHasFocus(Minecraft m, boolean focus) {

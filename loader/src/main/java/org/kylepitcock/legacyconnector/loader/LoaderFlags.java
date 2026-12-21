@@ -51,6 +51,7 @@ public enum LoaderFlags {
     /** false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key). */
     FORGE1201_SOFTLINK("legacyconnector.forge1201.softlink", Type.STRING, "true", Category.COMPAT, "false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key)."),
     /** true or false: 1.2.5 hosting on or off, wins over the config key. */
+    MC1102("legacyconnector.mc1102", Type.STRING, "unset", Category.COMPAT, "true or false: 1.10.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key."),
     MC1112("legacyconnector.mc1112", Type.STRING, "unset", Category.COMPAT, "true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key."),
     /** true or false: 1.19.2 source-version handling on or off, wins over the config key. */
     MC1165("legacyconnector.mc1165", Type.STRING, "unset", Category.COMPAT, "true or false: 1.16.5 source-version handling on or off (off: Forge 1.16.5 jars are not taken), wins over the config key."),
@@ -101,6 +102,8 @@ public enum LoaderFlags {
     CHECK_JSON("legacyconnector.check.json", Type.PATH, "unset", Category.TOOL, "File the offline check writes its result to as JSON."),
     /** Directory the offline check keeps the translated jars in. */
     CHECK_KEEP("legacyconnector.check.keep", Type.PATH, "unset", Category.TOOL, "Directory the offline check keeps the translated jars in."),
+    /** Compiled runtime classes the offline check indexes the layer's own classes from (members a stand-in lacks are reported as missing). */
+    CHECK_LAYER_CLASSES("legacyconnector.check.layerClasses", Type.PATH, "unset", Category.TOOL, "Compiled runtime classes the offline check indexes the layer's own classes from."),
     /** -q: the offline check does not print the link report. */
     CHECK_QUIET("legacyconnector.check.quiet", Type.STRING, "", Category.TOOL, "-q: the offline check does not print the link report."),
     /** Vanilla jar of the offline check. */
