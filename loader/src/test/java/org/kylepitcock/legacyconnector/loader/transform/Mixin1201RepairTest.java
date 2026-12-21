@@ -353,6 +353,20 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void accessorNamedAfterA1165SrgIdTakesTheMojangNameWhenTheRefmapKeyWasRenamed() {
+        // a 1.16 accessor setField_238438_l_(float) implies the field field_238438_l_; Mcp1165Names renamed the refmap's key and value to x, so the
+        // implied id finds no entry there and is the reference itself (1.21.1: Font$StringRenderOutput.x)
+        ClassNode n = mixin("m/RenderOutputAccessor", "net/minecraft/client/gui/Font$StringRenderOutput");
+        MethodNode h = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setField_238438_l_", "(F)V", null, null);
+        h.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/RenderOutputAccessor", Map.of("x", "x:F"));
+        Mixin1201.apply(n, Map.of("field_238438_l_", "x"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of("value", "x"), h.visibleAnnotations.get(0).values);
+    }
+
+    @Test
     void explicitMcpNameOfA1165InvokerTakesTheMojangNameFromItsSrgRefmapEntry() {
         // Forge 1.16 mods wrote MCP names (setFireInfo); only the refmap tied them to the SRG name, and MCP names are not Mojang's (setFlammable)
         ClassNode n = mixin("m/FireInvoker", "net/minecraft/world/level/block/FireBlock");

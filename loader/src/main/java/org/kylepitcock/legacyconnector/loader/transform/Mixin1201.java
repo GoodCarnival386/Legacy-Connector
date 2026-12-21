@@ -3410,6 +3410,9 @@ final class Mixin1201 {
                 }
                 String implied = impliedName(m.name, invoker);
                 String ref = implied == null ? null : names.get(implied);
+                // a method named after a 1.16 SRG id ({@code setField_238438_l_}: Mixin implies the field {@code field_238438_l_}): the refmap entry for that
+                // id was renamed with the rest of the jar's 1.16 names (Mcp1165Names renames the keys too), so the id itself is the reference
+                if (ref == null && implied != null && Mcp1165Names.SRG_ID.matcher(implied).matches()) ref = implied;
                 if (ref == null) continue;
                 String mapped = mapMember(ref, ctx);
                 int paren = mapped.indexOf('(');
