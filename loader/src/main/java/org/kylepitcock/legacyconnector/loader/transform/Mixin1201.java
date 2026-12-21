@@ -1133,11 +1133,28 @@ final class Mixin1201 {
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
         // a row that spells the helper's descriptor out takes the invoker only when it is that same receiver-first shape (Botania's
         // AccessorLivingEntity.callCreateLootContext, row LivingEntity.createLootContext -> Loot1192.entityLootContext(LivingEntity, boolean, DamageSource))
-        if (rule.helperDesc() != null && !rule.helperDesc().equals(d.toString())) return false;
+        String call = d.toString();
+        if (rule.helperDesc() != null && !rule.helperDesc().equals(call)) {
+            // or the same shape with a super class of the target as the receiver (the target class is not public: MineshaftPieces.MineShaftPiece,
+            // whose helper Mineshaft1165 takes a StructurePiece)
+            if (!receiverWidened(rule.helperDesc(), call, target, h)) return false;
+            call = rule.helperDesc();
+        }
         owner.remove(a);
-        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
+        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + call);
         st.standInInstanceTests.putIfAbsent(mixinClass, target);
         return true;
+    }
+
+    /** {@code helperDesc} is {@code call} with its first parameter (the receiver, {@code target}) replaced by a super class of {@code target}. */
+    static boolean receiverWidened(String helperDesc, String call, String target, Mc1201Hierarchy h) {
+        Type[] want = Type.getArgumentTypes(helperDesc);
+        Type[] have = Type.getArgumentTypes(call);
+        if (want.length != have.length || want.length == 0 || !Type.getReturnType(helperDesc).equals(Type.getReturnType(call))) return false;
+        for (int i = 1; i < want.length; i++) if (!want[i].equals(have[i])) return false;
+        if (want[0].getSort() != Type.OBJECT) return false;
+        String receiver = want[0].getInternalName();
+        return receiver.equals(target) || (h != null && h.isSubclassOf(target, receiver));
     }
 
     /**
