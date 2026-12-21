@@ -486,6 +486,7 @@
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
     "BlockGetterClipHookMixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin", "EnchantmentLegacySoulSpeed1201Mixin", "LivingEntityLegacySoulSpeed1201Mixin",
+    "CommonHooksMissingMappings1201Mixin", "BaseMappedRegistryAliasesAccessor",
     "ButtonPressHookMixin",
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
