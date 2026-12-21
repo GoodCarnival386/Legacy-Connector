@@ -14,6 +14,8 @@ net/minecraft/client/gui/GuiButton	drawButton	(Lnet/minecraft/client/Minecraft;I
 net/minecraft/entity/Entity	getBrightness	(F)F	getBrightness	()F	none
 net/minecraft/entity/Entity	getBrightnessForRender	(F)I	getBrightnessForRender	()I	none
 net/minecraft/entity/Entity	moveRelative	(FFF)V	moveRelative	(FFFF)V	0,2,3
+# 1.12 renamed the living movement step and added the vertical input (flying); a 1.11 override takes strafe and forward, a 1.11 call passes no vertical
+net/minecraft/entity/EntityLivingBase	moveEntityWithHeading	(FF)V	travel	(FFF)V	0,2
 # tile renderers: 1.12 added the alpha (a 1.11 renderer ignores it); calls of the old form have their own redirects (alpha 1, as 1.12's dispatcher)
 net/minecraft/client/renderer/tileentity/TileEntitySpecialRenderer	renderTileEntityAt	(Lnet/minecraft/tileentity/TileEntity;DDDFI)V	render	(Lnet/minecraft/tileentity/TileEntity;DDDFIF)V	0,1,2,3,4,5	declarations
 net/minecraft/client/renderer/tileentity/TileEntitySpecialRenderer	renderTileEntityFast	(Lnet/minecraft/tileentity/TileEntity;DDDFILnet/minecraft/client/renderer/BufferBuilder;)V	renderTileEntityFast	(Lnet/minecraft/tileentity/TileEntity;DDDFIFLnet/minecraft/client/renderer/BufferBuilder;)V	0,1,2,3,4,5,7	declarations
@@ -22,3 +24,6 @@ net/minecraft/client/renderer/entity/RenderLiving	setLightmap	(Lnet/minecraft/en
 # 1.12 added the changing neighbour's position (fromPos) and the world/position of getMapColor (1.11 and 1.10.2 mods override the short forms)
 net/minecraft/block/Block	neighborChanged	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;)V	neighborChanged	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;)V	0,1,2,3
 net/minecraft/block/Block	getMapColor	(Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/block/material/MapColor;	getMapColor	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/block/material/MapColor;	0
+# 1.12 added the partial ticks to a GUI list entry's drawing and renamed setSelected to updatePosition (with partial ticks)
+net/minecraft/client/gui/GuiListExtended$IGuiListEntry	drawEntry	(IIIIIIIZ)V	drawEntry	(IIIIIIIZF)V	0,1,2,3,4,5,6,7
+net/minecraft/client/gui/GuiListExtended$IGuiListEntry	setSelected	(III)V	updatePosition	(IIIF)V	0,1,2
