@@ -2528,3 +2528,5 @@ net/minecraft/client/renderer/GameRenderer	getPositionTexLightmapColorShader	()L
 # new FoodProperties(nutrition, saturationModifier, isMeat, canAlwaysEat, fastFood, effects) (1.20.1's constructor; a record since 1.20.5): the
 # conversion subclasses already use through the record base (a subclass's super call has no NEW and keeps that path)
 net/minecraft/world/food/FoodProperties	<init>	(IFZZZLjava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	food	-
+# a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
+net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-
