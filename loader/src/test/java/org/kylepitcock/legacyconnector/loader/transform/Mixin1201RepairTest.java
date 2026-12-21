@@ -1405,6 +1405,42 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aReplacedHolderValueGoesBackIntoItsHolder() {
+        // 1.20.1 passed the value, 1.21.1 passes its holder: a @ModifyVariable at the head of the value now replaces the holder (row flags rewrap<p>)
+        record Case(String owner, String handlerDesc, String target, int ordinal, String wrapperDesc, String read, String back) {}
+        String ench = "Lnet/minecraft/world/item/enchantment/Enchantment;";
+        String recipe = "Lnet/minecraft/world/item/crafting/Recipe;";
+        String holder = "Lnet/minecraft/core/Holder;";
+        String recipeHolder = "Lnet/minecraft/world/item/crafting/RecipeHolder;";
+        List<Case> cases = List.of(
+                new Case("net/minecraft/world/item/ItemStack", "(" + ench + ")" + ench, "enchant(" + ench + "I)V", 0,
+                        "(" + holder + ")" + holder, "MixinTargetCompat.enchantmentOf", "MixinTargetCompat.withEnchantment"),
+                new Case("net/minecraft/client/player/LocalPlayer", "(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffect;",
+                        "removeEffectNoUpdate(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffectInstance;", 0,
+                        "(" + holder + ")" + holder, "MixinTargetCompat.effectOf", "MixinTargetCompat.withEffect"),
+                new Case("net/minecraft/stats/RecipeBook", "(" + recipe + ")" + recipe, "willHighlight(" + recipe + ")Z", 0,
+                        "(" + recipeHolder + ")" + recipeHolder, "MixinTargetCompat.recipeOf", "MixinTargetCompat.withRecipe"),
+                new Case("net/minecraft/world/item/enchantment/EnchantmentHelper", "(Ljava/util/Map;)Ljava/util/Map;",
+                        "setEnchantments(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V", 0,
+                        "(Lnet/minecraft/world/item/enchantment/ItemEnchantments;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;",
+                        "MixinTargetCompat.enchantmentMap", "MixinTargetCompat.withEnchantmentMap"));
+        for (Case c : cases) {
+            ClassNode n = mixin("m/SwapMixin", c.owner());
+            MethodNode swap = handler(n, "swap", c.handlerDesc());
+            swap.instructions.clear();
+            swap.instructions.add(new VarInsnNode(ALOAD, 1));
+            swap.instructions.add(new InsnNode(ARETURN));
+            injector(swap, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", c.target(), "HEAD", null);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, c.target() + ": " + st.repair.notes);
+            MethodNode w = find(n, "swap$mcc1201rewrap");
+            assertTrue(w != null, c.target() + ": wrapper added: " + st.repair.notes);
+            assertEquals(c.wrapperDesc(), w.desc, c.target());
+            assertEquals(List.of(c.read(), "SwapMixin.swap", c.back()), calls(w), c.target());
+        }
+    }
+
+    @Test
     void aReplacedValueWithNothingToCarryItGoesToTheAnswerHelper() {
         // 1.16-1.20 dropCustomDeathLoot(source, looting, recentlyHit): 1.21.1 has no looting parameter (row flag answer1)
         ClassNode n = mixin("m/LuckyMixin", "net/minecraft/world/entity/Mob");
