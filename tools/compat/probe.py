@@ -2,7 +2,7 @@
 """Link probe: translates a directory of legacy mod jars offline (no game) and adds the result to docs/data/mods.json,
 like the Sinytra Connector compatibility checker does for Fabric.
 
-usage: probe.py <jar-dir> [--mc 1.2.5|1.7.2|1.7.10|1.8.9|1.9.4|1.10.2|1.11.2|1.12.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
+usage: probe.py <jar-dir> [--mc 1.2.5|1.7.2|1.7.10|1.8.9|1.9.4|1.10.2|1.11.2|1.12.2|1.15.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
        probe.py --from-json probe.json [...]     (convert an earlier run without translating again)
 
 The jars are only read (test-mods/ stays gitignored, never commit or redistribute them); only results are written.
@@ -197,6 +197,7 @@ FORWARD_GAP_TASKS = {
     "1.18.2": "gap1182",
     "1.17.1": "gap1171",
     "1.16.5": "gap1165",
+    "1.15.2": "gap1152",
 }
 
 

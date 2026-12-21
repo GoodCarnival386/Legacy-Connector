@@ -736,6 +736,8 @@ registerGap('gap1171', '1.17.1', ':loader:genSrgMojang1171', 'generated/srg-moja
 // forward stages A1, A2, B and C. A raw run (no translation) also needs
 // -Pgap.extraRenames=<loader/build/generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/mc-classes.tsv> (MCP class names -> Mojang names)
 registerGap('gap1165', '1.16.5', ':loader:genSrgMojang1165', 'generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/srg-mojang.tsv')
+// 1.15.2 (docs/wiki/Legacy-1.15.2.md): like gap1165, with forward stage A0 first (the jars are recognised as 1.15.2 per jar)
+registerGap('gap1152', '1.15.2', ':loader:genSrgMojang1152', 'generated/srg-mojang-1152/legacyconnector/mappings/1.15.2/srg-mojang.tsv')
 
 // Offline mixin target census of Forge 1.20.1 jars (no game): ./gradlew mixinSurvey1201 -PsurveyJars=dir1,dir2 [-PsurveyReport=file]; ranked by tools/dev/mixin_census_1201.py
 tasks.register('mixinSurvey1201', JavaExec) {
