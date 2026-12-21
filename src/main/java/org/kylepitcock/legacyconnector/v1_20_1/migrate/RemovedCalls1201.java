@@ -228,6 +228,38 @@ public final class RemovedCalls1201 {
      */
     public static void canUpdate(Entity entity, boolean value) {}
 
+    private static volatile java.lang.reflect.Field nextTickTimeNanos;
+
+    private static java.lang.reflect.Field nextTickField() throws ReflectiveOperationException {
+        java.lang.reflect.Field f = nextTickTimeNanos;
+        if (f == null) {
+            f = net.minecraft.server.MinecraftServer.class.getDeclaredField("nextTickTimeNanos");
+            f.setAccessible(true);
+            nextTickTimeNanos = f;
+        }
+        return f;
+    }
+
+    /**
+     * {@code MinecraftServer.nextTickTime} (milliseconds of {@code Util.getMillis()} until 1.20.3; {@code nextTickTimeNanos} of {@code Util.getNanos()}
+     * since, the same clock): a mod doing long work in a tick reads it and sets it to now so the server does not try to catch up.
+     */
+    public static long nextTickTime(net.minecraft.server.MinecraftServer server) {
+        try {
+            return nextTickField().getLong(server) / 1_000_000L;
+        } catch (ReflectiveOperationException e) {
+            return net.minecraft.Util.getMillis();
+        }
+    }
+
+    public static void setNextTickTime(net.minecraft.server.MinecraftServer server, long millis) {
+        try {
+            nextTickField().setLong(server, millis * 1_000_000L);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("MinecraftServer.nextTickTimeNanos", e);
+        }
+    }
+
     /** {@code Potions.EMPTY_ID} (Forge 1.20.1: the key of the empty potion, which 1.21 dropped): the same key, {@code minecraft:empty}. */
     public static net.minecraft.resources.ResourceKey<net.minecraft.world.item.alchemy.Potion> emptyPotionId() {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.POTION,

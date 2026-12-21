@@ -2454,3 +2454,9 @@ net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$get$isSwimmin
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isSwimming	(Ljava/lang/Boolean;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	setBuilderIsSwimming	(Ljava/lang/Object;Ljava/lang/Boolean;)V
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$get$isBaby	()Ljava/lang/Boolean;	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	builderIsBaby	(Ljava/lang/Object;)Ljava/lang/Boolean;
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isBaby	(Ljava/lang/Boolean;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	setBuilderIsBaby	(Ljava/lang/Object;Ljava/lang/Boolean;)V
+# MinecraftServer.nextTickTime (ms until 1.20.3, nextTickTimeNanos since; Draconic's long explosions set it to now)
+net/minecraft/server/MinecraftServer	$get$nextTickTime	()J	RemovedCalls1201	nextTickTime	-
+net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	RemovedCalls1201	setNextTickTime	-
+# ItemStack.tag read and written as a field (Tinkers' tool stacks write their NBT into the stack): the stack's custom data, as getTag/setTag
+net/minecraft/world/item/ItemStack	$get$tag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getTag	-
+net/minecraft/world/item/ItemStack	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	ItemStackNbt	setTag	-
