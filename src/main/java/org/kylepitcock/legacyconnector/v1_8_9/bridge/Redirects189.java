@@ -236,6 +236,24 @@ public final class Redirects189 {
         list.addAll(out);
     }
 
+    /** {@code block.getSubBlocks(item, tab, list)} of 1.8 to 1.10, see {@link #getSubItems}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void getSubBlocks(Object receiver, Item item, legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> out = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
+        ((Block) receiver).getSubBlocks(tab, out);
+        list.addAll(out);
+    }
+
+    /** 1.8's armor type (0 helmet to 3 boots) as the equipment slot. */
+    public static EntityEquipmentSlot armorSlot(int armorType) {
+        return switch (armorType) {
+            case 0 -> EntityEquipmentSlot.HEAD;
+            case 1 -> EntityEquipmentSlot.CHEST;
+            case 2 -> EntityEquipmentSlot.LEGS;
+            default -> EntityEquipmentSlot.FEET;
+        };
+    }
+
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */
     public static int biomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(biome);
