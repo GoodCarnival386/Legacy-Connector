@@ -14,12 +14,4 @@ public final class ChatPacket1182 {
     public static ClientboundSystemChatPacket chatPacket(Component message, LegacyChatType1182 type, UUID sender) {
         return new ClientboundSystemChatPacket(message, type == LegacyChatType1182.GAME_INFO);
     }
-
-    /**
-     * {@code ClientPacketListener.handleChat(packet)} with such a packet: a mod showing a message locally as if the server had sent it (a library's
-     * "send to own chat"). The packet is a system message now, so the game's system-message handler shows it (chat, or above the hotbar).
-     */
-    public static void handleChat(net.minecraft.client.multiplayer.ClientPacketListener listener, ClientboundSystemChatPacket packet) {
-        listener.handleSystemChat(packet);
-    }
 }
