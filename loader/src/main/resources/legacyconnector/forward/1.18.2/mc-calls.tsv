@@ -767,3 +767,7 @@ net/minecraft/server/players/PlayerList	broadcastToAllExceptTeam	(Lnet/minecraft
 net/minecraft/server/level/ServerLevel	findNearestBiome	(Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;II)Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	findNearestBiome	-
 # 1.18.2 cat predicates by texture; 1.19 cat variants are a registry (Misc1182)
 net/minecraft/advancements/critereon/EntityPredicate$Builder	catType	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/critereon/EntityPredicate$Builder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	catType	-
+# 1.18.2 Entity.killed (void): a call reaches 1.20's boolean killedEntity, its answer dropped
+net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	=ret	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z
+# 1.18.2 light brightness by level; 1.19 by dimension type (Light1182, client)
+net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylepitcock/legacyconnector/v1_18_2/client/Light1182	getBrightness	-
