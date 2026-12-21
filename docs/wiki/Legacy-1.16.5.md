@@ -326,7 +326,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `GameRenderer.renderLevel`) or the new parameter that carries it on (`rewrap` flags: the partial tick of `GameRenderer.render` and `Gui.render` goes
   into their `DeltaTracker`, a model's colour channels into the packed colour of `ModelPart.render`/`compile` and `Model.renderToBuffer`,
   `LevelRenderer.renderLevel`'s camera pose stack into its frustum matrix, the grindstone's damage and count into the stack 1.21.1's
-  `removeNonCursesFrom` gets). Looting in `dropCustomDeathLoot` has no carrier: the handler reads the level Forge passed (the killer's looting through
+  `removeNonCursesFrom` gets; an effect, enchantment or recipe 1.21.1 passes as a holder goes back as the replacement's registry holder, a recipe under
+  its own id or else the call's, and `EnchantmentHelper.setEnchantments`' map becomes the stack's `ItemEnchantments`). The destination level of
+  `Entity.changeDimension` stays read-only: 1.21.1's portal computes the whole `DimensionTransition` before the call, and a position for another level
+  would have to be found the way Forge 47's teleporter did. Looting in `dropCustomDeathLoot` has no carrier: the handler reads the level Forge passed (the killer's looting through
   `LootingLevelEvent`, `DeathLooting1201`) and its answer (`answer` flag) moves `Mob.dropCustomDeathLoot`'s equipment drop roll by the difference, as
   1.16's `max(random - looting * 0.01, 0) < chance` did (client run `mc1165-death-looting`). The frame-time budget `nanoTime` is read and replaces
   nothing: 1.21.1's frame has no budget. A `@Redirect` whose handler also captures old target parameters gets them rebuilt by the row; one with `@Local` or other sugar on its
