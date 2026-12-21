@@ -46,6 +46,7 @@ net/minecraftforge/fml/event/lifecycle/GatherDataEvent	net/minecraftforge/forge/
 net/minecraftforge/fml/client/gui/GuiUtils	net/minecraftforge/client/gui/GuiUtils	hand
 net/minecraftforge/fml/client/gui/widget/ExtendedButton	net/minecraftforge/client/gui/widget/ExtendedButton	hand
 net/minecraftforge/common/extensions/IForgeWorld	net/minecraftforge/common/extensions/IForgeLevel	gen
+net/minecraftforge/common/extensions/IForgeWorldServer	net/minecraft/world/level/ServerLevelAccessor	hand
 net/minecraftforge/event/entity/living/EntityTeleportEvent	net/minecraftforge/event/entity/EntityTeleportEvent	gen
 net/minecraftforge/event/entity/living/EntityTeleportEvent$ChorusFruit	net/minecraftforge/event/entity/EntityTeleportEvent$ChorusFruit	gen
 net/minecraftforge/event/entity/living/EntityTeleportEvent$EnderEntity	net/minecraftforge/event/entity/EntityTeleportEvent$EnderEntity	gen

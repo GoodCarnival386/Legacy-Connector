@@ -190,7 +190,9 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    neither declares nor inherits, or whose moved original differs from the old body, is left alone and named once per class in the log ("swapped in place
    on the shim class: ...; left alone: ..."). A replaced method the shim class only inherits (Player API's `moveEntityWithHeading`, `jump`, `isOnLadder`
    on `EntityPlayerSP`) becomes an override in the mixin with the transformer's body, and its moved original calls the superclass method. The hook list
-   drops the sites a swap takes, so a dispatch never runs twice. The class swap list (`coremod-swaps-<mc>.txt`) gets an `inplace` line per class with
+   keys the hooks of a site a swap takes apart (`swapped:<site>`), so the places keyed by that site do not take them and a dispatch never runs twice; a
+   place of the modern game that the shim method never reaches lists the `swapped:` key too (`PANE_CONNECTS_AT`: CoFH Core replaces Forge's
+   `BlockPane.canPaneConnectTo` whole, the shim's `BlockPane` declares it, and 1.21's `IronBarsBlock` never calls it). The class swap list (`coremod-swaps-<mc>.txt`) gets an `inplace` line per class with
    the swapped and added overrides a shim superclass declares; at run time the player swap slots dispatch those from the modern player (slots
    `TRAVEL`, `JUMP`, `LADDER`, `ACTION_STATE` on top of tick, living update, sneaking, eye height...: `LivingEntity.travel`, `jumpFromGround`,
    `onClimbable`, `serverAiStep` (1.7.10's `updateEntityActionState`, where the local player's input reaches the move fields and the jump flag), each

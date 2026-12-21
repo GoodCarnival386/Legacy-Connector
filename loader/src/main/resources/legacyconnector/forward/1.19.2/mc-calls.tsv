@@ -1882,3 +1882,6 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderItem	(Lcom/mojan
 net/minecraft/advancements/critereon/TickTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Triggers1192	tick	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)Lnet/minecraft/advancements/critereon/PlayerTrigger$TriggerInstance;
 # 1.19.x ConnectionProtocol.getPacketId(flow, packet) answered an Integer, null for an unknown packet (1.19.4 made it an int: 1.20.1 stage)
 net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	packetId	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;
+# Transformation.toAffine and Matrix3f.svdDecompose (1.19.3 folded the first into Transformation.ensureDecomposed and moved the second to MatrixUtil)
+com/mojang/math/Transformation	toAffine	(Lorg/joml/Matrix4f;)Lcom/mojang/datafixers/util/Pair;	MathFacade1192	toAffine
+org/joml/Matrix3f	svdDecompose	()Lorg/apache/commons/lang3/tuple/Triple;	MathFacade1192	m3SvdDecompose

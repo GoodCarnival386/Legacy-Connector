@@ -300,15 +300,16 @@ public final class Registry1182 {
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class, registry),
                 "RegistryEvent.Register<ForgeWorldPreset>");
         if (own.size() == 0) return;
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2")
-                .warn("1.18.2 world types registered: {}; world presets are data pack entries in 1.21.1, these are not offered", own.keySet());
-        // the losses report, per mod
+        // each type becomes a data world preset in #minecraft:normal, its generator built by the type's factory per world seed
+        java.util.Map<net.minecraft.resources.ResourceLocation, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182> types =
+                new java.util.LinkedHashMap<>();
         for (Object id : own.keySet()) {
-            net.minecraft.resources.ResourceLocation rl = (net.minecraft.resources.ResourceLocation) id;
-            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.LEGACY_CALL,
-                    rl.getNamespace(), "world_type " + rl,
-                    "world type " + rl + " (Forge 40 world type registry): world presets are data pack entries in 1.21.1, it is not offered in world creation");
+            if (own.get((net.minecraft.resources.ResourceLocation) id) instanceof org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182 p) {
+                types.put((net.minecraft.resources.ResourceLocation) id, p);
+            }
         }
+        org.kylepitcock.legacyconnector.v1_18_2.world.WorldPresets1182.offer(types);
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").info("1.18.2 world types offered as world presets: {}", types.keySet());
     }
 
     private static boolean biomesPosted;
