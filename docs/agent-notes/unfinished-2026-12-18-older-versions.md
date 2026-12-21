@@ -45,8 +45,12 @@ The unresolved ones are mod-against-mod version mismatches in the archive, not l
 was in the folder. Thermal Expansion 3.0.0.2 needs another CoFH Core than the archive's 2.0.0.b7 (60 missing members).
 Layer gaps by jars (stubs and audit):
 1. `Entity.getShadowSize()` overridden, never called (6; also 8 in 1.7.2 and 1.7.10 jars): the shadow size of mod entities is ignored.
+   **Done** (2026-12-21 check): `client/ShadowOffset1710` measures the shadow from `posY + getShadowSize()`.
 2. `Container.retrySlotClick` overridden, never called (5): shift-click retries of mod containers.
+   **Done** (2026-12-21 check): `gui/LegacyMenu` runs 1.7.10's shift-click loop for containers that override it.
 3. `Item.getShareTag()` overridden, never called (5): items that keep their NBT off the client.
+   **Done** (2026-12-21): `v1_7_10/bridge/ShareTags1710` on the stack codec (beside 1.12.2's share tag): such a stack is sent without the
+   components its tag held; test `ShareTags1710Test`, not checked on a dedicated server with a client.
 4. CodeChickenLib 1.6.4 render API: `CCRenderState.useNormals`, `useModelColours`, `CCModel.render(..., IUVTransformation, ...)`,
    `IconTransformation`, `RayTracer.retraceBlock` (2-3 each; Forge Multipart family).
 5. `WorldChunkManager.getRainfall` / `findBiomePosition` overridden, never called (3).
