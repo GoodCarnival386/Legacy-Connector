@@ -418,6 +418,53 @@ class LaunchTest(unittest.TestCase):
         self.assertIn("Main", started[0])
 
 
+class StaleLaunchTest(unittest.TestCase):
+    """A kept launch names the snapshot loader jar of the Gradle call that wrote it; a later call that rebuilds :loader:jar deletes it, and the
+    game would start with no legacy mods. The run fails with the missing path instead."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def write(self, name, text):
+        p = os.path.join(self.tmp, name)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+        return p
+
+    def launch(self):
+        game = self.write("game.jar", "")
+        loader = os.path.join(self.tmp, "loader-snapshot.1.jar")
+        open(loader, "w").close()
+        cpfile = self.write("legacy cp.txt", game + "\n" + loader + "\n")
+        quoted = '"-DlegacyClassPath.file=' + cpfile.replace("\\", "\\\\") + '"'
+        vm = self.write("vm.txt", "-Dfoo=1\n" + quoted + "\n")
+        return self.write("launch.txt", "java\n@" + vm + "\n-cp\n" + game + "\nMain\n"), loader
+
+    def test_freshLaunchHasNothingMissing(self):
+        launch, _ = self.launch()
+        self.assertEqual([], client.missing_launch_entries(launch))
+        self.assertIsNone(client.stale_launch_error(launch, "client"))
+
+    def test_deletedLoaderJarMakesTheLaunchStale(self):
+        launch, loader = self.launch()
+        os.remove(loader)
+        self.assertEqual([loader], client.missing_launch_entries(launch))
+        err = client.stale_launch_error(launch, "client")
+        self.assertIn(loader, err)
+        self.assertIn("Rerun without REUSE", err)
+
+    def test_deletedClassPathEntryAndArgfileAreReported(self):
+        launch, _ = self.launch()
+        os.remove(os.path.join(self.tmp, "vm.txt"))
+        os.remove(os.path.join(self.tmp, "game.jar"))
+        missing = client.missing_launch_entries(launch)
+        self.assertIn(os.path.join(self.tmp, "vm.txt"), missing)
+        self.assertIn(os.path.join(self.tmp, "game.jar"), missing)
+
+
 class PerfJarsTest(unittest.TestCase):
     """The client copies the performance mods as quick-shots.sh does: EuphoriaPatcher only beside a Complementary shaderpack (without one it
     writes a download link to the system clipboard, which hidden test clients share with the user)."""

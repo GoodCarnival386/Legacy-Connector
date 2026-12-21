@@ -28,6 +28,14 @@ public final class Toasts1192 {
         }
     }
 
+    /** {@code component.visible = slots}: a component replacing the toasts sizes its own slot array (a configured toast count). */
+    public static void setVisible(Object component, ToastInstance1192<?>[] slots) {
+        synchronized (VISIBLE) {
+            if (slots == null) VISIBLE.remove(component);
+            else VISIBLE.put(component, slots);
+        }
+    }
+
     /** 1.19.2's {@code component.visible}: the component's list of slot ranges, made on first read (the mod adds to and removes from it). */
     public static java.util.List<ToastInstance1192<?>> visibleList(Object component) {
         synchronized (VISIBLE_LIST) {

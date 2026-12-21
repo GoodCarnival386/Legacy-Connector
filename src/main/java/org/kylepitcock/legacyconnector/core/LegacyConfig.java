@@ -260,6 +260,10 @@ public final class LegacyConfig {
             # 1.12.2 mods can read and change blocks below y=0 (down to the modern world bottom): a quarry mines the deepslate layers. Off: 1.12's world floor at y=0
             # (a mod that indexes chunk sections with y>>4 then never sees a negative y).
             legacy.deepWorld1122 = true
+            # Java deserialization (ObjectInputStream) in hosted legacy mods may only read the JDK's value types, the mod's own classes and its
+            # dependencies' (a crafted stream naming another class can run code while it is read; old mods read such data from the network).
+            # enforce: refuse the rest (one warning per class); log: allow everything but report what would be refused; off: no filter.
+            legacy.deserializationFilter = enforce
             # The loader drops its translation tables after mod discovery (read by the loader at startup).
             perf.releaseLoaderData = true
             # One loading warning listing translated mods with unresolved references or heavy stub use, shown once per set of mods.

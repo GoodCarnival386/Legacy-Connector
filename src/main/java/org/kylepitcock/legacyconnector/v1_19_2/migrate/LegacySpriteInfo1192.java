@@ -5,9 +5,10 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Minecraft 1.19.2's {@code TextureAtlasSprite.Info} (the name, frame size and animation of a texture an atlas loads), which 1.19.3 folded into
- * {@code SpriteContents}. A Forge 1.19.2 sprite loader is handed one and passes it to the sprite it builds ({@code LegacyAtlasSprite1192}).
+ * {@code SpriteContents}. A Forge 1.19.2 sprite loader is handed one and passes it to the sprite it builds ({@code LegacyAtlasSprite1192}). It is
+ * a stitcher entry, as 1.19.2's info was what the stitcher placed: a mod that stitches its own atlas registers it ({@link Atlases1192}).
  */
-public final class LegacySpriteInfo1192 {
+public final class LegacySpriteInfo1192 implements net.minecraft.client.renderer.texture.Stitcher.Entry {
     private final ResourceLocation name;
     /** The frame size: 1.19.2's fields, which mods' mixins into the atlas loading set (a texture type's own frame layout). */
     public int width;
@@ -19,14 +20,17 @@ public final class LegacySpriteInfo1192 {
         this.height = height;
     }
 
+    @Override
     public ResourceLocation name() {
         return name;
     }
 
+    @Override
     public int width() {
         return width;
     }
 
+    @Override
     public int height() {
         return height;
     }

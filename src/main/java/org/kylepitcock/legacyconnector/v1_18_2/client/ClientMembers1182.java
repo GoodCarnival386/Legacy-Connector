@@ -37,4 +37,90 @@ public final class ClientMembers1182 {
             boolean readExistingColor) {
         consumer.putBulkData(pose, quad, red, green, blue, 1.0F, light, overlay, readExistingColor);
     }
+
+    /** A read of 1.18.2's {@code ItemFrameRenderer.minecraft} (1.19 dropped the field): the client. */
+    public static net.minecraft.client.Minecraft itemFrameMinecraft(net.minecraft.client.renderer.entity.ItemFrameRenderer<?> renderer) {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
+
+    /**
+     * 1.18's {@code Sheets.createBannerMaterial(pattern)} / {@code createShieldMaterial(pattern)}: the material of the pattern's banner or shield texture
+     * on the banner or shield sheet, as 1.21.1's {@code Sheets.getBannerMaterial} builds it from the pattern's asset id (a mod that fills the material
+     * maps itself, Twilight Forest for its patterns, gets the material 1.21.1 would look up).
+     */
+    public static net.minecraft.client.resources.model.Material bannerMaterial(net.minecraft.world.level.block.entity.BannerPattern pattern) {
+        return new net.minecraft.client.resources.model.Material(net.minecraft.client.renderer.Sheets.BANNER_SHEET,
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.Banners1165.location(pattern, true));
+    }
+
+    public static net.minecraft.client.resources.model.Material shieldMaterial(net.minecraft.world.level.block.entity.BannerPattern pattern) {
+        return new net.minecraft.client.resources.model.Material(net.minecraft.client.renderer.Sheets.SHIELD_SHEET,
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.Banners1165.location(pattern, false));
+    }
+
+    /**
+     * 1.17-1.18 {@code Gui.renderSlot(x, y, partialTick, player, stack, seed)} (private, widened by mods' access transformers to draw a hotbar-style
+     * slot of their own): the item with its pick-up bounce, then its count and durability bar. 1.21.1's takes a {@code GuiGraphics} and a delta
+     * tracker; this draws the same way through the frame's graphics, with the bounce on the model-view matrix as 1.18 put it.
+     */
+    public static void renderSlot(net.minecraft.client.gui.Gui gui, int x, int y, float partialTick, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.item.ItemStack stack, int seed) {
+        if (stack.isEmpty()) return;
+        float pop = stack.getPopTime() - partialTick;
+        org.joml.Matrix4fStack view = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        if (pop > 0.0F) {
+            float scale = 1.0F + pop / 5.0F;
+            view.pushMatrix();
+            view.translate(x + 8, y + 12, 0.0F);
+            view.scale(1.0F / scale, (scale + 1.0F) / 2.0F, 1.0F);
+            view.translate(-(x + 8), -(y + 12), 0.0F);
+        }
+        try {
+            org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderAndDecorateItem(Minecraft.getInstance().getItemRenderer(), player, stack, x, y, seed);
+        } finally {
+            if (pop > 0.0F) {
+                view.popMatrix();
+                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+            }
+        }
+        Minecraft mc = Minecraft.getInstance();
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderGuiItemDecorations(mc.getItemRenderer(), mc.font, stack, x, y);
+    }
+
+    /**
+     * 1.17-1.18 {@code TextureAtlasSprite.getAnimationTicker()}: the sprite's animation (1.18's {@code AnimatedTexture}, a {@code Tickable}), null for a
+     * still sprite. 1.19.3 moved it into the sprite's contents; callers cast it and read its frames and each frame's index, as in 1.18 (widened in
+     * the layer's access transformer).
+     */
+    public static net.minecraft.client.renderer.texture.SpriteContents.AnimatedTexture animationTicker(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        return sprite == null ? null : org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAtlasSprite1192.animatedTexture(sprite);
+    }
+
+    /**
+     * 1.17-1.18 {@code BeaconRenderer.renderPart(pose, consumer, r, g, b, a, minY, maxY, x1, z1, ..., x4, z4, minU, maxU, minV, maxV)} (private,
+     * widened by mods that draw beams of their own): the four sides of a beam segment, full bright, as 1.18 drew them. 1.21.1's is private and takes a
+     * packed colour.
+     */
+    public static void beaconPart(PoseStack poseStack, VertexConsumer consumer, float r, float g, float b, float a, int minY, int maxY, float x1, float z1,
+            float x2, float z2, float x3, float z3, float x4, float z4, float minU, float maxU, float minV, float maxV) {
+        PoseStack.Pose pose = poseStack.last();
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x1, z1, x2, z2, minU, maxU, minV, maxV);
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x4, z4, x3, z3, minU, maxU, minV, maxV);
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x2, z2, x4, z4, minU, maxU, minV, maxV);
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x3, z3, x1, z1, minU, maxU, minV, maxV);
+    }
+
+    private static void beaconQuad(PoseStack.Pose pose, VertexConsumer consumer, float r, float g, float b, float a, int minY, int maxY, float minX,
+            float minZ, float maxX, float maxZ, float minU, float maxU, float minV, float maxV) {
+        beaconVertex(pose, consumer, r, g, b, a, maxY, minX, minZ, maxU, minV);
+        beaconVertex(pose, consumer, r, g, b, a, minY, minX, minZ, maxU, maxV);
+        beaconVertex(pose, consumer, r, g, b, a, minY, maxX, maxZ, minU, maxV);
+        beaconVertex(pose, consumer, r, g, b, a, maxY, maxX, maxZ, minU, minV);
+    }
+
+    private static void beaconVertex(PoseStack.Pose pose, VertexConsumer consumer, float r, float g, float b, float a, int y, float x, float z, float u,
+            float v) {
+        consumer.addVertex(pose, x, (float) y, z).setColor(r, g, b, a).setUv(u, v)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(pose, 0.0F, 1.0F, 0.0F);
+    }
 }

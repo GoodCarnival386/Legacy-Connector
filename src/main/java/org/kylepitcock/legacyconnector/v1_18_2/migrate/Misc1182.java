@@ -226,4 +226,27 @@ public final class Misc1182 {
         }
         return builder;
     }
+
+    /** A read of 1.16.5-1.18.2's {@code LevelStorageAccess.levelPath} (the world's folder; Simple Backups zips it): 1.19 keeps it as the level directory's path. */
+    public static java.nio.file.Path levelPath(net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access) {
+        return access.getLevelDirectory().path();
+    }
+
+    /** A read of 1.18.2's {@code Explosion.toBlow} (a {@code List}; 1.19 typed it {@code ObjectArrayList}): the explosion's own list, which mods fill. */
+    public static java.util.List<net.minecraft.core.BlockPos> toBlow(net.minecraft.world.level.Explosion explosion) {
+        return explosion.getToBlow();
+    }
+
+    private static final java.util.Map<String, net.minecraft.core.Direction> DIRECTIONS_BY_NAME = java.util.Arrays.stream(net.minecraft.core.Direction.values())
+            .collect(java.util.stream.Collectors.toUnmodifiableMap(net.minecraft.core.Direction::getName, d -> d));
+
+    /** 1.16-1.18.2's {@code Direction.BY_NAME}: each direction by its lower-case name (1.19 dropped the map; {@code Direction.byName} remains). */
+    public static java.util.Map<String, net.minecraft.core.Direction> directionsByName() {
+        return DIRECTIONS_BY_NAME;
+    }
+
+    /** A read of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource}: 1.19 keeps one biome source. */
+    public static net.minecraft.world.level.biome.BiomeSource runtimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        return generator.getBiomeSource();
+    }
 }

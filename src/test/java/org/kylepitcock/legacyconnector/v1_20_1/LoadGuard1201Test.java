@@ -127,6 +127,16 @@ class LoadGuard1201Test {
         LoadGuard1201.gameListener("gamemod", soft, true, () -> true).accept(new ListenerEvent());
         org.junit.jupiter.api.Assertions.assertThrows(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLinkException.class,
                 () -> LoadGuard1201.gameListener("gamemod", soft, false, () -> true).accept(new ListenerEvent()), "containment off: as the bus would have");
+        // a mod left out for a missing API: a later failure of its handlers (its static init never finished) is contained after loading too
+        Consumer<Event> uninitialized = event -> { throw new NoClassDefFoundError("Could not initialize class leftout.Main"); };
+        org.junit.jupiter.api.Assertions.assertThrows(NoClassDefFoundError.class,
+                () -> LoadGuard1201.gameListener("leftoutmod", uninitialized, true, () -> true).accept(new ListenerEvent()));
+        LoadGuard1201.LEFT_OUT.add("leftoutmod");
+        try {
+            LoadGuard1201.gameListener("leftoutmod", uninitialized, true, () -> true).accept(new ListenerEvent());
+        } finally {
+            LoadGuard1201.LEFT_OUT.remove("leftoutmod");
+        }
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.RegisterCommandsEvent.class));
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.level.LevelEvent.Load.class));
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.level.LevelEvent.Unload.class));

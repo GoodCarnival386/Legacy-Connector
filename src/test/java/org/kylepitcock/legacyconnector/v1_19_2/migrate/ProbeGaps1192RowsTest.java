@@ -53,12 +53,14 @@ class ProbeGaps1192RowsTest {
         String mig = "org/kylepitcock/legacyconnector/v1_19_2/migrate/";
         int checked = check("1.19.2", Map.of(mig + "ProbeGaps1192", ProbeGaps1192.class, mig + "ProbeClientGaps1192", ProbeClientGaps1192.class,
                 mig + "PredicateBuilders1192", PredicateBuilders1192.class));
-        assertEquals(24, checked, "rows checked");
+        // a floor, not the exact count: each row is checked on its own above, and lanes add rows (26 on 2026-12-21)
+        assertTrue(checked >= 26, "rows checked: " + checked);
     }
 
     @Test
     void stageDRowsHaveTheirHelpers() throws Exception {
         // 20: the FluidPredicate constructor row goes to PredicateGaps1201.newFluidPredicate (PredicateBuilders1201.fluidPredicate calls it)
-        assertEquals(20, check("1.20.1", Map.of("PredicateBuilders1201", PredicateBuilders1201.class)), "rows checked");
+        int checked = check("1.20.1", Map.of("PredicateBuilders1201", PredicateBuilders1201.class));
+        assertTrue(checked >= 20, "rows checked: " + checked);
     }
 }

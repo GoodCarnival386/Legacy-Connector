@@ -36,6 +36,10 @@ final class SuperStandIn1165Pass {
             new Rebase("net/minecraft/world/level/levelgen/structure/BoundingBox", "(IIII)V", "org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165"),
             // Forge 36's ModFileScanData.AnnotationData, a plain class: a record since Forge 37, final in NeoForge (the constructor is the same, the class
             // cannot be extended any more), so a mod's subclass extends the layer's copy of the old class
+            // CauldronBlock(properties): 1.16's cauldron had the level 0..3 in its own states; a mod's cauldron sets it in its constructor
+            "net/minecraft/world/level/block/CauldronBlock",
+            new Rebase("net/minecraft/world/level/block/CauldronBlock", "(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V",
+                    "org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165"),
             ANNOTATION_DATA,
             new Rebase(ANNOTATION_DATA, "(Lorg/objectweb/asm/Type;Ljava/lang/annotation/ElementType;Lorg/objectweb/asm/Type;Ljava/lang/String;Ljava/util/Map;)V",
                     "org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165"));

@@ -15,6 +15,8 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122;
  */
 public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener {
     // 1.12's fog and boss-sky state (mods read and set them by reflection; the modern renderer keeps its own)
+    /** The third-person camera distance of the last frame: 4 blocks, which 1.12.2 never changed (the modern camera uses 4 too). */
+    private float thirdPersonDistancePrev = 4.0F;
     private float bossColorModifier;
     private float bossColorModifierPrev;
     private boolean cloudFog;

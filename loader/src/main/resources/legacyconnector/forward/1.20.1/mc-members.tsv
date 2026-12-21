@@ -136,6 +136,7 @@ net/minecraft/world/entity/vehicle/AbstractMinecart	lz	:*	lerpZ
 net/minecraft/world/entity/vehicle/AbstractMinecart	lyr	:*	lerpYRot
 net/minecraft/world/entity/vehicle/AbstractMinecart	lxr	:*	lerpXRot
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	spawnParticlesOnBreak	:Z	spawnTerrainParticles
+net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	spawnParticlesOnBreak	:Z	spawnTerrainParticles
 # 1.20.5 named a map's centre after what it is
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	x	:*	centerX
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	z	:*	centerZ
@@ -154,3 +155,10 @@ net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	play
 # Forge's CreativeModeTab background (full texture path) is NeoForge's backgroundTexture (same default: tab_items.png)
 net/minecraft/world/item/CreativeModeTab	getBackgroundLocation	()Lnet/minecraft/resources/ResourceLocation;	getBackgroundTexture
 net/minecraft/world/item/CreativeModeTab	backgroundLocation	:Lnet/minecraft/resources/ResourceLocation;	backgroundTexture
+# Display's interpolation of its transformation (1.20.2 added a position/rotation interpolation beside it and named both)
+net/minecraft/world/entity/Display	setInterpolationDuration	(I)V	setTransformationInterpolationDuration
+net/minecraft/world/entity/Display	getInterpolationDuration	()I	getTransformationInterpolationDuration
+net/minecraft/world/entity/Display	setInterpolationDelay	(I)V	setTransformationInterpolationDelay
+net/minecraft/world/entity/Display	getInterpolationDelay	()I	getTransformationInterpolationDelay
+net/minecraft/world/entity/Display	DATA_INTERPOLATION_DURATION_ID	:Lnet/minecraft/network/syncher/EntityDataAccessor;	DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID
+net/minecraft/world/entity/Display	DATA_INTERPOLATION_START_DELTA_TICKS_ID	:Lnet/minecraft/network/syncher/EntityDataAccessor;	DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID

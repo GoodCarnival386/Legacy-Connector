@@ -1,0 +1,65 @@
+# The ten most-downloaded 1.19.2 Forge mods on Modrinth that link in the offline probe and are not in ATM 8 (engine/performance mods, bare libraries,
+# a data pack packed as a jar and a loader stub that downloads its mod at start left out), with their required libraries: one client for all of them.
+# Each section checks one mod's own behaviour where a script can see it, and that the mod logs no failure; the shots show the screens it changes.
+# No Chat Reports and Clumps, two of the ten, are engine mods (engine-mods.tsv: the layer skips them, their native 1.21.1 builds take their place),
+# so they are not in this run.
+# Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh top1192-ten
+mods: 1.19.2 CreativeCore_FORGE_v2.11.28_mc1.19.2
+mods: 1.19.2 PuzzlesLib-v4.4.3-1.19.2
+mods: 1.19.2 cloth-config-8.3.103-forge
+mods: 1.19.2 sound-physics-remastered-forge-1.19.2
+mods: 1.19.2 chat_heads-0.15.6-forge-1.19.2
+mods: 1.19.2 Searchables-forge-1.19.2
+mods: 1.19.2 shulkerboxtooltip-forge-3.2.2+1.19.2
+mods: 1.19.2 AmbientSounds_FORGE_v5.3.9_mc1.19.2
+mods: 1.19.2 cherishedworlds-forge-6.0.5
+mods: 1.19.2 carryon-forge-1.19.2
+mods: 1.19.2 VisualWorkbench-v4.2.4-1.19.2
+world: minecraft:flat
+
+# --- hosted: every mod and library runs (none failed)
+wait 40
+expect ^HOSTED 10/10$ :: (function(){var A=Java.type('org.kylepitcock.legacyconnector.api.LegacyApi');var ids=['creativecore','puzzleslib','sound_physics_remastered','chat_heads','searchables','shulkerboxtooltip','ambientsounds','cherishedworlds','carryon','visualworkbench'];var ok=0,miss=[];for(var i=0;i<ids.length;i++){if(A.isLoaded(ids[i]))ok++;else miss.push(ids[i]);}var r='HOSTED '+ok+'/'+ids.length+(miss.length?' missing '+miss.join(','):'');log.info('SCENARIO '+r);return r;})()
+
+# --- shulkerboxtooltip: a filled shulker box's tooltip is the mod's (its preview hint in place of the vanilla content lines)
+cmd /give @s minecraft:shulker_box[container=[{slot:0,item:{id:"minecraft:diamond",count:5}},{slot:1,item:{id:"minecraft:apple",count:3}}]]
+wait 10
+expect ^SHULKER hint=true .*$ :: (function(){var C=Java.type('net.minecraft.world.item.Item$TooltipContext');var F=Java.type('net.minecraft.world.item.TooltipFlag');var inv=mc.player.getInventory().items;var st=null;for(var k=0;k<inv.size();k++){if(inv.get(k).getItem().toString().indexOf('shulker')>=0){st=inv.get(k);break;}}if(st==null)return 'SHULKER none';var l=st.getTooltipLines(C.of(mc.level),mc.player,F.NORMAL);var t=[];for(var i=0;i<l.size();i++)t.push(l.get(i).getString());var hint=t.join(' ').toLowerCase().indexOf('shift')>=0;var r='SHULKER hint='+hint+' ~ '+t.join(' | ');log.info('SCENARIO '+r);return r;})()
+logabsent (?i)Exception[^\n]*shulkerboxtooltip
+
+# --- visualworkbench: a placed crafting table has the mod's block entity (it keeps and shows the grid's items)
+#     (read on the server thread: a server level answers no block entity to another thread)
+cmd /setblock ~3 ~ ~ minecraft:crafting_table
+wait 10
+expect ^VWB be=true .*$ :: (function(){var p=mc.player.blockPosition().offset(3,0,0);var lvl=server.overworld();var Sup=Java.type('java.util.function.Supplier');var r=server.submit(new Sup({get:function(){var be=lvl.getBlockEntity(p);return 'VWB be='+(be!=null)+' '+(be!=null?be.getClass().getName():lvl.getBlockState(p).toString());}})).join();log.info('SCENARIO '+r);return r;})()
+logabsent (?i)Exception[^\n]*visualworkbench
+
+# --- carryon: sneaking with an empty hand and using a chest picks it up (the chest leaves the world, the player carries it)
+cmd /setblock ~2 ~ ~2 minecraft:chest
+wait 10
+expect ^CARRY sent$ :: (function(){var sp=server.getPlayerList().getPlayers().get(0);var H=Java.type('net.minecraft.world.InteractionHand');var IS=Java.type('net.minecraft.world.item.ItemStack');var BHR=Java.type('net.minecraft.world.phys.BlockHitResult');var V=Java.type('net.minecraft.world.phys.Vec3');var D=Java.type('net.minecraft.core.Direction');var R=Java.type('java.lang.Runnable');server.execute(new R({run:function(){var p=sp.blockPosition().offset(2,0,2);for(var k=0;k<9;k++){if(sp.getInventory().getItem(k).isEmpty()){sp.getInventory().selected=k;break;}}sp.setShiftKeyDown(true);var res=sp.gameMode.useItemOn(sp,sp.level(),IS.EMPTY,H.MAIN_HAND,new BHR(V.atCenterOf(p),D.UP,p,false));log.info('SCENARIO CARRY result '+res);}}));return 'CARRY sent';})()
+wait 20
+expect ^CARRY gone=true .*$ :: (function(){var sp=server.getPlayerList().getPlayers().get(0);var p=sp.blockPosition().offset(2,0,2);var st=sp.level().getBlockState(p);var r='CARRY gone='+st.isAir()+' '+st.toString();log.info('SCENARIO '+r);return r;})()
+shot carryon-carrying
+logabsent (?i)Exception[^\n]*tschipp
+
+# --- chat_heads: a chat message shows with its sender's head
+cmd /say hello from the scenario
+wait 20
+shot chat-heads
+logabsent (?i)Exception[^\n]*(chat_heads|dzwdz)
+
+# --- sound_physics_remastered and ambientsounds: sounds play through the mods' processing for a while without a failure
+cmd /playsound minecraft:block.note_block.bell master @s ~ ~ ~
+wait 100
+logabsent (?i)Exception[^\n]*(soundphysics|sonicether|ambientsounds|team\.creative)
+
+# --- searchables and cherishedworlds: the world list (cherished worlds pins favourites there) and the key binds screen (searchable) open
+expect ^WORLDS open .*$ :: (function(){var S=Java.type('net.minecraft.client.gui.screens.worldselection.SelectWorldScreen');var T=Java.type('net.minecraft.client.gui.screens.TitleScreen');var R=Java.type('java.lang.Runnable');mc.execute(new R({run:function(){mc.setScreen(new S(new T()));}}));return 'WORLDS open requested';})()
+wait 20
+shot cherished-worlds-list
+expect ^KEYS open .*$ :: (function(){var K=Java.type('net.minecraft.client.gui.screens.options.controls.KeyBindsScreen');var R=Java.type('java.lang.Runnable');mc.execute(new R({run:function(){mc.setScreen(new K(null,mc.options));}}));return 'KEYS open requested';})()
+wait 20
+shot searchables-keybinds
+expect ^SCREEN .*$ :: (function(){var s=mc.screen;var r='SCREEN '+(s==null?'none':s.getClass().getName());log.info('SCENARIO '+r);return r;})()
+logabsent (?i)Exception[^\n]*(searchables|cherishedworlds|illusivesoulworks)

@@ -24,6 +24,7 @@ public final class LegacyToasts1122 {
      */
     static Toast modernOf(IToast legacy) {
         if (!drawnByLayer(legacy.getClass())) return null;
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.TutorialToast t && t.mcc$wrapped() instanceof Toast m) return m;
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast s) return (Toast) s.mcc$modern();
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.AdvancementToast a) return a.mcc$modern();
         return null;
@@ -128,13 +129,68 @@ public final class LegacyToasts1122 {
         }
     }
 
-    /** Draws a modern toast at the legacy toast's origin (the legacy stack placed it). */
+    /** 1.12.2's toast slot: every toast of a legacy stack is drawn in it, slots are 32 apart and slide in by 160. */
+    static final int SLOT_WIDTH = 160, SLOT_HEIGHT = 32;
+
+    /**
+     * Draws a modern toast at the legacy toast's origin (the legacy stack placed it). A modern toast larger than 1.12.2's slot (a long or
+     * multi-line system toast, a modded toast) is scaled down to fit it, against the slot's right edge and centred in its height, so it
+     * neither covers the next slot nor runs off the screen.
+     */
     public static IToast.Visibility drawModern(Object modern, long delta) {
         if (!(modern instanceof Toast toast)) return IToast.Visibility.HIDE;
         var gui = RenderContext.gui();
         if (gui == null) return delta >= 5000L ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
-        return toast.render(gui, net.minecraft.client.Minecraft.getInstance().getToasts(), delta) == Toast.Visibility.HIDE
-                ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
+        float[] fit = fitInSlot(toast.width(), toast.height());
+        boolean scaled = fit[0] != 1.0F;
+        if (scaled) {
+            gui.pose().pushPose();
+            gui.pose().translate(fit[1], fit[2], 0.0F);
+            gui.pose().scale(fit[0], fit[0], 1.0F);
+        }
+        try {
+            return toast.render(gui, net.minecraft.client.Minecraft.getInstance().getToasts(), delta) == Toast.Visibility.HIDE
+                    ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
+        } finally {
+            if (scaled) gui.pose().popPose();
+        }
+    }
+
+    /** The scale and offset ({scale, x, y}) that fit a toast of this size into 1.12.2's slot: {1, 0, 0} when it fits. */
+    static float[] fitInSlot(int width, int height) {
+        if (width <= SLOT_WIDTH && height <= SLOT_HEIGHT) return new float[] {1.0F, 0.0F, 0.0F};
+        float scale = Math.min((float) SLOT_WIDTH / Math.max(1, width), (float) SLOT_HEIGHT / Math.max(1, height));
+        scale = Math.min(1.0F, scale);
+        return new float[] {scale, SLOT_WIDTH - width * scale, (SLOT_HEIGHT - height * scale) / 2.0F};
+    }
+
+    // ------------------------------------------------------------------ 1.12.2's TutorialToast built by a mod
+
+    /** The modern tutorial toast of 1.12.2's constructor (icon by its 1.12.2 name; every 1.12.2 icon is a modern one). */
+    public static Object tutorial(String icon, net.minecraft.network.chat.Component title, net.minecraft.network.chat.Component subtitle, boolean progress) {
+        return new net.minecraft.client.gui.components.toasts.TutorialToast(tutorialIcon(icon), title, subtitle, progress);
+    }
+
+    static net.minecraft.client.gui.components.toasts.TutorialToast.Icons tutorialIcon(String icon) {
+        try {
+            return icon == null ? net.minecraft.client.gui.components.toasts.TutorialToast.Icons.MOVEMENT_KEYS
+                    : net.minecraft.client.gui.components.toasts.TutorialToast.Icons.valueOf(icon);
+        } catch (IllegalArgumentException e) {
+            return net.minecraft.client.gui.components.toasts.TutorialToast.Icons.MOVEMENT_KEYS;
+        }
+    }
+
+    public static void hideTutorial(Object modern) {
+        if (modern instanceof net.minecraft.client.gui.components.toasts.TutorialToast t) t.hide();
+    }
+
+    public static void tutorialProgress(Object modern, float progress) {
+        if (modern instanceof net.minecraft.client.gui.components.toasts.TutorialToast t) t.updateProgress(progress);
+    }
+
+    public static void drawTutorialIcon(String icon, int x, int y) {
+        var gui = RenderContext.gui();
+        if (gui != null) tutorialIcon(icon).render(gui, x, y);
     }
 
     /** A modern toast of another mod in a mod's own stack (a modded toast to that stack's rules). */

@@ -110,6 +110,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapChatSerializerSuper(node);
         swapBiomeSourceSuper(node);
         swapDamageSourceSuper(node, c);
         swapLootContextSuper(node);
@@ -568,6 +569,28 @@ public final class Mc1201Migration {
                     call.owner = standIn;
                     if (call.name.equals("<init>")) call.desc = ctorDesc;   // other super calls (writeToJson...) keep the descriptor the stand-in declares
                 }
+            }
+        }
+        node.superName = standIn;
+    }
+
+    /**
+     * A class extending the 1.20.1/1.19.2 chat {@code Component.Serializer} or {@code Style.Serializer}, which were Gson adapters then (a mod's own text
+     * adapter that writes extra component kinds and hands the rest to the base): in 1.21.1 both only hold codecs and static methods, so Gson refuses the
+     * object. Such a class extends the layer's adapter for that type instead, which reads and writes through the 1.21.1 codecs; the mod's own
+     * {@code serialize}/{@code deserialize} overrides still win, and its superclass calls follow.
+     */
+    private static void swapChatSerializerSuper(ClassNode node) {
+        final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer";
+        String standIn;
+        if ("net/minecraft/network/chat/Component$Serializer".equals(node.superName)) standIn = mig;
+        else if ("net/minecraft/network/chat/Style$Serializer".equals(node.superName)) standIn = mig + "$StyleAdapter";
+        else return;
+        String base = node.superName;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(base)) call.owner = standIn;
             }
         }
         node.superName = standIn;
@@ -2034,7 +2057,7 @@ public final class Mc1201Migration {
 
     /**
      * {@code =args}: the call keeps its name and receiver, its arguments are produced again from the old ones. The helper-name column lists one token per
-     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter; {@code Class.method@} takes none),
+     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), {@code this>getter} (a getter of the receiver), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter; {@code Class.method@} takes none),
      * and the helper-descriptor column is the new descriptor. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
      * converted (super constructors that lost an id, took a {@code Holder}...).
      */
@@ -2069,7 +2092,7 @@ public final class Mc1201Migration {
         // the new parameters already pushed by then (not for a constructor: its receiver is uninitialized)
         int receiver = -1;
         for (int j = 1; j < tokens.length; j++) {
-            if (tokens[j].contains("@this") && !call.name.equals("<init>")) {
+            if ((tokens[j].contains("@this") || tokens[j].strip().startsWith("this>")) && !call.name.equals("<init>")) {
                 receiver = next++;
                 il.add(new InsnNode(Opcodes.DUP));
                 il.add(new VarInsnNode(Opcodes.ASTORE, receiver));
@@ -2086,12 +2109,29 @@ public final class Mc1201Migration {
                 il.add(new InsnNode(tok.equals("true") ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
                 continue;
             }
+            if (tok.equals("null")) {
+                // a new reference parameter the old call had no value for (the campfire's placing entity, added in 1.19)
+                if (now[j].getSort() != Type.OBJECT && now[j].getSort() != Type.ARRAY) {
+                    throw new IllegalStateException("=args null for primitive parameter " + j + " in " + call.owner + "." + call.name + call.desc);
+                }
+                il.add(new InsnNode(Opcodes.ACONST_NULL));
+                continue;
+            }
             if (tok.matches("-?\\d+(\\.\\d+)?[Ff]")) {
                 // a new float parameter with a constant value ("8.0F": the wither rose's effect seconds that used to be hard-wired in the super call)
                 if (now[j].getSort() != Type.FLOAT) {
                     throw new IllegalStateException("=args float constant for non-float parameter " + j + " in " + call.owner + "." + call.name + call.desc);
                 }
                 il.add(new org.objectweb.asm.tree.LdcInsnNode(Float.parseFloat(tok.substring(0, tok.length() - 1))));
+                continue;
+            }
+            if (tok.startsWith("this>")) {
+                // "this>getter": what a getter of the receiver answers (GeckoLib 4.9's armor bone getters take the renderer's own model,
+                // getLeftArmBone() is getLeftArmBone(getGeoModel())); as the first new parameter the receiver is the value below the spilled arguments
+                if (call.name.equals("<init>")) throw new IllegalStateException("=args receiver getter in a constructor call: " + call.owner + "." + call.desc);
+                if (receiver >= 0) il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
+                else if (j == 0) il.add(new InsnNode(Opcodes.DUP));
+                il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, call.owner, tok.substring("this>".length()), "()" + now[j].getDescriptor(), false));
                 continue;
             }
             int getter = tok.indexOf('>');

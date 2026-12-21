@@ -49,6 +49,13 @@ public final class CoremodSites {
 
     record Listed(String site, String owner, String name, String desc, String op) {}
 
+    /**
+     * The key prefix the loader gives a hook whose method a coremod replaced and the shim class swaps in place (the loader's CoremodInPlaceSwaps): the swap
+     * runs the hook wherever the shim method is called, so places keyed by the method do not take it. A place of the modern game the shim method never
+     * reaches lists {@code SWAPPED + key} too.
+     */
+    public static final String SWAPPED = "swapped:";
+
     /** The hook lists the loader wrote, by place key, and which place takes which hook ({@link CoremodHookIndex}). */
     private static final CoremodHookIndex INDEX = new CoremodHookIndex();
     /** Site key (without the {@code @n} of repeats) to the hooks there, as the loader listed them. */
@@ -2072,6 +2079,11 @@ public final class CoremodSites {
                 if (seen.put(l.site + name, true) != null) continue;
                 total++;
                 if (replayed.containsKey(name)) continue;
+                // a hook of a method swapped in place runs through the swap (callers of the shim method): no place missing
+                if (l.site.startsWith(SWAPPED)) {
+                    total--;
+                    continue;
+                }
                 if (CoremodSitesWorld.handledNatively(l.site)) handled.merge(l.site, 1, Integer::sum);
                 else missing.merge(l.site, 1, Integer::sum);
             }
