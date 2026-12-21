@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -8,7 +9,9 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.Appender;
+import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.appender.OutputStreamAppender;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.LoggerConfig;
@@ -81,5 +84,81 @@ class LegacyStdoutTest {
         assertTrue(out.contains("[some.mod.Logger] an event of another logger"), out);
         assertTrue(out.contains("[STDOUT] a raw print"), out);
         assertTrue(out.indexOf("an event of another logger") == out.lastIndexOf("an event of another logger"), out);
+    }
+
+    /** Like TerminalConsoleAppender: appends under its own monitor and writes the line into the console stream (the wrapper). */
+    private static final class MonitorAppender extends AbstractAppender {
+        static final Object MONITOR = new Object();
+        volatile PrintStream console;
+        volatile boolean loggedUnderStreamLock;
+
+        MonitorAppender() {
+            super("Monitor", null, null, true, null);
+        }
+
+        @Override
+        public void append(LogEvent event) {
+            if (Thread.holdsLock(console)) loggedUnderStreamLock = true;
+            synchronized (MONITOR) {
+                console.print("[" + event.getLoggerName() + "] " + event.getMessage().getFormattedMessage() + "\n");
+            }
+        }
+    }
+
+    private MonitorAppender monitorSetup(ByteArrayOutputStream console) {
+        context = new LoggerContext("legacy-stdout-lock-test");
+        context.start();
+        Configuration config = context.getConfiguration();
+        MonitorAppender appender = new MonitorAppender();
+        appender.start();
+        config.addAppender(appender);
+        LoggerConfig root = config.getRootLogger();
+        for (String name : root.getAppenders().keySet()) root.removeAppender(name);
+        root.addAppender(appender, Level.INFO, null);
+        root.setLevel(Level.INFO);
+        context.updateLoggers();
+        appender.console = LegacyStdout.wrap(new PrintStream(console, true, StandardCharsets.UTF_8), context.getLogger("STDOUT"), false);
+        return appender;
+    }
+
+    @Test
+    void aRawPrintIsLoggedOutsideTheStreamsLock() {
+        ByteArrayOutputStream console = new ByteArrayOutputStream();
+        MonitorAppender appender = monitorSetup(console);
+        appender.console.println("a raw print");
+        synchronized (appender.console) {
+            // a caller holding the stream: its lines wait for the outermost call
+            appender.console.println("inside the caller's lock");
+        }
+        appender.console.println("after");
+        assertFalse(appender.loggedUnderStreamLock);
+        String out = console.toString(StandardCharsets.UTF_8);
+        assertTrue(out.contains("[STDOUT] a raw print"), out);
+        assertTrue(out.contains("[STDOUT] inside the caller's lock"), out);
+        assertTrue(out.indexOf("inside the caller's lock") < out.indexOf("[STDOUT] after"), out);
+    }
+
+    @Test
+    void printingAndLoggingAtOnceDoNotDeadlock() throws InterruptedException {
+        // KyleBeep/Legacy-Connector#698: one thread printed (stream lock, then the appender's monitor) while another logged (monitor,
+        // then the stream lock)
+        ByteArrayOutputStream console = new ByteArrayOutputStream();
+        MonitorAppender appender = monitorSetup(console);
+        org.apache.logging.log4j.Logger other = context.getLogger("some.mod.Logger");
+        Thread printer = new Thread(() -> { for (int i = 0; i < 2000; i++) appender.console.println("print " + i); }, "printer");
+        Thread logger = new Thread(() -> { for (int i = 0; i < 2000; i++) other.info("event {}", i); }, "logger");
+        printer.setDaemon(true);
+        logger.setDaemon(true);
+        printer.start();
+        logger.start();
+        printer.join(30_000);
+        logger.join(30_000);
+        if (printer.isAlive() || logger.isAlive()) {
+            context = null; // stopping the context would wait on the deadlocked appender
+            assertFalse(true, "printing and logging threads deadlocked");
+        }
+        String out = console.toString(StandardCharsets.UTF_8);
+        assertTrue(out.contains("[STDOUT] print 1999"), "last print missing");
+        assertTrue(out.contains("[some.mod.Logger] event 1999"), "last event missing");
     }
 }

@@ -70,3 +70,7 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderList	(Lcom/mojan
 net/minecraft/client/player/Input	tick	(Z)V	tick	(ZF)V	-	-	-
 net/minecraft/world/entity/LivingEntity	getExperienceReward	(Lnet/minecraft/world/entity/player/Player;)I	getBaseExperienceReward	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165.lastHurtByPlayer@this	-	-
 net/minecraft/world/entity/Mob	populateDefaultEquipmentSlots	(Lnet/minecraft/world/DifficultyInstance;)V	populateDefaultEquipmentSlots	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	1	-	-
+# 1.18.2 Entity.killed(level, victim) (void) is 1.19's boolean wasKilled, 1.20's killedEntity: an override answers it (the kill counts, as the default answers); a super call drops the answer
+net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z	-	const:true	-
+# 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
+net/minecraft/world/level/BaseSpawner	getPos	()Lnet/minecraft/core/BlockPos;	getPos	()Lnet/minecraft/core/BlockPos;	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165$OwnPos	-

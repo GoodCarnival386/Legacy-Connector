@@ -210,6 +210,28 @@ public final class ForgeApiTailClient1201 {
         return layerOverlay((RenderGuiLayerEvent) event);
     }
 
+    /**
+     * Forge 47's {@code new RenderGuiOverlayEvent.Pre/Post(window, graphics, partialTick, overlay)}: a mod that draws an overlay in place of the
+     * vanilla one (cancels its Pre) posts these itself so other mods' hooks around that overlay still run. NeoForge's event takes the frame's
+     * delta tracker and the layer's name (what listeners match on; a legacy listener's getOverlay() answers the overlay by that name); the
+     * layer itself draws nothing, as the poster has drawn the overlay already.
+     */
+    public static RenderGuiLayerEvent.Pre layerPre(com.mojang.blaze3d.platform.Window window, net.minecraft.client.gui.GuiGraphics graphics, float partialTick,
+            legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {
+        return new RenderGuiLayerEvent.Pre(graphics, Minecraft.getInstance().getTimer(), overlay.id(), layerOf(overlay));
+    }
+
+    /** {@link #layerPre}'s Post. */
+    public static RenderGuiLayerEvent.Post layerPost(com.mojang.blaze3d.platform.Window window, net.minecraft.client.gui.GuiGraphics graphics, float partialTick,
+            legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {
+        return new RenderGuiLayerEvent.Post(graphics, Minecraft.getInstance().getTimer(), overlay.id(), layerOf(overlay));
+    }
+
+    private static net.minecraft.client.gui.LayeredDraw.Layer layerOf(legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {
+        return (graphics, delta) -> {
+        };
+    }
+
     public static float layerPartialTick(RenderGuiLayerEvent event) {
         return partial(event.getPartialTick());
     }

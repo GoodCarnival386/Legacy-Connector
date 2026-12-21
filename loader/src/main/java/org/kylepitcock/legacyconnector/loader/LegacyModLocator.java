@@ -963,6 +963,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 // Legacy coremod transformers keep their own state and were written for one thread: one class at a time.
                 synchronized (coremods) {
                     var transformers = coremodsFor.apply(api);
+                    // frames merge this class's own set's classes first, also while other versions' coremods patch it
+                    return org.kylepitcock.legacyconnector.loader.transform.CompatClassWriter.within(transformers.frames(), () -> {
                     byte[] patched = transformers.apply(jar.path, name, bytes);
                     // another version's coremods hook into this class where their mods use it as their own (ForeignCoremods)
                     for (LegacyVersion other : foreignCoremods.others(api, jar.path, name)) {
@@ -975,6 +977,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         LOG.info("Legacy Connector: a legacy coremod of this mod set changes classes of {} (first: {}); its added members are part of the translated jar", jar.fileName(), name.replace('/', '.'));
                     }
                     return patched;
+                    });
                 }
             });
             // a coremod's mod container listed as a mod (CoreModContainers): a legacy @Mod or a modern mod of the same id wins

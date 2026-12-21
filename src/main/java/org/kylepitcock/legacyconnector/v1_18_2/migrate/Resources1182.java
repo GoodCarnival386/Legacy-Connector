@@ -99,4 +99,9 @@ public final class Resources1182 {
             return java.util.Optional.empty();
         }
     }
+
+    /** 1.18.2's {@code packType.getVersion(worldVersion)}: 1.19 asks the version for the pack type's format. */
+    public static int getVersion(net.minecraft.server.packs.PackType type, net.minecraft.WorldVersion version) {
+        return version.getPackVersion(type);
+    }
 }
