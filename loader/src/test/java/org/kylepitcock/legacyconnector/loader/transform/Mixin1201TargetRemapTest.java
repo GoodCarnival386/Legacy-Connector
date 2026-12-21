@@ -319,6 +319,66 @@ class Mixin1201TargetRemapTest implements Opcodes {
         n.accept(w);
     }
 
+    /**
+     * Do a Barrel Roll's HUD mixin (1.18.2) extends GuiComponent to draw with its helpers; 1.21.1's Gui has no such parent: the helpers become static calls
+     * (instance ones take the mixin first), the blit offset field its getter and setter, and the mixin extends Object.
+     */
+    @Test
+    void aGuiComponentMixinDrawsThroughStaticHelpers() {
+        String gc = Mixin1201.GUI_COMPONENT;
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode n = mixin("m/InGameHudMixin", "net/minecraft/client/gui/Gui");
+        n.superName = gc;
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, gc, "<init>", "()V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        n.methods.add(init);
+        MethodNode draw = new MethodNode(ACC_PUBLIC, "draw", "(" + ps + ")V", null, null);
+        draw.instructions.add(new VarInsnNode(ALOAD, 0));
+        draw.instructions.add(new VarInsnNode(ALOAD, 1));
+        for (int i = 0; i < 6; i++) draw.instructions.add(new InsnNode(ICONST_0));
+        draw.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "m/InGameHudMixin", "blit", "(" + ps + "IIIIII)V", false));
+        draw.instructions.add(new VarInsnNode(ALOAD, 1));
+        for (int i = 0; i < 5; i++) draw.instructions.add(new InsnNode(ICONST_0));
+        draw.instructions.add(new MethodInsnNode(INVOKESTATIC, "m/InGameHudMixin", "fill", "(" + ps + "IIIII)V", false));
+        draw.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "m/InGameHudMixin", "GUI_ICONS_LOCATION", "Lnet/minecraft/resources/ResourceLocation;"));
+        draw.instructions.add(new InsnNode(POP));
+        draw.instructions.add(new VarInsnNode(ALOAD, 0));
+        draw.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "m/InGameHudMixin", "blitOffset", "I"));
+        draw.instructions.add(new InsnNode(POP));
+        draw.instructions.add(new InsnNode(RETURN));
+        n.methods.add(draw);
+        assertTrue(Mixin1201.reparentGuiComponentMixin(n));
+        assertEquals("java/lang/Object", n.superName);
+        List<String> calls = new ArrayList<>();
+        for (MethodNode m : n.methods) for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode mi) calls.add(mi.getOpcode() + " " + mi.owner + "." + mi.name + mi.desc);
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi) calls.add("field " + fi.owner + "." + fi.name);
+        }
+        String gui = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192";
+        assertEquals(List.of(INVOKESPECIAL + " java/lang/Object.<init>()V",
+                INVOKESTATIC + " " + gui + ".blit(Ljava/lang/Object;" + ps + "IIIIII)V",
+                INVOKESTATIC + " " + gc + ".fill(" + ps + "IIIII)V",
+                "field " + gc + ".GUI_ICONS_LOCATION",
+                INVOKESTATIC + " " + gui + ".getBlitOffset(Ljava/lang/Object;)I"), calls);
+    }
+
+    /** A GuiComponent mixin that calls a parent method the stand-in does not host stays as it was. */
+    @Test
+    void aGuiComponentMixinUsingAnUnknownParentMethodIsLeft() {
+        ClassNode n = mixin("m/OtherHudMixin", "net/minecraft/client/gui/Gui");
+        n.superName = Mixin1201.GUI_COMPONENT;
+        MethodNode m = new MethodNode(ACC_PUBLIC, "draw", "()V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "m/OtherHudMixin", "somethingElse", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        assertFalse(Mixin1201.reparentGuiComponentMixin(n));
+        assertEquals(Mixin1201.GUI_COMPONENT, n.superName);
+        assertEquals("m/OtherHudMixin", ((MethodInsnNode) m.instructions.get(1)).owner);
+    }
+
     /** A constructor that does more than pass its arguments on keeps the parent: the mixin is not re-parented. */
     @Test
     void aConstructorThatDoesMoreIsNotForwarding() {
@@ -779,6 +839,25 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(1, calls(w, "heightToAttachment"));
         assertEquals(1, calls(w, "propagateValue"));
         assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void injectIntoTheSplitBlockUseFollowsUseItemOn() {
+        // 1.20.1 BlockStateBase.use(level, player, hand, hit) -> 1.21.1 useItemOn(stack, level, player, hand, hit): the call made at the same point of a
+        // click; the handler keeps its CallbackInfoReturnable<InteractionResult>, the wrapper converts the result both ways
+        String args = "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;"
+                + "Lnet/minecraft/world/phys/BlockHitResult;";
+        ClassNode n = mixin("m/UseMixin", "net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase");
+        handler(n, "onUse", "(" + args + CIR + ")V", "use(" + args + ")Lnet/minecraft/world/InteractionResult;");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = find(n, "onUse$mcc1201");
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        assertEquals("(Lnet/minecraft/world/item/ItemStack;" + args + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "itemResultToResult"));
+        assertEquals(1, calls(w, "resultToItemResult"));
+        String selector = String.valueOf(w.invisibleAnnotations.get(0).values);
+        assertTrue(selector.contains("useItemOn(Lnet/minecraft/world/item/ItemStack;"), selector);
     }
 
     @Test

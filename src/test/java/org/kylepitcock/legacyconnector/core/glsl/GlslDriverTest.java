@@ -111,7 +111,20 @@ class GlslDriverTest {
                 String error = linkRaw(inline(FixedFunctionSource.vertex(a), fog, light), inline(fragment, fog, light));
                 if (error != null) failures.add("fixed-function " + a.signature() + ": " + error);
             }
-            System.out.println("fixed-function programs linked: 32 attribute sets, " + failures.size() + " failed");
+            // the multi-texture programs (float coordinate sets for units 1 and 2) with legacy_ff_multi.fsh
+            String multi = resource("/assets/legacyconnector/shaders/core/legacy_ff_multi.fsh");
+            String[] extra = {"Color", "UV0", "UV1", "UV2", "Normal"};
+            int multiSets = 0;
+            for (int mask = 0; mask < 32; mask++) {
+                List<String> attrs = new ArrayList<>(List.of("Position"));
+                for (int i = 0; i < extra.length; i++) if ((mask & (1 << i)) != 0) attrs.add(extra[i]);
+                FixedFunctionSource.Attributes a = FixedFunctionSource.Attributes.of(attrs, true, true);
+                if (!a.multi()) continue;
+                multiSets++;
+                String error = linkRaw(inline(FixedFunctionSource.vertex(a), fog, light), inline(multi, fog, light));
+                if (error != null) failures.add("fixed-function multi " + a.signature() + ": " + error);
+            }
+            System.out.println("fixed-function programs linked: 32 attribute sets and " + multiSets + " multi-texture sets, " + failures.size() + " failed");
             return failures;
         }
 

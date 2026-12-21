@@ -198,6 +198,19 @@ class ModJarFilesTest {
 
     @Test
     void aJarNamedByItsUrlPathOpens(@TempDir Path dir) throws Exception {
+        // legacy code cuts a jar's path out of a jar: URL ("/C:/Users/.../mod.jar" on Windows) and opens it with new JarFile(String), which
+        // read it through java.io.File (Applied Energistics 2 listing its recipe files)
+        Path jar = dir.resolve("mod with space.jar");
+        zip(jar, Map.of("assets/a.txt", "a".getBytes(StandardCharsets.UTF_8)));
+        String urlPath = jar.toUri().getPath();
+        try (JarFile opened = ModJarFiles.jarFile(urlPath); JarFile verified = ModJarFiles.jarFile(urlPath, false)) {
+            assertNotNull(opened.getEntry("assets/a.txt"));
+            assertNotNull(verified.getEntry("assets/a.txt"));
+        }
+    }
+
+    @Test
+    void aTranslatedJarNamedByItsUrlPathFindsItsUnchangedFiles(@TempDir Path dir) throws Exception {
         Path b = modB(dir);
         // a mod naming its own jar by its URL's path ("/C:/..." on Windows), as new JarFile(String) accepted it
         String urlPath = b.toAbsolutePath().toUri().getPath();

@@ -187,21 +187,16 @@ public final class Vertex1165 {
      * {@code end()} (1.16's {@code finishDrawing}, which queued the vertices): what that {@code end()} finished is popped.
      */
     /**
-     * A read of the builder's {@code vertexCounts}: 1.16's queue of finished draws not yet popped. It holds the draw the last {@code end()}
-     * finished (one with no vertices counts 0, as 1.16 queued it too); a mod reads the last entry's vertex count and format (VoxelMap's mesh).
+     * A read of the builder's {@code vertexCounts}: 1.16's queue of finished draws not yet popped, oldest first (a draw {@code end()} finished without
+     * vertices counts 0, as 1.16 queued it too). A mod reads the last entry's vertex count and format (VoxelMap's mesh).
      */
     public static java.util.List<MeshData.DrawState> vertexCounts(CompatBufferBuilder builder) {
-        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
-        java.util.List<MeshData.DrawState> list = new java.util.ArrayList<>(1);
-        if (mesh != null) list.add(mesh.drawState());
-        else if (builder.format != null) list.add(new MeshData.DrawState(builder.format, 0, 0,
-                builder.mode != null ? builder.mode : VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT));
-        return list;
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.endedStates(builder);
     }
 
     /**
-     * A read of the builder's {@code buffer}: the finished vertices of the last {@code end()} from position 0 (1.16's buffer held them there until
-     * popped or cleared), empty when there are none. Valid until the builder's {@code discard()} or {@code popNextBuffer()}.
+     * A read of the builder's {@code buffer}: the vertices of the oldest queued draw from position 0 (1.16's buffer held the queued draws there, in
+     * order, until popped or cleared; a mod that slices it after one {@code end()} reads that draw), empty when there are none. Valid until the builder's {@code discard()} or {@code popNextBuffer()}.
      */
     public static ByteBuffer buffer(CompatBufferBuilder builder) {
         MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
@@ -211,10 +206,10 @@ public final class Vertex1165 {
     public static Pair<MeshData.DrawState, ByteBuffer> popNextBuffer(CompatBufferBuilder builder) {
         VertexFormat format = builder.format != null ? builder.format : DefaultVertexFormat.POSITION;
         // the vertices 1.16's end() finished (kept by the 1.18.2 row for it), else the ones still being built
-        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.takeEnded(builder);
-        if (mesh == null && builder.isBuilding()) mesh = builder.end();
+        var queued = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.poll(builder);
+        MeshData mesh = queued != null ? queued.mesh() : builder.isBuilding() ? builder.end() : null;
         if (mesh == null) {
-            return Pair.of(new MeshData.DrawState(format, 0, 0, VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT),
+            return Pair.of(queued != null ? queued.state() : new MeshData.DrawState(format, 0, 0, VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT),
                     ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder()));
         }
         try {

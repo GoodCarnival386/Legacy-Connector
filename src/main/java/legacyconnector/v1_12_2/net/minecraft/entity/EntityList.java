@@ -30,6 +30,12 @@ public class EntityList {
         public final legacyconnector.v1_12_2.net.minecraft.stats.StatBase killEntityStat;
         public final legacyconnector.v1_12_2.net.minecraft.stats.StatBase entityKilledByStat;
 
+        /** The 1.9 and 1.10 constructor: the entity's registered string name (the active mod's namespace when it has none). */
+        public EntityEggInfo(String id, int primaryColor, int secondaryColor) {
+            this(id != null && id.indexOf(':') >= 0 ? new ResourceLocation(id)
+                    : new ResourceLocation(legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId(), String.valueOf(id).toLowerCase(java.util.Locale.ROOT)), primaryColor, secondaryColor);
+        }
+
         public EntityEggInfo(ResourceLocation id, int primaryColor, int secondaryColor) {
             this.spawnedID = id;
             this.primaryColor = primaryColor;

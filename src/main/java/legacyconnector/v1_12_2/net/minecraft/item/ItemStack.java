@@ -258,6 +258,11 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (mcc$backing != null) mcc$backing.setCount(Math.max(0, stackSize));
     }
 
+    /** Minecraft 1.9 to 1.10: replaces the stack's item. */
+    public void setItem(Item item) {
+        this.item = item;
+    }
+
     /** The item of the stack; an empty stack has the air item (mods read the registry name of any stack's item). */
     public Item getItem() {
         return item != null ? item : legacyconnector.v1_12_2.net.minecraft.init.Items.AIR;

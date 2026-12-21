@@ -270,6 +270,48 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertTrue(n.methods.stream().noneMatch(m -> m.name.contains("$")), "no wrapper");
     }
 
+    private static final String TESSELATE_ARGS = "Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;"
+            + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;" + POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;Z"
+            + "Lnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;";
+    private static final String OLD_TESSELATE = "tesselateBlock(" + TESSELATE_ARGS + "Z)V";
+    private static final String GET_OFFSET = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;";
+
+    @Test
+    void aBooleanAfterARemovedBooleanParameterIsRecountedAndTheUnreadCaptureIsCut() {
+        // Forge 1.19.2's tesselateBlock took a last boolean 1.21.1 dropped (paramLocals=Z): the ambient-occlusion flag it stored was boolean 2 and is
+        // boolean 1 now; the handler captured all 13 old arguments and never reads the dropped one, so it captures the 12 the new method takes
+        ClassNode n = mixin("m/AdaptiveAoMixin", "net/minecraft/client/renderer/block/ModelBlockRenderer");
+        MethodNode h = handler(n, "ao", "(Z" + TESSELATE_ARGS + "Z)Z", MODIFY_VARIABLE, OLD_TESSELATE, at("INVOKE", GET_OFFSET), "ordinal", 2);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        AnnotationNode a = h.invisibleAnnotations.get(0);
+        assertEquals(MODIFY_VARIABLE, a.desc, "still a @ModifyVariable");
+        assertEquals("tesselateBlock(" + TESSELATE_ARGS + ")V", selector(a));
+        assertEquals(1, a.values.get(a.values.indexOf("ordinal") + 1));
+        assertEquals("(Z" + TESSELATE_ARGS + ")Z", h.desc);
+    }
+
+    @Test
+    void aModifyVariableOfTheRemovedParameterIsDead() {
+        // boolean 1 of the old method is the dropped parameter itself: 1.21.1 has no such value to replace
+        ClassNode n = mixin("m/QueryFlagMixin", "net/minecraft/client/renderer/block/ModelBlockRenderer");
+        handler(n, "query", "(Z" + TESSELATE_ARGS + "Z)Z", MODIFY_VARIABLE, OLD_TESSELATE, at("INVOKE", GET_OFFSET), "ordinal", 1);
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped, String.valueOf(st.repair.notes));
+    }
+
+    @Test
+    void aHandlerThatReadsTheRemovedParameterKeepsItsShapeAndIsDropped() {
+        ClassNode n = mixin("m/ReadsQueryMixin", "net/minecraft/client/renderer/block/ModelBlockRenderer");
+        MethodNode h = handler(n, "ao", "(Z" + TESSELATE_ARGS + "Z)Z", MODIFY_VARIABLE, OLD_TESSELATE, at("INVOKE", GET_OFFSET), "ordinal", 2);
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ILOAD, 15)); // the dropped flag: this 0, the value 1, the 12 kept arguments 2-14 (the long takes two)
+        h.instructions.add(new InsnNode(IRETURN));
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals("(Z" + TESSELATE_ARGS + "Z)Z", h.desc);
+    }
+
     @Test
     void aLocalOfATypeTheRowDoesNotVouchForIsNotMoved() {
         // the same point, a Matrix4f by ordinal: 1.21.1's renderLevel takes a second matrix, so the ordinal may name another variable

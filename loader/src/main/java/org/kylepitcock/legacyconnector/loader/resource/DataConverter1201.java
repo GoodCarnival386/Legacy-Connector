@@ -415,7 +415,8 @@ public final class DataConverter1201 {
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
-            patchouliBookContents(root, c);
+            // only the native Patchouli reads stack strings with components; a hosted legacy build parses the {Potion:...} tag it was written with
+            if (nativeBuild.test("patchouli")) patchouliBookContents(root, c);
             outs.add(new Out(np, c.categories.contains("patchouli_potion_stack") ? bytes(root) : data));
         } else if (dir.equals("recipe") && root.isJsonObject()) {
             outs.addAll(recipe(np, root.getAsJsonObject(), c));
@@ -637,6 +638,7 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        copyRemovedVanillaTags(out, stats);
         dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
@@ -855,6 +857,37 @@ public final class DataConverter1201 {
             } catch (RuntimeException ignored) {
                 // not a tag object: left as it is
             }
+        }
+    }
+
+    /**
+     * Vanilla tags 1.21 removed whose contents NeoForge's convention tag holds ({@code minecraft:music_discs}: 1.21 has jukebox songs, NeoForge keeps
+     * the discs in {@code c:music_discs}). A legacy mod's read of the old tag goes to the convention tag (the field and tag key rows), so the entries a
+     * hosted jar's data adds to the old tag are added to the convention tag too. Keys: the 1.21.1 paths after {@link #mapPath}. Public: the runtime's
+     * {@code ConventionTags1201} maps a key a mod builds by name with the same table.
+     */
+    public static final Map<String, String> REMOVED_VANILLA_TAGS = Map.of("data/minecraft/tags/item/music_discs.json", "data/c/tags/item/music_discs.json");
+
+    /**
+     * Each converted file of a {@link #REMOVED_VANILLA_TAGS} tag also adds its entries to the convention tag: {@code replace} is false there (the old
+     * tag's {@code replace: true} cleared vanilla's own entries of it, which the convention tag must keep), merged with a convention tag file of the jar.
+     */
+    static void copyRemovedVanillaTags(Map<String, byte[]> out, Stats stats) {
+        for (var e : REMOVED_VANILLA_TAGS.entrySet()) {
+            byte[] old = out.get(e.getKey());
+            if (old == null) continue;
+            JsonObject root;
+            try {
+                root = JsonParser.parseString(new String(old, StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (RuntimeException notATag) {
+                continue;
+            }
+            JsonObject copy = new JsonObject();
+            copy.addProperty("replace", false);
+            copy.add("values", root.has("values") && root.get("values").isJsonArray() ? root.getAsJsonArray("values").deepCopy() : new JsonArray());
+            byte[] previous = out.get(e.getValue());
+            out.put(e.getValue(), previous != null ? mergeTags(previous, bytes(copy)) : bytes(copy));
+            stats.add("removed_vanilla_tag_copied");
         }
     }
 
@@ -2718,9 +2751,37 @@ public final class DataConverter1201 {
         }
     }
 
+    /**
+     * A spawn entry ({@code type}, {@code weight}, {@code minCount}, {@code maxCount}) of a biome's spawners or a structure's spawn override: 1.21.1
+     * reads both counts as positive, 1.20.1 and older took 0. An entry that spawns no mob ({@code maxCount} below 1, a way to name a mob that must not
+     * spawn there) is left out, which spawns the same nothing (an override with an empty list still replaces the biome's spawns); a {@code minCount}
+     * below 1 is read as 1 and the weight scaled by {@code max / (max + 1)} (an approximation, see the inline note). Answers whether the entry is to be left out; one unparsable entry would drop the whole structure or biome.
+     */
+    private static boolean spawnEntryWithoutMobs(JsonElement e, Ctx c) {
+        if (!(e instanceof JsonObject o) || !o.has("type") || !o.has("weight") || !(o.get("minCount") instanceof JsonPrimitive min)
+                || !(o.get("maxCount") instanceof JsonPrimitive max) || !min.isNumber() || !max.isNumber()) return false;
+        if (max.getAsInt() < 1) {
+            c.hit("spawn_count");
+            return true;
+        }
+        if (min.getAsInt() < 1) {
+            // 1.20.1 drew min + nextInt(max - min + 1) mobs: with min 0 one draw in (max + 1) spawned nothing. With min 1 every draw spawns, so the
+            // entry's weight shrinks by max / (max + 1) and the chance of a non-empty group from this entry stays (the empty draws go to other entries)
+            int maxCount = max.getAsInt();
+            if (o.get("weight") instanceof JsonPrimitive w && w.isNumber()) {
+                o.addProperty("weight", Math.max(1, Math.round(w.getAsInt() * (float) maxCount / (maxCount + 1))));
+            }
+            o.addProperty("minCount", 1);
+            c.hit("spawn_count");
+        }
+        return false;
+    }
+
     private static void worldgenShapes(JsonElement e, Ctx c) {
         if (e.isJsonArray()) {
-            for (JsonElement x : e.getAsJsonArray()) worldgenShapes(x, c);
+            JsonArray array = e.getAsJsonArray();
+            for (int i = array.size() - 1; i >= 0; i--) if (spawnEntryWithoutMobs(array.get(i), c)) array.remove(i);
+            for (JsonElement x : array) worldgenShapes(x, c);
             return;
         }
         if (!e.isJsonObject()) return;

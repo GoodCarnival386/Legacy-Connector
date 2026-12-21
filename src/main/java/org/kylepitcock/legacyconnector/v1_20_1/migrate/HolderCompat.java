@@ -72,6 +72,8 @@ public final class HolderCompat {
     public static Holder<?> holderOf(Object value) {
         if (value == null || value instanceof Holder<?>) return (Holder<?>) value;
         if (value instanceof LegacyEnchantment e) return holderOrNull(e);
+        // biomes are data: the world registry's entry, found by the id a mod registered its code-built biome under (a direct one cannot be saved in a chunk)
+        if (value instanceof net.minecraft.world.level.biome.Biome biome) return org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.serverHolder(biome);
         net.minecraft.core.Registry<Object> registry = REGISTRY_OF.get(value.getClass());
         if (registry == null) {
             registry = registryHolding(value);
@@ -657,5 +659,13 @@ public final class HolderCompat {
         java.util.Map<LegacyEnchantment, Integer> out = new java.util.LinkedHashMap<>();
         for (var e : all.entrySet()) out.put(LegacyEnchantments.legacy(e.getKey()), e.getIntValue());
         return out;
+    }
+
+    /**
+     * Forge 1.20.1's {@code new AnyHolderSet(registry)}: NeoForge 1.21.1 builds it from the registry's lookup ({@code registry.asLookup()}), which
+     * answers the same holders.
+     */
+    public static <T> net.minecraft.core.HolderLookup.RegistryLookup<T> registryLookup(net.minecraft.core.Registry<T> registry) {
+        return registry.asLookup();
     }
 }

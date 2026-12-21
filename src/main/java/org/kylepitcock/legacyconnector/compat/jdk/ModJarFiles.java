@@ -100,9 +100,8 @@ public final class ModJarFiles {
 
     // new JarFile(...)
 
-    // new JarFile(String) is new JarFile(new File(name)): java.io.File takes what Path.of refuses, such as a URL's path on Windows
-    // ("/C:/..." from getResource(...).getPath(), how mods find their own jar)
-
+    // a name goes through java.io.File as JarFile(String) did: legacy code passes a URL's path ("/C:/Users/..." on Windows: Applied
+    // Energistics 2 listing its recipe files), which File reads as C:\Users\... and Path.of rejects
     public static JarFile jarFile(String name) throws IOException {
         return TranslatedJars.openJar(new File(name).toPath(), true);
     }

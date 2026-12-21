@@ -984,7 +984,10 @@ public final class BlockBridge {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
         if (nonStoneHost(block) || groundByName(block, id.getPath()) != null) return;
-        if (storageNamed(block, id.getPath())) return; // a block of metal or gems is rock of the right hardness, but no ore (it gets no deepslate twin or ore background)
+        if (storageNamed(block, id.getPath())) {
+            skippedTwin(id); // a block of metal or gems is rock of the right hardness, but no ore (no deepslate twin or ore background); an earlier build's twin id reads as the block
+            return;
+        }
         try {
             if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;
             float hardness = block.getHardness(0);
@@ -1012,6 +1015,8 @@ public final class BlockBridge {
         for (String text : texts) {
             for (String word : text.replaceAll("([a-z0-9])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9]+")) {
                 if (word.equals("block") || word.equals("blocks") || word.equals("storage")) return true;
+                // "oreredanttrollblock": a one-word name that starts with "ore" is an ore whatever it ends in (a storage block is named for its metal)
+                if (word.length() > 8 && word.startsWith("ore")) continue;
                 if (word.length() > 5 && (word.startsWith("block") || word.endsWith("block"))) return true;
             }
         }

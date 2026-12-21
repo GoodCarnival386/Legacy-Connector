@@ -24,6 +24,9 @@ public final class BarrierParticle1171 {
 
     public static void register(IEventBus modBus) {
         registered = true;
+        // named before it is registered: mods read the names of particle types while they construct (Integrated Dynamics builds an aspect per
+        // particle from getType().getRegistryName(); a null name failed its construction and left its manual out, which stopped the server)
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.setRegistryName(TYPE, ID);
         modBus.addListener((RegisterEvent e) -> e.register(Registries.PARTICLE_TYPE, helper -> helper.register(ID, TYPE)));
     }
 

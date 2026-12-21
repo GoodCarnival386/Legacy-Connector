@@ -56,7 +56,11 @@ public final class MissingMappings1201 {
         if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.active()) return;
         try {
             clear();
-            apply(root.getCompound(FML).getCompound(REGISTRIES), event -> net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event));
+            apply(root.getCompound(FML).getCompound(REGISTRIES), event -> {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+                // Forge 1.16.5-1.18.2 mods: the same names as RegistryEvent.MissingMappings on their own buses, before the remaps are read
+                org.kylepitcock.legacyconnector.v1_18_2.migrate.MissingMappings1182.post(event, org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds());
+            });
         } catch (Throwable t) {
             LOG.error("Reading the registry snapshot of the world failed; missing entries are not remapped", t);
         }

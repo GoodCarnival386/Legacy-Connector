@@ -320,6 +320,28 @@ class JavaCompatRedirectsTest implements Opcodes {
         m.visitInsn(IRETURN);
         assertEquals(1, JavaCompatRedirects.apply(n));
         assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "UnsafeCompat.fieldOffset(Lsun/misc/Unsafe;Ljava/lang/reflect/Field;)I")), insns(m).toString());
+        // defineClass (Java 11) and defineAnonymousClass (Java 17) too: a mod's bundled Objenesis or cglib
+        MethodNode d = method(n, "d", "(Lsun/misc/Unsafe;[B)V");
+        d.visitVarInsn(ALOAD, 0);
+        d.visitInsn(ACONST_NULL);
+        d.visitVarInsn(ALOAD, 1);
+        d.visitInsn(ICONST_0);
+        d.visitInsn(ICONST_0);
+        d.visitInsn(ACONST_NULL);
+        d.visitInsn(ACONST_NULL);
+        d.visitMethodInsn(INVOKEVIRTUAL, "sun/misc/Unsafe", "defineClass",
+                "(Ljava/lang/String;[BIILjava/lang/ClassLoader;Ljava/security/ProtectionDomain;)Ljava/lang/Class;", false);
+        d.visitInsn(POP);
+        d.visitVarInsn(ALOAD, 0);
+        d.visitInsn(ACONST_NULL);
+        d.visitVarInsn(ALOAD, 1);
+        d.visitInsn(ACONST_NULL);
+        d.visitMethodInsn(INVOKEVIRTUAL, "sun/misc/Unsafe", "defineAnonymousClass", "(Ljava/lang/Class;[B[Ljava/lang/Object;)Ljava/lang/Class;", false);
+        d.visitInsn(POP);
+        d.visitInsn(RETURN);
+        assertEquals(2, JavaCompatRedirects.apply(n));
+        assertTrue(insns(d).contains(op(INVOKESTATIC, COMPAT + "UnsafeCompat.defineClass(Lsun/misc/Unsafe;Ljava/lang/String;[BIILjava/lang/ClassLoader;Ljava/security/ProtectionDomain;)Ljava/lang/Class;")), insns(d).toString());
+        assertTrue(insns(d).contains(op(INVOKESTATIC, COMPAT + "UnsafeCompat.defineAnonymousClass(Lsun/misc/Unsafe;Ljava/lang/Class;[B[Ljava/lang/Object;)Ljava/lang/Class;")), insns(d).toString());
     }
 
     @Test
@@ -467,6 +489,62 @@ class JavaCompatRedirectsTest implements Opcodes {
         n.access |= ACC_INTERFACE | ACC_ABSTRACT;
         n.interfaces.add("org/apache/logging/log4j/core/Filter");
         assertEquals(0, JavaCompatRedirects.apply(n));
+    }
+
+    @Test
+    void objectInputStreamsAreBuiltByTheGuardedFactory() {
+        ClassNode n = node("t/Reader");
+        MethodNode m = method(n, "f", "(Ljava/io/InputStream;)Ljava/io/ObjectInputStream;");
+        m.visitTypeInsn(NEW, "java/io/ObjectInputStream");
+        m.visitInsn(DUP);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKESPECIAL, "java/io/ObjectInputStream", "<init>", "(Ljava/io/InputStream;)V", false);
+        m.visitInsn(ARETURN);
+        assertEquals(1, JavaCompatRedirects.guardDeserialization(n));
+        assertEquals(List.of(op(ALOAD, ""), op(INVOKESTATIC, COMPAT + "LegacyDeserialization.objectInputStream(Ljava/io/InputStream;)Ljava/io/ObjectInputStream;"),
+                op(ARETURN, "")), insns(m));
+    }
+
+    @Test
+    void aModsOwnStreamSubclassIsGuardedAfterItsSuperCall() {
+        ClassNode n = node("t/OwnStream");
+        n.superName = "java/io/ObjectInputStream";
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "(Ljava/io/InputStream;)V", null, null);
+        n.methods.add(init);
+        init.visitVarInsn(ALOAD, 0);
+        init.visitVarInsn(ALOAD, 1);
+        init.visitMethodInsn(INVOKESPECIAL, "java/io/ObjectInputStream", "<init>", "(Ljava/io/InputStream;)V", false);
+        init.visitInsn(RETURN);
+        assertEquals(1, JavaCompatRedirects.guardDeserialization(n));
+        assertEquals(List.of(op(ALOAD, ""), op(ALOAD, ""), op(INVOKESPECIAL, "java/io/ObjectInputStream.<init>(Ljava/io/InputStream;)V"),
+                op(ALOAD, ""), op(INVOKESTATIC, COMPAT + "LegacyDeserialization.guard(Ljava/io/ObjectInputStream;)V"), op(RETURN, "")), insns(init));
+    }
+
+    @Test
+    void commonsLangDeserializeAndModFiltersGoThroughTheGuard() {
+        ClassNode n = node("t/Lang");
+        MethodNode m = method(n, "f", "([BLjava/io/ObjectInputStream;Ljava/io/ObjectInputFilter;)Ljava/lang/Object;");
+        m.visitVarInsn(ALOAD, 1);
+        m.visitVarInsn(ALOAD, 2);
+        m.visitMethodInsn(INVOKEVIRTUAL, "java/io/ObjectInputStream", "setObjectInputFilter", "(Ljava/io/ObjectInputFilter;)V", false);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKESTATIC, "org/apache/commons/lang3/SerializationUtils", "deserialize", "([B)Ljava/lang/Object;", false);
+        m.visitInsn(ARETURN);
+        assertEquals(2, JavaCompatRedirects.guardDeserialization(n));
+        assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "LegacyDeserialization.setObjectInputFilter(Ljava/io/ObjectInputStream;Ljava/io/ObjectInputFilter;)V")));
+        assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "LegacyDeserialization.deserialize([B)Ljava/lang/Object;")));
+    }
+
+    @Test
+    void castsToTheForgeDelegateTypeConvertHolders() {
+        ClassNode n = node("t/Brewing");
+        MethodNode m = method(n, "f", "(Ljava/lang/Object;)Ljava/lang/Object;");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitTypeInsn(CHECKCAST, DelegateCasts1182.DELEGATE);
+        m.visitInsn(ARETURN);
+        assertEquals(1, DelegateCasts1182.apply(n));
+        assertEquals(List.of(op(ALOAD, ""), op(INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182.asDelegate(Ljava/lang/Object;)L"
+                + DelegateCasts1182.DELEGATE + ";"), op(ARETURN, "")), insns(m));
     }
 
     @Test

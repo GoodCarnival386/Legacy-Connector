@@ -77,6 +77,15 @@ public final class Gui1192 {
     }
 
     /**
+     * Bridge argument for a 1.21.1 method that gained a {@code GuiGraphics} the old caller has no way to pass (an {@code @Invoker} of a 1.16-1.19
+     * method that drew without a matrix argument, {@code EditBox.renderHighlight(int, int, int, int)}): the graphics of the frame being drawn, or a
+     * scratch one with an identity matrix before any.
+     */
+    public static GuiGraphics frameGraphics() {
+        return graphics(null);
+    }
+
+    /**
      * A {@code GuiGraphics} drawing with the matrix of {@code ps}: the current one when {@code ps} is its stack (the usual case: the stack a bridge
      * handed out), otherwise a scratch one whose top matrix is a copy of {@code ps}'s (a stack the mod made itself, or one from a Forge event).
      */
@@ -483,6 +492,10 @@ public final class Gui1192 {
 
     /** Runs {@code draw} on the current graphics with the item blit offset applied as a z translation (1.19.2 put items at 100 + blitOffset). */
     private static void items(java.util.function.Consumer<GuiGraphics> draw) {
+        // 1.16-1.19.2 drew GUI items with the model-view matrix, uploaded by the item renderer itself; a mod that moved the item there (JEI 9's
+        // ingredient grid: mulPoseMatrix onto RenderSystem.getModelViewStack(), then the item at 0, 0) relied on that upload. 1.21.1's
+        // GuiGraphics.renderItem does not upload, so every such item drew at the origin. GuiGraphics flushes the item before it returns.
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         GuiGraphics g = graphics();
         boolean handed = g == current;
         float z = itemBlitOffset;

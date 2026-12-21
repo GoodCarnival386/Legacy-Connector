@@ -114,6 +114,26 @@ public final class Members1201Compat {
         return id == 0 ? net.minecraft.core.Holder.direct(reader.decode(buf)) : map.byIdOrThrow(id - 1);
     }
 
+    /** 1.19.2-1.20.4 {@code buf.writeEither(value, leftWriter, rightWriter)}: a boolean (left) and the side's value, as vanilla wrote it. */
+    public static <L, R> void writeEither(net.minecraft.network.FriendlyByteBuf buf, com.mojang.datafixers.util.Either<L, R> value,
+            net.minecraft.network.codec.StreamEncoder<net.minecraft.network.FriendlyByteBuf, L> left,
+            net.minecraft.network.codec.StreamEncoder<net.minecraft.network.FriendlyByteBuf, R> right) {
+        value.ifLeft(l -> {
+            buf.writeBoolean(true);
+            left.encode(buf, l);
+        }).ifRight(r -> {
+            buf.writeBoolean(false);
+            right.encode(buf, r);
+        });
+    }
+
+    /** 1.19.2-1.20.4 {@code buf.readEither(leftReader, rightReader)}: the counterpart of {@link #writeEither}. */
+    public static <L, R> com.mojang.datafixers.util.Either<L, R> readEither(net.minecraft.network.FriendlyByteBuf buf,
+            net.minecraft.network.codec.StreamDecoder<net.minecraft.network.FriendlyByteBuf, L> left,
+            net.minecraft.network.codec.StreamDecoder<net.minecraft.network.FriendlyByteBuf, R> right) {
+        return buf.readBoolean() ? com.mojang.datafixers.util.Either.left(left.decode(buf)) : com.mojang.datafixers.util.Either.right(right.decode(buf));
+    }
+
     /** 1.20.1 {@code FriendlyByteBuf.writeId(map, holder, writer)}. */
     public static <T> void writeHolderId(net.minecraft.network.FriendlyByteBuf buf, net.minecraft.core.IdMap<net.minecraft.core.Holder<T>> map,
             net.minecraft.core.Holder<T> holder, net.minecraft.network.codec.StreamEncoder<net.minecraft.network.FriendlyByteBuf, T> writer) {

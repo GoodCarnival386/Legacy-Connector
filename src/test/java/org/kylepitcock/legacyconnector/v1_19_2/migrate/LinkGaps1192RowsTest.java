@@ -19,12 +19,16 @@ class LinkGaps1192RowsTest {
     @Test
     void everyRowHasItsHelper() throws Exception {
         int checked = 0;
-        for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.19.2/mc-calls.tsv"))) {
+        // the 1.19.2 stage's rows and those 1.20.1 holds for both (a row lives in the newest stage whose source still has the shape)
+        java.util.List<String> lines = new java.util.ArrayList<>(Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.19.2/mc-calls.tsv")));
+        lines.addAll(Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mc-calls.tsv")));
+        for (String l : lines) {
             String[] f = l.split("\t", -1);
             if (f.length < 6 || !f[3].endsWith("/LinkGaps1192") && !f[3].endsWith("/Tooltips1192") && !f[3].endsWith("/PlayerInfo1192")
                     && !f[3].endsWith("/GuiGaps1192") && !f[3].endsWith("/EntityData1192")) continue;
             String desc = f[2].replace("@special", "").replace("@virtual", "");
             String helperDesc = f[5];
+            if (helperDesc.equals("-")) continue;   // a descriptor derived at the call site (some 1.20.1 rows): nothing to compare
             String args = desc.substring(1, desc.indexOf(')'));
             String helperArgs = helperDesc.substring(1, helperDesc.indexOf(')'));
             if (f[1].equals("<init>")) {
@@ -43,6 +47,8 @@ class LinkGaps1192RowsTest {
             assertTrue(Modifier.isStatic(m.getModifiers()), f[4]);
             checked++;
         }
-        assertEquals(138, checked);
+        // 137: DiggerItem.speed read/write rows go to DiggerSpeed1201 (the item's default Tool component), not to LinkGaps1192
+        // 142: 135 rows of 1.19.2, and 7 of 1.20.1 with a descriptor (2 that both stages share, 5 of 1.20.1 alone)
+        assertEquals(142, checked);
     }
 }

@@ -262,6 +262,8 @@ public final class LibraryBridges {
      */
     private static List<String> modIds(LegacyJar jar) {
         if (jar.hasMods()) return jar.mods.stream().map(m -> m.legacyId).toList();
+        // a ModLauncher service jar without mod metadata goes by its manifest id (MixinBootstrap, SerializationIsBad)
+        if (!jar.transformationServices.isEmpty() && jar.serviceId != null) return List.of(jar.serviceId);
         if (jar.coreModClass != null && !jar.coreModClass.isBlank()) return jar.containerModIds;
         return List.of();
     }

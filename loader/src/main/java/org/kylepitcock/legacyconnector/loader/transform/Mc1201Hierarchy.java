@@ -138,6 +138,31 @@ public final class Mc1201Hierarchy {
         return out;
     }
 
+    /**
+     * The Minecraft and NeoForge super types of a Minecraft/NeoForge class, nearest first (super classes before interfaces on each level), without the
+     * class itself; empty for a class that is not one of them.
+     */
+    public static List<String> minecraftSupersOf(String name) {
+        Map<String, McClass> m = mc();
+        if (name == null || !m.containsKey(name)) return List.of();
+        List<String> out = new java.util.ArrayList<>();
+        Set<String> seen = new HashSet<>(List.of(name));
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(name));
+        while (!todo.isEmpty()) {
+            McClass c = m.get(todo.poll());
+            if (c == null) continue;
+            List<String> next = new java.util.ArrayList<>();
+            if (c.superName() != null) next.add(c.superName());
+            next.addAll(List.of(c.interfaces()));
+            for (String s : next) {
+                if (s == null || s.isEmpty() || !seen.add(s)) continue;
+                out.add(s);
+                todo.add(s);
+            }
+        }
+        return out;
+    }
+
     /** Test hook: replaces the Minecraft class tree (name to {super, interface...}); {@code null} goes back to the real tree, read again on next use. */
     static void setMinecraftForTests(Map<String, String[]> classes) {
         if (classes == null) {
@@ -306,6 +331,10 @@ public final class Mc1201Hierarchy {
             out.addAll(p.interfaces);
         }
         String standIn = STAND_IN_SUPERS.get(name);
+        // the base class generated beside a 1.16 subclass of a class that is a record now ($LegacyDimensionType, $LegacyItemPredicate): the subclass's
+        // superclass is swapped to it before its bodies are rewritten, so without its host above it the inherited rows (a 1.16 DimensionType
+        // subclass's own read of DEFAULT_END, an override of a renamed method) never reached the subclass
+        if (standIn == null && p == null) standIn = generatedRecordBase(name);
         // a stand-in of a forward stage's helper packages (stand-in-supers.tsv): it is in no index, and a mod class extending it (a 1.16 mod's Forge 36
         // Slider subclass) got none of the rows of the Minecraft class above it (render(PoseStack, ...), blit, drawCenteredString)
         if (standIn == null && p == null && (shim == null || !shim.contains(name))) standIn = standInSupers().get(name);
@@ -324,6 +353,13 @@ public final class Mc1201Hierarchy {
         return out;
     }
 
+    /** The record above a base class the translation generates in a mod's package (RecordStandIns1165, ItemPredicateStandIn1201), or null. */
+    static String generatedRecordBase(String name) {
+        if (name.indexOf("/$Legacy") < 0) return null;
+        if (name.endsWith("/$LegacyItemPredicate")) return "net/minecraft/advancements/critereon/ItemPredicate";
+        return RecordStandIns1165.hostOf(name);
+    }
+
     /**
      * Stand-in classes of the migrate package that replace a Minecraft/NeoForge class under a new name, with the type whose call rules still apply to them
      * (the quad baking consumer is a {@code VertexConsumer}: {@code vertex(...)}, {@code uv(...)}, {@code endVertex()} are rewritten through it).
@@ -332,6 +368,9 @@ public final class Mc1201Hierarchy {
     private static final Map<String, String> STAND_IN_SUPERS = Map.ofEntries(
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer", "com/mojang/blaze3d/vertex/VertexConsumer"),
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer$Buffered", MIG + "LegacyQuadBakingVertexConsumer"),
+            // 1.20.1's exact and ranged state property matchers: a mod's frame holding either kind merges at the matcher stand-in
+            Map.entry(MIG + "LegacyPropertyMatcher1201$Exact", MIG + "LegacyPropertyMatcher1201"),
+            Map.entry(MIG + "LegacyPropertyMatcher1201$Ranged", MIG + "LegacyPropertyMatcher1201"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
             Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
             // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
@@ -559,7 +598,7 @@ public final class Mc1201Hierarchy {
         // the layer's own classes (shim index) are known: a recipe implementing the layer's IShapedRecipe reaches Recipe through it, and was taken for a class
         // of an absent library, so it got none of the defaults its 1.21.1 interfaces need (CraftingRecipe.category)
         if (!mod.containsKey(name) && !mc().containsKey(name) && !peers.containsKey(name) && !STAND_IN_SUPERS.containsKey(name)
-                && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name))) {
+                && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name)) && generatedRecordBase(name) == null) {
             // the mod loader (FancyModLoader) does not depend on Minecraft: none of its types leads to a game class. A mod's own config spec (Forge's
             // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
             if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/")) return 0;
@@ -678,6 +717,8 @@ public final class Mc1201Hierarchy {
             // a class of the layer (IShapedRecipe): the index says what it implements; its supertypes are walked below
             Integer access = shim.get(name).methods.get(key);
             if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
+        } else if (generatedRecordBase(name) != null) {
+            // a generated record base declares constructors only: what is implemented is decided above it (supers names the record)
         } else {
             var library = NativeClasses1201.info(name);
             if (library == null) return !STAND_IN_SUPERS.containsKey(name);

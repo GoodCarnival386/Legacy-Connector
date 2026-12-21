@@ -238,3 +238,5 @@ net/minecraft/world/level/newbiome/layer/BiomeEdgeLayer	org/kylepitcock/legacyco
 net/minecraft/world/level/newbiome/layer/RegionHillsLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	hand
 net/minecraft/world/level/newbiome/layer/ShoreLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	hand
 net/minecraft/world/level/newbiome/layer/OceanMixerLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	hand
+net/minecraft/client/gui/screens/worldselection/WorldPreset	org/kylepitcock/legacyconnector/v1_16_5/client/WorldPreset1165	hand
+net/minecraft/client/gui/screens/worldselection/WorldGenSettingsComponent	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	hand

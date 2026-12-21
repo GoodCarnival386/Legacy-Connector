@@ -56,8 +56,9 @@ public final class MiddleClientCompat {
         return info.getSkin().elytraTexture();
     }
 
+    /** 1.20.1 {@code PlayerInfo.isSkinLoaded()}: the skin manager has this profile's skin (1.21.1 loads it as a future). */
     public static boolean isSkinLoaded(PlayerInfo info) {
-        return true;
+        return CallGapsClient1201.skinLoaded(info.getProfile());
     }
 
     public static String getModelName(AbstractClientPlayer player) {
@@ -264,7 +265,7 @@ public final class MiddleClientCompat {
     }
 
     public static void moveCursorToStart(net.minecraft.client.gui.components.EditBox box) {
-        box.moveCursorToStart(false);
+        box.moveCursorToStart(EditBoxShift1201.shiftPressed(box)); // 1.20.1 read the box's shiftPressed
     }
 
     public static void putNonPlayerEntity(net.minecraft.client.multiplayer.ClientLevel level, int id, net.minecraft.world.entity.Entity entity) {
@@ -344,13 +345,46 @@ public final class MiddleClientCompat {
         return y + label.getLineCount() * lineHeight;
     }
 
-    /** {@code RenderType.glintDirect()}: the item glint; 1.21.1's getFoilBufferDirect takes {@code glint()} where 1.20.1 took this one. */
+    /**
+     * {@code RenderType.glintDirect()}: the item glint; 1.21.1's getFoilBufferDirect takes {@code glint()} where 1.20.1 took this one. A render type of
+     * its own that draws exactly as {@code glint()}: mods key maps by the glint types ({@code Map.of(glint, ..., glintDirect, ...)} threw on a
+     * duplicate key when both were the same object).
+     */
     public static RenderType glintDirect() {
-        return RenderType.glint();
+        RenderType t = glintDirect;
+        if (t == null) glintDirect = t = twin("legacy_glint_direct", RenderType.glint());
+        return t;
     }
 
+    /** {@code RenderType.armorGlint()} (gone in 1.21.1): draws as {@code armorEntityGlint()}, a type of its own for the same reason as {@link #glintDirect}. */
     public static RenderType armorGlint() {
-        return RenderType.armorEntityGlint();
+        RenderType t = armorGlint;
+        if (t == null) armorGlint = t = twin("legacy_armor_glint", RenderType.armorEntityGlint());
+        return t;
+    }
+
+    private static volatile RenderType glintDirect;
+    private static volatile RenderType armorGlint;
+
+    /** A render type of its own name that sets up, clears and buffers exactly as {@code base}. */
+    static RenderType twin(String name, RenderType base) {
+        return new RenderType(name, base.format(), base.mode(), base.bufferSize(), base.affectsCrumbling(), base.sortOnUpload(),
+                base::setupRenderState, base::clearRenderState) {
+            @Override
+            public java.util.Optional<RenderType> outline() {
+                return base.outline();
+            }
+
+            @Override
+            public boolean isOutline() {
+                return base.isOutline();
+            }
+
+            @Override
+            public boolean canConsolidateConsecutiveGeometry() {
+                return base.canConsolidateConsecutiveGeometry();
+            }
+        };
     }
 
     /**

@@ -85,6 +85,13 @@ net/minecraft/world/level/gameevent/GameEvent	BLOCK_SWITCH	:Lnet/minecraft/world
 net/minecraft/world/level/gameevent/GameEvent	BLOCK_UNSWITCH	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	hand
 net/minecraft/world/level/gameevent/GameEvent	DISPENSE_FAIL	:Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_ACTIVATE	hand
 net/minecraft/world/level/gameevent/GameEvent	MOB_INTERACT	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_INTERACT	hand
+net/minecraft/world/level/gameevent/GameEvent	ENTITY_DAMAGED	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_DAMAGE	hand
+net/minecraft/world/level/gameevent/GameEvent	RAVAGER_ROAR	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ROAR	hand
+net/minecraft/world/level/gameevent/GameEvent	WOLF_SHAKING	:Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_SHAKE	hand
+net/minecraft/world/level/gameevent/GameEvent	SHULKER_OPEN	:Lnet/minecraft/world/level/gameevent/GameEvent;	CONTAINER_OPEN	hand
+net/minecraft/world/level/gameevent/GameEvent	SHULKER_CLOSE	:Lnet/minecraft/world/level/gameevent/GameEvent;	CONTAINER_CLOSE	hand
+net/minecraft/world/level/gameevent/GameEvent	MINECART_MOVING	:Lnet/minecraft/world/level/gameevent/GameEvent;	STEP	hand
+net/minecraft/tags/ItemTags	CARPETS	:Lnet/minecraft/tags/TagKey;	WOOL_CARPETS	hand
 # ATM 7 lane (2026-12-18): 1.18 materialColor of block properties and states is the game's mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	materialColor	:Ljava/util/function/Function;	mapColor	hand
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	materialColor	:Lnet/minecraft/world/level/material/MapColor;	mapColor	hand
@@ -93,6 +100,8 @@ net/minecraft/world/level/block/state/BlockState	materialColor	:Lnet/minecraft/w
 net/minecraft/server/level/FullChunkStatus	BORDER	:Lnet/minecraft/server/level/FullChunkStatus;	FULL	hand
 net/minecraft/server/level/FullChunkStatus	TICKING	:Lnet/minecraft/server/level/FullChunkStatus;	BLOCK_TICKING	hand
 net/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext	structureManager	*	structureTemplateManager	hand
+# the jigsaw piece's template manager (1.19 renamed the field with its type; structure_gel's pieces place their templates with it: null left them unplaced)
+net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece	structureManager	:*	structureTemplateManager	hand
 net/minecraft/server/level/ServerEntity	sentPos	*	getPositionBase	hand
 net/minecraft/server/packs/resources/FallbackResourceManager	add	(Lnet/minecraft/server/packs/PackResources;)V	push	hand
 # SurfaceSystem.randomFactory: noiseRandom since 1.19 (BYG's surface rules read it through an accessor; checked in the 1.21.1 sources)

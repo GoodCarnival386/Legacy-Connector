@@ -443,6 +443,19 @@ public final class ApiCompat {
         return teleporter.placeEntity(entity, current, level, entity.getYRot(), repositioned -> entity.changeDimension(transition));
     }
 
+    /**
+     * Forge's {@code ITeleporter.getPortalInfo(entity, destWorld, defaultPortalInfo)} on a {@code PortalForcer} (vanilla's implemented the teleporter with
+     * the default, which answers {@code defaultPortalInfo.apply(destWorld)}): a forcer that is a legacy teleporter answers itself, so a mod's override
+     * still decides (Create asks the level's forcer where a track portal leads).
+     */
+    public static LegacyPortalInfo portalForcerInfo(net.minecraft.world.level.portal.PortalForcer forcer, Entity entity, net.minecraft.server.level.ServerLevel destWorld,
+            java.util.function.Function<net.minecraft.server.level.ServerLevel, LegacyPortalInfo> defaultPortalInfo) {
+        if ((Object) forcer instanceof legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter teleporter) {
+            return teleporter.getPortalInfo(entity, destWorld, defaultPortalInfo);
+        }
+        return defaultPortalInfo.apply(destWorld);
+    }
+
     private static net.minecraft.world.level.portal.DimensionTransition transition(net.minecraft.server.level.ServerLevel level, LegacyPortalInfo info) {
         return new net.minecraft.world.level.portal.DimensionTransition(level, info.pos, info.speed, info.yRot, info.xRot,
                 net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);

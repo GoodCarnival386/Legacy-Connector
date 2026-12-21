@@ -519,4 +519,80 @@ class LegacyItemStackNbt1201Test {
         assertNull(stick.get(DataComponents.ENTITY_DATA));
         assertTrue(stick.get(DataComponents.CUSTOM_DATA).copyTag().contains("EntityTag"));
     }
+
+    /** An item a mod made but never registered (PneumaticCraft's Amadron trades held one): written the 1.16 way, not through 1.21.1's codec. */
+    @Test
+    void anUnregisteredItemIsKnown() throws Exception {
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        var item = (net.minecraft.world.item.Item) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(net.minecraft.world.item.Item.class);
+        assertFalse(ItemStackNbt.registered(item));
+        assertTrue(ItemStackNbt.registered(Items.STONE));
+    }
+
+    private static ItemStack filledBox() {
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        java.util.List<ItemStack> slots = new java.util.ArrayList<>();
+        slots.add(new ItemStack(Items.DIAMOND, 5));
+        slots.add(new ItemStack(Items.APPLE, 3));
+        box.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(slots));
+        return box;
+    }
+
+    @Test
+    void aContainerItemsContentsReadAsBlockEntityTagItems() {
+        // 1.20.1 kept a shulker box's contents in BlockEntityTag.Items (tooltip and preview mods read them there); 1.21.1 in the container component
+        ItemStack box = filledBox();
+        CompoundTag be = ItemStackNbt.getTagElement(box, "BlockEntityTag");
+        assertNotNull(be);
+        net.minecraft.nbt.ListTag items = be.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        assertEquals(2, items.size());
+        assertEquals(0, items.getCompound(0).getByte("Slot"));
+        assertEquals(1, items.getCompound(1).getInt("Slot"));
+        ItemStack first = ItemStackNbt.of(items.getCompound(0));
+        assertEquals(Items.DIAMOND, first.getItem());
+        assertEquals(5, first.getCount());
+        assertEquals(3, ItemStackNbt.of(items.getCompound(1)).getCount());
+        // BlockItem.getBlockEntityData(stack) reads the same
+        assertEquals(2, org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.getBlockEntityData(box)
+                .getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND).size());
+        // a read changes nothing
+        assertNull(box.get(DataComponents.BLOCK_ENTITY_DATA));
+        assertNull(box.get(DataComponents.CUSTOM_DATA));
+        // an empty box has no BlockEntityTag, as in 1.20.1
+        assertNull(ItemStackNbt.getTagElement(new ItemStack(Items.SHULKER_BOX), "BlockEntityTag"));
+    }
+
+    @Test
+    void blockEntityTagItemsWrittenByAModFillTheContainer() {
+        // the 1.20.1 idiom: setTag({BlockEntityTag:{Items:[{Slot:4b, id:..., Count:7b}]}})
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        CompoundTag entry = new CompoundTag();
+        entry.putByte("Slot", (byte) 4);
+        entry.putString("id", "minecraft:emerald");
+        entry.putByte("Count", (byte) 7);
+        items.add(entry);
+        CompoundTag be = new CompoundTag();
+        be.put("Items", items);
+        CompoundTag root = new CompoundTag();
+        root.put("BlockEntityTag", be);
+        ItemStackNbt.setTag(box, root);
+        net.minecraft.core.NonNullList<ItemStack> slots = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        box.get(DataComponents.CONTAINER).copyInto(slots);
+        assertEquals(Items.EMERALD, slots.get(4).getItem());
+        assertEquals(7, slots.get(4).getCount());
+        assertNull(box.get(DataComponents.BLOCK_ENTITY_DATA), "nothing but the contents: no block entity data");
+        assertTrue(box.get(DataComponents.CUSTOM_DATA) == null || !box.get(DataComponents.CUSTOM_DATA).copyTag().contains("BlockEntityTag"));
+    }
+
+    @Test
+    void removingTheShownContentsEmptiesTheBox() {
+        ItemStack box = filledBox();
+        ItemStackNbt.getTag(box).remove("BlockEntityTag");
+        assertNull(ItemStackNbt.getTagElement(box, "BlockEntityTag"));
+        net.minecraft.core.NonNullList<ItemStack> slots = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        box.getOrDefault(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyInto(slots);
+        assertTrue(slots.stream().allMatch(ItemStack::isEmpty));
+    }
 }

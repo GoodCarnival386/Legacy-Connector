@@ -455,6 +455,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1102Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc194Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc189Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc172Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1192Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1182Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -486,7 +488,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
+            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -712,7 +714,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LIBRARY_SKIPS.clear();
             BundledLibraries.Result libraries = BundledLibraries.provide(pipeline, cacheDir,
                     legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(),
-                    List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
+                    List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
             if (forge1201Enabled(modsDir)) {
                 Map<LegacyJar, NativeLibraries1201.RefusedDep> refusedDeps = NativeLibraries1201.dependentsOfRefusedDetails(legacy, LibraryBridges.installedModernIds());
@@ -924,7 +926,6 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 null, false, className -> true, null, libraryKeep);
                     }
                     coremods.put(api, transformers);
-                    coremodsReady.put(api, transformers);
                     // Coremods' hooks in Minecraft's own classes: listed once per translation for the run time (CoremodSites)
                     if (!transformers.isEmpty()) {
                         Set<String> versions = new java.util.TreeSet<>();
@@ -940,6 +941,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     org.kylepitcock.legacyconnector.loader.transform.ForgeJar.patches(gameDir, LibraryBridges.readConfig(modsDir), mc), list, mc);
                         }
                     }
+                    // ready (the patcher's lock-free path) only once the lists above are written: a coremod jar translated through that path publishes
+                    // them with its shared cache entry (sharedCoremodParts), so they must be complete before its translation ends
+                    coremodsReady.put(api, transformers);
                 }
                 return transformers;
             };
@@ -961,6 +965,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 // Legacy coremod transformers keep their own state and were written for one thread: one class at a time.
                 synchronized (coremods) {
                     var transformers = coremodsFor.apply(api);
+                    // frames merge this class's own set's classes first, also while other versions' coremods patch it
+                    return org.kylepitcock.legacyconnector.loader.transform.CompatClassWriter.within(transformers.frames(), () -> {
                     byte[] patched = transformers.apply(jar.path, name, bytes);
                     // another version's coremods hook into this class where their mods use it as their own (ForeignCoremods)
                     for (LegacyVersion other : foreignCoremods.others(api, jar.path, name)) {
@@ -973,6 +979,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         LOG.info("Legacy Connector: a legacy coremod of this mod set changes classes of {} (first: {}); its added members are part of the translated jar", jar.fileName(), name.replace('/', '.'));
                     }
                     return patched;
+                    });
                 }
             });
             // a coremod's mod container listed as a mod (CoreModContainers): a legacy @Mod or a modern mod of the same id wins
@@ -1161,7 +1168,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
                 if (shared != null && !cachedOk.test(jar, cached)) {
                     String key = sharedKey(jar, modSet.get(jar.version));
-                    if (shared.fetch(key, sharedParts(cached))) LOG.info("Legacy Connector: {} taken from the shared cache ({})", jar.fileName(), key.substring(key.length() - 12));
+                    Map<String, Path> coremodParts = sharedCoremodParts(jar, coremodHooks, cached);
+                    // the lists a coremod's translation writes for the run time (CoremodSites, class swaps, added members) come with its entry; an entry
+                    // published before they did lacks them, and the jar is translated here instead, which writes them
+                    if (coremodParts.isEmpty() || shared.hasPart(key, COREMOD_MARKER)) {
+                        Map<String, Path> parts = sharedParts(cached);
+                        parts.putAll(coremodParts);
+                        if (shared.fetch(key, parts)) LOG.info("Legacy Connector: {} taken from the shared cache ({})", jar.fileName(), key.substring(key.length() - 12));
+                    }
                 }
                 if (proofTarget != null && proofTarget.equals(jar.path) && Files.exists(cached)
                         && Files.exists(cached.resolveSibling(cached.getFileName() + ".synth.txt"))) {
@@ -1268,7 +1282,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
                         String name = jar.fileName(), shortKey = key.substring(key.length() - 12);
-                        shared.publishLater(key, sharedParts(out), () -> LOG.info("Legacy Connector: {} published to the shared cache ({})", name, shortKey));
+                        Map<String, Path> parts = sharedParts(out);
+                        Map<String, Path> coremodParts = sharedCoremodParts(jar, coremodHooks, out);
+                        if (!coremodParts.isEmpty()) {
+                            writeCoremodMarker(coremodParts);
+                            parts.putAll(coremodParts);
+                            keep.add(coremodParts.get(COREMOD_MARKER));
+                        }
+                        shared.publishLater(key, parts, () -> LOG.info("Legacy Connector: {} published to the shared cache ({})", name, shortKey));
                     }
                     keep.add(out);
                     keep.add(linkReport);
@@ -2037,7 +2058,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {
@@ -2346,6 +2367,45 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         parts.put("risk", out.resolveSibling(out.getFileName() + ".risk.txt"));
         parts.put("deps", depsFile(out));
         return parts;
+    }
+
+    /** The part of a coremod jar's shared entry that says it carries the set's coremod lists (published with them since 2026-12-21). */
+    static final String COREMOD_MARKER = "coremods";
+    /** The per-set coremod lists of one Minecraft version, by shared part name ({@code coremod-hooks-<mc>.txt} and its siblings). */
+    static final List<String> COREMOD_LISTS = List.of("coremod-hooks", "coremod-structure", "coremod-swaps");
+
+    /**
+     * The coremod lists a jar's shared entry carries: those of its Minecraft version when the jar's own coremod runs (it has a coremod class
+     * of a supported version), plus the marker {@code <out>.coremods.txt}; empty for any other jar. The lists describe the whole mod set,
+     * which the entry's key holds, so every coremod jar of the set carries the same copy.
+     */
+    static Map<String, Path> sharedCoremodParts(LegacyJar jar, Map<String, Path> coremodHooks, Path out) {
+        if (jar.coreModClass == null || jar.coreModClass.isBlank()
+                || !org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(jar.version)) return new LinkedHashMap<>();
+        Path hooks = coremodHooks.get(jar.version.id());
+        if (hooks == null) return new LinkedHashMap<>();
+        return coremodParts(hooks, out);
+    }
+
+    static Map<String, Path> coremodParts(Path hooks, Path out) {
+        Map<String, Path> parts = new LinkedHashMap<>();
+        for (String list : COREMOD_LISTS) parts.put(list, hooks.resolveSibling(hooks.getFileName().toString().replace("coremod-hooks-", list + "-")));
+        parts.put(COREMOD_MARKER, out.resolveSibling(out.getFileName() + ".coremods.txt"));
+        return parts;
+    }
+
+    /** Writes the marker: the lists present now, one per line (an empty list has no file: the entry then lacks that part, and a fetch removes a stale copy). */
+    static void writeCoremodMarker(Map<String, Path> coremodParts) {
+        StringBuilder text = new StringBuilder();
+        for (String list : COREMOD_LISTS) {
+            Path p = coremodParts.get(list);
+            if (p != null && Files.isRegularFile(p)) text.append(list).append('\n');
+        }
+        try {
+            Files.writeString(coremodParts.get(COREMOD_MARKER), text, StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: coremod list marker not written: {}", e.toString());
+        }
     }
 
     /** What the translation in {@code out} asked about the mod set ({@link org.kylepitcock.legacyconnector.loader.transform.TranslationDeps}). */

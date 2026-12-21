@@ -61,6 +61,12 @@ public final class Structures1171 {
     private static volatile StructureSettings1171 shared;
     private static volatile boolean installed;
 
+    /** Registers the layer's placement type for structures whose feature picks its own chunk ({@link FeatureGridPlacement1171}). */
+    public static void registerTypes(net.neoforged.bus.api.IEventBus modBus) {
+        modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(Registries.STRUCTURE_PLACEMENT,
+                helper -> helper.register(FeatureGridPlacement1171.TYPE_ID, FeatureGridPlacement1171.TYPE)));
+    }
+
     /** Called by the mod class: the structure sets of 1.17 structures go into the layer's data pack. */
     public static void install() {
         if (installed) return;
@@ -68,6 +74,13 @@ public final class Structures1171 {
         GeneratedPack.addContributor((type, out) -> {
             if (type == PackType.SERVER_DATA) structureSets(out);
         });
+        // after the mods' own world load handlers (which add their structures to a superflat world's 1.16 settings)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                net.neoforged.neoforge.event.level.LevelEvent.Load.class, e -> {
+                    if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+                        org.kylepitcock.legacyconnector.v1_16_5.world.FlatStructures1165.onLevelLoad(level);
+                    }
+                });
     }
 
     // ------------------------------------------------------------------ placement
@@ -82,7 +95,7 @@ public final class Structures1171 {
                         || shared.structureConfig.get(vanilla) == StructureSettings1171.DEFAULTS.get(vanilla))) continue;
             StructureFeatureConfiguration1171 grid = grid((StructureFeature1171<?>) c.feature);
             if (grid == null) continue;
-            JsonObject set = structureSet(e.getKey().toString(), grid);
+            JsonObject set = structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk((StructureFeature1171<?>) c.feature));
             byte[] bytes = set.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + e.getKey().getNamespace() + "/worldgen/structure_set/" + e.getKey().getPath() + ".json", () -> bytes);
         }
@@ -93,6 +106,11 @@ public final class Structures1171 {
      * separation below the spacing, as 1.21.1's codec requires; 1.17 clamped the same way when it drew the offset).
      */
     static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid) {
+        return structureSet(structure, grid, false);
+    }
+
+    /** As above; a feature that picks its own chunk in a cell (it overrides {@code getPotentialFeatureChunk}) gets the layer's feature grid placement. */
+    static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid, boolean ownChunk) {
         JsonObject set = new JsonObject();
         JsonArray structures = new JsonArray();
         JsonObject entry = new JsonObject();
@@ -101,7 +119,8 @@ public final class Structures1171 {
         structures.add(entry);
         set.add("structures", structures);
         JsonObject placement = new JsonObject();
-        placement.addProperty("type", "minecraft:random_spread");
+        placement.addProperty("type", ownChunk ? FeatureGridPlacement1171.TYPE_ID.toString() : "minecraft:random_spread");
+        if (ownChunk) placement.addProperty("structure", structure);
         int spacing = Math.max(1, grid.spacing());
         placement.addProperty("spacing", spacing);
         placement.addProperty("separation", Math.max(0, Math.min(grid.separation(), spacing - 1)));
@@ -168,6 +187,11 @@ public final class Structures1171 {
         net.minecraft.world.level.levelgen.NoiseGeneratorSettings s = bootstrapSettings;
         if (s == null) bootstrapSettings = s = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.dummy();
         return s;
+    }
+
+    /** {@code flatSettings.structureSettings()}: that superflat world's own 1.16 structure list ({@code FlatStructures1165}). */
+    public static StructureSettings1171 settings(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings settings) {
+        return org.kylepitcock.legacyconnector.v1_16_5.world.FlatStructures1165.settings(settings);
     }
 
     /** {@code noiseSettings.structureSettings()}: the same shared instance. */

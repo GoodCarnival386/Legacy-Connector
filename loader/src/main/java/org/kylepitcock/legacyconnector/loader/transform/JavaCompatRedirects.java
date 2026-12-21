@@ -60,7 +60,8 @@ public final class JavaCompatRedirects {
         // SRG names built at run time (production mods reflect with them) resolve to the shim's MCP names (SrgNames).
         virtualToStatic("java/lang/Class", "getField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/Class", "getFields", "()[Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
-        // shim classes of game classes list their fields in the legacy (Forge-patched) class's order: mods take fields by position
+        // shim classes of game classes list their fields in the legacy (Forge-patched) class's order (mods take fields by position); the forward
+        // pipeline reaches the same method through Early1201.classGetDeclaredFields (forge-call-rewrites.tsv)
         virtualToStatic("java/lang/Class", "getDeclaredFields", "()[Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/Class", "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;", COMPAT + "ReflectionCompat");
         // Class names put together at run time are still the legacy ones (literals were relocated): looked up in the legacy API when absent.
@@ -108,6 +109,10 @@ public final class JavaCompatRedirects {
         virtualToStatic("java/net/URL", "openStream", "()Ljava/io/InputStream;", COMPAT + "NetCompat");
         // Java 11 removed Unsafe.fieldOffset(Field) (deprecated since 1.7): the object or static field offset it gave (LibrarianLib's field access)
         virtualToStatic("sun/misc/Unsafe", "fieldOffset", "(Ljava/lang/reflect/Field;)I", COMPAT + "UnsafeCompat");
+        // Java 11 removed Unsafe.defineClass and Java 17 defineAnonymousClass (Objenesis, cglib: a mod's bundled class generators)
+        virtualToStatic("sun/misc/Unsafe", "defineClass",
+                "(Ljava/lang/String;[BIILjava/lang/ClassLoader;Ljava/security/ProtectionDomain;)Ljava/lang/Class;", COMPAT + "UnsafeCompat");
+        virtualToStatic("sun/misc/Unsafe", "defineAnonymousClass", "(Ljava/lang/Class;[B[Ljava/lang/Object;)Ljava/lang/Class;", COMPAT + "UnsafeCompat");
         // Java 20+: Thread.stop/suspend/resume throw UnsupportedOperationException.
         virtualToStatic("java/lang/Thread", "stop", "()V", COMPAT + "JdkCompat");
         // Java 9+: Arrays.asList(array).toArray() is an Object[] (it was the array's own type on Java 8).
@@ -487,7 +492,7 @@ public final class JavaCompatRedirects {
     /** @return number of rewritten call sites */
     public static int apply(ClassNode node) {
         if (runsOutsideTheGame(node.name)) return 0;
-        int count = 0;
+        int count = guardDeserialization(node);
         for (MethodNode method : node.methods) {
             InsnList insns = method.instructions;
             for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
@@ -787,6 +792,57 @@ public final class JavaCompatRedirects {
      * type naming the NEW instruction; once the NEW is replaced by a factory call that entry is gone (the JVM rejects the class with "bad offset
      * for Uninitialized"), so the entries are taken out of the frames. Both slots (NEW and DUP) go.
      */
+    private static final String DESERIALIZATION = COMPAT + "LegacyDeserialization";
+    private static final String OIS = "java/io/ObjectInputStream";
+
+    /**
+     * Puts hosted code's Java deserialization behind the layer's filter ({@code compat/jdk/LegacyDeserialization}, deny by default):
+     * {@code new ObjectInputStream(in)} becomes its factory, the super call of the mod's own {@code ObjectInputStream} subclass is followed by
+     * the guard, {@code setObjectInputFilter} keeps the guard and adds the mod's filter, and commons-lang3's
+     * {@code SerializationUtils.deserialize} (commons-lang 2 is relocated to it before this runs) reads through a guarded stream. Every
+     * rewrite keeps the operand stack shape, so no frame needs recomputing; the caller is found on the stack at run time. Runs for every
+     * legacy version (both pipelines).
+     */
+    public static int guardDeserialization(ClassNode node) {
+        if (runsOutsideTheGame(node.name) || node.name.startsWith(COMPAT)) return 0;
+        int count = 0;
+        boolean subclass = OIS.equals(node.superName);
+        for (MethodNode method : node.methods) {
+            InsnList insns = method.instructions;
+            for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
+                if (!(insn instanceof MethodInsnNode call)) continue;
+                if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>") && call.owner.equals(OIS)
+                        && call.desc.equals("(Ljava/io/InputStream;)V")) {
+                    AbstractInsnNode replaced = rewriteConstructor(insns, call, "objectInputStream", DESERIALIZATION);
+                    if (replaced != null) {
+                        insn = replaced;
+                        count++;
+                    } else if (subclass && method.name.equals("<init>")) {
+                        // super(in) of the mod's own subclass: the stream is built; guard it before the constructor goes on
+                        InsnList guard = new InsnList();
+                        guard.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC, DESERIALIZATION, "guard", "(L" + OIS + ";)V", false));
+                        AbstractInsnNode last = guard.getLast();
+                        insns.insert(call, guard);
+                        insn = last;
+                        count++;
+                    }
+                } else if ((call.getOpcode() == Opcodes.INVOKEVIRTUAL) && call.name.equals("setObjectInputFilter")
+                        && call.desc.equals("(Ljava/io/ObjectInputFilter;)V")) {
+                    insns.set(call, insn = new MethodInsnNode(Opcodes.INVOKESTATIC, DESERIALIZATION, "setObjectInputFilter",
+                            "(L" + OIS + ";Ljava/io/ObjectInputFilter;)V", false));
+                    count++;
+                } else if (call.getOpcode() == Opcodes.INVOKESTATIC && call.owner.equals("org/apache/commons/lang3/SerializationUtils")
+                        && call.name.equals("deserialize")
+                        && (call.desc.equals("(Ljava/io/InputStream;)Ljava/lang/Object;") || call.desc.equals("([B)Ljava/lang/Object;"))) {
+                    insns.set(call, insn = new MethodInsnNode(Opcodes.INVOKESTATIC, DESERIALIZATION, "deserialize", call.desc, false));
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     private static void dropUninitializedFrames(InsnList insns, TypeInsnNode newInsn) {
         java.util.Set<Object> labels = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (AbstractInsnNode p = newInsn.getPrevious(); p != null && p.getOpcode() == -1; p = p.getPrevious()) {

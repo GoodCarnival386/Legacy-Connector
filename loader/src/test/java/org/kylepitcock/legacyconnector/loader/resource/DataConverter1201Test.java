@@ -295,6 +295,34 @@ class DataConverter1201Test {
 
     @Test
     void patchouliPotionStacksBecomeComponentArguments() {
+        withNativePatchouli(DataConverter1201Test::patchouliPotionStacks);
+    }
+
+    /** A hosted legacy Patchouli parses the stack strings it was written with: the {Potion:...} tag stays. */
+    @Test
+    void patchouliPotionStacksStayForAHostedLegacyPatchouli() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = id -> false;
+        try {
+            String path = "data/m/patchouli_books/guide/en_us/entries/potion.json";
+            String legacy = "{\"icon\":\"minecraft:potion{Potion:'m:drink'}\"}";
+            same(legacy, one(path, legacy, path));
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void withNativePatchouli(Runnable check) {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = "patchouli"::equals;
+        try {
+            check.run();
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void patchouliPotionStacks() {
         String path = "assets/m/patchouli_books/guide/en_us/entries/potion.json";
         same("""
                 {"icon":"minecraft:potion[minecraft:potion_contents={potion:\\\"m:drink\\\"}]",
@@ -308,6 +336,10 @@ class DataConverter1201Test {
 
     @Test
     void patchouliPotionStackListsConvertEachStack() {
+        withNativePatchouli(DataConverter1201Test::patchouliPotionStackLists);
+    }
+
+    private static void patchouliPotionStackLists() {
         String path = "assets/m/patchouli_books/guide/en_us/entries/potions.json";
         same("""
                 {"pages":[{"type":"patchouli:spotlight",
@@ -774,6 +806,22 @@ class DataConverter1201Test {
         JsonObject config = converted.getAsJsonObject().getAsJsonObject("config");
         same("{\"type\":\"uniform\",\"min_inclusive\":0,\"max_inclusive\":3}", config.get("radius"));
         same("{\"type\":\"minecraft:uniform\",\"min_inclusive\":1,\"max_inclusive\":3}", config.get("branch_count"));
+    }
+
+    @Test
+    void spawnEntriesWithoutMobsAreLeftOutAndZeroMinimumsBecomeOne() {
+        JsonElement converted = one("data/m/worldgen/structure/monument.json", """
+                {"type":"minecraft:jigsaw","spawn_overrides":{"monster":{"bounding_box":"piece","spawns":[
+                  {"type":"minecraft:guardian","weight":1,"minCount":0,"maxCount":0},
+                  {"type":"minecraft:drowned","weight":20,"minCount":0,"maxCount":3},
+                  {"type":"minecraft:zombie","weight":1,"minCount":0,"maxCount":1},
+                  {"type":"minecraft:husk","weight":5,"minCount":2,"maxCount":4}]}}}
+                """, "data/m/worldgen/structure/monument.json");
+        JsonArray spawns = converted.getAsJsonObject().getAsJsonObject("spawn_overrides").getAsJsonObject("monster").getAsJsonArray("spawns");
+        // min 0 -> 1: weight times max / (max + 1), rounded, at least 1 (20 * 3/4 = 15; 1 * 1/2 = 0.5 -> 1); an entry with min >= 1 is unchanged
+        same("[{\"type\":\"minecraft:drowned\",\"weight\":15,\"minCount\":1,\"maxCount\":3},"
+                + "{\"type\":\"minecraft:zombie\",\"weight\":1,\"minCount\":1,\"maxCount\":1},"
+                + "{\"type\":\"minecraft:husk\",\"weight\":5,\"minCount\":2,\"maxCount\":4}]", spawns);
     }
 
     @Test
@@ -1306,5 +1354,28 @@ class DataConverter1201Test {
         assertTrue(!b.has("neoforge:conditions"));
         JsonObject c = one(path, "{\"predicate\":{\"type\":\"lithostitched:true\"}}", path).getAsJsonObject();
         assertTrue(!c.has("neoforge:conditions"));
+    }
+
+    /**
+     * 1.21 has no minecraft:music_discs (jukebox songs); NeoForge keeps the discs in c:music_discs, which a legacy read of the old tag reaches. The discs a
+     * jar's data adds to the old tag are added there too, never replacing NeoForge's own entries, merged with the jar's own c:music_discs file.
+     */
+    @Test
+    void discsAddedToTheRemovedVanillaTagAlsoJoinTheConventionTag() {
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/minecraft/tags/items/music_discs.json", "{\"replace\":true,\"values\":[\"m:disc_a\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/forge/tags/items/music_discs.json", "{\"values\":[\"m:disc_b\"]}".getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = DataConverter1201.convertAll(in, stats);
+
+        JsonObject c = JsonParser.parseString(new String(out.get("data/c/tags/item/music_discs.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertFalse(c.has("replace") && c.get("replace").getAsBoolean(), "the convention tag keeps NeoForge's discs: " + c);
+        List<String> values = new java.util.ArrayList<>();
+        for (JsonElement v : c.getAsJsonArray("values")) values.add(v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString());
+        assertTrue(values.contains("m:disc_a") && values.contains("m:disc_b"), "both the old tag's disc and the jar's own convention entry: " + values);
+        assertTrue(out.containsKey("data/minecraft/tags/item/music_discs.json"), "the old tag file stays (a key built under its name reads the convention tag)");
+
+        Map<String, byte[]> none = DataConverter1201.convertAll(Map.of("data/m/tags/items/other.json", "{\"values\":[]}".getBytes(StandardCharsets.UTF_8)), new DataConverter1201.Stats());
+        assertFalse(none.containsKey("data/c/tags/item/music_discs.json"), "no old tag, no copy");
     }
 }

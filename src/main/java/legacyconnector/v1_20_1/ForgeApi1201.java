@@ -123,6 +123,7 @@ public final class ForgeApi1201 {
      */
     public static boolean copyDuplicate(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
         if (registry == null || id == null || !registry.containsKey(id)) return false;
+        if (net.neoforged.fml.ModList.get() == null) return false;   // no mods loaded: no copy
         var active = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         if (!isolated(active)) return false;
         String unit = active.getModId();
@@ -1337,8 +1338,15 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
         if (copyOnGameBus(bus, handler)) return;
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
-        // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
+        // an event the game never posts (Forge 40's id mapping event, listened to on either bus): nothing to listen to
         if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
+        // Forge 40's missing mappings, listened to on the game bus (Forge posted it there): the layer posts it on each mod's own bus
+        // (MissingMappings1182.post), so the listener moves to the bus of the mod adding it
+        if (type == org.kylepitcock.legacyconnector.v1_18_2.migrate.MissingMappings1182.class && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) {
+            net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            if (active == null || active.getEventBus() == null) return;
+            bus = active.getEventBus();
+        }
         // a generic event Forge posted on the mod bus only (Forge 40's registry events), listened to on the game bus: Forge's game bus took the listener and
         // never called it (Titanium subscribes its registry handlers on either bus); NeoForge's game bus refuses it
         if (net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(type) && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) return;
@@ -2172,6 +2180,11 @@ public final class ForgeApi1201 {
     /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map; never throws (see {@code DungeonMobs1201.randomMob}). */
     public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(net.minecraft.util.RandomSource random) {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.randomMob(random);
+    }
+
+    /** Forge 1.16.5-1.18.2's {@code DungeonHooks.getRandomDungeonMob(java.util.Random)}: as the {@code RandomSource} form. */
+    public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(java.util.Random random) {
+        return getRandomDungeonMob(org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random));
     }
 
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */

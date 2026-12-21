@@ -22,12 +22,13 @@ API = "https://api.modrinth.com/v2"
 UA = {"User-Agent": "KyleBeep/legacy-connector-linkprobe"}
 # names that are never "another mod": Java, libraries, Minecraft/Forge and the APIs the layer bridges itself (same lists as probe.py's cause())
 NOT_A_MOD = ("java.", "javax.", "sun.", "jdk.", "com.sun.", "com.google.", "org.apache.", "org.objectweb.", "org.lwjgl.", "io.netty.",
-             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "scala.",
-             "legacyconnector.", "net.minecraft.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.",
+             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "kotlinx.", "scala.",
+             "legacyconnector.", "org.kylepitcock.legacyconnector.", "net.minecraft.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.",
              "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
 # ids FML or the layer answers itself: never a download
 NOT_AN_ID = {"forge", "fml", "minecraft", "mcp", "minecraftforge", "neoforge", "java", "*"}
 TLD = {"com", "net", "org", "io", "me", "de", "uk", "co", "ru", "fr", "pl", "cn", "jp", "eu", "dev", "info", "tv", "cc", "us", "ca", "nl", "se",
+       "github", "gitlab",   # code hosts: com.github.<author>.<mod>, the author is the telling segment
        "it", "es", "br", "xyz", "gg", "team", "mod", "mods", "api", "common", "core", "lib", "util"}
 MOD_ANNOTATIONS = (b"Lcpw/mods/fml/common/Mod;", b"Lnet/minecraftforge/fml/common/Mod;")
 
@@ -60,6 +61,49 @@ def wanted_ids(records):
     return ids
 
 
+TOML_ID = re.compile(r'^\s*modId\s*=\s*"([^"]+)"', re.M)
+
+
+def toml_ids(data):
+    """(declared mod ids, mandatory dependency ids) of a jar's META-INF/mods.toml (bytes of the jar); empty sets without one."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            text = z.read("META-INF/mods.toml").decode("utf-8", "replace")
+    except (KeyError, zipfile.BadZipFile, OSError):
+        return set(), set()
+    declared, required = set(), set()
+    for block in re.split(r"^\s*\[\[", text, flags=re.M)[1:]:
+        head = block.split("]]", 1)[0].strip()
+        m = TOML_ID.search(block)
+        if not m:
+            continue
+        if head == "mods":
+            declared.add(m.group(1))
+        elif head.startswith("dependencies") and re.search(r"^\s*mandatory\s*=\s*true", block, re.M) \
+                and not re.search(r'^\s*side\s*=\s*"CLIENT"', block, re.M) and m.group(1).lower() not in NOT_AN_ID:
+            required.add(m.group(1))
+    return declared, required
+
+
+def declared_dependencies(records, jar_bytes):
+    """Mandatory mods.toml dependencies of unresolved records that no jar of the folder declares (the 1.16-1.20 probe path writes no
+    missingDependencies). jar_bytes(name) -> bytes or None; called for every jar of the records."""
+    provided, needs = set(), {}
+    for r in records:
+        data = jar_bytes(r.get("jar", ""))
+        if data is None:
+            continue
+        declared, required = toml_ids(data)
+        provided |= declared
+        if r.get("result") == "unresolved" and not r.get("missingDependencies"):
+            needs[r.get("jar", "")] = required
+    out = {}
+    for jar, required in needs.items():
+        for dep in required - provided:
+            out.setdefault(dep, set()).add(jar)
+    return out
+
+
 def package_of(symbol):
     """The package of a missing symbol ('a.b.Type', 'a/b/Type.member', 'a.b.Type#x (..)'): the leading lower-case segments."""
     s = re.split(r"[\s(#:;]", symbol.strip(), maxsplit=1)[0].replace("/", ".")
@@ -71,15 +115,33 @@ def package_of(symbol):
     return ".".join(parts)
 
 
-def wanted_packages(records):
-    """Packages of other mods that unresolved records name, grouped under a root (the first segments up to the distinctive one + one more)."""
+def jar_packages(path):
+    """The packages of a jar's classes (dotted), nested jars left out; empty when the jar cannot be read."""
+    out = set()
+    try:
+        with zipfile.ZipFile(path) as z:
+            for n in z.namelist():
+                if n.endswith(".class") and "/" in n and not n.startswith("META-INF/"):
+                    out.add(n[:n.rfind("/")].replace("/", "."))
+    except (OSError, zipfile.BadZipFile):
+        pass
+    return out
+
+
+def wanted_packages(records, own=None):
+    """Packages of other mods that unresolved records name, grouped under a root (the first segments up to the distinctive one + one more).
+    own(jar name) gives the packages of that jar: a symbol in one of them is the jar's own (an accessor whose target the game dropped, a
+    class it shades), which no other mod's download supplies."""
     roots = {}
     for r in records:
         if r.get("result") != "unresolved":
             continue
+        mine = own(r.get("jar", "")) if own else set()
         for sym in r.get("missing") or []:
             pkg = package_of(sym)
             if not pkg or "." not in pkg or (pkg + ".").startswith(NOT_A_MOD):
+                continue
+            if pkg in mine:
                 continue
             segs = pkg.split(".")
             i = next((k for k, s in enumerate(segs) if s not in TLD), None)   # first telling segment: cofh, ic2, buildcraft, (com.)brandon3055 ...
@@ -95,27 +157,37 @@ def wanted_packages(records):
     return roots
 
 
-def declares_id(data, mod_id):
-    """Does this jar (bytes) declare the mod id? mcmod.info, mods.toml, or a class carrying FML's @Mod annotation with that id."""
+MCMOD_ID = re.compile(r"""["']?modid["']?\s*[:=]\s*["']([^"']+)["']""", re.I)
+
+
+def id_match(data, mod_id):
+    """How surely this jar (bytes) is the mod with that id: 2 = its mcmod.info or mods.toml declares it, 1 = a jar without such
+    metadata has a class carrying FML's @Mod annotation with that text, 0 = not it. A jar whose metadata names other ids is not it, even
+    when a class mentions the id (a mod that names another one, as treasuresmod's main class names 'artifacts')."""
     want = mod_id.lower()
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             names = z.namelist()
+            declared = {i.lower() for i in toml_ids(data)[0]}   # [[mods]] only: a dependency's modId is not the jar's
             for n in names:
-                low = n.lower()
-                if low.endswith("mcmod.info") or low.endswith("mods.toml"):
-                    text = z.read(n).decode("utf-8", "replace").lower()
-                    if re.search(r"""["']?modid["']?\s*[:=]\s*["']""" + re.escape(want) + r"""["']""", text):
-                        return True
+                if n.lower().endswith("mcmod.info"):
+                    declared.update(i.lower() for i in MCMOD_ID.findall(z.read(n).decode("utf-8", "replace")))
+            if declared:
+                return 2 if want in declared else 0
             needle = mod_id.encode("utf-8")
             for n in names:
                 if n.endswith(".class") and n.count("/") <= 6:
                     b = z.read(n)
                     if any(a in b for a in MOD_ANNOTATIONS) and needle in b:
-                        return True
+                        return 1
     except Exception:
-        return False
-    return False
+        return 0
+    return 0
+
+
+def declares_id(data, mod_id):
+    """Is this jar (bytes) the mod with that id at all (see id_match)?"""
+    return id_match(data, mod_id) > 0
 
 
 def has_package(data, packages):
@@ -138,7 +210,17 @@ def main():
     a = ap.parse_args()
     dest = pathlib.Path(a.dest)
     records = json.loads(pathlib.Path(a.records).read_text(encoding="utf-8"))
-    ids, roots = wanted_ids(records), wanted_packages(records)
+    cache = {}
+    def own(jar):
+        if jar not in cache:
+            cache[jar] = jar_packages(dest / jar) if jar else set()
+        return cache[jar]
+    def jar_bytes(jar):
+        f = dest / jar
+        return f.read_bytes() if jar and f.is_file() else None
+    ids, roots = wanted_ids(records), wanted_packages(records, own)
+    for dep, jars in declared_dependencies(records, jar_bytes).items():
+        ids.setdefault(dep, set()).update(jars)
     print(f"missing: {len(ids)} mod id(s), {len(roots)} package root(s) of other mods")
     if a.dry_run:
         for i, jars in sorted(ids.items()):
@@ -198,7 +280,8 @@ def main():
                 print(f"  dependency {dep['project_id']}: {e}", file=sys.stderr)
 
     def resolve(terms, accept, why, exact=None):
-        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first."""
+        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first.
+        accept may answer a strength (0 = no, 2 = sure): a weaker match is kept only when no later candidate is a sure one."""
         hits, seen = [], set()
         for t in terms:
             for h in search(t):
@@ -207,6 +290,7 @@ def main():
                     hits.append(h)
         if exact:
             hits.sort(key=lambda h: 0 if norm(h.get("slug")) == norm(exact) or norm(h.get("title")) == norm(exact) else 1)
+        weak = None
         for h in hits:
             if h["project_id"] in tried or state["tries"] >= a.max_tries:
                 continue
@@ -219,15 +303,22 @@ def main():
             except Exception as e:
                 print(f"  {h.get('slug')}: {e}", file=sys.stderr)
                 continue
-            if data and accept(data):
+            strength = accept(data) if data else 0
+            if strength is True or (strength and strength >= 2):
                 keep(name, data, why, v)
                 return True
+            if strength and weak is None:
+                weak = (name, data, v)
+                continue
             tried.add(h["project_id"])
+        if weak:
+            keep(weak[0], weak[1], why, weak[2])
+            return True
         return False
 
     unresolved = []
     for mod_id, jars in sorted(ids.items()):
-        if not resolve([mod_id], lambda d, i=mod_id: declares_id(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
+        if not resolve([mod_id], lambda d, i=mod_id: id_match(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
             unresolved.append(f"id {mod_id}")
     for root, w in sorted(roots.items()):
         pk = w["packages"]

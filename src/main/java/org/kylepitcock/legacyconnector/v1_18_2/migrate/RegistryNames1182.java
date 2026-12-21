@@ -97,6 +97,16 @@ public final class RegistryNames1182 {
         return RegistryDelegate1182.Holder.of(entry);
     }
 
+    /**
+     * A cast to Forge's delegate type (loader {@code DelegateCasts1182}): a delegate passes; a modern holder, which a field that held a delegate
+     * in Forge 1.16-1.18 holds now (read by reflection), becomes its entry's delegate; anything else fails as the cast did.
+     */
+    public static RegistryDelegate1182<?> asDelegate(Object o) {
+        if (o == null || o instanceof RegistryDelegate1182<?>) return (RegistryDelegate1182<?>) o;
+        if (o instanceof net.minecraft.core.Holder<?> holder && holder.isBound()) return delegate(holder.value());
+        throw new ClassCastException("class " + o.getClass().getName() + " cannot be cast to class " + RegistryDelegate1182.class.getName());
+    }
+
     /** {@code entry.getRegistryName()}. */
     public static ResourceLocation getRegistryName(Object entry) {
         if (entry == null) throw new NullPointerException("getRegistryName() on null");

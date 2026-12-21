@@ -55,4 +55,26 @@ class Vertex1165PopTest {
         assertEquals(0, queue.get(queue.size() - 1).vertexCount());
         assertEquals(0, Vertex1165.buffer(builder).remaining());
     }
+
+    /**
+     * Xaero's MultiTextureRenderTypeRenderer: one builder finishes a draw per texture (end, begin again), then draws them one by one, a texture bound
+     * before each. 1.16's builder queued the finished draws: each upload takes the oldest.
+     */
+    @Test
+    void finishedDrawsQueueAndAreTakenOldestFirst() {
+        CompatBufferBuilder builder = new CompatBufferBuilder(256);
+        for (int draw = 1; draw <= 3; draw++) {
+            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+            for (int i = 0; i < 4 * draw; i++) builder.vertex(draw, i, 0.0);
+            Render1182.end(builder);
+        }
+        java.util.List<MeshData.DrawState> queue = Vertex1165.vertexCounts(builder);
+        assertEquals(java.util.List.of(4, 8, 12), queue.stream().map(MeshData.DrawState::vertexCount).toList());
+        for (int draw = 1; draw <= 3; draw++) {
+            Pair<MeshData.DrawState, ByteBuffer> popped = Vertex1165.popNextBuffer(builder);
+            assertEquals(4 * draw, popped.getFirst().vertexCount());
+            assertEquals((float) draw, popped.getSecond().order(java.nio.ByteOrder.nativeOrder()).getFloat(0), 0.0F, "draw " + draw + "'s vertices");
+        }
+        assertEquals(0, Vertex1165.vertexCounts(builder).size());
+    }
 }

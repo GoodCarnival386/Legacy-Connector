@@ -96,9 +96,9 @@ public final class Round11ClientCompat {
         cube.compile(pose, buffer, light, overlay, FastColor.ARGB32.colorFromFloat(a, r, g, b));
     }
 
-    /** {@code EditBox.moveCursorTo(pos)}: keeps the selection while shift is held, as the 1.20.1 key handling did. */
+    /** {@code EditBox.moveCursorTo(pos)} (1.20.1): the selection keeps its other end when the box's {@code shiftPressed} is set ({@link EditBoxShift1201}). */
     public static void moveCursorTo(EditBox box, int pos) {
-        box.moveCursorTo(pos, Screen.hasShiftDown());
+        box.moveCursorTo(pos, EditBoxShift1201.shiftPressed(box));
     }
 
     private static AdvancementNode node(AdvancementHolder holder) {

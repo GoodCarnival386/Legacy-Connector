@@ -2,6 +2,7 @@
 # declares it (Mc1201Hierarchy completes superclass chains with it when it merges types for stack map frames: a frame merging two damage source
 # stand-ins must meet at their common stand-in, not at Object). Mc1201TablesAuditTest keeps it equal to the sources. Columns: stand-in, super class.
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyTooltipAccessor1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192	net/minecraft/world/damagesource/DamageSource
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyEntityDamageSource1192	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDamageSource1192
@@ -42,3 +43,11 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192$Builder	java/
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192$ReceivingEvent	java/lang/Record
 # 1.18.2-1.19.2's toast slot stand-in
 org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/ResetProfession1192	net/minecraft/world/entity/ai/behavior/Behavior
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	java/lang/Record
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192	java/lang/Record
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLastSeenUpdate1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStitcherLoader1192	java/lang/Object

@@ -88,6 +88,8 @@ net/minecraft/client/gui/components/Widget	net/minecraft/client/gui/components/R
 # the same nine constants in the same order (firstPerson() added)
 net/minecraft/client/renderer/block/model/ItemTransforms$TransformType	net/minecraft/world/item/ItemDisplayContext	hand
 net/minecraft/client/gui/components/Button$OnTooltip	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	hand
+# 1.19.2 TooltipAccessor (a widget answering its tooltip lines; removed in 1.19.3): an interface of the layer with the same method
+net/minecraft/client/gui/components/TooltipAccessor	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyTooltipAccessor1192	hand
 # 1.19.4 replaced a list's SelectionDirection (UP, DOWN) by the screen-wide ScreenDirection (same first two constants; GuiCalls1192.moveSelection)
 net/minecraft/client/gui/components/AbstractSelectionList$SelectionDirection	net/minecraft/client/gui/navigation/ScreenDirection	hand
 # stage 4 (data): the 1.19.2 smithing recipe is the template-less smithing transform (constructor row in mc-calls.tsv, template = empty ingredient)
@@ -135,3 +137,18 @@ com/mojang/blaze3d/platform/PngInfo	org/kylepitcock/legacyconnector/v1_16_5/migr
 # 1.18.2-1.19.2's toast slot (1.21.1: a package-private slot range with private animation fields): mods replacing the toast component
 # subclass and draw instances of their own; the stand-in has both shapes (1.18.2: one of five slots, 1.19.2: a slot range)
 net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance	org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192	hand
+# 1.19.3 made ResetProfession a factory (create()); a 1.16-1.19.2 subclass (its own start condition calling super) extends the 1.19.2 behavior
+net/minecraft/world/entity/ai/behavior/ResetProfession	org/kylepitcock/legacyconnector/v1_19_2/migrate/ResetProfession1192	hand
+# 1.19.2 signed chat (ChatMessageContent, MessageSigner, chat previews: removed in 1.19.3; LastSeenMessages.Update: another record since): stand-ins on
+# 1.21.1 signing and server decoration (a mod sending a chat message through its own packet, Quark item sharing)
+net/minecraft/network/chat/ChatMessageContent	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	hand
+net/minecraft/network/chat/MessageSigner	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192	hand
+net/minecraft/network/chat/ChatPreviewCache	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192	hand
+net/minecraft/network/chat/LastSeenMessages$Update	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLastSeenUpdate1192	hand
+# classes 1.19.2 still had that 1.18.2's table already maps (a 1.18.2 jar meets them at stage B, a 1.19.2 jar only here); same API in both versions
+com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
+net/minecraft/server/packs/ResourcePackFileNotFoundException	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourcePackFileNotFound1165	hand
+net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand
+net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	hand
+# 1.19.2's stitcher callback took the info and the atlas size (1.19.3: the entry and the place)
+net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStitcherLoader1192	hand

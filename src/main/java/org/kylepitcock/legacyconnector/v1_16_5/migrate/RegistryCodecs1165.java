@@ -27,6 +27,16 @@ public final class RegistryCodecs1165 {
         return registry.byNameCodec().dispatch(typeOf, codecOf);
     }
 
+    /**
+     * A 1.16 registry where the mod's code holds it as a codec ({@code Codec<Block> BLOCK = Registry.BLOCK;}, an argument or a return typed
+     * {@code Codec}): 1.16's {@code Registry} implemented {@code Codec} by name, 1.21.1's gives that codec through {@code byNameCodec()}
+     * ({@code RegistryCodec1165Pass} puts this call where the value becomes a codec). A null stays null.
+     */
+    @SuppressWarnings("rawtypes")
+    public static Codec codec(Registry registry) {
+        return registry == null ? null : registry.byNameCodec();
+    }
+
     @SuppressWarnings("rawtypes")
     public static Registry decorators() {
         return ((legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper) Features1171.decorators()).mcc$registry();

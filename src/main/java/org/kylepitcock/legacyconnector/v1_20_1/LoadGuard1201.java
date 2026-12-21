@@ -32,7 +32,8 @@ public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
     private static final Map<String, String> FAILED = new ConcurrentHashMap<>();
     /** The failed mods put on the quarantine list (a link failure: left out on the next launch); the others are kept. */
-    private static final java.util.Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
+    /** Mods whose loading failed on a missing API (package-private for tests). */
+    static final java.util.Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
     private static volatile boolean loadingDone;
 
     private LoadGuard1201() {}
@@ -148,7 +149,9 @@ public final class LoadGuard1201 {
             } catch (Throwable t) {
                 // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
                 // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
-                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass())
+                // a mod already left out for a missing API: what fails later (its static init never finished: "Could not initialize class")
+                // follows from that gap, and its handlers must not take the world load down with them
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()) || LEFT_OUT.contains(modId)
                         || org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
@@ -658,6 +661,48 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    /**
+     * The owner of the member a {@code NoSuchMethodError} or {@code NoSuchFieldError} names when that class is another mod's (not the JDK's, Minecraft's,
+     * NeoForge's, the layer's, nor a class of {@code modId} itself), else null. Such a link failure is a mismatch between two mods' versions: the class is
+     * there and lacks the member, as it did on the original loader.
+     */
+    public static String otherModsMember(String modId, Throwable root) {
+        if (!(root instanceof NoSuchMethodError || root instanceof NoSuchFieldError)) return null;
+        String owner = memberOwner(root.getMessage());
+        if (owner == null || hostOwned(owner)) return null;
+        try {
+            Class<?> c = Class.forName(owner, false, Thread.currentThread().getContextClassLoader());
+            String module = c.getModule().getName();
+            if (module == null) return null;
+            var own = net.neoforged.fml.ModList.get().getModContainerById(modId).orElse(null);
+            if (own == null || module.equals(own.getModInfo().getOwningFile().moduleName())) return null;
+            return owner;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException notFound) {
+            return null;
+        }
+    }
+
+    /** The class a JVM {@code NoSuchMethodError}/{@code NoSuchFieldError} message names ({@code 'void a.b.C.m(x.Y)'}, {@code 'int a.b.C.f'}), or null. */
+    static String memberOwner(String message) {
+        if (message == null) return null;
+        String m = message.trim();
+        if (m.length() > 1 && m.charAt(0) == '\'' && m.charAt(m.length() - 1) == '\'') m = m.substring(1, m.length() - 1);
+        int paren = m.indexOf('(');
+        String head = paren < 0 ? m : m.substring(0, paren);
+        int space = head.lastIndexOf(' ');
+        String member = space < 0 ? head : head.substring(space + 1);
+        int dot = member.lastIndexOf('.');
+        if (dot <= 0) return null;
+        String owner = member.substring(0, dot);
+        return owner.matches("[\\w$]+(\\.[\\w$]+)+") ? owner : null;
+    }
+
+    private static boolean hostOwned(String owner) {
+        for (String p : new String[] {"java.", "javax.", "jdk.", "sun.", "net.minecraft.", "com.mojang.", "net.neoforged.", "net.minecraftforge.", "cpw.mods.",
+                "legacyconnector.", "org.kylepitcock."}) if (owner.startsWith(p)) return true;
+        return false;
+    }
+
     static void fail(String modId, String eventName, Throwable t) {
         Throwable root = t;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
@@ -665,6 +710,17 @@ public final class LoadGuard1201 {
         if (reason.length() > 200) reason = reason.substring(0, 200) + "...";
         boolean first = FAILED.putIfAbsent(modId, reason) == null;
         String version = Forge1201Runtime.sourceVersion(modId);
+        String otherMod = otherModsMember(modId, root);
+        if (otherMod != null) {
+            // a member another installed mod lacks: the two mods' versions do not match, as they would not on the original loader; leaving this mod
+            // out would not help it, so it is kept
+            LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
+            if (first) LOG.error("Legacy {} mod {} uses {} in its {} handler, which the installed version of that mod does not have (the two versions do not "
+                    + "match, also on the original loader). The failure is contained and the mod is kept; that part of it may be missing", version, modId,
+                    otherMod, eventName, t);
+            else LOG.error("Legacy {} mod {} threw again in its {} handler: {}", version, modId, eventName, root.toString());
+            return;
+        }
         if (!org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t)) {
             // an exception in the mod's own code (not a missing API): contained, the mod is kept (it may come from another mod or from the layer)
             LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());

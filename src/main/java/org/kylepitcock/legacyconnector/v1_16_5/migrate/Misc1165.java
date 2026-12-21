@@ -663,6 +663,37 @@ public final class Misc1165 {
         return data.entityToSpawn();
     }
 
+    /**
+     * A write of 1.16's {@code WeightedSpawnerEntity.tag} (a spawner editor building its entry): 1.21.1's spawn data is a record whose entity tag is
+     * final, so the tag it holds takes the new tag's contents.
+     */
+    public static void setSpawnTag(net.minecraft.world.level.SpawnData data, net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.nbt.CompoundTag held = data.entityToSpawn();
+        if (held == tag) return;
+        for (String key : new java.util.ArrayList<>(held.getAllKeys())) held.remove(key);
+        if (tag != null) held.merge(tag);
+    }
+
+    private static final java.lang.invoke.VarHandle LOOK_AT_COOLDOWN;
+    static {
+        try {
+            LOOK_AT_COOLDOWN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.ai.control.LookControl.class,
+                    java.lang.invoke.MethodHandles.lookup()).findVarHandle(net.minecraft.world.entity.ai.control.LookControl.class, "lookAtCooldown", int.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** 1.16's {@code LookController.hasWanted} (a look target set for the next tick): 1.17 made it a countdown, set to 2 by {@code setLookAt}. */
+    public static boolean lookHasWanted(net.minecraft.world.entity.ai.control.LookControl control) {
+        return (int) LOOK_AT_COOLDOWN.get(control) > 0;
+    }
+
+    /** A write of {@code hasWanted}: true as {@code setLookAt} sets the countdown, false clears it. */
+    public static void setLookHasWanted(net.minecraft.world.entity.ai.control.LookControl control, boolean wanted) {
+        LOOK_AT_COOLDOWN.set(control, wanted ? 2 : 0);
+    }
+
     /** {@code LootPool.Builder.bonusRolls(min, max)}. */
     public static net.minecraft.world.level.storage.loot.LootPool.Builder bonusRolls(net.minecraft.world.level.storage.loot.LootPool.Builder builder, float min, float max) {
         return builder.setBonusRolls(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(min, max));
@@ -991,5 +1022,57 @@ public final class Misc1165 {
 
     /** {@code chunk.removeEntity(entity)}: chunks hold no entity lists any more (the level's entity sections do), so there is nothing to remove. */
     public static void chunkRemoveEntity(net.minecraft.world.level.chunk.LevelChunk chunk, Entity entity) {
+    }
+
+    // ------------------------------------------------------------------ worldgen tail (1.16 members a few mods still reach)
+
+    /** 1.16's {@code new MutableBoundingBox(x0, z0, x1, z1)}: a column box, y 1 to 512 (as 1.16's constructor set them). */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox columnBox(int minX, int minZ, int maxX, int maxZ) {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(minX, 1, minZ, maxX, 512, maxZ);
+    }
+
+    /**
+     * 1.16's {@code StructureBlockTileEntity.loadStructure(level, requireSameSize)}: in LOAD mode with a name, finds the template; with
+     * {@code requireSameSize} it places it only when the block's size already matches (else records the new size and answers false), otherwise it
+     * places it. 1.21.1 splits this into {@code placeStructureIfSameSize} and {@code placeStructure}; the block update 1.16 sent when the size
+     * changed is sent here too.
+     */
+    public static boolean loadStructure(net.minecraft.world.level.block.entity.StructureBlockEntity be, net.minecraft.server.level.ServerLevel level,
+            boolean requireSameSize) {
+        Vec3i before = be.getStructureSize();
+        boolean placed;
+        if (requireSameSize) {
+            placed = be.placeStructureIfSameSize(level);
+        } else if (be.getMode() != net.minecraft.world.level.block.state.properties.StructureMode.LOAD || !be.hasStructureName()
+                || be.getStructureName() == null
+                || level.getStructureManager().get(net.minecraft.resources.ResourceLocation.tryParse(be.getStructureName())).isEmpty()) {
+            return false;
+        } else {
+            be.placeStructure(level);
+            placed = true;
+        }
+        if (!before.equals(be.getStructureSize())) {
+            BlockState state = level.getBlockState(be.getBlockPos());
+            level.sendBlockUpdated(be.getBlockPos(), state, state, 3);
+        }
+        return placed;
+    }
+
+    /** 1.16's {@code WritableRegistry.register(key, value, lifecycle)} answered the value (1.18.2 a holder): registered as 1.19.2's call is. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object registerValue(WritableRegistry registry, ResourceKey key, Object value, com.mojang.serialization.Lifecycle lifecycle) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Common1192.register(registry, key, value, lifecycle).value();
+    }
+
+    /** 1.16's {@code registerOrOverride(id, key, value, lifecycle)} answered the value: registered (or kept) as 1.19.2's call is. */
+    @SuppressWarnings("rawtypes")
+    public static Object registerOrOverrideValue(WritableRegistry registry, java.util.OptionalInt id, ResourceKey key, Object value,
+            com.mojang.serialization.Lifecycle lifecycle) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Pools1192.registerOrOverride(registry, id, key, value, lifecycle).value();
+    }
+
+    /** {@code playerProvider.getPlayers(pos, boundaryOnly)} on the interface (1.16 answered a stream). */
+    public static Stream<ServerPlayer> providerPlayers(net.minecraft.server.level.ChunkHolder.PlayerProvider provider, ChunkPos pos, boolean boundaryOnly) {
+        return provider.getPlayers(pos, boundaryOnly).stream();
     }
 }

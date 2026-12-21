@@ -9,7 +9,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Shim classes list their fields in the order Forge's patched 1.12.2 classes declared them (mods take fields by position). */
+/** Shim classes list their fields in the order Forge's patched 1.12.2 and 1.7.10 classes declared them (mods take fields by position). */
 class LegacyFieldOrderTest {
     private static final String P = "legacyconnector.v1_12_2.net.minecraft.";
 
@@ -70,6 +70,47 @@ class LegacyFieldOrderTest {
         assertEquals(0, ReflectionCompat.getInt(out[0], b));
         ReflectionCompat.set(out[2], null, "kept");
         assertEquals("kept", ReflectionCompat.get(out[2], null));
+    }
+
+    /** 1.7.10's table is Forge's order too: Aether 1.7.10 sets EntityRenderer field 7, the item renderer, by index. */
+    @Test
+    void the1710TableIsForgesOrder() throws Exception {
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.7.10"));
+        assertEquals("itemRenderer", LegacyFieldOrder.table("1.7.10").get("net/minecraft/client/renderer/EntityRenderer")[7]);
+        // Forge put its NBT tag name first in EntityPlayer; the inventory follows the two spawn maps
+        Class<?> player = Class.forName("legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer", false, LegacyFieldOrderTest.class.getClassLoader());
+        Field[] fields = ReflectionCompat.getDeclaredFields(player);
+        assertEquals("inventory", fields[3].getName());
+        String[] order = LegacyFieldOrder.table("1.7.10").get("net/minecraft/entity/player/EntityPlayer");
+        for (int i = 0; i < order.length; i++) {
+            assertTrue(fields[i].getName().equals(order[i]) || org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(fields[i]),
+                    "slot " + i + " " + order[i] + " is " + fields[i]);
+        }
+    }
+
+    /** 1.6.4 and older mods count their own version's fields: not the logger and __OBFID 1.7 added, wherever they sit. */
+    @Test
+    void pre17ModsSkipTheFields17Added() {
+        String[] order = LegacyFieldOrder.table("1.7.10").get("net/minecraft/client/renderer/texture/TextureMap");
+        assertEquals("logger", order[1]);
+        String[] old = LegacyFieldOrder.withoutAddedIn17(order);
+        assertEquals("ENABLE_SKIP", old[0]);
+        assertEquals("locationBlocksTexture", old[1]);
+        assertTrue(Arrays.stream(old).noneMatch(n -> n.equals("logger") || n.equals("__OBFID")));
+        assertEquals(order.length - 2, old.length);
+    }
+
+    /** Thermal Expansion 1.5.2 reads FurnaceRecipes field 3, Forge's metaSmeltingList, by index: Forge 1.6.4's order, not 1.7.10's. */
+    @Test
+    void pre17ModsGetForge164sOrder() throws Exception {
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.6.4"));
+        Class<?> furnace = Class.forName("legacyconnector.v1_7_10.net.minecraft.item.crafting.FurnaceRecipes", false, LegacyFieldOrderTest.class.getClassLoader());
+        Field[] fields = LegacyFieldOrder.declaredFieldsPre17(furnace);
+        assertEquals("smeltingList", fields[1].getName());
+        assertEquals("metaSmeltingList", fields[3].getName());
+        // without a 1.6.4 mod on the stack, the 1.7.10 order (Forge 1.7.10 has no metaSmeltingList: the shim's extra comes last)
+        assertEquals(LegacyFieldOrder.table("1.7.10").get("net/minecraft/item/crafting/FurnaceRecipes").length,
+                Arrays.asList(ReflectionCompat.getDeclaredFields(furnace)).indexOf(furnace.getDeclaredField("metaSmeltingList")));
     }
 
     @Test

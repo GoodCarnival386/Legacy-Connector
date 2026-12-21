@@ -81,3 +81,11 @@ org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$OptionalTagEntry	
 org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182$TagRefEntry	net/minecraft/tags/TagEntry
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyResource1182	net/minecraft/server/packs/resources/Resource
+# the 1.16.5 stand-ins 1.18.2 jars now reach (mc-classes.tsv)
+org/kylepitcock/legacyconnector/v1_16_5/client/gui/TooltipAccessor1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/InterpolationData1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/SpriteLoader1165	java/lang/Object
+# 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
+org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182	java/lang/Object

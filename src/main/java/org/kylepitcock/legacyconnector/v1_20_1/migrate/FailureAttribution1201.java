@@ -87,7 +87,10 @@ public final class FailureAttribution1201 extends AbstractFilter {
         String key = mod + "|" + detail;
         if (REPORTED.add(key)) {
             String version = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod);
-            if (isLinkFailure(t)) {
+            Throwable root = t;
+            for (int i = 0; i < 16 && root.getCause() != null && root.getCause() != root; i++) root = root.getCause();
+            // a member another installed mod lacks: the two mods' versions do not match; the mod is kept (LoadGuard1201)
+            if (isLinkFailure(t) && org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.otherModsMember(mod, root) == null) {
                 LOG.error("Legacy {} mod '{}' cannot run here: {} during {} ({}). Remove this mod or install what it needs; "
                         + "Legacy Connector will leave it out on the next launch when the start fails.", version, mod, detail, phase, shorten(context));
                 org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.LOAD_FAILURE,

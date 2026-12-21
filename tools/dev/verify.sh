@@ -27,14 +27,15 @@ SUITES_DIR=tools/dev/verify/suites
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
 AUTOSTOP="${AUTOSTOP:-700}"
-SEARCH="${SEARCH_EXTRA:-} test-mods-172 test-mods-1102 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
+SEARCH="test-mods-172 test-mods-1102 test-mods-194 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
 # read-only jar folders outside the checkout (absolute): ATM 9 holds the 1.20.1 mods, ATM 10 the native 1.21.1 libraries a 1.20.1 mod needs (suite lines `lib <fragment>`)
 # (on a machine without them the 1.20.1 corpus folder of the main checkout is used; a suite whose jars are absent reports MISSING per jar)
 ATM9_SET="${ATM9_MODS:-}"; ATM10_SET="${ATM10_MODS:-}"
 ATM9_MODS="${ATM9_MODS:-X:/Modded games/Prism Launcher/instances/ATM 9 20026/minecraft/mods}"
 ATM10_MODS="${ATM10_MODS:-X:/Modded games/Prism Launcher/instances/ATM10 2026/minecraft/mods}"
 [ -d "$ATM9_MODS" ] || ATM9_MODS="$JAR_ROOT/test-mods-1201-corpus"
-# Jar folders outside the checkout. SEARCH_EXTRA entries (space-separated, searched first) and SEARCH entries may be absolute (/x, C:/x, C:\x):
+# Jar folders outside the checkout. SEARCH_EXTRA entries (searched first; separated by ';', or one folder when the whole value is a folder, so
+# paths with spaces work, else by spaces as before) and SEARCH entries may be absolute (/x, C:/x, C:\x):
 # those are used as they are, relative ones lie under $JAR_ROOT. VERIFY_JAR_DIRS (separated by newlines or ';', so spaces in names work) and
 # the gitignored tools/dev/verify/jar-dirs.local (one folder per line, '#' comments; `lib=<dir>` / `atm9=<dir>` set the lib and ATM 9 folders
 # unless ATM10_MODS / ATM9_MODS are set) add absolute folders searched after SEARCH. Example: tools/dev/verify/jar-dirs.example.
@@ -77,7 +78,11 @@ ran=0
 # prefers jars from a folder or file name of the line's Minecraft version, never picks a jar labelled with another version, and reports
 # `setup` when a pick is ambiguous (see its docstring).
 resolve_suites() {
-  local search=() d
+  local search=() d extra=()
+  if [[ "${SEARCH_EXTRA:-}" == *";"* ]]; then IFS=';' read -r -a extra <<< "$SEARCH_EXTRA"
+  elif [ -n "${SEARCH_EXTRA:-}" ] && { [ -d "$SEARCH_EXTRA" ] || [ -d "$JAR_ROOT/$SEARCH_EXTRA" ]; }; then extra=("$SEARCH_EXTRA")
+  else read -r -a extra <<< "${SEARCH_EXTRA:-}"; fi
+  for d in ${extra[@]+"${extra[@]}"}; do [ -n "$d" ] || continue; if is_abs_dir "$d"; then search+=("$d"); else search+=("$JAR_ROOT/$d"); fi; done
   for d in $SEARCH; do if is_abs_dir "$d"; then search+=("$d"); else search+=("$JAR_ROOT/$d"); fi; done
   search+=(${EXTRA_DIRS[@]+"${EXTRA_DIRS[@]}"})
   "$PY" tools/dev/verify/picker.py resolve --search "${search[@]}" --big "$JAR_ROOT/1.12.2 test mods" --atm9 "$ATM9_MODS" --lib "$ATM10_MODS" -- "$@"

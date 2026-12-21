@@ -198,6 +198,12 @@ public final class LegacyConfig {
             # Minecraft 1.10.2 mods (mods/1.10.2/; translated as 1.12.2 with the 1.11.2 and 1.10.2 names, signatures and null-as-empty ItemStack rules; alpha). false
             # runs such jars as plain 1.12.2 (read by the loader at startup).
             versions.minecraft1102 = true
+            # Minecraft 1.9.4 mods (mods/1.9.4/; 1.9, 1.9.2 and 1.9.4; translated as 1.12.2 with the 1.9.4 names and signatures; alpha). false runs such
+            # jars as plain 1.12.2 (read by the loader at startup).
+            versions.minecraft194 = true
+            # Minecraft 1.8.9 mods (mods/1.8.9/; 1.8 and 1.8.8 too; translated as 1.12.2 through the forward tables 1.8.9 to 1.12.2; alpha). false runs such jars as plain
+            # 1.12.2 (read by the loader at startup).
+            versions.minecraft189 = true
             # Minecraft 1.19.2 Forge mods (mods/1.19.2/; translated in place with the 1.19.2 to 1.20.1 tables, then as Forge 1.20.1 mods; alpha). false
             # translates such jars as if they were 1.20.1 jars, as before (read by the loader at startup; needs experimental.forge1201).
             versions.minecraft1192 = true
@@ -254,6 +260,10 @@ public final class LegacyConfig {
             # 1.12.2 mods can read and change blocks below y=0 (down to the modern world bottom): a quarry mines the deepslate layers. Off: 1.12's world floor at y=0
             # (a mod that indexes chunk sections with y>>4 then never sees a negative y).
             legacy.deepWorld1122 = true
+            # Java deserialization (ObjectInputStream) in hosted legacy mods may only read the JDK's value types, the mod's own classes and its
+            # dependencies' (a crafted stream naming another class can run code while it is read; old mods read such data from the network).
+            # enforce: refuse the rest (one warning per class); log: allow everything but report what would be refused; off: no filter.
+            legacy.deserializationFilter = enforce
             # The loader drops its translation tables after mod discovery (read by the loader at startup).
             perf.releaseLoaderData = true
             # One loading warning listing translated mods with unresolved references or heavy stub use, shown once per set of mods.
