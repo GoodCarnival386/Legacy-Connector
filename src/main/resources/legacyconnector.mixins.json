@@ -532,6 +532,7 @@
     "LocalPlayerCommands1192Mixin",
     "BlockEntityRenderGuardMixin", "EntityRenderGuardMixin", "LivingRenderLayerGuardMixin", "ToastGuardMixin", "LevelEntityPoseGuardMixin",
     "BufferBuilderStaleForwardMixin",
+    "BufferBuilderMiscElementMixin",
     "BufferSourceSuccessorMixin",
     "TextureAtlasHolderLegacySpritesMixin",
     "ClientPacketListenerCommands1192Mixin",
