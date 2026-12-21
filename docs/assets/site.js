@@ -797,7 +797,7 @@
     sel.onchange = function () { state.run = runs[+sel.value]; state.kind = "all"; state.pShown = PAGE_PROBE; renderChart(); renderPList(); renderRunInfo(); };
     renderRunInfo();
   }
-  var SOURCE_LABEL = { local: "local", modrinth: "Modrinth top downloads", mcarchive: "MCArchive corpus", corpus: "maintainer corpus" };
+  var SOURCE_LABEL = { local: "local", modrinth: "Modrinth top downloads", mcarchive: "MCArchive corpus", corpus: "maintainer corpus", "modrinth-1.7.2": "Modrinth top downloads (1.7.2 jars)", "local-1.7.2": "local (1.7.2 jars)" };
   function sourceLabel(src) { return SOURCE_LABEL[src] || src; }
   // one button per jar population of this Minecraft version; runs of different sources are never compared with each other
   function renderSourceSwitch() {
@@ -1202,6 +1202,8 @@
     state.all = merge(res[0].mods || [], res[1].reports || []);
     state.all.forEach(function (m) { m.nn = norm(m.name); m.low = m.name.toLowerCase(); });
     state.runs = res[2].runs || [];
+    // 1.7.2 has no section of its own: its jars run on the 1.7.10 layer, so its probe runs show under 1.7.10 as a separate jar population
+    state.runs.forEach(function (r) { if (r.mc === "1.7.2") { r.mc = "1.7.10"; r.source = (r.source || "local") + "-1.7.2"; } });
     state.res = (res[3] && res[3].runs) || {};
     var want = parseHash();
     var rv = resVersions();
