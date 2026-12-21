@@ -509,6 +509,7 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
         outputs.file(coverage)
         classpath = sourceSets.main.output
         mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable'
+        if (ver == '1.14.4' || ver == '1.15.2') systemProperty 'srgmojang.tolerateIdConflicts', 'true' // MCPConfig of those versions shares ids between differently named methods
         // 1.16.5 (tsrg1, MCP class names): the fifth argument also writes the MCP -> Mojang class rows (mc-classes.tsv next to the table)
         argumentProviders.add({ [joined.get().asFile.absolutePath, mojangFile.get().asFile.absolutePath, tsv.get().asFile.absolutePath, coverage.get().asFile.absolutePath, outDir.get().file("legacyconnector/mappings/${ver}/mc-classes.tsv").asFile.absolutePath] } as CommandLineArgumentProvider)
         doLast {
