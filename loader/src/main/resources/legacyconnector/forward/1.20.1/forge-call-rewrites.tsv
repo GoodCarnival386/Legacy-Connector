@@ -253,6 +253,8 @@ net/neoforged/neoforge/event/EventHooks.doPlayerHarvestCheck(Lnet/minecraft/worl
 # dungeon (monster room) spawner mobs are a data map in 1.21.1
 net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/entity/EntityType;I)F	addDungeonMob
 net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
+# Forge 1.16.5-1.18.2 drew it with a java.util.Random (no host member of that name, so the Random pass leaves it)
+net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Ljava/util/Random;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Early.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Early.modFileVersionString
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.getTrustData()Ljava/util/Optional;	Early.modFileTrustData
