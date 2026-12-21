@@ -186,6 +186,11 @@ public final class Redirects189 {
         event.setAmount(amount);
     }
 
+    /** {@code MinecraftServer.getServer()} was static in 1.8; 1.12's is an instance method. */
+    public static legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getServer() {
+        return legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+    }
+
     // ------------------------------------------------------------------ sounds
 
     /** The event of a 1.8 sound name ("random.click", "modid:name"). */
@@ -198,21 +203,24 @@ public final class Redirects189 {
     }
 
     /** {@code World.playSoundAtEntity(entity, name, volume, pitch)}. */
-    public static void playSoundAtEntity(World world, Entity entity, String name, float volume, float pitch) {
+    public static void playSoundAtEntity(Object receiver, Entity entity, String name, float volume, float pitch) {
+        World world = (World) receiver;
         SoundEvent event = sound(name);
         if (event == null || entity == null) return;
         world.playSound((EntityPlayer) null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
     }
 
     /** {@code World.playSoundEffect(x, y, z, name, volume, pitch)}. */
-    public static void playSoundEffect(World world, double x, double y, double z, String name, float volume, float pitch) {
+    public static void playSoundEffect(Object receiver, double x, double y, double z, String name, float volume, float pitch) {
         SoundEvent event = sound(name);
         if (event == null) return;
+        World world = (World) receiver;
         world.playSound((EntityPlayer) null, x, y, z, event, SoundCategory.BLOCKS, volume, pitch);
     }
 
     /** {@code EntityPlayer.playSound(name, volume, pitch)} (1.8 took a string). */
-    public static void playSound(Entity entity, String name, float volume, float pitch) {
+    public static void playSound(Object receiver, String name, float volume, float pitch) {
+        Entity entity = (Entity) receiver;
         SoundEvent event = sound(name);
         if (event == null || entity == null || entity.mcc$world() == null) return;
         entity.mcc$world().playSound((EntityPlayer) null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
@@ -221,12 +229,13 @@ public final class Redirects189 {
     // ------------------------------------------------------------------ hands and equipment
 
     /** {@code EntityPlayer.swingItem()}. */
-    public static void swingItem(EntityLivingBase entity) {
-        entity.swingArm(EnumHand.MAIN_HAND);
+    public static void swingItem(Object receiver) {
+        ((EntityLivingBase) receiver).swingArm(EnumHand.MAIN_HAND);
     }
 
     /** {@code EntityLivingBase.getEquipmentInSlot(i)}: 0 is the held item, 1 to 4 boots to helmet. */
-    public static ItemStack getEquipmentInSlot(EntityLivingBase entity, int slot) {
+    public static ItemStack getEquipmentInSlot(Object receiver, int slot) {
+        EntityLivingBase entity = (EntityLivingBase) receiver;
         return switch (slot) {
             case 0 -> entity.getHeldItemMainhand();
             case 1 -> entity.getItemStackFromSlot(EntityEquipmentSlot.FEET);
@@ -238,12 +247,13 @@ public final class Redirects189 {
     }
 
     /** {@code EntityPlayer.getCurrentArmor(i)}: 0 is the boots. */
-    public static ItemStack getCurrentArmor(EntityLivingBase entity, int slot) {
+    public static ItemStack getCurrentArmor(Object entity, int slot) {
         return getEquipmentInSlot(entity, slot + 1);
     }
 
     /** {@code EntityPlayer.setCurrentItemOrArmor(i, stack)}. */
-    public static void setCurrentItemOrArmor(EntityLivingBase entity, int slot, ItemStack stack) {
+    public static void setCurrentItemOrArmor(Object receiver, int slot, ItemStack stack) {
+        EntityLivingBase entity = (EntityLivingBase) receiver;
         switch (slot) {
             case 0 -> entity.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, stack);
             case 1 -> entity.setItemStackToSlot(EntityEquipmentSlot.FEET, stack);
@@ -262,7 +272,8 @@ public final class Redirects189 {
     }
 
     /** {@code World.markBlockForUpdate(pos)}. */
-    public static void markBlockForUpdate(World world, BlockPos pos) {
+    public static void markBlockForUpdate(Object receiver, BlockPos pos) {
+        World world = (World) receiver;
         IBlockState state = world.getBlockState(pos);
         world.notifyBlockUpdate(pos, state, state, 3);
     }
