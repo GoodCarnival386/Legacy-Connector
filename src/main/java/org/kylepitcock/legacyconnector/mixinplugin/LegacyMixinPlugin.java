@@ -390,6 +390,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     // in for it; the loader keeps only those whose shadows and injection targets the API class has (LegacyMixinConfigs)
                     if (config.startsWith(LEGACY_PREFIX) && name.startsWith("legacyconnector/v")) return false;
                     if (config.startsWith(LEGACY_PREFIX)) return !legacy;
+                    // a listed native mixin written for the modern build of the hosted mod, when the hosted class has its shape (compat, mod-specific)
+                    if (legacy && org.kylepitcock.legacyconnector.mixinplugin.compat.NativeMixinsOnHostedClasses.allowed(((IMixinInfo) m).getClassName(),
+                            ((IMixinInfo) m).getClassNode(0), name, context.getClassNode())) return false;
                     if (legacy && !config.startsWith("legacyconnector") && !sameJar(name, config)) {
                         if (declaredDependency(name, config) || legacyModOnLegacyLibrary(name, config)) {
                             dependencyMixinsAllowed[0]++;
