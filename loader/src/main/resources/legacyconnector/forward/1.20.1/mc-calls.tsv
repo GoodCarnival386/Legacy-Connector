@@ -2557,5 +2557,3 @@ net/minecraft/world/item/BlockItem	setBlockEntityData	(Lnet/minecraft/world/item
 net/minecraft/world/item/crafting/SimpleCookingSerializer	$get$defaultCookingTime	()I	Round6Compat	defaultCookingTime	-
 # a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
 net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-
-# log4j 2.17 and older: ScriptManager.addScript returned nothing (libraries built against it, also in 1.20.1 mods); 2.19+ answers whether it was registered
-org/apache/logging/log4j/core/script/ScriptManager	addScript	(Lorg/apache/logging/log4j/core/script/AbstractScript;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Log4j1192	addScript	-
