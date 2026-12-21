@@ -653,6 +653,7 @@
     "ClientRenderTileHookMixin",
     "ModelLoaderProgressMixin",
     "ModelBakeryProgressMixin",
+    "ModelBakeryFailureCauseMixin",
     "ModelBakeryLegacyLocationsMixin",
     "GeometryLoaderContainMixin",
     "PerspectiveTransformMixin",
