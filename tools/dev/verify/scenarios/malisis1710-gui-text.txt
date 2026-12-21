@@ -1,10 +1,13 @@
-# MalisisDoors 1.13.2 on MalisisCore 0.14.3 (KyleBeep/Legacy-Connector#667): the door factory's screen (MalisisCore's own GUI and font system,
-# MalisisFont drawing Tessellator quads) shows its labels. MalisisCore's MinecraftFont lays text out with mc.fontRenderer's charWidth and
-# glyphWidth arrays, read by reflection: the game's font renderer holds 1.7.10's widths there (they were empty, every glyph 0 wide).
+# MalisisDoors 1.13.2 on MalisisCore 0.14.3 (KyleBeep/Legacy-Connector#667), one world for both parts of the report:
+# 1. the door factory's screen (MalisisCore's own GUI and font system, MalisisFont drawing Tessellator quads) shows its labels. MalisisCore's
+#    MinecraftFont lays text out with mc.fontRenderer's charWidth and glyphWidth arrays, read by reflection: the game's font renderer holds
+#    1.7.10's widths there (they were empty, every glyph 0 wide).
+# 2. the rusty hatch (an OBJ model drawn by its tile entity renderer, opened by its own movement animation) placed from its item on a wall side
+#    (it refuses block tops and bottoms; its MultiBlock spans 2x3x2 cells, as in 1.7.10), opened and closed again; shots closed, mid-swing, open.
 mods: 1.7.10 malisiscore-1.7.10-0.14.3
 mods: 1.7.10 malisisdoors-1.7.10-1.13.2
 world: minecraft:flat
-cmd /fill -3 148 -3 3 148 3 minecraft:stone
+cmd /fill -4 148 -4 4 148 4 minecraft:stone
 cmd /tp @s 0.5 150 0.5
 wait 30
 expect ^FACTORY malisisdoors: :: (function(){var r='FACTORY none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var P=Java.type('net.minecraft.core.BlockPos');var it=B.BLOCK.keySet().iterator();var key=null;while(it.hasNext()){var k=it.next();if(k.getNamespace()=='malisisdoors'&&k.getPath().toLowerCase().indexOf('factory')>=0){key=k;break;}}if(key==null)return 'FACTORY no block';var b=B.BLOCK.get(key);r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){server.overworld().setBlock(new P(0,149,2),b.defaultBlockState(),3);return 'FACTORY '+key;}})).get();}catch(x){r='FACTORY err '+x;}log.info(r);return r;})()
@@ -15,4 +18,53 @@ wait 40
 expect ^SCREEN \S+ :: (function(){var r='SCREEN '+(mc.screen==null?'none':mc.screen.getClass().getName());log.info(r);return r;})()
 expect ^WIDTHS A=6 space=4 glyphs=[1-9] :: (function(){var r='WIDTHS none';try{var F=Java.type('legacyconnector.v1_7_10.net.minecraft.client.gui.FontRenderer');var c=F.class.getDeclaredField('charWidth');c.setAccessible(true);var g=F.class.getDeclaredField('glyphWidth');g.setAccessible(true);var cw=c.get(F.INSTANCE),gw=g.get(F.INSTANCE);var n=0;for(var i=0;i<gw.length;i++)if(gw[i]!=0)n++;r='WIDTHS A='+cw[65]+' space='+cw[32]+' glyphs='+n;}catch(x){r='WIDTHS err '+x;}log.info(r);return r;})()
 shot malisis-factory
+# A new factory has no door movement or sound (DoorFactoryTileEntity leaves both null and updateGui selects getId(null)), so both drop-downs
+# start empty, as in 1.7.10; selecting the first option draws its label through the same font path.
+expect ^SELECTED \S+ :: (function(){var r='SELECTED none';try{var s=mc.screen;var f=s.getClass().getDeclaredField('legacy');f.setAccessible(true);var g=f.get(s);var sf=g.getClass().getDeclaredField('selDoorMovement');sf.setAccessible(true);var sel=sf.get(g);var v=sel.selectFirst();r='SELECTED '+v;}catch(x){r='SELECTED err '+x;}log.info(r);return r;})()
+wait 5
+shot malisis-select-chosen
+click 350 88
+wait 10
+shot malisis-select-open
+expect ^closed$ :: (function(){mc.setScreen(null);return 'closed';})()
+wait 10
+cmd /fill -2 149 1 2 151 1 minecraft:stone
+cmd /tp @s 0.5 149 -1.5
+wait 30
+expect ^HATCH malisisdoors: :: (function(){var r='HATCH none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=B.ITEM.keySet().iterator();var key=null;while(it.hasNext()){var k=it.next();if(k.getNamespace()=='malisisdoors'&&k.getPath().toLowerCase().indexOf('hatch')>=0){key=k;break;}}if(key==null)return 'HATCH no item';var item=B.ITEM.get(key);r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var p=server.getPlayerList().getPlayers().get(0);p.getInventory().setItem(0,new (Java.type('net.minecraft.world.item.ItemStack'))(item,4));return 'HATCH '+key;}})).get();}catch(x){r='HATCH err '+x;}log.info(r);return r;})()
+slot 0
+look 0 0
+wait 10
+use
+wait 20
+expect ^PLACED \S*malisisdoors: :: (function(){var r='PLACED none';try{var P=Java.type('net.minecraft.core.BlockPos');var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var lv=server.overworld();var out='';for(var y=148;y<=152;y++)for(var z=-1;z<=1;z++){var s=lv.getBlockState(new P(0,y,z));var n=String(B.BLOCK.getKey(s.getBlock()));if(n.indexOf('malisisdoors:')==0)out+=' '+y+','+z+'='+n+(lv.getBlockEntity(new P(0,y,z))!=null?'+te':'');}return 'PLACED'+(out==''?' nothing':out);}})).get();}catch(x){r='PLACED err '+x;}log.info(r);return r;})()
+cmd /tp @s 2.5 149 -1.5
+look 45 -8
+wait 20
+shot hatch-closed
+expect ^AIM \S*rustyhatch :: (function(){var h=mc.hitResult;var r='AIM '+(h==null||h.getType()!=Java.type('net.minecraft.world.phys.HitResult$Type').BLOCK?'none':String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(h.getBlockPos()).getBlock())));log.info(r);return r;})()
+use
+wait 2
+shot hatch-open-02
+wait 2
+shot hatch-open-04
+wait 4
+shot hatch-open-08
+wait 4
+shot hatch-open-12
+wait 8
+shot hatch-open-20
+expect ^STATE \S+ :: (function(){var r='STATE none';try{var P=Java.type('net.minecraft.core.BlockPos');r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var lv=server.overworld();var out='';for(var y=150;y<=152;y++)for(var z=-1;z<=0;z++){var te=lv.getBlockEntity(new P(0,y,z));out+=' '+y+','+z+'='+(te==null?'-':te.getClass().getSimpleName());}return 'STATE'+out;}})).get();}catch(x){r='STATE err '+x;}log.info(r);return r;})()
+wait 30
+shot hatch-open
+use
+wait 6
+shot hatch-closing
+wait 40
+shot hatch-closed-again
+cmd /tp @s 0.5 149 -3.5
+look 0 -30
+wait 20
+shot hatch-below
+logabsent Exception rendering|threw an error|RustyHatch\S* (failed|threw)
 logabsent MalisisFont|MinecraftFont\] Failed
