@@ -1,0 +1,24 @@
+# 1.15.2 -> 1.16.5 (forward stage A0): class renames and moves (old TAB new TAB provenance). Keys are Mojang 1.15.2 names (Mcp1165Names.get("1.15.2") put them there), values Mojang 1.16.5 names; later stages rename on.
+# Provenance: gen = emitted by tools/compat/forward_delta_mojang.py (a class 1.16.5 lacks whose simple name exists once there), hand = curated; a hand row wins.
+net/minecraft/client/resources/language/Language	net/minecraft/locale/Language	gen
+net/minecraft/server/packs/Pack	net/minecraft/server/packs/repository/Pack	gen
+net/minecraft/world/entity/fishing/FishingHook	net/minecraft/world/entity/projectile/FishingHook	gen
+net/minecraft/world/entity/fishing/FishingHook$FishHookState	net/minecraft/world/entity/projectile/FishingHook$FishHookState	gen
+net/minecraft/world/entity/global/LightningBolt	net/minecraft/world/entity/LightningBolt	gen
+net/minecraft/world/item/BlockPlaceContext	net/minecraft/world/item/context/BlockPlaceContext	gen
+net/minecraft/world/item/DirectionalPlaceContext	net/minecraft/world/item/context/DirectionalPlaceContext	gen
+net/minecraft/world/item/DirectionalPlaceContext$1	net/minecraft/world/item/context/DirectionalPlaceContext$1	gen
+net/minecraft/world/item/ItemPropertyFunction	net/minecraft/client/renderer/item/ItemPropertyFunction	gen
+net/minecraft/world/item/UseOnContext	net/minecraft/world/item/context/UseOnContext	gen
+net/minecraft/world/level/PortalForcer	net/minecraft/world/level/portal/PortalForcer	gen
+net/minecraft/world/level/biome/BiomeDefaultFeatures	net/minecraft/data/worldgen/BiomeDefaultFeatures	gen
+net/minecraft/world/level/levelgen/feature/DesertVillagePools	net/minecraft/data/worldgen/DesertVillagePools	gen
+net/minecraft/world/level/levelgen/feature/PlainVillagePools	net/minecraft/data/worldgen/PlainVillagePools	gen
+net/minecraft/world/level/levelgen/feature/SavannaVillagePools	net/minecraft/data/worldgen/SavannaVillagePools	gen
+net/minecraft/world/level/levelgen/feature/SnowyVillagePools	net/minecraft/data/worldgen/SnowyVillagePools	gen
+net/minecraft/world/level/levelgen/feature/TaigaVillagePools	net/minecraft/data/worldgen/TaigaVillagePools	gen
+net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	net/minecraft/world/level/levelgen/feature/configurations/RangeDecoratorConfiguration	gen
+net/minecraft/util/datafix/OminousBannerBlockEntityRenameFix	net/minecraft/util/datafix/fixes/OminousBannerBlockEntityRenameFix	gen
+net/minecraft/util/datafix/OminousBannerRenameFix	net/minecraft/util/datafix/fixes/OminousBannerRenameFix	gen
+# Block.Properties became AbstractBlock.Properties (Mojang: BlockBehaviour$Properties; 45 of 200 corpus jars)
+net/minecraft/world/level/block/Block$Properties	net/minecraft/world/level/block/state/BlockBehaviour$Properties	hand
