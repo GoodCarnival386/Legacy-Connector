@@ -1239,6 +1239,17 @@ final class Mixin1201 {
                 field = (cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls) + "#" + row.post().substring(dot + 1);
             }
         }
+        if (!invoker && setter && field == null && tables != null) {
+            // a static setter of a field 1.21.1 removed whose writes the call table ({@code mc-calls.tsv}, a {@code $put$} row) already gives to a helper
+            // ({@code Chicken.FOOD_ITEMS} to {@code AnimalFood1201.setChicken}: a mod adding its seeds to the chicken food through a static setter accessor):
+            // the accessor calls that helper, exactly as a plain write of the field would
+            Mc1201Tables.Call put = tables.calls.get(target + ".$put$" + name + m.desc);
+            McMembers1201.Members host = McMembers1201.get(target);
+            if (put != null && !put.helper().startsWith("=") && put.helperName() != null && (put.helperDesc() == null || put.helperDesc().equals(m.desc))
+                    && host != null && !host.fields().contains(name + ":" + Type.getArgumentTypes(m.desc)[0].getDescriptor())) {
+                field = (put.helper().contains("/") ? put.helper() : Mc1201Tables.HELPER_PACKAGE + put.helper()) + "#" + put.helperName();
+            }
+        }
         if (!invoker && !setter && field == null && !m.desc.startsWith("()")) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = field != null ? field : REMOVED_STATIC_MEMBERS.get(target + "." + name);
