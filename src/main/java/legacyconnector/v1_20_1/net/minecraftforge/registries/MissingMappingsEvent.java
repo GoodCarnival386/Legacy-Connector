@@ -17,6 +17,13 @@ public class MissingMappingsEvent extends Event {
     private final IForgeRegistry<?> registry;
     private final List<Mapping<?>> mappings;
 
+    /** The facade's earlier constructor (kept: jars translated against it still link): an event for no registry, with nothing missing. */
+    public MissingMappingsEvent() {
+        this.key = null;
+        this.registry = null;
+        this.mappings = List.of();
+    }
+
     public MissingMappingsEvent(ResourceKey<? extends Registry<?>> key, IForgeRegistry<?> registry, Collection<Mapping<?>> missed) {
         this.key = key;
         this.registry = registry;
@@ -35,14 +42,14 @@ public class MissingMappingsEvent extends Event {
     /** The missing names of this registry in the given namespace; nothing when the event is for another registry. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T> List<Mapping<T>> getMappings(ResourceKey<? extends Registry<T>> registryKey, String modid) {
-        if (!key.equals(registryKey)) return List.of();
-        return (List) mappings.stream().filter(m -> m.key.getNamespace().equals(modid)).toList();
+        if (key == null || !key.equals(registryKey)) return List.of();
+        return (List) mappings.stream().filter(m -> m.key != null && m.key.getNamespace().equals(modid)).toList();
     }
 
     /** All missing names of this registry; nothing when the event is for another registry. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T> List<Mapping<T>> getAllMappings(ResourceKey<? extends Registry<T>> registryKey) {
-        return key.equals(registryKey) ? (List) mappings : List.of();
+        return key != null && key.equals(registryKey) ? (List) mappings : List.of();
     }
 
     public enum Action {
@@ -56,6 +63,11 @@ public class MissingMappingsEvent extends Event {
         final int id;
         private Action action = Action.DEFAULT;
         private T target;
+
+        /** The facade's earlier constructor (kept: jars translated against it still link): a mapping of nothing; {@code remap} refuses it. */
+        public Mapping() {
+            this(null, null, null, -1);
+        }
 
         public Mapping(IForgeRegistry<T> registry, Registry<T> pool, ResourceLocation key, int id) {
             this.registry = registry;
@@ -87,7 +99,7 @@ public class MissingMappingsEvent extends Event {
 
         public void remap(T target) {
             if (target == null) throw new NullPointerException("Remap target can not be null");
-            if (pool.getKey(target) == null) {
+            if (pool == null || pool.getKey(target) == null) {
                 throw new IllegalArgumentException(String.format("Invalid remap target %s for %s: not in the registry", target, key));
             }
             this.action = Action.REMAP;
@@ -108,6 +120,7 @@ public class MissingMappingsEvent extends Event {
 
         @Override
         public int compareTo(Mapping<T> o) {
+            if (key == null || o.key == null) return key == o.key ? 0 : key == null ? -1 : 1;
             return key.compareNamespaced(o.key);
         }
     }
