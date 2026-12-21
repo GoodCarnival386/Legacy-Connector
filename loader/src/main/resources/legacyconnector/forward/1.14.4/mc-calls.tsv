@@ -1,0 +1,102 @@
+# 1.14.4 -> 1.15.2 (forward stage Z0). Same columns as forward/1.20.1/mc-calls.tsv; owners and descriptors in the names after every class rename of the chain
+# (1.21.1 host names); helpers in org/kylepitcock/legacyconnector/v1_14_4/migrate. A row here wins over a later stage's row of the same key.
+# owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
+
+# block activation answered a boolean until 1.15 (Use1144)
+net/minecraft/world/level/block/Block	use	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Z@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Use1144	superBlockUse	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Z
+net/minecraft/world/level/block/Block	use	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Use1144	blockUse	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Z
+net/minecraft/world/level/block/state/BlockState	use	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Use1144	stateUse	(Lnet/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Z
+
+# 1.14 render layers (Layers1144): super calls answer Minecraft's default, other calls the block's or fluid's own answer
+net/minecraft/world/level/block/Block	getRenderLayer	()Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Layers1144	superBlockLayer	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;
+net/minecraft/world/level/block/Block	getRenderLayer	()Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Layers1144	blockLayer	-
+net/minecraft/world/level/block/Block	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;)Z@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Layers1144	superCanRenderInLayer	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;)Z
+net/minecraft/world/level/block/Block	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Layers1144	canRenderInLayer	-
+net/minecraft/world/level/material/Fluid	getRenderLayer	()Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Layers1144	superFluidLayer	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;
+net/minecraft/world/level/material/Fluid	getRenderLayer	()Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Layers1144	fluidLayer	-
+
+# the 1.14 BufferBuilder chain answered the builder (1.15: IVertexBuilder) and uv took doubles; offset (setTranslation) is gone (Buffer1144)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	vertex	(DDD)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	vertex	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	uv	(DD)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	uv	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	uv2	(II)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	uv2	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	color	(FFFF)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	color	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	color	(IIII)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	color	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	normal	(FFF)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	normal	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	offset	(DDD)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	offset	-
+
+# super.render(entity, x, y, z, yaw, partial) of a 1.14 renderer (Render1144.superEntityRender)
+net/minecraft/client/renderer/entity/EntityRenderer	render	(Lnet/minecraft/world/entity/Entity;DDDFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	superEntityRender	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;DDDFF)V
+net/minecraft/client/renderer/entity/LivingEntityRenderer	render	(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	superEntityRender	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;DDDFF)V
+net/minecraft/client/renderer/entity/MobRenderer	render	(Lnet/minecraft/world/entity/Mob;DDDFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	superEntityRender	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;DDDFF)V
+
+# 1.14 model parts: int box sizes, mirror(), a named part, render(scale) straight into GL (Model1144)
+net/minecraft/client/model/geom/ModelPart	<init>	(Lnet/minecraft/client/model/Model;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	create	-
+net/minecraft/client/model/geom/ModelPart	<init>	(Lnet/minecraft/client/model/Model;Ljava/lang/String;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.pendingCubes@,org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.pendingChildren@;org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165.adoptSubclass@0	(Ljava/util/List;Ljava/util/Map;)V
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFIII)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	addBox	-
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFIIIZ)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	addBox	-
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFIIIF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	addBox	-
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFIIIFZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	addBox	-
+net/minecraft/client/model/geom/ModelPart	mirror	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	mirror	-
+net/minecraft/client/model/geom/ModelPart	compile	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	compile	-
+net/minecraft/client/model/geom/ModelPart	render	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	render	-
+net/minecraft/client/model/geom/ModelPart	renderRollable	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	render	-
+net/minecraft/client/model/geom/ModelPart	translateTo	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	translateTo	-
+
+# super calls of the 1.14 model methods reach the 1.21.1 parent (Model1144); 1.14 models were built without a render type
+net/minecraft/client/model/EntityModel	setupAnim	(Lnet/minecraft/world/entity/Entity;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superSetupAnim	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/EntityModel	render	(Lnet/minecraft/world/entity/Entity;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superRender	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/HumanoidModel	setupAnim	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superSetupAnim	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/HumanoidModel	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superRender	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/QuadrupedModel	setupAnim	(Lnet/minecraft/world/entity/Entity;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superSetupAnim	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/QuadrupedModel	render	(Lnet/minecraft/world/entity/Entity;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superRender	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/Model	<init>	()V@special	=args	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144.renderType@	(Ljava/util/function/Function;)V
+net/minecraft/client/model/HumanoidModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144.humanoidRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+
+# GLX multitexture and lighting entry points of 1.14 (1.15: RenderSystem, Lighting.turnBackOn/setupFor3DItems)
+com/mojang/blaze3d/platform/GLX	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
+
+# IEnviromentBlockReader (BlockAndBiomeGetter -> BlockAndTintGetter): getBiome and the packed light value (Env1144)
+net/minecraft/world/level/BlockAndTintGetter	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	getBiome	-
+net/minecraft/world/level/BlockAndTintGetter	getLightColor	(Lnet/minecraft/core/BlockPos;I)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	getLightColor	-
+
+# GlStateManager methods of 1.14 that 1.15 dropped (Gl1144: the 1.16.5 lane's display list, immediate mode and matrix emulation)
+com/mojang/blaze3d/platform/GlStateManager	rotated	(DDDD)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	rotated	-
+com/mojang/blaze3d/platform/GlStateManager	genLists	(I)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	genLists	-
+com/mojang/blaze3d/platform/GlStateManager	newList	(II)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	newList	-
+com/mojang/blaze3d/platform/GlStateManager	endList	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	endList	-
+com/mojang/blaze3d/platform/GlStateManager	callList	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	callList	-
+com/mojang/blaze3d/platform/GlStateManager	deleteLists	(II)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	deleteLists	-
+com/mojang/blaze3d/platform/GlStateManager	begin	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	begin	-
+com/mojang/blaze3d/platform/GlStateManager	end	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	end	-
+com/mojang/blaze3d/platform/GlStateManager	vertex3f	(FFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	vertex3f	-
+com/mojang/blaze3d/platform/GlStateManager	texCoord2f	(FF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	texCoord2f	-
+com/mojang/blaze3d/platform/GlStateManager	cullFace	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	cullFace	-
+com/mojang/blaze3d/platform/GlStateManager	cullFace	(Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/CullFace1144;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	cullFace	-
+com/mojang/blaze3d/platform/GlStateManager	disableLight	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	disableLight	-
+com/mojang/blaze3d/platform/GlStateManager	setupSolidRenderingTextureCombine	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	setupSolidRenderingTextureCombine	-
+com/mojang/blaze3d/platform/GlStateManager	tearDownSolidRenderingTextureCombine	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	tearDownSolidRenderingTextureCombine	-
+com/mojang/blaze3d/platform/GlStateManager	setProfile	(Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/Profile1144;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	setProfile	-
+com/mojang/blaze3d/platform/GlStateManager	unsetProfile	(Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/Profile1144;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	unsetProfile	-
+com/mojang/blaze3d/platform/GlStateManager	color3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color3f	-
+com/mojang/blaze3d/platform/GlStateManager	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+
+# 1.14 texture entry points (Tex1144): the one blocks atlas, register answering a boolean
+net/minecraft/client/Minecraft	getTextureAtlas	()Lnet/minecraft/client/renderer/texture/TextureAtlas;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Tex1144	getTextureAtlas	-
+net/minecraft/client/renderer/texture/TextureManager	register	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/AbstractTexture;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Tex1144	register	-
+
+# 1.14 immediate item draws (Items1144)
+net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Items1144	renderStatic	-
+net/minecraft/client/renderer/entity/ItemRenderer	renderWithMobState	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemDisplayContext;Z)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Items1144	renderWithMobState	-
+
+# fields 1.15 dropped: ModelPart.translateX/Y/Z (Model1144 keeps them per part and applies them), EntityRenderDispatcher.playerRotY/X (the camera)
+net/minecraft/client/model/geom/ModelPart	$get$translateX	()F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	translateX	-
+net/minecraft/client/model/geom/ModelPart	$set$translateX	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	setTranslateX	-
+net/minecraft/client/model/geom/ModelPart	$get$translateY	()F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	translateY	-
+net/minecraft/client/model/geom/ModelPart	$set$translateY	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	setTranslateY	-
+net/minecraft/client/model/geom/ModelPart	$get$translateZ	()F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	translateZ	-
+net/minecraft/client/model/geom/ModelPart	$set$translateZ	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	setTranslateZ	-
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRotY	()F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	playerRotY	(Ljava/lang/Object;)F
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	$set$playerRotY	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	setPlayerRot	(Ljava/lang/Object;F)V
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRotX	()F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	playerRotX	(Ljava/lang/Object;)F
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	$set$playerRotX	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	setPlayerRot	(Ljava/lang/Object;F)V

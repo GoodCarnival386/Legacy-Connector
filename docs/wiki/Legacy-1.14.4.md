@@ -14,10 +14,47 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
   (63 moves/renames), `mc-members.tsv` (the 1.15 `GlStateManager.x` -> `_x` family, id-carried renames, 27 hand-checked renames such as `isSneaking` -> `isShiftKeyDown`).
   Renames the generator cannot vouch for go to its `--review` file.
 
+## Slice 2 (2026-12-21, V14; offline only: not run on a server or in a client)
+
+- Recognition test `Mc1144JarsTest` (range, class evidence, folder; not a lax Forge `[28,)` range alone, not a 1.15.2 jar, switch off). The folder `mods/1.14.4/` now
+  decides whenever nothing rules 1.14 out (a Forge 28 range no longer blocks it).
+- Offline probe: `./gradlew gap1144` and `tools/compat/probe.py <dir> --mc 1.14.4` (the jars pass Z0 and every later stage).
+- `forward/1.14.4/mc-bridges.tsv`: `Block.use` boolean -> `InteractionResult` (`Use1144.useResult`; the 1.20.1 stage carries it on to `useItemOn`); marks for
+  `Block.getRenderLayer`, Forge 28 `Block.canRenderInLayer`, `Fluid.getRenderLayer` (`Layers1144`); the block entity renderer's `render(te, x, y, z, partial, destroy)`
+  as a `self:` bridge to the 1.15 `render(te, partial, pose, buffers, light, overlay)` (`Render1144`: pose multiplied onto the fixed-function model-view of the
+  1.16.5 lane, position (0, 0, 0), destroy stage -1).
+- `forward/1.14.4/mc-calls.tsv`: calls and super calls of the old `use`, `BlockState.use`, the render layer methods; the 1.14 `BufferBuilder` chain
+  (`vertex`, `uv(DD)`, `uv2`, `color`, `normal` answer the builder; `offset` kept per builder: `Buffer1144`).
+- `BlockLayer` -> stand-in enum `BlockLayer1144`; at client setup `LayersClient1144` sets the chunk render types of marked blocks and fluids, and gives a 1.14.4
+  block of a vanilla subclass that never overrode the method the render types of a vanilla block of that class (1.14 inherited the layer by class).
+- `BlockEntityRenderer1165` (the 1.16.5 lane's renderer stand-in, which 1.14 renderers extend too) has 1.14's no-argument constructor, `bindTexture`,
+  `getLevel`, `getFont`, `setOverlayRenderState`; field `blockEntityRenderDispatcher` -> `renderer`. Forge 28's `ClientRegistry.bindTileEntitySpecialRenderer(class,
+  renderer)` binds the renderer to every block entity type whose block entity is of that class (`ClientRegistry1165`).
+- `forward/1.14.4/forge-classes.tsv`: Forge 28 -> 31 moves (`ModConfig.ConfigReloading` -> `Reloading`, `fml/client/config` GUI classes -> `fml/client/gui`,
+  `DrawBlockHighlightEvent`, `RenderSpecificHandEvent`, `PlayerPickupXpEvent`, `ForgeIngameGui`, `IngredientNBT`), checked against both universal jars.
+- Entity renderers: `render(entity, x, y, z, yaw, partial)` (at the erasures `Entity`, `LivingEntity`, `Mob`) as a `self:` bridge to the 1.15 `render(entity, yaw,
+  partial, pose, buffers, light)` the game calls; the old method runs at (0, 0, 0) with the pose on the emulated model-view, and its `super.render(...)` reaches
+  the vanilla parent's 1.21.1 `render` with the 1.15 arguments (`Render1144`). `EntityRenderDispatcher.playerRotY/X` read the camera.
+- Entity models (`Model1144`): `setupAnim(entity, 6 floats)` and `render(entity, 6 floats)` bridge to 1.15's `setupAnim(5 floats)` and `renderToBuffer`; the
+  old `render` runs with the last `setupAnim` arguments and each `ModelPart.render(scale)` it calls goes into `renderToBuffer`'s buffer, with the pose and the
+  mod's own GL translations since. Outside such a pass (a renderer drawing its model itself) a part is drawn at once. Int `addBox` forms, `mirror()`, the
+  named part constructor, `translateTo`, `translateX/Y/Z` (kept per part), `neverRender` -> `skipDraw`, `new HumanoidModel()`, `Model()` (cutout render type).
+- GL (`Gl1144`, `Glx1144`): `GLX` capability fields (the GL enum values and the flags, for a 3.2 core context), `GlStateManager` methods 1.15 dropped
+  (`rotated`, display lists, immediate mode, `cullFace` with the `CullFace` enum -> `CullFace1144`, `setProfile` with `Profile` -> `Profile1144`,
+  `setupSolidRenderingTextureCombine`), `Lighting.turnOn/turnOnGui`.
+- Textures and items: `ITextureObject` -> `AbstractTexture` (`pushFilter`/`popFilter` -> `setBlurMipmap`/`restoreLastBlurMipmap`), `Minecraft.getTextureAtlas()` (the
+  blocks atlas), `TextureManager.register` answering a boolean, `ItemRenderer.renderStatic(stack, type)` and `renderWithMobState` drawn at once (`Tex1144`,
+  `Items1144`).
+- `IEnviromentBlockReader` (`BlockAndBiomeGetter`) -> `BlockAndTintGetter`, so colour handlers implement the modern interface; `getBiome` and the packed
+  `getLightColor` through `Env1144`.
+
 ## Not done
 
-Override bridges (`Block.use` boolean -> `InteractionResult`, `BlockEntityRenderer`/`EntityRenderer`/`Model` render shapes), the `BlockRenderLayer` -> render type helper,
-the `BufferBuilder` chain shapes, constructor rows, Forge 28 stand-ins (`GuiUtils`, config events, the `IModel` system), probe and server runs. Order: the estimate's worklist.
+The probe's ranking decides the order. Known: `Biome.makeComposite`/`addFeature`/`addStructureStart` (1.15 mods' `Biome.addFeature` is not handled by the
+1.15.2 stage either), the Forge 28 model system (`IModel`, `TRSRTransformation`, `UnpackedBakedQuad` with its own vertex format), 1.14 vertex formats
+(`BLOCK_NORMALS`, `POSITION_TEX_NORMAL`, `POSITION_TEX2_COLOR`, `VertexFormat.addElement`), `ModelPart$Cube` constructors, `CreativeModeTab(String)` (to
+check in the probe), server runs.
+
 
 ## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
 

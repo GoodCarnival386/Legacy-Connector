@@ -1,5 +1,11 @@
 # 1.14.4 -> 1.15.2 (forward stage Z0): renamed methods and fields (owner TAB name TAB descriptor (fields: ':' + descriptor) TAB new name TAB provenance). Owners and descriptors in the
 # names after every class rename of the chain. gen rows: tools/gen_forward_1144.py (replaced on every run); hand rows win. GlStateManager.x -> _x: the 1.16.5 stage routes _x on.
+net/minecraft/client/renderer/texture/AbstractTexture	pushFilter	(ZZ)V	setBlurMipmap	hand
+net/minecraft/client/renderer/texture/AbstractTexture	popFilter	()V	restoreLastBlurMipmap	hand
+com/mojang/blaze3d/platform/Lighting	turnOn	()V	turnBackOn	hand
+com/mojang/blaze3d/platform/Lighting	turnOnGui	()V	setupFor3DItems	hand
+net/minecraft/client/model/geom/ModelPart	neverRender	:Z	skipDraw	hand
+net/minecraft/client/renderer/blockentity/BlockEntityRenderer	blockEntityRenderDispatcher	:Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;	renderer	hand
 com/mojang/blaze3d/vertex/VertexBuffer	delete	()V	close	hand
 com/mojang/blaze3d/vertex/VertexFormat	clear	()V	clearBufferState	hand
 net/minecraft/advancements/critereon/EntityFlagsPredicate	isSneaking	:Ljava/lang/Boolean;	isCrouching	hand

@@ -1,0 +1,5 @@
+# Super class of each top-level stand-in class of org/kylepitcock/legacyconnector/v1_14_4 that mc-classes.tsv or forge-classes.tsv renames a
+# 1.14.4 class to, as its source declares it (forward stage Z0). Columns: stand-in, super class.
+org/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_14_4/migrate/CullFace1144	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_14_4/migrate/Profile1144	java/lang/Enum

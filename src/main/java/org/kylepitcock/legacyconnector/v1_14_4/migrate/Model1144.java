@@ -1,0 +1,258 @@
+package org.kylepitcock.legacyconnector.v1_14_4.migrate;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.kylepitcock.legacyconnector.v1_16_5.client.DisplayLists1165;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.Parts1165;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
+
+/**
+ * 1.14's code-built model parts ({@code RendererModel}, Mojang {@code ModelPart}): boxes sized in ints, {@code mirror()}, a part named at construction, and a
+ * part that drew itself straight into GL with {@code render(scale)} under the model-view the renderer had set up. 1.15 sizes boxes in floats and draws a part
+ * into a {@code VertexConsumer} with a {@code PoseStack}. The calls come here (forward/1.14.4/mc-calls.tsv): the boxes go to the 1.16.5 lane's part builder
+ * ({@link Parts1165}), and {@link #render} draws the part at once through that lane's fixed-function emulation (bound texture, current colour, model-view).
+ */
+public final class Model1144 {
+    private Model1144() {}
+
+    /** {@code new ModelPart(model, name)}: 1.14's name only labelled the part. */
+    public static ModelPart create(Model model, String name) {
+        return Parts1165.create(model);
+    }
+
+    public static ModelPart addBox(ModelPart part, float x, float y, float z, int w, int h, int d) {
+        return Parts1165.addBox(part, x, y, z, w, h, d);
+    }
+
+    public static ModelPart addBox(ModelPart part, float x, float y, float z, int w, int h, int d, boolean mirror) {
+        return Parts1165.addBox(part, x, y, z, w, h, d, mirror);
+    }
+
+    public static void addBox(ModelPart part, float x, float y, float z, int w, int h, int d, float grow) {
+        Parts1165.addBox(part, x, y, z, w, h, d, grow);
+    }
+
+    public static void addBox(ModelPart part, float x, float y, float z, int w, int h, int d, float grow, boolean mirror) {
+        Parts1165.addBox(part, x, y, z, w, h, d, grow, mirror);
+    }
+
+    /** {@code part.mirror()}: the boxes added after it are mirrored. */
+    public static ModelPart mirror(ModelPart part) {
+        Parts1165.setMirror(part, true);
+        return part;
+    }
+
+    /** 1.14's per-part extra translation ({@code translateX/Y/Z}, in blocks, applied before the part's own pose); 1.15 dropped the fields. */
+    private static final java.util.Map<ModelPart, float[]> TRANSLATE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static float[] translate(ModelPart part) {
+        return TRANSLATE.computeIfAbsent(part, p -> new float[3]);
+    }
+
+    public static float translateX(ModelPart part) {
+        float[] t = TRANSLATE.get(part);
+        return t == null ? 0.0F : t[0];
+    }
+
+    public static float translateY(ModelPart part) {
+        float[] t = TRANSLATE.get(part);
+        return t == null ? 0.0F : t[1];
+    }
+
+    public static float translateZ(ModelPart part) {
+        float[] t = TRANSLATE.get(part);
+        return t == null ? 0.0F : t[2];
+    }
+
+    public static void setTranslateX(ModelPart part, float value) {
+        translate(part)[0] = value;
+    }
+
+    public static void setTranslateY(ModelPart part, float value) {
+        translate(part)[1] = value;
+    }
+
+    public static void setTranslateZ(ModelPart part, float value) {
+        translate(part)[2] = value;
+    }
+
+    /** {@code part.compile(scale)}: 1.14 built a display list; nothing to do. */
+    public static void compile(ModelPart part, float scale) {}
+
+    /**
+     * {@code part.render(scale)} (also {@code renderRollable}). Inside a 1.15 {@code renderToBuffer} of a 1.14.4 model ({@link #renderToBuffer}) the part goes
+     * into that call's buffer, with the call's pose and whatever the mod changed on the GL model-view since (its own {@code translatef}/{@code scalef});
+     * elsewhere (a 1.14.4 renderer drawing its model itself, under the texture it bound) it is drawn now in the model-view space the mod set up.
+     */
+    public static void render(ModelPart part, float scale) {
+        if (!part.visible) return;
+        Pass pass = PASS.get();
+        if (pass != null) {
+            PoseStack pose = new PoseStack();
+            org.joml.Matrix4f delta = new org.joml.Matrix4f(pass.base()).invert().mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            pose.last().pose().set(pass.pose().last().pose()).mul(delta);
+            pose.last().normal().set(pass.pose().last().normal()).mul(new org.joml.Matrix3f(delta).invert().transpose());
+            float[] t = TRANSLATE.get(part);
+            if (t != null) pose.translate(t[0], t[1], t[2]);
+            float unit = scale * 16.0F;
+            if (unit != 1.0F) pose.scale(unit, unit, unit);
+            part.render(pose, pass.consumer(), pass.light(), pass.overlay(), pass.color());
+            return;
+        }
+        Tesselator tesselator = Tesselator.getInstance();
+        CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
+        Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+        PoseStack pose = new PoseStack();
+        float[] t = TRANSLATE.get(part);
+        if (t != null) pose.translate(t[0], t[1], t[2]);
+        float unit = scale * 16.0F;
+        if (unit != 1.0F) pose.scale(unit, unit, unit);
+        part.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY);
+        DisplayLists1165.tesselatorEnd(tesselator);
+    }
+
+    /** {@code part.translateTo(scale)}: the part's position and rotation applied to the model-view (to draw something attached to it). */
+    public static void translateTo(ModelPart part, float scale) {
+        if (part.x != 0.0F || part.y != 0.0F || part.z != 0.0F) Render1165.translatef(part.x * scale, part.y * scale, part.z * scale);
+        if (part.zRot != 0.0F) Render1165.rotatef((float) Math.toDegrees(part.zRot), 0.0F, 0.0F, 1.0F);
+        if (part.yRot != 0.0F) Render1165.rotatef((float) Math.toDegrees(part.yRot), 0.0F, 1.0F, 0.0F);
+        if (part.xRot != 0.0F) Render1165.rotatef((float) Math.toDegrees(part.xRot), 1.0F, 0.0F, 0.0F);
+    }
+
+    // ------------------------------------------------------------------ entity models: 1.14 render(entity, 6 floats) and setupAnim(entity, 6 floats)
+
+    /** A 1.14.4 entity model class that overrides {@code render(entity, limbSwing, amount, age, headYaw, headPitch, scale)}. */
+    public interface OldModel {
+        void render(net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale);
+    }
+
+    /** A 1.14.4 entity model class that overrides {@code setupAnim(entity, limbSwing, amount, age, headYaw, headPitch, scale)}. */
+    public interface OldSetupAnim {
+        void setupAnim(net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale);
+    }
+
+    /** {@link OldModel} for a {@code HumanoidModel} subclass (javac's bridge has the erasure {@code LivingEntity}). */
+    public interface OldLivingModel {
+        void render(net.minecraft.world.entity.LivingEntity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale);
+    }
+
+    /** {@link OldSetupAnim} for a {@code HumanoidModel} subclass. */
+    public interface OldLivingSetupAnim {
+        void setupAnim(net.minecraft.world.entity.LivingEntity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale);
+    }
+
+    /** The scale 1.14 passed to every model method (one model unit is 1/16 block). */
+    public static final float SCALE = 0.0625F;
+
+    private record Anim(net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age, float headYaw, float headPitch) {}
+
+    private record Pass(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, int color, org.joml.Matrix4f base) {}
+
+    private static final ThreadLocal<Pass> PASS = new ThreadLocal<>();
+    private static final java.util.Map<Object, Anim> LAST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The 1.15 {@code setupAnim(entity, 5 floats)} of a 1.14.4 model: remembers the arguments for {@link #renderToBuffer}, runs the old method. */
+    public static void setupAnim(Object model, net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age, float headYaw, float headPitch) {
+        LAST.put(model, new Anim(entity, limbSwing, amount, age, headYaw, headPitch));
+        if (model instanceof OldSetupAnim old) old.setupAnim(entity, limbSwing, amount, age, headYaw, headPitch, SCALE);
+        else if (model instanceof OldLivingSetupAnim old && entity instanceof net.minecraft.world.entity.LivingEntity living)
+            old.setupAnim(living, limbSwing, amount, age, headYaw, headPitch, SCALE);
+    }
+
+    /**
+     * The 1.15 {@code renderToBuffer(pose, consumer, light, overlay, r, g, b, a)} of a 1.14.4 model: its old {@code render} with the arguments of the last
+     * {@code setupAnim}, every part it draws going into {@code consumer} ({@link #render(ModelPart, float)}).
+     */
+    public static void renderToBuffer(Object model, PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, float r, float g, float b, float a) {
+        OldModel old = model instanceof OldModel plain ? plain : model instanceof OldLivingModel living ? (e, a1, a2, a3, a4, a5, sc) -> living.render(
+                e instanceof net.minecraft.world.entity.LivingEntity l ? l : null, a1, a2, a3, a4, a5, sc) : null;
+        if (old == null) return;
+        Anim anim = LAST.get(model);
+        Pass outer = PASS.get();
+        int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(a, r, g, b);
+        PASS.set(new Pass(pose, consumer, light, overlay, color, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
+        Render1165.pushMatrix();
+        try {
+            if (anim != null) old.render(anim.entity(), anim.limbSwing(), anim.amount(), anim.age(), anim.headYaw(), anim.headPitch(), SCALE);
+            else old.render(null, 0, 0, 0, 0, 0, SCALE);
+        } finally {
+            Render1165.popMatrix();
+            PASS.set(outer);
+        }
+    }
+
+    /** 1.14's {@code scale} argument for a bridged {@code setupAnim} (the argument map's helper takes a new parameter and drops it). */
+    public static float scale(float ignored) {
+        return SCALE;
+    }
+
+    /** {@code super.setupAnim(entity, 6 floats)} of a 1.14.4 model whose parent is Minecraft's: the parent's 1.21.1 {@code setupAnim}. */
+    public static void superSetupAnim(Object model, net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age, float headYaw, float headPitch, float scale) {
+        Class<?> caller = callerOf(model);
+        try {
+            java.lang.invoke.MethodHandle h = org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.superMethod(model, caller.getName().replace('.', '/'), "setupAnim",
+                    java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.entity.Entity.class, float.class, float.class, float.class, float.class, float.class));
+            if (h != null) h.invoke(entity, limbSwing, amount, age, headYaw, headPitch);
+        } catch (AbstractMethodError e) {
+            // EntityModel's own setupAnim is abstract in 1.21.1: 1.14's did nothing
+        } catch (Throwable t) {
+            throw new IllegalStateException("super.setupAnim of " + caller.getName(), t);
+        }
+    }
+
+    /**
+     * {@code super.render(entity, 6 floats)} of a 1.14.4 model whose parent is Minecraft's: the parent's 1.21.1 {@code renderToBuffer}, into the current
+     * pass's buffer (with the mod's GL changes since the pass began), or drawn now when there is none.
+     */
+    public static void superRender(Object model, net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age, float headYaw, float headPitch, float scale) {
+        Class<?> caller = callerOf(model);
+        java.lang.invoke.MethodHandle h;
+        try {
+            h = org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.superMethod(model, caller.getName().replace('.', '/'), "renderToBuffer",
+                    java.lang.invoke.MethodType.methodType(void.class, PoseStack.class, com.mojang.blaze3d.vertex.VertexConsumer.class, int.class, int.class, int.class));
+        } catch (AbstractMethodError e) {
+            return;
+        }
+        if (h == null) return;
+        Pass pass = PASS.get();
+        try {
+            if (pass != null) {
+                PoseStack pose = new PoseStack();
+                org.joml.Matrix4f delta = new org.joml.Matrix4f(pass.base()).invert().mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+                pose.last().pose().set(pass.pose().last().pose()).mul(delta);
+                pose.last().normal().set(pass.pose().last().normal()).mul(new org.joml.Matrix3f(delta).invert().transpose());
+                h.invoke(pose, pass.consumer(), pass.light(), pass.overlay(), pass.color());
+                return;
+            }
+            Tesselator tesselator = Tesselator.getInstance();
+            CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
+            Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+            h.invoke(new PoseStack(), (com.mojang.blaze3d.vertex.VertexConsumer) builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+            DisplayLists1165.tesselatorEnd(tesselator);
+        } catch (Throwable t) {
+            throw new IllegalStateException("super.render of " + caller.getName(), t);
+        }
+    }
+
+    /** The class of {@code model}'s chain that extends Minecraft's model class directly (the class whose super call this is, for a direct subclass). */
+    private static Class<?> callerOf(Object model) {
+        Class<?> caller = model.getClass();
+        while (caller.getSuperclass() != null && !caller.getSuperclass().getName().startsWith("net.minecraft.")) caller = caller.getSuperclass();
+        return caller;
+    }
+
+    /** {@code new Model()} / {@code super()} of 1.14's {@code Model}: 1.15 takes the render type of a texture; 1.14 entity models drew cutout. */
+    public static java.util.function.Function<net.minecraft.resources.ResourceLocation, net.minecraft.client.renderer.RenderType> renderType() {
+        return net.minecraft.client.renderer.RenderType::entityCutoutNoCull;
+    }
+
+    /** {@code new HumanoidModel()} / {@code super()}: 1.14's no-argument humanoid model is the one grown by 0 (the 1.16.5 lane builds its parts). */
+    public static ModelPart humanoidRoot() {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.humanoidRoot(0.0F);
+    }
+}

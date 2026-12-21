@@ -1,5 +1,14 @@
 # 1.14.4 -> 1.15.2 (forward stage Z0): class renames and moves (old TAB new TAB provenance). Keys are Mojang 1.14.4 names (Mcp1165Names.get("1.14.4") put them there), values Mojang 1.15.2
 # names; the later stages' tables move them on. Provenance: gen = tools/gen_forward_1144.py (replaced on every run), hand = curated; a hand row wins.
+# 1.14's block render layer enum (1.15: RenderType); the stand-in keeps the constants, Layers1144/LayersClient1144 turn a block's answer into its chunk render type
+net/minecraft/world/level/BlockLayer	org/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144	hand
+# 1.14 IEnviromentBlockReader became 1.15 ILightReader (getBiome and getLightColor: Env1144)
+net/minecraft/world/level/BlockAndBiomeGetter	net/minecraft/world/level/BlockAndTintGetter	hand
+# GlStateManager enums 1.15 removed (Gl1144)
+com/mojang/blaze3d/platform/GlStateManager$CullFace	org/kylepitcock/legacyconnector/v1_14_4/migrate/CullFace1144	hand
+com/mojang/blaze3d/platform/GlStateManager$Profile	org/kylepitcock/legacyconnector/v1_14_4/migrate/Profile1144	hand
+# 1.14 ITextureObject became 1.15 AbstractTexture (InterfaceFlags turns the interface calls into virtual ones)
+net/minecraft/client/renderer/texture/TextureObject	net/minecraft/client/renderer/texture/AbstractTexture	hand
 com/mojang/blaze3d/vertex/VertexBufferUploader	com/mojang/blaze3d/vertex/BufferUploader	gen
 net/minecraft/client/gui/screens/inventory/CartographyScreen	net/minecraft/client/gui/screens/inventory/CartographyTableScreen	gen
 net/minecraft/client/model/Polygon	net/minecraft/client/model/geom/ModelPart$Polygon	gen
