@@ -2554,3 +2554,5 @@ net/minecraft/world/level/block/entity/BannerBlockEntity	$get$itemPatterns	()Lne
 net/minecraft/world/item/BlockItem	setBlockEntityData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/nbt/CompoundTag;)V	Round9Compat	setBlockEntityData	-
 # SimpleCookingSerializer.defaultCookingTime (1.21.1: the codec's cookingtime default): read back through the codec (moonlight's smelting templates)
 net/minecraft/world/item/crafting/SimpleCookingSerializer	$get$defaultCookingTime	()I	Round6Compat	defaultCookingTime	-
+# a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
+net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-

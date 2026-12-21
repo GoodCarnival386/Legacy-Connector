@@ -199,6 +199,43 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(findDeclared(recipe, "getResultItem", shaped), "the class inherits the default");
     }
 
+    /**
+     * A 1.18.2 mod interface over BakedModel whose default {@code getQuads(state, side, rand, data)} picks the model's key from the model data (Immersive
+     * Engineering's cache key models): the interface gets the 1.21.1 five-argument default through Render1182 and extends the marker it calls through, so
+     * the game's call reaches the data form instead of NeoForge's three-argument default with empty data. The implementing class inherits it.
+     */
+    @Test
+    void a1182ModelInterfaceWithADefaultDataGetQuadsGetsThe1211Default() {
+        String baked = "net/minecraft/client/resources/model/BakedModel";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String old = "(" + head + "Ljava/util/Random;" + md + ")Ljava/util/List;";
+        String shaped = "(" + head + "Lnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;";
+        ClassNode itf = cls("mod/ICacheKeyProvider", "java/lang/Object");
+        itf.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        itf.interfaces.add(baked);
+        MethodNode def = method(itf, ACC_PUBLIC, "getQuads", old);
+        def.instructions.add(new InsnNode(ACONST_NULL));
+        def.instructions.add(new InsnNode(ARETURN));
+        def.maxStack = 1;
+        def.maxLocals = 5;
+        ClassNode model = cls("mod/GeneralModel", "java/lang/Object");
+        model.interfaces.add(itf.name);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(itf);
+        h.add(model);
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        Mc1201Migration.apply(itf, h, t);
+        Mc1201Migration.apply(model, h, t);
+
+        MethodNode bridge = findDeclared(itf, "getQuads", shaped);
+        assertNotNull(bridge, "the interface gets the 1.21.1-shaped default");
+        assertEquals(0, bridge.access & ACC_ABSTRACT);
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "getQuads"));
+        assertTrue(itf.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyQuads1182"), "the interface extends the marker");
+        assertNull(findDeclared(model, "getQuads", shaped), "the class inherits the default");
+    }
+
     private static MethodInsnNode specialCall(MethodNode m, String owner) {
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESPECIAL && c.owner.equals(owner)) return c;
