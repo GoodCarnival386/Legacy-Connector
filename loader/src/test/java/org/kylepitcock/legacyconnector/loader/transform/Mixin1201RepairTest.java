@@ -167,6 +167,23 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aGetterOfAFieldWhoseTypeBecameASubTypeIsReSigned() {
+        // 1.16 MainMenuScreen.realmsNotificationsScreen was a Screen; TitleScreen's is a RealmsNotificationsScreen: @Accessor("realmsNotificationsScreen") Screen get()
+        String title = "net/minecraft/client/gui/screens/TitleScreen";
+        ClassNode n = mixin("m/TitleAccess", title);
+        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getRealmsScreenOfMod", "()Lnet/minecraft/client/gui/screens/Screen;", null, null);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "realmsNotificationsScreen"));
+        get.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        List<String> done = Mixin1201.resignCompatibleAccessors(n, List.of(title), new Mc1201Hierarchy(), st);
+        assertEquals(1, done.size(), done.toString());
+        assertEquals("()Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;", get.desc);
+    }
+
+    @Test
     void anInvokerWithoutAValueThatLostItsTargetGoesAndTheAccessorsStay() {
         // Balm's screen accessor: @Invoker callRenderSlot(PoseStack, Slot) (1.21.1: renderSlot(GuiGraphics, Slot)) beside @Accessor getImageWidth
         String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
