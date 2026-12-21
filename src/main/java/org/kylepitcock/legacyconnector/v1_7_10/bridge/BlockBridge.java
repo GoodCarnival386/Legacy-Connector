@@ -1380,6 +1380,10 @@ public final class BlockBridge {
     private static int vanillaMeta(BlockState state) {
         Block wrapper = rawLegacyBlock(state);
         if (wrapper.mcc$vanilla == null || wrapper.mcc$vanilla.legacyId() < 0) return 0;
+        // a chest (single, or either half of a pair) has no state table: its metadata is the facing, 2 north, 3 south, 4 west, 5 east, as in 1.7.10
+        if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock && state.hasProperty(net.minecraft.world.level.block.ChestBlock.FACING)) {
+            return state.getValue(net.minecraft.world.level.block.ChestBlock.FACING).get3DDataValue();
+        }
         // nearest: a state 1.7.10 never had as such (a lower door half hinged right, a waterlogged stair) reads as the legacy state
         // sharing most of its properties, not as the block's first metadata (a door's facing would read as east)
         int key = VanillaFlattening.nearestLegacyKey(state);
