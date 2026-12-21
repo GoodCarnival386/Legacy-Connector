@@ -14,7 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
-import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.kylepitcock.legacyconnector.mixin.ChunkGeneratorStructureStateAccess;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.ConfiguredStructureFeature1171;
@@ -83,10 +82,29 @@ public final class FlatStructures1165 {
             List<Holder<StructureSet>> sets = withFlatStructures(state.possibleStructureSets(), own.structureConfig.keySet(), Structures1165.FLAT_STRUCTURES, all);
             if (sets == null) return;
             int added = sets.size() - state.possibleStructureSets().size();
-            ((ChunkGeneratorStructureStateAccess) state).legacyconnector$setPossibleStructureSets(sets);
+            List<Holder<StructureSet>> joined = new ArrayList<>(sets);
+            joined.removeAll(state.possibleStructureSets());
+            ChunkGeneratorStructureStateAccess access = (ChunkGeneratorStructureStateAccess) state;
+            access.legacyconnector$setPossibleStructureSets(sets);
+            // locating reads placements per structure, filled for the structures whose biomes the biome source has; 1.16's flat biome carried these
+            synchronized (state) {
+                addPlacements(access.legacyconnector$placementsForStructure(), joined, own.structureConfig.keySet(), Structures1165.FLAT_STRUCTURES);
+            }
             LOG.info("1.16 superflat structures of {}: {} structure sets added", level.dimension().location(), added);
         } catch (RuntimeException e) {
             LOG.warn("1.16 superflat structures of {} left out: {}", level.dimension().location(), e.toString());
+        }
+    }
+
+    /** The placement of each joined set under each mapped, listed structure it holds (once), so locating finds them as 1.16 found them. */
+    static void addPlacements(Map<net.minecraft.world.level.levelgen.structure.Structure, List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>> placements,
+            List<Holder<StructureSet>> joined, Set<StructureFeature1171<?>> listed, Map<StructureFeature1171<?>, ConfiguredStructureFeature1171<?>> flatStructures) {
+        for (Holder<StructureSet> set : joined) {
+            for (StructureSet.StructureSelectionEntry e : set.value().structures()) {
+                if (!(e.structure().value() instanceof ConfiguredStructureFeature1171<?> c) || !listed.contains(c.feature) || flatStructures.get(c.feature) == null) continue;
+                List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement> of = placements.computeIfAbsent(c, k -> new ArrayList<>());
+                if (!of.contains(set.value().placement())) of.add(set.value().placement());
+            }
         }
     }
 
@@ -95,10 +113,10 @@ public final class FlatStructures1165 {
      */
     static List<Holder<StructureSet>> withFlatStructures(List<Holder<StructureSet>> current, Set<StructureFeature1171<?>> listed,
             Map<StructureFeature1171<?>, ConfiguredStructureFeature1171<?>> flatStructures, Iterable<Holder<StructureSet>> all) {
-        Set<Structure> wanted = new java.util.HashSet<>();
+        // by feature: the registry holds the structure decoded from the layer's data pack, a copy of the mod's object (as Structures1165.flatAllows)
+        Set<StructureFeature1171<?>> wanted = new java.util.HashSet<>();
         for (StructureFeature1171<?> feature : listed) {
-            ConfiguredStructureFeature1171<?> configured = flatStructures.get(feature);
-            if (configured != null) wanted.add(configured);
+            if (flatStructures.get(feature) != null) wanted.add(feature);
         }
         if (wanted.isEmpty()) return null;
         LinkedHashSet<Holder<StructureSet>> out = new LinkedHashSet<>(current);
@@ -107,7 +125,7 @@ public final class FlatStructures1165 {
         for (Holder<StructureSet> set : all) {
             if (present.contains(set.value())) continue;
             for (StructureSet.StructureSelectionEntry e : set.value().structures()) {
-                if (wanted.contains(e.structure().value())) {
+                if (e.structure().value() instanceof ConfiguredStructureFeature1171<?> c && wanted.contains(c.feature)) {
                     out.add(set);
                     break;
                 }
