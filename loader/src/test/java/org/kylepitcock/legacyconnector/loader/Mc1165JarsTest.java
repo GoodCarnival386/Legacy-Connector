@@ -100,6 +100,17 @@ class Mc1165JarsTest {
     }
 
     @Test
+    void a116BuildThatKeptA115RangeIsA1165Jar() throws IOException {
+        // tgcropesmod 1.16.2: the template's [1.15.2] and Forge [31,) over classes that use AbstractBlock (1.16 only)
+        LegacyJar j = inspect(jar("t.jar", toml("[31,)", "[31,)", "[1.15.2]"), "net/minecraft/block/AbstractBlock"));
+        assertEquals(LegacyVersion.V1_16_5, j == null ? null : j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("net.minecraft.block.AbstractBlock"), j.versionEvidence);
+        // a real 1.15 jar (ServerWorld is 1.14+, no 1.16-only class) stays refused
+        LegacyJar k = inspect(jar("u.jar", toml("[31,)", "[31,)", "[1.15.2]"), "net/minecraft/world/server/ServerWorld"));
+        assertNotEquals(LegacyVersion.V1_16_5, k == null ? null : k.sourceVersion);
+    }
+
+    @Test
     void laterForgeOrMojangNamesAreNot1165() throws IOException {
         assertNotEquals(LegacyVersion.V1_16_5, inspect(jar("d.jar", toml("[37,)", null, null), "net/minecraft/world/level/Level")).sourceVersion);
         assertNotEquals(LegacyVersion.V1_16_5, inspect(jar("e.jar", toml("[36,)", null, null), "net/minecraft/world/level/Level")).sourceVersion);

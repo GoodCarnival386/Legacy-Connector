@@ -455,6 +455,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1102Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc194Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc189Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc172Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1192Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1182Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -486,7 +488,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
+            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -712,7 +714,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LIBRARY_SKIPS.clear();
             BundledLibraries.Result libraries = BundledLibraries.provide(pipeline, cacheDir,
                     legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(),
-                    List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
+                    List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
             if (forge1201Enabled(modsDir)) {
                 Map<LegacyJar, NativeLibraries1201.RefusedDep> refusedDeps = NativeLibraries1201.dependentsOfRefusedDetails(legacy, LibraryBridges.installedModernIds());
@@ -2040,7 +2042,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {

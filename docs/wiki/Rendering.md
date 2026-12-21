@@ -425,6 +425,22 @@ layer cannot tell those positions from world ones, so it moves none (`RenderShif
 a mod: CustomOreGen's debug wireframes, #295, sit 64 blocks above their veins without one). Until 2026-12 every mod with a shifted
 generator was moved, which hid the world-last effects of ore-adding mods 64 blocks under the ground (Embers' glow particles).
 
+## 1.12.2 world events and the renderer as a listener
+
+A 1.12.2 `World` plays its level events, global sounds and particles on the modern level itself, then tells the legacy
+`IWorldEventListener`s it holds. 1.12.2's `RenderGlobal` was one of those listeners and played the events; the shim's `RenderGlobal`
+is not in the list (the modern level renderer gets the events). Some mods take the renderer out of the list and put a wrapper in its
+place that hands every event on to `RenderGlobal` (Dynamic Trees does, to draw the break progress of whole branches). So the shim's
+`RenderGlobal` implements `IWorldEventListener` as 1.12.2's did, and its `playEvent`, `broadcastSound` and `spawnParticle` do nothing while
+a world is telling its listeners (`World.mcc$dispatching()`): that event is already playing. Called directly by a mod, they play the event
+on the client. `playRecord` always plays, because no world plays records itself. `playSoundToAllNearExcept`, `onEntityAdded` and
+`onEntityRemoved` are empty, as they were in 1.12.2.
+
+1.12.2's own screens that mods open (main menu buttons, Custom Main Menu actions) become the modern screens that do the same job, with the
+open screen as their parent (`ClientGui1122`): options, language, sounds, video, controls, and since 2026-12-21 skin customization
+(`GuiCustomizeSkin`), chat settings (`ScreenChatOptions`) and the snooper settings (`GuiSnooper`, shown as the modern telemetry screen, its
+successor). Not tested in a game client.
+
 ## Legacy HUD overlays: automatic layout and the editor
 
 Old mods drew their meters and readouts where the 1.7.10 or 1.12.2 HUD was empty, usually the top left corner, so a pack of them drew on

@@ -2401,7 +2401,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playEvent(EntityPlayer player, int type, BlockPos pos, int data) {
-        for (IWorldEventListener l : mcc$listeners()) l.playEvent(player, type, pos, data);
+        mcc$dispatch(l -> l.playEvent(player, type, pos, data));
         Level live = mcc$liveLevel();
         if (live == null) return;
         net.minecraft.world.entity.player.Player except = player == null ? null : player.mcc$player();
@@ -2442,7 +2442,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {
-        for (IWorldEventListener l : mcc$listeners()) l.broadcastSound(id, pos, data);
+        mcc$dispatch(l -> l.broadcastSound(id, pos, data));
         Level live = mcc$liveLevel();
         if (live != null) live.globalLevelEvent(id, modern(pos), data);
     }
@@ -2923,6 +2923,31 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return out;
     }
 
+    /** How deep this thread is in telling the listeners of an event this world plays itself ({@link #mcc$dispatch}). */
+    private static final ThreadLocal<int[]> MCC_DISPATCH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /**
+     * Tells every listener of an event (a level event, a global sound, a particle) the world plays itself on the modern level. 1.12's
+     * RenderGlobal played them as one of the listeners; the shim's {@code RenderGlobal} is none, and a listener that hands the event on to
+     * it (Dynamic Trees wraps the renderer that way) must not play it a second time: it asks {@link #mcc$dispatching}.
+     */
+    private void mcc$dispatch(java.util.function.Consumer<IWorldEventListener> event) {
+        var listeners = mcc$listeners();
+        if (listeners.isEmpty()) return;
+        int[] depth = MCC_DISPATCH.get();
+        depth[0]++;
+        try {
+            for (IWorldEventListener l : listeners) event.accept(l);
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    /** Whether this thread is telling listeners of an event a world already plays (see {@link #mcc$dispatch}). */
+    public static boolean mcc$dispatching() {
+        return MCC_DISPATCH.get()[0] > 0;
+    }
+
     public void addEventListener(IWorldEventListener listener) {
         if (listener == null) return;
         mcc$anyListener = true;
@@ -2961,10 +2986,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (type == null) return;
         // renderers that spawn particles while they draw run a second time in Iris's shadow pass (client only: the flag is global)
         if (isRemote && org.kylepitcock.legacyconnector.compat.IrisState.compatShadowPass()) return;
-        for (IWorldEventListener l : mcc$listeners()) {
+        mcc$dispatch(l -> {
             if (always) l.spawnParticle(type.getParticleID(), ignoreRange, true, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
             else l.spawnParticle(type.getParticleID(), ignoreRange, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
-        }
+        });
         // coremod hook site (no-op unless listed): the tail of 1.12.2's ServerWorldEventHandler.spawnParticle, the server world's own listener
         if (!always && !isRemote) org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesModern1122b.serverParticle(this, type.getParticleID(), ignoreRange, x, y, z,
                 xSpeed, ySpeed, zSpeed, parameters);

@@ -415,7 +415,8 @@ public final class DataConverter1201 {
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
-            patchouliBookContents(root, c);
+            // only the native Patchouli reads stack strings with components; a hosted legacy build parses the {Potion:...} tag it was written with
+            if (nativeBuild.test("patchouli")) patchouliBookContents(root, c);
             outs.add(new Out(np, c.categories.contains("patchouli_potion_stack") ? bytes(root) : data));
         } else if (dir.equals("recipe") && root.isJsonObject()) {
             outs.addAll(recipe(np, root.getAsJsonObject(), c));
@@ -2718,9 +2719,37 @@ public final class DataConverter1201 {
         }
     }
 
+    /**
+     * A spawn entry ({@code type}, {@code weight}, {@code minCount}, {@code maxCount}) of a biome's spawners or a structure's spawn override: 1.21.1
+     * reads both counts as positive, 1.20.1 and older took 0. An entry that spawns no mob ({@code maxCount} below 1, a way to name a mob that must not
+     * spawn there) is left out, which spawns the same nothing (an override with an empty list still replaces the biome's spawns); a {@code minCount}
+     * below 1 is read as 1 and the weight scaled by {@code max / (max + 1)} (an approximation, see the inline note). Answers whether the entry is to be left out; one unparsable entry would drop the whole structure or biome.
+     */
+    private static boolean spawnEntryWithoutMobs(JsonElement e, Ctx c) {
+        if (!(e instanceof JsonObject o) || !o.has("type") || !o.has("weight") || !(o.get("minCount") instanceof JsonPrimitive min)
+                || !(o.get("maxCount") instanceof JsonPrimitive max) || !min.isNumber() || !max.isNumber()) return false;
+        if (max.getAsInt() < 1) {
+            c.hit("spawn_count");
+            return true;
+        }
+        if (min.getAsInt() < 1) {
+            // 1.20.1 drew min + nextInt(max - min + 1) mobs: with min 0 one draw in (max + 1) spawned nothing. With min 1 every draw spawns, so the
+            // entry's weight shrinks by max / (max + 1) and the chance of a non-empty group from this entry stays (the empty draws go to other entries)
+            int maxCount = max.getAsInt();
+            if (o.get("weight") instanceof JsonPrimitive w && w.isNumber()) {
+                o.addProperty("weight", Math.max(1, Math.round(w.getAsInt() * (float) maxCount / (maxCount + 1))));
+            }
+            o.addProperty("minCount", 1);
+            c.hit("spawn_count");
+        }
+        return false;
+    }
+
     private static void worldgenShapes(JsonElement e, Ctx c) {
         if (e.isJsonArray()) {
-            for (JsonElement x : e.getAsJsonArray()) worldgenShapes(x, c);
+            JsonArray array = e.getAsJsonArray();
+            for (int i = array.size() - 1; i >= 0; i--) if (spawnEntryWithoutMobs(array.get(i), c)) array.remove(i);
+            for (JsonElement x : array) worldgenShapes(x, c);
             return;
         }
         if (!e.isJsonObject()) return;

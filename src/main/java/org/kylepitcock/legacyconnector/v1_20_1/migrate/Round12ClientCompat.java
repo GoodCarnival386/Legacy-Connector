@@ -87,29 +87,45 @@ public final class Round12ClientCompat {
     public static synchronized ResourceLocation bundleLocation() {
         if (!bundleRegistered) {
             bundleRegistered = true;
-            Runnable register = () -> {
-                try {
-                    Minecraft mc = Minecraft.getInstance();
-                    NativeImage image = new NativeImage(128, 128, true);
-                    paste(mc, image, "container/bundle/slot", 0, 0);
-                    paste(mc, image, "container/bundle/blocked_slot", 0, 40);
-                    int border = edgeColour(mc, "container/bundle/background");
-                    if (border != 0) {
-                        for (int i = 0; i < 18; i++) {
-                            image.setPixelRGBA(i, 20, border);
-                            image.setPixelRGBA(i, 60, border);
-                        }
-                        for (int j = 21; j < 38; j++) image.setPixelRGBA(0, j, border);
-                    }
-                    mc.getTextureManager().register(BUNDLE, new DynamicTexture(image));
-                } catch (Exception | LinkageError e) {
-                    LOGGER.warn("could not compose the legacy bundle texture: {}", e.toString());
-                }
-            };
+            Runnable register = () -> registerBundleSheet(BUNDLE);
             if (RenderSystem.isOnRenderThread()) register.run();
             else RenderSystem.recordRenderCall(register::run);
         }
         return BUNDLE;
+    }
+
+    /** 1.20.1's own name of the bundle sheet, which 1.21.1 does not ship. */
+    public static final ResourceLocation ORIGINAL_BUNDLE = ResourceLocation.withDefaultNamespace("textures/gui/container/bundle.png");
+    private static boolean originalBundleRegistered;
+
+    /**
+     * A mod that names 1.20.1's sheet itself ({@code new ResourceLocation("textures/gui/container/bundle.png")}, not the field) gets the same composed
+     * sheet under that name, the first time the texture manager is asked for it ({@code LegacyGuiSheets}, render thread).
+     */
+    public static synchronized void ensureOriginalBundle() {
+        if (originalBundleRegistered || !RenderSystem.isOnRenderThread()) return;
+        originalBundleRegistered = true;
+        registerBundleSheet(ORIGINAL_BUNDLE);
+    }
+
+    private static void registerBundleSheet(ResourceLocation name) {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            NativeImage image = new NativeImage(128, 128, true);
+            paste(mc, image, "container/bundle/slot", 0, 0);
+            paste(mc, image, "container/bundle/blocked_slot", 0, 40);
+            int border = edgeColour(mc, "container/bundle/background");
+            if (border != 0) {
+                for (int i = 0; i < 18; i++) {
+                    image.setPixelRGBA(i, 20, border);
+                    image.setPixelRGBA(i, 60, border);
+                }
+                for (int j = 21; j < 38; j++) image.setPixelRGBA(0, j, border);
+            }
+            mc.getTextureManager().register(name, new DynamicTexture(image));
+        } catch (Exception | LinkageError e) {
+            LOGGER.warn("could not compose the legacy bundle texture: {}", e.toString());
+        }
     }
 
     /** The colour (NativeImage ABGR) of a sprite's left edge at half height, or 0 when the sprite cannot be read. */
@@ -139,6 +155,32 @@ public final class Round12ClientCompat {
     /** The partial tick 1.21.1's {@code renderNameTag} takes last (1.20.1's did not): the one of the frame being drawn. */
     public static float partialTick(Entity ignored) {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+    }
+
+    private static volatile java.lang.reflect.Method bookLocalCopy;
+
+    /**
+     * {@code BookEditScreen.updateLocalCopy(sign)} (1.20.1: the pages written into the screen's book, plus author and title when signing; a lectern
+     * screen subclass calls it before sending the pages through its own packet): 1.21.1's {@code updateLocalCopy()}, which writes the pages. Signing is
+     * the server's (it turns the book into a written one from the packet), so only the local copy's pages change, as 1.21.1's own screen does.
+     */
+    public static void updateBookLocalCopy(net.minecraft.client.gui.screens.inventory.BookEditScreen screen, boolean sign) {
+        try {
+            java.lang.reflect.Method m = bookLocalCopy;
+            if (m == null) {
+                m = net.minecraft.client.gui.screens.inventory.BookEditScreen.class.getDeclaredMethod("updateLocalCopy");
+                m.setAccessible(true);
+                bookLocalCopy = m;
+            }
+            m.invoke(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("BookEditScreen.updateLocalCopy cannot be called", e);
+        }
+    }
+
+    /** {@link #partialTick(Entity)} for a call typed with an item frame ({@code ItemFrameRenderer.renderNameTag}). */
+    public static float partialTick(net.minecraft.world.entity.decoration.ItemFrame frame) {
+        return partialTick((Entity) frame);
     }
 
     /**

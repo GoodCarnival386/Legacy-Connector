@@ -79,4 +79,33 @@ class PrivateOverwrites1201Test {
         assertEquals(1, Mixin1201.widenPrivateOverwrites(node, List.of(LAYER), INDEX));
         assertEquals(Opcodes.ACC_PUBLIC, node.methods.get(0).access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_PUBLIC));
     }
+
+    /** Forge 36-40's public static ItemBlockRenderTypes.canRenderInLayer, put back private (E row). */
+    private static final String RENDER_TYPES = "net/minecraft/client/renderer/ItemBlockRenderTypes";
+    private static final String CAN_RENDER = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z";
+
+    private static ClassNode shadowing(String name, String desc, int access) {
+        ClassNode node = new ClassNode();
+        node.name = "mod/mixin/RenderTypesMixin";
+        node.methods = new ArrayList<>();
+        MethodNode m = new MethodNode(access, name, desc, null, null);
+        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        node.methods.add(m);
+        return node;
+    }
+
+    @Test
+    void aPublicShadowOfAPrivatePutBackTakesItsAccess() {
+        ClassNode node = shadowing("canRenderInLayer", CAN_RENDER, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC);
+        assertEquals(1, Mixin1201.narrowShadowsOfPutBacks(node, List.of(RENDER_TYPES)));
+        assertEquals(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, node.methods.get(0).access);
+    }
+
+    @Test
+    void shadowsOfOtherMethodsAndNarrowerShadowsAreLeftAlone() {
+        ClassNode other = shadowing("getChunkRenderType", CAN_RENDER, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC);
+        assertEquals(0, Mixin1201.narrowShadowsOfPutBacks(other, List.of(RENDER_TYPES)));
+        ClassNode narrow = shadowing("getOrCreateZipFile", ZIP, Opcodes.ACC_PRIVATE);
+        assertEquals(0, Mixin1201.narrowShadowsOfPutBacks(narrow, List.of(PACK)));
+    }
 }

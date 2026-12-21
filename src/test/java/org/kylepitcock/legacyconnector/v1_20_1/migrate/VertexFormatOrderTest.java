@@ -46,8 +46,8 @@ class VertexFormatOrderTest {
         SOURCE.put("POSITION_TEX_COLOR_NORMAL", List.of("Position", "UV0", "Color", "Normal"));
     }
 
-    /** 1.20.1's BLIT_SCREEN (position, uv, colour) became position only in 1.21.1; its shader reads position only. Known, not a reorder. */
-    private static final Map<String, List<String>> KNOWN_HOST_CHANGES = Map.of("BLIT_SCREEN", List.of("Position"));
+    /** Formats whose host field differs from 1.20.1 and that no row translates, with the host order. None: every 1.20.1 format keeps its order. */
+    private static final Map<String, List<String>> KNOWN_HOST_CHANGES = Map.of();
 
     @Test
     void everyLegacyFormatKeepsItsElementOrder() throws Exception {

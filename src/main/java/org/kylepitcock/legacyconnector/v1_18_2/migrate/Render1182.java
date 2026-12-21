@@ -12,44 +12,85 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
  * second draws it (forward stage B, mc-calls.tsv).
  */
 public final class Render1182 {
-    private static final Map<CompatBufferBuilder, MeshData> ENDED = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * The draws the builder's {@code end()} finished and nothing drew yet, oldest first: 1.16-1.18's builder queued each finished draw (its
+     * {@code vertexCounts}) until {@code BufferUploader.end}/{@code popNextBuffer} took it, so a mod can finish several draws in one builder and
+     * draw them one by one (a texture bound before each). An {@code end()} without vertices queues a draw of none, as 1.16 did.
+     */
+    private static final Map<CompatBufferBuilder, java.util.ArrayDeque<Ended>> ENDED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** A finished draw: its mesh (null for a draw without vertices) and what it holds. */
+    public record Ended(MeshData mesh, MeshData.DrawState state) {}
 
     private Render1182() {}
 
     /** {@code bufferBuilder.end()}. */
     public static void end(CompatBufferBuilder builder) {
         MeshData mesh = builder.end();
-        if (mesh != null) ENDED.put(builder, mesh);
-        else ENDED.remove(builder);
+        MeshData.DrawState state = mesh != null ? mesh.drawState() : new MeshData.DrawState(
+                builder.format != null ? builder.format : com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION, 0, 0,
+                builder.mode != null ? builder.mode : com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.VertexFormat.IndexType.SHORT);
+        synchronized (ENDED) {
+            ENDED.computeIfAbsent(builder, b -> new java.util.ArrayDeque<>()).addLast(new Ended(mesh, state));
+        }
     }
 
-    /** The mesh the builder's last {@code end()} finished and nothing took yet, handed over (null for none): 1.16's {@code popNextBuffer()}. */
+    /** The oldest finished draw nothing took yet, handed over (null when none is queued): 1.16's {@code popNextBuffer()}. */
+    public static Ended poll(CompatBufferBuilder builder) {
+        synchronized (ENDED) {
+            java.util.ArrayDeque<Ended> q = ENDED.get(builder);
+            if (q == null) return null;
+            Ended e = q.pollFirst();
+            if (q.isEmpty()) ENDED.remove(builder);
+            return e;
+        }
+    }
+
+    /** The mesh of the oldest finished draw, handed over (null for none, or for a draw without vertices). */
     public static MeshData takeEnded(CompatBufferBuilder builder) {
-        return ENDED.remove(builder);
+        Ended e = poll(builder);
+        return e == null ? null : e.mesh();
     }
 
-    /** The mesh the builder's last {@code end()} finished, still kept (null for none): what 1.16's {@code vertexCounts} and {@code buffer} showed. */
+    /** The mesh of the oldest finished draw, still queued (null for none): the vertices at the start of 1.16's {@code buffer}. */
     public static MeshData peekEnded(CompatBufferBuilder builder) {
-        return ENDED.get(builder);
+        synchronized (ENDED) {
+            java.util.ArrayDeque<Ended> q = ENDED.get(builder);
+            Ended e = q == null ? null : q.peekFirst();
+            return e == null ? null : e.mesh();
+        }
     }
 
-    /** {@code discard()}/{@code clear()}: the kept mesh is dropped and its memory given back, as 1.16 reset its queue and buffer. */
+    /** What each queued draw holds, oldest first: 1.16's {@code vertexCounts}. */
+    public static java.util.List<MeshData.DrawState> endedStates(CompatBufferBuilder builder) {
+        synchronized (ENDED) {
+            java.util.ArrayDeque<Ended> q = ENDED.get(builder);
+            java.util.List<MeshData.DrawState> out = new java.util.ArrayList<>(q == null ? 0 : q.size());
+            if (q != null) for (Ended e : q) out.add(e.state());
+            return out;
+        }
+    }
+
+    /** {@code discard()}/{@code clear()}: the queued draws are dropped and their memory given back, as 1.16 reset its queue and buffer. */
     public static void dropEnded(CompatBufferBuilder builder) {
-        MeshData mesh = ENDED.remove(builder);
-        if (mesh != null) mesh.close();
+        java.util.ArrayDeque<Ended> q;
+        synchronized (ENDED) {
+            q = ENDED.remove(builder);
+        }
+        if (q != null) for (Ended e : q) if (e.mesh() != null) e.mesh().close();
     }
 
-    /** {@code BufferUploader.end(bufferBuilder)}: draws what the builder's {@code end()} finished (nothing for a builder that got no vertex). */
+    /** {@code BufferUploader.end(bufferBuilder)}: draws the oldest draw the builder's {@code end()} finished (nothing for one without vertices). */
     public static void upload(CompatBufferBuilder builder) {
-        MeshData mesh = ENDED.remove(builder);
+        MeshData mesh = takeEnded(builder);
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
     }
 
     /** {@code vertexBuffer.upload(bufferBuilder)}: binds the VBO (1.16.5–1.18.2 bound it internally), uploads the mesh {@link #end} finished, and unbinds. */
     public static void uploadVertexBuffer(com.mojang.blaze3d.vertex.VertexBuffer vbo, CompatBufferBuilder builder) {
         if (vbo == null || builder == null) return;
-        MeshData mesh = ENDED.remove(builder);
-        if (mesh == null) mesh = builder.end();
+        Ended queued = poll(builder);
+        MeshData mesh = queued != null ? queued.mesh() : builder.end();
         if (mesh != null) {
             vbo.bind();
             try {

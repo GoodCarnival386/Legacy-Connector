@@ -59,8 +59,8 @@ public final class ClassPreloader {
         long t0 = System.nanoTime();
         List<String> names = new ArrayList<>();
         boolean server = dedicatedServer();
-        // on a dedicated server: each listed class's super class and interfaces, read from its bytes (no class is loaded for it)
-        java.util.Map<String, String[]> headers = server ? new java.util.HashMap<>() : null;
+        // each listed class's super class, interfaces and @OnlyIn side, read from its bytes (no class is loaded for it)
+        java.util.Map<String, String[]> headers = new java.util.HashMap<>();
         int modules = 0;
         try {
             for (ResolvedModule module : layer.configuration().modules()) {
@@ -76,14 +76,18 @@ public final class ClassPreloader {
         // a dedicated server refuses client classes (RuntimeDistCleaner: one ERROR line and a transform each, 6538 in an ATM8 run): the preload is only
         // a warm-up, so classes of client packages, and classes whose super classes or interfaces reach a client type (a block entity renderer, a
         // screen outside a client package), are left to load when the mod asks for them
-        int clientSkipped = 0;
+        // on a client the dist cleaner refuses a class marked @OnlyIn(Dist.DEDICATED_SERVER) the same way (one ERROR line each, e.g. a library's
+        // server event handler): such classes, and classes whose parents reach one, are left out there
+        int before = names.size();
         if (server) {
-            int before = names.size();
             names.removeIf(ClassPreloader::clientPackage);
             ClientTypes client = new ClientTypes(headers);
             names.removeIf(n -> client.reaches(n.replace('.', '/')));
-            clientSkipped = before - names.size();
+        } else {
+            ClientTypes serverOnly = ClientTypes.serverOnly(headers);
+            names.removeIf(n -> serverOnly.reaches(n.replace('.', '/')));
         }
+        int otherSideSkipped = before - names.size();
         long listed = System.nanoTime();
         awaitBootstrap(loader);
         long waited = System.nanoTime();
@@ -117,8 +121,8 @@ public final class ClassPreloader {
             }
         }
         LoggerFactory.getLogger("LegacyConnector/Perf").info(
-                "[LegacyConnector/Perf] class preload: {} classes of {} modules in {} ms on {} threads ({} ms listing them, {} ms waiting for the vanilla bootstrap; {} not loadable; {} client classes left out on this server)",
-                queue.length, modules, (System.nanoTime() - waited) / 1_000_000, threads, (listed - t0) / 1_000_000, (waited - listed) / 1_000_000, failed.get(), clientSkipped);
+                "[LegacyConnector/Perf] class preload: {} classes of {} modules in {} ms on {} threads ({} ms listing them, {} ms waiting for the vanilla bootstrap; {} not loadable; {} classes of the other side left out)",
+                queue.length, modules, (System.nanoTime() - waited) / 1_000_000, threads, (listed - t0) / 1_000_000, (waited - listed) / 1_000_000, failed.get(), otherSideSkipped);
     }
 
     /**
@@ -166,10 +170,21 @@ public final class ClassPreloader {
      */
     static final class ClientTypes {
         private final java.util.Map<String, String[]> headers;
+        private final java.util.function.Predicate<String> otherSide;
         private final java.util.Map<String, Boolean> known = new java.util.HashMap<>();
 
         ClientTypes(java.util.Map<String, String[]> headers) {
+            this(headers, ClassPreloader::clientType);
+        }
+
+        private ClientTypes(java.util.Map<String, String[]> headers, java.util.function.Predicate<String> otherSide) {
             this.headers = headers;
+            this.otherSide = otherSide;
+        }
+
+        /** The same walk on a client: a type is of the other side only when its class is marked {@code @OnlyIn(Dist.DEDICATED_SERVER)}. */
+        static ClientTypes serverOnly(java.util.Map<String, String[]> headers) {
+            return new ClientTypes(headers, SERVER_ONLY::equals);
         }
 
         boolean reaches(String internalName) {
@@ -178,7 +193,7 @@ public final class ClassPreloader {
 
         private boolean reaches(String type, int depth) {
             if (type == null) return false;
-            if (clientType(type)) return true;
+            if (otherSide.test(type)) return true;
             Boolean done = known.get(type);
             if (done != null) return done;
             String[] header = headers.get(type);
@@ -199,15 +214,18 @@ public final class ClassPreloader {
     /** The parent recorded for a class marked {@code @OnlyIn(Dist.CLIENT)} (the dist cleaner refuses it on a server as it refuses client types). */
     static final String CLIENT_ONLY = "<client-only>";
 
+    /** The parent recorded for a class marked {@code @OnlyIn(Dist.DEDICATED_SERVER)} (the dist cleaner refuses it on a client). */
+    static final String SERVER_ONLY = "<server-only>";
+
     /**
      * The super class and interfaces of a class file, or null when the bytes are not a class; a class marked {@code @OnlyIn(Dist.CLIENT)} gets
-     * {@link #CLIENT_ONLY} as a parent.
+     * {@link #CLIENT_ONLY} as a parent, one marked {@code @OnlyIn(Dist.DEDICATED_SERVER)} {@link #SERVER_ONLY}.
      */
     static String[] header(byte[] bytes) {
         try {
             org.objectweb.asm.ClassReader reader = new org.objectweb.asm.ClassReader(bytes);
             String[] interfaces = reader.getInterfaces();
-            boolean[] clientOnly = new boolean[1];
+            String[] onlyIn = new String[1];
             reader.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
                 @Override
                 public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc, boolean visible) {
@@ -215,15 +233,16 @@ public final class ClassPreloader {
                     return new org.objectweb.asm.AnnotationVisitor(org.objectweb.asm.Opcodes.ASM9) {
                         @Override
                         public void visitEnum(String name, String enumDesc, String value) {
-                            if ("value".equals(name) && "CLIENT".equals(value)) clientOnly[0] = true;
+                            if ("value".equals(name) && "CLIENT".equals(value)) onlyIn[0] = CLIENT_ONLY;
+                            if ("value".equals(name) && "DEDICATED_SERVER".equals(value)) onlyIn[0] = SERVER_ONLY;
                         }
                     };
                 }
             }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
-            String[] out = new String[interfaces.length + (clientOnly[0] ? 2 : 1)];
+            String[] out = new String[interfaces.length + (onlyIn[0] != null ? 2 : 1)];
             out[0] = reader.getSuperName();
             System.arraycopy(interfaces, 0, out, 1, interfaces.length);
-            if (clientOnly[0]) out[out.length - 1] = CLIENT_ONLY;
+            if (onlyIn[0] != null) out[out.length - 1] = onlyIn[0];
             return out;
         } catch (RuntimeException e) {
             return null;

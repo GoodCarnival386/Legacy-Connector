@@ -13,6 +13,70 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Biome> REGISTRY =
             org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES, null);
 
+    /**
+     * 1.11.2: the biomes the "Adventuring Time" achievement asks a player to visit (1.12 turned it into the adventuring_time advancement,
+     * with the same 36 biomes); mods compared a player's explored biomes with it. Filled with the vanilla biomes on first use (they are
+     * wrapped when the registry is first read), mods may add their own.
+     */
+    public static final java.util.Set<Biome> EXPLORATION_BIOMES_LIST = new ExplorationBiomes();
+
+    /** {@link #EXPLORATION_BIOMES_LIST}: filled once every vanilla exploration biome resolves (a named class: anonymous ones are numbered). */
+    private static final class ExplorationBiomes extends java.util.AbstractSet<Biome> {
+        private final java.util.Set<Biome> set = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private volatile boolean filled;
+
+        private java.util.Set<Biome> set() {
+            if (!filled) {
+                synchronized (this) {
+                    if (!filled) {
+                        int found = 0;
+                        for (String name : EXPLORATION_NAMES) {
+                            Biome b = REGISTRY.getObject(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", name));
+                            if (b != null) {
+                                set.add(b);
+                                found++;
+                            }
+                        }
+                        filled = found == EXPLORATION_NAMES.length;
+                    }
+                }
+            }
+            return set;
+        }
+
+        @Override
+        public java.util.Iterator<Biome> iterator() {
+            return set().iterator();
+        }
+
+        @Override
+        public int size() {
+            return set().size();
+        }
+
+        @Override
+        public boolean add(Biome biome) {
+            return set().add(biome);
+        }
+
+        @Override
+        public boolean contains(Object o) {
+            return set().contains(o);
+        }
+
+        @Override
+        public boolean remove(Object o) {
+            return set().remove(o);
+        }
+    }
+
+    /** The 1.12 registry names of the exploration biomes (read from 1.11.2's Biome class; the 1.12.2 adventuring_time advancement lists the same). */
+    private static final String[] EXPLORATION_NAMES = {"ocean", "plains", "desert", "extreme_hills", "forest", "taiga", "swampland", "river",
+            "frozen_river", "ice_flats", "ice_mountains", "mushroom_island", "mushroom_island_shore", "beaches", "desert_hills", "forest_hills",
+            "taiga_hills", "jungle", "jungle_hills", "jungle_edge", "deep_ocean", "stone_beach", "cold_beach", "birch_forest", "birch_forest_hills",
+            "roofed_forest", "taiga_cold", "taiga_cold_hills", "redwood_taiga", "redwood_taiga_hills", "extreme_hills_with_trees", "savanna",
+            "savanna_rock", "mesa", "mesa_rock", "mesa_clear_rock"};
+
     private final String biomeName;
     private final float baseHeight;
     private final float heightVariation;

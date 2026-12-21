@@ -52,7 +52,7 @@ mixincompat	1.12.2	Mixin Compatibility		1.12.2 mixin loader shim bundling its ow
 loliasm	1.12.2	LoliASM		1.12.2 performance patches; not applicable to 1.21.1
 ifpatcher	1.12.2			1.12.2 class patcher; not applicable to 1.21.1
 oldjavawarning	1.12.2	Old Java Warning		warns about old Java versions; not applicable
-serializationisbad	1.12.2			1.12.2 deserialization security patch; not applicable to 1.21.1
+serializationisbad	1.12.2,1.20.1	SerializationIsBad		deserialization security patch (a launch-time class transformer for its own Minecraft versions); not applicable to 1.21.1. A Forge 1.16-1.20.1 build is a ModLauncher service without mod metadata (version 1.20.1 there), so it is listed for 1.20.1 too
 normalasm	1.12.2	FermiumASM|NormalASM	ModernFix + FerriteCore	Patches LaunchWrapper, the 1.12 model pipeline, and Forge internals for performance and memory use
 vintagefix	1.12.2	VintageFix	FerriteCore + ModernFix	Backports memory optimizations and rewrites model and resource loading for the 1.12 engine
 tidychunk	1.12.2			1.12.2 chunk unloading tweak; not applicable to 1.21.1
@@ -104,7 +104,7 @@ lazydfu	1.20.1	LazyDFU	ModernFix	startup performance patch; not applicable to 1.
 saturn	1.20.1	Saturn	ModernFix + FerriteCore	memory patch; not applicable to 1.21.1
 connectivity	1.20.1	Connectivity	Connectivity	network disconnect fixes; install the native 1.21.1 version
 nochatreports	1.20.1	No Chat Reports|NoChatReports	No Chat Reports	patches the 1.19/1.20 chat signing protocol and its screens; install the native 1.21.1 version
-modelfix	1.20.1	Model Gap Fix|ModelFix	Model Gap Fix	client render patch (item model generation, texture atlas sprite UVs) closing gaps in item and block models; the native 1.21.1 version fixes hosted mods' models too
+modelfix	1.18.2,1.19.2,1.20.1	Model Gap Fix|ModelFix	Model Gap Fix	client render patch (item model generation, texture atlas sprite UVs) closing gaps in item and block models; the native 1.21.1 version fixes hosted mods' models too
 myserveriscompatible	1.20.1	MyServerIsCompatible|My Server Is Compatible		overwrites Forge's server-list ping info (ForgeHooksClient.drawForgePingInfo) to hide the "Incompatible FML Modded Server" mark; NeoForge 1.21.1 draws its own server-list compatibility info
 spark	1.20.1	spark	Spark	profiler; install the native 1.21.1 version
 betterfpsrender	1.20.1	Better FPS Render	Sodium / Embeddium	rendering performance patch; install a modern renderer
@@ -127,3 +127,5 @@ fixeroo	1.12.2	Fixeroo		1.12 bug-fix/performance patches; not applicable to 1.21
 stellar_core	1.12.2	Stellar Core	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1
 observable	1.16.5,1.18.2,1.19.2,1.20.1	Observable	Spark	profiler (mixins into the world's entity and block entity ticking); use Spark
 irisflw	1.18.2	Oculus Flywheel Compat	Iris Flywheel Compat	shader-pack add-on for Oculus and Flywheel's renderer; install the native 1.21.1 version
+packetfixer	1.18.2,1.19.2,1.20.1	PacketFixer	PacketFixer (native 1.21.1)	raises network packet and NBT size limits of its own Minecraft version; engine-only fix with no content
+mixinbootstrap	1.20.1	MixinBootstrap		brought Mixin to Forge 1.15 and 1.16 before Forge shipped it (a LaunchWrapper tweaker and ModLauncher service without mod metadata, version 1.20.1 there); NeoForge 1.21.1 ships its own Mixin

@@ -83,3 +83,6 @@ override-never-called	v1_6_4:net/minecraftforge/liquids/LiquidTank.*	same as ILi
 override-never-called	v1_12_2:net/minecraftforge/common/property/IUnlistedProperty.*	metadata (name, type, validation, string form) Forge used for registration and validation; the layer keeps values by property identity and the mod reads them from its own model code
 override-never-called	v1_12_2:net/minecraft/inventory/Slot.onCrafting(Lnet/minecraft/item/ItemStack;)V	vanilla Slot calls it only from the crafting-result slots (shim has them) and the two-argument onSlotChange
 override-never-called	v1_7_10:net/minecraft/inventory/Slot.onCrafting(Lnet/minecraft/item/ItemStack;)V	same as 1.12.2: only the crafting-result slots call it
+override-removed-method	*.fillItemCategory(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/core/NonNullList;)V	Tabs1192 finds the old tab overrides by name and descriptor and calls them when it builds the 1.21.1 tabs
+override-removed-method	*.allowedIn(Lnet/minecraft/world/item/CreativeModeTab;)Z	Tabs1192 finds the old tab overrides by name and descriptor and calls them when it builds the 1.21.1 tabs
+override-removed-method	net/minecraft/world/item/crafting/Recipe.getId()Lnet/minecraft/resources/ResourceLocation;	RecipeCompat.ownId reads a recipe class's own getId() for the 1.21.1 recipe holder id

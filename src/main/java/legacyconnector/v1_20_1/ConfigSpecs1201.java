@@ -84,6 +84,31 @@ public final class ConfigSpecs1201 {
         return spec.correct(config, (action, path, incorrect, corrected) -> { });
     }
 
+    /** Forge {@code IConfigSpec.correct(config)} through the interface: the number of corrected entries (0 for a spec that does not count them). */
+    public static int configCorrect(net.neoforged.fml.config.IConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
+        if (spec instanceof net.neoforged.neoforge.common.ModConfigSpec m) return specCorrect(m, config);
+        spec.correct(config);
+        return 0;
+    }
+
+    /** Forge {@code IConfigSpec.isCorrect(config)}: NeoForge reads an unmodifiable view, which a commented config already is. */
+    public static boolean configIsCorrect(net.neoforged.fml.config.IConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig config) {
+        return spec.isCorrect(config);
+    }
+
+    /**
+     * Forge {@code IConfigSpec.isCorrecting()}: whether the spec is saving its own corrections (a file watcher skips that change). NeoForge's spec
+     * keeps no such flag and its own watcher reloads the file, so no correction of the spec is in progress for the caller.
+     */
+    public static boolean configIsCorrecting(net.neoforged.fml.config.IConfigSpec spec) {
+        return false;
+    }
+
+    /** Forge {@code IConfigSpec.afterReload()}: a NeoForge config spec drops its cached values; another spec has none. */
+    public static void configAfterReload(net.neoforged.fml.config.IConfigSpec spec) {
+        if (spec instanceof net.neoforged.neoforge.common.ModConfigSpec m) m.afterReload();
+    }
+
     /** Forge 1.20.1 {@code ModConfig.acceptSyncedConfig(bytes)}: the server's copy of a config, applied as NeoForge's own config sync does. */
     public static void modConfigAcceptSynced(net.neoforged.fml.config.ModConfig config, byte[] bytes) {
         net.neoforged.fml.config.ConfigTracker.acceptSyncedConfig(config, bytes);
