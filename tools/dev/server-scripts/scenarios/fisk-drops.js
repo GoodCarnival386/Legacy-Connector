@@ -17,20 +17,22 @@ if (tick == 10) {
 }
 if (tick == 25) {
   var lv = server.overworld();
-  var Fake = Java.type("net.neoforged.neoforge.common.util.FakePlayerFactory");
-  var p = Fake.getMinecraft(lv);
-  p.setGameMode(GM.SURVIVAL);
+  var Blk = Java.type("net.minecraft.world.level.block.Block");
+  var W = Java.type("legacyconnector.v1_7_10.net.minecraft.world.World");
   var none = [];
   FD.names.forEach(function (n, i) {
-    var pos = new BP(3000 + i * 2, 120, 3000);
-    var st = lv.getBlockState(pos);
-    var ok;
-    try { ok = p.gameMode.destroyBlock(pos); } catch (e) { ok = "ERR " + e; }
-    var l = lv.getEntitiesOfClass(IE.class, new AABB(3000 + i * 2 - 1, 119, 2999, 3000 + i * 2 + 2, 122, 3002));
-    var items = []; for (var j = 0; j < l.size(); j++) items.push("" + l.get(j).getItem());
-    log.info("FD " + n + " destroyed=" + ok + " drops=[" + items.join(",") + "] state=" + st);
-    if (items.length == 0) none.push(n);
-    for (var j = 0; j < l.size(); j++) l.get(j).discard();
+    var x = 3000 + i * 2, pos = new BP(x, 120, 3000), st = lv.getBlockState(pos), b = st.getBlock(), out;
+    try {
+      var d = Blk.getDrops(st, lv, pos, null), o = []; for (var j = 0; j < d.size(); j++) o.push("" + d.get(j)); out = o.join(",");
+    } catch (e) { out = "ERR " + e; }
+    var lg = "?";
+    try {
+      var fl = null, c = b.getClass();
+      while (c != null && fl == null) { try { fl = c.getDeclaredField("legacy"); } catch (e2) { c = c.getSuperclass(); } }
+      if (fl != null) { fl.setAccessible(true); var lb = fl.get(b); var ld = lb.getDrops(W.mcc$wrap(lv), x, 120, 3000, 0, 0); lg = "" + ld + " item=" + lb.getItemDropped(0, null, 0) + " qty=" + lb.quantityDropped(null); }
+    } catch (e3) { lg = "ERR " + e3; }
+    log.info("FD " + n + " modernDrops=[" + out + "] legacyDrops=" + lg + " cls=" + b.getClass().getSimpleName());
+    if (out == "") none.push(n);
   });
-  log.info("FD NONE " + none.length + ": " + none.join(" "));
+  log.info("FD NONE " + none.length);
 }

@@ -1,23 +1,20 @@
-// #312: RedPower 2.0pr5b2 (1.2.5): names and creative-tab entries of flax and the batteries. Jars in run-subtest/mods/1.2.5.
+// #312: RedPower 2.0pr5b2 (1.2.5): names of every item/block of the mod (a name still showing a key such as tile.null.name is a defect). Jars in run-subtest/mods/1.2.5.
 if (tick == 15) {
   var R = Java.type("net.minecraft.core.registries.BuiltInRegistries");
-  var Ctx = Java.type("net.minecraft.world.item.Item$TooltipContext");
   var IS = Java.type("net.minecraft.world.item.ItemStack");
-  var seen = {}, ns = {};
+  var bad = [], n = 0, byName = {};
   R.ITEM.keySet().forEach(function (k) {
-    var s = "" + k, n = k.getNamespace(); ns[n] = (ns[n] || 0) + 1;
-    var it = R.ITEM.get(k), nm = "" + new IS(it).getHoverName().getString();
-    if (/flax|batter|seed/i.test(s + " " + nm) && n != "minecraft") log.info("RP item " + s + " -> '" + nm + "'");
+    if (("" + k.getNamespace()).indexOf("mod_redpower") != 0) return;
+    n++;
+    var nm = "" + new IS(R.ITEM.get(k)).getHoverName().getString();
+    (byName[nm] = byName[nm] || []).push("" + k.getPath());
+    if (/null|^tile\.|^item\.|\.name$/.test(nm)) bad.push(k + " '" + nm + "'");
   });
-  var o = []; for (var n in ns) o.push(n + "=" + ns[n]); log.info("RP namespaces " + o.join(" "));
-  var tabs = R.CREATIVE_MODE_TAB, cnt = {};
-  tabs.forEach(function (t) {
-    try {
-      var items = t.getDisplayItems();
-      for (var i = 0; i < items.size(); i++) {
-        var st = items.get(i), nm = "" + st.getHoverName().getString(), key = "" + R.ITEM.getKey(st.getItem());
-        if (/batter|flax/i.test(nm)) log.info("RP tab " + t.getDisplayName().getString() + " lists " + key + " '" + nm + "' " + st.getComponentsPatch());
-      }
-    } catch (e) { log.info("RP tab " + e); }
+  log.info("RP items=" + n + " keyNames=" + bad.length + ": " + bad.join(" | "));
+  for (var nm in byName) if (byName[nm].length > 1) log.info("RP sameName '" + nm + "' x" + byName[nm].length + ": " + byName[nm].join(","));
+  R.BLOCK.keySet().forEach(function (k) {
+    if (("" + k.getNamespace()).indexOf("mod_redpower") != 0) return;
+    var d = R.BLOCK.get(k).getDescriptionId();
+    if (!Java.type("net.minecraft.locale.Language").getInstance().has(d)) log.info("RP block without name " + k + " key " + d);
   });
 }
