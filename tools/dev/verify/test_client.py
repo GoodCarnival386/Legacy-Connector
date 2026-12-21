@@ -32,6 +32,32 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((e.pattern, e.js, e.no), ("^a", "b :: c", 8))
         self.assertEqual(sc.steps[4].text, "one")
 
+    def test_expect_within(self):
+        sc = client.parse_scenario("x", "expect within 90 ^done :: a()\nexpect ^b :: c()")
+        self.assertEqual([(s.within, s.pattern, s.js) for s in sc.steps], [(90, "^done", "a()"), (None, "^b", "c()")])
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "expect within 90 ^done")
+
+    def test_expect_within_asks_until_the_answer_matches(self):
+        answers = iter(["not yet", "not yet", "done 3"])
+        sent = []
+
+        class Cl:
+            def send(self, line, timeout):
+                sent.append(line)
+                return next(answers)
+        saved = client.time.sleep
+        client.time.sleep = lambda s: None
+        try:
+            st = client.parse_scenario("x", "expect within 30 ^done :: f()").steps[0]
+            self.assertIsNone(client.run_step(Cl(), st))
+            self.assertEqual(sent, ["js f()"] * 3)
+            st = client.parse_scenario("x", "expect within 0 ^done :: f()").steps[0]   # the limit passed: one ask, then the failure
+            answers = iter(["not yet"])
+            self.assertIn("expected /^done/", client.run_step(Cl(), st))
+        finally:
+            client.time.sleep = saved
+
     def test_scripts(self):
         sc = client.parse_scenario("x", "mods: . kubejs-neoforge\nscript: 1.12.2 a.zs\nwait 1")
         self.assertEqual(sc.mods, [(".", "kubejs-neoforge")])
@@ -78,6 +104,66 @@ class ParseTest(unittest.TestCase):
         for f in os.listdir(d):
             with open(os.path.join(d, f), encoding="utf-8") as fh:
                 client.parse_scenario(f, fh.read())
+
+
+class GroupTest(unittest.TestCase):
+    """plan_units: scenarios with the same mods and world share one client; solo_reason keeps the others apart."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.tmp, "scenarios"))
+        self.saved_here, self.env = client.HERE, dict(os.environ)
+        client.HERE = self.tmp
+        for k in ("VERIFY_KEEP_SAVES", "VERIFY_EXTRA", "VERIFY_GROUP_MAX"):
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        client.HERE = self.saved_here
+        os.environ.clear()
+        os.environ.update(self.env)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def write(self, name, text):
+        with open(os.path.join(self.tmp, "scenarios", name + ".txt"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_same_mods_and_world_share_a_client(self):
+        self.write("a", "mods: 1.7.10 X\nwait 1")
+        self.write("b", "mods: 1.7.10 Y\nwait 1")
+        self.write("c", "mods: 1.7.10 X\nexpect ^x :: 1")
+        self.write("d", "mods: 1.7.10 X\nworld: minecraft:normal\nwait 1")
+        self.write("e", "wait 1")   # no mods: alone
+        self.assertEqual(client.plan_units(["a", "b", "c", "d", "e", "zz"]), [["a", "c"], ["b"], ["d"], ["e"], ["zz"]])
+        self.assertEqual(client.plan_units(["a", "c"], group=False), [["a"], ["c"]])
+        os.environ["VERIFY_KEEP_SAVES"] = "1"
+        self.assertEqual(client.plan_units(["a", "c"]), [["a"], ["c"]])
+
+    def test_group_size_cap(self):
+        for n in "abc":
+            self.write(n, "mods: 1.7.10 X\nwait 1")
+        os.environ["VERIFY_GROUP_MAX"] = "2"
+        self.assertEqual(client.plan_units(["a", "b", "c"]), [["a", "b"], ["c"]])
+
+    def test_solo_reasons(self):
+        def reason(text):
+            return client.solo_reason(client.parse_scenario("x", "mods: 1.7.10 X\n" + text))
+        self.assertIsNone(reason("cmd /gamerule doMobSpawning true\nexpect ^1 :: server.overworld().getGameTime()"))
+        self.assertEqual(reason("server:\nwait 1"), "server")
+        self.assertEqual(reason("script: 1.7.10 a.zs\nwait 1"), "scripts or data")
+        self.assertEqual(reason("js mc.options.narrator().set(x)"), "mc.options")
+        self.assertEqual(reason("title"), "title")
+        self.assertEqual(reason("expect ^a :: java.lang.System.setProperty('a','b')"), "System.setProperty")
+        self.assertEqual(reason("expect ^a :: read('config/x.toml')"), "config/")
+
+    def test_log_leaves_out_the_earlier_scenarios_of_a_group(self):
+        d = os.path.join(self.tmp, "game")
+        os.makedirs(os.path.join(d, "logs"))
+        with open(os.path.join(d, "logs", "latest.log"), "w", encoding="utf-8") as f:
+            f.write("launch|first scenario|second scenario")
+        cl = client.Client(d)
+        self.assertEqual(cl.log(), "launch|first scenario|second scenario")
+        cl.log_skip = (len("launch|"), len("launch|first scenario|"))
+        self.assertEqual(cl.log(), "launch|second scenario")
 
 
 class ServerTest(unittest.TestCase):
