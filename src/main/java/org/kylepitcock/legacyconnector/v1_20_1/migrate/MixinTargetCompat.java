@@ -909,4 +909,28 @@ public final class MixinTargetCompat {
     public static Object gravityToDouble(Object gravity, Object original) {
         return gravity instanceof Number n ? (Object) n.doubleValue() : null;
     }
+
+    /**
+     * 1.20.1's {@code BlockStateBase.use(level, player, hand, hit)} answered an {@code InteractionResult}; 1.21.1 split it, and {@code useItemOn(stack, ..)}
+     * is the call made at the same point of the same click (useWithoutItem follows only when it passes to the block's default). A hook's old result from
+     * the new one: {@link net.minecraft.world.ItemInteractionResult#result()} (both passes read as PASS).
+     */
+    public static Object itemResultToResult(Object result) {
+        return result instanceof net.minecraft.world.ItemInteractionResult r ? r.result() : null;
+    }
+
+    /**
+     * The reverse of {@link #itemResultToResult}: a hook's {@code InteractionResult} as the new call's answer. PASS (1.20.1: the block did nothing, the
+     * held item acts next) is {@code SKIP_DEFAULT_BLOCK_INTERACTION}, which skips the block's own action and goes on to the item, as 1.20.1 did.
+     */
+    public static Object resultToItemResult(Object result, Object original) {
+        if (!(result instanceof net.minecraft.world.InteractionResult r)) return null;
+        return switch (r) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> net.minecraft.world.ItemInteractionResult.SUCCESS;
+            case CONSUME -> net.minecraft.world.ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> net.minecraft.world.ItemInteractionResult.CONSUME_PARTIAL;
+            case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
+            case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        };
+    }
 }
