@@ -50,6 +50,23 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
             "net/minecraftforge/client/model/data/ModelDataMap", "isModelDataMap",
             "net/minecraftforge/client/model/data/EmptyModelData", "isEmptyModelData");
 
+    private static final String COMPONENT_TESTS = "org/kylepitcock/legacyconnector/v1_18_2/migrate/ComponentTests1182";
+
+    /**
+     * 1.16-1.18 component classes that stage B renames to the layer's stand-ins, to the name part of the {@code is<Name>(Object)Z} test and the
+     * {@code as<Name>(Object)} cast in {@code ComponentTests1182}: the game's own components are plain {@code MutableComponent}s holding the
+     * contents, so a test or cast of the stand-in class decides by the contents instead (a mod looking up a vanilla button by its translation key).
+     */
+    static final Map<String, String> COMPONENT_TYPES = Map.of(
+            // as the pass sees them (it runs before the class map, which renames them to the stand-ins and the cast's return type with them)
+            "net/minecraft/network/chat/TranslatableComponent", "Translatable",
+            "net/minecraft/network/chat/TextComponent", "Text",
+            "net/minecraft/network/chat/KeybindComponent", "Keybind",
+            // a jar whose names already are the stand-ins
+            "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTranslatableComponent1182", "Translatable",
+            "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTextComponent1182", "Text",
+            "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyKeybindComponent1182", "Keybind");
+
     /** The class as the jar names it to the layer's stand-in subclass of {@code Ingredient} its class literal names. */
     static final Map<String, String> LITERALS = Map.of(
             "net/minecraftforge/common/crafting/StrictNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyStrictNBTIngredient",
@@ -137,6 +154,16 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
         return mv == null ? null : new MethodVisitor(Opcodes.ASM9, mv) {
             @Override
             public void visitTypeInsn(int opcode, String type) {
+                String component = opcode == Opcodes.INSTANCEOF || opcode == Opcodes.CHECKCAST ? COMPONENT_TYPES.get(type) : null;
+                if (component != null) {
+                    if (opcode == Opcodes.INSTANCEOF) {
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, COMPONENT_TESTS, "is" + component, "(Ljava/lang/Object;)Z", false);
+                    } else {
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, COMPONENT_TESTS, "as" + component, "(Ljava/lang/Object;)L" + type + ";", false);
+                    }
+                    count.incrementAndGet();
+                    return;
+                }
                 String modelData = opcode == Opcodes.INSTANCEOF ? MODEL_DATA_TESTS.get(type) : null;
                 if (modelData != null) {
                     super.visitMethodInsn(Opcodes.INVOKESTATIC, MODEL_DATA_BOX, modelData, "(Ljava/lang/Object;)Z", false);

@@ -1116,6 +1116,8 @@ net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
 # the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
 net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	ModInfo1201	modVersion	-
+# Forge's ModVersion.isMandatory(): NeoForge's dependency type (a mixin config plugin asks it of every mod's dependencies, native ones included)
+net/neoforged/neoforgespi/language/IModInfo$ModVersion	isMandatory	()Z	ModInfo1201	isMandatory	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -2072,6 +2074,8 @@ net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lne
 # GameRenderer.getBlockShader / getNewEntityShader (1.17-1.19.4's block and new_entity programs, removed in 1.20)
 net/minecraft/client/renderer/GameRenderer	getBlockShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	block
 net/minecraft/client/renderer/GameRenderer	getNewEntityShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	newEntity
+# GameRenderer.getPositionColorTexShader (1.20.1's position_color_tex program, removed in 1.20.5): the layer's copy, loaded with the 1.20.1 element order
+net/minecraft/client/renderer/GameRenderer	getPositionColorTexShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionColorTexClient1201	get
 # 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
 # take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
 # data packs at run time). unlockedBy rows are per builder: each answers its own type.
@@ -2105,6 +2109,9 @@ net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepi
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
 net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$LIGHT_DIRT_BACKGROUND	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	lightDirtBackground	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$HEADER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	headerSeparator	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$FOOTER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	footerSeparator	-
 # --- ATM8 client gaps
 # Mth.average(long[]) (gone in 1.20.3): the mean of the values (mods average the server tick times with it)
 net/minecraft/util/Mth	average	([J)D	Round7Compat	average
@@ -2300,6 +2307,10 @@ net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/it
 net/minecraft/world/ticks/ContainerSingleItem	getFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	firstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/ticks/ContainerSingleItem	removeFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	removeFirstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/ticks/ContainerSingleItem	setFirstItem	(Lnet/minecraft/world/item/ItemStack;)V	AbstractGaps1201	setFirstItem	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)V
+# 1.19-1.20.1's horse stat rolls on a RandomSource (1.20.5 made them static over a supplier); 1.18.2's no-arg forms are rows of forward/1.18.2 (Horses1182)
+net/minecraft/world/entity/animal/horse/AbstractHorse	generateRandomMaxHealth	(Lnet/minecraft/util/RandomSource;)F	org/kylepitcock/legacyconnector/v1_18_2/migrate/Horses1182	generateRandomMaxHealth	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/util/RandomSource;)F
+net/minecraft/world/entity/animal/horse/AbstractHorse	generateRandomJumpStrength	(Lnet/minecraft/util/RandomSource;)D	org/kylepitcock/legacyconnector/v1_18_2/migrate/Horses1182	generateRandomJumpStrength	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/util/RandomSource;)D
+net/minecraft/world/entity/animal/horse/AbstractHorse	generateRandomSpeed	(Lnet/minecraft/util/RandomSource;)D	org/kylepitcock/legacyconnector/v1_18_2/migrate/Horses1182	generateRandomSpeed	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/util/RandomSource;)D
 # ChatScreen.handleChatInput(message, addToRecentChat) answered a boolean in Forge 1.20.1 (screen still open); 1.21.1's returns nothing. A screen of
 # its own that sends chat through it (JourneyMap's fullscreen map chat) sent nothing.
 net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	ClientCompat	handleChatInput	(Lnet/minecraft/client/gui/screens/ChatScreen;Ljava/lang/String;Z)Z
@@ -2321,3 +2332,7 @@ net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	
 net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	CallGaps1201	addChild	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementHolder;)V
 # Forge 1.20.1 ForgeHooksClient.drawForgePingInfo: put back private static on ClientHooks (mixin-targets E row); a mod's own call runs it there
 net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	ClientCompat	drawForgePingInfo	-
+# Forge 36-47's ChunkDataEvent.Load.getStatus() is NeoForge's getType() (same chunk type); Pixelmon's spawning heightmap reads it on chunk load
+net/neoforged/neoforge/event/level/ChunkDataEvent$Load	getStatus	()Lnet/minecraft/world/level/chunk/status/ChunkType;	=	getType
+# 1.18.2's public 4-argument InteractWithDoor.closeDoorsThatIHaveOpenedOrPassedThrough, put back private (InteractWithDoorLegacy1182Mixin): mods' calls
+net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyInteractWithDoor1182	closeDoorsThatIHaveOpenedOrPassedThrough

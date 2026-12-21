@@ -30,6 +30,18 @@ class OppositeNames(unittest.TestCase):
             self.assertFalse(v.opposite_names(old, new), (old, new))
 
 
+class WrongPairing(unittest.TestCase):
+    def test_reviewed_pairs(self):
+        self.assertTrue(v.wrong_pairing("net/minecraft/world/entity/item/PrimedTnt", "life", "DEFAULT_FUSE_TIME"))
+        self.assertTrue(v.wrong_pairing("net/minecraft/world/level/SpawnData", "DEFAULT_TYPE", "ENTITY_TAG"))
+        self.assertTrue(v.wrong_pairing("net/minecraft/client/GuiMessageTag", "chatFiltered", "systemSinglePlayer"))
+
+    def test_plain_renames_stay(self):
+        # an instance field that became a constant, or the other way, can still be the same member
+        self.assertFalse(v.wrong_pairing("net/minecraft/client/gui/screens/inventory/EnchantmentScreen", "BOOK_MODEL", "bookModel"))
+        self.assertFalse(v.wrong_pairing("a/C", "canSee", "hasLineOfSight"))
+
+
 class DiffMembers(unittest.TestCase):
     def pair(self, old, new):
         a = FakeVersion({"a/C": members(methods=[(old, "(I)Z")])})

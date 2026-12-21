@@ -723,7 +723,9 @@ final class NoiseSettings1165 {
      * 1.16 spaced each structure by the grid of the dimension's settings; 1.21 spaces a vanilla structure set alike in every dimension. The grids
      * a dimension's settings give vanilla structures that differ from 1.16's own (spacing, separation and salt; the stronghold rings' distance,
      * spread and count) are written beside the dimension, keyed by the 1.16 structure feature; the runtime gives that dimension's structure state
-     * those grids (StructureSpacing1165). A grid equal to 1.16's own keeps 1.21's, as the overworld does.
+     * those grids (StructureSpacing1165). A grid equal to 1.16's own keeps 1.21's, as the overworld does. The grids it gives mods' structures are
+     * written too: a mod structure's one set takes one grid (registered in code, or the first dimension's, {@link #modStructureSets}), and a dimension
+     * whose settings space it otherwise gets its own copy of the set at runtime (one equal to the set's changes nothing).
      */
     private static void vanillaGrids(String dimId, JsonObject settings, Map<String, byte[]> out, DataConverter1201.Stats stats) {
         if (dimId == null || !(settings.get("structures") instanceof JsonObject structures)) return;
@@ -735,8 +737,13 @@ final class NoiseSettings1165 {
         if (structures.get("structures") instanceof JsonObject map) {
             for (var e : map.entrySet()) {
                 String id = withNamespace(e.getKey());
-                int[] vanilla = id.startsWith("minecraft:") ? VANILLA_SPACING.get(id.substring(10)) : null;
-                if (vanilla == null || !(e.getValue() instanceof JsonObject sp)) continue;
+                if (!(e.getValue() instanceof JsonObject sp)) continue;
+                if (!id.startsWith("minecraft:")) {
+                    if (sp.has("spacing")) grids.add(id, sp.deepCopy());
+                    continue;
+                }
+                int[] vanilla = VANILLA_SPACING.get(id.substring(10));
+                if (vanilla == null) continue;
                 if (intOf(sp, "spacing", vanilla[0]) != vanilla[0] || intOf(sp, "separation", vanilla[1]) != vanilla[1]
                         || intOf(sp, "salt", vanilla[2]) != vanilla[2]) {
                     grids.add(id, sp.deepCopy());

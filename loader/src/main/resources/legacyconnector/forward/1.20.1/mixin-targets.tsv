@@ -1,10 +1,11 @@
 # Mixin injection targets whose 1.21.1 signature reordered or dropped parameters (see TargetRemap): a wrapper handler rebuilds the old arguments.
 # M TAB owner TAB name TAB old descriptor TAB new descriptor TAB per old parameter: new parameter index | Helper.method@N | Helper.method@
 #   (7th column the old return type, 8th flags; flag locals: the new body keeps the old locals, so a locals-capturing handler gets a wrapper too; TargetRemap.Entry)
+#   (flag sameLocals=F+I: the old variables of those types are the new body's first ones, in order: a @ModifyVariable by type and ordinal moves on)
 # A TAB owner TAB name TAB old descriptor TAB new name TAB new descriptor   (an @At(target) call)
 # O TAB owner TAB method name TAB @At target TAB ordinal   (1.21.1 added calls of the target to the method: an @At without an ordinal is pinned to the 1.20.1 call)
 # T TAB owner TAB name TAB descriptor TAB stand-in class TAB static method   (an @At(target) call 1.21.1 no longer makes; the stand-in's copy of the old target makes it as a static call, same arguments)
-M	net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	MixinTargetClientCompat.cameraPose@5,MixinTargetCompat.partialTick@0,MixinTargetCompat.noTime@,1,2,3,4,6		expr1=INVOKE@Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F@0,rewrap0=MixinTargetClientCompat.withCameraPose
+M	net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	MixinTargetClientCompat.cameraPose@5,MixinTargetCompat.partialTick@0,MixinTargetCompat.noTime@,1,2,3,4,6		expr1=INVOKE@Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F@0,rewrap0=MixinTargetClientCompat.withCameraPose,sameLocals=F
 M	net/minecraft/client/particle/ParticleEngine	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V	MixinTargetCompat.freshPoseStack@,MixinTargetCompat.particleBuffers@,0,1,2,3
 A	net/minecraft/client/particle/ParticleEngine	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	render	(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V
 # --- round 15 mixins: the most frequent shapes of the census (tools/dev/agent-tasks/1.20.1-mixin-targets.md); 7th column: old return type when the new target returns void
@@ -12,6 +13,8 @@ M	net/minecraft/client/renderer/GameRenderer	render	(FJZ)V	(Lnet/minecraft/clien
 M	net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	(Lnet/minecraft/client/DeltaTracker;)V	MixinTargetCompat.partialTick@0,MixinTargetCompat.noTime@,MixinTargetCompat.freshPoseStack@		expr0=INVOKE@Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F@0,expr2=NEW@com/mojang/blaze3d/vertex/PoseStack@0
 M	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V	(Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)V	MixinTargetCompat.freshPoseStack@,0,1
 M	net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	(Ljava/lang/String;Z)V	0,1	Z
+# 1.18.2-1.19.2 LiquidBlockRenderer.tesselate answered whether it drew; 1.21.1 returns nothing (same arguments). Hooks at its end (fluid particles) follow
+M	net/minecraft/client/renderer/block/LiquidBlockRenderer	tesselate	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)V	0,1,2,3,4	Z
 M	net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
 M	net/minecraft/client/model/geom/ModelPart	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
 # every model's renderToBuffer (EntityModel, ListModel, HierarchicalModel... override it; the row applies to subclasses): colour floats -> one ARGB int
@@ -229,6 +232,11 @@ E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I	public
 E	net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	static	private source=public
 # 1.18.2 SetWalkTargetFromBlockMemory.start(level, villager, time) (a mod cancels it to keep a villager in place): put back, run before 1.21.1's behavior
 E	net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	start	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;J)V	protected
+# 1.18.2 InteractWithDoor.start, rememberDoorToClose and the 4-argument closeDoorsThatIHaveOpenedOrPassedThrough (1.19.3 made the behavior lambdas): put back
+# with 1.18.2's bodies and locals by InteractWithDoorLegacy1182Mixin; with a legacy mixin on the class, create() gives out the 1.18.2 behavior that runs them
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	start	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	protected
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	rememberDoorToClose	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/core/BlockPos;)V	private
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	static	private source=public
 # 1.18.2 BufferUploader._end drew every immediate buffer (an @Inject at its setupShaderLights call, capturing the byte count, GL index type and shader,
 # sets a mod's uniforms); BufferUploaderLegacy1182Mixin puts back lc$legacyEnd with those locals, run at the head of each immediate draw
 E	com/mojang/blaze3d/vertex/BufferUploader	lc$legacyEnd	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V	static	layer
@@ -348,6 +356,9 @@ K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/Comp
 K	net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 # offer costs are ItemCosts (the stack of each is what 1.20.1 passed)
 M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Merchant1201.costStack@0,Merchant1201.optionalCostStack@1,2,3,4,5,6,7
+# 1.18.2-1.19.2 FenceGateBlock(Properties): 1.21.1 builds every fence gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>),
+# which the other constructors call. A mod that adds a property to fence gates sets its default at the old constructor's TAIL
+M	net/minecraft/world/level/block/FenceGateBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	(Ljava/util/Optional;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/Optional;Ljava/util/Optional;)V	1
 # recipe lookups take a RecipeInput and answer a RecipeHolder (1.20.2)
 M	net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	0,BridgeHelpers.container@1,2	Ljava/util/Optional;	retOld=RecipeResults1201.recipeOptional,retNew=RecipeResults1201.holderOptional
 # Forge's static ModelDataManager.requestModelDataRefresh(BlockEntity) is NeoForge's instance requestRefresh(BlockEntity) of the level's manager
@@ -363,6 +374,8 @@ A	net/minecraft/client/renderer/RenderType	glintDirect	()Lnet/minecraft/client/r
 W	net/minecraft/client/gui/Font	drawShadow	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FormattedCharSequence;FFI)I	net/minecraft/client/gui/GuiGraphics	drawString	(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I	1,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,2,CallShapes1201.toFloat@3,CallShapes1201.toFloat@4,5	CallShapes1201.drawShadow@0
 # GameRenderer.renderLevel draws the hand with renderItemInHand(camera, partialTick, projection) (1.20.5+), no pose stack; a @WrapWithCondition decides whether it draws
 W	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)V	0,MixinTargetCompat.freshPoseStack@,1,2
+# the same call as an @At target of an @Inject / @ModifyExpressionValue (Alex's Caves ac_renderLevel before the hand is drawn): the injection point follows the call to its 1.21.1 signature
+A	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V	renderItemInHand	(Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)V
 # ServerEntity.sendPairingData sends each packet through NeoForge's acceptor (accept answers the acceptor), no longer a Consumer (sendChanges still broadcasts through one)
 W	java/util/function/Consumer	accept	(Ljava/lang/Object;)V	net/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor	accept	(Lnet/minecraft/network/protocol/Packet;)Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;	MixinTargetCompat.packetSink@0,1		in=sendPairingData
 # Forge 1.20.1 ended a packet of a channel nobody owns in handleCustomPayload, at the client's "Unknown custom packet identifier" warning and the server's
@@ -620,13 +633,24 @@ M	net/minecraft/server/packs/repository/Pack	<init>	(Ljava/lang/String;ZLjava/ut
 # 1.19.2 BlockModel.getMaterials(modelGetter, missingTextures) resolved the parent chain through the getter (and listed the textures); 1.19.3 split
 # that into resolveParents(modelGetter), which 1.21.1 still calls for every model
 R	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	resolveParents
-M	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	(Ljava/util/function/Function;)V	0,MixinTargetCompat.noMissingMaterials@
+# A callback of the old method (CallbackInfoReturnable<Collection>) follows into resolveParents through the returnable it is handed (7th column); a
+# handler that cancels (a mod that resolves the parents and collects the materials itself, at HEAD) cancels resolveParents. The returnable starts
+# empty: 1.21.1 collects no materials there (the atlases list their textures)
+M	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	(Ljava/util/function/Function;)V	0,MixinTargetCompat.noMissingMaterials@	Ljava/util/Collection;
 # 1.20.1 RebuildTask.compile(x, y, z, pack) built one section on its task (1.21.1: the shared SectionCompiler). The layer puts it back with the
 # old locals and runs it when a legacy mixin applied to the task (RebuildTaskLegacy1201Mixin)
 E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask	compile	(FFFLnet/minecraft/client/renderer/SectionBufferBuilderPack;)Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;	private
 # 1.20.1 FilePackResources.getOrCreateZipFile() opened the pack's zip; 1.21.1 keeps it in the shared zip access. Put back by
 # FilePackResourcesLegacy1201Mixin (legacy mixins shadow it to read entries of the pack)
 E	net/minecraft/server/packs/FilePackResources	getOrCreateZipFile	()Ljava/util/zip/ZipFile;	public source=private
+# 1.16-1.19.2 FilePackResources read a path as a stream (FileNotFoundException when absent), asked hasResource first and listed the files below a
+# path: 1.16-1.18 with a depth and a file name filter, 1.19 with a location filter (1.19.3: suppliers and a listing callback). Libraries that serve a
+# pack's overrides folder inject into them. Put back by FilePackResourcesLegacy1201Mixin; 1.21.1 reads through them when a legacy mixin hooks one
+# (LegacyPackReads1201)
+E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
+E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.20.1 SpriteLoader.loadSprite(location, resource) read one atlas texture (1.21.1: the lambda of SpriteResourceLoader.create). The layer puts
 # it back with the old locals and atlases read through it when a legacy mixin applied to the loader (SpriteLoaderLegacy1201Mixin)
 E	net/minecraft/client/renderer/texture/SpriteLoader	loadSprite	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/Resource;)Lnet/minecraft/client/renderer/texture/SpriteContents;	static	private source=public
@@ -721,3 +745,14 @@ S	net/minecraft/client/gui/screens/inventory/BookViewScreen	render	(Lcom/mojang/
 S	net/minecraft/client/gui/screens/inventory/PageButton	renderButton	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	renderWidget	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	Lcom/mojang/blaze3d/systems/RenderSystem;setShaderTexture(	Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V	-				BEFORE
 # WalkNodeEvaluator.isBurningBlock(state) (1.20.1, static) is NodeEvaluator's since 1.20.5 (a mob avoiding a mod's hot blocks hooks its head)
 C	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	isBurningBlock	net/minecraft/world/level/pathfinder/NodeEvaluator	-
+# 1.16 ChunkManager.updateChunkTracking(player, pos, packets, wasLoaded, load) and checkerboardDistance(pos, player, useLastSection): sending or
+# forgetting one chunk for a player and the distance test of whether the player tracks it. 1.21.1 tracks one view per player (ChunkTrackingView);
+# the layer puts both back with 1.16's bodies (ChunkMapExtraTrackingMixin): a chunk loaded through the first is tracked beyond the view
+# (core/ExtraChunkTracking), and 1.21.1's isChunkTracked asks the second when a translated mixin hooks it (LegacyHookTargets)
+E	net/minecraft/server/level/ChunkMap	updateChunkTracking	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;[Lnet/minecraft/network/protocol/Packet;ZZ)V	protected
+E	net/minecraft/server/level/ChunkMap	checkerboardDistance	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/ServerPlayer;Z)I	static	private
+# 1.16 ClientChunkProvider.replaceWithPacketData(x, z, biomes, buf, heightmaps, sectionMask, fullChunk) -> 1.21.1's (x, z, buf, heightmaps,
+# blockEntities): the biomes travel in the sections' data now (no container: null, which the 1.16 chunk helpers read as "keep the read ones"),
+# every packet is a full chunk with all its sections (mask 0xFFFF, full true). The selector keeps 1.17's class name of the container (the stand-in
+# rename reaches the handler's parameters, not the selector string)
+M	net/minecraft/client/multiplayer/ClientChunkCache	replaceWithPacketData	(IILnet/minecraft/world/level/chunk/ChunkBiomeContainer;Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/nbt/CompoundTag;IZ)Lnet/minecraft/world/level/chunk/LevelChunk;	(IILnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)Lnet/minecraft/world/level/chunk/LevelChunk;	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.noBiomes@,2,3,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.allSections@,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.fullChunk@

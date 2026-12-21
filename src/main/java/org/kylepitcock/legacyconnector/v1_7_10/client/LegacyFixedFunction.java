@@ -166,14 +166,7 @@ final class LegacyFixedFunction {
         if (!ENABLED || program(kind) == null) return type;
         int func = alphaTest && alphaFunc >= 512 && alphaFunc <= 519 ? alphaFunc : 519;
         float ref = Math.max(0.0F, Math.min(1.0F, alphaRef));
-        boolean alphaSame;
-        if (kind.cutoff) {
-            // the shader's own "below 0.1 is dropped" is GL_GREATER (or GL_GEQUAL) 0.1
-            alphaSame = (func == 516 || func == 518) && Math.abs(ref - 0.1F) < 0.005F;
-        } else {
-            // only fully transparent fragments (or none) dropped: the same as no test, or a test that passes everything but alpha 0
-            alphaSame = func == 519 || (func == 516 || func == 517) && ref <= 0.0F;
-        }
+        boolean alphaSame = FixedFunctionPrograms.sameAlphaTest(kind.cutoff, func, ref); // the shader's own cutoff, or only alpha 0
         int fogMode;
         LegacyFog.WorldFog own = null;
         boolean fogSame;

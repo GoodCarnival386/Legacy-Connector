@@ -82,9 +82,9 @@ public final class Round15ClientCompat {
         return ResourceLocation.withDefaultNamespace("textures/gui/sprites/icon/accessibility.png");
     }
 
-    /** {@code Screen.BACKGROUND_LOCATION} (the dirt tile): the menu background tile. */
+    /** {@code Screen.BACKGROUND_LOCATION} (the dirt tile): the tile a mod wrote there, else 1.21.1's menu background tile. */
     public static ResourceLocation screenBackground() {
-        return Screen.MENU_BACKGROUND;
+        return MenuBackgrounds1201.menuBackgroundLocation();
     }
 
     public static ResourceLocation panoramaOverlay() {

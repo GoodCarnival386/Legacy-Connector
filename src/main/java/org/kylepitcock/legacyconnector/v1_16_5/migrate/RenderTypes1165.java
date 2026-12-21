@@ -240,6 +240,10 @@ public final class RenderTypes1165 {
         ShaderInstance program = Holder.program(format);
         if (program != null) {
             configure(program, PLAIN, format);
+            // the alpha test a mod set outside any render type (AlphaTest1165), not PLAIN's none
+            FixedFunctionPrograms.alpha(program, org.kylepitcock.legacyconnector.v1_16_5.client.AlphaTest1165.glFunc(),
+                    org.kylepitcock.legacyconnector.v1_16_5.client.AlphaTest1165.ref(),
+                    PLAIN.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST()));
             return program;
         }
         Supplier<ShaderInstance> core = Render1165.shaderFor(format);

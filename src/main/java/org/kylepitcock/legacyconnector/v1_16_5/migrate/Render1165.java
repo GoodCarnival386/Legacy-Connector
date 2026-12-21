@@ -78,6 +78,16 @@ public final class Render1165 {
         RenderSystem.setShaderTexture(0, location);
     }
 
+    /**
+     * {@code Framebuffer.bindRead()}: 1.16 bound the target's colour texture in GL, and the fixed-function draw after it sampled
+     * that. 1.17+ shaders sample {@link RenderSystem}'s slot 0 instead, so the target's texture goes there too (else the quad
+     * samples whatever texture was set last, e.g. the block atlas).
+     */
+    public static void bindRead(com.mojang.blaze3d.pipeline.RenderTarget target) {
+        target.bindRead();
+        RenderSystem.setShaderTexture(0, target.getColorTextureId());
+    }
+
     // ------------------------------------------------------------------ model-view matrix
 
     private static Matrix4fStack stack() {
@@ -264,7 +274,9 @@ public final class Render1165 {
 
     /** {@code BufferBuilder.begin(int glMode, VertexFormat)}: the mode as 1.17's enum, and the shader of the format (fixed function needed none). */
     public static void begin(CompatBufferBuilder builder, int glMode, VertexFormat format) {
-        Supplier<ShaderInstance> shader = shaderFor(format);
+        // the 1.16 alpha test where it differs from what the format's core shader discards (AlphaTest1165)
+        ShaderInstance tested = org.kylepitcock.legacyconnector.v1_16_5.client.AlphaTest1165.program(format);
+        Supplier<ShaderInstance> shader = tested != null ? () -> tested : shaderFor(format);
         if (shader != null) RenderSystem.setShader(shader);
         builder.begin(mode(glMode, format), format);
     }

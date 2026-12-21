@@ -373,9 +373,13 @@ public final class Hosts1122 {
         }
     }
 
-    /** A host for a legacy object a mod constructed itself; null when the world is not a real level. */
+    /**
+     * A host for a legacy object a mod constructed itself; null when the world is not a real level. The host is made on the level object, as
+     * vanilla makes an entity during generation (on the region's level, added through the region): a mod constructing an entity in its
+     * structure or chunk generation reads no blocks through it here.
+     */
     public static Host1122 adopt(Entity legacy, World world) {
-        Level level = world == null ? null : world.mcc$level();
+        Level level = world == null ? null : world.mcc$levelObject();
         if (level == null || isParticle(legacy.getClass())) return null;
         Info info = info(legacy.getClass());
         Kind kind = info != null ? info.kind() : kindOf(legacy.getClass());

@@ -58,6 +58,8 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_19_2.migrate.Bundle1192::onTabContents);
         // Forge 1.20.1 registry ids 1.21.1 renamed or dropped (attributes, a loot condition, the NBT ingredients): aliases and stand-in types
         modBus.addListener(ForgeIds1201::onRegister);
+        // Forge 1.20.1's missing-mappings step: the world's aliases from remaps come off when it closes (MissingMappings1201)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.MissingMappings1201::onServerStopped);
         // server configs read while the first data packs load (trade events): NeoForge fires those before the world's configs load
         org.kylepitcock.legacyconnector.v1_20_1.migrate.EarlyServerConfigs1201.install(modBus, modIds);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
