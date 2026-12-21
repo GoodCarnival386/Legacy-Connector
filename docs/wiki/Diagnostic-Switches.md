@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-203 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+204 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (34)
 
@@ -54,7 +54,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (76)
+### Test (77)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@ How they behave:
 | `legacyconnector.joinSizeTest` | flag | `false` | runtime | Logs the size of the join payload (also part of the entity self test). |
 | `legacyconnector.keepIdPrefixes` | flag | `false` | runtime | Keeps the item./tile. prefix in the modern ids of legacy blocks and items, as before 2026-12-20 (for testing that older worlds load). |
 | `legacyconnector.libsDir` | path | `unset` | loader | Folder with the bundled-library layout used instead of the embedded resources. |
+| `legacyconnector.mixinTargetLibs` | string | `unset` | runtime | Jar files (path-separator list) of library builds whose methods the layer's mixins inject into; InjectorTargetsKeepThisTest checks them (set by the test task: full JEI builds); unset checks the class path only. |
 | `legacyconnector.naturalSpawnTickSelfTest` | flag | `false` | runtime | Beta 1.7.3 natural spawning tick self test. |
 | `legacyconnector.naturalSpawnTickTestTicks` | int | `unset` | runtime | Duration in ticks of the natural spawning tick self test. |
 | `legacyconnector.neiDump` | flag | `false` | runtime | Logs each NEI -&gt; JEI handler's recipe count (fluids, catalysts) and the legacy crafting stations after the block self test. |

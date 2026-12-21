@@ -466,6 +466,9 @@ net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	RENDERTYPE_GLINT
 # --- round 15 client
 net/minecraft/client/gui/components/AbstractWidget	ACCESSIBILITY_TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	Round15ClientCompat.accessibilityTexture
 net/minecraft/client/gui/screens/Screen	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	Round15ClientCompat.screenBackground
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	LIGHT_DIRT_BACKGROUND	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.lightDirtBackground
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	HEADER_SEPERATOR	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.headerSeparator
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	FOOTER_SEPERATOR	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.footerSeparator
 net/minecraft/client/gui/screens/TitleScreen	PANORAMA_OVERLAY	Lnet/minecraft/resources/ResourceLocation;	-	none	Round15ClientCompat.panoramaOverlay
 net/minecraft/client/renderer/RenderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
 net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
