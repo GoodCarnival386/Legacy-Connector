@@ -149,7 +149,7 @@ public final class LoadGuard1201 {
                 // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
                 // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
                 boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass())
-                        || org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t));
+                        || org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
@@ -179,6 +179,17 @@ public final class LoadGuard1201 {
         if (event instanceof net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre pre) pre.setCanceled(true);
     }
 
+    /**
+     * A handler that lost a race on its own shared state: the client and the integrated server tick players at once, and a mod's static cache in a
+     * plain HashMap, filled on first use from both threads, throws ConcurrentModificationException in the thread that saw the other one's write
+     * (Forge 1.18.2 had the same race). The failing read or computeIfAbsent left the map unchanged, and the next tick asks again, so the call is
+     * skipped instead of crashing the game.
+     */
+    static boolean sharedStateRace(Throwable t) {
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) if (c instanceof java.util.ConcurrentModificationException) return true;
+        return false;
+    }
+
     static boolean containedGameEvent(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (CONTAINED_GAME_EVENTS.contains(c.getName())) return true;
         return false;
@@ -194,7 +205,7 @@ public final class LoadGuard1201 {
         if (!GAME_REPORTED.add(modId + "|" + eventName)) return;
         String version = Forge1201Runtime.sourceVersion(modId);
         if (contained) LOG.error("Legacy {} mod {} threw in its {} handler ({}); the failure is contained, so this mod's part of it is missing. If it repeats, "
-                + "report it with latest.log", version, modId, eventName, link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
+                + "report it with latest.log", version, modId, eventName, link ? "it uses something 1.21.1 lacks" : sharedStateRace(t) ? "a race between threads on the mod's own state" : "not a missing API", t);
         else LOG.error("Legacy {} mod {} threw in its {} handler ({}); the event continues to fail as it would have", version, modId, eventName,
                 link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
     }

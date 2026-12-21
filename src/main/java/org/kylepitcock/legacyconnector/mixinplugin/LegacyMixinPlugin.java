@@ -275,7 +275,16 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     public static final String LEGACY_SPRITE_LOADER = "legacyconnector.legacySpriteLoader";
     /** Set when a legacy mod's mixin applied to the texture atlas: 1.19.2's atlas points run (TextureAtlasLegacy1192Mixin, SpriteLoaderLegacy1201Mixin). */
     public static final String LEGACY_TEXTURE_ATLAS = "legacyconnector.legacyTextureAtlas";
+    /** Set when a legacy mod's mixin applied to the zip pack: its reads go through 1.18's read points (FilePackResourcesLegacy1182Mixin). */
+    public static final String LEGACY_FILE_PACK = "legacyconnector.legacyFilePack";
+    /** Set when a legacy mod's mixin applied to 1.16-1.19.2's folder pack: pack folders open as it (FolderPacksLegacy1182Mixin). */
+    public static final String LEGACY_FOLDER_PACK = "legacyconnector.legacyFolderPack";
+    /** Set when a legacy mod's mixin applied to InteractWithDoor: mobs get 1.18.2's door behavior, which runs the hooked start (InteractWithDoorLegacy1182Mixin). */
+    public static final String LEGACY_INTERACT_WITH_DOOR = "legacyconnector.legacyInteractWithDoor";
     private static final Map<String, String> LEGACY_COPIES = Map.of(
+            "net/minecraft/server/packs/FilePackResources", LEGACY_FILE_PACK,
+            "net/minecraft/world/entity/ai/behavior/InteractWithDoor", LEGACY_INTERACT_WITH_DOOR,
+            "org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderPackResources1165", LEGACY_FOLDER_PACK,
             "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask", LEGACY_REBUILD_TASK,
             "net/minecraft/client/renderer/texture/SpriteLoader", LEGACY_SPRITE_LOADER,
             "net/minecraft/client/renderer/texture/TextureAtlas", LEGACY_TEXTURE_ATLAS);
@@ -390,6 +399,19 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     if (translated) translatedMixin = true;
                     // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
                     if (translated && LegacyHookTargets.watched(name)) LegacyHookTargets.record(name, mixin.getClassNode(0));
+                }
+                // a put-back on another mod's class (JEI's fluid helper) is applied only when a translated mixin hooks what it puts back: without
+                // one the class stays as its mod built it (the put-back's own code once failed verification on a JEI build and JEI did not load)
+                if (LegacyHookTargets.watched(name)) {
+                    int all = mixins.size();
+                    mixins.removeIf(m -> {
+                        String mixinName = ((IMixinInfo) m).getClassName();
+                        if (LegacyHookTargets.keep(mixinName)) return false;
+                        System.out.println("[LegacyConnector] put-back " + mixinName.substring(mixinName.lastIndexOf('.') + 1) + " not applied to "
+                                + name.replace('/', '.') + ": no translated mixin hooks the method it restores");
+                        return true;
+                    });
+                    before -= all - mixins.size();
                 }
                 if (translatedMixin) {
                     // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
