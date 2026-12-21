@@ -11,7 +11,13 @@ classes the mods ran on: the vanilla client classes with Forge's binary class pa
 LZMA, then pack200, then one GDiff per class; pack200 left the JDK in 14, so JDK 8's unpack200 is used: --jdk8 <home>,
 $JAVA8_HOME or the Gradle toolchain folder). Only names and their order are written, nothing of the game's or Forge's code.
 
-usage: tools/gen_field_order.py [1.6.4|1.7.10|1.12.2] [--jdk8 <home>]   (needs build/devtools/mcp/client<V>.jar or
+1.5.2 and 1.4.7 (mods of those versions, 1.2.5 ones too through the 1.2.5 -> 1.4.7 rename, count the fields of their own classes: 1.6
+rewrote some, StringTranslate lost the translateTable RedPower reads as field 1): Forge's universal zip of those versions holds its patched
+classes whole (build/devtools/mcp/forge147-universal.zip, forge152-universal.zip), laid over build/devtools/mojang/client-<version>.jar; the
+names come from the loader's legacy/<version>/notch.txt (C and F lines: notch name to the MCP class and the SRG field id), the classes are
+keyed by their 1.7.10 shim names through the forward layer's flat names and class renames.
+
+usage: tools/gen_field_order.py [1.4.7|1.5.2|1.6.4|1.7.10|1.12.2] [--jdk8 <home>]   (needs build/devtools/mcp/client<V>.jar or
        build/devtools/mojang/client-<version>.jar, srg<V>.zip, and mcp_stable-12-1.7.10.zip / mcp_stable-39-1.12.zip or the
        loader's generated fields.csv (./gradlew :loader:processResources): tools/fetch_devtools.sh)"""
 import csv, glob, io, lzma, os, struct, subprocess, sys, tempfile, zipfile
@@ -25,7 +31,8 @@ if "--jdk8" in args:
 version = args[0] if args else "1.7.10"
 # 1.6.4 takes its field names from 1.7.10's MCP list: the SRG ids carry over, and 1.6.4 mods run on the 1.7.10 shim (a field 1.7.10 has no
 # name for keeps its SRG name and becomes a stand-in)
-V = {"1.6.4": ("164", "mcp_stable-12-1.7.10.zip"), "1.7.10": ("1710", "mcp_stable-12-1.7.10.zip"),
+V = {"1.4.7": ("147", "mcp_stable-12-1.7.10.zip"), "1.5.2": ("152", "mcp_stable-12-1.7.10.zip"),
+     "1.6.4": ("164", "mcp_stable-12-1.7.10.zip"), "1.7.10": ("1710", "mcp_stable-12-1.7.10.zip"),
      "1.12.2": ("1122", "mcp_stable-39-1.12.zip")}[version]
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,33 +45,52 @@ def first(*paths):
 
 
 classes, fields_srg = {}, {}
-with zipfile.ZipFile(os.path.join(mcp, "srg" + V[0] + ".zip")) as z:
-    if version in ("1.6.4", "1.7.10"):
-        for line in z.read("joined.srg").decode().splitlines():
+OLD = version in ("1.4.7", "1.5.2")  # names from the loader's notch table, Forge's classes whole in its universal zip
+legacy_res = os.path.join(root, "loader", "src", "main", "resources", "legacyconnector")
+if OLD:
+    with open(os.path.join(legacy_res, "legacy", version, "notch.txt"), encoding="utf-8") as f:
+        for line in f:
             p = line.split()
-            if p[0] == "CL:":
+            if len(p) >= 3 and p[0] == "C":
                 classes[p[1]] = p[2]
-            elif p[0] == "FD:":
-                obf_owner, obf_name = p[1].rsplit("/", 1)
-                fields_srg[(obf_owner, obf_name)] = p[2].rsplit("/", 1)[1]
-    else:  # tsrg: "obf deobf" class lines, then tab-indented "obf srg" fields and "obf desc srg" methods
-        owner = None
-        for line in z.read("config/joined.tsrg").decode().splitlines():
-            p = line.split()
-            if not line.startswith("	"):
-                owner = p[0]
-                classes[p[0]] = p[1]
-            elif len(p) == 2:
-                fields_srg[(owner, p[0])] = p[1]
+            elif len(p) >= 4 and p[0] == "F":
+                fields_srg[(p[1], p[2])] = p[3]
+else:
+    with zipfile.ZipFile(os.path.join(mcp, "srg" + V[0] + ".zip")) as z:
+        if version in ("1.6.4", "1.7.10"):
+            for line in z.read("joined.srg").decode().splitlines():
+                p = line.split()
+                if p[0] == "CL:":
+                    classes[p[1]] = p[2]
+                elif p[0] == "FD:":
+                    obf_owner, obf_name = p[1].rsplit("/", 1)
+                    fields_srg[(obf_owner, obf_name)] = p[2].rsplit("/", 1)[1]
+        else:  # tsrg: "obf deobf" class lines, then tab-indented "obf srg" fields and "obf desc srg" methods
+            owner = None
+            for line in z.read("config/joined.tsrg").decode().splitlines():
+                p = line.split()
+                if not line.startswith("	"):
+                    owner = p[0]
+                    classes[p[0]] = p[1]
+                elif len(p) == 2:
+                    fields_srg[(owner, p[0])] = p[1]
 mcp_zip = os.path.join(mcp, V[1])
 if os.path.exists(mcp_zip):
     with zipfile.ZipFile(mcp_zip) as z:
         fields_csv = z.read("fields.csv").decode()
 else:
     fields_csv = open(os.path.join(root, "loader", "build", "generated", "mappings", "legacyconnector", "mappings",
-                                   "1.7.10" if version == "1.6.4" else version,
+                                   "1.7.10" if version in ("1.4.7", "1.5.2", "1.6.4") else version,
                                    "fields.csv"), encoding="utf-8").read()
 names = {r["searge"]: r["name"] for r in csv.DictReader(io.StringIO(fields_csv))}
+if OLD:
+    # a field 1.7.10 no longer has keeps the name of its own version (StringTranslate.translateTable): the loader's
+    # legacy/<version>/fields.txt, "srg owner name descriptor static"; 1.7.10's name wins, the shim declares those
+    with open(os.path.join(legacy_res, "legacy", version, "fields.txt"), encoding="utf-8") as f:
+        for line in f:
+            p = line.split()
+            if len(p) >= 3 and p[0].startswith("field_"):
+                names.setdefault(p[0], p[2])
 
 
 def u2(b, p):
@@ -178,23 +204,44 @@ def jdk_unpack200():
     return None
 
 
-universal = os.path.join(mcp, "forge" + V[0] + "-universal.jar")
-patches = forge_patches(universal) if os.path.exists(universal) else None
+universal = os.path.join(mcp, "forge" + V[0] + ("-universal.zip" if OLD else "-universal.jar"))
+whole = {}  # 1.5.2/1.4.7: Forge's patched game classes as they are in its universal zip (notch name -> class file)
+if OLD and os.path.exists(universal):
+    with zipfile.ZipFile(universal) as z:
+        for entry in z.namelist():
+            if entry.endswith(".class") and entry[:-6] in classes:
+                whole[entry[:-6]] = z.read(entry)
+    patches = {}
+else:
+    patches = forge_patches(universal) if os.path.exists(universal) else None
 if patches is None:
     print("no", universal, "- writing vanilla order (tools/fetch_devtools.sh fetches Forge)")
 
 # 1.6.4's classes are keyed by the 1.7.10 shim class they run on: the forward layer's class renames (Icon -> IIcon, ...)
-renames = {}
-if version == "1.6.4":
-    with open(os.path.join(root, "loader", "src", "main", "resources", "legacyconnector", "forward", "1.6.4", "class-renames.tsv"),
-              encoding="utf-8") as f:
-        for line in f:
-            p = line.rstrip("\n").split("\t")
-            if len(p) >= 2 and not line.startswith("#"):
-                renames[p[0]] = p[1]
+# (1.5.2 and 1.4.7: the tables of LegacyVersion.forwardTableIds, later wins; 1.4.7's flat net/minecraft/src names first become 1.5.2's)
+renames, flat = {}, {}
+
+
+def read_tsv(path, into):
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                p = line.rstrip("\n").split("\t")
+                if len(p) >= 2 and not line.startswith("#"):
+                    into[p[0]] = p[1].strip()
+
+
+for table in {"1.6.4": ["1.6.4"], "1.5.2": ["1.6.4", "1.5.2"], "1.4.7": ["1.6.4", "1.5.2", "1.4.7"]}.get(version, []):
+    read_tsv(os.path.join(legacy_res, "forward", table, "class-renames.tsv"), renames)
+if version == "1.4.7":
+    read_tsv(os.path.join(legacy_res, "forward", "1.4.7", "flat-names.tsv"), flat)
 
 
 def renamed(name):
+    if name.startswith("net/minecraft/src/"):
+        outer, _, inner = name.partition("$")
+        if outer in flat:
+            name = flat[outer] + ("$" + inner if inner else "")
     if name in renames:
         return renames[name]
     outer, _, inner = name.partition("$")
@@ -211,7 +258,7 @@ with zipfile.ZipFile(first(os.path.join(mcp, "client" + V[0] + ".jar"),
         deobf = classes.get(obf, obf)
         if not deobf.startswith("net/minecraft/"):
             continue
-        data = z.read(entry)
+        data = whole.get(obf) or z.read(entry)
         if patches and obf in patches:
             data = gdiff(data, patches[obf])
         # name:K, K the type's first descriptor letter ('[' as L), with s appended for a static field: the shim stands in for a field it
@@ -225,4 +272,5 @@ with open(out, "w", newline="\n") as f:
     if patches is not None:
         f.write("# forge-order: Forge %s's patched classes (tools/gen_field_order.py)\n" % version)
     f.write("\n".join(sorted(lines)) + "\n")
-print(f"{len(lines)} classes -> {out}" + (f" ({len(patches)} Forge patches)" if patches is not None else ""))
+print(f"{len(lines)} classes -> {out}" + (f" ({len(whole) if OLD else len(patches)} Forge {'classes' if OLD else 'patches'})"
+                                         if patches is not None else ""))

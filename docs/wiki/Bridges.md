@@ -366,8 +366,11 @@ translated in place) meet through that modern object. One copy of a mod serves t
   coremod field stand-ins, `CoremodFields.standIn`), so later indices stay right; the shim's own extra fields come last. 1.6.4 and older
   mods, which run on the 1.7.10 shim, get Forge 1.6.4's order from a 1.6.4 table built the same way (keyed by the 1.7.10 class names
   through the forward layer's class renames; Thermal Expansion 1.5.2 reads `FurnaceRecipes` field 3, Forge's `metaSmeltingList`); for a
-  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). Methods keep the JVM's
-  order, which never matched the source order.
+  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). 1.5.2 and 1.4.7 mods (1.2.5
+  ones too, as 1.4.7 mods) count their own version's fields: 1.6 rewrote classes such as `StringTranslate`, whose field 1 was the
+  `translateTable` RedPower's `Config` reads. Their tables come from the 1.5.2 / 1.4.7 client with Forge's patched classes laid over it (its
+  universal zip holds them whole), named through the loader's `legacy/<version>/notch.txt`; a class those tables lack answers as for a 1.6.4
+  mod. Methods keep the JVM's order, which never matched the source order.
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
