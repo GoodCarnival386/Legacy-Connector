@@ -19,4 +19,6 @@ shot tconstruct1122-toolforge
 # JEI 19.70 loads with the layer's fluid tooltip hook (its getTooltip reuses local 0; a TAIL injection there failed verification and JEI did not load)
 expect ^FLUIDTIP Water :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var h=Java.type('mezz.jei.common.platform.Services').PLATFORM.getFluidHelper();var l=new (Java.type('java.util.ArrayList'))();h.getTooltip(l,new (Java.type('net.neoforged.neoforge.fluids.FluidStack'))(Java.type('net.minecraft.world.level.material.Fluids').WATER,1000),Java.type('net.minecraft.world.item.TooltipFlag').NORMAL);var s=[];for(var i=0;i<l.size();i++)s.push(l.get(i).getString());return 'FLUIDTIP '+s.join(' | ');}catch(e){return 'ERR '+e;}}})).get()
 logabsent failed to load correctly
+# no translated mixin hooks JEI's old fluid tooltip method here: the put-back is not applied and JEI's class is as JEI built it
+expect ^PUTBACK absent :: (function(){var c=Java.type('mezz.jei.common.platform.Services').PLATFORM.getFluidHelper().getClass();var ms=c.getDeclaredMethods();var n=0;for(var i=0;i<ms.length;i++){var p=ms[i].getParameterTypes();if(ms[i].getName()=='getTooltip'&&p.length==3&&p[0].getName().indexOf('ITooltipBuilder')>=0)n++;}var r='PUTBACK '+(n>0?'applied':'absent')+' class='+c.getName();log.info(r);return r;})()
 logabsent VerifyError

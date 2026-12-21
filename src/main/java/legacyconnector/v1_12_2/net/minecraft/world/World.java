@@ -390,8 +390,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Entities generators spawned into generation regions that the live level does not hold yet (see mcc$get$loadedEntityList). */
     private final java.util.concurrent.ConcurrentLinkedQueue<Entity> mcc$generated = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
+    /**
+     * The same entities by chunk (the entity's chunk position as a long), for the entity queries of generators running in generation regions
+     * (all generator threads share it: a spawner that caps its groups by what stands around must hear of what the other threads spawned).
+     */
+    private final java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CopyOnWriteArrayList<net.minecraft.world.entity.Entity>> mcc$generatedByChunk =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** The live level's entities by chunk as of the last snapshot the server thread built (see mcc$get$loadedEntityList). */
+    private volatile java.util.Map<Long, List<net.minecraft.world.entity.Entity>> mcc$liveByChunk = java.util.Map.of();
+
     /** Server thread: forgets generator-spawned entities that joined the level (they are in the list now) or were removed. */
     private void mcc$pruneGenerated() {
+        if (!mcc$generatedByChunk.isEmpty()) {
+            mcc$generatedByChunk.values().removeIf(list -> {
+                list.removeIf(e -> e.isRemoved() || e.isAddedToLevel());
+                return list.isEmpty();
+            });
+        }
         if (mcc$generated.isEmpty()) return;
         mcc$generated.removeIf(e -> {
             var m = e.mcc$modern();
@@ -467,7 +482,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live instanceof ServerLevel s) {
             // only the server thread may walk the entity storage (a mod's worker or a generation thread on the live view raced its adds and removes)
             if (!s.getServer().isSameThread()) return out;
-            for (var e : s.getAllEntities()) out.add(EntityBridge1122.wrap(e));
+            java.util.Map<Long, List<net.minecraft.world.entity.Entity>> byChunk = new java.util.HashMap<>();
+            for (var e : s.getAllEntities()) {
+                out.add(EntityBridge1122.wrap(e));
+                byChunk.computeIfAbsent(e.chunkPosition().toLong(), k -> new ArrayList<>()).add(e);
+            }
+            w.mcc$liveByChunk = byChunk;
         } else if (live != null && live.isClientSide()) {
             for (var e : org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.entities(live)) out.add(EntityBridge1122.wrap(e));
         } else {
@@ -1890,7 +1910,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             rememberGenerated(modern);
-            if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) mcc$generated.add(entity);
+            if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) {
+                mcc$generated.add(entity);
+                mcc$generatedByChunk.computeIfAbsent(modern.chunkPosition().toLong(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(modern);
+            }
         }
         return added;
     }
@@ -1901,6 +1924,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * Per generator thread, the most recent ones.
      */
     private static final ThreadLocal<java.util.ArrayDeque<net.minecraft.world.entity.Entity>> GENERATED = ThreadLocal.withInitial(java.util.ArrayDeque::new);
+
+    /**
+     * The entities a generation-region query sees in a box: those the level held at the last server tick and those any generator thread
+     * spawned since that the level does not hold yet, by chunk (no walk over every entity).
+     */
+    private List<net.minecraft.world.entity.Entity> mcc$near(net.minecraft.world.phys.AABB box) {
+        List<net.minecraft.world.entity.Entity> out = new ArrayList<>();
+        java.util.Set<net.minecraft.world.entity.Entity> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        var live = mcc$liveByChunk;
+        int x0 = net.minecraft.util.Mth.floor(box.minX) >> 4, x1 = net.minecraft.util.Mth.floor(box.maxX) >> 4;
+        int z0 = net.minecraft.util.Mth.floor(box.minZ) >> 4, z1 = net.minecraft.util.Mth.floor(box.maxZ) >> 4;
+        if ((long) (x1 - x0 + 1) * (z1 - z0 + 1) > 4096) return out;
+        for (int cx = x0; cx <= x1; cx++) {
+            for (int cz = z0; cz <= z1; cz++) {
+                long key = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+                var l = live.get(key);
+                if (l != null) for (var e : l) if (!e.isRemoved() && e.getBoundingBox().intersects(box) && seen.add(e)) out.add(e);
+                var g = mcc$generatedByChunk.get(key);
+                if (g != null) for (var e : g) if (!e.isRemoved() && e.getBoundingBox().intersects(box) && seen.add(e)) out.add(e);
+            }
+        }
+        return out;
+    }
 
     private static void rememberGenerated(net.minecraft.world.entity.Entity e) {
         var list = GENERATED.get();
@@ -1998,7 +2044,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (bb != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             var box = bb.mcc$modern();
             List<net.minecraft.world.entity.Entity> found = new ArrayList<>();
-            for (var e : GENERATED.get()) if (e != except && e.getBoundingBox().intersects(box) && visibleToLegacy(e)) found.add(e);
+            for (var e : mcc$near(box)) if (e != except && visibleToLegacy(e)) found.add(e);
             return found;
         }
         Level live = mcc$liveLevel();
@@ -2017,6 +2063,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             com.google.common.base.Predicate filter, boolean withParts) {
         List<Object> out = new ArrayList<>();
         Level live = mcc$liveLevel();
+        if (live == null && bb != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            // a generator on this thread asking for entities (a mob spawner that caps its groups by what stands in the chunk, Betweenlands'): the region
+            // holds none, so it hears of the ones this thread's generators spawned into it, as the live world listed the ones just spawned
+            var box = bb.mcc$modern();
+            for (var e : mcc$near(box)) {
+                if (e == modernExcept || !visibleToLegacy(e)) continue;
+                if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity && !withParts) continue;
+                out.add(e);
+            }
+            int kept = 0;
+            for (int read = 0; read < out.size(); read++) {
+                Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
+                if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) out.set(kept++, legacy);
+            }
+            while (out.size() > kept) out.remove(out.size() - 1);
+            return out;
+        }
         if (live == null || bb == null) return out;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
 

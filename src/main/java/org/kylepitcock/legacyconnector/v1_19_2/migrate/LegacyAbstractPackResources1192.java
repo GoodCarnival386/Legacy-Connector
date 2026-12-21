@@ -27,7 +27,12 @@ public abstract class LegacyAbstractPackResources1192 extends AbstractPackResour
     protected final File file;
 
     protected LegacyAbstractPackResources1192(File file) {
-        super(MiscCompat.packLocation(file.getName(), true));
+        this(MiscCompat.packLocation(file.getName(), true), file);
+    }
+
+    /** A pack the game found in a pack folder, with the location 1.21.1 gave it. */
+    protected LegacyAbstractPackResources1192(net.minecraft.server.packs.PackLocationInfo location, File file) {
+        super(location);
         this.file = file;
     }
 

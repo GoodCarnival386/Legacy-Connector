@@ -66,9 +66,9 @@ public final class PoiTypes1182 {
         return PoiTypes.forState(state).map(Holder::value);
     }
 
-    /** {@code type.getBlockStates()}: its states. */
+    /** {@code type.getBlockStates()}: its states; none for {@code UNEMPLOYED}/{@code NITWIT} (null here), whose 1.18 state sets were empty. */
     public static ImmutableSet<BlockState> blockStates(PoiType type) {
-        return ImmutableSet.copyOf(type.matchingStates());
+        return type == null ? ImmutableSet.of() : ImmutableSet.copyOf(type.matchingStates());
     }
 
     /** {@code poiManager.existsAtPosition(type, pos)}: 1.19 takes the type's registry key. */

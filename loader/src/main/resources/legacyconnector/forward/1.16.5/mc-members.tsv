@@ -60,7 +60,6 @@ net/minecraft/world/entity/ai/sensing/Sensing	canSee	(Lnet/minecraft/world/entit
 net/minecraft/world/entity/animal/Dolphin	access$300	(Lnet/minecraft/world/entity/animal/Dolphin;)Ljava/util/Random;	access$000	gen
 net/minecraft/world/entity/animal/Squid	access$100	(Lnet/minecraft/world/entity/animal/Squid;)Z	access$000	gen
 net/minecraft/world/entity/item/FallingBlockEntity	fallDamageAmount	:F	fallDamagePerDistance	gen
-net/minecraft/world/entity/item/PrimedTnt	life	:I	DEFAULT_FUSE_TIME	gen
 net/minecraft/world/entity/monster/Ravager	canSee	(Lnet/minecraft/world/entity/Entity;)Z	hasLineOfSight	gen
 net/minecraft/world/entity/monster/Shulker	access$500	(Lnet/minecraft/world/entity/monster/Shulker;)Ljava/util/Random;	access$000	gen
 net/minecraft/world/entity/monster/Shulker	findAttachableFace	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Direction;	findAttachableSurface	gen

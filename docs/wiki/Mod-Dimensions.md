@@ -117,8 +117,11 @@ level. Before this, decoration on a worker read the other level's chunks while t
 on first entry (#526; client scenario `erebus526-two-keys`).
 
 A 1.7.10 dimension loaded under two keys does not freeze: its decoration reads through the generation region, not the other level
-(client scenario `erebus1710-two-keys`, The Erebus 0.4.7). Its mod provider is still the one of the current key's level for both levels
-(`LegacyDimensions.provider(id)`); terrain and mobs of the old key's level come out as the mod makes them.
+(client scenario `erebus1710-two-keys`, The Erebus 0.4.7). Each level's generator is bound to the level that loads with it, as on 1.12.2
+(`LegacyChunkGenerator.bind`, on `LevelEvent.Load` before the mods' `WorldEvent.Load`): its chunk provider and its biome source use that level's
+own world provider, not the one the id finds (the current key's). A chunk provider already made over another level is made again. A level
+under a named dimension's old numbered key gets the mod's provider class too (`LegacyDimensions.newProvider`), though `idOf` does not know a named
+dimension by its number.
 
 ## Modern terrain for mod dimensions
 

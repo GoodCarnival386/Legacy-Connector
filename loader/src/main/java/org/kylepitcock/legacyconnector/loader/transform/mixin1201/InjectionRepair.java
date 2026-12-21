@@ -1736,7 +1736,8 @@ public final class InjectionRepair {
             TargetRemap.Entry re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
-            if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
+            // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
+            if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
@@ -2181,6 +2182,16 @@ public final class InjectionRepair {
 
     private static boolean callbackFits(boolean voidCallback, String targetDesc) {
         return voidCallback == (Type.getReturnType(targetDesc).getSort() == Type.VOID);
+    }
+
+    /** {@code args} with every class the host maps to a stand-in replaced by it ({@link HostIndex#classOf}). */
+    private static List<Type> standIns(Type[] args, HostIndex idx) {
+        List<Type> out = new ArrayList<>(args.length);
+        for (Type t : args) {
+            String s = t.getSort() == Type.OBJECT ? idx.classOf(t.getInternalName()) : null;
+            out.add(s != null ? Type.getObjectType(s) : t);
+        }
+        return out;
     }
 
     private static boolean isPrefix(List<Type> captured, List<Type> args) {
