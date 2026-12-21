@@ -50,6 +50,14 @@ public final class Regions1165 {
         return ChunkPyramid.GENERATION_PYRAMID.getStepTo(status);
     }
 
+    /**
+     * 1.17 to 1.20.1's {@code new WorldGenRegion(level, chunks, status, writeRadiusCutoff)}: the step to the status the caller generates
+     * ({@link #step(List)} when it passes none). The write radius has no 1.21.1 counterpart (the step's own radius bounds the writes).
+     */
+    public static ChunkStep step(List<?> chunks, ChunkStatus status) {
+        return status == null ? step(chunks) : ChunkPyramid.GENERATION_PYRAMID.getStepTo(status);
+    }
+
     /** The status after {@code status} (full stays full). */
     static ChunkStatus next(ChunkStatus status) {
         List<ChunkStatus> all = ChunkStatus.getStatusList();
