@@ -75,4 +75,137 @@ public final class WorldMembers1182 {
         return FEATURES.computeIfAbsent(source, s -> FeatureSorter.buildFeaturesPerStep(List.copyOf(s.possibleBiomes()),
                 biome -> biome.value().getGenerationSettings().features(), true));
     }
+
+    /**
+     * 1.18.2's static {@code NoteBlockInstrument.byState(state)}: the instrument a note block above that block plays. 1.19.3 moved it into the block's
+     * properties, which vanilla's blocks set to what 1.18's material table answered.
+     */
+    public static net.minecraft.world.level.block.state.properties.NoteBlockInstrument noteInstrument(net.minecraft.world.level.block.state.BlockState state) {
+        return state.instrument();
+    }
+
+    /** A mod mob class's own 1.18.2 {@code canBeControlledByRider()} override, if it has one (public, so by its name; 1.21.1's classes have none). */
+    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> RIDER_CONTROL = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
+            try {
+                java.lang.reflect.Method m = type.getMethod("canBeControlledByRider");
+                return m.getReturnType() == boolean.class ? java.util.Optional.of(m) : java.util.Optional.empty();
+            } catch (NoSuchMethodException | SecurityException e) {
+                return java.util.Optional.empty();
+            }
+        }
+    };
+
+    /** Whether a mob class's {@code getControllingPassenger()} is a mod's own (declared outside Minecraft): then it answers as in 1.18. */
+    private static final ClassValue<Boolean> OWN_CONTROLLER = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return !type.getMethod("getControllingPassenger").getDeclaringClass().getName().startsWith("net.minecraft.");
+            } catch (NoSuchMethodException | SecurityException e) {
+                return false;
+            }
+        }
+    };
+
+    /**
+     * 1.18.2's {@code Mob.canBeControlledByRider()} (1.19.4 folded it into {@code getControllingPassenger}): the mob class's own override when a mod
+     * wrote one (Productive Bees' bumble bee), else what 1.18.2's own classes answered ({@link #vanillaRiderControl}).
+     */
+    public static boolean canBeControlledByRider(net.minecraft.world.entity.Mob mob) {
+        java.util.Optional<java.lang.reflect.Method> own = RIDER_CONTROL.get(mob.getClass());
+        if (own.isPresent()) {
+            try {
+                return (boolean) own.get().invoke(mob);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                if (e.getCause() instanceof RuntimeException r) throw r;
+                if (e.getCause() instanceof Error r) throw r;
+                throw new IllegalStateException(e.getCause());
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return vanillaRiderControl(mob);
+    }
+
+    /** {@code super.canBeControlledByRider()} from a mod's override: what the nearest 1.18.2 class above it answered. */
+    public static boolean canBeControlledByRiderSuper(net.minecraft.world.entity.Mob mob) {
+        return vanillaRiderControl(mob);
+    }
+
+    /**
+     * 1.18.2's own {@code canBeControlledByRider()} bodies, by the nearest of their classes above the mob's: Pig and Strider, a player controller
+     * holding the carrot / warped fungus on a stick in either hand; Llama, false; AbstractHorse, a living controller; Ravager, a living controller and
+     * AI on; Mob, false. The controller is 1.18.2's: a mod class's own {@code getControllingPassenger()}, else the first passenger for those four
+     * classes and none for the rest (1.21.1's vanilla answers add conditions of their own).
+     */
+    static boolean vanillaRiderControl(net.minecraft.world.entity.Mob mob) {
+        for (Class<?> c = mob.getClass(); c != null && c != net.minecraft.world.entity.Mob.class; c = c.getSuperclass()) {
+            if (c == net.minecraft.world.entity.animal.Pig.class) return heldBy(controller(mob), net.minecraft.world.item.Items.CARROT_ON_A_STICK);
+            if (c == net.minecraft.world.entity.monster.Strider.class) return heldBy(controller(mob), net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK);
+            if (c == net.minecraft.world.entity.animal.horse.Llama.class) return false;
+            if (c == net.minecraft.world.entity.animal.horse.AbstractHorse.class) return controller(mob) instanceof net.minecraft.world.entity.LivingEntity;
+            if (c == net.minecraft.world.entity.monster.Ravager.class) return !mob.isNoAi() && controller(mob) instanceof net.minecraft.world.entity.LivingEntity;
+        }
+        return false;
+    }
+
+    /** 1.18.2's {@code getControllingPassenger()} of a mob whose class is one of the four that answered the first passenger, or a mod's. */
+    private static net.minecraft.world.entity.Entity controller(net.minecraft.world.entity.Mob mob) {
+        return OWN_CONTROLLER.get(mob.getClass()) ? mob.getControllingPassenger() : mob.getFirstPassenger();
+    }
+
+    private static boolean heldBy(net.minecraft.world.entity.Entity controller, net.minecraft.world.item.Item item) {
+        return controller instanceof net.minecraft.world.entity.player.Player p && (p.getMainHandItem().is(item) || p.getOffhandItem().is(item));
+    }
+
+    /**
+     * 1.18.2's {@code TreeFeature.doPlace(level, random, pos, trunkSetter, foliageSetter, config)} (private, widened by mods whose tree features place a
+     * tree and then decorate it): 1.19 added a root setter in front, which places what a configuration's root placer grows; a 1.18 configuration has
+     * none, and blocks a root placer would set go through the trunk setter, as the logs of a 1.18 tree did.
+     */
+    public static boolean treeDoPlace(net.minecraft.world.level.levelgen.feature.TreeFeature feature, net.minecraft.world.level.WorldGenLevel level,
+            java.util.Random random, net.minecraft.core.BlockPos pos,
+            java.util.function.BiConsumer<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> trunk,
+            java.util.function.BiConsumer<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> foliage,
+            net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration config) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.LinkGaps1192.treeDoPlace(feature, level, Random1182.source(random), pos, trunk, trunk, foliage,
+                config);
+    }
+
+    /**
+     * 1.18.2's {@code PoiManager.checkConsistencyWithBlocks(chunkPos, section)}: the section's height came from the section itself
+     * ({@code bottomBlockY()}, gone in 1.20), which its chunk or the legacy constructor recorded; 1.21.1 takes the section position.
+     */
+    public static void checkConsistencyWithBlocks(net.minecraft.world.entity.ai.village.poi.PoiManager manager, net.minecraft.world.level.ChunkPos pos,
+            net.minecraft.world.level.chunk.LevelChunkSection section) {
+        int y = org.kylepitcock.legacyconnector.v1_16_5.migrate.LevelChunks1165.bottomBlockY(section);
+        manager.checkConsistencyWithBlocks(net.minecraft.core.SectionPos.of(pos, net.minecraft.core.SectionPos.blockToSectionCoord(y)), section);
+    }
+
+    private static final net.minecraft.util.RandomSource DISPENSER_RANDOM = net.minecraft.util.RandomSource.createThreadSafe();
+
+    /**
+     * 1.18.2's {@code DispenserBlockEntity.getRandomSlot()}: a random filled slot, -1 when none, drawn from one random shared by every dispenser as in
+     * 1.18 (1.21.1 takes the random; a mod's dispenser that is not placed, such as one riding a minecart, has no level to draw from).
+     */
+    public static int randomSlot(net.minecraft.world.level.block.entity.DispenserBlockEntity dispenser) {
+        return dispenser.getRandomSlot(DISPENSER_RANDOM);
+    }
+
+    /**
+     * 1.18.2's {@code new LevelChunkSection(sectionY, states, biomes)} (a mod that reads chunks itself, as JourneyMap does from region files): 1.20 took
+     * the height off the section. The section remembers it, as the layer's other legacy sections do, for {@code bottomBlockY()} and the calls that
+     * used it.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.chunk.LevelChunkSection newSection(int sectionY,
+            net.minecraft.world.level.chunk.PalettedContainer<?> states, net.minecraft.world.level.chunk.PalettedContainer<?> biomes) {
+        var section = new net.minecraft.world.level.chunk.LevelChunkSection(
+                (net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.world.level.block.state.BlockState>) states,
+                (net.minecraft.world.level.chunk.PalettedContainerRO<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>) biomes);
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.LevelChunks1165.noteBottom(section, net.minecraft.core.SectionPos.sectionToBlockCoord(sectionY));
+        return section;
+    }
 }

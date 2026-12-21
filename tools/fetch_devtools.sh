@@ -16,6 +16,9 @@ curl -sfo "$D/forge1710-universal.jar" $M/net/minecraftforge/forge/1.7.10-10.13.
 curl -sfo "$D/forge164-universal.jar" $M/net/minecraftforge/forge/1.6.4-9.11.1.1345/forge-1.6.4-9.11.1.1345-universal.jar
 curl -sfo "$D/forge164-src.zip" $M/net/minecraftforge/forge/1.6.4-9.11.1.1345/forge-1.6.4-9.11.1.1345-src.zip
 curl -sfo "$D/srg164.zip" $M/de/oceanlabs/mcp/mcp/1.6.4/mcp-1.6.4-srg.zip
+# Forge 1.5.2 and 1.4.7 ship their patched classes whole (no binary patches): the field order of 1.5.2 / 1.4.7 mods (tools/gen_field_order.py)
+curl -sfo "$D/forge152-universal.zip" $M/net/minecraftforge/forge/1.5.2-7.8.1.738/forge-1.5.2-7.8.1.738-universal.zip
+curl -sfo "$D/forge147-universal.zip" $M/net/minecraftforge/forge/1.4.7-6.6.2.534/forge-1.4.7-6.6.2.534-universal.zip
 curl -sfo "$D/forge152-src.zip" $M/net/minecraftforge/forge/1.5.2-7.8.1.738/forge-1.5.2-7.8.1.738-src.zip
 curl -sfo "$D/forge147-src.zip" $M/net/minecraftforge/forge/1.4.7-6.6.2.534/forge-1.4.7-6.6.2.534-src.zip
 mkdir -p build/devtools/mojang

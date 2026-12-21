@@ -61,3 +61,5 @@ inv
 wait 10
 shot rp-covers-inventory
 logabsent Exception rendering
+# a 1.4.7 sheet named "/eloraam/..." is a class path file: no pack may be asked for it with its leading slash
+logabsent Invalid path minecraft:/

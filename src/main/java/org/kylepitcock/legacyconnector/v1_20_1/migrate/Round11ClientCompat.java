@@ -155,9 +155,12 @@ public final class Round11ClientCompat {
                 beamRadius, glowRadius);
     }
 
-    /** {@code MultiBufferSource.BufferSource.builder}: the shared builder of 1.20.1 is the shared byte buffer of 1.21.1 (wrapped, writes go to that buffer). */
+    /**
+     * {@code MultiBufferSource.BufferSource.builder}: the shared builder of 1.20.1 is the shared byte buffer of 1.21.1 (wrapped, writes go to that buffer);
+     * the same object on every read, as 1.20.1 had one (a subclass compares the builder it ends with it, {@link BufferSourceState1201}).
+     */
     public static CompatBufferBuilder bufferSourceBuilder(net.minecraft.client.renderer.MultiBufferSource.BufferSource source) {
-        return CompatBufferBuilder.over(source.sharedBuffer);
+        return BufferSourceState1201.sharedBuilder(source);
     }
 
     /** {@code Options.renderFpsChart} / {@code renderDebugCharts}: the debug overlay keeps these flags now (the profiler chart is 1.20.1's {@code renderDebugCharts}). */

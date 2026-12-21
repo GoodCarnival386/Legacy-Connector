@@ -1191,11 +1191,12 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     /**
-     * A hook at the head of 1.19.2's addMessage(content, signature, addedTime, tag, refresh) that also reads the flag through @Local(argsOnly): it runs at
-     * the head of addMessageToDisplayQueue(message) (the at=HEAD row), its arguments from the message, the flag (both places) from the layer.
+     * A hook at the head of 1.19.2's addMessage(content, signature, addedTime, tag, refresh) that also reads the flag through @Local(argsOnly): 1.21.1 makes
+     * the GuiMessage before the message's lines (1.19.2 after them), so the head is the head of addMessage(content, signature, tag) for a new message
+     * (no rebuild, the GUI ticks) and, through a second wrapper kept to the rebuild, the head of addMessageToDisplayQueue(message).
      */
     @Test
-    void aHeadHookOfTheOldAddMessageRunsWhereEveryShownMessageGoes() {
+    void aHeadHookOfTheOldAddMessageRunsBeforeTheMessageIsMadeAndDuringARebuild() {
         ClassNode n = mixin("m/ChatMixin", CHAT);
         MethodNode h = new MethodNode(ACC_PRIVATE, "setRefreshing", "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;I"
                 + "Lnet/minecraft/client/GuiMessageTag;ZLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;Z)V", null, null);
@@ -1212,11 +1213,20 @@ class Mixin1201TargetRemapTest implements Opcodes {
         Mixin1201.Stats st = run(n);
         MethodNode w = find(n, "setRefreshing$mcc1201");
         assertNotNull(w, String.valueOf(st.repair.notes));
-        assertEquals("(Lnet/minecraft/client/GuiMessage;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", w.desc);
-        assertEquals("addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V", selector(w));
-        // the flag twice: the captured argument and the @Local(argsOnly) one
-        assertEquals(2, calls(w, "refreshing"));
-        assertEquals(1, calls(w, "messageContent"));
+        assertEquals("(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;"
+                + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", w.desc);
+        assertEquals("addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V", selector(w));
+        assertEquals(1, calls(w, "guiTicks"));
+        // no rebuild: the flag, captured and through @Local(argsOnly), is the constant
+        assertEquals(2, calls(w, "noFlag"));
+        assertEquals(0, calls(w, "refreshing"));
+        MethodNode r = find(n, "setRefreshing$mcc1201h2");
+        assertNotNull(r, String.valueOf(st.repair.notes));
+        assertEquals("(Lnet/minecraft/client/GuiMessage;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", r.desc);
+        assertEquals("addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V", selector(r));
+        // the onlyIf test and the flag twice
+        assertEquals(3, calls(r, "refreshing"));
+        assertEquals(1, calls(r, "messageContent"));
         assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
     }
 
