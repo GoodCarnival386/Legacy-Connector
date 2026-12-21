@@ -84,7 +84,9 @@ public final class SodiumSecondView {
             Method fin = rsm.getMethod("finalizeRenderLists", viewport);
             Method chunks = rsm.getMethod("updateChunks", boolean.class);
             Method dirty = rsm.getMethod("markGraphDirty");
-            String[] names = {"renderLists", "sectionCollector", "lastSectionCollector", "taskLists", "needsGraphUpdate", "lastUpdatedFrame"};
+            // not lastUpdatedFrame: the occlusion search marks the sections it visits with that frame number, so rewinding it would make the main
+            // view's next search take the sections this view visited as already visited
+            String[] names = {"renderLists", "sectionCollector", "lastSectionCollector", "taskLists", "needsGraphUpdate"};
             Field[] fields = new Field[names.length];
             for (int i = 0; i < names.length; i++) {
                 fields[i] = rsm.getDeclaredField(names[i]);
