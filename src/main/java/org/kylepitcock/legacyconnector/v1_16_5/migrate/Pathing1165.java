@@ -61,8 +61,8 @@ public final class Pathing1165 {
     }
 
     /**
-     * {@code super.evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, type)} (1.16 to 1.18; 1.19 dropped the door flags, which the method never
-     * read): the walkable type refined by the neighbouring blocks, as the 1.20.1 three-argument form ({@code FacadeCompat.evaluateBlockPathType}).
+     * {@code super.evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, type)} (1.16 to 1.18; 1.19 dropped the door flags, the evaluator's own ones
+     * that the 1.16 caller passed): the door and rail adjustment, as the 1.20.1 three-argument form ({@code FacadeCompat.evaluateBlockPathType}).
      */
     public static PathType evaluateBlockPathType(net.minecraft.world.level.pathfinder.WalkNodeEvaluator evaluator, BlockGetter level, boolean canOpenDoors,
             boolean canEnterDoors, BlockPos pos, PathType type) {
