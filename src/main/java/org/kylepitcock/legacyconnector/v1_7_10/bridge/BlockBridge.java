@@ -96,7 +96,26 @@ public final class BlockBridge {
 
     public static RegistryNamespaced legacyRegistry() {
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry<Block>(name -> byName(name), o -> o instanceof Block b0 ? nameOf(b0) : null, BlockBridge::byId, o -> o instanceof Block b1 ? idOf(b1) : -1,
-                () -> all().iterator());
+                () -> all().iterator(), BlockBridge::addDirect);
+    }
+
+    /**
+     * A mod's direct {@code Block.blockRegistry.addObject(id, name, block)} (MCreator mods) of a block nothing registered yet: registered as through
+     * GameRegistry.registerBlock, an unprefixed name under the active mod's id. False for what stays the registry's own default (a swap of a held entry).
+     */
+    static synchronized boolean addDirect(String name, Object obj) {
+        if (!(obj instanceof Block block) || name == null || nameOf(block) != null) return false;
+        int colon = name.indexOf(':');
+        String domain = colon < 0 ? null : name.substring(0, colon);
+        if (domain != null && domain.equals("minecraft")) return false;
+        if (domain == null && (LegacyModContainer1710.active() == null || byName("minecraft:" + name) != null)) return false; // a vanilla name is a swap
+        try {
+            register(block, ItemBlock.class, name.substring(colon + 1), domain, new Object[0]);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Could not register {} written directly to the block registry: {}", name, e.toString());
+            return false;
+        }
     }
 
     /**
