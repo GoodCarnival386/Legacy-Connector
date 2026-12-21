@@ -1108,17 +1108,34 @@ public final class RoundCompat {
 
     /** Adapts the 1.20.1 one-method supplier to the two-method 1.21.1 interface. */
     public static net.minecraft.server.packs.repository.Pack.ResourcesSupplier packSupplier(LegacyResourcesSupplier legacy) {
-        return new net.minecraft.server.packs.repository.Pack.ResourcesSupplier() {
-            @Override
-            public net.minecraft.server.packs.PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo info) {
-                return legacy.open(info.id());
-            }
+        return new FromLegacySupplier(legacy);
+    }
 
-            @Override
-            public net.minecraft.server.packs.PackResources openFull(net.minecraft.server.packs.PackLocationInfo info,
-                    net.minecraft.server.packs.repository.Pack.Metadata metadata) {
-                return legacy.open(info.id());
-            }
+    /** A 1.21.1 pack supplier over a mod's 1.20.1 one; {@link #packResources} hands the mod's own supplier back. */
+    private record FromLegacySupplier(LegacyResourcesSupplier legacy) implements net.minecraft.server.packs.repository.Pack.ResourcesSupplier {
+        @Override
+        public net.minecraft.server.packs.PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo info) {
+            return legacy.open(info.id());
+        }
+
+        @Override
+        public net.minecraft.server.packs.PackResources openFull(net.minecraft.server.packs.PackLocationInfo info,
+                net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+            return legacy.open(info.id());
+        }
+    }
+
+    /**
+     * 1.20.1's {@code Pack.resources} field, a one-method {@code open(id)} supplier. A mod's own supplier comes back as it was. Any other supplier
+     * opens the pack as {@code Pack.open()} does: the full pack, overlays included (1.20.1 had none). Another id opens it under that id.
+     */
+    public static LegacyResourcesSupplier packResources(net.minecraft.server.packs.repository.Pack pack) {
+        net.minecraft.server.packs.repository.Pack.ResourcesSupplier modern = pack.resources;
+        if (modern instanceof FromLegacySupplier wrapped) return wrapped.legacy();
+        return id -> {
+            if (id == null || id.equals(pack.getId())) return pack.open();
+            net.minecraft.server.packs.PackLocationInfo at = pack.location();
+            return modern.openFull(new net.minecraft.server.packs.PackLocationInfo(id, at.title(), at.source(), at.knownPackInfo()), pack.metadata);
         };
     }
 

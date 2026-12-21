@@ -515,6 +515,8 @@ net/minecraft/world/item/crafting/Ingredient	<init>	(Ljava/util/Set;Lnet/minecra
 net/minecraft/world/item/crafting/Ingredient	<init>	(Lnet/minecraft/world/item/ItemStack;)V	=args	RoundCompat.strictCustom@0	(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V
 net/minecraft/world/item/crafting/Ingredient	of	(Lnet/minecraft/nbt/CompoundTag;[Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/crafting/Ingredient;	RoundCompat	partialIngredient	-
 net/minecraft/server/packs/repository/Pack	readMetaAndCreate	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;Lnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack;	RoundCompat	readMetaAndCreate	-
+# 1.20.1 Pack.resources: a one-method open(id) supplier (Pack.ResourcesSupplier is LegacyResourcesSupplier to mods)
+net/minecraft/server/packs/repository/Pack	$get$resources	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;	RoundCompat	packResources	-
 net/minecraft/server/packs/PathPackResources	<init>	(Ljava/lang/String;Ljava/nio/file/Path;Z)V	RoundCompat	newPathPack	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;)V	RoundCompat	newModConfig	-
