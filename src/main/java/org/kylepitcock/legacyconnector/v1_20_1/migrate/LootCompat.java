@@ -25,6 +25,14 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  */
 public final class LootCompat {
     /**
+     * {@code SetContainerContents.setContents(BlockEntityType)}: 1.20.1 wrote the items into the stack's block entity tag for that type; 1.21.1 keeps a
+     * container block's items in the stack's container component, which every container block entity reads when placed.
+     */
+    public static net.minecraft.world.level.storage.loot.functions.SetContainerContents.Builder setContents(net.minecraft.world.level.block.entity.BlockEntityType<?> type) {
+        return net.minecraft.world.level.storage.loot.functions.SetContainerContents.setContents(net.minecraft.world.level.storage.loot.ContainerComponentManipulators.CONTAINER);
+    }
+
+    /**
      * The loot objects a 1.20.1 serializer asks its context for ({@code context.deserialize(json, NumberProvider.class)}) read through their 1.21.1 codecs.
      * 1.20.1's Deserializers also had adapters for {@code LootContext.EntityTarget} ("this", "killer": plain Gson reads an enum by its constant name, THIS, and
      * gave null, so Twilight Forest's giant pick condition failed on every roll) and {@code IntRange}.
