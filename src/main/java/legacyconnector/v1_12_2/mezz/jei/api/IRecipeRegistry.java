@@ -28,4 +28,10 @@ public interface IRecipeRegistry {
     java.util.List<legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategory> getRecipeCategories(java.util.List<String> recipeCategoryUids);
     java.util.List<legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategory> getRecipeCategories();
     legacyconnector.v1_12_2.mezz.jei.api.recipe.transfer.IRecipeTransferHandler getRecipeTransferHandler(legacyconnector.v1_12_2.net.minecraft.inventory.Container container, legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategory recipeCategory);
+
+    /** The category of a uid, or null. */
+    default legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategory getRecipeCategory(String recipeCategoryUid) {
+        for (var c : getRecipeCategories()) if (c != null && c.getUid().equals(recipeCategoryUid)) return c;
+        return null;
+    }
 }
