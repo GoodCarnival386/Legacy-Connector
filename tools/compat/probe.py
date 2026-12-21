@@ -16,8 +16,8 @@ All jars are translated as ONE mod set so mods that extend each other link. Per 
   gap_dep     a required dependency mod is not in the set            -> "fails", or "loads" when the jar links apart from that
   obsolete    engine patch with nothing to do on 1.21.1 -> not listed
   engine      an engine/performance mod the layer never hosts (loader/.../engine-mods.tsv, any version) -> status "engine", in no percentage
-  native      1.20.1 only (native_lookup.NATIVE_MC): a NeoForge 1.21.1 version of the mod exists (Modrinth, cached in tools/compat/native-modrinth.tsv)
-              -> status "native" ("Use the native 1.21.1 version"), in no percentage; a better-sourced rating is kept and only gets the nativeUrl hint
+  native      no longer a category (since 2026-12-21): a mod with a NeoForge 1.21.1 version (Modrinth, cached in tools/compat/native-modrinth.tsv) is rated by
+              its own link result like the rest and gets the nativeUrl hint; older runs in probe.json still carry "native" counts
   soft        1.20.1 only: unresolved references that all sit where nothing runs (classes no @Mod/mixin class reaches, or optional integrations that are
               off; tools/compat/soft_links.py, the layer's SoftLink1201 stand-ins throw only when executed) -> status "loads" with a note
 --mc 1.20.1 (Forge 1.20.1 jars, remapped in place onto NeoForge 1.21.1) has no shim to link against: it runs ./gradlew gap1201 (loader tools Gap1201: SRG to
@@ -345,11 +345,11 @@ def annotate_engine(records):
 
 def kind(rec):
     """The category a record counts as: links, stubs (links but largely placeholders), soft (1.20.1: unresolved only in code that never runs),
-    gap_shim / gap_mod / gap_lib, obsolete, and the two that are in no percentage: engine (never hosted by design) and native (a 1.21.1 version exists)."""
+    gap_shim / gap_mod / gap_lib, obsolete, and engine (never hosted by design, in no percentage). A mod that also has a native NeoForge 1.21.1 build is
+    rated by its own link result like every other mod (maintainer, 2026-12-21; it used to be left out as "native") and only carries the nativeUrl hint; the
+    1.20.1 libraries the layer skips for their native build (nativeLibrary) stay "obsolete"."""
     if rec.get("engine"):
         return "engine"
-    if rec.get("hasNative") and rec["result"] in ("links", "unresolved", "obsolete"):
-        return "native"
     if rec["result"] == "unresolved" and rec.get("soft"):
         return "soft"
     if rec["result"] == "links":
@@ -459,13 +459,13 @@ def merge(records, mc, date, layer):
                 continue
             existing = listed.get(key, [])
             if any(e.get("source") != "probe" for e in existing) and k != "engine":
-                if k == "native" and rec.get("nativeUrl"):   # a better rating stays; the mod only gets the hint that a native version exists
+                if rec.get("nativeUrl"):   # a better rating stays; the mod only gets the hint that a native version exists
                     existing[0]["nativeUrl"] = rec["nativeUrl"]
                 skipped += 1   # a maintainer, client or corpus result is better than a link probe
                 continue
             entry = {"name": name, "version": (m.get("version") or "").strip(), "mc": mc, "source": "probe", "date": date,
                      "status": status, "notes": note(rec, layer)}
-            if k == "native" and rec.get("nativeUrl"):
+            if rec.get("nativeUrl"):   # a hint beside the rating: a native 1.21.1 build also exists
                 entry["nativeUrl"] = rec["nativeUrl"]
             if k == "engine":   # wins over a probe/corpus result on the site, not over a rating that says it works when hosted (docs/assets/site.js)
                 existing = [e for e in existing if e.get("source") == "probe"]
