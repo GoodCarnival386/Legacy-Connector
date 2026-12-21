@@ -2980,6 +2980,12 @@ net/minecraft/world/level/block/entity/ChestBlockEntity	$set$openness	(F)V	org/k
 net/minecraft/world/level/block/entity/ChestBlockEntity	$get$oOpenness	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	chestOOpenness	-
 net/minecraft/world/level/block/entity/ChestBlockEntity	$set$oOpenness	(F)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setChestOOpenness	-
 net/minecraft/world/level/block/entity/ChestBlockEntity	$get$openCount	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	chestOpenCount
+net/minecraft/world/level/block/entity/ChestBlockEntity	$set$openCount	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setChestOpenCount
+net/minecraft/client/model/VillagerModel	$get$leg0	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	villagerLeg0
+net/minecraft/client/model/VillagerModel	$get$leg1	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	villagerLeg1
+net/minecraft/client/renderer/block/LiquidBlockRenderer	shouldRenderFace	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	fluidShouldRenderFace
+net/minecraft/client/renderer/entity/MobRenderer	renderSide	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;FFFIIIIFFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	leashSide
+net/minecraft/client/renderer/entity/MobRenderer	addVertexPair	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;IFFFFFIIZFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	leashVertexPair
 net/minecraft/world/level/block/entity/EnderChestBlockEntity	startOpen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enderChestStartOpen
 net/minecraft/world/level/block/entity/EnderChestBlockEntity	stopOpen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enderChestStopOpen
 net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	saveToTag	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	shulkerSaveToTag
