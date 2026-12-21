@@ -842,3 +842,20 @@ com/mojang/blaze3d/vertex/VertexBuffer	drawChunkLayer	()V	org/kylepitcock/legacy
 com/mojang/blaze3d/vertex/VertexBuffer	unbindVertexArray	()V	com/mojang/blaze3d/vertex/VertexBuffer	unbind	()V
 # BufferUploader._end(buffer, mode, format, vertexCount, indexType, indexCount, sequentialIndex) of 1.17-1.18 (1.19: a RenderedBuffer; 1.21.1: MeshData)
 com/mojang/blaze3d/vertex/BufferUploader	_end	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	end	-
+# 1.17-1.18 melee range (1.20: attack boxes): Mob.getMeleeAttackRangeSqr(target) and BehaviorUtils.isWithinMeleeAttackRange(mob, target), 1.18's formula
+net/minecraft/world/entity/Mob	getMeleeAttackRangeSqr	(Lnet/minecraft/world/entity/LivingEntity;)D	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	meleeAttackRangeSqr	-
+net/minecraft/world/entity/ai/behavior/BehaviorUtils	isWithinMeleeAttackRange	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	isWithinMeleeAttackRange	-
+# Forge 40 BlockState.getBlockPathType(level, pos) (NeoForge: with a nullable mob)
+net/minecraft/world/level/block/state/BlockState	getBlockPathType	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	blockPathType	-
+# ChunkMap.readChunk(pos) of 1.17-1.18 answered the saved tag (1.19: a future, private)
+net/minecraft/server/level/ChunkMap	readChunk	(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	readChunk	-
+# AbstractFurnaceBlockEntity.getTotalCookTime(level, recipeType, container) of 1.17-1.18 (1.20: the furnace block entity)
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	totalCookTime	-
+# BiomeSource.featuresPerStep() of 1.18 (1.19 moved it to the chunk generator)
+net/minecraft/world/level/biome/BiomeSource	featuresPerStep	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	featuresPerStep	-
+# BeaconRenderer.renderPart(pose, consumer, r, g, b, a, minY, maxY, 8 corners, 4 uv) of 1.17-1.18 (1.21: private, a packed colour): drawn as 1.18 drew it
+net/minecraft/client/renderer/blockentity/BeaconRenderer	renderPart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFIIFFFFFFFFFFFF)V	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	beaconPart	-
+# Forge 40 ModelBlockRenderer.tesselateWithAO(..., Random, seed, overlay, IModelData) answered a boolean (NeoForge: void, with the render type)
+net/minecraft/client/renderer/block/ModelBlockRenderer	tesselateWithAO	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLjava/util/Random;JILnet/neoforged/neoforge/client/model/data/ModelData;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	tesselateWithAO	-
+# TextureAtlasSprite.getAnimationTicker() of 1.17-1.18: the sprite's AnimatedTexture (1.19.3: in the contents)
+net/minecraft/client/renderer/texture/TextureAtlasSprite	getAnimationTicker	()Lnet/minecraft/client/renderer/texture/Tickable;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	animationTicker	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;

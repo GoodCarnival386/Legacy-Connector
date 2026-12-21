@@ -94,8 +94,7 @@ data["mods"].sort(key=lambda e: e["name"].lower())
 hidden = {norm(h) for h in data.get("hidden", [])}
 data["mods"] = [e for e in data["mods"] if norm(e["name"]) not in hidden
                 and norm(e["name"]) not in {norm(h) for h in data.get("hidden_by_mc", {}).get(e.get("mc", "1.7.10"), [])}]
-compact_mods.compact(data)  # one entry per (mod, version, source, mod version), one spelling per mod
-DATA.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+compact_mods.save(data, DATA)  # one entry and one spelling per mod
 print(f"{len(names)} mods with metadata, {len(dependents)} required by others, {len(promoted)} libraries marked works:")
 for lib, users in sorted(promoted.items()):
     print(f"  {names[lib]} <- {len(users)} mod(s)")

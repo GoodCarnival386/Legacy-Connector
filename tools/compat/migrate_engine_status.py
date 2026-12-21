@@ -18,7 +18,8 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import compact_mods, engine_mods  # noqa: E402
+import compact_mods  # noqa: E402
+import engine_mods  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MODS = ROOT / "docs" / "data" / "mods.json"
@@ -114,8 +115,7 @@ def main():
     print(f"mods.json: {added} engine mods un-hidden and listed; {changed} entries written or updated; engine mods per version: " + ", ".join(f"{k} {v}" for k, v in sorted(per_mc.items())))
     print(f"probe.json: {moved} per-mod rows reclassified as engine")
     if not a.dry_run:
-        compact_mods.compact(data)  # one entry per (mod, version, source, mod version), one spelling per mod
-        MODS.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        compact_mods.save(data, MODS)  # one entry and one spelling per mod
         PROBE.write_text(json.dumps(h, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

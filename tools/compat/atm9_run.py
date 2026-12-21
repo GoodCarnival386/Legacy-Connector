@@ -204,8 +204,7 @@ def main():
                 changed += 1
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
         import compact_mods  # noqa: E402
-        compact_mods.compact(data)  # one entry per (mod, version, source, mod version), one spelling per mod
-        data_path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        compact_mods.save(data, data_path)  # one entry and one spelling per mod
         print(f"{changed} mods.json rows noted 'has a 1.21.1 version'")
     if a.baseline:
         old = json.loads(pathlib.Path(a.baseline).read_text(encoding="utf-8"))

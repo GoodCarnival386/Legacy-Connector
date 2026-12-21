@@ -605,12 +605,10 @@
       host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft 1.8.9 Forge mods are translated through the 1.12.2 shim with a chain of forward tables (1.8.9 to 1.9.4, then 1.10.2 and 1.11.2); put jars in ", code("mods/1.8.9/"), " (", code("versions.minecraft189=false"), " turns it off). Offline link-checked only."]));
       return;
     }
-    if (mc === "1.10.2") {
-      host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft 1.10.2 Forge mods are translated through the 1.12.2 shim with 1.10.2 and 1.11.2 forward tables on top; put jars in ", code("mods/1.10.2/"), " (", code("versions.minecraft1102=false"), " turns it off). Offline-checked and server-tested only."]));
-      return;
-    }
-    if (mc === "1.9.4") {
-      host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft 1.9.4 (and 1.9) Forge mods are translated through the 1.12.2 shim with a chain of forward tables (1.9.4 to 1.10.2, then 1.11.2); put jars in ", code("mods/1.9.4/"), " (", code("versions.minecraft194=false"), " turns it off). Offline-checked and server-tested only."]));
+    if (mc === "1.10.2" || mc === "1.9.4") {
+      var flag = "versions.minecraft" + mc.replace(/\./g, "");
+      var chain = mc === "1.10.2" ? "1.10.2 to 1.11.2" : "1.9.4 to 1.10.2, then 1.11.2";
+      host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft " + mc + (mc === "1.9.4" ? " (and 1.9)" : "") + " Forge mods are translated through the 1.12.2 shim with a chain of forward tables (" + chain + "); put jars in ", code("mods/" + mc + "/"), " (", code(flag + "=false"), " turns it off). Offline-checked and server-tested only."]));
       return;
     }
     if (mc === "1.11.2") {
