@@ -161,6 +161,32 @@ public final class Round6Compat {
         return condition(net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(location, tool));
     }
 
+    private static final java.util.Map<Object, Integer> DEFAULT_COOKING_TIMES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * {@code SimpleCookingSerializer.defaultCookingTime} (1.21.1 keeps it only inside the serializer's codec, as the {@code cookingtime} default): the
+     * cooking time of a recipe the serializer's own codec reads without one (a mod that builds a serializer like another one copies it). 200, the
+     * smelting default, when that read fails.
+     */
+    public static int defaultCookingTime(net.minecraft.world.item.crafting.SimpleCookingSerializer<?> serializer) {
+        if (serializer == null) return 200;
+        return DEFAULT_COOKING_TIMES.computeIfAbsent(serializer, s -> {
+            com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+            com.google.gson.JsonObject ingredient = new com.google.gson.JsonObject();
+            ingredient.addProperty("item", "minecraft:stone");
+            json.add("ingredient", ingredient);
+            com.google.gson.JsonObject result = new com.google.gson.JsonObject();
+            result.addProperty("id", "minecraft:stone");
+            json.add("result", result);
+            try {
+                return serializer.codec().codec().parse(com.mojang.serialization.JsonOps.INSTANCE, json).result()
+                        .map(net.minecraft.world.item.crafting.AbstractCookingRecipe::getCookingTime).orElse(200);
+            } catch (RuntimeException e) {
+                return 200;
+            }
+        });
+    }
+
     /**
      * Argument producer for {@code new SimpleCookingSerializer(baker, time)} and {@code super(baker, time)} of a mod's own serializer class: the 1.21.1
      * factory has no recipe id; the 1.20.1 constructor gets {@link RoundCompat}'s unknown id.
