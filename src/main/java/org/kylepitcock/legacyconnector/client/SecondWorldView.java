@@ -200,6 +200,7 @@ public final class SecondWorldView {
             lr.yTransparentOld = position.y;
             lr.zTransparentOld = position.z;
             lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
+            lastFrame = frameReport(lr, view);
             if (!own.isEmpty()) {
                 var frustum = lr.cullingFrustum;
                 DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
@@ -235,6 +236,31 @@ public final class SecondWorldView {
             if (savedOrientation != null) entityDispatcher.overrideCameraOrientation(savedOrientation);
             target.bindWrite(true);
         }
+    }
+
+    /** What the last whole second view drew (diagnostics for client scenarios). */
+    private static String lastFrame = "none";
+
+    public static String lastFrameReport() {
+        return lastFrame;
+    }
+
+    /** Sections drawn, their block entities, and how many of those pass the frame's frustum and the dispatcher's distance check. */
+    private static String frameReport(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.client.Camera view) {
+        int sections = lr.visibleSections.size(), bes = 0, inFrustum = 0, inRange = 0;
+        var dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
+        StringBuilder names = new StringBuilder();
+        for (var section : lr.visibleSections) {
+            for (var be : section.getCompiled().getRenderableBlockEntities()) {
+                bes++;
+                if (net.neoforged.neoforge.client.ClientHooks.isBlockEntityRendererVisible(dispatcher, be, lr.cullingFrustum)) inFrustum++;
+                var renderer = dispatcher.getRenderer(be);
+                if (renderer != null && renderer.shouldRender(be, view.getPosition())) inRange++;
+                if (names.length() < 120) names.append(' ').append(be.getBlockPos().toShortString());
+            }
+        }
+        return "sections " + sections + " blockEntities " + bes + " inFrustum " + inFrustum + " inRange " + inRange
+                + " dispatcherCamera " + (dispatcher.camera == view) + " at" + names;
     }
 
     /** The sections in the frustum within {@code range} blocks of the position, as the level's visible list ({@link #adopt}). */
