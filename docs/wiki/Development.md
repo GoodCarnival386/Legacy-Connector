@@ -1002,6 +1002,9 @@ of the same class is by design), rows repeated word for word in the other tables
 does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
+Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
+chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
+(`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them).
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

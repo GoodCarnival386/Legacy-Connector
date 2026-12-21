@@ -991,3 +991,5 @@ net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	selectedT
 net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-
 # TitleScreen.ACCESSIBILITY_TEXTURE (to 1.19.2): the accessibility icon, a sprite now (as AbstractWidget's, forward/1.20.1)
 net/minecraft/client/gui/screens/TitleScreen	ACCESSIBILITY_TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat.accessibilityTexture
+# SoundEvents.GOAT_HORN_SOUND_VARIANTS (to 1.19.2): a list of sound events then, of holders since 1.19.3; read as the sound events
+net/minecraft/sounds/SoundEvents	GOAT_HORN_SOUND_VARIANTS	Lcom/google/common/collect/ImmutableList;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192.goatHornSounds

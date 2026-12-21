@@ -135,9 +135,28 @@ public final class Round5Compat {
         return new LegacyPortalInfo(pos, newSpeed, yRot + turn, xRot);
     }
 
-    /** {@code WalkNodeEvaluator.getBlockPathTypeStatic(getter, pos)}. APPROXIMATION: the block's own path type, without the danger/neighbour checks. */
+    /**
+     * {@code WalkNodeEvaluator.getBlockPathTypeStatic(getter, pos)} (1.16-1.20.1): 1.21.1's {@code getPathTypeStatic(context, pos)} step for step on the
+     * getter (that one needs a mob for its context): the block's own type; open air over the block below takes that block's type (walkable over a
+     * solid block, a damage type over fire, honey, powder snow, ...); walkable ground gets the neighbours' dangers ({@link PathfinderCompat1201#checkNeighbourBlocks}).
+     * The position is left where the checks put it, as 1.16's was.
+     */
     public static net.minecraft.world.level.pathfinder.PathType blockPathTypeStatic(net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos.MutableBlockPos pos) {
-        return net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeFromState(getter, pos);
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        net.minecraft.world.level.pathfinder.PathType type = net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeFromState(getter, pos);
+        if (type != net.minecraft.world.level.pathfinder.PathType.OPEN || y < getter.getMinBuildHeight() + 1) return type;
+        net.minecraft.world.level.pathfinder.PathType below = net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeFromState(getter, pos.set(x, y - 1, z));
+        pos.set(x, y, z);
+        return switch (below) {
+            case OPEN, WATER, LAVA, WALKABLE -> net.minecraft.world.level.pathfinder.PathType.OPEN;
+            case DAMAGE_FIRE -> net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE;
+            case DAMAGE_OTHER -> net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER;
+            case STICKY_HONEY -> net.minecraft.world.level.pathfinder.PathType.STICKY_HONEY;
+            case POWDER_SNOW -> net.minecraft.world.level.pathfinder.PathType.DANGER_POWDER_SNOW;
+            case DAMAGE_CAUTIOUS -> net.minecraft.world.level.pathfinder.PathType.DAMAGE_CAUTIOUS;
+            case TRAPDOOR -> net.minecraft.world.level.pathfinder.PathType.DANGER_TRAPDOOR;
+            default -> PathfinderCompat1201.checkNeighbourBlocks(getter, pos, net.minecraft.world.level.pathfinder.PathType.WALKABLE);
+        };
     }
 
     /** {@code TheEndGatewayBlockEntity.canEntityTeleport(entity)}. */

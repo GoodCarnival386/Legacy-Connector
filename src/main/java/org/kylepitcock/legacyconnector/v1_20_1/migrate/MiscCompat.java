@@ -1275,17 +1275,13 @@ public final class MiscCompat {
         return 1;
     }
 
-    /** {@code ItemStack.getAttributeModifiers(slot)}: the modifiers of the attribute component that apply in that slot. */
+    /**
+     * {@code ItemStack.getAttributeModifiers(slot)}: the layer's put-back of the method ({@link LegacyAttributeSlots}), so legacy mods' injections into it
+     * apply to their own calls as on Forge: the stack's modifiers in that slot, {@code ItemAttributeModifierEvent} included.
+     */
     public static com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>
             getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
-        com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
-                com.google.common.collect.ArrayListMultimap.create();
-        net.minecraft.world.item.component.ItemAttributeModifiers mods = stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
-                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
-        for (net.minecraft.world.item.component.ItemAttributeModifiers.Entry e : mods.modifiers()) {
-            if (e.slot().test(slot)) out.put(e.attribute().value(), e.modifier());
-        }
-        return out;
+        return (Object) stack instanceof LegacyAttributeSlots slots ? slots.getAttributeModifiers(slot) : AttributeSlots1201.base(stack, slot);
     }
 
     /** {@code EnchantedBookItem.getEnchantments(stack)}: the stored enchantments as the list of {@code {id, lvl}} compounds. */

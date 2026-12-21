@@ -136,6 +136,14 @@ class Kinds(unittest.TestCase):
         probe.annotate_engine(recs)
         self.assertEqual([bool(r.get("engine")) for r in recs], [True, False, True, False])
 
+    def test_an_unresolved_engine_mod_counts_as_engine_in_the_summary(self):
+        recs = [self.rec(mc="1.20.1", result="unresolved", missing=["net.minecraft.X"], mods=[{"id": "modernfix", "name": "ModernFix", "version": "5"}]),
+                self.rec(mc="1.20.1", result="unresolved", missing=["net.minecraft.X"], mods=[{"id": "somemod", "name": "Some", "version": "1"}]),
+                self.rec(mc="1.20.1")]
+        probe.annotate_engine(recs)
+        self.assertEqual(probe.kind(recs[0]), "engine")
+        self.assertEqual(probe.result_counts(recs), {"engine": 1, "unresolved": 1, "links": 1})
+
     def test_engine_table_names_and_replacement(self):
         row = engine_mods.find("1.7.10", mod_names=["OptiFine HD"])
         self.assertEqual(row["id"], "optifine")

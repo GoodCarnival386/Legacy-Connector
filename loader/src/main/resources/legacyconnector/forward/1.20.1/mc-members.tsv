@@ -136,6 +136,7 @@ net/minecraft/world/entity/vehicle/AbstractMinecart	lz	:*	lerpZ
 net/minecraft/world/entity/vehicle/AbstractMinecart	lyr	:*	lerpYRot
 net/minecraft/world/entity/vehicle/AbstractMinecart	lxr	:*	lerpXRot
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	spawnParticlesOnBreak	:Z	spawnTerrainParticles
+net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	spawnParticlesOnBreak	:Z	spawnTerrainParticles
 # 1.20.5 named a map's centre after what it is
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	x	:*	centerX
 net/minecraft/world/level/saveddata/maps/MapItemSavedData	z	:*	centerZ

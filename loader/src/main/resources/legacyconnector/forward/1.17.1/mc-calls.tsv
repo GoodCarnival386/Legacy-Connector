@@ -151,8 +151,6 @@ net/minecraft/tags/FluidTags	getWrappers	()Ljava/util/List;	org/kylepitcock/lega
 # 1.16.5 mc-members renames FluidTags.getWrappers to getStaticTags before this stage (the other kinds keep getWrappers): the same helper
 net/minecraft/tags/FluidTags	getStaticTags	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	fluidWrappers
 net/minecraft/tags/EntityTypeTags	getWrappers	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	entityTypeWrappers
-# 1.16/1.17 new LeaveVineDecorator(): vines on one side in four, a probability since 1.18 (FeatureConfigs1165)
-net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	leaveVine
 # 1.16/1.17 OptionsList(minecraft, width, height, top, bottom, itemHeight): an options list built with its own size (GuiLists1165)
 net/minecraft/client/gui/components/OptionsList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	newOptionsList	-
 org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171$Config	<init>	(Ljava/util/function/Supplier;Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)V	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171	config1171

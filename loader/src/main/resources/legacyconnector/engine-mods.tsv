@@ -127,3 +127,4 @@ observable	1.16.5,1.18.2,1.19.2,1.20.1	Observable	Spark	profiler (mixins into th
 irisflw	1.18.2	Oculus Flywheel Compat	Iris Flywheel Compat	shader-pack add-on for Oculus and Flywheel's renderer; install the native 1.21.1 version
 packetfixer	1.18.2,1.19.2,1.20.1	PacketFixer	PacketFixer (native 1.21.1)	raises network packet and NBT size limits of its own Minecraft version; engine-only fix with no content
 mixinbootstrap	1.20.1	MixinBootstrap		brought Mixin to Forge 1.15 and 1.16 before Forge shipped it (a LaunchWrapper tweaker and ModLauncher service without mod metadata, version 1.20.1 there); NeoForge 1.21.1 ships its own Mixin
+ixeris	1.19.2,1.20.1	Ixeris	Ixeris (native 1.21.1)	moves GLFW window and input handling to a thread of its own, built against newer LWJGL/GLFW functions than 1.21.1 ships; a threading engine patch, use its native 1.21.1 build
