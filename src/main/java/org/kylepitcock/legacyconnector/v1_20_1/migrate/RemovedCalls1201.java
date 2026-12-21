@@ -667,4 +667,38 @@ public final class RemovedCalls1201 {
     public static net.minecraft.world.level.Level levelOf(net.minecraft.world.entity.Entity entity) {
         return entity.level();
     }
+    /** 1.20.1's {@code AdvancementRewards.getRecipes()}: the recipe ids as an array; 1.21.1 keeps them as a list ({@code recipes()}). */
+    public static net.minecraft.resources.ResourceLocation[] advancementRecipes(net.minecraft.advancements.AdvancementRewards rewards) {
+        return rewards.recipes().toArray(new net.minecraft.resources.ResourceLocation[0]);
+    }
+
+    /**
+     * 1.20.1's {@code PlayerList.respawn(player, keepEverything)}. Vanilla passed {@code true} only for the return from the End (the player changes
+     * dimension and keeps everything) and {@code false} after death; 1.21.1 adds that as the removal reason, and its own two callers pair the flag with
+     * {@code CHANGED_DIMENSION} and {@code KILLED} the same way.
+     */
+    public static ServerPlayer respawn(net.minecraft.server.players.PlayerList list, ServerPlayer player, boolean keepEverything) {
+        return list.respawn(player, keepEverything, keepEverything ? Entity.RemovalReason.CHANGED_DIMENSION : Entity.RemovalReason.KILLED);
+    }
+
+    /**
+     * 1.20.1's {@code CommandSourceStack.withCallback(ResultConsumer)}: 1.21.1 reports a command's result through a {@code CommandResultCallback}
+     * (success, result) instead. The consumer gets a context whose source is this stack; the parsed arguments and nodes of the command that ran are no
+     * longer handed to a callback in 1.21.1, so that context has none (a consumer reading them sees an empty context).
+     */
+    public static net.minecraft.commands.CommandSourceStack withCallback(net.minecraft.commands.CommandSourceStack stack,
+            com.mojang.brigadier.ResultConsumer<net.minecraft.commands.CommandSourceStack> consumer) {
+        if (consumer == null) return stack.withCallback(net.minecraft.commands.CommandResultCallback.EMPTY);
+        // the source the consumer sees is the stack it was set on (1.20.1 handed it the context of the command run with this stack)
+        java.util.concurrent.atomic.AtomicReference<net.minecraft.commands.CommandSourceStack> self = new java.util.concurrent.atomic.AtomicReference<>(stack);
+        net.minecraft.commands.CommandSourceStack withIt = stack.withCallback((success, result) -> consumer.onCommandComplete(sourceContext(self.get()), success, result));
+        self.set(withIt);
+        return withIt;
+    }
+
+    /** A command context holding only its source (no input, arguments or nodes). */
+    static <S> com.mojang.brigadier.context.CommandContext<S> sourceContext(S source) {
+        return new com.mojang.brigadier.context.CommandContext<>(source, "", java.util.Map.of(), null, null, java.util.List.of(),
+                com.mojang.brigadier.context.StringRange.at(0), null, null, false);
+    }
 }
