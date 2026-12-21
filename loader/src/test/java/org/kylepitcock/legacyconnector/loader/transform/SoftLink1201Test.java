@@ -653,4 +653,36 @@ class SoftLink1201Test implements Opcodes {
         assertTrue(has(m, INVOKEVIRTUAL, "serializeNBT"), "the facade's own method links");
         assertTrue(s.stats.missingMethods.contains("mod/Boss.createLootContext()Ljava/lang/Object;"));
     }
+
+    /** Each stubbed symbol keeps the methods that refer to it (and the class, for an interface it drops): the gap report judges them; the sets stay whole. */
+    @Test
+    void theSitesOfEveryStandInAreRecorded() {
+        ClassNode n = cls("mod/Gen", "java/lang/Object");
+        n.interfaces.add(GONE);
+        for (String name : List.of("build", "tick")) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, name, "(L" + BASE + ";)V", null, null);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, BASE, "absent", "()V", false));
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            n.methods.add(m);
+        }
+        ClassNode other = cls("mod/Other", "java/lang/Object");
+        MethodNode o = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(L" + BASE + ";)V", null, null);
+        o.instructions.add(new VarInsnNode(ALOAD, 0));
+        o.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, BASE, "alsoAbsent", "()V", false));
+        o.instructions.add(new InsnNode(RETURN));
+        o.maxStack = 1;
+        o.maxLocals = 1;
+        other.methods.add(o);
+        SoftLink1201 s = link(n, other);
+        s.apply(other);
+        s.apply(n);
+        assertEquals(Set.of("mod/Gen.build(L" + BASE + ";)V", "mod/Gen.tick(L" + BASE + ";)V"), s.stats.symbolSites.get("method " + BASE + ".absent()V"));
+        assertEquals(Set.of("mod/Other.run(L" + BASE + ";)V"), s.stats.symbolSites.get("method " + BASE + ".alsoAbsent()V"));
+        assertEquals(Set.of("mod/Gen.<class>"), s.stats.symbolSites.get("class " + GONE));
+        assertEquals(Set.of(BASE + ".absent()V", BASE + ".alsoAbsent()V"), s.stats.missingMethods);
+        assertTrue(s.stats.missingClasses.contains(GONE));
+    }
 }

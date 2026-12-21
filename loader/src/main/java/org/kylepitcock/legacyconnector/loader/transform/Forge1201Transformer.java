@@ -2057,6 +2057,7 @@ public final class Forge1201Transformer {
             result.softLinked = soft.stats.symbols();
             result.softSymbols.addAll(soft.stats.symbolList());
             result.softMixinSymbols.addAll(soft.stats.mixinSymbols);
+            result.softSites.putAll(soft.stats.symbolSites);
             if (!soft.stats.mixinSymbols.isEmpty()) {
                 result.notes.add("Mixin warning: " + soft.stats.mixinSymbols.size() + " reference(s) inside mixin handler bodies do not exist in 1.21.1 and were replaced by stand-ins (that handler misbehaves or throws when it runs): "
                         + String.join(", ", soft.stats.mixinSymbols.stream().limit(12).map(x -> x.replace('/', '.')).toList()));
