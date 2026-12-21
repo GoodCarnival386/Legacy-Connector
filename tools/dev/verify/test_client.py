@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -532,6 +533,39 @@ class KillTest(unittest.TestCase):
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
+class MemoryTest(unittest.TestCase):
+    """The free-memory guard reads physical free memory on Windows too, and a client start waits for it."""
+
+    def test_windows_reads_free_physical_memory(self):
+        calls = []
+
+        class Done:
+            stdout = "6291456\r\n"   # KB
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return Done()
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertEqual(client.free_gb(), 6.0)
+        self.assertIn("FreePhysicalMemory", calls[0][-1])
+
+    def test_unreadable_memory_does_not_block(self):
+        def run(cmd, **kw):
+            raise OSError("no powershell")
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertIsNone(client.free_gb())
+
+    def test_start_waits_until_enough_is_free(self):
+        readings = iter([4.0, 5.9, 7.5])
+        sleeps = []
+        with unittest.mock.patch.object(client, "free_gb", lambda: next(readings)), \
+                unittest.mock.patch.object(client.time, "sleep", sleeps.append), contextlib.redirect_stderr(io.StringIO()):
+            client.wait_for_memory(6)
+        self.assertEqual(sleeps, [60, 60])
 
 
 if __name__ == "__main__":
