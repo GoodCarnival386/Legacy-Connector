@@ -191,3 +191,6 @@ net/minecraft/client/gui/components/TooltipAccessor	org/kylepitcock/legacyconnec
 com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylepitcock/legacyconnector/v1_16_5/client/InterpolationData1165	hand
 net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/legacyconnector/v1_16_5/client/SpriteLoader1165	hand
+# 1.19 renamed the glow lichen feature and its configuration to multiface growth (the configuration gained the block it places: GlowLichen1182)
+net/minecraft/world/level/levelgen/feature/GlowLichenFeature	net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature	hand
+net/minecraft/world/level/levelgen/feature/configurations/GlowLichenConfiguration	net/minecraft/world/level/levelgen/feature/configurations/MultifaceGrowthConfiguration	hand
