@@ -219,7 +219,7 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
-        ClassNode moved = splitMoved(node, st);
+        ClassNode moved = splitMoved(node, st, srg);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
@@ -349,6 +349,11 @@ final class Mixin1201 {
      * then moves on its own; the original keeps the rest. Null when there is nothing to split (no moving injector, or the whole class moves as it is).
      */
     static ClassNode splitMoved(ClassNode node, Stats st) {
+        return splitMoved(node, st, Map.of());
+    }
+
+    /** {@code srg}: SRG method names to Mojang ones (a selector still holds the jar's names when classes move). */
+    static ClassNode splitMoved(ClassNode node, Stats st, Map<String, String> srg) {
         List<String> targets = targetsOf(node);
         if (targets.size() != 1) return null;
         List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0));
@@ -362,7 +367,7 @@ final class Mixin1201 {
                     if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     // an injector of several methods of which only some moved (ExpandAbility's swimming redirect of attack, checkMovementStatistics and
                     // tryToStartFallFlying): the copy takes the moved selectors, the original keeps the others
-                    List<String> movedHere = movingSelectors(rows, m, a);
+                    List<String> movedHere = movingSelectors(rows, m, a, srg);
                     if (!movedHere.isEmpty()) moving = true;
                     if (movedHere.size() < org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a).size()) staying = true;
                 }
@@ -375,7 +380,7 @@ final class Mixin1201 {
         if (!staying && !members) return null;
         var r = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.copy(node, node.name + "$Moved",
                 (m, a) -> {
-                    List<String> movedHere = movingSelectors(rows, m, a);
+                    List<String> movedHere = movingSelectors(rows, m, a, srg);
                     return movedHere.isEmpty() ? null : movedHere;
                 }, targets);
         if (r.refused() != null) {
@@ -392,7 +397,7 @@ final class Mixin1201 {
                 for (AnnotationNode a : list) {
                     if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     List<String> all = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a);
-                    List<String> movedHere = movingSelectors(rows, m, a);
+                    List<String> movedHere = movingSelectors(rows, m, a, srg);
                     if (!movedHere.isEmpty()) had = true;
                     if (movedHere.size() < all.size()) left = true;
                     if (movedHere.isEmpty()) continue;
@@ -475,11 +480,11 @@ final class Mixin1201 {
 
     /** Whether every selector of the injector names a moved method (true), none does (false), or some do (null: not split). */
     /** The selectors of an injector that name methods 1.21.1 moved to another class. */
-    private static List<String> movingSelectors(List<String[]> rows, MethodNode m, AnnotationNode a) {
+    private static List<String> movingSelectors(List<String[]> rows, MethodNode m, AnnotationNode a, Map<String, String> srg) {
         List<String> out = new ArrayList<>();
         for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
             int paren = n.indexOf('(');
-            if (movedRow(rows, paren < 0 ? n : n.substring(0, paren), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
+            if (movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
         }
         return out;
     }
@@ -514,7 +519,7 @@ final class Mixin1201 {
             if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null && hasInjector(node)) {
                 standInBeforeMove(node, targets.get(0), st, t);
             }
-            String moved = retargetMovedMethod(node, mixin, targets.get(0), st, h);
+            String moved = retargetMovedMethod(node, mixin, targets.get(0), st, h, srg);
             if (moved == RETARGETED) {
                 st.shadowsRetargeted++;
                 targets = targets(mixin);
@@ -3727,6 +3732,11 @@ final class Mixin1201 {
      * null (not a moved method) or why the class is left out.
      */
     static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target, Stats st, Mc1201Hierarchy h) {
+        return retargetMovedMethod(node, mixin, target, st, h, Map.of());
+    }
+
+    /** {@code srg}: SRG method names to Mojang ones (a 1.17-1.20.1 jar's selectors may name the method by its SRG name). */
+    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target, Stats st, Mc1201Hierarchy h, Map<String, String> srg) {
         List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(target);
         if (rows == null || rows.isEmpty()) return null;
         String[] receiver = null;
@@ -3752,7 +3762,7 @@ final class Mixin1201 {
                     for (Object sel : methods) {
                         String n = String.valueOf(sel);
                         int paren = n.indexOf('(');
-                        String selected = paren < 0 ? n : n.substring(0, paren);
+                        String selected = srgName(paren < 0 ? n : n.substring(0, paren), srg);
                         String[] row = movedRow(rows, selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
@@ -3949,6 +3959,13 @@ final class Mixin1201 {
      * methods of one name in different shapes (1.16 and 1.18.2 {@code DimensionType.registerBuiltin}), each with its own stand-in. A row of one overload
      * wins over a row of the name alone.
      */
+    /** The Mojang name of an SRG method name ({@code m_123_}, 1.16's {@code func_123_a}), else the name. */
+    static String srgName(String name, Map<String, String> srg) {
+        if (srg == null || name.length() <= 3 || !(name.charAt(1) == '_' || name.startsWith("func_"))) return name;
+        String mojang = srg.get(name);
+        return mojang != null ? mojang : name;
+    }
+
     static String[] movedRow(List<String[]> rows, String name, String selectorDesc, String handlerDesc) {
         String[] byName = null;
         for (String[] r : rows) {
@@ -3981,9 +3998,29 @@ final class Mixin1201 {
             if (a.desc.endsWith("/ModifyVariable;") && (key.equals("ordinal") || key.equals("index") || key.equals("name")))
                 return "its @ModifyVariable selects a local by " + key;
         }
+        // the row's column may list several types, each stored once by the new method (Type+Type)
+        List<String> once = List.of(storedOnce.split("\\+"));
         if (a.desc.endsWith("/ModifyVariable;")) {
             String type = Type.getReturnType(handler.desc).getDescriptor();
-            if (!type.equals(storedOnce)) return "its @ModifyVariable modifies a " + type + ", not the " + storedOnce + " the new method stores once";
+            if (!once.contains(type)) return "its @ModifyVariable modifies a " + type + ", not the " + storedOnce + " the new method stores once";
+        }
+        // a MixinExtras @Local chosen among the body's locals reaches the new body the same way
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        for (int p = 0; p < args.length; p++) {
+            for (List<AnnotationNode>[] all : java.util.Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
+                if (all == null || p >= all.length || all[p] == null) continue;
+                for (AnnotationNode l : all[p]) {
+                    if (!l.desc.equals("Lcom/llamalad7/mixinextras/sugar/Local;")) continue;
+                    boolean argsOnly = false;
+                    for (int i = 0; l.values != null && i + 1 < l.values.size(); i += 2) {
+                        Object key = l.values.get(i);
+                        if ("argsOnly".equals(key)) argsOnly = Boolean.TRUE.equals(l.values.get(i + 1));
+                        else if ("ordinal".equals(key) || "index".equals(key) || "name".equals(key)) return "its @Local selects a local by " + key;
+                    }
+                    if (argsOnly) return "its @Local reads a parameter of the old method";
+                    if (!once.contains(args[p].getDescriptor())) return "its @Local takes a " + args[p].getClassName() + ", not a local the new method stores once";
+                }
+            }
         }
         return null;
     }

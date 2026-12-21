@@ -639,7 +639,7 @@
     "LocalPlayerElytraHook1122Mixin",
     "ClientBlockChangeHookMixin",
     "ClientBreakToolHookMixin",
-    "ClientChatHookMixin", "ChatComponentLegacyChatMixin", "ToastComponentLegacyStackMixin",
+    "ClientChatHookMixin", "ChatComponentLegacyChatMixin", "ChatRefreshLegacyFlagMixin", "ToastComponentLegacyStackMixin",
     "ClientContainerSlotHookMixin",
     "ClientLivingRenderHookMixin",
     "ClientMinecraftHookMixin",
