@@ -315,7 +315,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public void addExhaustion(float amount) {
-        mcc$player().causeFoodExhaustion(amount);
+        // a swapped player's modern causeFoodExhaustion asks this method: the guard lets the base's call through to the vanilla rule
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.EXHAUSTION)) {
+            mcc$player().causeFoodExhaustion(amount);
+        }
     }
 
     public void addExperience(int amount) {

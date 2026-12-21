@@ -24,6 +24,41 @@ shot one
 
 
 class ParseTest(unittest.TestCase):
+    def _dir(self, files):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        for n, t in files.items():
+            with open(os.path.join(d, n + ".txt"), "w", encoding="utf-8") as f:
+                f.write(t)
+        return d
+
+    def test_steps_from_another_scenario(self):
+        d = self._dir({"shared": "mods: 1.7.10 Other-1.7.10\nworld: minecraft:normal\nwait 5\nexpect ^ok$ :: 'ok'\nshot shared",
+                       "inner": "mods: 1.6.4 X\nsteps: shared"})
+        sc = client.parse_scenario("v164", "mods: 1.6.4 Mod-1.6.4\nwait 1\nsteps: shared\nlogabsent Error", d)
+        # only this file's jars and world; the referenced steps run where the line stands
+        self.assertEqual(sc.mods, [("1.6.4", "Mod-1.6.4")])
+        self.assertEqual(sc.world, "minecraft:flat")
+        self.assertEqual([st.kind for st in sc.steps], ["control", "control", "expect", "shot", "logabsent"])
+        self.assertEqual(sc.steps_from, ["shared"])
+        # nested references are followed and listed
+        self.assertEqual(client.parse_scenario("outer", "steps: inner", d).steps_from, ["inner", "shared"])
+
+    def test_steps_from_a_missing_scenario_fails(self):
+        d = self._dir({})
+        with self.assertRaisesRegex(client.ScenarioError, "steps from nope: no such scenario"):
+            client.parse_scenario("x", "mods: 1.6.4 Mod\nsteps: nope", d)
+        for bad in ("steps:", "steps: a/b", "steps: a.txt"):
+            with self.assertRaises(client.ScenarioError):
+                client.parse_scenario("x", bad, d)
+
+    def test_circular_steps_fail(self):
+        d = self._dir({"a": "steps: b", "b": "wait 1\nsteps: a"})
+        with self.assertRaisesRegex(client.ScenarioError, "circular"):
+            client.parse_scenario("a", "steps: b", d)
+        with self.assertRaisesRegex(client.ScenarioError, "circular"):
+            client.parse_scenario("self", "steps: self", self._dir({"self": "steps: self"}))
+
     def test_parse(self):
         sc = client.parse_scenario("x", TEXT)
         self.assertEqual(sc.mods, [("1.7.10", "Thaumcraft-1.7.10"), ("1.12.2", "some mod.jar")])
