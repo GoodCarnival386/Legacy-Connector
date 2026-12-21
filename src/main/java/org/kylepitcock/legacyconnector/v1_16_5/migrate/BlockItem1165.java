@@ -421,6 +421,15 @@ public final class BlockItem1165 {
     }
 
     /**
+     * 1.16's {@code chest.numPlayersUsing = n} (a mob's AI opening a chest, then sending the lid event itself): the count of 1.21.1's openers counter,
+     * which the chest's own rechecks keep correcting as 1.16's tick did.
+     */
+    public static void setChestOpenCount(ChestBlockEntity chest, int count) {
+        ContainerOpenersCounter counter = chest.openersCounter;
+        if (counter != null) counter.openCount = count;
+    }
+
+    /**
      * 1.16's {@code chest.signalOpenCount()} (called after the count changed; 1.17 passes the counts): the lid event with the current count to the
      * clients, and the neighbours (a trapped chest's comparators) are updated, as 1.16 did for a chest block.
      */

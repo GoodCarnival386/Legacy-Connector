@@ -226,6 +226,14 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * {@code Block.appendHoverText(ItemStack, BlockGetter, ...)} became {@code (ItemStack, Item.TooltipContext, ...)}: the context's level as the old
+     * {@code BlockGetter} parameter (a wrapper handler calls the helper with the old parameter's exact type as its return type).
+     */
+    public static net.minecraft.world.level.BlockGetter blockGetterOf(net.minecraft.world.item.Item.TooltipContext context) {
+        return context.level();
+    }
+
+    /**
      * Forge 1.20.1's {@code Entity.updateFluidHeightAndDoFluidPushing(Predicate<FluidState>)} (which fluids to update) became NeoForge's no-argument method,
      * which updates every fluid type: a predicate that accepts every fluid.
      */

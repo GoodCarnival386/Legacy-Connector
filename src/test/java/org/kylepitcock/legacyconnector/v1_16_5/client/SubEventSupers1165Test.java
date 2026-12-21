@@ -21,4 +21,13 @@ class SubEventSupers1165Test {
         assertTrue(Modifier.isAbstract(RenderTooltipEvent.class.getModifiers()) && Modifier.isAbstract(ViewportEvent.class.getModifiers()),
                 "abstract bases: native listeners cannot see the layer's events");
     }
+
+    @Test
+    void modsPostThePostEventsWithForge36sConstructor() throws NoSuchMethodException {
+        // a mod drawing its own tooltip posts new PostBackground/PostText(stack, lines, matrixStack, x, y, font, width, height)
+        Class<?>[] forge36 = {net.minecraft.world.item.ItemStack.class, java.util.List.class, com.mojang.blaze3d.vertex.PoseStack.class, int.class, int.class,
+                net.minecraft.client.gui.Font.class, int.class, int.class};
+        TooltipPostBackground1165.class.getConstructor(forge36);
+        TooltipPostText1165.class.getConstructor(forge36);
+    }
 }

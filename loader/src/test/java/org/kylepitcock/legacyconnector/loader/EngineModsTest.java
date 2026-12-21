@@ -74,6 +74,8 @@ class EngineModsTest {
     void oldEntriesKeepSkippingAndKeepTheirReason() {
         assertEquals("1.7.10 performance patches; not applicable to 1.21.1", LibraryBridges.obsoleteReason(jar(LegacyVersion.V1_7_10, "FastCraft")));
         assertNotNull(LibraryBridges.obsoleteReason(jar(LegacyVersion.V1_12_2, "foamfix")));
+        assertNotNull(LibraryBridges.obsoleteReason(jar(LegacyVersion.V1_12_2, "gnetum")));
+        assertNotNull(LibraryBridges.obsoleteReason(jar(LegacyVersion.V1_12_2, "fastquit")));
     }
 
     @Test

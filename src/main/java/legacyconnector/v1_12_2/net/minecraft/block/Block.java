@@ -1198,10 +1198,16 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public void addCollisionBoxToList(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB entityBox,
             java.util.List<legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB> collidingBoxes, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, boolean isActualState) {
         if (world == null) return;
-        if (MCC_OWN_BOUNDS.get(getClass())) {
+        if (MCC_OWN_BOUNDS.get(getClass()) || mcc$bounds18 != null || MCC_BOUNDS_BY_STATE.get(getClass())) {
             // 1.12's default: the block's collision box, which is its getBoundingBox unless it says otherwise. A mod block whose bounds come from
             // the world (a multiblock part whose box depends on its place in the structure: a belt part 1/8 high) collides with them; the modern
             // shape asked from here would be the host's default full cube, as the host is already inside the legacy call
+            double[] v = mcc$bounds18;
+            if (v != null && !MCC_OWN_BOUNDS.get(getClass())) {
+                // 1.8's super.addCollisionBoxesToList: the box the mod has just set with setBlockBounds (stairs add several, one per call)
+                addCollisionBoxToList(pos, entityBox, collidingBoxes, new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(v[0], v[1], v[2], v[3], v[4], v[5]));
+                return;
+            }
             addCollisionBoxToList(pos, entityBox, collidingBoxes, getCollisionBoundingBox(state, world, pos));
             return;
         }
@@ -1223,8 +1229,26 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
      * shape: the modern block's shape until the world area forwards getBoundingBox(IBlockAccess).
      */
     public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB mcc$staticBounds(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        double[] v = mcc$bounds18;
+        if (v != null && !MCC_BOUNDS_BY_STATE.get(getClass())) {
+            // a 1.8 block that set its bounds once (constructor: setBlockBounds): its outline and collision box
+            return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(v[0], v[1], v[2], v[3], v[4], v[5]);
+        }
         return null;
     }
+
+    /** 1.8: whether a block's class asks {@code setBlockBoundsBasedOnState} itself (its bounds depend on the position, not once on the block). */
+    public static final ClassValue<Boolean> MCC_BOUNDS_BY_STATE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
+                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                    if (m.getName().equals("setBlockBoundsBasedOnState") && m.getParameterCount() == 2) return true;
+                }
+            }
+            return false;
+        }
+    };
 
     /** Leaves near a removed log start to decay (the modern leaves do it by distance on their own). */
     public void beginLeavesDecay(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
@@ -1352,6 +1376,25 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public void setBlockBoundsBasedOnState(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
     }
 
+    /** 1.8: the tint of a block face by render pass (the tint index of the model); a mod overrides it (water, grass, leaves). */
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        return 0xFFFFFF;
+    }
+
+    /** 1.8: whether a block's class (below the shim's own classes) overrides {@link #colorMultiplier}. */
+    public static final ClassValue<Boolean> MCC_COLOR18 = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
+                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                    if (m.getName().equals("colorMultiplier") && m.getParameterCount() == 3
+                            && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class) return true;
+                }
+            }
+            return false;
+        }
+    };
+
     /** 1.8's render type number (3: a model; -1: invisible). */
     public int getRenderType() {
         return 3;
@@ -1406,8 +1449,27 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             var v = org.kylepitcock.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.bounds(this, state, world, pos, true);
             if (v != null) return v.orElse(NULL_AABB);
         }
+        if (MCC_COLLISION18.get(getClass()) && world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) {
+            // a 1.8 override answers in world coordinates; 1.12's box is relative to the block
+            var box = getCollisionBoundingBox(w, pos, state);
+            return box == null ? NULL_AABB : box.offset(-pos.getX(), -pos.getY(), -pos.getZ());
+        }
         return getBoundingBox(state, world, pos);
     }
+
+    /** 1.8: whether a block's class overrides the 1.8 form {@code getCollisionBoundingBox(World, BlockPos, IBlockState)} (a box in world coordinates). */
+    public static final ClassValue<Boolean> MCC_COLLISION18 = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
+                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                    if (m.getName().equals("getCollisionBoundingBox") && m.getParameterCount() == 3
+                            && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraft.world.World.class) return true;
+                }
+            }
+            return false;
+        }
+    };
 
     /** The highlighted box in world coordinates. */
     public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getSelectedBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,

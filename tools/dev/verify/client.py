@@ -50,8 +50,24 @@ PERFMODS = os.environ.get("PERFMODS") or os.path.join(JAR_ROOT, "run-perfmods")
 SEARCH = ("test-mods-issues/113 test-mods-issues/328 test-mods-issues/329 test-mods-issues/310 test-mods-issues/335 test-mods-issues/327 test-mods-issues/248 test-mods-mcarchive/1.4.7 test-mods-issues/268 test-mods-issues/331 test-mods-issues/284 test-mods-issues/298 test-mods-issues/311 test-mods test-mods2 test-mods3 test-mods-1122 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a "
           "test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods "
           "run-screenshots/mods.aside-20261113 run-subtest/mods-user").split()
-# SEARCH_EXTRA: more jar folders searched first (absolute, or relative to JAR_ROOT), e.g. a test-mods folder on another drive
-SEARCH = os.environ.get("SEARCH_EXTRA", "").split() + SEARCH
+
+
+def split_search_extra(value, root=None):
+    """SEARCH_EXTRA's folders: separated by os.pathsep (';' on Windows, ':' elsewhere) when the value has one, else one folder when the whole
+    value is a folder (absolute, or relative to JAR_ROOT; a path with spaces such as ".../GIT WORK/..."), else separated by whitespace
+    (the old form, still read)."""
+    value = (value or "").strip()
+    if not value:
+        return []
+    if os.pathsep in value and not (os.pathsep == ":" and re.match(r"^[A-Za-z]:[\\/]", value) and value.count(":") == 1):
+        return [v.strip() for v in value.split(os.pathsep) if v.strip()]
+    if os.path.isdir(os.path.join(root or JAR_ROOT, value)):
+        return [value]
+    return value.split()
+
+
+# SEARCH_EXTRA: more jar folders searched first (absolute, or relative to JAR_ROOT), e.g. a test-mods folder on another drive; see split_search_extra
+SEARCH = split_search_extra(os.environ.get("SEARCH_EXTRA", "")) + SEARCH
 # VERIFY_CLIENT_DIR: where the game directories go (default run-verify-client in this checkout), e.g. a folder on a data drive
 CLIENT_DIR = os.path.abspath(os.environ.get("VERIFY_CLIENT_DIR") or os.path.join(ROOT, "run-verify-client"))
 EXT = (".jar", ".zip", ".litemod")
@@ -303,6 +319,25 @@ def extract_data(archive, game_dir):
     return count
 
 
+def perf_jars(perf, mods_dir):
+    """The jars of the performance mod folder to copy into a game's mods folder, as quick-shots.sh chooses them (tools/dev/perfmods_filter.py),
+    with one printed line per jar left out: a jar acting only on a shaderpack the game folder does not hold (EuphoriaPatcher without a
+    Complementary pack copies a download link to the system clipboard on every start, and hidden test clients share the user's clipboard), and
+    a jar whose mandatory dependency is absent (Iris Veil Compat without Veil)."""
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    import perfmods_filter
+    info = {os.path.join(perf, f): perfmods_filter.read_jar(os.path.join(perf, f)) for f in sorted(os.listdir(perf)) if f.endswith(".jar")}
+    for jar in list(info):
+        why = perfmods_filter.shaderpack_ok(info[jar][0], mods_dir)
+        if why:
+            print("perfmods: skipping %s (%s)" % (os.path.basename(jar), why), flush=True)
+            del info[jar]
+    kept, skipped = perfmods_filter.select(info)
+    for jar, missing in skipped.items():
+        print("perfmods: skipping %s (needs %s, not present)" % (os.path.basename(jar), ", ".join(missing)), flush=True)
+    return kept
+
+
 def prepare(jars, game_dir, scripts=(), data=()):
     # VERIFY_KEEP_SAVES=1: keep the saves of an earlier run (a scenario that reopens a world an earlier build or setting saved)
     keep = ("saves",) if os.environ.get("VERIFY_KEEP_SAVES") else ()
@@ -312,13 +347,7 @@ def prepare(jars, game_dir, scripts=(), data=()):
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
     perf = PERFMODS
     if os.path.isdir(perf) and not os.environ.get("NOPERF"):
-        sys.path.insert(0, os.path.join(HERE, ".."))
-        import perfmods_filter  # skips jars whose mandatory dependency is absent (Iris Veil Compat without Veil)
-        kept, skipped = perfmods_filter.select({os.path.join(perf, f): perfmods_filter.read_jar(os.path.join(perf, f))
-                                                for f in os.listdir(perf) if f.endswith(".jar")})
-        for jar, missing in skipped.items():
-            print("perfmods: skipping %s (needs %s, not present)" % (os.path.basename(jar), ", ".join(missing)))
-        for jar in kept:
+        for jar in perf_jars(perf, os.path.join(game_dir, "mods")):
             shutil.copy2(jar, os.path.join(game_dir, "mods", os.path.basename(jar)))
     for ver, jar in jars:
         d = os.path.join(game_dir, "mods", ver)
@@ -417,6 +446,9 @@ class Server:
             envf = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunchEnv.txt")
             if r.returncode != 0 or not os.path.isfile(launch):
                 raise RuntimeError("writeServerSubTestLaunch failed (see %s)" % glog)
+        err = stale_launch_error(launch, "server")
+        if err:
+            raise RuntimeError(err)
         with open(launch, encoding="utf-8") as f:
             cmd = server_command([l.rstrip("\r\n") for l in f if l.strip()])
         env = dict(os.environ)
@@ -496,6 +528,14 @@ def run_scenario(sc, out_root):
         except RuntimeError as e:
             server.stop()
             return "FAIL", str(e)
+    launch = os.environ.get("LAUNCH_FILE", "")
+    if launch and os.path.isfile(launch):
+        err = stale_launch_error(launch, "client")
+        if err:
+            print(err, file=sys.stderr, flush=True)
+            if server is not None:
+                server.stop()
+            return "FAIL", err
     cl = Client(game_dir)
     # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
     # layer's own Scala library on the development class path would otherwise clash with)
@@ -505,6 +545,8 @@ def run_scenario(sc, out_root):
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     glog = open(os.path.join(shots, "gradle.log"), "w")
     cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)
+    import threading
+    threading.Thread(target=lower_priority, args=(cl.proc.pid,), daemon=True).start()
     status, detail = "PASS", ""
     try:
         end = time.time() + WORLD_TIMEOUT
@@ -594,6 +636,152 @@ def free_gb():
     return None
 
 
+def with_heap(lines):
+    """The client's java command with a heap: VERIFY_CLIENT_HEAP (default 3G) as -Xmx and VERIFY_CLIENT_HEAP_MIN (default 1G) as -Xms, put before
+    -cp so they come after the captured JVM arguments file and win over a heap given there (the written launch had none: the JVM default, a
+    quarter of the machine's memory, or the build's 12G screenshot default). A -PshotHeap=<size> in VERIFY_EXTRA is the default for -Xmx too.
+    An empty value leaves that flag out."""
+    flags = []
+    shot = re.search(r"(?:^|\s)-PshotHeap=(\S+)", os.environ.get("VERIFY_EXTRA", ""))
+    mx = os.environ.get("VERIFY_CLIENT_HEAP", shot.group(1) if shot else "3G").strip()
+    ms = os.environ.get("VERIFY_CLIENT_HEAP_MIN", "1G").strip()
+    if mx:
+        flags.append("-Xmx" + mx)
+    if ms:
+        flags.append("-Xms" + ms)
+    if not flags or not lines:
+        return lines
+    at = lines.index("-cp") if "-cp" in lines else 1   # without -cp: right after the java executable
+    return lines[:at] + flags + lines[at:]
+
+
+def _descendants(pid, table):
+    """The process ids below pid in a (pid, parent pid, name) table."""
+    out, todo = [], [pid]
+    while todo:
+        p = todo.pop()
+        for c, parent, name in table:
+            if parent == p and c not in out and c != pid:
+                out.append(c)
+                todo.append(c)
+    return out
+
+
+def _process_table():
+    """(pid, parent pid, name) of every process, or [] when it cannot be read."""
+    try:
+        import psutil  # optional
+        return [(p.pid, p.ppid(), p.name()) for p in psutil.process_iter()]
+    except Exception:
+        pass
+    if os.name == "nt":
+        ps = "Get-CimInstance Win32_Process | ForEach-Object { '{0},{1},{2}' -f $_.ProcessId,$_.ParentProcessId,$_.Name }"
+        try:
+            out = subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.SubprocessError):
+            return []
+        rows = []
+        for line in out.splitlines():
+            parts = line.strip().split(",", 2)
+            if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
+                rows.append((int(parts[0]), int(parts[1]), parts[2]))
+        return rows
+    return []
+
+
+def lower_priority(root_pid, wait=180, quiet=False):
+    """Sets the java processes started below root_pid (the client's launcher shell: Git Bash does not hand a lower priority on to the java it
+    starts) to below normal priority, by their process ids, once each; waits up to `wait` seconds for java to appear. VERIFY_CLIENT_PRIORITY=normal
+    turns it off. Runs in a thread of its own."""
+    if os.environ.get("VERIFY_CLIENT_PRIORITY", "").lower() == "normal":
+        return
+    done, end = set(), time.time() + wait
+    while time.time() < end:
+        table = _process_table()
+        names = {p: n for p, _, n in table}
+        java = [p for p in _descendants(root_pid, table) if names.get(p, "").lower().startswith("java") and p not in done]
+        for p in java:
+            ok = False
+            try:
+                import psutil  # optional
+                proc = psutil.Process(p)
+                proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 10)
+                ok = True
+            except Exception:
+                if os.name == "nt":
+                    ok = subprocess.run(["powershell.exe", "-NoProfile", "-Command", "(Get-Process -Id %d).PriorityClass = 'BelowNormal'" % p],
+                                        capture_output=True, timeout=60).returncode == 0
+                else:
+                    ok = subprocess.run(["renice", "-n", "10", "-p", str(p)], capture_output=True, timeout=60).returncode == 0
+            done.add(p)
+            if not quiet:
+                print("client java %d: %s" % (p, "below normal priority" if ok else "priority not changed"), file=sys.stderr, flush=True)
+        if done:
+            return
+        time.sleep(3)
+
+
+def _argfile_tokens(path):
+    """The arguments of a java @argfile or written launch (one per line; a quoted line is one argument with its backslashes doubled)."""
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f.read().splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if len(line) >= 2 and line[0] == line[-1] == '"':
+                out.append(line[1:-1].replace("\\\\", "\\"))
+            else:
+                out.append(line)
+    return out
+
+
+def missing_launch_entries(launch):
+    """The class path entries a written java launch names that no longer exist: the -cp list and every line of the file
+    -DlegacyClassPath.file names (also inside @argfiles). Any Gradle call that rebuilds :loader:jar deletes the snapshot loader jar a kept
+    launch names, and the game then starts with no legacy mods at all, without an error."""
+    missing = []
+    seen = set()
+
+    def check(p):
+        p = p.strip()
+        if p and p not in seen:
+            seen.add(p)
+            if not os.path.exists(p):
+                missing.append(p)
+
+    def walk(path, depth):
+        toks = _argfile_tokens(path)
+        for i, a in enumerate(toks):
+            if a.startswith("@") and depth < 2:
+                if os.path.isfile(a[1:]):
+                    walk(a[1:], depth + 1)
+                else:
+                    missing.append(a[1:])
+            elif a in ("-cp", "-classpath", "--class-path") and i + 1 < len(toks):
+                for e in toks[i + 1].split(os.pathsep):
+                    check(e)
+            elif a.startswith("-DlegacyClassPath.file="):
+                f = a.split("=", 1)[1]
+                if not os.path.isfile(f):
+                    missing.append(f)
+                    continue
+                with open(f, encoding="utf-8") as cp:
+                    for e in cp.read().splitlines():
+                        check(e)
+    walk(launch, 0)
+    return missing
+
+
+def stale_launch_error(launch, what):
+    """None, or the error for a written launch that names files a later Gradle call deleted."""
+    missing = missing_launch_entries(launch)
+    if not missing:
+        return None
+    return ("the written %s launch %s is stale: %d class path entr%s no longer exist (first: %s); a Gradle call rebuilt the loader jar "
+            "since it was written. Rerun without REUSE (a fresh launch)" % (what, launch, len(missing), "y" if len(missing) == 1 else "ies", missing[0]))
+
+
 def prepare_launch(out_root, servers=False):
     """One Gradle run for the whole run: builds the game and writes the client's java command (writeScreenshotTestLaunch), copied to
     <out_root>/launch so a Gradle run of another job in this checkout cannot change it underneath. Returns the environment that makes
@@ -627,6 +815,7 @@ def prepare_launch(out_root, servers=False):
             elif a.startswith("@") and a.rstrip().endswith("screenshotTestRunProgramArgs.txt"):
                 a = "@" + os.path.join(d, "screenshotTestRunProgramArgs.txt")   # quick-shots.sh copies it into each game directory
             lines.append(a)
+    lines = with_heap(lines)
     with open(os.path.join(d, "screenshotTestLaunch.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("client launch written once (%s); scenarios start java directly" % d, file=sys.stderr, flush=True)

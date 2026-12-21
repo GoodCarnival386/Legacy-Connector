@@ -207,6 +207,19 @@ public final class BridgeMethods {
     /** Returns early for the off hand: {@code if (hand != MAIN_HAND) return <pass>} (1.8.9 had one hand, the mod's method must run once). */
     private static boolean addHandGuard(ClassNode node, InsnList il, Rule rule, Type[] newArgs, int[] slots, Hierarchy h) {
         int pi = rule.guard()[0], hi = rule.guard()[1];
+        if (pi == -1) {
+            // creative tab guard: {@code if (!this.isInCreativeTab(tab)) return;}, as 1.12 mods write it themselves
+            if (hi >= newArgs.length || Type.getReturnType(rule.newDesc()).getSort() != Type.VOID) return false;
+            LabelNode listed = new LabelNode();
+            il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[hi]));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "isInCreativeTab", "(" + newArgs[hi].getDescriptor() + ")Z", false));
+            il.add(new JumpInsnNode(Opcodes.IFNE, listed));
+            il.add(new InsnNode(Opcodes.RETURN));
+            il.add(listed);
+            if ((node.version & 0xFFFF) >= Opcodes.V1_6) il.add(new org.objectweb.asm.tree.FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+            return true;
+        }
         if (pi >= newArgs.length || hi >= newArgs.length) return false;
         String hand = h.relocate("net/minecraft/util/EnumHand");
         Type ret = Type.getReturnType(rule.newDesc());
@@ -443,7 +456,9 @@ public final class BridgeMethods {
             int[] guard = null;
             if (f.length >= 8 && !f[7].isBlank()) {
                 String[] g = f[7].strip().split(",");
-                guard = new int[] {Integer.parseInt(g[0].strip()), Integer.parseInt(g[1].strip())};
+                // "T,<index>": the creative tab guard (a getSubItems of 1.8-1.11 ran only for the tabs the item names)
+                guard = g[0].strip().equals("T") ? new int[] {-1, Integer.parseInt(g[1].strip())}
+                        : new int[] {Integer.parseInt(g[0].strip()), Integer.parseInt(g[1].strip())};
             }
             out.add(new Rule(h.relocate(f[0]), f[1], relocateDesc(f[2], h), f[3], relocateDesc(f[4], h), from, declarationsOnly, guard));
         }
