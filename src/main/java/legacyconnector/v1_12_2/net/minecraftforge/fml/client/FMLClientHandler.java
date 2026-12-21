@@ -136,6 +136,13 @@ public class FMLClientHandler {
 
     // ------------------------------------------------------------------ area R2b
 
+    /**
+     * Forge started a fresh table of the servers' mod lists before a server list or a direct connection (filled by the pings); the modern
+     * server list keeps its own, so there is nothing to reset.
+     */
+    public void setupServerList() {
+    }
+
     /** Connects to a server from a screen (the game's connecting screen; back to the screen when it fails). */
     public void connectToServer(GuiScreen guiMultiplayer, legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ServerData serverEntry) {
         if (serverEntry == null) return;

@@ -199,6 +199,75 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(findDeclared(recipe, "getResultItem", shaped), "the class inherits the default");
     }
 
+    /**
+     * A 1.18.2 mod interface over BakedModel whose default {@code getQuads(state, side, rand, data)} picks the model's key from the model data (Immersive
+     * Engineering's cache key models): the interface gets the 1.21.1 five-argument default through Render1182 and extends the marker it calls through, so
+     * the game's call reaches the data form instead of NeoForge's three-argument default with empty data. The implementing class inherits it.
+     */
+    @Test
+    void a1182ModelInterfaceWithADefaultDataGetQuadsGetsThe1211Default() {
+        String baked = "net/minecraft/client/resources/model/BakedModel";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String old = "(" + head + "Ljava/util/Random;" + md + ")Ljava/util/List;";
+        String shaped = "(" + head + "Lnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;";
+        ClassNode itf = cls("mod/ICacheKeyProvider", "java/lang/Object");
+        itf.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        itf.interfaces.add(baked);
+        MethodNode def = method(itf, ACC_PUBLIC, "getQuads", old);
+        def.instructions.add(new InsnNode(ACONST_NULL));
+        def.instructions.add(new InsnNode(ARETURN));
+        def.maxStack = 1;
+        def.maxLocals = 5;
+        ClassNode model = cls("mod/GeneralModel", "java/lang/Object");
+        model.interfaces.add(itf.name);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(itf);
+        h.add(model);
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        Mc1201Migration.apply(itf, h, t);
+        Mc1201Migration.apply(model, h, t);
+
+        MethodNode bridge = findDeclared(itf, "getQuads", shaped);
+        assertNotNull(bridge, "the interface gets the 1.21.1-shaped default");
+        assertEquals(0, bridge.access & ACC_ABSTRACT);
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "getQuads"));
+        assertTrue(itf.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyQuads1182"), "the interface extends the marker");
+        assertNull(findDeclared(model, "getQuads", shaped), "the class inherits the default");
+    }
+
+    /**
+     * Forge 37-47 models declare {@code useAmbientOcclusion(state)} (and from Forge 41 {@code useAmbientOcclusion(state, renderType)}); 1.21.1 asks
+     * {@code useAmbientOcclusion(state, data, renderType)}. A 1.18.2 and a 1.20.1 model each get exactly one such bridge, through AmbientOcclusionClient1201.
+     */
+    @Test
+    void forge37To47AmbientOcclusionOverridesAnswerThe1211Method() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String shaped = "(" + state + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)Lnet/neoforged/neoforge/common/util/TriState;";
+        for (String source : List.of("1.18.2", "1.20.1")) {
+            ClassNode model = cls("mod/CompositeModel", "java/lang/Object");
+            model.interfaces.add("net/minecraft/client/resources/model/BakedModel");
+            MethodNode byState = method(model, ACC_PUBLIC, "useAmbientOcclusion", "(" + state + ")Z");
+            byState.instructions.add(new InsnNode(ICONST_0));
+            byState.instructions.add(new InsnNode(IRETURN));
+            byState.maxStack = 1;
+            byState.maxLocals = 2;
+            MethodNode byType = method(model, ACC_PUBLIC, "useAmbientOcclusion", "(" + state + "Lnet/minecraft/client/renderer/RenderType;)Z");
+            byType.instructions.add(new InsnNode(ICONST_1));
+            byType.instructions.add(new InsnNode(IRETURN));
+            byType.maxStack = 1;
+            byType.maxLocals = 3;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(model);
+            Mc1201Migration.apply(model, h, Mc1201Tables.forSource(source));
+            long bridges = model.methods.stream().filter(m -> m.name.equals("useAmbientOcclusion") && m.desc.equals(shaped)).count();
+            assertEquals(1, bridges, source);
+            MethodNode bridge = findDeclared(model, "useAmbientOcclusion", shaped);
+            assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_20_1/migrate/AmbientOcclusionClient1201", "useAmbientOcclusion"), source);
+            assertTrue(model.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAmbientOcclusionClient1201"), source);
+        }
+    }
+
     private static MethodInsnNode specialCall(MethodNode m, String owner) {
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESPECIAL && c.owner.equals(owner)) return c;

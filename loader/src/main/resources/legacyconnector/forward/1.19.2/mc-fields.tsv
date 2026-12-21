@@ -969,3 +969,18 @@ net/minecraft/sounds/SoundEvent	CODEC	Lcom/mojang/serialization/Codec;	-	none	or
 # 1.19.2 NetherFeatures vegetation providers (bootstrap locals since 1.19.3): the same weighted lists
 net/minecraft/data/worldgen/features/NetherFeatures	CRIMSON_VEGETATION_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.crimsonVegetationProvider
 net/minecraft/data/worldgen/features/NetherFeatures	WARPED_VEGETATION_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.warpedVegetationProvider
+# the special recipe serializers, typed SimpleRecipeSerializer to 1.19.2 (LegacySimpleRecipeSerializer1192 after the rename): RecipeSerializer since 1.20
+# (moved from forward/1.16.5: 1.18.2 and 1.19.2 jars read them the same way)
+net/minecraft/world/item/crafting/RecipeSerializer	ARMOR_DYE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BOOK_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_EXTENDING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_ROCKET	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR_FADE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	TIPPED_ARROW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BANNER_DUPLICATE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHIELD_DECORATION	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHULKER_BOX_COLORING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SUSPICIOUS_STEW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-

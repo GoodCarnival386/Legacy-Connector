@@ -33,8 +33,6 @@ public final class AstralCollision1165 {
     private static MethodHandle needs;
     private static MethodHandle boxes;
     private static int failures;
-    /** The movement of the {@code collideBoundingBox} call running on this thread; only written while the mod is installed. */
-    private static final ThreadLocal<Vec3> MOVEMENT = new ThreadLocal<>();
 
     private AstralCollision1165() {}
 
@@ -55,16 +53,9 @@ public final class AstralCollision1165 {
         }
     }
 
-    /** Start of {@code collideBoundingBox}: remembers its movement for {@link #withExtraBoxes}. Nothing without the mod. */
-    public static void enter(Vec3 movement) {
-        if (resolve()) MOVEMENT.set(movement);
-    }
-
     /** The block collisions of any other movement, with the mod's extra boxes that touch {@code area} appended. */
-    public static List<VoxelShape> withExtraBoxes(List<VoxelShape> blocks, Entity entity, AABB area) {
-        if (entity == null || !resolve()) return blocks;
-        Vec3 movement = MOVEMENT.get();
-        if (movement == null || alongOneAxis(movement)) return blocks;
+    public static List<VoxelShape> withExtraBoxes(List<VoxelShape> blocks, Entity entity, Vec3 movement, AABB area) {
+        if (entity == null || alongOneAxis(movement) || !resolve()) return blocks;
         List<VoxelShape> extra;
         try {
             if (!(boolean) needs.invokeExact(entity)) return blocks;

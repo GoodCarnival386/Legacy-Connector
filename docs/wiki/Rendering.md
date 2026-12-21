@@ -425,6 +425,42 @@ layer cannot tell those positions from world ones, so it moves none (`RenderShif
 a mod: CustomOreGen's debug wireframes, #295, sit 64 blocks above their veins without one). Until 2026-12 every mod with a shifted
 generator was moved, which hid the world-last effects of ore-adding mods 64 blocks under the ground (Embers' glow particles).
 
+## 1.12.2 world events and the renderer as a listener
+
+A 1.12.2 `World` plays its level events, global sounds and particles on the modern level itself, then tells the legacy
+`IWorldEventListener`s it holds. 1.12.2's `RenderGlobal` was one of those listeners and played the events; the shim's `RenderGlobal`
+is not in the list (the modern level renderer gets the events). Some mods take the renderer out of the list and put a wrapper in its
+place that hands every event on to `RenderGlobal` (Dynamic Trees does, to draw the break progress of whole branches). So the shim's
+`RenderGlobal` implements `IWorldEventListener` as 1.12.2's did, and its `playEvent`, `broadcastSound` and `spawnParticle` do nothing while
+a world is telling its listeners (`World.mcc$dispatching()`): that event is already playing. Called directly by a mod, they play the event
+on the client. `playRecord` always plays, because no world plays records itself. `playSoundToAllNearExcept`, `onEntityAdded` and
+`onEntityRemoved` are empty, as they were in 1.12.2.
+
+1.12.2's own screens that mods open (main menu buttons, Custom Main Menu actions) become the modern screens that do the same job, with the
+open screen as their parent (`ClientGui1122`): options, language, sounds, video, controls, and since 2026-12-21 skin customization
+(`GuiCustomizeSkin`), chat settings (`ScreenChatOptions`) and the snooper settings (`GuiSnooper`, shown as the modern telemetry screen, its
+successor). Not tested in a game client.
+
+## 1.12.2 chat screens, toast stacks and the server ping (client)
+
+- **Chat screens.** A 1.12.2 `GuiChat` opened as itself is the modern chat screen. A mod's subclass (JourneyMap's chat over its full
+  map) is shown as the legacy screen it is, so `GuiChat` carries 1.12.2's own chat: the input line, up and down through the sent
+  messages, Tab completion (`setCompletions`), page up and down and the wheel scrolling the chat, clicks and hovers on chat components
+  (`GuiNewChat.getChatComponent`, `GuiScreen.handleComponentHover`), and Enter sending the message. While such a screen is open the modern
+  chat counts as open (`ChatComponentLegacyChatMixin`), so it shows its whole history as it did in 1.12.2.
+- **Toast stacks.** The game's own toast stack is the modern one. A mod that puts its own stack in place
+  (`mc.toastGui = new MyGuiToast()`, Toast Control) gets 1.12.2's stack: the `visible` slots, the `toastsQueue` (a mod's queue decides
+  which toasts get in) and `GuiToast.ToastInstance`'s slide in and out. That stack replaces the modern one (`ToastComponentLegacyStackMixin`):
+  toasts the game adds enter it as their 1.12.2 class (`AdvancementToast`, `RecipeToast`, `SystemToast`, `TutorialToast`; a native mod's
+  toast is a modded one), the game's lookups (a system toast updating itself) search it, and the game draws it in place of the modern stack.
+  A modern toast wider or taller than 1.12.2's 160 by 32 is drawn from the same corner and can overlap the next slot.
+- **Server ping.** `NetworkManager.createNetworkManagerAndConnect` opens a modern client connection; the mod's status handshake
+  (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
+  requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
+  `/ping`). Mods may open status connections only: a login handshake is refused with a warning.
+
+Not tested in a game client.
+
 ## Legacy HUD overlays: automatic layout and the editor
 
 Old mods drew their meters and readouts where the 1.7.10 or 1.12.2 HUD was empty, usually the top left corner, so a pack of them drew on

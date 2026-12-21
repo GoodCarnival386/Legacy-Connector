@@ -652,7 +652,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         addStat(stat, 1);
     }
 
-    private static final String ACHIEVEMENTS_TAG = "legacyconnector_achievements";
+    /** The record's key; the record itself is Achievements1710's (under PlayerPersisted, kept through death). */
+    private static final String ACHIEVEMENTS_TAG = org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.RECORD_TAG;
 
     /** Achievements earned are remembered in the player's persistent data; other stats count in the modern statistics. */
     public boolean hasAchievementUnlocked(legacyconnector.v1_7_10.net.minecraft.stats.Achievement achievement) {
@@ -660,10 +661,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             return org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.advancementDone(achievement.mcc$advancement,
                     mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
         }
-        var data = mcc$player().getPersistentData();
-        if (data.contains(ACHIEVEMENTS_TAG, 9)) {
-            for (var tag : data.getList(ACHIEVEMENTS_TAG, 8)) if (tag.getAsString().equals(achievement.statId)) return true;
-        }
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.recorded(mcc$player(), achievement.statId)) return true;
         return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp
                 && Boolean.TRUE.equals(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.vanillaUnlocked(sp, achievement));
     }
@@ -685,10 +683,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             }
             return;
         }
-        var data = mcc$player().getPersistentData();
-        var list = data.getList(ACHIEVEMENTS_TAG, 8);
-        list.add(net.minecraft.nbt.StringTag.valueOf(achievement.statId));
-        data.put(ACHIEVEMENTS_TAG, list);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.record(mcc$player(), achievement.statId);
         if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
             // the generated advancement announces it (vanilla toast and chat line); vanilla's own achievements are the game's
             // advancements already. Only an achievement without an advancement keeps 1.7.10's line, in chat.

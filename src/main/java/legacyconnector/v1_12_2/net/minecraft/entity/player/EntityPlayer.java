@@ -839,6 +839,18 @@ public abstract class EntityPlayer extends EntityLivingBase {
         org.kylepitcock.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayVillagerTradeGui(this, merchant);
     }
 
+    /** Phantom: the ender chest inventory ({@link #getInventoryEnderChest}). */
+    @Deprecated
+    protected legacyconnector.v1_12_2.net.minecraft.inventory.InventoryEnderChest enderChest;
+
+    public static legacyconnector.v1_12_2.net.minecraft.inventory.InventoryEnderChest mcc$get$enderChest(EntityPlayer p) {
+        return p.getInventoryEnderChest();
+    }
+
+    public static void mcc$set$enderChest(EntityPlayer p, legacyconnector.v1_12_2.net.minecraft.inventory.InventoryEnderChest v) {
+        if (v != null) p.mcc$enderChest = v;
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.inventory.InventoryEnderChest getInventoryEnderChest() {
         if (mcc$enderChest == null) mcc$enderChest = new legacyconnector.v1_12_2.net.minecraft.inventory.InventoryEnderChest(mcc$player().getEnderChestInventory());
         return mcc$enderChest;
