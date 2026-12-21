@@ -331,6 +331,22 @@ public final class Structures1165 {
         return FLAT_STRUCTURES;
     }
 
+    /**
+     * A write of 1.16's {@code STRUCTURE_FEATURES} (a mod replacing the map with a copy holding its structure): the layer's map takes the written
+     * entries, as reads of the field answer that map.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void setFlatStructureFeatures(Map map) {
+        if (map == null || map == FLAT_STRUCTURES) return;
+        for (Object o : map.entrySet()) {
+            Map.Entry e = (Map.Entry) o;
+            if (e.getKey() instanceof StructureFeature1171<?> feature && e.getValue() instanceof ConfiguredStructureFeature1171<?> configured) {
+                FLAT_STRUCTURES.put(feature, configured);
+            }
+        }
+        FLAT_STRUCTURES.keySet().retainAll(map.keySet());
+    }
+
     /** Whether a superflat world places {@code structure} in any of its biomes: its 1.16 feature is in {@link #FLAT_STRUCTURES}. */
     public static boolean flatAllows(net.minecraft.world.level.levelgen.structure.Structure structure) {
         if (FLAT_STRUCTURES.isEmpty()) return false;
