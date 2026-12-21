@@ -116,8 +116,11 @@ public abstract class InteractWithDoorLegacy1182Mixin implements LegacyDoorBehav
         }
     }
 
-    /** 1.18.2 {@code closeDoorsThatIHaveOpenedOrPassedThrough(level, entity, previous, next)}: closes remembered doors the mob left. Locals as 1.18.2's. */
-    public static void closeDoorsThatIHaveOpenedOrPassedThrough(ServerLevel level, LivingEntity entity, @Nullable Node previous, @Nullable Node next) {
+    /**
+     * 1.18.2 {@code closeDoorsThatIHaveOpenedOrPassedThrough(level, entity, previous, next)}: closes remembered doors the mob left. Locals as 1.18.2's.
+     * Public in 1.18.2; private here (Mixin adds no other static): mods' calls reach it through LegacyInteractWithDoor1182 (mc-calls row).
+     */
+    private static void closeDoorsThatIHaveOpenedOrPassedThrough(ServerLevel level, LivingEntity entity, @Nullable Node previous, @Nullable Node next) {
         Brain<?> brain = entity.getBrain();
         if (brain.hasMemoryValue(MemoryModuleType.DOORS_TO_CLOSE)) {
             Iterator<GlobalPos> iterator = brain.getMemory(MemoryModuleType.DOORS_TO_CLOSE).get().iterator();

@@ -235,7 +235,7 @@ E	net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	start	(Lne
 # with 1.18.2's bodies and locals by InteractWithDoorLegacy1182Mixin; with a legacy mixin on the class, create() gives out the 1.18.2 behavior that runs them
 E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	start	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	protected
 E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	rememberDoorToClose	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/core/BlockPos;)V	private
-E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	public	static
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	static	private source=public
 # 1.18.2 BufferUploader._end drew every immediate buffer (an @Inject at its setupShaderLights call, capturing the byte count, GL index type and shader,
 # sets a mod's uniforms); BufferUploaderLegacy1182Mixin puts back lc$legacyEnd with those locals, run at the head of each immediate draw
 E	com/mojang/blaze3d/vertex/BufferUploader	lc$legacyEnd	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V	static	layer

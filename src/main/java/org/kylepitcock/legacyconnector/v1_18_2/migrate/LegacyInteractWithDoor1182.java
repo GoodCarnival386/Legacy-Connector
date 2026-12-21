@@ -20,6 +20,12 @@ public final class LegacyInteractWithDoor1182 extends Behavior<LivingEntity> {
         this.door = door;
     }
 
+    /** A mod's call of 1.18.2's public {@code InteractWithDoor.closeDoorsThatIHaveOpenedOrPassedThrough(level, entity, previous, next)} (mc-calls row). */
+    public static void closeDoorsThatIHaveOpenedOrPassedThrough(ServerLevel level, LivingEntity entity, net.minecraft.world.level.pathfinder.Node previous,
+            net.minecraft.world.level.pathfinder.Node next) {
+        org.kylepitcock.legacyconnector.mixin.InteractWithDoorLegacyAccess.legacyconnector$closeDoors(level, entity, previous, next);
+    }
+
     @Override
     protected boolean checkExtraStartConditions(ServerLevel level, LivingEntity entity) {
         return door.legacyconnector$canStart(level, entity);
