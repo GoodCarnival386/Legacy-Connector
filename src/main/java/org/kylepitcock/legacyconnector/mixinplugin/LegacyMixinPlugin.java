@@ -400,6 +400,19 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
                     if (translated && LegacyHookTargets.watched(name)) LegacyHookTargets.record(name, mixin.getClassNode(0));
                 }
+                // a put-back on another mod's class (JEI's fluid helper) is applied only when a translated mixin hooks what it puts back: without
+                // one the class stays as its mod built it (the put-back's own code once failed verification on a JEI build and JEI did not load)
+                if (LegacyHookTargets.watched(name)) {
+                    int all = mixins.size();
+                    mixins.removeIf(m -> {
+                        String mixinName = ((IMixinInfo) m).getClassName();
+                        if (LegacyHookTargets.keep(mixinName)) return false;
+                        System.out.println("[LegacyConnector] put-back " + mixinName.substring(mixinName.lastIndexOf('.') + 1) + " not applied to "
+                                + name.replace('/', '.') + ": no translated mixin hooks the method it restores");
+                        return true;
+                    });
+                    before -= all - mixins.size();
+                }
                 if (translatedMixin) {
                     // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
                     LocalCaptureFrames.fullChops(context.getClassNode());
