@@ -12,3 +12,4 @@ virtual	*	setCurrentItemOrArmor	(IL{S}net/minecraft/item/ItemStack;)V	org/kylepi
 virtual	*	getSubItems	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getSubItems
 virtual	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getSubBlocks
 static	net/minecraft/world/biome/Biome	getBiomeGenArray	()[L{S}net/minecraft/world/biome/Biome;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getBiomeGenArray
+virtual	*	getRegistryName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	registryName

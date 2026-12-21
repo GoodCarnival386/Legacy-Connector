@@ -78,3 +78,21 @@ G	net/minecraft/world/biome/Biome	VOID	Lnet/minecraft/world/biome/Biome;	sfield	
 G	net/minecraft/world/biome/Biome	biomeID	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	biomeId	(Lnet/minecraft/world/biome/Biome;)I
 C	net/minecraft/item/ItemArmor	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;II)V	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;ILnet/minecraft/inventory/EntityEquipmentSlot;)V	args	0	1	2:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#armorSlot#(I)Lnet/minecraft/inventory/EntityEquipmentSlot;
 G	net/minecraft/potion/Potion	potionTypes	[Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/PotionTypes189	potionTypes
+M	net/minecraft/server/MinecraftServer	getConfigurationManager	()Lnet/minecraft/server/management/PlayerList;	getPlayerList
+G	net/minecraft/server/management/PlayerList	playerEntityList	Ljava/util/List;	=	getPlayers	()Ljava/util/List;
+M	net/minecraft/block/SoundType	getFrequency	()F	getPitch
+G	net/minecraft/block/Block	soundTypeStone	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	STONE
+G	net/minecraft/block/Block	soundTypeWood	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	WOOD
+G	net/minecraft/block/Block	soundTypeGravel	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	GRAVEL
+G	net/minecraft/block/Block	soundTypeGrass	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	GRASS
+G	net/minecraft/block/Block	soundTypePiston	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	PISTON
+G	net/minecraft/block/Block	soundTypeMetal	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	METAL
+G	net/minecraft/block/Block	soundTypeGlass	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	GLASS
+G	net/minecraft/block/Block	soundTypeCloth	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	CLOTH
+G	net/minecraft/block/Block	soundTypeSand	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	SAND
+G	net/minecraft/block/Block	soundTypeSnow	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	SNOW
+G	net/minecraft/block/Block	soundTypeLadder	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	LADDER
+G	net/minecraft/block/Block	soundTypeAnvil	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	ANVIL
+G	net/minecraft/block/Block	SLIME_SOUND	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	SLIME
+G	net/minecraft/enchantment/Enchantment	effectId	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	enchantmentId	(Lnet/minecraft/enchantment/Enchantment;)I
+G	net/minecraft/potion/Potion	id	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionId	(Lnet/minecraft/potion/Potion;)I
