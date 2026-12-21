@@ -257,14 +257,14 @@ public final class LegacyJarInspector {
                         return null;
                     }
                 }
-                if (ev125 == null && Mc125Jars.enabled() && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
+                if (mcEarly == null && ev125 == null && Mc125Jars.enabled() && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
                     String near = Mc125Jars.detectNear(zip, () -> NotchFingerprint.scores(zip));
                     if (near != null) {
                         Mc125Jars.record(path, near);
                         return null;
                     }
                 }
-                if ((ev125 != null || (Mc125Jars.enabled() && !modLoaderMods.isEmpty())) && Mc125Jars.isMcpNamedServerBuild(zip)) {
+                if (mcEarly == null && (ev125 != null || (Mc125Jars.enabled() && !modLoaderMods.isEmpty())) && Mc125Jars.isMcpNamedServerBuild(zip)) {
                     // a CraftBukkit / MCPC build of a 1.2.x mod: MCP names, neither 1.2.5's obfuscation nor a version this layer has names for
                     Mc125Jars.record(path, "CraftBukkit/MCPC build (game classes named by MCP names in net/minecraft/server); use the client or server build of the mod");
                     return null;
