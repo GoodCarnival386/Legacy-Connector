@@ -34,9 +34,20 @@ class ChunkWrites1165Test {
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value());
         ProtoChunk chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, LevelHeightAccessor.create(0, 256), biomes, null);
         BlockPos pos = new BlockPos(3, 70, 3);
+        BlockPos solid = new BlockPos(4, 40, 4);
         chunk.setPersistedStatus(ChunkStatus.BIOMES);
-        assertNull(ChunkWrites1165.setBlockState(chunk, pos, Blocks.STONE.defaultBlockState(), false));
-        assertEquals(Blocks.AIR, chunk.getBlockState(pos).getBlock(), "left out before the noise step");
+        assertNull(ChunkWrites1165.setBlockState(chunk, pos, Blocks.COBBLESTONE.defaultBlockState(), false));
+        assertNull(ChunkWrites1165.setBlockState(chunk, solid, Blocks.COBBLESTONE.defaultBlockState(), false));
+        assertEquals(Blocks.AIR, chunk.getBlockState(pos).getBlock(), "queued, not written, before the noise step");
+        // the noise fill: terrain below y 64, air above
+        chunk.setBlockState(solid, Blocks.STONE.defaultBlockState(), false);
+        assertEquals(1, ChunkWrites1165.terrainFilled(chunk));
+        assertEquals(Blocks.COBBLESTONE, chunk.getBlockState(pos).getBlock(), "where the terrain left air, the mod's block stays (1.16's fill kept it)");
+        assertEquals(Blocks.STONE, chunk.getBlockState(solid).getBlock(), "where the terrain is solid, the terrain wins (1.16's fill overwrote it)");
+        // after the fill, before the status is recorded: written straight away
+        BlockPos late = new BlockPos(5, 80, 5);
+        ChunkWrites1165.setBlockState(chunk, late, Blocks.GLASS.defaultBlockState(), false);
+        assertEquals(Blocks.GLASS, chunk.getBlockState(late).getBlock(), "a write after the fill goes straight in");
         chunk.setPersistedStatus(ChunkStatus.NOISE);
         ChunkWrites1165.setBlockState(chunk, pos, Blocks.STONE.defaultBlockState(), false);
         assertEquals(Blocks.STONE, chunk.getBlockState(pos).getBlock(), "written once the terrain is there");
