@@ -18,6 +18,10 @@ public final class NativeResults1201 {
     /** The Forge result of the native event's current value, or null for an event this class does not know. */
     public static Event$Result read(Object event) {
         if (event instanceof MobSpawnEvent.PositionCheck e) return spawn(e.getResult());
+        // Forge's ALLOW/DEFAULT/DENY; NeoForge keeps a flag starting at the mobGriefing rule: a handler changed it (ALLOW/DENY) or left it (DEFAULT)
+        if (event instanceof net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) {
+            return e.canGrief() == e.isMobGriefingEnabled() ? Event$Result.DEFAULT : e.canGrief() ? Event$Result.ALLOW : Event$Result.DENY;
+        }
         if (event instanceof MobSpawnEvent.SpawnPlacementCheck e) return placement(e.getResult());
         if (event instanceof MobDespawnEvent e) return switch (e.getResult()) {
             case ALLOW -> Event$Result.ALLOW;
@@ -88,5 +92,6 @@ public final class NativeResults1201 {
         else if (event instanceof MobDespawnEvent e) e.setResult(allow ? MobDespawnEvent.Result.ALLOW : MobDespawnEvent.Result.DENY);
         else if (event instanceof MobEffectEvent.Applicable e) e.setResult(allow ? MobEffectEvent.Applicable.Result.APPLY : MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         else if (event instanceof PlayerSpawnPhantomsEvent e) e.setResult(allow ? PlayerSpawnPhantomsEvent.Result.ALLOW : PlayerSpawnPhantomsEvent.Result.DENY);
+        else if (event instanceof net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) e.setCanGrief(allow);
     }
 }
