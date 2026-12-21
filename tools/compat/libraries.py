@@ -6,6 +6,7 @@ Repeats until nothing changes, so a library needed only by other libraries count
 usage: libraries.py <translation cache dir>...  (run-*/.legacyconnector/cache: the translated jars' neoforge.mods.toml
        carry the legacy mods' required-after dependencies)
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import json, pathlib, re, sys, zipfile, collections
 
 DATA = pathlib.Path(__file__).resolve().parents[2] / "docs" / "data" / "mods.json"

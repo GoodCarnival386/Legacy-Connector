@@ -45,6 +45,26 @@ public final class LegacyArmor1710 {
         });
     }
 
+    /**
+     * The legacy pieces' result applied at the game's armor-reduction stage instead of at the incoming-damage event: the hit keeps its raw
+     * amount for the invulnerability bookkeeping ({@code lastHurt}, i-frames), as in 1.7.10 where {@code attackEntityFrom} stored the raw
+     * damage before {@code ApplyArmor} ran. A hit the armor absorbs whole still grants its i-frames, hurt animation and knockback.
+     *
+     * @param legacyLeft damage left after {@code ApplyArmor} for the amount the event carried
+     * @param excludeLegacyPoints true when the modern formula must not count the legacy pieces' armor points again
+     */
+    static void applyLegacyReduction(DamageContainer container, LivingEntity living, float legacyLeft, boolean excludeLegacyPoints) {
+        AttributeInstance armor = living.getAttribute(Attributes.ARMOR);
+        container.addModifier(DamageContainer.Reduction.ARMOR, (c, reduction) -> {
+            float damage = c.getNewDamage();
+            float left = Math.max(0.0F, Math.min(damage, legacyLeft));
+            if (left <= 0.0F) return damage;
+            float points = armor == null ? 0.0F : excludeLegacyPoints ? modernPoints(armor) : (float) armor.getValue();
+            float toughness = (float) living.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+            return damage - CombatRules.getDamageAfterAbsorb(living, left, c.getSource(), points, toughness);
+        });
+    }
+
     /** The armor attribute's value without the legacy pieces' modifiers, clamped as the attribute itself is. */
     static float modernPoints(AttributeInstance armor) {
         double base = armor.getBaseValue();

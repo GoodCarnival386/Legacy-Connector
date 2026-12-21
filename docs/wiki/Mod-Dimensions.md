@@ -110,6 +110,12 @@ Client and server need the same setting: the client maps the key the server send
 the dimension's legacy provider). Names cover the 1.7.10 layer and the versions running on its shim (1.6.4, 1.5.2, 1.4.7, 1.2.5); 1.12.2
 dimensions stay `legacyconnector:dim_<id>`.
 
+**Two keys of one 1.12.2 dimension.** A save upgraded from an older build can load both the named key (`erebus:erebus`) and the old
+`legacyconnector:dim_<id>`. `DimensionManager.getWorld(id)` then answers the level that has players. Each level's generator makes
+the mod's chunk generator over its own level (bound when the level loads, `LegacyChunkGenerator1122.bind`), never over the other key's
+level. Before this, decoration on a worker read the other level's chunks while the server thread waited on this one, and the server froze
+on first entry (#526; client scenario `erebus526-two-keys`).
+
 ## Modern terrain for mod dimensions
 
 Off by default; `worldgen.modernDimensionTerrain = eligible` turns it on for the dimensions it suits: a 1.7.10 mod dimension whose

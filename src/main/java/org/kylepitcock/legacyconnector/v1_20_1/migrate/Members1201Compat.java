@@ -87,12 +87,21 @@ public final class Members1201Compat {
         return !state.isAir() || entity.isFallFlying();
     }
 
-    /** 1.20.1 {@code LivingEntity.removeSoulSpeed()}: soul speed is an enchantment location effect now; the next location update removes it. */
+    /**
+     * 1.20.1 {@code LivingEntity.removeSoulSpeed()}: soul speed is an enchantment location effect now; the next location update removes it. On an entity
+     * whose class overrides the soul speed methods (a super call) it ends the enchantment's active effects ({@link LegacySoulSpeed}).
+     */
     public static void removeSoulSpeed(net.minecraft.world.entity.LivingEntity entity) {
+        if (LegacySoulSpeed.overridden(entity)) LegacySoulSpeed.removeNative(entity);
     }
 
     /** 1.20.1 {@code LivingEntity.tryAddSoulSpeed()}: runs the location-changed enchantment effects, which add or remove soul speed in 1.21.1. */
     public static void tryAddSoulSpeed(net.minecraft.world.entity.LivingEntity entity) {
+        // an entity whose class overrides the soul speed methods (a super call): the soul speed enchantment's effects alone
+        if (LegacySoulSpeed.overridden(entity)) {
+            LegacySoulSpeed.addNative(entity);
+            return;
+        }
         if (entity.level() instanceof net.minecraft.server.level.ServerLevel level) {
             net.minecraft.world.item.enchantment.EnchantmentHelper.runLocationChangedEffects(level, entity);
         }

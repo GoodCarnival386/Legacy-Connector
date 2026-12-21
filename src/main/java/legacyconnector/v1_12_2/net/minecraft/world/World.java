@@ -773,6 +773,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         modernState = deepslateVariant(p, modernState);
         modernState = joinChest(p, modernState, flags);
+        modernState = joinDoor(p, modernState, flags);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
             return false; // into a modern structure / observed as a build
@@ -823,6 +824,38 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                         block.getClass().getName(), e);
             }
         }
+    }
+
+    /**
+     * A 1.12 door half stores only half of the door's state (lower: facing and open, upper: hinge and powered) and each half's
+     * {@code getActualState} reads the rest from its partner; the modern door keeps all four on both halves. A half set next to its partner
+     * (a generator or an item placing a vanilla door block by block, or from the legacy meta) takes facing/open from the lower and
+     * hinge/powered from the upper, and the partner is brought to the same combination, so the two halves never disagree (#339).
+     */
+    private BlockState joinDoor(net.minecraft.core.BlockPos p, BlockState state, int flags) {
+        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)
+                || !state.hasProperty(net.minecraft.world.level.block.DoorBlock.HALF)) return state;
+        var half = state.getValue(net.minecraft.world.level.block.DoorBlock.HALF);
+        boolean lower = half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+        var np = lower ? p.above() : p.below();
+        if (outsideRegion(np)) return state;
+        BlockState n = acc().getBlockState(np);
+        if (n.getBlock() != state.getBlock() || !n.hasProperty(net.minecraft.world.level.block.DoorBlock.HALF)
+                || n.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == half) return state;
+        var lo = lower ? state : n;
+        var up = lower ? n : state;
+        var facing = net.minecraft.world.level.block.DoorBlock.FACING;
+        var open = net.minecraft.world.level.block.DoorBlock.OPEN;
+        var hinge = net.minecraft.world.level.block.DoorBlock.HINGE;
+        var powered = net.minecraft.world.level.block.DoorBlock.POWERED;
+        BlockState lo2 = lo.setValue(hinge, up.getValue(hinge)).setValue(powered, up.getValue(powered));
+        BlockState up2 = up.setValue(facing, lo.getValue(facing)).setValue(open, lo.getValue(open));
+        BlockState partner = lower ? up2 : lo2;
+        if (partner != n) {
+            if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(np, partner, 2);
+            else acc().setBlock(np, partner, (flags & ~1) | 16);
+        }
+        return lower ? lo2 : up2;
     }
 
     /**
@@ -1474,6 +1507,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live == null) return;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return;
         live.sendBlockUpdated(modern(pos), StatesBridge1122.toModern(oldState), StatesBridge1122.toModern(newState), flags);
+        mcc$saveTileChunk(live, pos);
+    }
+
+    /**
+     * 1.12 saved every chunk that held entities on save-all ({@code Chunk.needsSaving}), so a tile entity changed without markDirty still
+     * reached the disk when the mod told clients about it. 1.21 saves only chunks marked unsaved: a notification at a tile entity marks its chunk.
+     */
+    private static void mcc$saveTileChunk(Level live, BlockPos pos) {
+        if (!(live instanceof ServerLevel sl)) return;
+        net.minecraft.core.BlockPos mp = modern(pos);
+        var chunk = sl.getChunkSource().getChunkNow(mp.getX() >> 4, mp.getZ() >> 4);
+        if (chunk != null && chunk.getBlockEntity(mp) != null) chunk.setUnsaved(true);
     }
 
     /**

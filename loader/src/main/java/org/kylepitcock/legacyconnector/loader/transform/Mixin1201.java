@@ -220,12 +220,13 @@ final class Mixin1201 {
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         ClassNode moved = splitMoved(node, st);
-        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st);
+        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
         List<String> selectors = movedSelectors(moved);
         applyOne(moved, srg, h, t, st, forge);
         guardDataFix(moved, st);
+        guardLootHooks(moved, st);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -239,6 +240,62 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /** The layer's stand-ins of the loot data: a legacy hook there must never empty the loot tables after it ({@link #guardLootHooks}). */
+    static final Set<String> LOOT_STAND_INS = Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+
+    /**
+     * Each {@code @Inject} handler (void) of a mixin whose targets are all loot stand-ins ({@link #LOOT_STAND_INS}: 1.19.2's LootTables, 1.20.1's
+     * LootDataManager) runs in a try/catch ({@code LootHookGuard1201}): when its first parameter is the tables' JSON map, a deep copy is taken before the body,
+     * and when the body throws the map is put back from it; the failure is logged once per handler with the mod's mixin, and the load goes on. Other
+     * injectors (a @Redirect of the parse loop) are left as they are: skipping their work would drop tables; the stand-in's own fallback covers them.
+     * Returns the number guarded.
+     */
+    static int guardLootHooks(ClassNode node, Stats st) {
+        List<String> targets = targetsOf(node);
+        if (targets.isEmpty() || !LOOT_STAND_INS.containsAll(targets)) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            boolean inject = false;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (AnnotationNode a : list) inject |= "Lorg/spongepowered/asm/mixin/injection/Inject;".equals(a.desc);
+            }
+            if (!inject || m.instructions.size() == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) continue;
+            if (!Type.getReturnType(m.desc).equals(Type.VOID_TYPE)) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            boolean isStatic = (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
+            int first = isStatic ? 0 : 1;
+            boolean map = args.length > 0 && args[0].getSort() == Type.OBJECT && args[0].getInternalName().equals("java/util/Map");
+            int snap = m.maxLocals;
+            m.maxLocals = snap + 1;
+            String guard = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LootHookGuard1201";
+            org.objectweb.asm.tree.InsnList before = new org.objectweb.asm.tree.InsnList();
+            if (map) {
+                before.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
+                before.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, guard, "snapshot", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            } else before.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            before.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ASTORE, snap));
+            org.objectweb.asm.tree.LabelNode start = new org.objectweb.asm.tree.LabelNode(), end = new org.objectweb.asm.tree.LabelNode(),
+                    handler = new org.objectweb.asm.tree.LabelNode();
+            before.add(start);
+            m.instructions.insert(before);
+            m.instructions.add(end);
+            m.instructions.add(handler);
+            m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(node.name.replace('/', '.') + "." + m.name));
+            if (map) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
+            else m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, snap));
+            m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, guard, "failed",
+                    "(Ljava/lang/Throwable;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", false));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+            if (m.tryCatchBlocks == null) m.tryCatchBlocks = new ArrayList<>();
+            m.tryCatchBlocks.add(new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, "java/lang/Throwable"));
+            m.maxStack = Math.max(m.maxStack, 4);
+            n++;
+        }
+        if (n > 0) st.repair.notes.add("Mixin " + node.name + ": " + n + " loot table hook(s) guarded: a failure is logged once and the tables stay as they were before the hook");
+        return n;
     }
 
     /** Vanilla's data fixing: a legacy handler there must never fail vanilla's own load ({@link #guardDataFix}). */
@@ -654,6 +711,9 @@ final class Mixin1201 {
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
+        // a redirect of the Abilities.mayfly read (survival flight toggle): 1.21.1 players call mayFly() instead
+        int mayFly = MayflyRedirect1201.apply(node, targets);
+        if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
@@ -3204,7 +3264,9 @@ final class Mixin1201 {
         Map<String, String> fields = new java.util.HashMap<>();   // old name + desc -> new name
         Map<String, String> methods = new java.util.HashMap<>();
         for (org.objectweb.asm.tree.FieldNode f : node.fields) {
-            if (!hasAnnotation(f.visibleAnnotations, f.invisibleAnnotations, SHADOW_DESC) || f.name.indexOf('$') >= 0) continue;
+            // names with '$' are skipped, except a local an anonymous class captured (val$data of ServerStatusPinger$1 is val$serverData now: the
+            // captured local was renamed)
+            if (!hasAnnotation(f.visibleAnnotations, f.invisibleAnnotations, SHADOW_DESC) || f.name.indexOf('$') >= 0 && !f.name.startsWith("val$")) continue;
             for (String target : targets) {
                 String r = t.renamedMember(target, f.name, ":" + f.desc);
                 if (!r.equals(f.name)) {
@@ -3775,9 +3837,51 @@ final class Mixin1201 {
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
+        String emulated = desc.startsWith("(") ? emulatedDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, desc, ctx.t) : null;
+        if (emulated != null) newDesc = emulated;
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;
         ctx.st.stringsMoved++;
         return (newOwner == null ? "" : "L" + newOwner + ";") + name + newDesc;
+    }
+
+    /**
+     * The descriptor of a method the layer puts back on a 1.21.1 class ({@code E} rows of {@code mixin-targets.tsv}) that {@code desc} names with every
+     * class mapped, stand-ins included; null when there is none. A selector keeps a stand-in class's old name in its descriptor because no 1.21.1 method
+     * takes the stand-in ({@link #mapDescriptor}); a method the layer adds takes it (1.16.5's per-sprite atlas step takes the layer's 1.16 sprite info),
+     * and the selector with the old name matched nothing.
+     */
+    private static String emulatedDescriptor(java.util.Collection<String> owners, String name, String desc, Mc1201Tables t) {
+        String all = null;
+        for (String o : owners) {
+            List<String> descs = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(o, name);
+            if (descs.isEmpty()) continue;
+            if (all == null) all = mapAllClasses(desc, t);
+            for (String d : descs) if (d.equals(all)) return d;
+            // a selector without the return type (name(args)) matches the emulated method's arguments
+            int close = all.indexOf(')');
+            if (close == all.length() - 1) for (String d : descs) if (d.startsWith(all)) return all;
+        }
+        return null;
+    }
+
+    /** {@code desc} with every class the class table maps renamed, stand-ins included. */
+    private static String mapAllClasses(String desc, Mc1201Tables t) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < desc.length()) {
+            char c = desc.charAt(i);
+            int semi = c == 'L' ? desc.indexOf(';', i) : -1;
+            if (semi < 0) {
+                out.append(c);
+                i++;
+                continue;
+            }
+            String cls = desc.substring(i + 1, semi);
+            String r = t.classes.get(cls);
+            out.append('L').append(r != null ? r : cls).append(';');
+            i = semi + 1;
+        }
+        return out.toString();
     }
 
     private static String descForLookup(String rest) {

@@ -255,11 +255,14 @@ public final class MiscCompat {
                 builder.define(accessor, value);
                 return;
             }
-            // after the entity exists (a mixin at the end of Entity.<init>): the id was defined with its default by LegacyEntityData; this sets the value wanted
-            try {
-                data.set(accessor, value);
-            } catch (RuntimeException e) {
-                // undefined id: nothing to set
+            // after the entity exists (a mixin at the end of Entity.<init>): the id was defined with its default by LegacyEntityData; this sets the value
+            // wanted. An id reserved only now (the handler's class reserved it in its static initializer) is added to this entity's data, as 1.16 did.
+            if (!LegacyEntityData.defineLate(data, accessor, value)) {
+                try {
+                    data.set(accessor, value);
+                } catch (RuntimeException e) {
+                    // undefined id: nothing to set
+                }
             }
             return;
         }
@@ -1460,6 +1463,9 @@ public final class MiscCompat {
         com.mojang.serialization.Codec<Object> legacy = new com.mojang.serialization.Codec<>() {
             @Override
             public <U> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<Object, U>> decode(com.mojang.serialization.DynamicOps<U> ops, U input) {
+                // the mod's predicate reads (ItemPredicate.fromJson, ...) use the ops of this decode, whose registries know the tags being loaded
+                com.mojang.serialization.DynamicOps<?> before = CritCompat.CURRENT.get();
+                CritCompat.CURRENT.set(ops);
                 try {
                     com.google.gson.JsonObject json = CritCompat.asObject(ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input));
                     net.minecraft.advancements.critereon.ContextAwarePredicate player = json.has("player")
@@ -1470,6 +1476,9 @@ public final class MiscCompat {
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
                     return com.mojang.serialization.DataResult.error(() -> "Cannot read the conditions of replaced trigger " + trigger.getClass().getName() + ": " + cause);
+                } finally {
+                    CritCompat.CURRENT.set(before);
+                    if (before == null) CritCompat.CURRENT.remove();
                 }
             }
 

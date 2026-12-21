@@ -1210,6 +1210,11 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   A `T` row moves an `@At` at the old `Info` constructor to the stand-in's (`LegacySpriteInfo1192`, whose `width`/`height` mods write). A 1.19.2
   sprite class that copies the sprite it replaces (images, position) writes the inherited `u0`-`v1` (opened by the access transformer) and
   `mainImage`; `LegacyAtlasSprite1192.adopt` gives it the replaced sprite's contents. 1.19.2's `PngInfo` is the 1.16.5 stand-in (`PngInfo1165`).
+  `getBasicSpriteInfos(resourceManager, names)` (the loop over the per-texture step) and `getResourceLocation(name)` (a texture's file) are back too:
+  a library's variant for ModernFix injects at the loop's return and reads each texture's metadata again through the file. The loader reaches the
+  step through the loop, one texture at a time and serialized per atlas (mixins gather into plain maps), with a resource manager that answers the
+  texture's 1.19.2 file with the resource the 1.21.1 atlas source found (`TextureResources1192`: a 1.21.1 sprite name need not be a file). A legacy
+  mixin that throws there costs only that texture's legacy frame size (logged once); it no longer rolls back the resource reload.
 - **Mod packs.** Forge 1.19.2-1.20.1 built each mod's own pack in `ResourcePackLoader.createPackForMod(IModFileInfo)`, which returned the
   `PathPackResources`; mods hook it to set the pack up (a texture library reads the mod's `pack.mcmeta` there and serves an overrides folder of
   connecting models). NeoForge 1.21.1's method returns a supplier of vanilla path packs, so the old one was never called for the packs the game

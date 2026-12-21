@@ -182,7 +182,9 @@ public final class RecipeCompat {
 
     /** Remembers the id a recipe was handed out or decoded under (see {@link #getId}). */
     public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
-        if (recipe != null && id != null) KNOWN_IDS.put(recipe, id);
+        // a read first: mods list every recipe of a type per item they show (thousands of times while a recipe viewer builds its lists at join), and the
+        // read takes no lock where the write locks a segment and churns weak references
+        if (recipe != null && id != null && !id.equals(KNOWN_IDS.get(recipe))) KNOWN_IDS.put(recipe, id);
     }
 
     /**

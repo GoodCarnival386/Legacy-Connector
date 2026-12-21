@@ -608,6 +608,26 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     }
 
     /**
+     * The plain stack of a fluid that exists only with a tag (a blockless fluid whose colour is asked of the stack: Thermal's potion fluid takes it
+     * from the potion in the tag). Its tagless stack is a placeholder with the mod's fallback colour (flat pink in the ingredient list); the
+     * tagged stacks of its recipes stay reachable from the recipes, buckets and tanks.
+     */
+    static List<net.neoforged.neoforge.fluids.FluidStack> untaggedStackDependentFluids() {
+        List<net.neoforged.neoforge.fluids.FluidStack> out = new ArrayList<>();
+        for (var legacy : FluidBridge1122.fluidTypes().values()) {
+            try {
+                if (legacy.getBlock() != null) continue;
+                if (!org.kylepitcock.legacyconnector.v1_12_2.gui.LegacyMenu1122.overrides(legacy, "getColor", legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack.class)) continue;
+                var modern = FluidBridge1122.modernOf(legacy);
+                if (modern != null) out.add(new net.neoforged.neoforge.fluids.FluidStack(modern, 1000));
+            } catch (RuntimeException | LinkageError e) {
+                // a fluid that cannot be asked stays listed
+            }
+        }
+        return out;
+    }
+
+    /**
      * The modern stacks a hidden 1.12 stack stands for. JEI 1.12 hid exactly that subtype, or every subtype for the wildcard metadata; a subtype
      * that has no modern item of its own (never listed, so never shown) hides nothing, where converting it would hide the item's base variant
      * (a mod hiding its unused metadata 4 hid the first variant the players need).
@@ -634,6 +654,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s && !s.isEmpty()) items.addAll(hiddenStacks(s));
             else if (o instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack f) fluids.add(FluidBridge1122.toModern(f));
         }
+        fluids.addAll(untaggedStackDependentFluids());
         try {
             if (!items.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, items);
             if (!fluids.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(NeoForgeTypes.FLUID_STACK, fluids);
@@ -1251,6 +1272,10 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
 
         /** The legacy slots as modern ones (an item slot's item sat one pixel inside its frame). */
         void emit(IRecipeLayoutBuilder builder) {
+            // slots whose lists have the same length (more than one entry) are index-parallel when a wrapper folds several recipes into one
+            // (Thermal's potion fills: bottle i + fluid i -> potion i): a lookup of one of them must show the matching entry of the others
+            Map<Integer, List<IRecipeSlotBuilder>> bySize = new LinkedHashMap<>();
+            Map<Integer, boolean[]> roles = new LinkedHashMap<>();
             for (var e : items.slots.entrySet()) {
                 int index = e.getKey();
                 var s = e.getValue();
@@ -1260,6 +1285,10 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                 for (Object o : s.stacks) if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack st && !st.isEmpty()) stacks.add(Stacks1122.toModern(st));
                 if (s.input) addDeepslate(stacks);
                 slot.addItemStacks(stacks);
+                if (stacks.size() > 1 && !s.stacks.isEmpty() && stacks.size() == s.stacks.size()) {
+                    bySize.computeIfAbsent(stacks.size(), k -> new ArrayList<>()).add(slot);
+                    roles.computeIfAbsent(stacks.size(), k -> new boolean[2])[s.input ? 0 : 1] = true;
+                }
                 if (s.background != null) slot.setBackground(modern(s.background), -1, -1);
                 if (!items.tooltips.isEmpty()) {
                     slot.addRichTooltipCallback((view, tooltip) -> {
@@ -1288,6 +1317,10 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                 }
                 slot.setFluidRenderer(s.capacity, s.showCapacity, s.w, s.h);
                 slot.addIngredients(NeoForgeTypes.FLUID_STACK, stacks);
+                if (stacks.size() > 1 && stacks.size() == s.stacks.size()) {
+                    bySize.computeIfAbsent(stacks.size(), k -> new ArrayList<>()).add(slot);
+                    roles.computeIfAbsent(stacks.size(), k -> new boolean[2])[s.input ? 0 : 1] = true;
+                }
                 if (s.overlay != null) slot.setOverlay(modern(s.overlay), 0, 0);
                 if (s.background != null) slot.setBackground(modern(s.background), 0, 0);
                 if (!fluids.tooltips.isEmpty()) {
@@ -1304,6 +1337,15 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                         }
                         for (String l : lines) tooltip.add(Component.literal(l));
                     });
+                }
+            }
+            for (var e : bySize.entrySet()) {
+                var r = roles.get(e.getKey());
+                if (e.getValue().size() < 2 || !r[0] || !r[1]) continue;
+                try {
+                    builder.createFocusLink(e.getValue().toArray(new IRecipeSlotBuilder[0]));
+                } catch (RuntimeException | LinkageError ex) {
+                    // a JEI without focus links keeps the slots independent
                 }
             }
             for (var e : others.entrySet()) emitCustom(builder, e.getKey(), e.getValue());

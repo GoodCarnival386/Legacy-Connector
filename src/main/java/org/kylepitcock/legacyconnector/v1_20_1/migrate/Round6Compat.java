@@ -480,6 +480,18 @@ public final class Round6Compat {
     }
 
     /**
+     * {@code x instanceof} Forge's {@code DelegatingPackResources}. Forge 1.20.1 served every mod's resources through that class, so a mod tested a resource's
+     * source pack with it to tell mod resources from vanilla ones; here each mod has its own pack ({@code mod/<id>}), and {@code mod_resources} and the layer's
+     * generated packs hold the converted ones. Such a pack, or the facade itself, is one.
+     */
+    public static boolean isModResourcePack(Object pack) {
+        if (pack instanceof legacyconnector.v1_20_1.net.minecraftforge.resource.DelegatingPackResources) return true;
+        if (!(pack instanceof net.minecraft.server.packs.PackResources p)) return false;
+        String id = p.packId();
+        return id != null && (id.startsWith("mod/") || id.equals("mod_resources") || id.startsWith("legacyconnector"));
+    }
+
+    /**
      * {@code x instanceof BowlFoodItem} (gone in 1.21.1): the layer's stand-in a mod's own bowl food extends ({@code LegacyBowlFoodItem}), or one of
      * the vanilla items that were a {@code BowlFoodItem} in 1.20.1 (mushroom stew, beetroot soup, rabbit stew; plain items with a food component that
      * leaves a bowl in 1.21.1). Suspicious stew was its own class then and is not one. A cast to the class keeps the stand-in.

@@ -54,6 +54,8 @@ public final class ItemStack {
     private NBTTagCompound mcc$tagView;
     private CustomData mcc$tagSource;
     private net.minecraft.core.component.DataComponentPatch mcc$tagExtra;
+    /** The firework keys the tag view shows ({@code FireworkTags}). */
+    private CompoundTag mcc$tagFireworks;
 
     public ItemStack(Block block) {
         this(block, 1);
@@ -388,21 +390,24 @@ public final class ItemStack {
         // As 1.7.10: a stack whose tag was assigned an (empty) compound has one. Code such as
         // "if (!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();" relies on it.
         return mcc$stack.get(DataComponents.CUSTOM_DATA) != null || (mcc$stack.isEmpty() && mcc$looseTag != null)
-                || org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.extra(mcc$stack) != null;
+                || org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.extra(mcc$stack) != null
+                || org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags.mirror(mcc$stack) != null;
     }
 
     public NBTTagCompound getTagCompound() {
         CustomData data = mcc$stack.get(DataComponents.CUSTOM_DATA);
         var extra = org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.extra(mcc$stack);
-        if (data == null && extra == null) {
+        CompoundTag fw = org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags.mirror(mcc$stack);
+        if (data == null && extra == null && fw == null) {
             if (mcc$stack.isEmpty() && mcc$looseTag != null) return mcc$looseTag;
             mcc$tagView = null;
             mcc$tagSource = null;
             mcc$tagExtra = null;
             return null;
         }
-        if (mcc$tagView == null || mcc$tagSource != data || !java.util.Objects.equals(mcc$tagExtra, extra)) {
+        if (mcc$tagView == null || mcc$tagSource != data || !java.util.Objects.equals(mcc$tagExtra, extra) || !java.util.Objects.equals(mcc$tagFireworks, fw)) {
             CompoundTag copy = data == null ? new CompoundTag() : data.copyTag();
+            if (fw != null) copy.merge(fw);
             if (extra != null) {
                 var carried = org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.encode(extra);
                 if (carried != null) copy.put(org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.KEY, carried);
@@ -414,6 +419,7 @@ public final class ItemStack {
             mcc$tagView = view;
             mcc$tagSource = data;
             mcc$tagExtra = extra;
+            mcc$tagFireworks = fw;
         }
         return mcc$tagView;
     }
@@ -453,6 +459,8 @@ public final class ItemStack {
             raw = raw.copy();
             raw.remove(key);
         }
+        raw = org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags.takeFrom(mcc$stack, raw);
+        mcc$tagFireworks = org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags.mirror(mcc$stack);
         CustomData current = mcc$stack.get(DataComponents.CUSTOM_DATA);
         if (base[0] != null && current != base[0]) raw = mcc$merge(tag, base[0].copyTag(), raw, current, key);
         if (carried && raw.isEmpty()) mcc$stack.remove(DataComponents.CUSTOM_DATA);

@@ -40,6 +40,14 @@ public abstract class Entity implements ICommandSender {
     @Deprecated
     public double prevPosX;
     private double mcc$local_prevPosX;
+    /** Phantom field: the distance walked (limb swing of capes and bobbing), the modern {@code walkDist}. */
+    @Deprecated
+    public float distanceWalkedModified;
+    private float mcc$local_distanceWalkedModified;
+    /** Phantom field: the distance walked until the last tick, the modern {@code walkDistO}. */
+    @Deprecated
+    public float prevDistanceWalkedModified;
+    private float mcc$local_prevDistanceWalkedModified;
     /** Phantom field: accesses are redirected to {@code mcc$get$prevPosY}. */
     @Deprecated
     public double prevPosY;
@@ -464,6 +472,28 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    public static float mcc$get$distanceWalkedModified(Entity e) {
+        var m = e.mcc$entity;
+        return m != null ? m.walkDist : e.mcc$local_distanceWalkedModified;
+    }
+
+    public static void mcc$set$distanceWalkedModified(Entity e, float v) {
+        var m = e.mcc$entity;
+        if (m != null) m.walkDist = v;
+        else e.mcc$local_distanceWalkedModified = v;
+    }
+
+    public static float mcc$get$prevDistanceWalkedModified(Entity e) {
+        var m = e.mcc$entity;
+        return m != null ? m.walkDistO : e.mcc$local_prevDistanceWalkedModified;
+    }
+
+    public static void mcc$set$prevDistanceWalkedModified(Entity e, float v) {
+        var m = e.mcc$entity;
+        if (m != null) m.walkDistO = v;
+        else e.mcc$local_prevDistanceWalkedModified = v;
+    }
+
     public static double mcc$get$prevPosX(Entity e) {
         var m = e.mcc$entity;
         return m != null ? m.xo : e.mcc$local_prevPosX;
@@ -559,7 +589,10 @@ public abstract class Entity implements ICommandSender {
      * wrote the server's near-zero motion to the client every tick, which cancelled every jump).
      */
     private static void mcc$velocityChanged(net.minecraft.world.entity.Entity m) {
-        if (!(m instanceof net.minecraft.server.level.ServerPlayer)) m.hurtMarked = true;
+        if (m instanceof net.minecraft.server.level.ServerPlayer) return;
+        // a mob's motion writes inside its own update are routine movement (Invasion's mobs wrote every tick: 150+ velocity packets a second)
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyMobHost.mcc$inOwnTick(m)) return;
+        m.hurtMarked = true;
     }
 
     public static double mcc$get$motionX(Entity e) {

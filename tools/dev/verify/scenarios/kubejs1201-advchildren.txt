@@ -1,0 +1,8 @@
+# 1.20.1 Advancement.getChildren(): KubeJS's AdvancementJS wrapper lists an advancement's children through it (scripts walk the tree). 1.21.1
+# keeps the links in the AdvancementTree's nodes; the call had no row and answered an empty default. A new mc-calls row (B2 G3-2) reads the
+# node's children. The wrapper of minecraft:story/root lists as many children as the server tree's node has (control), and more than none.
+mods: 1.20.1 kubejs-forge-2001.6.5
+mods: 1.20.1 rhino-forge-2001.2.3
+mods: 1.20.1 architectury-9.2.14-forge
+wait 40
+expect ^ADVCHILDREN ([1-9][0-9]*)=\1$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var RL=Java.type('net.minecraft.resources.ResourceLocation');var h=server.getAdvancements().get(RL.parse('minecraft:story/root'));var C=Java.type('java.lang.Class').forName('dev.latvian.mods.kubejs.player.AdvancementJS');var js=C.getConstructors()[0].newInstance(h);var n=0;var it=server.getAdvancements().tree().get(h).children().iterator();while(it.hasNext()){it.next();n++;}return 'ADVCHILDREN '+js.getChildren().size()+'='+n;}catch(e){return 'ERR '+e;}}})).get()

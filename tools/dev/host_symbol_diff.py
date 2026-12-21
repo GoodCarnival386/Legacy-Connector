@@ -5,6 +5,7 @@ what happened to them between two host versions (jar sets given as classpath fil
 usage: hostdiff.py --classes DIR [--classes DIR ...] --old CPFILE --new CPFILE --out TSV [--summary JSON]
 CPFILE: one jar path per line.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse, json, os, struct, sys, zipfile, collections, re
 
 PREFIXES = ('net/minecraft/', 'net/neoforged/', 'com/mojang/', 'cpw/mods/')

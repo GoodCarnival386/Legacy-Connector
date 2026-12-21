@@ -6,7 +6,6 @@ com/mojang/blaze3d/platform/MemoryTracker	createByteBuffer	(I)Ljava/nio/ByteBuff
 com/mojang/blaze3d/vertex/BufferBuilder	getState	()Lcom/mojang/blaze3d/vertex/BufferBuilder$State;	getSortState	gen
 com/mojang/blaze3d/vertex/BufferBuilder	restoreState	(Lcom/mojang/blaze3d/vertex/BufferBuilder$State;)V	restoreSortState	gen
 com/mojang/realmsclient/gui/screens/RealmsConfigureWorldScreen	WORLD_TITLE	:Lnet/minecraft/network/chat/Component;	WORLD_LIST_TITLE	gen
-com/mojang/realmsclient/gui/screens/RealmsLongRunningMcoTaskScreen	buttonsClear	()V	lambda$error$2	gen
 com/mojang/realmsclient/gui/screens/RealmsPlayerScreen	access$1200	(Lcom/mojang/realmsclient/gui/screens/RealmsPlayerScreen;)Lnet/minecraft/client/gui/Font;	access$300	gen
 com/mojang/realmsclient/gui/screens/RealmsPlayerScreen	access$300	(I)I	access$000	gen
 com/mojang/realmsclient/gui/screens/RealmsSelectWorldTemplateScreen	access$600	(I)I	access$100	gen
@@ -74,7 +73,6 @@ net/minecraft/world/entity/raid/Raider	access$500	(Lnet/minecraft/world/entity/r
 net/minecraft/world/item/AxeItem	STRIPABLES	:Ljava/util/Map;	STRIPPABLES	gen
 net/minecraft/world/item/BucketItem	emptyBucket	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/BlockHitResult;)Z	emptyContents	gen
 net/minecraft/world/item/crafting/ShapedRecipe	itemFromJson	(Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/ItemStack;	itemStackFromJson	gen
-net/minecraft/world/level/CollisionGetter	noBlockCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Z	hasBlockCollision	gen
 net/minecraft/world/level/Level	updatingBlockEntities	:Z	tickingBlockEntities	gen
 net/minecraft/world/level/LevelAccessor	getHeight	()I	getLogicalHeight	gen
 net/minecraft/world/level/block/AnvilBlock	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/item/FallingBlockEntity;)V	onBrokenAfterFall	gen

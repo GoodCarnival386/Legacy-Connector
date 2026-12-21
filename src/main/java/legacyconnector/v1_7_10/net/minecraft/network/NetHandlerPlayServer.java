@@ -141,8 +141,21 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
         if (action == null) return;
         net.minecraft.core.Direction face = packet.diggingBlockFace >= 0 && packet.diggingBlockFace < 6
                 ? net.minecraft.core.Direction.from3DDataValue(packet.diggingBlockFace) : net.minecraft.core.Direction.DOWN;
-        sp.connection.handlePlayerAction(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(action,
-                new net.minecraft.core.BlockPos(packet.diggedBlockX, packet.diggedBlockY, packet.diggedBlockZ), face));
+        var pos = new net.minecraft.core.BlockPos(packet.diggedBlockX, packet.diggedBlockY, packet.diggedBlockZ);
+        if (action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK
+                || action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK
+                || action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
+            // straight to the game mode: the listener would also set the block-change acknowledgement to this packet's sequence, and
+            // a legacy packet has none, so a client's pending break was never acknowledged and its blocks stopped updating (#311)
+            Runnable dig = () -> {
+                sp.resetLastActionTime();
+                sp.gameMode.handleBlockBreakAction(pos, action, face, sp.level().getMaxBuildHeight(), 0);
+            };
+            if (sp.server.isSameThread()) dig.run();
+            else sp.server.execute(dig);
+            return;
+        }
+        sp.connection.handlePlayerAction(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(action, pos, face));
     }
 
     public void processPlayerBlockPlacement(legacyconnector.v1_7_10.net.minecraft.network.play.client.C08PacketPlayerBlockPlacement packet) {
