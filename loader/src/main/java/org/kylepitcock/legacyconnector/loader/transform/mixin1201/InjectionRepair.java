@@ -154,7 +154,7 @@ public final class InjectionRepair {
     public static boolean run(ClassNode node, List<String> targets, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
-        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts);
+        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
@@ -167,6 +167,39 @@ public final class InjectionRepair {
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
         return changed;
+    }
+
+    /**
+     * A mixin into a class the host index does not hold (a library the pack runs as its NeoForge 1.21.1 build: TerraBlender's {@code TerraBlenderConfig}):
+     * nothing about the target method is proven, but a {@code W} row names the exact old call and the new one, whichever class makes it, so a wrapped or
+     * redirected call of the old shape still gets the wrapper of the new shape ({@link #callShape}). Only rows over a library's own API: the class may
+     * also be another hosted mod's, whose Minecraft calls the layer rewrites its own way.
+     */
+    private static boolean libraryCallShapes(ClassNode node, Counts counts) {
+        boolean changed = false;
+        for (MethodNode handler : new ArrayList<>(node.methods)) {
+            for (AnnotationNode injector : injectorAnnotations(handler)) {
+                String owner = atTargetOwner(injector);
+                if (owner == null || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/") || owner.startsWith("net/neoforged/")
+                        || owner.startsWith("net/minecraftforge/")) continue;
+                changed |= callShape(node, handler, injector, node.name + "." + handler.name + simple(handler.desc), counts);
+            }
+        }
+        return changed;
+    }
+
+    /** The owner class of an injector's single {@code @At(target)} call, or null. */
+    private static String atTargetOwner(AnnotationNode injector) {
+        if (injector.values == null) return null;
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            AnnotationNode at = v instanceof AnnotationNode a ? a : v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode a ? a : null;
+            String target = at == null ? null : string(at, "target");
+            Matcher m = target == null ? null : AT_TARGET.matcher(target);
+            return m != null && m.matches() ? m.group(1) : null;
+        }
+        return null;
     }
 
     /**
