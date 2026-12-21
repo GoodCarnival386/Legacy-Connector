@@ -18,6 +18,7 @@ import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.level.block.Block;
@@ -120,5 +121,23 @@ class LegacyTool1165Test {
         Tool tool = Harvest1165.legacyTool(paxel, Map.of(ToolType1165.PICKAXE, 2, ToolType1165.AXE, 2), paxel.components().get(DataComponents.TOOL));
         assertEquals(Tiers.IRON.getSpeed(), tool.getMiningSpeed(Blocks.OBSIDIAN.defaultBlockState()), "a PickaxeItem keeps its own pickaxe speed");
         assertTrue(tool.isCorrectForDrops(Blocks.DIAMOND_ORE.defaultBlockState()));
+    }
+
+    /** The hook runs at the end of Item's constructor, before TieredItem stores the tier (Psi's ItemPsimetalShovel threw a NullPointerException there). */
+    @Test
+    void aVanillaToolSeenBeforeItsTierIsSetGetsTheTiersLevelOnceBuilt() throws Exception {
+        Item.Properties props = Harvest1165.addToolType(new Item.Properties(), ToolType1165.PICKAXE, 1);
+        boolean[] built = {false};
+        ShovelItem shovel = item(() -> new ShovelItem(Tiers.DIAMOND, props) {
+            @Override
+            public net.minecraft.world.item.Tier getTier() {
+                return built[0] ? super.getTier() : null;
+            }
+        });
+        Harvest1165.itemMade(shovel, props);   // as in the constructor: no tier yet
+        built[0] = true;
+        assertEquals(java.util.Set.of(ToolType1165.SHOVEL, ToolType1165.PICKAXE), Harvest1165.baseToolTypes(shovel, null));
+        assertEquals(3, Harvest1165.baseHarvestLevel(shovel, null, ToolType1165.SHOVEL, null, null), "the diamond tier's level, once the tier is set");
+        assertEquals(1, Harvest1165.baseHarvestLevel(shovel, null, ToolType1165.PICKAXE, null, null));
     }
 }
