@@ -39,6 +39,6 @@ if (tick == 380) {
   var lw = LW.mcc$wrap(lv());
   CASES.forEach(function (c) {
     var b = BH.floorBlock(lw, c.cx, 0, c.cz), at0 = lw.getBlock(c.cx, 0, c.cz);
-    out(c.t + " phase " + c.ph + " y=" + c.cy + " probe: bottom=" + BH.bottom(lw) + " floorBlock=" + b + " opaque=" + b.func_149730_j() + " legacy y=0=" + at0 + " modern -64=" + lv().getBlockState(new BP(c.cx, -64, c.cz)));
+    out(c.t + " phase " + c.ph + " y=" + c.cy + " probe: bottom=" + BH.bottom(lw) + " floorBlock=" + b + " opaque=" + b.isOpaqueCube() + " legacy y=0=" + at0 + " modern -64=" + lv().getBlockState(new BP(c.cx, -64, c.cz)));
   });
 }
