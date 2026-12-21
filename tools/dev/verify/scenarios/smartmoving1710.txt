@@ -53,7 +53,8 @@ wait 5
 forcekey 29 on
 wait 5
 forcekey 29 off
-walk forward 80
+# Smart Moving's crawl is slow (about 3 blocks per 100 ticks once moving)
+walk forward 200
 js (function(){var r='SM ';try{var v=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge').wrap(mc.player);r+='api='+(v.getClientPlayerAPI()!=null)+' base='+(v.getClientPlayerBase('Smart Moving')!=null);var sm=Java.type('net.smart.moving.SmartMovingFactory').getInstance(v);r+=' crawling='+sm.isCrawling+' crawlClimbing='+sm.isCrawlClimbing+' legacyH='+v.height+' legacyBox='+v.boundingBox;}catch(x){r+=' err '+x;}log.info(r);return r;})()
 expect ^CRAWLED true :: (function(){var p=mc.player;var r='CRAWLED '+(p.getZ()>5)+' z='+p.getZ().toFixed(2)+' y='+p.getY().toFixed(2)+' h='+p.getBbHeight().toFixed(2)+' pose='+p.getPose();log.info(r);return r;})()
 js (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_BACK);return 'third person';})()
