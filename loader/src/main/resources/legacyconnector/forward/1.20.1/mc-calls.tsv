@@ -2375,3 +2375,9 @@ net/minecraft/world/item/Item	$get$rarity	()Lnet/minecraft/world/item/Rarity;	or
 # a Gui subclass writing the size before it draws (Create's overlays): reads answer the window's scaled size
 net/minecraft/client/gui/Gui	$set$screenWidth	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	setGuiScreenSize	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/Gui	$set$screenHeight	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	setGuiScreenSize	(Ljava/lang/Object;I)V
+# LevelRenderer.playingRecords (1.20.1) is playingJukeboxSongs since 1.21 (Quark's ambient discs read it)
+net/minecraft/client/renderer/LevelRenderer	$get$playingRecords	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	playingRecords	(Ljava/lang/Object;)Ljava/util/Map;
+# ItemFrameRenderer's own renderNameTag(ItemFrame, ...) (a frame renderer subclass calling it: Tinkers' fancy item frames); 1.21 added the partial tick
+net/minecraft/client/renderer/entity/ItemFrameRenderer	renderNameTag	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
+# PlaceRecipe.placeRecipe with a recipe (1.21.1 takes its holder): a recipe book component placing a ghost recipe itself (Farmer's Delight cooking pot)
+net/minecraft/recipebook/PlaceRecipe	placeRecipe	(IIILnet/minecraft/world/item/crafting/Recipe;Ljava/util/Iterator;I)V	=args	0,1,2,AbstractGaps1201.recipeHolder@3,4,5	(IIILnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/Iterator;I)V

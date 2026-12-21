@@ -60,4 +60,25 @@ public final class ShadowFields1201 {
     public static int guiScreenHeight(Object gui) {
         return Minecraft.getInstance().getWindow().getGuiScaledHeight();
     }
+
+    private static volatile java.lang.reflect.Field playingJukeboxSongs;
+
+    /**
+     * {@code LevelRenderer.playingRecords} (1.20.1; {@code playingJukeboxSongs} since 1.21, the same map of jukebox position to the sound playing
+     * there): the renderer's map, which mods read to find the music a jukebox plays (Quark's ambient discs).
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<net.minecraft.core.BlockPos, net.minecraft.client.resources.sounds.SoundInstance> playingRecords(Object renderer) {
+        try {
+            java.lang.reflect.Field f = playingJukeboxSongs;
+            if (f == null) {
+                f = net.minecraft.client.renderer.LevelRenderer.class.getDeclaredField("playingJukeboxSongs");
+                f.setAccessible(true);
+                playingJukeboxSongs = f;
+            }
+            return (java.util.Map<net.minecraft.core.BlockPos, net.minecraft.client.resources.sounds.SoundInstance>) f.get(renderer);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return new java.util.HashMap<>();
+        }
+    }
 }

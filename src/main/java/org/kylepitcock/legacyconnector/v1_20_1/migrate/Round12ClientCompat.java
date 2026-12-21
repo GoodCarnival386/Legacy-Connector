@@ -141,6 +141,11 @@ public final class Round12ClientCompat {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
     }
 
+    /** {@link #partialTick(Entity)} for a call typed with an item frame ({@code ItemFrameRenderer.renderNameTag}). */
+    public static float partialTick(net.minecraft.world.entity.decoration.ItemFrame frame) {
+        return partialTick((Entity) frame);
+    }
+
     /**
      * {@code ItemRenderer.getCompassFoilBufferDirect(source, type, pose)}. APPROXIMATION: 1.21.1 only has the non-direct compass glint; the direct variant (the
      * glint drawn at once, for fabulous graphics) draws through the normal one.
