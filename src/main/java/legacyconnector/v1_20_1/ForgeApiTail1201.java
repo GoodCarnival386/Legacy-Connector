@@ -775,4 +775,14 @@ public final class ForgeApiTail1201 {
     public static boolean breatheCanRefillAir(net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) {
         return e.getRefillAirAmount() > 0;
     }
+
+    /**
+     * Forge's {@code ForgeHooks.onLivingTick(entity)} (1.16 {@code onLivingUpdate}): fired the living tick event at the start of
+     * {@code LivingEntity.tick()} and answered whether it was cancelled. NeoForge 1.21.1 fires the entity tick event from the level before it calls
+     * {@code tick()} at all (and skips the tick when it is cancelled), so a mod's own copy of the living tick that calls this (Advent of Ascension's
+     * creepers) runs only when the event already passed: not cancelled, and not fired a second time.
+     */
+    public static boolean onLivingTick(net.minecraft.world.entity.LivingEntity entity) {
+        return false;
+    }
 }

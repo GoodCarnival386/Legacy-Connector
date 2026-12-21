@@ -106,6 +106,38 @@ public final class Client1182 {
     private static final Object STITCH_LOCK = new Object();
 
     /**
+     * Waits for the mods' client setup on a resource reload worker (only the atlas loader's own read of a definition gets here). The wait is a
+     * managed block: the reload's worker pool starts a compensating thread, so the setup work and the rest of the reload, which run on the same
+     * pool, keep going while atlases wait (several atlases load at once, each would hold a worker).
+     */
+    private static void awaitSidedSetup(ResourceLocation definition) {
+        long start = System.nanoTime();
+        long deadline = start + java.util.concurrent.TimeUnit.SECONDS.toNanos(120);
+        try {
+            java.util.concurrent.ForkJoinPool.managedBlock(new java.util.concurrent.ForkJoinPool.ManagedBlocker() {
+                @Override
+                public boolean block() throws InterruptedException {
+                    long left = deadline - System.nanoTime();
+                    return left <= 0 || SIDED_SETUP.await(left, java.util.concurrent.TimeUnit.NANOSECONDS);
+                }
+
+                @Override
+                public boolean isReleasable() {
+                    return SIDED_SETUP.getCount() == 0 || System.nanoTime() >= deadline;
+                }
+            });
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        if (SIDED_SETUP.getCount() > 0) {
+            LOG.warn("Client setup had not finished after {} s; the legacy stitch event for {} runs without it", ms / 1000, definition);
+        } else if (ms >= 1000) {
+            LOG.info("The legacy stitch event for {} waited {} ms for the mods' client setup", definition, ms);
+        }
+    }
+
+    /**
      * Forge 36 to 40's {@code TextureStitchEvent.Pre} for the atlas of {@code definition}, posted where Forge posted it: by the model loader, after the
      * mods' client setup and after {@code ModelRegistryEvent} (the model loaders a mod registers there are known: IE parses its dynamic models with
      * them in its stitch handler). In 1.21.1 that is the moment the atlas reads its definition: the model reload has registered the geometry loaders
@@ -113,15 +145,7 @@ public final class Client1182 {
      * this waits for it. The sprites the mods add join the definition. One atlas at a time, as Forge stitched them.
      */
     static java.util.Collection<ResourceLocation> lateStitch(Collection<String> modIds, ResourceLocation definition) {
-        if (SIDED_SETUP.getCount() > 0 && !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
-            try {
-                if (!SIDED_SETUP.await(120, java.util.concurrent.TimeUnit.SECONDS)) {
-                    LOG.warn("Client setup had not finished after 120 s; the legacy stitch event for {} runs without it", definition);
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }
+        if (SIDED_SETUP.getCount() > 0 && !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) awaitSidedSetup(definition);
         synchronized (STITCH_LOCK) {
             geometryLoadersReady();
             ResourceLocation location = null;

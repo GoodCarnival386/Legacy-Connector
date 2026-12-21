@@ -462,6 +462,7 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kyl
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	color	(Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	=	mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	getMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$material	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setPropertiesMaterial
 net/minecraft/world/level/block/state/BlockBehaviour	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	material
 net/minecraft/world/item/DyeColor	getMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	getMapColor
 net/minecraft/world/level/block/state/BlockBehaviour	defaultMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	defaultMapColor
@@ -1699,7 +1700,7 @@ net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/M
 net/minecraft/client/gui/components/EditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	editBoxFrame	(Lnet/minecraft/client/gui/components/EditBox;)I
 net/minecraft/core/HolderLookup	forRegistry	(Lnet/minecraft/core/Registry;)Lnet/minecraft/core/HolderLookup;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	forRegistry	(Lnet/minecraft/core/Registry;)Lnet/minecraft/core/HolderLookup;
 net/minecraft/commands/arguments/selector/EntitySelector	$get$predicate	()Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	selectorPredicate	(Lnet/minecraft/commands/arguments/selector/EntitySelector;)Ljava/util/function/Predicate;
-net/minecraft/world/item/DiggerItem	$get$speed	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	diggerSpeed	(Lnet/minecraft/world/item/DiggerItem;)F
+net/minecraft/world/item/DiggerItem	$get$speed	()F	org/kylepitcock/legacyconnector/v1_20_1/migrate/DiggerSpeed1201	speed	(Lnet/minecraft/world/item/DiggerItem;)F
 # LivingEntity.calculateEntityAnimation(entity, flying): the entity's own calculateEntityAnimation(flying) since 1.20
 net/minecraft/world/entity/LivingEntity	calculateEntityAnimation	(Lnet/minecraft/world/entity/LivingEntity;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	calculateEntityAnimation	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;Z)V
 # DataFixTypes.getType() (1.20: the type reference became private; mods that run their own fixers pass it to DataFixer.update)
@@ -1710,7 +1711,7 @@ net/minecraft/world/entity/LivingEntity	createLootContext	(ZLnet/minecraft/world
 net/minecraft/world/entity/LivingEntity	createLootContext	(ZLnet/minecraft/world/damagesource/DamageSource;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;@special	org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192	entityLootContext	(Lnet/minecraft/world/entity/LivingEntity;ZLnet/minecraft/world/damagesource/DamageSource;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;
 # writes of dropped fields (coordinator review of group 6): tool speed -> TOOL rules, sign editable -> allowed editor, precipitation -> has precipitation
 # (a climate being loaded; the 1.16.5 helper), Forge Screen.tooltipStack -> the current GuiGraphics
-net/minecraft/world/item/DiggerItem	$set$speed	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setDiggerSpeed	(Lnet/minecraft/world/item/DiggerItem;F)V
+net/minecraft/world/item/DiggerItem	$set$speed	(F)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/DiggerSpeed1201	setSpeed	(Lnet/minecraft/world/item/DiggerItem;F)V
 net/minecraft/world/level/block/entity/SignBlockEntity	$set$isEditable	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setEditable	(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Z)V
 net/minecraft/world/level/biome/Biome$ClimateSettings	$set$precipitation	(Lnet/minecraft/world/level/biome/Biome$Precipitation;)V	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	setPrecipitation	(Lnet/minecraft/world/level/biome/Biome$ClimateSettings;Lnet/minecraft/world/level/biome/Biome$Precipitation;)V
 net/minecraft/client/gui/screens/Screen	$set$tooltipStack	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	setTooltipStack	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/world/item/ItemStack;)V
