@@ -828,6 +828,11 @@ net/minecraft/world/level/BlockGetter	getExistingBlockEntity	(Lnet/minecraft/cor
 net/minecraft/world/level/chunk/ChunkAccess	getWorldForge	()Lnet/minecraft/world/level/LevelAccessor;	=	getLevel	()Lnet/minecraft/world/level/Level;
 net/minecraft/world/item/MapItem	getMapId	(Lnet/minecraft/world/item/ItemStack;)Ljava/lang/Integer;	Round4Compat	mapId
 net/minecraft/world/entity/animal/Sheep	getColorArray	(Lnet/minecraft/world/item/DyeColor;)[F	Round4Compat	sheepColorArray
+# 1.20.1 dye colour tables as float[] fractions (1.21.1: packed ints): reads give the current colour, writes recolour 1.21.1's int (DyeColors1201; polytone)
+net/minecraft/world/item/DyeColor	$get$textureDiffuseColors	()[F	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201	textureDiffuseColors	-
+net/minecraft/world/item/DyeColor	$set$textureDiffuseColors	([F)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201	setTextureDiffuseColors	-
+net/minecraft/world/entity/animal/Sheep	$put$COLORARRAY_BY_COLOR	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201	setSheepColorArrays	-
+net/minecraft/world/entity/animal/Sheep	createSheepColor	(Lnet/minecraft/world/item/DyeColor;)[F	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201	createSheepColor	-
 net/minecraft/nbt/NbtAccounter	<init>	(J)V	Round4Compat	newNbtAccounter
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;I)V	Round4Compat	newAddEntityPacket
 net/minecraft/world/level/BaseSpawner	getOrCreateDisplayEntity	(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;	=args	0,2	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;
