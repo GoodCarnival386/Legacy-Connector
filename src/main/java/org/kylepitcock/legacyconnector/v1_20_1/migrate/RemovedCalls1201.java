@@ -222,9 +222,11 @@ public final class RemovedCalls1201 {
         return true;
     }
 
-    /** {@code IForgeEntity.canUpdate(boolean)}: the switch is gone (see {@link #canUpdate}); an entity a mod keeps outside a level never ticks anyway. */
-    public static void setCanUpdate(Entity entity, boolean value) {
-    }
+    /**
+     * {@code IForgeEntity.canUpdate(boolean)}: switched the entity's world ticking off; NeoForge has no switch. Mods turn it off on display-only
+     * entities that are in no level (a mob drawn in a tooltip or a screen), which never tick anyway, so nothing is done.
+     */
+    public static void canUpdate(Entity entity, boolean value) {}
 
     /** {@code PlayerList.getPlayerForLogin(GameProfile)}: the client options were added; a new player has the defaults. */
     public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile) {

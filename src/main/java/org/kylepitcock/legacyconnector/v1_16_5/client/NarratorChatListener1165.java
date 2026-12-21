@@ -42,4 +42,28 @@ public class NarratorChatListener1165 {
         GameNarrator narrator = Minecraft.getInstance().getNarrator();
         return narrator != null && narrator.isActive();
     }
+
+    private static volatile java.lang.reflect.Field textToSpeech;
+
+    /**
+     * 1.16-1.18's field {@code narrator} (the platform text-to-speech, widened by mods that speak their own text): the game narrator's, which 1.19
+     * moved into {@link GameNarrator}; {@code Narrator.EMPTY} before the game has one (forward/1.20.1/mc-calls.tsv, {@code $get$narrator}).
+     */
+    public static com.mojang.text2speech.Narrator narrator(NarratorChatListener1165 self) {
+        Minecraft mc = Minecraft.getInstance();
+        GameNarrator game = mc == null ? null : mc.getNarrator();
+        if (game == null) return com.mojang.text2speech.Narrator.EMPTY;
+        try {
+            java.lang.reflect.Field f = textToSpeech;
+            if (f == null) {
+                f = GameNarrator.class.getDeclaredField("narrator");
+                f.setAccessible(true);
+                textToSpeech = f;
+            }
+            Object value = f.get(game);
+            return value instanceof com.mojang.text2speech.Narrator n ? n : com.mojang.text2speech.Narrator.EMPTY;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return com.mojang.text2speech.Narrator.EMPTY;
+        }
+    }
 }

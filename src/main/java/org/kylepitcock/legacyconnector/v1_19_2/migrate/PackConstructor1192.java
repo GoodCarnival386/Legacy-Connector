@@ -21,7 +21,7 @@ public interface PackConstructor1192 {
     Pack create(String id, Component title, boolean required, Supplier<PackResources> resources, PackMetadataSection metadata, Pack.Position position,
             PackSource source, boolean hidden);
 
-    /** Vanilla 1.19.2's seven-argument {@code create} (Forge 1.19.2 kept it beside its own with {@code hidden}): a pack that is not hidden. */
+    /** 1.18.2's {@code create} (no {@code hidden} flag yet) and vanilla 1.19.2's seven-argument one (Forge kept it beside its own): the pack is shown. */
     default Pack create(String id, Component title, boolean required, Supplier<PackResources> resources, PackMetadataSection metadata,
             Pack.Position position, PackSource source) {
         return create(id, title, required, resources, metadata, position, source, false);

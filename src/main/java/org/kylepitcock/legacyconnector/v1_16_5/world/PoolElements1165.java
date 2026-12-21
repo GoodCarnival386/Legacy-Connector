@@ -38,6 +38,14 @@ public final class PoolElements1165 {
                 .forGetter(e -> e instanceof SinglePoolElement single ? new ProcessorSupplier(single.processors) : new ProcessorSupplier(empty()));
     }
 
+    /**
+     * A read of 1.16's {@code SinglePoolElement.processors} (a supplier; 1.18 made it a holder), by a mod's own element or its accessor: a supplier over
+     * the element's holder, which gives the same holder back when handed to a constructor ({@link #holder}).
+     */
+    public static Supplier<StructureProcessorList> processors(SinglePoolElement element) {
+        return new ProcessorSupplier(element.processors);
+    }
+
     /** The holder a 1.16 processor-list supplier stands for (one made here gives its own; any other is a direct holder of its value). */
     public static Holder<StructureProcessorList> holder(Supplier<?> supplier) {
         if (supplier instanceof ProcessorSupplier s) return s.holder();

@@ -20,8 +20,6 @@
 
 
 
-# 1.19.4 gave animateHurt the attack yaw: vanilla calls the new form, which reaches a mod's override of the old one (1.19.2 drew the hurt tilt without a yaw)
-net/minecraft/world/entity/LivingEntity	animateHurt	()V	animateHurt	(F)V	-	-	-
 # ====================================================================================================
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
@@ -145,3 +143,5 @@ net/minecraft/world/entity/ItemSteerable	travelWithInput	(Lnet/minecraft/world/p
 net/minecraft/world/entity/ItemSteerable	getSteeringSpeed	()F	-	-	-	mark:org/kylepitcock/legacyconnector/v1_19_2/migrate/Steer1192$Speed	-
 # a 1.19.2 mount's getControllingPassenger() (typed Entity; 1.19.4 typed it LivingEntity, so 1.21.1 never asked the override: nobody could steer it)
 net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControllingPassenger	()Lnet/minecraft/world/entity/LivingEntity;	-	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.livingController	-
+# a 1.19.2 mob's animateHurt() override (Naturalist's tortoise): 1.21.1 calls animateHurt(yaw)
+net/minecraft/world/entity/LivingEntity	animateHurt	()V	animateHurt	(F)V	-	-	-

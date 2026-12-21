@@ -40,6 +40,21 @@ class LoadGuard1201Test {
         org.junit.jupiter.api.Assertions.assertFalse(LoadGuard1201.failed().containsKey("oldmod"));
     }
 
+    /** The class a missing member belongs to: another mod's class keeps the failing mod (a version mismatch of two mods), the host's never does. */
+    @Test
+    void theOwnerOfAMissingMemberIsReadFromTheJvmMessage() {
+        assertEquals("com.example.other.impl.Config",
+                LoadGuard1201.memberOwner("'void com.example.other.impl.Config.<init>(net.neoforged.fml.config.ModConfig)'"));
+        assertEquals("com.example.other.Api", LoadGuard1201.memberOwner("'int com.example.other.Api.count'"));
+        assertEquals("com.example.other.Api$Inner", LoadGuard1201.memberOwner("'java.util.List com.example.other.Api$Inner.all()'"));
+        org.junit.jupiter.api.Assertions.assertNull(LoadGuard1201.memberOwner("no member here"));
+        org.junit.jupiter.api.Assertions.assertNull(LoadGuard1201.memberOwner(null));
+        // a member of Minecraft or NeoForge missing is a gap of the layer: never put on another mod
+        org.junit.jupiter.api.Assertions.assertNull(LoadGuard1201.otherModsMember("somemod",
+                new NoSuchMethodError("'void net.minecraft.world.level.Level.oldMethod()'")));
+        org.junit.jupiter.api.Assertions.assertNull(LoadGuard1201.otherModsMember("somemod", new IllegalStateException("'void com.example.A.b()'")));
+    }
+
     @Test
     void nonEventTypeFallsBackToInferredListenerRegistration() {
         var bus = BusBuilder.builder().build();
