@@ -2325,6 +2325,8 @@ final class Mixin1201 {
      */
     private static String retargetShadowWithAddedParameters(ClassNode node, MethodNode s, String target, Mc1201Hierarchy h) {
         if (s.name.startsWith("<") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) return null;
+        // a compiler-made bridge or overload of the mixin itself with the same name is the bridge-chain case (stubbed below), not this one
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(s.name)) return null;
         String oldDesc = s.desc, inner = oldDesc.substring(1, oldDesc.indexOf(')')), ret = oldDesc.substring(oldDesc.indexOf(')') + 1);
         java.util.Set<String> found = new java.util.TreeSet<>();
         java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(java.util.List.of(target));
