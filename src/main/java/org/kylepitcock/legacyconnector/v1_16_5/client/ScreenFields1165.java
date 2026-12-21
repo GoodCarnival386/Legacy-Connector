@@ -98,6 +98,11 @@ public final class ScreenFields1165 {
         NEXT_NARRATION.put(widget, time);
     }
 
+    /** 1.16 {@code widget.queueNarration(delay)}: {@code nextNarration = now + delay}, said by the next {@link #narrate} after that time. */
+    public static void queueNarration(net.minecraft.client.gui.components.AbstractWidget widget, int delay) {
+        NEXT_NARRATION.put(widget, net.minecraft.Util.getMillis() + delay);
+    }
+
     // ------------------------------------------------------------------ CreateWorldScreen.displayOptions
 
     private static volatile Field tabManager;

@@ -241,6 +241,66 @@ public final class ClientCalls1165 {
         return villagerRoot(inflate, 64, 64);
     }
 
+    /** 1.16's {@code VillagerModel.leg0}: the right leg (1.16 placed it at x -2, as 1.21.1's {@code right_leg}). */
+    public static ModelPart villagerLeg0(VillagerModel<?> model) {
+        return model.root().getChild("right_leg");
+    }
+
+    /** 1.16's {@code SquidModel.body}: the body part, since 1.17 the root's child {@code body} (the tentacles are its siblings, as before). */
+    public static ModelPart squidBody(net.minecraft.client.model.SquidModel<?> model) {
+        return model.root().getChild("body");
+    }
+
+    /** 1.16's {@code VillagerModel.leg1}: the left leg ({@code left_leg}). */
+    public static ModelPart villagerLeg1(VillagerModel<?> model) {
+        return model.root().getChild("left_leg");
+    }
+
+    /**
+     * 1.16's {@code LiquidBlockRenderer.shouldRenderFace(level, pos, fluid, state, side)}: 1.17 passes the neighbour's fluid; 1.16 read it from the block
+     * on that side, as here.
+     */
+    public static boolean fluidShouldRenderFace(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.material.FluidState fluid, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side) {
+        return net.minecraft.client.renderer.block.LiquidBlockRenderer.shouldRenderFace(level, pos, fluid, state, side,
+                level.getFluidState(pos.relative(side)));
+    }
+
+    /**
+     * 1.16's {@code MobRenderer.renderSide(consumer, matrix, dx, dy, dz, entityBlock, holderBlock, entitySky, holderSky, width, height, xOffset, zOffset)}:
+     * one side of a leash, 24 segments from the mob to the holder, its light blended between the two ends (mods drawing their own leashes call it).
+     * 1.21.1 draws leashes with another vertex pair; this is 1.16's, on 1.21.1's vertex calls.
+     */
+    public static void leashSide(com.mojang.blaze3d.vertex.VertexConsumer consumer, org.joml.Matrix4f matrix, float x, float y, float z, int entityBlock,
+            int holderBlock, int entitySky, int holderSky, float width, float height, float xOffset, float zOffset) {
+        for (int j = 0; j < 24; ++j) {
+            float f = (float) j / 23.0F;
+            int block = (int) net.minecraft.util.Mth.lerp(f, (float) entityBlock, (float) holderBlock);
+            int sky = (int) net.minecraft.util.Mth.lerp(f, (float) entitySky, (float) holderSky);
+            int light = net.minecraft.client.renderer.LightTexture.pack(block, sky);
+            leashVertexPair(consumer, matrix, light, x, y, z, width, height, 24, j, false, xOffset, zOffset);
+            leashVertexPair(consumer, matrix, light, x, y, z, width, height, 24, j + 1, true, xOffset, zOffset);
+        }
+    }
+
+    /** 1.16's {@code MobRenderer.addVertexPair}: two vertices of a leash segment (darker on even steps). */
+    public static void leashVertexPair(com.mojang.blaze3d.vertex.VertexConsumer consumer, org.joml.Matrix4f matrix, int light, float x, float y, float z,
+            float width, float height, int steps, int step, boolean reverse, float xOffset, float zOffset) {
+        float r = 0.5F, g = 0.4F, b = 0.3F;
+        if (step % 2 == 0) {
+            r *= 0.7F;
+            g *= 0.7F;
+            b *= 0.7F;
+        }
+        float t = (float) step / (float) steps;
+        float px = x * t;
+        float py = y > 0.0F ? y * t * t : y - y * (1.0F - t) * (1.0F - t);
+        float pz = z * t;
+        if (!reverse) consumer.addVertex(matrix, px + xOffset, py + width - height, pz - zOffset).setColor(r, g, b, 1.0F).setLight(light);
+        consumer.addVertex(matrix, px - xOffset, py + height, pz + zOffset).setColor(r, g, b, 1.0F).setLight(light);
+        if (reverse) consumer.addVertex(matrix, px + xOffset, py + width - height, pz - zOffset).setColor(r, g, b, 1.0F).setLight(light);
+    }
+
     /** {@code VillagerModel(inflate, texWidth, texHeight)}: vanilla's villager mesh with the inflation on every box (1.16 inflated them all). */
     public static ModelPart villagerRoot(float inflate, int texWidth, int texHeight) {
         MeshDefinition mesh = VillagerModel.createBodyModel();

@@ -199,3 +199,6 @@ net/minecraft/client/gui/components/CycleButton$TooltipSupplier	java/util/functi
 # 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
 net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand
 net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	hand
+# RegistryResourceAccess (1.18: one data-pack registry entry at a time; 1.19.3: RegistryDataLoader loads whole registries)
+net/minecraft/resources/RegistryResourceAccess	org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182	hand
+net/minecraft/resources/RegistryResourceAccess$ParsedEntry	org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182$ParsedEntry	hand

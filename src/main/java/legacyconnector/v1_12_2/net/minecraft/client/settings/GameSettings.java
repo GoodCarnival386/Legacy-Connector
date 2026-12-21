@@ -150,6 +150,24 @@ public class GameSettings {
         return out;
     }
 
+    /** Phantom: the tutorial step the options hold, the modern option of the same name ({@link #mcc$get$tutorialStep}). */
+    @Deprecated
+    public legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps tutorialStep;
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps mcc$get$tutorialStep(GameSettings s) {
+        return legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps.getTutorial(
+                org.kylepitcock.legacyconnector.v1_12_2.client.Tutorials1122.currentStep());
+    }
+
+    /** Sets the option (saved with the options, as 1.12.2 did when it next wrote them). */
+    public static void mcc$set$tutorialStep(GameSettings s, legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps v) {
+        try {
+            org.kylepitcock.legacyconnector.v1_12_2.client.Tutorials1122.setOption(v == null ? "none" : v.getName());
+        } catch (RuntimeException | LinkageError e) {
+            // options not available (dedicated server)
+        }
+    }
+
     public static int mcc$get$thirdPersonView(GameSettings s) {
         try {
             var o = mc().options;

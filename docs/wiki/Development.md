@@ -186,6 +186,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+  - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
+    (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
+    `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
+    with an exception. Tests: `UnsafeCompatTest`, `JavaCompatRedirectsTest`.
   - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
     filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime), `ModJarFilesTest` (runtime: a library opening another mod's
     class-only file by path finds its unchanged data files), `ModJarFileRows1201Test` (loader).
@@ -402,7 +406,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
   dropped, tile entities lost and entity spawns refused during generation, empty renders and models, shaders) and the number of probes the
   self tests wrote (`logs/legacyconnector-probe-selftest/<label>.txt`, the `/legacyconnector probe` text of each failing entity or block,
-  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`.
+  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`. Besides, `ledger_event_never_posted_pairs` counts the
+  (mod, event) pairs listed in the end-of-session `logs/legacyconnector-degraded.txt` (a file older than the run's log is ignored): the
+  summary line is written before the session's last events are posted, so its `event_never_posted` count moves between identical runs.
+  A baseline compares the keys it holds; `--update` stores the pairs and drops the summary count, so older baselines move over on their
+  next update.
 - **Baseline:** `tools/dev/verify/baseline.json`. A suite FAILS when a "bad" metric (failed mods, problems, failed or unspawned entities, silent
   failures, crash reports, VerifyErrors) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
   counts) is more than 2 percent lower (10 percent for entities alive, which varies between identical runs; a drop of one entity never counts,
@@ -481,7 +489,7 @@ dependency missing) and starts nothing; `--dry-run` runs but rates into a scratc
 time; no argument runs every scenario). Scenarios are `tools/dev/verify/scenarios/<name>.txt`:
 
 ```
-mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up like the server suites (SEARCH in verify/client.py); folder . = mods/ itself
+mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up in SEARCH (verify/client.py) for that version (below); folder . = mods/ itself
 world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
@@ -497,7 +505,12 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
 and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
-`use: no block` fails too. A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
+`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar under a
+folder named for that version (`1.4.7/`), or whose file name's first whole dotted Minecraft version is it (`forestry_1.12.2-5.8.2`; `1.12` serves
+1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), wins over a jar that names no version; a jar marked for another version is
+never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar naming 1.21.1 or nothing is
+taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
+first is taken), and one when only other versions' jars match (the jar then counts as missing). A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
 
 The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discover -s tools/dev/verify`) prepares `run-verify-client/<scenario>`
 (gitignored: jars in `mods/<version>/`, the jars of the main checkout's `run-perfmods/` except Iris Veil Compat, which needs the Veil library; `NOPERF=1`
@@ -998,6 +1011,9 @@ of the same class is by design), rows repeated word for word in the other tables
 does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
+Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
+chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
+(`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them).
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

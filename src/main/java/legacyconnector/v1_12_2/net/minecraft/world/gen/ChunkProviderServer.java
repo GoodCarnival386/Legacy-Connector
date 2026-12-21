@@ -130,6 +130,13 @@ public class ChunkProviderServer implements IChunkProvider {
         return getLoadedChunk(x, z);
     }
 
+    /** Forge's loading with a callback: the chunk is looked up now and the callback runs once it is there (1.12.2 could queue it). */
+    public Chunk loadChunk(int x, int z, Runnable runnable) {
+        Chunk chunk = loadChunk(x, z);
+        if (runnable != null) runnable.run();
+        return chunk;
+    }
+
     /** Phantom field: {@link #mcc$get$loadedChunks}. */
     @Deprecated
     public it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> loadedChunks;

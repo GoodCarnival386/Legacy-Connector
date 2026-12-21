@@ -11,6 +11,9 @@ calls another mod's API. The link probe shows both after the fact:
 This script looks each of them up on Modrinth (Forge files of the same Minecraft version), downloads candidates and KEEPS a jar only
 when it really is the answer: it declares the wanted mod id, or it contains the wanted package. Everything else is discarded, so a
 wrong search hit never enters the corpus. The required dependencies Modrinth lists for a kept jar are fetched too.
+When the missing symbols are members of another mod's classes (a method a library dropped in a later build), the build kept is the newest
+one whose classes declare them (pick_build), the newest when none does; a kept build replaces the folder's other build of that mod
+(renamed *.superseded, out of the probe set).
 
 Prints `resolved <n>` as the last line (n = jars added to the folder); probe.py --resolve-deps re-runs the probe when n > 0.
 The jars are only for the offline link probe: never commit or redistribute them.
@@ -22,7 +25,7 @@ API = "https://api.modrinth.com/v2"
 UA = {"User-Agent": "KyleBeep/legacy-connector-linkprobe"}
 # names that are never "another mod": Java, libraries, Minecraft/Forge and the APIs the layer bridges itself (same lists as probe.py's cause())
 NOT_A_MOD = ("java.", "javax.", "sun.", "jdk.", "com.sun.", "com.google.", "org.apache.", "org.objectweb.", "org.lwjgl.", "io.netty.",
-             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "scala.",
+             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "kotlinx.", "scala.",
              "legacyconnector.", "org.kylepitcock.legacyconnector.", "net.minecraft.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.",
              "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
 # ids FML or the layer answers itself: never a download
@@ -148,8 +151,9 @@ def wanted_packages(records, own=None):
             if i is None:
                 continue
             root = ".".join(segs[:i + 1])
-            roots.setdefault(root, {"packages": set(), "jars": set(), "terms": []})
+            roots.setdefault(root, {"packages": set(), "jars": set(), "terms": [], "symbols": set()})
             roots[root]["packages"].add(pkg)
+            roots[root]["symbols"].add(sym)
             roots[root]["jars"].add(r.get("jar", ""))
             for t in segs[i:i + 2]:
                 if t not in TLD and len(t) > 2 and t not in roots[root]["terms"]:
@@ -157,27 +161,37 @@ def wanted_packages(records, own=None):
     return roots
 
 
-def declares_id(data, mod_id):
-    """Does this jar (bytes) declare the mod id? mcmod.info, mods.toml, or a class carrying FML's @Mod annotation with that id."""
+MCMOD_ID = re.compile(r"""["']?modid["']?\s*[:=]\s*["']([^"']+)["']""", re.I)
+
+
+def id_match(data, mod_id):
+    """How surely this jar (bytes) is the mod with that id: 2 = its mcmod.info or mods.toml declares it, 1 = a jar without such
+    metadata has a class carrying FML's @Mod annotation with that text, 0 = not it. A jar whose metadata names other ids is not it, even
+    when a class mentions the id (a mod that names another one, as treasuresmod's main class names 'artifacts')."""
     want = mod_id.lower()
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             names = z.namelist()
+            declared = {i.lower() for i in toml_ids(data)[0]}   # [[mods]] only: a dependency's modId is not the jar's
             for n in names:
-                low = n.lower()
-                if low.endswith("mcmod.info") or low.endswith("mods.toml"):
-                    text = z.read(n).decode("utf-8", "replace").lower()
-                    if re.search(r"""["']?modid["']?\s*[:=]\s*["']""" + re.escape(want) + r"""["']""", text):
-                        return True
+                if n.lower().endswith("mcmod.info"):
+                    declared.update(i.lower() for i in MCMOD_ID.findall(z.read(n).decode("utf-8", "replace")))
+            if declared:
+                return 2 if want in declared else 0
             needle = mod_id.encode("utf-8")
             for n in names:
                 if n.endswith(".class") and n.count("/") <= 6:
                     b = z.read(n)
                     if any(a in b for a in MOD_ANNOTATIONS) and needle in b:
-                        return True
+                        return 1
     except Exception:
-        return False
-    return False
+        return 0
+    return 0
+
+
+def declares_id(data, mod_id):
+    """Is this jar (bytes) the mod with that id at all (see id_match)?"""
+    return id_match(data, mod_id) > 0
 
 
 def has_package(data, packages):
@@ -188,6 +202,98 @@ def has_package(data, packages):
         return False
     prefixes = tuple(p.replace(".", "/") + "/" for p in packages)
     return any(n.startswith(prefixes) and n.endswith(".class") for n in names)
+
+
+def member_of(symbol):
+    """(class path, member name or None) of a missing symbol: 'a/b/C.m(..)V', 'a/b/C.f:Ld;', 'a.b.C.m', 'a/b/C' (a class). The class is
+    the segments up to the first capitalised one; the descriptor is left out (the probe writes it after the layer's renames, the
+    candidate jar has the mod's original one)."""
+    head = re.split(r"[\s(:]", symbol.strip(), maxsplit=1)[0]
+    segs = re.split(r"[./]", head)
+    k = next((n for n, seg in enumerate(segs) if seg[:1].isupper()), None)
+    if k is None:
+        return "/".join(segs), None
+    return "/".join(segs[:k + 1]), (segs[k + 1] if k + 1 < len(segs) and segs[k + 1] else None)
+
+
+def class_members(data):
+    """Names of the fields and methods a class file (bytes) declares; None when it cannot be read."""
+    try:
+        import struct
+        if data[:4] != b"\xca\xfe\xba\xbe":
+            return None
+        count = struct.unpack(">H", data[8:10])[0]
+        utf8, i, k = {}, 10, 1
+        while k < count:
+            tag = data[i]
+            if tag == 1:
+                n = struct.unpack(">H", data[i + 1:i + 3])[0]
+                utf8[k] = data[i + 3:i + 3 + n].decode("utf-8", "replace")
+                i += 3 + n
+            elif tag in (7, 8, 16, 19, 20):
+                i += 3
+            elif tag == 15:
+                i += 4
+            elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
+                i += 5
+            elif tag in (5, 6):
+                i += 9
+                k += 1   # long and double take two entries
+            else:
+                return None
+            k += 1
+        i += 6   # access, this, super
+        i += 2 + 2 * struct.unpack(">H", data[i:i + 2])[0]   # interfaces
+        names = set()
+        for _ in range(2):   # fields, then methods
+            n = struct.unpack(">H", data[i:i + 2])[0]
+            i += 2
+            for _ in range(n):
+                names.add(utf8.get(struct.unpack(">H", data[i + 2:i + 4])[0], ""))
+                attrs = struct.unpack(">H", data[i + 6:i + 8])[0]
+                i += 8
+                for _ in range(attrs):
+                    i += 6 + struct.unpack(">I", data[i + 2:i + 6])[0]
+        return names
+    except Exception:
+        return None
+
+
+def holds_members(data, symbols):
+    """How many of the missing symbols this jar (bytes) supplies: the class is there and declares the member by name."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            names = set(z.namelist())
+            found, cache = 0, {}
+            for sym in symbols:
+                cls, member = member_of(sym)
+                entry = cls + ".class"
+                if entry not in names:
+                    continue
+                if member is None:
+                    found += 1
+                    continue
+                if entry not in cache:
+                    cache[entry] = class_members(z.read(entry)) or set()
+                if member in cache[entry]:
+                    found += 1
+            return found
+    except Exception:
+        return 0
+
+
+def pick_build(builds, symbols):
+    """Index of the build to keep among a project's builds (bytes, newest first) that all are the wanted mod: the newest that supplies
+    every missing symbol, else the one that supplies most of them (newest on a tie), else the newest. A mod built against an older
+    library build (one that later dropped a member) is then probed with that build, not misrated by the newer one."""
+    if not symbols or not builds:
+        return 0
+    scores = [holds_members(b, symbols) for b in builds]
+    for i, n in enumerate(scores):
+        if n >= len(symbols):
+            return i
+    best = max(scores)
+    return scores.index(best) if best > 0 else 0
 
 
 def main():
@@ -232,13 +338,42 @@ def main():
             print(f"  search {term}: {e}", file=sys.stderr)
             return []
 
-    def newest(project_id):
+    def builds(project_id):
         q = urllib.parse.urlencode({"game_versions": json.dumps([a.mc]), "loaders": json.dumps(["forge"])})
         try:
-            versions = json.loads(get(f"{API}/project/{project_id}/version?{q}"))
+            return json.loads(get(f"{API}/project/{project_id}/version?{q}"))   # newest first
         except Exception:
-            return None
+            return []
+
+    def newest(project_id):
+        versions = builds(project_id)
         return versions[0] if versions else None
+
+    def file_of(version):
+        files = version["files"]
+        return next((x for x in files if x.get("primary")), files[0])
+
+    def build_bytes(version):
+        """The build's jar: the folder's copy when it is already there, else downloaded (one try)."""
+        f = file_of(version)
+        if (dest / f["filename"]).exists():
+            return (dest / f["filename"]).read_bytes()
+        state["tries"] += 1
+        data = get(f["url"])
+        if hashlib.sha1(data).hexdigest() != f["hashes"]["sha1"]:
+            return None
+        time.sleep(0.2)
+        return data
+
+    def supersede(name, data):
+        """A kept build of a mod the folder already has in another build: the other build leaves the probe set (renamed, not deleted)."""
+        ids = toml_ids(data)[0]
+        if not ids:
+            return
+        for other in dest.glob("*.jar"):
+            if other.name != name and toml_ids(other.read_bytes())[0] & ids:
+                other.rename(other.with_name(other.name + ".superseded"))
+                print(f"  - {other.name}  (superseded by {name})")
 
     def download(version):
         files = version["files"]
@@ -269,8 +404,28 @@ def main():
             except Exception as e:
                 print(f"  dependency {dep['project_id']}: {e}", file=sys.stderr)
 
-    def resolve(terms, accept, why, exact=None):
-        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first."""
+    def older_build(project_id, symbols, newest_data):
+        """When the newest build of the confirmed project lacks members the probe found missing: the newest older build that has them
+        (pick_build over at most 12 builds), or None to stay with the newest."""
+        if not symbols or holds_members(newest_data, symbols) >= len(symbols):
+            return None
+        versions = builds(project_id)[:12]
+        datas = [newest_data]
+        for v in versions[1:]:
+            if state["tries"] >= a.max_tries:
+                break
+            try:
+                datas.append(build_bytes(v))
+            except Exception as e:
+                print(f"  {v.get('version_number')}: {e}", file=sys.stderr)
+                datas.append(None)
+        i = pick_build([d or b"" for d in datas], symbols)
+        return (versions[i], datas[i]) if i > 0 and datas[i] else None
+
+    def resolve(terms, accept, why, exact=None, symbols=None):
+        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first.
+        accept may answer a strength (0 = no, 2 = sure): a weaker match is kept only when no later candidate is a sure one. symbols: the
+        missing members; a confirmed project whose newest build lacks them gives the build that has them (older_build)."""
         hits, seen = [], set()
         for t in terms:
             for h in search(t):
@@ -279,6 +434,7 @@ def main():
                     hits.append(h)
         if exact:
             hits.sort(key=lambda h: 0 if norm(h.get("slug")) == norm(exact) or norm(h.get("title")) == norm(exact) else 1)
+        weak = None
         for h in hits:
             if h["project_id"] in tried or state["tries"] >= a.max_tries:
                 continue
@@ -291,19 +447,48 @@ def main():
             except Exception as e:
                 print(f"  {h.get('slug')}: {e}", file=sys.stderr)
                 continue
-            if data and accept(data):
+            if data is None and symbols and (dest / name).exists():
+                data = (dest / name).read_bytes()   # the folder has the newest build: maybe an older one is the missing piece
+                if not accept(data):
+                    tried.add(h["project_id"])
+                    continue
+                older = older_build(h["project_id"], symbols, data)
+                if older:
+                    o = file_of(older[0])["filename"]
+                    keep(o, older[1], why + f" (build {older[0].get('version_number')}: the members the newest build lacks)", older[0])
+                    supersede(o, older[1])
+                    return True
+                print(f"  {h.get('slug')}: no build for {a.mc} holds the missing members (the folder keeps its newest build); the mod was built against one Modrinth does not have")
+                tried.add(h["project_id"])
+                lacking.add(h["project_id"])
+                continue
+            strength = accept(data) if data else 0
+            if strength is True or (strength and strength >= 2):
+                older = older_build(h["project_id"], symbols, data)
+                if older:
+                    v, data, name = older[0], older[1], file_of(older[0])["filename"]
+                    why += f" (build {v.get('version_number')}: the members the newest build lacks)"
                 keep(name, data, why, v)
+                supersede(name, data)
                 return True
+            if strength and weak is None:
+                weak = (name, data, v)
+                continue
             tried.add(h["project_id"])
+        if weak:
+            keep(weak[0], weak[1], why, weak[2])
+            return True
         return False
 
-    unresolved = []
+    unresolved, lacking = [], set()
     for mod_id, jars in sorted(ids.items()):
-        if not resolve([mod_id], lambda d, i=mod_id: declares_id(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
+        if not resolve([mod_id], lambda d, i=mod_id: id_match(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
             unresolved.append(f"id {mod_id}")
     for root, w in sorted(roots.items()):
         pk = w["packages"]
-        if not resolve(w["terms"][:2], lambda d, p=pk: has_package(d, p), f"package {root}, used by {sorted(w['jars'])[0]}"):
+        before = len(lacking)
+        if not resolve(w["terms"][:2], lambda d, p=pk: has_package(d, p), f"package {root}, used by {sorted(w['jars'])[0]}", symbols=w.get("symbols")) \
+                and len(lacking) == before:
             unresolved.append(f"package {root}")
     seen_file.write_text(json.dumps(sorted(tried)), encoding="utf-8")
     if unresolved:   # not on Modrinth for this version (or under another name): those mods keep their "missing" rating, which names the dependency
