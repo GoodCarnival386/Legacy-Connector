@@ -80,6 +80,13 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(verify.compare(base, {"entities_alive": 2, "reached_selftest": 1})[0], "PASS")
         self.assertEqual(verify.compare(base, {"entities_alive": 1, "reached_selftest": 1})[0], "FAIL")
 
+    def test_suite_slack_smoke_small1122(self):
+        base = {"entities_alive": 19, "reached_selftest": 1}
+        for alive, want in ((19, "PASS"), (18, "PASS"), (16, "PASS"), (15, "FAIL")):
+            self.assertEqual(verify.compare(base, {"entities_alive": alive, "reached_selftest": 1}, (), "smoke-small1122")[0], want, alive)
+        # other suites keep the global slack
+        self.assertEqual(verify.compare(base, {"entities_alive": 16, "reached_selftest": 1}, (), "other")[0], "FAIL")
+
     def test_entities_alive_floor(self):
         # a measured floor replaces the relative tolerance: anything at or above it passes, below it fails
         base = {"entities_alive": 38, "entities_alive_min": 31, "reached_selftest": 1}
