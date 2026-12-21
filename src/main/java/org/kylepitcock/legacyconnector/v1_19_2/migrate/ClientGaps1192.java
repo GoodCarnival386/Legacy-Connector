@@ -192,6 +192,25 @@ public final class ClientGaps1192 {
         }
     };
 
+    /**
+     * 1.19.2's virtual {@code widget.renderBg(pose, minecraft, mouseX, mouseY)} on a widget class that does not declare it: the receiver's own
+     * override (a subclass of the calling class), else the empty hook of 1.19.2's {@code AbstractWidget}.
+     */
+    public static void renderBg(AbstractWidget widget, PoseStack pose, Minecraft minecraft, int mouseX, int mouseY) {
+        Method bg = RENDER_BG.get(widget.getClass());
+        if (bg == null) return;
+        try {
+            bg.invoke(widget, pose, minecraft, mouseX, mouseY);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable c = e.getCause();
+            if (c instanceof RuntimeException r) throw r;
+            if (c instanceof Error err) throw err;
+            throw new RuntimeException(c);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private static final ClassValue<Method> RENDER_BUTTON = new ClassValue<>() {
         @Override
         protected Method computeValue(Class<?> type) {
