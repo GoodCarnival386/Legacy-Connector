@@ -790,3 +790,12 @@ net/minecraft/client/Options	$get$ambientOcclusion	()Lorg/kylepitcock/legacyconn
 net/minecraft/client/Options	$set$ambientOcclusion	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAmbientOcclusion	-
 # 1.18.2 pack format of a pack type for a game version; 1.19 asks the version (Resources1182)
 net/minecraft/server/packs/PackType	getVersion	(Lnet/minecraft/WorldVersion;)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	getVersion	-
+# LevelStorageAccess.levelPath (1.16.5-1.18.2; 1.19 made it levelDirectory): the world folder, a read of it the level directory's path (Misc1182); without the row the read became null and Simple Backups' world backup threw
+net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess	$get$levelPath	()Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	levelPath	(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;)Ljava/nio/file/Path;
+# ATM 7 lane (2026-12-21): instance fields 1.19 dropped or retyped that the f48 boot's soft links read as null (the reads threw later):
+# Explosion.toBlow (a List; ObjectArrayList since 1.19: Ars Nouveau and Tinkers explosions fill and shuffle it), ChunkGenerator.runtimeBiomeSource
+# (1.19 kept only biomeSource), ItemFrameRenderer.minecraft (the client); ModelBakery.STATIC_DEFINITIONS written (the 1.16.5 row, as the field row)
+net/minecraft/world/level/Explosion	$get$toBlow	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	toBlow	(Lnet/minecraft/world/level/Explosion;)Ljava/util/List;
+net/minecraft/world/level/chunk/ChunkGenerator	$get$runtimeBiomeSource	()Lnet/minecraft/world/level/biome/BiomeSource;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	runtimeBiomeSource	(Lnet/minecraft/world/level/chunk/ChunkGenerator;)Lnet/minecraft/world/level/biome/BiomeSource;
+net/minecraft/client/renderer/entity/ItemFrameRenderer	$get$minecraft	()Lnet/minecraft/client/Minecraft;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	itemFrameMinecraft	(Lnet/minecraft/client/renderer/entity/ItemFrameRenderer;)Lnet/minecraft/client/Minecraft;
+net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setStaticDefinitions	-

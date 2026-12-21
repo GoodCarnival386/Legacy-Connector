@@ -4340,6 +4340,40 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(d, call.desc);
     }
 
+    /**
+     * ATM7 boot f48: instance fields 1.19 dropped or retyped, read by subclasses (Ars Nouveau's and Tinkers' explosions fill and shuffle toBlow, Botania's
+     * skyblock generator hands runtimeBiomeSource to the blender): the reads go to the helpers instead of reading null.
+     */
+    @Test
+    void a1182SubclassReadOfADroppedInstanceFieldGoesToItsHelper() {
+        String[][] cases = {
+                {"net/minecraft/world/level/Explosion", "toBlow", "Ljava/util/List;", "toBlow"},
+                {"net/minecraft/world/level/chunk/ChunkGenerator", "runtimeBiomeSource", "Lnet/minecraft/world/level/biome/BiomeSource;", "runtimeBiomeSource"},
+                {"net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess", "levelPath", "Ljava/nio/file/Path;", "levelPath"}};
+        for (String[] c : cases) {
+            ClassNode node = new ClassNode();
+            node.version = Opcodes.V17;
+            node.access = Opcodes.ACC_PUBLIC;
+            node.name = "mod/Sub" + c[3];
+            node.superName = c[0].contains("$") ? "java/lang/Object" : c[0];
+            String owner = c[0].contains("$") ? c[0] : node.name;
+            MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "read", "(L" + owner + ";)" + c[2], null, null);
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, c[1], c[2]));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+            MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow(() -> new AssertionError(c[1] + ": not rewritten"));
+            assertEquals(Opcodes.INVOKESTATIC, call.getOpcode(), c[1]);
+            assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182", call.owner, c[1]);
+            assertEquals(c[3], call.name, c[1]);
+        }
+    }
+
     /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */
     @Test
     void the1182StartsForFeatureCallGoesToTheHelper() {
