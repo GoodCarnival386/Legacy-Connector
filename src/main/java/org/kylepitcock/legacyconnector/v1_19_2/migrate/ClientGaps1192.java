@@ -211,6 +211,94 @@ public final class ClientGaps1192 {
         }
     }
 
+    private static volatile Field realmsServerList;
+
+    /**
+     * 1.19.2's field {@code RealmsMainScreen.realmsServers} (read through access transformers, e.g. for the name of the realm being joined): the servers
+     * of the screen's server list, which holds them in 1.21.1; empty when the list cannot be read.
+     */
+    public static java.util.List<com.mojang.realmsclient.dto.RealmsServer> realmsServers(com.mojang.realmsclient.RealmsMainScreen screen) {
+        try {
+            Field f = realmsServerList;
+            if (f == null) {
+                for (Field c : com.mojang.realmsclient.RealmsMainScreen.class.getDeclaredFields()) {
+                    if (c.getType() == com.mojang.realmsclient.gui.RealmsServerList.class) {
+                        c.setAccessible(true);
+                        realmsServerList = f = c;
+                        break;
+                    }
+                }
+            }
+            if (f != null && f.get(screen) instanceof com.mojang.realmsclient.gui.RealmsServerList list) {
+                java.util.List<com.mojang.realmsclient.dto.RealmsServer> out = new java.util.ArrayList<>();
+                list.forEach(out::add);
+                return out;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // an empty list, as a screen that has not loaded its servers yet
+        }
+        return new java.util.ArrayList<>();
+    }
+
+    private static final ClassValue<Method> RENDER_HEADER = new ClassValue<>() {
+        @Override
+        protected Method computeValue(Class<?> type) {
+            return find(type, "renderHeader", PoseStack.class, int.class, int.class, com.mojang.blaze3d.vertex.Tesselator.class);
+        }
+    };
+
+    /**
+     * 1.19.2's virtual {@code list.renderHeader(pose, x, y, tesselator)} on a list class that does not declare it: the receiver's own override, else
+     * nothing (1.19.2's {@code AbstractSelectionList.renderHeader} was an empty hook; 1.21.1's takes GuiGraphics).
+     */
+    public static void renderHeader(net.minecraft.client.gui.components.AbstractSelectionList<?> list, PoseStack pose, int x, int y,
+            com.mojang.blaze3d.vertex.Tesselator tesselator) {
+        Method header = RENDER_HEADER.get(list.getClass());
+        if (header == null) return;
+        try {
+            header.invoke(list, pose, x, y, tesselator);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable c = e.getCause();
+            if (c instanceof RuntimeException r) throw r;
+            if (c instanceof Error err) throw err;
+            throw new RuntimeException(c);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** {@code super.renderHeader(pose, x, y, tesselator)} of 1.19.2: the empty hook of {@code AbstractSelectionList}. */
+    public static void renderHeaderHook(net.minecraft.client.gui.components.AbstractSelectionList<?> list, PoseStack pose, int x, int y,
+            com.mojang.blaze3d.vertex.Tesselator tesselator) {
+    }
+
+    /** The tesselator a bridged 1.19.2 {@code renderHeader} override gets (1.21.1's renderHeader passes none). */
+    public static com.mojang.blaze3d.vertex.Tesselator tesselator(Object receiver) {
+        return com.mojang.blaze3d.vertex.Tesselator.getInstance();
+    }
+
+    /**
+     * 1.19.2's {@code MultiLineEditBox.renderHighlight(pose, x1, y1, x2, y2)} (private, opened by mods' access transformers; an editor subclass draws its
+     * own selection with it): the selection quad inverted over the text, blue, with the OR_REVERSE colour logic op, as 1.19.2 drew it. 1.21.1's method
+     * takes GuiGraphics and is private.
+     */
+    public static void renderHighlight(net.minecraft.client.gui.components.MultiLineEditBox box, PoseStack pose, int x1, int y1, int x2, int y2) {
+        Matrix4f m = pose.last().pose();
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionShader);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.0F, 0.0F, 1.0F, 1.0F);
+        com.mojang.blaze3d.systems.RenderSystem.enableColorLogicOp();
+        com.mojang.blaze3d.systems.RenderSystem.logicOp(com.mojang.blaze3d.platform.GlStateManager.LogicOp.OR_REVERSE);
+        com.mojang.blaze3d.vertex.BufferBuilder b = com.mojang.blaze3d.vertex.Tesselator.getInstance()
+                .begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION);
+        b.addVertex(m, x1, y2, 0.0F);
+        b.addVertex(m, x2, y2, 0.0F);
+        b.addVertex(m, x2, y1, 0.0F);
+        b.addVertex(m, x1, y1, 0.0F);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
+        com.mojang.blaze3d.systems.RenderSystem.disableColorLogicOp();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
     private static final ClassValue<Method> RENDER_BUTTON = new ClassValue<>() {
         @Override
         protected Method computeValue(Class<?> type) {

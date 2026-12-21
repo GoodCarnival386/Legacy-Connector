@@ -90,6 +90,12 @@ public final class Render1192 {
     /** {@code TextureAtlasSprite.close()}: the atlas owns the contents now and closes them itself. */
     public static void close(TextureAtlasSprite sprite) {}
 
+    /**
+     * 1.19.2's {@code TextureAtlasSprite.AnimatedTexture.close()} (it closed the interpolation frames it held): 1.21.1's animation keeps those in its
+     * ticker, which the atlas closes, so the animation itself holds nothing to close.
+     */
+    public static void close(net.minecraft.client.renderer.texture.SpriteContents.AnimatedTexture animation) {}
+
     // ------------------------------------------------------------------ NativeImage colour helpers (1.20 moved them to FastColor.ABGR32)
 
     public static int getA(int abgr) {
