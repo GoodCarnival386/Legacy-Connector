@@ -329,9 +329,32 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         RecipeIngredientRole role = usage ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
         var focuses = runtime.getJeiHelpers().getFocusFactory();
         if (ingredient instanceof net.minecraft.world.item.ItemStack s) runtime.getRecipesGui().show(focuses.createFocus(role, VanillaTypes.ITEM_STACK, s));
-        else if (ingredient instanceof net.neoforged.neoforge.fluids.FluidStack f) runtime.getRecipesGui().show(focuses.createFocus(role, mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, f));
+        else if (ingredient instanceof net.neoforged.neoforge.fluids.FluidStack f) {
+            var focus = focuses.createFocus(role, mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, f);
+            logEmptyFluidLookup(runtime, role, f, focus);
+            runtime.getRecipesGui().show(focus);
+        }
         else return false;
         return true;
+    }
+
+    private static final java.util.Set<String> EMPTY_FLUID_LOOKUPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A fluid a legacy handler asked JEI about that no recipe category answers (JEI then shows nothing): said once per fluid and role, with the stack that was asked. */
+    private static void logEmptyFluidLookup(IJeiRuntime runtime, RecipeIngredientRole role, net.neoforged.neoforge.fluids.FluidStack stack, mezz.jei.api.recipe.IFocus<?> focus) {
+        try {
+            String key = role + ":" + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(stack.getFluid());
+            if (EMPTY_FLUID_LOOKUPS.contains(key)) return;
+            long categories;
+            try (var found = runtime.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get()) {
+                categories = found.count();
+            }
+            if (categories == 0 && EMPTY_FLUID_LOOKUPS.add(key)) {
+                LOG.info("NEI lookup of {} (amount {}, components {}) as {}: JEI has no recipe category for it", key, stack.getAmount(), stack.getComponentsPatch(), role);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // diagnostics only
+        }
     }
 
     /**

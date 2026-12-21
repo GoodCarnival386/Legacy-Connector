@@ -13,7 +13,6 @@ import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.kylepitcock.legacyconnector.core.LegacyModRecord;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
@@ -49,13 +48,13 @@ public final class FiskHeroesClient {
     private static Method disableBlockDestruction;
     private static Object renderProxy;
     private static final Matrix4f CAMERA = new Matrix4f();
-    private static final Vector3f EULER = new Vector3f();
 
     private FiskHeroesClient() {}
 
     public static void register(IEventBus bus) {
         bus.addListener(EventPriority.LOW, FiskHeroesClient::onCameraAngles);
-        bus.addListener(EventPriority.LOW, FiskHeroesClient::onRenderArm);
+        // before the generic coremod places of the first-person arm (CoremodClientSites, LOW): they call the same hooks, see ArmEventClaim
+        bus.addListener(EventPriority.NORMAL, FiskHeroesClient::onRenderArm);
     }
 
     private static boolean ready() {
@@ -108,11 +107,11 @@ public final class FiskHeroesClient {
             CAMERA.identity();
             orient.invoke(null, renderProxy, (float) e.getPartialTick());
             if (CAMERA.m00() == 1.0F && CAMERA.m11() == 1.0F && CAMERA.m22() == 1.0F && CAMERA.m01() == 0.0F && CAMERA.m02() == 0.0F && CAMERA.m12() == 0.0F) return;
-            // the hook rotated the view in front of the camera's own yaw and pitch: roll, plus small yaw and pitch changes
-            CAMERA.getEulerAnglesZYX(EULER);
-            e.setRoll(e.getRoll() + (float) Math.toDegrees(EULER.z));
-            e.setYaw(e.getYaw() + (float) Math.toDegrees(EULER.y));
-            e.setPitch(e.getPitch() + (float) Math.toDegrees(EULER.x));
+            // the hook rotated the view in front of the camera's own pitch and yaw: the whole rotation is folded into roll, pitch and yaw
+            float[] angles = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyCameraAngles.fold(new org.joml.Matrix3d().set(CAMERA), e.getRoll(), e.getPitch(), e.getYaw());
+            e.setRoll(angles[0]);
+            e.setPitch(angles[1]);
+            e.setYaw(angles[2]);
         } catch (ReflectiveOperationException | RuntimeException ex) {
             failed("camera", ex);
         }
@@ -150,6 +149,7 @@ public final class FiskHeroesClient {
 
     private static void onRenderArm(RenderArmEvent e) {
         if (!enabled() || e.isCanceled() || e.getArm() != e.getPlayer().getMainArm() || e.getPlayer() != Minecraft.getInstance().player) return;
+        org.kylepitcock.legacyconnector.v1_7_10.client.ArmEventClaim.claim(e);
         try {
             var render = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
             Object legacy = EntityBridge.wrap(e.getPlayer());
