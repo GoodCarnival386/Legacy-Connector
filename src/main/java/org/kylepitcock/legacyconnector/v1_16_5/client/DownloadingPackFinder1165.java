@@ -29,7 +29,7 @@ import net.minecraft.world.level.validation.DirectoryValidator;
  * {@code downloadAndSelectResourcePack} downloads the server's packs itself, as in 1.16: the queue's downloader hands each request to it
  * ({@link ServerPackDownloads1165}), and the file it then selects ({@code setServerPack}) is the download's result rather than a second push.
  */
-public class DownloadingPackFinder1165 extends ClientPackSource {
+public class DownloadingPackFinder1165 extends ClientPackSource implements org.kylepitcock.legacyconnector.v1_19_2.migrate.RepositorySource1192 {
     /** 1.16's fields, by their names (mods read them by reflection). */
     private final File serverPackDir;
     private final AssetIndex1165 assetIndex;
@@ -57,6 +57,13 @@ public class DownloadingPackFinder1165 extends ClientPackSource {
     public VanillaPackResources getVanillaPack() {
         Minecraft mc = Minecraft.getInstance();
         return mc != null ? mc.getVanillaPackResources() : super.getVanillaPack();
+    }
+
+    /** 1.16's {@code IPackFinder.loadPacks}: the built-in client packs (the pack constructor of the old shape is not needed any more). */
+    @Override
+    public void loadPacks(java.util.function.Consumer<net.minecraft.server.packs.repository.Pack> consumer,
+            org.kylepitcock.legacyconnector.v1_19_2.migrate.PackConstructor1192 constructor) {
+        loadPacks(consumer);
     }
 
     /** 1.16's download headers (user, game version, pack format). */

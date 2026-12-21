@@ -14,7 +14,8 @@ import net.minecraft.server.packs.repository.RepositorySource;
  * the repository's sources, except that adding a 1.16 client pack finder ({@code DownloadingPackFinder1165}, a mod's replacement of the game's server
  * pack finder) makes it the game's finder ({@code ClientPackSource1165.adopt}) instead of a second source: 1.21.1's repository already lists the
  * built-in packs through its own client pack source, and server packs come from the download queue. Adding a source of the old shape (1.16-1.19
- * {@code RepositorySource}) adds it as {@code addPackFinder} does.
+ * {@code RepositorySource}) adds it as {@code addPackFinder} does. A source of the set is seen in both shapes (a 1.16-1.19 mod's predicate over the
+ * set casts each one to the old shape): the game's own sources come wrapped ({@link Both}), and removing one through the set removes the source.
  */
 public final class PackSources1165 {
     private static final String FINDER = "org.kylepitcock.legacyconnector.v1_16_5.client.DownloadingPackFinder1165";
@@ -43,6 +44,20 @@ public final class PackSources1165 {
         }
     }
 
+    /** A source of the game seen in both shapes; equal to its wrapper of the same source. */
+    record Both(RepositorySource source) implements RepositorySource, org.kylepitcock.legacyconnector.v1_19_2.migrate.RepositorySource1192 {
+        @Override
+        public void loadPacks(java.util.function.Consumer<net.minecraft.server.packs.repository.Pack> consumer) {
+            source.loadPacks(consumer);
+        }
+
+        @Override
+        public void loadPacks(java.util.function.Consumer<net.minecraft.server.packs.repository.Pack> consumer,
+                org.kylepitcock.legacyconnector.v1_19_2.migrate.PackConstructor1192 constructor) {
+            source.loadPacks(consumer);
+        }
+    }
+
     private static final class View extends AbstractSet<Object> {
         private final PackRepository repository;
 
@@ -50,10 +65,31 @@ public final class PackSources1165 {
             this.repository = repository;
         }
 
-        @SuppressWarnings({"unchecked", "rawtypes"})
         @Override
         public Iterator<Object> iterator() {
-            return (Iterator) real(repository).iterator();
+            Iterator<RepositorySource> it = real(repository).iterator();
+            return new Iterator<>() {
+                @Override
+                public boolean hasNext() {
+                    return it.hasNext();
+                }
+
+                @Override
+                public Object next() {
+                    RepositorySource source = it.next();
+                    return source instanceof org.kylepitcock.legacyconnector.v1_19_2.migrate.RepositorySource1192 ? source : new Both(source);
+                }
+
+                @Override
+                public void remove() {
+                    it.remove();
+                }
+            };
+        }
+
+        @Override
+        public boolean contains(Object o) {
+            return real(repository).contains(o instanceof Both b ? b.source() : o);
         }
 
         @Override
@@ -67,6 +103,7 @@ public final class PackSources1165 {
                 org.kylepitcock.legacyconnector.v1_16_5.client.ClientPackSource1165.adopt(o);
                 return true;
             }
+            if (o instanceof Both both) o = both.source();
             if (o instanceof RepositorySource source) {
                 if (real(repository).contains(source)) return false;
                 repository.addPackFinder(source);

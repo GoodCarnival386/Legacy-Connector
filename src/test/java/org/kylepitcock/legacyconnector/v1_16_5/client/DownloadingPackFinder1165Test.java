@@ -79,7 +79,9 @@ class DownloadingPackFinder1165Test {
         @SuppressWarnings("unchecked")
         Set<Object> sources = (Set<Object>) org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveFields1201.getPrivateValue(PackRepository.class,
                 repository, "sources");
-        sources.removeIf(s -> s == game);
+        // the mod's predicate takes the old shape: every element must be one
+        sources.removeIf(s -> (org.kylepitcock.legacyconnector.v1_19_2.migrate.RepositorySource1192) s == game);
+        assertTrue(game instanceof org.kylepitcock.legacyconnector.v1_19_2.migrate.RepositorySource1192);
         assertTrue(sources.add(mine));
         assertSame(mine, ClientPackSource1165.getClientPackSource(null));
         Set<RepositorySource> real = realSources(repository);
