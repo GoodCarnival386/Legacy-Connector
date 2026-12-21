@@ -2483,3 +2483,6 @@ net/minecraft/client/gui/font/FontSet	reload	(Ljava/util/List;)V	=args	CallGapsC
 net/minecraft/server/level/ServerPlayer	fudgeSpawnLocation	(Lnet/minecraft/server/level/ServerLevel;)V	CallGaps1201	fudgeSpawnLocation	-
 # GameRenderer.getPositionTexLightmapColorShader (1.20.1's position_tex_lightmap_color program, removed in 1.20.5): the layer's copy, with 1.20.1's blending
 net/minecraft/client/renderer/GameRenderer	getPositionTexLightmapColorShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexLightmapColorClient1201	get	-
+# new FoodProperties(nutrition, saturationModifier, isMeat, canAlwaysEat, fastFood, effects) (1.20.1's constructor; a record since 1.20.5): the
+# conversion subclasses already use through the record base (a subclass's super call has no NEW and keeps that path)
+net/minecraft/world/food/FoodProperties	<init>	(IFZZZLjava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	food	-

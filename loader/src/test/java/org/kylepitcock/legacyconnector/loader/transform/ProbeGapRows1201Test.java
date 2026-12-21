@@ -220,6 +220,28 @@ class ProbeGapRows1201Test {
                 "()Lnet/minecraft/client/renderer/ShaderInstance;", 0, ARETURN), "PositionTexLightmapColorClient1201", "get");
     }
 
+    /** A plain new FoodProperties(...) of 1.20.1 is built by the record conversion; no NEW of the record is left. */
+    @Test
+    void newFoodPropertiesUsesTheRecordConversion() {
+        String fp = "net/minecraft/world/food/FoodProperties";
+        ClassNode n = cls();
+        MethodNode m = method(n, "make", "()L" + fp + ";");
+        m.instructions.add(new TypeInsnNode(NEW, fp));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new InsnNode(ICONST_4));
+        m.instructions.add(new InsnNode(FCONST_1));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "java/util/List", "of", "()Ljava/util/List;", true));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, fp, "<init>", "(IFZZZLjava/util/List;)V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(n, hierarchy(n));
+        verify(n);
+        assertNotNull(find(m, MIGRATE + "RecordFactories1201", "food"));
+        for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof TypeInsnNode t && t.getOpcode() == NEW), "no NEW left");
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");
