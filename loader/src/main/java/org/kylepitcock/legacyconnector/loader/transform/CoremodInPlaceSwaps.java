@@ -239,7 +239,7 @@ public final class CoremodInPlaceSwaps {
      */
     static Predicate<String> inherits(ShimIndex index, LegacyVersion version, String className) {
         if (index == null) return m -> false;
-        var info = index.get(version.shimPrefix() + className);
+        var info = index.get(shimClass(index, version, className));
         if (info == null) return m -> false;
         McpMappings mappings = McpMappings.forVersion(version);
         return m -> {
@@ -290,7 +290,7 @@ public final class CoremodInPlaceSwaps {
     /** The shim class declares a method of that SRG name (its readable name), given the shim index. */
     static Predicate<String> declares(ShimIndex index, LegacyVersion version, String className) {
         if (index == null) return n -> false;
-        var info = index.get(version.shimPrefix() + className);
+        var info = index.get(shimClass(index, version, className));
         if (info == null) return n -> false;
         McpMappings mappings = McpMappings.forVersion(version);
         return n -> {
@@ -343,6 +343,14 @@ public final class CoremodInPlaceSwaps {
     }
 
     /**
+     * The shim class a version's mods see for a Minecraft class: the version's own when its shim has one, else the host shim's (1.6.4, 1.5.2 and
+     * 1.4.7 mods run on the 1.7.10 shim, so Player API 1.6.4's in-place swaps on the player classes were never found and never listed).
+     */
+    static String shimClass(ShimIndex index, LegacyVersion version, String className) {
+        return index != null && index.contains(version.shimPrefix() + className) ? version.shimPrefix() + className : version.linkPrefix() + className;
+    }
+
+    /**
      * The methods of the Minecraft class that the run time's swap slots must reach on the shim class, as {@code name/arity} in the shim's (MCP) names:
      * the swapped ones and the overrides the transformer added of a method a shim superclass declares (Player API's {@code jump} on the client
      * player). Both live in the coremod mixin on the shim class.
@@ -350,7 +358,7 @@ public final class CoremodInPlaceSwaps {
     static Set<String> slotMethods(CoremodHookScan.Change c, ShimIndex index, LegacyVersion version) {
         Set<String> out = new java.util.TreeSet<>();
         McpMappings mappings = McpMappings.forVersion(version);
-        String shimClass = version.shimPrefix() + c.before().name;
+        String shimClass = shimClass(index, version, c.before().name);
         if (index == null || index.get(shimClass) == null) return out;
         for (Swap s : find(c.before(), c.after(), declares(index, version, c.before().name), inherits(index, version, c.before().name), new ArrayList<>())) {
             String mapped = mappings.method(s.name());

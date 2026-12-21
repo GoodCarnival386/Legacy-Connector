@@ -37,4 +37,12 @@ public final class Chat1192 {
         buf.writeBoolean(signature != null);
         if (signature != null) MessageSignature.write(buf, signature);
     }
+
+    /**
+     * Forge 43's {@code ServerChatEvent.canChangeMessage()}: false only where a signed message's preview had to match what was sent. The later chat
+     * event decorates the signed message on the server, so a listener can always set the message.
+     */
+    public static boolean canChangeMessage(net.neoforged.neoforge.event.ServerChatEvent event) {
+        return true;
+    }
 }

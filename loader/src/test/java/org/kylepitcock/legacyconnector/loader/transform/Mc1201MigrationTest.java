@@ -4496,6 +4496,18 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(t.fields.containsKey("net/minecraft/world/level/block/PowderSnowCauldronBlock.LEVEL:Lnet/minecraft/world/level/block/state/properties/IntegerProperty;"));
         assertEquals("newSection", t.calls.get("net/minecraft/world/level/chunk/LevelChunkSection.<init>(I"
                 + "Lnet/minecraft/world/level/chunk/PalettedContainer;Lnet/minecraft/world/level/chunk/PalettedContainer;)V").helperName());
+        assertEquals("entryBuilderConditions", t.calls.get("net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder.getConditions("
+                + ")[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;").helperName());
+        assertEquals("vanillaPack", t.calls.get("net/minecraft/server/packs/VanillaPackResources.<init>("
+                + "Lnet/minecraft/server/packs/metadata/pack/PackMetadataSection;[Ljava/lang/String;)V").helperName());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182$Entry",
+                t.classes.get("net/minecraft/commands/synchronization/ArgumentTypes$Entry"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165", t.classes.get("com/mojang/blaze3d/vertex/BufferVertexConsumer"));
+        assertTrue(t.coremodTargets.containsKey("net/minecraft/world/level/levelgen/WorldGenSettings.<init>(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;)V"));
+        assertEquals("flatFromString", t.calls.get("net/minecraft/client/gui/screens/PresetFlatWorldScreen.fromString(Lnet/minecraft/core/Registry;"
+                + "Lnet/minecraft/core/Registry;Ljava/lang/String;Lnet/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings;)"
+                + "Lnet/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings;").helperName());
+        assertEquals("worldGenSettings", t.calls.get("net/minecraft/world/level/levelgen/WorldGenSettings.<init>(JZZLnet/minecraft/core/Registry;)V").helperName());
         assertEquals("handleChat", t.calls.get("net/minecraft/client/multiplayer/ClientPacketListener.handleChat("
                 + "Lnet/minecraft/network/protocol/game/ClientboundChatPacket;)V").helperName());
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165",

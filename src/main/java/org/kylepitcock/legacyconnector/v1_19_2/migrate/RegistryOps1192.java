@@ -38,7 +38,23 @@ public final class RegistryOps1192 {
      * field follow the access (the built-in registry access stand-in follows the running world).
      */
     public static <T> net.minecraft.resources.RegistryOps<T> create(com.mojang.serialization.DynamicOps<T> ops, net.minecraft.core.RegistryAccess access) {
-        return net.minecraft.resources.RegistryOps.create(ops, new TagCreatingLookup(access));
+        net.minecraft.resources.RegistryOps<T> created = net.minecraft.resources.RegistryOps.create(ops, new TagCreatingLookup(access));
+        CREATED_WITH.put(created, access);
+        return created;
+    }
+
+    /** The access each ops of {@link #create} was made over (1.21.1's ops keep only their lookup). */
+    private static final java.util.Map<net.minecraft.resources.RegistryOps<?>, net.minecraft.core.RegistryAccess> CREATED_WITH =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * 1.19.2's field {@code RegistryOps.registryAccess} (read through a mod's access transformer): the access the ops were created over, else (ops the
+     * game made) the running world's, else the built-in access stand-in.
+     */
+    public static net.minecraft.core.RegistryAccess registryAccess(net.minecraft.resources.RegistryOps<?> ops) {
+        net.minecraft.core.RegistryAccess a = CREATED_WITH.get(ops);
+        if (a == null) a = BuiltinRegistries1192.worldAccess();
+        return a != null ? a : BuiltinRegistries1192.access();
     }
 
     /** Registry infos of a registry access whose tag lookups create a tag the registry does not hold yet (1.19.2's {@code getOrCreateTag}). */

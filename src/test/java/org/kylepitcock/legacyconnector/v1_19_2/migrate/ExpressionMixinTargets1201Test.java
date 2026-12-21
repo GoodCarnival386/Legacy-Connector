@@ -69,7 +69,9 @@ class ExpressionMixinTargets1201Test {
             for (String flag : row[7].split(",")) {
                 if (!flag.startsWith("rewrap")) continue;
                 int eq = flag.indexOf('=');
-                int p = Integer.parseInt(flag.substring(6, eq));
+                // rewrapSelf<p>=: the same, with the target instance (as Object) as the helper's first parameter
+                boolean self = flag.startsWith("rewrapSelf");
+                int p = Integer.parseInt(flag.substring(self ? 10 : 6, eq));
                 String tok = row[5].split(",")[p].trim();
                 int at = tok.indexOf('@');
                 assertTrue(at > 0, row[1] + "." + row[2] + " " + flag + ": parameter " + p + " is not rebuilt by a helper");
@@ -78,7 +80,9 @@ class ExpressionMixinTargets1201Test {
                 Type was = Type.getArgumentTypes(row[3])[p];
                 String helper = flag.substring(eq + 1);
                 Class<?> owner = Class.forName("org.kylepitcock.legacyconnector.v1_20_1.migrate." + helper.substring(0, helper.lastIndexOf('.')));
-                java.lang.reflect.Method m = owner.getMethod(helper.substring(helper.lastIndexOf('.') + 1), classOf(now), classOf(was));
+                String name = helper.substring(helper.lastIndexOf('.') + 1);
+                java.lang.reflect.Method m = self ? owner.getMethod(name, Object.class, classOf(now), classOf(was))
+                        : owner.getMethod(name, classOf(now), classOf(was));
                 assertTrue(java.lang.reflect.Modifier.isStatic(m.getModifiers()), flag);
                 assertEquals(now.getClassName(), m.getReturnType().getName(), flag);
                 checked++;

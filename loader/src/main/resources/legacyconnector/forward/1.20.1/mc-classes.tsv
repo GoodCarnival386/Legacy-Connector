@@ -256,3 +256,6 @@ net/minecraft/server/level/ChunkHolder$ChunkLoadingFailure	org/kylepitcock/legac
 # PackMetadataSectionSerializer (1.20.5: PackMetadataSection.TYPE, a codec type): the 1.19.2 stand-in; an instanceof or cast of it also takes the
 # game's TYPE (Mc1201Migration), so a pack that answers its pack.mcmeta section only for that serializer answers 1.21.1's (moonlight's dynamic packs)
 net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192
+# BufferVertexConsumer (1.16 IVertexConsumer; Forge 1.18.2-1.20.1 too), the element-by-element vertex writer 1.20.5 dropped: mods' own buffer builders
+# implement it (Building Gadgets' copy-paste preview). The stand-in writes the elements itself; was a 1.16.5 row, which 1.18.2+ jars never passed
+com/mojang/blaze3d/vertex/BufferVertexConsumer	org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165	hand

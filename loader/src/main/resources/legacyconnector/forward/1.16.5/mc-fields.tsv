@@ -238,3 +238,5 @@ net/minecraft/world/entity/Entity	LOGGER	Lorg/apache/logging/log4j/Logger;	-	non
 net/minecraft/world/level/block/Block	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.blockLogger
 net/minecraft/world/item/AxeItem	STRIPABLES	Ljava/util/Map;	STRIPPABLES	Ljava/util/Map;	-
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	BIOME_WEIGHTS	[F	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165.biomeWeights
+# the loading screen background colour: an int in 1.16, a private IntSupplier in 1.21.1, following the monochrome-logo option (ClientCalls1165.brandBackground: the colour now)
+net/minecraft/client/gui/screens/LoadingOverlay	BRAND_BACKGROUND	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.brandBackground
