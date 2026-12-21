@@ -238,6 +238,13 @@ public final class SrgMojangTable {
         ONLY_IN.clear();
     }
 
+    /**
+     * MCPConfig 1.14.4 and 1.15.2 hand one {@code func_} id to methods Mojang's 1.14/1.15 mappings name differently in different classes (the ids of a family
+     * of overrides; {@code func_175456_n}: {@code resetAmbientSoundTime} and {@code addBehaviourGoals}). The generator of those versions sets this property
+     * ({@code srgmojang.tolerateIdConflicts}): the first name wins and the clash counts as a duplicate id; every other version still fails on a conflict.
+     */
+    private static final boolean TOLERATE_ID_CONFLICTS = Boolean.getBoolean("srgmojang.tolerateIdConflicts");
+
     /** Build step: {@code <joined.tsrg> <client.txt> <out.tsv> [coverage.properties]}. */
     public static void main(String[] args) throws IOException {
         if (args.length < 3 || args.length > 5) {
@@ -423,7 +430,7 @@ public final class SrgMojangTable {
                 if (readableName == null) continue;
                 String previous = output.putIfAbsent(srg, readableName);
                 if (previous != null) {
-                    if (!previous.equals(readableName)) {
+                    if (!previous.equals(readableName) && !TOLERATE_ID_CONFLICTS) {
                         throw new IOException("Conflicting SRG id mappings at " + tsrg + ":" + lineNumber
                                 + " for " + srg + ": " + previous + " vs " + readableName);
                     }
