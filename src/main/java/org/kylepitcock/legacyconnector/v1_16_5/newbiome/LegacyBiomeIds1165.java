@@ -87,6 +87,29 @@ public final class LegacyBiomeIds1165 {
         return lastRegistry;
     }
 
+    // ---- the biome registry's own numbers in 1.16 jars (mc-calls.tsv) -------------------------------------------------------------------------------
+
+    /**
+     * {@code registry.getId(value)} of a 1.16 jar: on a biome registry the 1.16 number. 1.16 registered the game's biomes under their numbers and mods'
+     * under Forge's ids, so a biome's raw id in the registry was its number, and mods compute layer values with it (abnormals_core's hill variants, mod
+     * layer stacks); 1.21.1's raw ids are another order. Every other map answers as it does.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static int registryGetId(net.minecraft.core.IdMap map, Object value) {
+        if (!(map instanceof Registry<?> registry) || !registry.key().equals(Registries.BIOME) || !(value instanceof Biome)) return map.getId(value);
+        ResourceLocation key = ((Registry) registry).getKey(value);
+        if (key == null) key = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(Registries.BIOME, value);
+        return key == null ? -1 : id(key);
+    }
+
+    /** {@code registry.byId(number)} of a 1.16 jar: on a biome registry the biome of a 1.16 number ({@link #registryGetId}). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object registryById(net.minecraft.core.IdMap map, int number) {
+        if (!(map instanceof Registry<?> registry) || !registry.key().equals(Registries.BIOME)) return map.byId(number);
+        ResourceKey<Biome> key = key(number);
+        return key == null ? null : ((Registry) registry).get(key.location());
+    }
+
     // ---- Forge 36's numeric biome registry queries of 1.16 jars (forge-call-rewrites.tsv) -------------------------------------------------------------
 
     private static boolean biomes(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry<?> registry) {

@@ -42,6 +42,8 @@ public final class Caps1201 {
     private static final class Attached {
         final List<ICapabilityProvider> providers = new java.util.concurrent.CopyOnWriteArrayList<>();
         CapabilityDispatcher saved;
+        /** The providers the event's listeners attached, by their names (Forge's dispatcher keys). */
+        Map<net.minecraft.resources.ResourceLocation, ICapabilityProvider> byKey = Map.of();
     }
 
     /**
@@ -194,6 +196,22 @@ public final class Caps1201 {
 
     // ---- attaching --------------------------------------------------------------------------------------------------------
 
+    /**
+     * Forge's {@code ForgeEventFactory.gatherCapabilities(type, object[, parent])}, which an object that holds capabilities itself calls when it is
+     * made (a mod's own level or chunk class): the providers {@code AttachCapabilitiesEvent} listeners attach to it (the event fires once per
+     * object, as for the layer's own holders), in a dispatcher with the parent; null when nothing was attached and there is no parent, as Forge
+     * answered.
+     */
+    public static CapabilityDispatcher gather(Object object, ICapabilityProvider parent) {
+        Map<net.minecraft.resources.ResourceLocation, ICapabilityProvider> caps = Map.of();
+        if (object != null) {
+            attached(object);
+            Attached a = state(object);
+            if (a != null) caps = a.byKey;
+        }
+        return caps.isEmpty() && parent == null ? null : new CapabilityDispatcher(caps, List.of(), parent);
+    }
+
     /** The providers of an object, attaching them on the first query (Forge did it when the object was created; stacks and block entities are too many to hook). */
     private static List<ICapabilityProvider> attached(Object recv) {
         if (recv == null || recv instanceof ItemStack stack && stack.isEmpty()) return null;
@@ -234,6 +252,7 @@ public final class Caps1201 {
             }
         }
         providers.addAll(event.getCapabilities().values());
+        attached.byKey = new java.util.LinkedHashMap<>(event.getCapabilities());
         CapabilityDispatcher saved = new CapabilityDispatcher(event.getCapabilities(), List.of(), parent);
         if (saved.hasWriters()) {
             attached.saved = saved;

@@ -320,13 +320,22 @@ public final class Structures1165 {
     }
 
     /**
-     * 1.16 {@code FlatLevelGeneratorSettings.STRUCTURE_FEATURES}: the structures a superflat world could have. 1.18 superflat worlds list structure
-     * sets in their settings; mods put theirs in this map, which is kept (and read by nothing else).
+     * 1.16 {@code FlatLevelGeneratorSettings.STRUCTURE_FEATURES}: the structures a superflat world could have. 1.16 built the flat world's biome with
+     * the configured structure of each feature its settings listed and this map held. 1.18 superflat worlds list structure sets in their settings, and
+     * a listed structure still has to allow the flat biome: a structure of a feature in this map is allowed in any biome of a superflat world
+     * ({@link #flatAllows}, {@code ChunkGeneratorFlatStructures1165Mixin}), as 1.16's flat biome had it.
      */
     public static final Map<StructureFeature1171<?>, ConfiguredStructureFeature1171<?>> FLAT_STRUCTURES = new ConcurrentHashMap<>();
 
     public static Map<StructureFeature1171<?>, ConfiguredStructureFeature1171<?>> flatStructureFeatures() {
         return FLAT_STRUCTURES;
+    }
+
+    /** Whether a superflat world places {@code structure} in any of its biomes: its 1.16 feature is in {@link #FLAT_STRUCTURES}. */
+    public static boolean flatAllows(net.minecraft.world.level.levelgen.structure.Structure structure) {
+        if (FLAT_STRUCTURES.isEmpty()) return false;
+        if (structure instanceof ConfiguredStructureFeature1171<?> configured) return FLAT_STRUCTURES.containsKey(configured.feature);
+        return FLAT_STRUCTURES.containsValue(structure);
     }
 
     // ------------------------------------------------------------------ pieces

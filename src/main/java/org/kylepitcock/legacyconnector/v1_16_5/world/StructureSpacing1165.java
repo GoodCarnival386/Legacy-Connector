@@ -27,7 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A 1.16 dimension's own grids for vanilla structures. 1.16 spaced each structure by the grid its dimension's settings gave it (a mod's ocean
+ * A 1.16 dimension's own grids for vanilla and mod structures. 1.16 spaced each structure by the grid its dimension's settings gave it (a mod's ocean
  * world with ocean ruins every 10 chunks, a mining dimension with mineshafts on a coarser grid); 1.21 spaces a vanilla structure set alike in every
  * dimension. The loader writes the grids that differ from 1.16's own beside the dimension ({@code data/<namespace>/legacyconnector/
  * structure_spacing_1165/<path>.json}, keyed by the 1.16 structure feature); when that dimension's chunk map makes its structure state, the
@@ -61,9 +61,9 @@ public final class StructureSpacing1165 {
             if (bySet.isEmpty()) return;
             List<Holder<StructureSet>> sets = apply(state.possibleStructureSets(), bySet, StructureSpacing1165::parts);
             if (sets == null) {
-                // 1.21.1 lists a set for a dimension only when one of its biomes may hold the set's structures: none of these is placed there
-                LOG.info("1.16 structure grids of {} name no structure set placed in it (its biomes hold none of {})", level.dimension().location(),
-                        bySet.keySet());
+                // the sets placed here have these grids already, or (1.21.1 lists a set for a dimension only when one of its biomes may hold the
+                // set's structures) none of them is placed here
+                LOG.info("1.16 structure grids of {} change no structure set placed in it: {}", level.dimension().location(), bySet.keySet());
                 return;
             }
             ((ChunkGeneratorStructureStateAccess) state).legacyconnector$setPossibleStructureSets(sets);
@@ -119,7 +119,8 @@ public final class StructureSpacing1165 {
     static Map<String, JsonObject> bySet(JsonObject file) {
         Map<String, JsonObject> out = new HashMap<>();
         for (Map.Entry<String, JsonElement> e : file.entrySet()) {
-            String set = SETS.get(e.getKey());
+            // a mod structure's set has the structure's id (Structures1171, the loader's modStructureSets)
+            String set = e.getKey().startsWith("minecraft:") ? SETS.get(e.getKey()) : e.getKey();
             if (set != null && e.getValue() instanceof JsonObject grid) out.putIfAbsent(set, grid);
         }
         return out;

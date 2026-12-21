@@ -3833,15 +3833,22 @@ final class Mixin1201 {
             name = renamed;
             ctx.st.membersRenamed++;
         }
+        // a mixin of a class the layer stands in for whose target the class table already moved to the stand-in (1.16's HillsLayer is the layer's
+        // RegionHillsLayer): the stand-in's code takes and calls stand-ins, so every class of its selectors and points is mapped, stand-ins included
+        boolean standInTarget = !ctx.targets.isEmpty() && ctx.targets.stream().allMatch(c -> c.startsWith("org/kylepitcock/"));
         String newOwner = owner;
-        if (owner != null) {
+        if (owner != null && standInTarget) {
+            String c = ctx.t.classes.get(owner);
+            if (c != null) newOwner = c;
+            else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner);
+        } else if (owner != null) {
             String c = ctx.t.classes.get(owner);
             // a class the layer stands in for keeps its name in strings, unless the stand-in is this mixin's target (1.19.2 LootTables is LegacyLootData):
             // Mixin rejects a selector naming another class than the target, which fails the whole mixin
             if (c != null && (!c.startsWith("org/kylepitcock/") || ctx.targets.contains(c))) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
-        String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
+        String newDesc = desc.isEmpty() ? desc : mapDescriptor(standInTarget ? mapAllClasses(desc, ctx.t) : desc, ctx.t, ctx.forge);
         String emulated = desc.startsWith("(") ? emulatedDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, desc, ctx.t) : null;
         if (emulated != null) newDesc = emulated;
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;
