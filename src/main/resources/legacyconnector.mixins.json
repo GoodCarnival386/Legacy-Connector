@@ -269,6 +269,7 @@
     "DataFixTypesAccess1192",
     "ItemStackItemAccess",
     "AdvancementFieldsAccess",
+    "PackSelectionAccess1201",
     "FilePackResourcesAccess",
     "SharedZipFileAccessAccess",
     "TextColorValueAccess",

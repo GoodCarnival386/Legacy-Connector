@@ -728,4 +728,26 @@ public final class RemovedCalls1201 {
         return new com.mojang.brigadier.context.CommandContext<>(source, "", java.util.Map.of(), null, null, java.util.List.of(),
                 com.mojang.brigadier.context.StringRange.at(0), null, null, false);
     }
+    /** A write of 1.20.1's {@code Pack.required}: the pack's selection config with only that value changed (see PackSelectionAccess1201). */
+    public static void setPackRequired(net.minecraft.server.packs.repository.Pack pack, boolean required) {
+        net.minecraft.server.packs.PackSelectionConfig c = pack.selectionConfig();
+        selection(pack, new net.minecraft.server.packs.PackSelectionConfig(required, c.defaultPosition(), c.fixedPosition()));
+    }
+
+    /** A write of 1.20.1's {@code Pack.defaultPosition}. */
+    public static void setPackDefaultPosition(net.minecraft.server.packs.repository.Pack pack, net.minecraft.server.packs.repository.Pack.Position position) {
+        net.minecraft.server.packs.PackSelectionConfig c = pack.selectionConfig();
+        selection(pack, new net.minecraft.server.packs.PackSelectionConfig(c.required(), position, c.fixedPosition()));
+    }
+
+    /** A write of 1.20.1's {@code Pack.fixedPosition}. */
+    public static void setPackFixedPosition(net.minecraft.server.packs.repository.Pack pack, boolean fixed) {
+        net.minecraft.server.packs.PackSelectionConfig c = pack.selectionConfig();
+        selection(pack, new net.minecraft.server.packs.PackSelectionConfig(c.required(), c.defaultPosition(), fixed));
+    }
+
+    private static void selection(net.minecraft.server.packs.repository.Pack pack, net.minecraft.server.packs.PackSelectionConfig config) {
+        ((org.kylepitcock.legacyconnector.mixin.PackSelectionAccess1201) pack).legacyconnector$setSelectionConfig(config);
+    }
+
 }
