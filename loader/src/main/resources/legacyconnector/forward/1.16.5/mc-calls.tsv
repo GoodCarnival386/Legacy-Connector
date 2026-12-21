@@ -3353,6 +3353,7 @@ joptsimple/internal/Strings	join	([Ljava/lang/String;Ljava/lang/String;)Ljava/la
 net/minecraft/client/gui/components/AbstractWidget	narrate	()V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	narrate	(Lnet/minecraft/client/gui/components/AbstractWidget;)V
 net/minecraft/client/gui/components/AbstractWidget	$get$nextNarration	()J	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	nextNarration	-
 net/minecraft/client/gui/components/AbstractWidget	$set$nextNarration	(J)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	setNextNarration	-
+net/minecraft/client/gui/components/AbstractWidget	queueNarration	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	queueNarration	-
 
 # Forge 36's VersionChecker.CheckResult had public final fields; Forge 37 made it a record (private fields, accessor methods): a read of the field
 # (a mod's update notice in its manual or menu) calls the accessor
