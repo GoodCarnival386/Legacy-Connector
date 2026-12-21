@@ -134,6 +134,13 @@ public final class PoiTypes1182 {
         return m.findAll(holderTest(p), posPredicate, pos, distance, status);
     }
 
+    /** 1.18.2 {@code findAllClosestFirst}: the positions, nearest first; 1.19 answers them with their type ({@code findAllClosestFirstWithType}). */
+    @SuppressWarnings("unchecked")
+    public static java.util.stream.Stream<BlockPos> findAllClosestFirst(PoiManager m, Predicate p, Predicate posPredicate, BlockPos pos, int distance, PoiManager.Occupancy status) {
+        java.util.stream.Stream<com.mojang.datafixers.util.Pair<Holder<PoiType>, BlockPos>> found = m.findAllClosestFirstWithType(holderTest(p), (Predicate<BlockPos>) posPredicate, pos, distance, status);
+        return found.map(pair -> pair.getSecond());
+    }
+
     @SuppressWarnings("unchecked")
     public static Optional<BlockPos> find(PoiManager m, Predicate p, Predicate posPredicate, BlockPos pos, int distance, PoiManager.Occupancy status) {
         return m.find(holderTest(p), posPredicate, pos, distance, status);
