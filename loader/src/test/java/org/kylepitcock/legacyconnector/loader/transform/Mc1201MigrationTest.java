@@ -4446,8 +4446,8 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("noteInstrument", t.calls.get("net/minecraft/world/level/block/state/properties/NoteBlockInstrument.byState("
                 + "Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;").helperName());
         assertEquals("rebuildCache", t.calls.get("net/minecraft/client/renderer/block/BlockModelShaper.rebuildCache()V").helperName());
-        assertEquals("canBeControlledByRider", t.calls.get("net/minecraft/world/entity/Entity.canBeControlledByRider()Z@virtual").helperName());
-        assertEquals("canBeControlledByRiderSuper", t.calls.get("net/minecraft/world/entity/Entity.canBeControlledByRider()Z@special").helperName());
+        assertEquals("canBeControlledByRider", t.calls.get("net/minecraft/world/entity/Mob.canBeControlledByRider()Z@virtual").helperName());
+        assertEquals("canBeControlledByRiderSuper", t.calls.get("net/minecraft/world/entity/Mob.canBeControlledByRider()Z@special").helperName());
         assertEquals("treeDoPlace", t.calls.get("net/minecraft/world/level/levelgen/feature/TreeFeature.doPlace(Lnet/minecraft/world/level/WorldGenLevel;"
                 + "Ljava/util/Random;Lnet/minecraft/core/BlockPos;Ljava/util/function/BiConsumer;Ljava/util/function/BiConsumer;"
                 + "Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;)Z").helperName());
