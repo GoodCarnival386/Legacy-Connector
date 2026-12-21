@@ -1532,6 +1532,42 @@ public final class NeiBridge {
         return null;
     }
 
+    /**
+     * Where NEI's recipe screen drew recipe {@code recipe} of a handler showing {@code perPage} recipes a page: at (5, 16), each further place on the
+     * page 65 pixels lower (see {@link RecipeScreen}).
+     */
+    static java.awt.Point recipeOrigin(int recipe, int perPage) {
+        int place = recipe < 0 ? 0 : recipe % Math.max(1, perPage);
+        return new java.awt.Point(5, 16 + place * 65);
+    }
+
+    private static int fluidId(legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid) {
+        try {
+            return legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.getFluidID(fluid);
+        } catch (RuntimeException | LinkageError e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Several fluids can draw the same icon (mods reuse the water texture for fluids of their own, tinted by colour): the icon then stands for the
+     * fluid it is named after ({@code water} for {@code water_still}), else for the one registered first (vanilla water and lava, the mod that made
+     * the icon). Before, whichever fluid the registry map listed first won, so R or U on the water of a recipe could look up another mod's fluid
+     * that no recipe uses (#293).
+     */
+    static boolean iconOwnerReplaces(String icon, String candidate, int candidateId, String current, int currentId) {
+        boolean named = namedAfter(icon, candidate), currentNamed = namedAfter(icon, current);
+        if (named != currentNamed) return named;
+        return candidateId >= 0 && (currentId < 0 || candidateId < currentId);
+    }
+
+    private static boolean namedAfter(String icon, String fluid) {
+        if (icon == null || fluid == null || fluid.isEmpty()) return false;
+        String path = icon.substring(Math.max(icon.lastIndexOf('/'), icon.lastIndexOf(':')) + 1).toLowerCase(java.util.Locale.ROOT);
+        String name = fluid.toLowerCase(java.util.Locale.ROOT);
+        return path.equals(name) || path.startsWith(name + "_") || path.equals(name + "still") || path.equals(name + "flow");
+    }
+
     private static legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluidOf(legacyconnector.v1_7_10.net.minecraft.util.IIcon icon) {
         String name;
         try {
@@ -1550,7 +1586,9 @@ public final class NeiBridge {
             try {
                 for (var i : new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {f.getStillIcon(), f.getFlowingIcon()}) {
                     String n = i == null ? null : i.mcc$modernName();
-                    if (n != null) map.putIfAbsent(n, f);
+                    if (n == null) continue;
+                    var current = map.get(n);
+                    if (current == null || iconOwnerReplaces(n, f.getName(), fluidId(f), current.getName(), fluidId(current))) map.put(n, f);
                 }
             } catch (RuntimeException | LinkageError e) {
                 // a fluid whose icons cannot be read is not found by its icon

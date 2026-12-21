@@ -403,7 +403,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             try {
                 TemplateRecipeHandler target = pageHandler(recipe, handler);
                 replayPage(recipe, target);
-                RecipeScreen gui = new RecipeScreen(target, mx, my);
+                RecipeScreen gui = new RecipeScreen(target, recipe.index(), mx, my);
                 int code = legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding(showRecipe ? "gui.recipe" : "gui.usage");
                 java.util.function.Supplier<Boolean> send = mouse
                         ? () -> gui.mouseClicked(target, key.getValue(), recipe.index())
@@ -572,7 +572,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             if (h == null) return List.of();
             try {
                 int mx = (int) Math.floor(mouseX), my = (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe);
-                List<String> tips = new RecipeScreen(h, mx, my).getTooltip(h, recipe.index());
+                List<String> tips = new RecipeScreen(h, recipe.index(), mx, my).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
                 if (tips.isEmpty()) return List.of();
                 List<Component> out = new ArrayList<>(tips.size());
