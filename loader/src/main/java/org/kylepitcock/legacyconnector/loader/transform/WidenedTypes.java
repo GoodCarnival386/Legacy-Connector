@@ -39,6 +39,10 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * new type was an instance of the old class in the source version (1.18.2's {@code BaseComponent}: every mutable text component was one; on 1.21.1 a
  * component the game makes is a {@code MutableComponent} and no stand-in). There {@code instanceof} widens too, and calls stay {@code invokevirtual}.
  * <p>
+ * The fourth column {@code class} marks a row whose new type is a super class of the old one that other 1.21.1 classes extend too (1.16's
+ * {@code GenericHeadModel}, now {@code SkullModel}: 1.16's {@code DragonHeadModel} extended it, 1.21.1's extends {@code SkullModelBase}). Values and
+ * calls widen as for an interface, calls stay {@code invokevirtual}; {@code instanceof} keeps the old class.
+ * <p>
  * A call of an old class's member whose descriptor spells the old class ({@code plainCopy()} answering it) goes to the new type with the widened
  * descriptor when the host declares that. A call of a layer class keeps its descriptor: the layer's classes are never rewritten.
  */
@@ -49,6 +53,8 @@ final class WidenedTypes {
     private static final Map<String, Map<String, String>> KINDS = new ConcurrentHashMap<>();
     /** The fourth column's value for a row whose new type is a super class every value of which was an instance of the old class. */
     static final String SUPERCLASS = "superclass";
+    /** The fourth column's value for a row whose new type is a super class that classes other than the old one extend. */
+    static final String CLASS = "class";
 
     private WidenedTypes() {}
 
@@ -128,7 +134,7 @@ final class WidenedTypes {
                     }
                 } else if (insn instanceof MethodInsnNode call) {
                     String to = widened.get(call.owner);
-                    boolean superclass = to != null && SUPERCLASS.equals(kinds.get(call.owner));
+                    boolean superclass = to != null && (SUPERCLASS.equals(kinds.get(call.owner)) || CLASS.equals(kinds.get(call.owner)));
                     String wide = desc(call.desc, widened);
                     if (to != null && call.getOpcode() == Opcodes.INVOKEVIRTUAL && (hostDeclares(to, call.name + call.desc, false, h)
                             || (!wide.equals(call.desc) && hostDeclares(to, call.name + wide, false, h)))) {
@@ -219,7 +225,7 @@ final class WidenedTypes {
             return new Handle(Opcodes.H_INVOKESTATIC, helper, hd.getName(), "(Ljava/lang/Object;" + desc(hd.getDesc(), widened).substring(1), false);
         }
         if (to != null && hd.getTag() == Opcodes.H_INVOKEVIRTUAL && hostDeclares(to, hd.getName() + hd.getDesc(), false, h)) {
-            return SUPERCLASS.equals(kinds.get(hd.getOwner())) ? new Handle(Opcodes.H_INVOKEVIRTUAL, to, hd.getName(), hd.getDesc(), false)
+            return SUPERCLASS.equals(kinds.get(hd.getOwner())) || CLASS.equals(kinds.get(hd.getOwner())) ? new Handle(Opcodes.H_INVOKEVIRTUAL, to, hd.getName(), hd.getDesc(), false)
                     : new Handle(Opcodes.H_INVOKEINTERFACE, to, hd.getName(), hd.getDesc(), true);
         }
         if (!legacyOwner(hd.getOwner(), h)) return hd;
