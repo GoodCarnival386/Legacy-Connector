@@ -51,7 +51,9 @@ logabsent (?i)Exception[^\n]*tschipp
 # --- chat_heads: a chat message shows with its sender's head
 cmd /say hello from the scenario
 wait 20
-shot chat-heads
+# (a shot clears the chat before it is taken, so the head is checked on the chat's newest line: /say from the player arrives as player chat,
+#  the mod records the sender in showMessageToPlayer and gives it to the line built in addMessageToDisplayQueue; the chat was drawn meanwhile)
+expect ^HEAD player=true .*$ :: (function(){var C=Java.type('net.minecraft.client.gui.components.ChatComponent');var f=C.class.getDeclaredField('trimmedMessages');f.setAccessible(true);var lines=f.get(mc.gui.getChat());if(lines.isEmpty()){log.info('SCENARIO HEAD no lines');return 'HEAD no lines';}var line=lines.get(0);var hd=line.getClass().getMethod('chatheads$getHeadData').invoke(line);var pi=hd==null?null:hd.playerInfo();var r='HEAD player='+(pi!=null)+' sender='+(pi==null?'none':pi.getProfile().getName());log.info('SCENARIO '+r);return r;})()
 logabsent (?i)Exception[^\n]*(chat_heads|dzwdz)
 
 # --- sound_physics_remastered and ambientsounds: sounds play through the mods' processing for a while without a failure
@@ -66,5 +68,5 @@ shot cherished-worlds-list
 expect ^KEYS open .*$ :: (function(){var K=Java.type('net.minecraft.client.gui.screens.options.controls.KeyBindsScreen');var R=Java.type('java.lang.Runnable');mc.execute(new R({run:function(){mc.setScreen(new K(null,mc.options));}}));return 'KEYS open requested';})()
 wait 20
 shot searchables-keybinds
-expect ^SCREEN .*$ :: (function(){var s=mc.screen;var r='SCREEN '+(s==null?'none':s.getClass().getName());log.info('SCENARIO '+r);return r;})()
+expect ^SCREEN net.minecraft.client.gui.screens.options.controls.KeyBindsScreen$ :: (function(){var s=mc.screen;var r='SCREEN '+(s==null?'none':s.getClass().getName());log.info('SCENARIO '+r);return r;})()
 logabsent (?i)Exception[^\n]*(searchables|cherishedworlds|illusivesoulworks)
