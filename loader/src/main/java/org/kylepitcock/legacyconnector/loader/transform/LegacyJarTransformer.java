@@ -1030,6 +1030,11 @@ public final class LegacyJarTransformer {
             String plugin = remapper.map(jar.coreModClass.trim().replace('.', '/')).replace('/', '.');
             outResources.put(COREMOD_RESOURCE, (plugin + "\n" + version.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
+        if (!jar.hasMods() && jar.containerMod != null) {
+            // a coremod's mod container listed as a mod (CoreModContainers): a mod file, so NeoForge registers its mixin configs; no legacy lifecycle
+            outResources.put("META-INF/neoforge.mods.toml", ModMetadataGenerator.modsToml(jar));
+            outClasses.put(ModMetadataGenerator.entrypointName(jar.containerMod) + ".class", ModMetadataGenerator.entrypointClass(jar, jar.containerMod));
+        }
         if (jar.hasMods()) {
             outResources.put("META-INF/neoforge.mods.toml", ModMetadataGenerator.modsToml(jar));
             outResources.put(ModMetadataGenerator.LEGACY_JSON, ModMetadataGenerator.legacyJson(jar));
@@ -1218,7 +1223,7 @@ public final class LegacyJarTransformer {
         }
         attrs.putValue("LegacyConnector-Legacy-Version", jar.version.id());
         attrs.putValue("LegacyConnector-Source", jar.fileName());
-        if (!jar.hasMods()) attrs.putValue("FMLModType", "GAMELIBRARY");
+        if (!jar.hasMods() && jar.containerMod == null) attrs.putValue("FMLModType", "GAMELIBRARY");
         return out;
     }
 
