@@ -71,6 +71,21 @@ public final class SoftLink1201 implements Opcodes {
         int sites;
         /** The subset of the symbols above that a mixin class's handler bodies refer to (kind and symbol as in {@link #symbolList()}). */
         final Set<String> mixinSymbols = new TreeSet<>();
+        /**
+         * Where each stubbed symbol (kind and symbol as in {@link #symbolList()}) is referred to: {@code class.method(desc)} per site, for the offline gap
+         * report, which judges a symbol whose every site is data generation code like the data generators' own references. Not read by the translation.
+         */
+        final Map<String, Set<String>> symbolSites = new java.util.TreeMap<>();
+
+        /** Records the symbols {@code method} added to the sets (they were emptied before it ran) as sites of {@code site}, then puts the earlier ones back. */
+        void recordSites(String site, Set<String> classes, Set<String> methods, Set<String> fields) {
+            for (String c : missingClasses) symbolSites.computeIfAbsent("class " + c, k -> new TreeSet<>()).add(site);
+            for (String m : missingMethods) symbolSites.computeIfAbsent("method " + m, k -> new TreeSet<>()).add(site);
+            for (String f : missingFields) symbolSites.computeIfAbsent("field " + f, k -> new TreeSet<>()).add(site);
+            missingClasses.addAll(classes);
+            missingMethods.addAll(methods);
+            missingFields.addAll(fields);
+        }
 
         int symbols() {
             return missingClasses.size() + missingMethods.size() + missingFields.size();
@@ -631,6 +646,11 @@ public final class SoftLink1201 implements Opcodes {
         if ((node.invisibleAnnotations != null && node.invisibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))
                 || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))) return mixinBodies(node);
         int changes = 0;
+        // what the class itself stubs (interfaces, handlers of absent events) has the class as its site: {@code class.<class>}
+        Set<String> earlierClasses = new TreeSet<>(stats.missingClasses), earlierMethods = new TreeSet<>(stats.missingMethods), earlierFields = new TreeSet<>(stats.missingFields);
+        stats.missingClasses.clear();
+        stats.missingMethods.clear();
+        stats.missingFields.clear();
         if (missingClass(node.superName)) unfixable.add(node.superName + " (superclass of " + node.name + ")");
         for (Iterator<String> it = node.interfaces.iterator(); it.hasNext(); ) {
             String i = it.next();
@@ -655,10 +675,21 @@ public final class SoftLink1201 implements Opcodes {
             changes++;
         }
         if (restoredOn.contains(node.name)) changes++;
+        stats.recordSites(node.name + ".<class>", earlierClasses, earlierMethods, earlierFields);
         lazyBodies.clear();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
-            int c = method(m);
+            // the symbols this method stubs, as its sites (the sets are emptied for the call and the earlier symbols put back: nothing reads them meanwhile)
+            Set<String> classes = new TreeSet<>(stats.missingClasses), methods = new TreeSet<>(stats.missingMethods), fields = new TreeSet<>(stats.missingFields);
+            stats.missingClasses.clear();
+            stats.missingMethods.clear();
+            stats.missingFields.clear();
+            int c;
+            try {
+                c = method(m);
+            } finally {
+                stats.recordSites(node.name + "." + m.name + m.desc, classes, methods, fields);
+            }
             if (c > 0) {
                 m.maxStack += 3;
                 recordHolders(node, m);
