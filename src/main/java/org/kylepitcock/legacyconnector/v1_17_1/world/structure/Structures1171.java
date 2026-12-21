@@ -170,6 +170,11 @@ public final class Structures1171 {
         return s;
     }
 
+    /** {@code flatSettings.structureSettings()} (1.16's superflat generator answered them as its settings): the same shared instance. */
+    public static StructureSettings1171 settings(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings settings) {
+        return settings((ChunkGenerator) null);
+    }
+
     /** {@code noiseSettings.structureSettings()}: the same shared instance. */
     public static StructureSettings1171 settings(net.minecraft.world.level.levelgen.NoiseGeneratorSettings settings) {
         return settings((ChunkGenerator) null);
