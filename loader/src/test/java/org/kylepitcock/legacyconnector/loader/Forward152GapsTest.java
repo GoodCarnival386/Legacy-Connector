@@ -57,6 +57,12 @@ class Forward152GapsTest {
         }
     }
 
+    /** 1.4.7's second explosion source reads the one 1.5 kept (the shim's DamageSource.explosion). */
+    @Test
+    void secondExplosionSourceIsTheExplosionSource() {
+        assertEquals("explosion", ForwardMembers.forVersion(LegacyVersion.V1_4_7).field("net/minecraft/util/DamageSource", "explosion2", null));
+    }
+
     @Test
     void constructorAndCallRulesAreLoaded() {
         for (LegacyVersion v : List.of(LegacyVersion.V1_5_2, LegacyVersion.V1_4_7)) {
