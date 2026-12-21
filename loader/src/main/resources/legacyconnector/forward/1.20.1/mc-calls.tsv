@@ -117,6 +117,8 @@ com/mojang/blaze3d/vertex/VertexConsumer	normal	(Lorg/joml/Matrix3f;FFF)Lcom/moj
 com/mojang/blaze3d/vertex/VertexConsumer	endVertex	()V	VertexCompat	endVertex	-
 com/mojang/blaze3d/vertex/Tesselator	getBuilder	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	CompatBufferBuilder	of	(Lcom/mojang/blaze3d/vertex/Tesselator;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;
 com/mojang/blaze3d/vertex/Tesselator	end	()V	CompatBufferBuilder	end	-
+# static until 1.16, an instance method in 1.21.1: a static invoker of it (a minimap's skin icons) runs it on a texture of its own
+net/minecraft/client/renderer/texture/HttpTexture	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;	ClientCompat	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;
 net/minecraft/client/Minecraft	getFrameTime	()F	ClientCompat	getFrameTime	-
 net/minecraft/world/item/ItemStack	isEdible	()Z	MiscCompat	stackIsEdible
 net/minecraft/client/renderer/MultiBufferSource	immediate	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediate

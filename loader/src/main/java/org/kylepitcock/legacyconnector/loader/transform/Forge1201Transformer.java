@@ -2159,6 +2159,11 @@ public final class Forge1201Transformer {
                 if (n.indexOf('/') < 0 && n.endsWith(".json") && looksLikeMixinConfig(e.getValue())) cfgRename.put(n, SideBySide.mixinConfigName(n, suffix));
             }
         }
+        // every mixin some config of the jar lists (listUnlistedAccessors adds only classes none of them lists)
+        java.util.Set<String> listedMixins = new java.util.HashSet<>();
+        for (var e : other.entrySet()) {
+            if (e.getKey().indexOf('/') < 0 && e.getKey().endsWith(".json") && looksLikeMixinConfig(e.getValue())) listedMixins.addAll(listedMixins(e.getValue()));
+        }
         java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
         java.util.Set<String> coremodLibraries = JsCoremods1201.loadedFiles(coremodScripts, other::get);
         int coremodsConverted = 0;
@@ -2226,7 +2231,11 @@ public final class Forge1201Transformer {
             } else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
                 String json = new String(data, StandardCharsets.UTF_8);
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
-                data = Mixin1201.config(json, mixinStats.droppedClasses, mixinStats.addedClasses, null).getBytes(StandardCharsets.UTF_8);
+                String config = Mixin1201.config(json, mixinStats.droppedClasses, mixinStats.addedClasses, null);
+                List<String> listed = new ArrayList<>();
+                config = listUnlistedAccessors(config, outClasses, mixinStats.droppedClasses, listedMixins, listed);
+                if (!listed.isEmpty()) result.notes.add("Accessor mixins of " + name + " its config did not list, listed (a call to an unlisted one fails as an illegal classload): " + listed);
+                data = config.getBytes(StandardCharsets.UTF_8);
                 name = cfgRename.getOrDefault(name, name);
             } else if (coremodScripts.contains(name)) {
                 String script = new String(data, StandardCharsets.UTF_8);
@@ -2565,6 +2574,65 @@ public final class Forge1201Transformer {
         if (targets.isEmpty()) return false;
         for (String t : targets) if (!classes.containsKey(t + ".class")) return false;
         return true;
+    }
+
+    /**
+     * Adds to a mixin config the accessor mixins of its package it does not list: interfaces annotated {@code @Mixin} whose every method is an
+     * {@code @Accessor} or {@code @Invoker}, that the mod's own code calls (BYG 1.3.5's {@code ShovelItemAccess}, missing from {@code byg.mixins.json},
+     * read and set {@code ShovelItem.FLATTENABLES} when loading completed). The mod ran with it in 1.16; on 1.21.1's Mixin a class of a config's package
+     * that the config does not list cannot be loaded at all ("Illegal classload request for accessor mixin ... missing from ... which owns package"),
+     * and the mod's load-complete work failed the start. An accessor changes no game code: applying it only gives the mod's call the member it names.
+     * Classes another config of the jar lists, or that the layer dropped, are left alone.
+     */
+    static String listUnlistedAccessors(String json, Map<String, byte[]> classes, Set<String> dropped, Set<String> listedElsewhere, List<String> listed) {
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            if (!(root.get("package") instanceof com.google.gson.JsonPrimitive p)) return json;
+            String pkg = p.getAsString().replace('.', '/') + "/";
+            Set<String> inConfig = new java.util.HashSet<>();
+            for (String section : new String[] {"mixins", "client", "server"}) {
+                if (root.get(section) instanceof JsonArray a) for (var e : a) if (e.isJsonPrimitive()) inConfig.add(pkg + e.getAsString().replace('.', '/'));
+            }
+            JsonArray common = root.get("mixins") instanceof JsonArray a ? a : new JsonArray();
+            for (var e : new java.util.TreeMap<>(classes).entrySet()) {
+                String file = e.getKey();
+                if (!file.startsWith(pkg) || !file.endsWith(".class")) continue;
+                String internal = file.substring(0, file.length() - 6);
+                if (inConfig.contains(internal) || listedElsewhere.contains(internal) || dropped.contains(internal) || internal.contains("$") || !isMixinClass(e.getValue()) || !accessorOnly(e.getValue())) continue;
+                common.add(internal.substring(pkg.length()).replace('/', '.'));
+                listed.add(internal.substring(pkg.length()).replace('/', '.'));
+            }
+            if (listed.isEmpty()) return json;
+            root.add("mixins", common);
+            return root.toString();
+        } catch (RuntimeException e) {
+            return json;
+        }
+    }
+
+    /** The mixin classes a config lists (internal names), from its package and sections; empty when it does not parse. */
+    static Set<String> listedMixins(byte[] config) {
+        Set<String> out = new java.util.HashSet<>();
+        try {
+            JsonObject root = JsonParser.parseString(new String(config, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (!(root.get("package") instanceof com.google.gson.JsonPrimitive p)) return out;
+            String pkg = p.getAsString().replace('.', '/') + "/";
+            for (String section : new String[] {"mixins", "client", "server"}) {
+                if (root.get(section) instanceof JsonArray a) for (var e : a) if (e.isJsonPrimitive()) out.add(pkg + e.getAsString().replace('.', '/'));
+            }
+        } catch (RuntimeException e) {
+            // not a config
+        }
+        return out;
+    }
+
+    private static boolean isMixinClass(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
+            if (list != null) for (org.objectweb.asm.tree.AnnotationNode an : list) if ("Lorg/spongepowered/asm/mixin/Mixin;".equals(an.desc)) return true;
+        }
+        return false;
     }
 
     private static final Set<String> ACCESSOR_ANNOTATIONS = Set.of("Lorg/spongepowered/asm/mixin/gen/Accessor;", "Lorg/spongepowered/asm/mixin/gen/Invoker;");

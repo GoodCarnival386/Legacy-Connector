@@ -280,7 +280,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public static boolean mcc$get$inGameHasFocus(Minecraft m) {
-        return mc().screen == null && mc().mouseHandler.isMouseGrabbed();
+        // a hidden test client never grabs the mouse (TestWindow): with no screen open it stands for the focused game a player has
+        return mc().screen == null && (mc().mouseHandler.isMouseGrabbed() || org.kylepitcock.legacyconnector.v1_7_10.client.TestWindow.hidden());
     }
 
     /** The modern game's focus is its mouse grab (no screen open): a write grabs or releases it. */

@@ -75,6 +75,17 @@ public final class ClientCompat {
         }
     }
 
+    /**
+     * The static {@code HttpTexture.processLegacySkin(NativeImage)} of 1.16 (a 64x32 or 64x64 skin image to the 64x64 layout, or null and closed when the
+     * size is wrong), an instance method in 1.21.1 that reads its texture only for the warning's address: a mod's static invoker of it calls this,
+     * which runs 1.21.1's own method on a texture that is never loaded.
+     */
+    public static com.mojang.blaze3d.platform.NativeImage processLegacySkin(com.mojang.blaze3d.platform.NativeImage image) {
+        var texture = new net.minecraft.client.renderer.texture.HttpTexture(null, "a legacy mod's skin image",
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("missingno"), true, null);
+        return ((org.kylepitcock.legacyconnector.mixin.HttpTextureLegacySkinAccess) texture).legacyconnector$processLegacySkin(image);
+    }
+
     /** {@code Minecraft.getFrameTime()}: the partial tick of this frame. */
     public static float getFrameTime(Minecraft mc) {
         return mc.getTimer().getGameTimeDeltaPartialTick(false);

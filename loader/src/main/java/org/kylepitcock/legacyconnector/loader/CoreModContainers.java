@@ -28,7 +28,11 @@ public final class CoreModContainers {
     private CoreModContainers() {}
 
     /** The container's metadata as the static read finds it: the id is never null. */
-    public record Container(String containerClass, String modId, String name, String version) {}
+    public record Container(String containerClass, String modId, String name, String version, String versionField) {
+        public Container(String containerClass, String modId, String name, String version) {
+            this(containerClass, modId, name, version, null);
+        }
+    }
 
     /** Sets {@link LegacyJar#containerMod} of a jar without {@code @Mod}, from its plugin and container classes in {@code zip}. */
     static void read(ZipFile zip, LegacyJar jar) {
@@ -38,11 +42,18 @@ public final class CoreModContainers {
             byte[] container = containerClass == null ? null : bytes(zip, containerClass + ".class");
             Container c = container == null ? null : container(container);
             if (c == null) return;
+            String version = c.version();
+            if (version == null && c.versionField() != null) {
+                // the version a static field of the jar holds (Player API: PlayerAPIPlugin.Version), set from a constant
+                int dot = c.versionField().lastIndexOf('.');
+                byte[] owner = bytes(zip, c.versionField().substring(0, dot) + ".class");
+                if (owner != null) version = staticConstant(owner, c.versionField().substring(dot + 1));
+            }
             LegacyModDecl decl = new LegacyModDecl();
             decl.legacyId = c.modId();
             decl.mainClass = c.containerClass();
             decl.name = c.name() == null || c.name().isBlank() ? c.modId() : c.name();
-            decl.version = c.version() == null || c.version().isBlank() ? "0.0.0-legacy" : c.version();
+            decl.version = version == null || version.isBlank() ? "0.0.0-legacy" : version;
             decl.description = "Mod container of the coremod " + jar.coreModClass.trim();
             decl.containerOnly = true;
             jar.containerMod = decl;
@@ -94,10 +105,84 @@ public final class CoreModContainers {
         ClassReader cr = new ClassReader(bytes);
         String sup = cr.getSuperName();
         if (sup == null || !sup.endsWith("/DummyModContainer")) return null;
-        String[] meta = new String[3];
+        String[] meta = new String[4];
         cr.accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    String last;
+                    String lastStatic;
+
+                    @Override
+                    public void visitLdcInsn(Object value) {
+                        last = value instanceof String s ? s : null;
+                        lastStatic = null;
+                    }
+
+                    @Override
+                    public void visitFieldInsn(int opcode, String owner, String fname, String fdesc) {
+                        if (opcode == Opcodes.GETSTATIC && fdesc.equals("Ljava/lang/String;")) {
+                            last = null;
+                            lastStatic = owner + "." + fname;
+                            return;
+                        }
+                        if (opcode == Opcodes.PUTFIELD && owner.endsWith("/ModMetadata") && fname.equals("version") && lastStatic != null && meta[3] == null) meta[3] = lastStatic;
+                        lastStatic = null;
+                        if (opcode == Opcodes.PUTFIELD && owner.endsWith("/ModMetadata") && last != null) {
+                            int i = switch (fname) {
+                                case "modId" -> 0;
+                                case "name" -> 1;
+                                case "version" -> 2;
+                                default -> -1;
+                            };
+                            if (i >= 0 && meta[i] == null) meta[i] = last;
+                        }
+                        last = null;
+                    }
+
+                    @Override
+                    public void visitInsn(int opcode) {
+                        last = null;
+                        lastStatic = null;
+                    }
+
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String mname, String mdesc, boolean itf) {
+                        last = null;
+                        lastStatic = null;
+                    }
+
+                    @Override
+                    public void visitVarInsn(int opcode, int var) {
+                        if (opcode != Opcodes.ALOAD) {
+                            last = null;
+                            lastStatic = null;
+                        }
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        if (meta[0] == null || meta[0].isBlank()) return null;
+        return new Container(cr.getClassName(), meta[0], meta[1], meta[2], meta[2] == null ? meta[3] : null);
+    }
+
+    /**
+     * The constant a static {@code String} field of the class holds: its {@code ConstantValue}, or the one constant its static initializer stores
+     * into it (a second store, or a store of anything but a constant, gives null).
+     */
+    public static String staticConstant(byte[] bytes, String field) {
+        String[] found = new String[1];
+        boolean[] other = new boolean[1];
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String sig, Object value) {
+                if (name.equals(field) && (access & Opcodes.ACC_STATIC) != 0 && value instanceof String v) found[0] = v;
+                return null;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                if (!name.equals("<clinit>") || found[0] != null) return null;
                 return new MethodVisitor(Opcodes.ASM9) {
                     String last;
 
@@ -108,14 +193,9 @@ public final class CoreModContainers {
 
                     @Override
                     public void visitFieldInsn(int opcode, String owner, String fname, String fdesc) {
-                        if (opcode == Opcodes.PUTFIELD && owner.endsWith("/ModMetadata") && last != null) {
-                            int i = switch (fname) {
-                                case "modId" -> 0;
-                                case "name" -> 1;
-                                case "version" -> 2;
-                                default -> -1;
-                            };
-                            if (i >= 0 && meta[i] == null) meta[i] = last;
+                        if (opcode == Opcodes.PUTSTATIC && fname.equals(field)) {
+                            if (last == null || found[0] != null) other[0] = true;
+                            else found[0] = last;
                         }
                         last = null;
                     }
@@ -132,13 +212,12 @@ public final class CoreModContainers {
 
                     @Override
                     public void visitVarInsn(int opcode, int var) {
-                        if (opcode != Opcodes.ALOAD) last = null;
+                        last = null;
                     }
                 };
             }
         }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        if (meta[0] == null || meta[0].isBlank()) return null;
-        return new Container(cr.getClassName(), meta[0], meta[1], meta[2]);
+        return other[0] ? null : found[0];
     }
 
     /**
