@@ -154,6 +154,9 @@ E	net/minecraft/world/item/SwordItem	isCorrectToolForDrops	(Lnet/minecraft/world
 E	net/minecraft/world/item/ShearsItem	getDestroySpeed	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)F	public
 E	net/minecraft/world/item/ShearsItem	isCorrectToolForDrops	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z	public
 E	net/minecraft/world/item/DiggerItem	isCorrectToolForDrops	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z	public
+# 1.16-1.20.1 ItemStack.getAttributeModifiers(slot): the slot's modifiers after Forge's ItemAttributeModifierEvent; 1.21.1 keeps a per-stack component.
+#   Put back by ItemStackAttributeSlotsLegacy1201Mixin; AttributeSlots1201 folds what injections change into NeoForge's event (last listener)
+E	net/minecraft/world/item/ItemStack	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	public
 # the book items' useOn with 1.20.1's locals and lectern test (BookUseOnLegacy1201Mixin)
 E	net/minecraft/world/item/WritableBookItem	useOn	(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;	public
 E	net/minecraft/world/item/WrittenBookItem	useOn	(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;	public

@@ -60,6 +60,7 @@
     "BoatItemLegacyGetBoat1201Mixin",
     "ChunkMapPlayerSectionLegacy1201Mixin",
     "ToolMethodsLegacy1201Mixin",
+    "ItemStackAttributeSlotsLegacy1201Mixin",
     "DiggerItemTierLegacy1201Mixin",
     "BookUseOnLegacy1201Mixin",
     "SheepShearedLegacy1201Mixin",
