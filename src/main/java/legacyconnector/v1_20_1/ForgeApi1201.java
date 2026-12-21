@@ -2181,6 +2181,11 @@ public final class ForgeApi1201 {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.randomMob(random);
     }
 
+    /** Forge 1.16.5-1.18.2's {@code DungeonHooks.getRandomDungeonMob(java.util.Random)}: as the {@code RandomSource} form. */
+    public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(java.util.Random random) {
+        return getRandomDungeonMob(org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random));
+    }
+
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */
     public static float addDungeonMob(net.minecraft.world.entity.EntityType<?> type, int rate) {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.add(type, rate);

@@ -802,6 +802,12 @@ com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylepitcock/leg
 com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
+# a mod's raw texture binds: also the shader texture slot of the active unit (1.16 draws sampled what each GL unit had bound)
+com/mojang/blaze3d/platform/GlStateManager	_bindTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+com/mojang/blaze3d/systems/RenderSystem	bindTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+net/minecraft/client/renderer/texture/AbstractTexture	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+org/lwjgl/opengl/GL11	glBindTexture	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glBindTexture	-
+org/lwjgl/opengl/GL11C	glBindTexture	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glBindTexture	-
 # 1.16 BufferBuilder's queue of finished draws and its buffer (AT-widened fields; VoxelMap's MeshData reads the last draw's count and slices the buffer):
 # the draw the last end() kept
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$vertexCounts	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	vertexCounts	-
@@ -1909,6 +1915,13 @@ org/lwjgl/opengl/GL11	glPopAttrib	()V	org/kylepitcock/legacyconnector/v1_16_5/cl
 org/lwjgl/opengl/GL11	glTexEnvi	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvi	-
 org/lwjgl/opengl/GL11	glTexEnvf	(IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvf	-
 org/lwjgl/opengl/GL11	glGetTexEnvi	(II)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetTexEnvi	-
+org/lwjgl/opengl/GL11	glTexEnvfv	(IILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvfv	-
+org/lwjgl/opengl/GL11	glTexEnvfv	(II[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvfv	-
+# 1.16's texturing switch of the active unit (1.17 dropped it): kept per unit for the multi-texture program
+com/mojang/blaze3d/systems/RenderSystem	enableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	enableTexture	-
+com/mojang/blaze3d/systems/RenderSystem	disableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	disableTexture	-
+com/mojang/blaze3d/platform/GlStateManager	_enableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	enableTexture	-
+com/mojang/blaze3d/platform/GlStateManager	_disableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	disableTexture	-
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
 org/lwjgl/opengl/GL11	glPushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushMatrix	-
 org/lwjgl/opengl/GL11	glPopMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopMatrix	-
@@ -3734,3 +3747,5 @@ net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/le
 net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
 # a mod's write of 1.16's FlatLevelGeneratorSettings.STRUCTURE_FEATURES (a copy holding its structure): the layer's superflat structure map takes it (reads: mc-fields.tsv)
 net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	$put$STRUCTURE_FEATURES	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	setFlatStructureFeatures	-
+# 1.16's BrainUtil melee reach (twice the attacker's width, squared, plus the target's width); 1.21.1 measures it on Mob
+net/minecraft/world/entity/ai/behavior/BehaviorUtils	isWithinMeleeAttackRange	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	isWithinMeleeAttackRange	-

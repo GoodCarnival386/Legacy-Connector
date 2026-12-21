@@ -92,7 +92,9 @@ class FlatStructures1165Test {
         ConfiguredStructureFeature1171<NoneFeatureConfiguration> towerStructure = new ConfiguredStructureFeature1171<>(tower, NoneFeatureConfiguration.INSTANCE);
         ConfiguredStructureFeature1171<NoneFeatureConfiguration> ruinStructure = new ConfiguredStructureFeature1171<>(ruin, NoneFeatureConfiguration.INSTANCE);
         Holder<StructureSet> village = set(new ConfiguredStructureFeature1171<>(feature(), NoneFeatureConfiguration.INSTANCE), 3);
-        Holder<StructureSet> towers = set(towerStructure, 1), ruins = set(ruinStructure, 2);
+        // the registry's sets hold copies decoded from the data pack, not the objects the mod put in the map
+        Holder<StructureSet> towers = set(new ConfiguredStructureFeature1171<>(tower, NoneFeatureConfiguration.INSTANCE), 1);
+        Holder<StructureSet> ruins = set(new ConfiguredStructureFeature1171<>(ruin, NoneFeatureConfiguration.INSTANCE), 2);
         Map<StructureFeature1171<?>, ConfiguredStructureFeature1171<?>> flat = Map.of(tower, towerStructure, ruin, ruinStructure);
 
         List<Holder<StructureSet>> out = FlatStructures1165.withFlatStructures(List.of(village), Set.of(tower), flat, List.of(village, towers, ruins));
@@ -100,5 +102,12 @@ class FlatStructures1165Test {
         assertNull(FlatStructures1165.withFlatStructures(List.of(village, towers), Set.of(tower), flat, List.of(village, towers, ruins)), "already there");
         assertNull(FlatStructures1165.withFlatStructures(List.of(village), Set.of(tower), Map.of(), List.of(village, towers)), "not in the superflat map");
         assertFalse(out.contains(ruins));
+
+        // locating: the joined set's placement is listed under its (registry copy of the) structure, once
+        Map<net.minecraft.world.level.levelgen.structure.Structure, List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>> placements = new HashMap<>();
+        FlatStructures1165.addPlacements(placements, List.of(towers, ruins), Set.of(tower), flat);
+        FlatStructures1165.addPlacements(placements, List.of(towers), Set.of(tower), flat);
+        assertEquals(List.of(towers.value().placement()), placements.get(towers.value().structures().get(0).structure().value()));
+        assertEquals(1, placements.size(), "the unlisted structure gets none");
     }
 }

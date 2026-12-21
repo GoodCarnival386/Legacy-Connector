@@ -662,4 +662,14 @@ public final class EntityAi1165 {
             throw new ExceptionInInitializerError(e);
         }
     }
+
+    /**
+     * 1.16's {@code BrainUtil.isWithinMeleeAttackRange(attacker, target)}: the squared distance between the two is at most twice the attacker's width,
+     * squared, plus the target's width. 1.21.1 measures melee range on {@code Mob} (attack boxes); a mod's brain behavior keeps 1.16's reach.
+     */
+    public static boolean isWithinMeleeAttackRange(net.minecraft.world.entity.LivingEntity attacker, net.minecraft.world.entity.LivingEntity target) {
+        double distance = attacker.distanceToSqr(target.getX(), target.getY(), target.getZ());
+        float reach = attacker.getBbWidth() * 2.0F;
+        return distance <= (double) (reach * reach + target.getBbWidth());
+    }
 }

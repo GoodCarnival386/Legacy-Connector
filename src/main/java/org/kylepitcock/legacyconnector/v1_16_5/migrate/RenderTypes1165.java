@@ -221,6 +221,12 @@ public final class RenderTypes1165 {
                 h.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST()));
         FixedFunctionPrograms.shading(program, h.diffuse, h.lightmap, h.overlay);
         FixedFunctionPrograms.texProj(program, tex == null ? null : tex[0], tex == null ? null : tex[1]);
+        if (FixedFunctionPrograms.multiTexture(format)) {
+            // units 1 and 2: their texture matrices on their coordinate sets, and each unit's texture environment (TexEnv1165)
+            boolean unit0 = h.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST());
+            FixedFunctionPrograms.units(program, GlFixed1165.textureMatrix(1), GlFixed1165.textureMatrix(2),
+                    new float[][] {TexEnv1165.uniforms(0, unit0), TexEnv1165.uniforms(1, true), TexEnv1165.uniforms(2, true)});
+        }
         Matrix4f[] clip = GlFixed1165.clip(); // raw glClipPlane planes that are on (a render type's own setup sets them)
         FixedFunctionPrograms.clip(program, clip == null ? null : clip[0], clip == null ? null : clip[1]);
         float[] c = RenderSystem.getShaderFogColor();
@@ -423,6 +429,12 @@ public final class RenderTypes1165 {
      * whatever state the setup set, a shader of another format reads it wrongly; the draw converts it ({@link FormatBridge}).
      */
     public static Runnable legacySetup(Runnable setup, VertexFormat format) {
+        if (FixedFunctionPrograms.multiTexture(format)) {
+            return () -> {
+                setup.run();
+                LegacyDrawHook.arm(MULTI_TEXTURE_DRAW);
+            };
+        }
         return () -> {
             setup.run();
             FormatBridge.arm(format);
@@ -430,11 +442,28 @@ public final class RenderTypes1165 {
     }
 
     public static Runnable legacyClear(Runnable clear, VertexFormat format) {
+        if (FixedFunctionPrograms.multiTexture(format)) {
+            return () -> {
+                LegacyDrawHook.disarm(MULTI_TEXTURE_DRAW);
+                clear.run();
+            };
+        }
         return () -> {
             FormatBridge.disarm(format);
             clear.run();
         };
     }
+
+    /**
+     * A mod's own type whose format has texture coordinates for units 1 and 2 (GL 1.x multi-texturing: Xaero's lit map tiles): no core shader samples
+     * those, and copying the mesh into a core shader's format ({@link FormatBridge}) would drop them, so its draws are made by the fixed-function
+     * program of the format, set up from the GL state the type's own shards left (texture units, environments, matrices, alpha test), as
+     * {@link #plainProgram} does for a draw outside any render type.
+     */
+    private static final java.util.function.Consumer<VertexFormat> MULTI_TEXTURE_DRAW = drawn -> {
+        ShaderInstance program = plainProgram(drawn);
+        if (program != null) RenderSystem.setShader(() -> program);
+    };
 
     /** 1.16's GL draw mode as 1.17's mode (old arguments: the mode, the format). */
     public static VertexFormat.Mode modeOf(int glMode, VertexFormat format) {

@@ -69,7 +69,7 @@ js (function(){ var s=mc.screen; var R=Java.type('net.minecraft.core.registries.
 wait 40
 shot atm7ui-ingot-tooltip
 # JEED's effect entries: the ingredient types JEI knows (JEED adds one for effects), reported; the inventory shot shows the effect icons
-js (function(){ try { var rt=Java.type('mezz.jei.Internal').getRuntime(); if (rt != null && rt.isPresent) rt = rt.isPresent() ? rt.get() : null; if (rt == null) return 'no jei runtime'; var m=rt.getIngredientManager(); var out=[]; m.getRegisteredIngredientTypes().forEach(function(t){ out.push(String(t.getUid()) + '=' + m.getAllIngredients(t).size()); }); return 'jei ingredient types ' + out.join(' '); } catch (e) { return 'jei types: ' + e; } })()
+js (function(){ try { var rt=Java.type('mezz.jei.Internal').getRuntime(); if (rt != null && rt.isPresent) rt = rt.isPresent() ? rt.get() : null; if (rt == null) return 'no jei runtime'; var m=rt.getIngredientManager(); var out=[]; m.getRegisteredIngredientTypes().forEach(function(t){ out.push(String(t.getUid ? t.getUid() : t.getIngredientClass().getSimpleName()) + '=' + m.getAllIngredients(t).size()); }); return 'jei ingredient types ' + out.join(' '); } catch (e) { return 'jei types: ' + e; } })()
 expect ^effects 2$ :: 'effects ' + mc.player.getActiveEffects().size()
 shot atm7ui-effects-jeed
 js mc.setScreen(null); "closed"
