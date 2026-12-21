@@ -635,6 +635,30 @@ public final class ForgeApiTail1201 {
         return java.util.Collections.unmodifiableMap(out);
     }
 
+    /**
+     * {@code ModList.get().getAllScanData()} in legacy code: every mod file's scan data but the layer's own. The layer's annotated plugins (its Jade and
+     * JEI bridges) are written against the native 1.21.1 builds of those libraries; when a pack runs a library's 1.20.1 copy as the fallback, that copy
+     * found them by their annotation and could not link them (the layer does not see a fallback's packages): Jade logged an error per plugin and the
+     * layer then reported "jade cannot run here". A native library build scans through NeoForge directly and still finds them.
+     */
+    public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> modListAllScanData(net.neoforged.fml.ModList list) {
+        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> all = list.getAllScanData();
+        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> kept = new java.util.ArrayList<>(all.size());
+        for (net.neoforged.neoforgespi.language.ModFileScanData data : all) {
+            if (!isLayerFile(data)) kept.add(data);
+        }
+        return kept.size() == all.size() ? all : java.util.Collections.unmodifiableList(kept);
+    }
+
+    static boolean isLayerFile(net.neoforged.neoforgespi.language.ModFileScanData data) {
+        for (net.neoforged.neoforgespi.language.IModFileInfo file : data.getIModInfoData()) {
+            for (net.neoforged.neoforgespi.language.IModInfo mod : file.getMods()) {
+                if (org.kylepitcock.legacyconnector.LegacyConnector.MOD_ID.equals(mod.getModId())) return true;
+            }
+        }
+        return false;
+    }
+
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
         if (list != null) {
