@@ -678,9 +678,10 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     classpath = configurations.loaderTools
     // 1.19.2 jars (recognised per jar, or gap.source=1.19.2) read legacyconnector/mappings/1.19.2/srg-mojang.tsv as a resource (SrgMojangTable.loadChain)
     dependsOn ':loader:genSrgMojang1192', ':loader:genSrgIdentityChanges1192', ':loader:genSrgMojang1182', ':loader:genSrgIdentityChanges1182',
-            ':loader:genSrgMojang1171', ':loader:genSrgIdentityChanges1171', ':loader:genSrgMojang1165', ':loader:genSrgIdentityChanges1165'
+            ':loader:genSrgMojang1171', ':loader:genSrgIdentityChanges1171', ':loader:genSrgMojang1165', ':loader:genSrgIdentityChanges1165',
+            ':loader:genSrgMojang1152', ':loader:genSrgIdentityChanges1152'
     classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1182'),
-            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1171'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'))
+            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1171'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1152'))
     systemProperty 'gap.mc', mcVersion
     if (project.findProperty('gap.source')) systemProperty 'gap.source', project.findProperty('gap.source').toString() // offline chain experiment: 1.19.2 jars run stage C then D
     if (project.findProperty('gap.srgOverlay')) systemProperty 'gap.srgOverlay', project.findProperty('gap.srgOverlay').toString() // EXPERIMENTAL 1.19.2: second SRG table whose names win (ids still present in 1.20.1)
