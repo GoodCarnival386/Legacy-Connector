@@ -90,7 +90,9 @@ def analyse(records, miss, native_by_jar, libs):
         if r["result"] == "obsolete" and r.get("notTranslated"):
             cat = "not_translated"   # Fabric/Quilt/NeoForge jar the loader skips (probe.not_translated)
         elif r["result"] == "obsolete":
-            cat = "library_native"   # replaced by the native 1.21.1 build of the same mod id (libraries.tsv)
+            cat = "library_native"
+        elif r.get("engine"):
+            cat = "engine"   # engine/performance mod (engine-mods.tsv): never hosted, in no percentage, whatever its link result   # replaced by the native 1.21.1 build of the same mod id (libraries.tsv)
         elif r["result"] == "links":
             cat = "links"
         else:
@@ -161,7 +163,7 @@ def main():
     cats = collections.Counter(j["cat"] for j in jars)
     nat = [j for j in jars if j["native"]]
     aband = [j for j in jars if not j["native"] and j["cat"] not in ("library_native", "not_translated")]
-    summary = {"date": datetime.date.today().isoformat(), "label": a.label, "jars": n_total, "links": cats["links"], "unresolved": cats["unresolved"],
+    summary = {"date": datetime.date.today().isoformat(), "label": a.label, "jars": n_total, "links": cats["links"], "unresolved": cats["unresolved"], "engine": cats["engine"],
                "library_native": cats["library_native"], "not_translated": cats["not_translated"], "has_1211_version": len(nat), "has_1211_version_links": sum(1 for j in nat if j["cat"] == "links"),
                "abandoned": len(aband), "abandoned_links": sum(1 for j in aband if j["cat"] == "links"),
                "abandoned_unresolved": sum(1 for j in aband if j["cat"] == "unresolved"),
@@ -179,7 +181,7 @@ def main():
     slim = [{k: v for k, v in j.items() if k != "symbols"} | {"first": [s for _, s in j["symbols"][:5]]} for j in jars]
     (out / "jars.json").write_text(json.dumps(slim, indent=1), encoding="utf-8")
 
-    md = [f"# {a.label}: {n_total} jars, {summary['links']} link, {summary['unresolved']} unresolved, {summary['library_native']} native library",
+    md = [f"# {a.label}: {n_total} jars, {summary['links']} link, {summary['unresolved']} unresolved, {summary['engine']} engine, {summary['library_native']} native library",
           "", f"has a 1.21.1 version: {len(nat)} ({summary['has_1211_version_links']} link); abandoned/1.20.1-only: {len(aband)} "
           f"({summary['abandoned_links']} link, {summary['abandoned_unresolved']} unresolved)", "", "## Top symbols, all jars", "", "| jars | symbol |", "|---|---|"]
     md += [f"| {len(v)} | `{k[1]}` |" for k, v in top_sym_all[:a.top]]
@@ -206,7 +208,7 @@ def main():
         print(f"{changed} mods.json rows noted 'has a 1.21.1 version'")
     if a.baseline:
         old = json.loads(pathlib.Path(a.baseline).read_text(encoding="utf-8"))
-        for k in ("links", "unresolved", "library_native", "not_translated", "has_1211_version_links", "abandoned_links", "abandoned_unresolved", "unresolved_symbols_total"):
+        for k in ("links", "unresolved", "engine", "library_native", "not_translated", "has_1211_version_links", "abandoned_links", "abandoned_unresolved", "unresolved_symbols_total"):
             print(f"{k}: {old.get(k)} -> {summary[k]} ({summary[k] - old.get(k, 0):+d})")
 
 
