@@ -65,6 +65,8 @@ public final class Villagers1182 {
 
     /** {@code super.getPredicate()} inside an override: the predicate the type was made with, else the type itself (1.16's four-argument types). */
     public static java.util.function.Predicate<PoiType> predicateDefault(PoiType type) {
+        // UNEMPLOYED / NITWIT (null here, PoiTypes1182.none): no job site matches
+        if (type == null) return other -> false;
         java.util.function.Predicate<PoiType> made = PREDICATES.get(type);
         return made != null ? made : other -> other == type;
     }

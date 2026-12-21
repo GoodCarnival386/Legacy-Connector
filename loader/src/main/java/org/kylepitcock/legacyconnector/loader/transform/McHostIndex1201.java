@@ -15,9 +15,21 @@ final class McHostIndex1201 implements HostIndex {
     private static final Set<String> OBJECT_METHODS = Set.of("equals", "hashCode", "toString", "getClass", "notify", "notifyAll", "wait", "clone", "finalize");
 
     private final Mc1201Hierarchy h;
+    private final java.util.function.UnaryOperator<String> classes;
 
     McHostIndex1201(Mc1201Hierarchy h) {
+        this(h, c -> null);
+    }
+
+    /** {@code classes}: the class table's mapping (stand-ins included), null for a class it does not map. */
+    McHostIndex1201(Mc1201Hierarchy h, java.util.function.UnaryOperator<String> classes) {
         this.h = h;
+        this.classes = classes;
+    }
+
+    @Override
+    public String classOf(String name) {
+        return classes.apply(name);
     }
 
     @Override

@@ -51,6 +51,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     private boolean failed;
     /** Set while the mod's generator is being constructed (a constructor reading currentChunkProvider must not recurse). */
     private boolean creating;
+    /** The level this generator belongs to (two levels of one id each have their own generator and world provider). */
+    private final LevelBinding<net.minecraft.server.level.ServerLevel> binding = new LevelBinding<>();
 
     public LegacyChunkGenerator(int dimension, BiomeSource biomeSource) {
         this(dimension, biomeSource, "");
@@ -108,14 +110,53 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return CODEC;
     }
 
-    /** The mod's chunk provider (created once, from the provider of the dimension's level). */
+    /**
+     * Binds this generator to the level that loads with it ({@code LevelEvent.Load}). A save can load two levels of one mod dimension (the named
+     * key and the old {@code legacyconnector:dim_<id>}); found by id, both generators used the named level's world provider, so the old key's
+     * terrain, decoration and population ran over the other level's world. A mod chunk provider already made over another level is made
+     * again over this one.
+     */
+    public void bind(net.minecraft.server.level.ServerLevel level) {
+        if (!worldType.isEmpty()) return;
+        boolean remade;
+        synchronized (this) {
+            remade = binding.bind(level);
+            if (remade) {
+                LOG.info("Dimension {}: its generator is made again over its own level {}", LegacyDimensions.label(dimension), level.dimension().location());
+                legacy = null;
+                failed = false;
+                binding.dropped();
+            }
+        }
+        // after this monitor, not inside it: modernTerrain holds decideLock while it asks legacy() (this)
+        if (remade) {
+            synchronized (decideLock) {
+                modern = null;
+            }
+        }
+        if (getBiomeSource() instanceof LegacyBiomeSource b) b.bind(level);
+    }
+
+    /** The level this generator is bound to (null before one loaded with it); for checks. */
+    public net.minecraft.server.level.ServerLevel mcc$boundLevel() {
+        return binding.own();
+    }
+
+    /** The world provider of this generator's level: the bound level's, else the dimension's level found by id. */
+    private legacyconnector.v1_7_10.net.minecraft.world.WorldProvider worldProvider() {
+        var own = binding.own();
+        return own != null ? LegacyDimensions.provider(own, dimension) : LegacyDimensions.provider(dimension);
+    }
+
+    /** The mod's chunk provider (created once, from the provider of the generator's level). */
     private synchronized IChunkProvider legacy() {
         if (legacy == null && !failed && !creating) {
-            var provider = LegacyDimensions.provider(dimension);
+            var provider = worldProvider();
             if (provider != null) {
                 creating = true;
                 try {
                     legacy = provider.createChunkGenerator();
+                    binding.made(binding.own());
                     if (legacy == null) {
                         LOG.warn("The world provider of dimension {} has no chunk generator", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension));
                         failed = true;
@@ -233,7 +274,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                     modern = new ModernTerrain1710.Decision(null, "off (not a mod dimension)");
                 } else {
                     IChunkProvider provider = legacy();
-                    modern = ModernTerrain1710.decide(dimension, provider, LegacyDimensions.provider(dimension));
+                    modern = ModernTerrain1710.decide(dimension, provider, worldProvider());
                 }
             }
             return modern;
@@ -520,7 +561,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             // (Thaumcraft's Outer Lands maze, ores and structures other mods add to a mod's dimension).
             // a coremod's check before that pass (ChunkProviderServer.populate) may skip it for the chunk
             if (!intercepted && worldGenerators && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.SKIP_GENERATORS.listed()) {
-                var wp = LegacyDimensions.provider(dimension);
+                var wp = worldProvider();
                 World world = wp == null ? null : wp.worldObj;
                 IChunkProvider own = world == null ? null : world.getChunkProvider();
                 intercepted = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.generatorsSkipped(chunk.getPos().x, chunk.getPos().z, world,
@@ -550,7 +591,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     private boolean intercept(int chunkX, int chunkZ, IChunkProvider provider) {
         if (INTERCEPTORS.isEmpty()) return false;
-        var wp = LegacyDimensions.provider(dimension);
+        var wp = worldProvider();
         World world = wp == null ? null : wp.worldObj;
         if (world == null) return false;
         boolean skip = false;
@@ -566,7 +607,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     /** The chunk manager's own monitor, held inside {@link LegacyGeneration#monitor} (mods synchronize on it too). */
     private Object biomeLock(IChunkProvider provider) {
-        var wp = LegacyDimensions.provider(dimension);
+        var wp = worldProvider();
         return wp != null && wp.worldChunkMgr != null ? wp.worldChunkMgr : provider;
     }
 

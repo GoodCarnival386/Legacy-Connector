@@ -32,6 +32,7 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
     private static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     private static final String PARTIAL_TICK_CALL = "Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F";
     private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
+    private static final String SETUP_COLOR = "Lnet/minecraft/client/renderer/FogRenderer;setupColor(Lnet/minecraft/client/Camera;FLnet/minecraft/client/multiplayer/ClientLevel;IF)V";
     private static final String LEVEL_RENDERER = "net/minecraft/client/renderer/LevelRenderer";
     private static final String POSE = "Lcom/mojang/blaze3d/vertex/PoseStack;";
     private static final String OLD_RENDER_LEVEL = "renderLevel(" + POSE + "FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;"
@@ -254,6 +255,28 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertEquals(MODIFY_VARIABLE, h.invisibleAnnotations.get(0).desc);
         assertEquals(NEW_RENDER_LEVEL, selector(h.invisibleAnnotations.get(0)));
         assertTrue(n.methods.stream().noneMatch(m -> m.name.contains("$")), "no wrapper");
+    }
+
+    @Test
+    void aLocalSelectedByOrdinalOfATypeTheRowKeepsInOrderMovesOn() {
+        // 1.16's renderLevel took the partial tick and stored the render distance (floats 0 and 1); 1.21.1's stores both, in that order (sameLocals=F):
+        // a @ModifyVariable of float 1 at the setupColor call (SecurityCraft's camera feed fog distance) is the same variable in the new method
+        ClassNode n = mixin("m/FogDistanceMixin", LEVEL_RENDERER);
+        MethodNode h = handler(n, "fog", "(F)F", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("INVOKE", SETUP_COLOR), "ordinal", 1);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals(MODIFY_VARIABLE, h.invisibleAnnotations.get(0).desc, "still a @ModifyVariable");
+        assertEquals(NEW_RENDER_LEVEL, selector(h.invisibleAnnotations.get(0)));
+        assertTrue(n.methods.stream().noneMatch(m -> m.name.contains("$")), "no wrapper");
+    }
+
+    @Test
+    void aLocalOfATypeTheRowDoesNotVouchForIsNotMoved() {
+        // the same point, a Matrix4f by ordinal: 1.21.1's renderLevel takes a second matrix, so the ordinal may name another variable
+        ClassNode n = mixin("m/MatrixLocalMixin", LEVEL_RENDERER);
+        handler(n, "matrix", "(Lorg/joml/Matrix4f;)Lorg/joml/Matrix4f;", MODIFY_VARIABLE, OLD_RENDER_LEVEL, at("INVOKE", SETUP_COLOR), "ordinal", 0);
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped, String.valueOf(st.repair.notes));
     }
 
     @Test

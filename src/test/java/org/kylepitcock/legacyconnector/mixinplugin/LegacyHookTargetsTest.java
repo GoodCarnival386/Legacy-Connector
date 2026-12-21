@@ -51,6 +51,55 @@ class LegacyHookTargetsTest {
         assertFalse(LegacyHookTargets.hooked("test/Exact", "onSheared", "()V"));
     }
 
+    /**
+     * A put-back on another mod's class (JEI's fluid helper) is not applied at all in a pack where no translated mixin hooks the method it
+     * restores: JEI's class stays as JEI built it. Once one hooks it, the put-back is kept. Put-backs not in the list are always kept.
+     */
+    @Test
+    void putBackOnAnotherModsClassIsDroppedUntilHooked() throws Exception {
+        String jei = "org.kylepitcock.legacyconnector.mixin.JeiFluidHelperTooltipLegacy1201Mixin";
+        String[] target = LegacyHookTargets.ONLY_WHEN_HOOKED.get(jei);
+        assertTrue(target != null && LegacyHookTargets.watched(target[0]), "the JEI put-back is listed and its class watched");
+        assertFalse(LegacyHookTargets.keep(jei), "no translated mixin hooks JEI's old method: the put-back is not applied");
+        assertTrue(LegacyHookTargets.keep("org.kylepitcock.legacyconnector.mixin.SheepShearedLegacy1201Mixin"));
+        // a translated mixin on another method of the class does not count
+        LegacyHookTargets.record(target[0], mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "getTooltip(Ljava/util/List;)V"));
+        assertFalse(LegacyHookTargets.keep(jei));
+        LegacyHookTargets.record(target[0], mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", target[1] + target[2]));
+        assertTrue(LegacyHookTargets.keep(jei), "a translated mixin hooks the old method: the put-back is applied");
+        // every listed put-back is a mixin of the layer's config
+        String config = new String(LegacyHookTargetsTest.class.getResourceAsStream("/legacyconnector.mixins.json").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        for (String name : LegacyHookTargets.ONLY_WHEN_HOOKED.keySet())
+            assertTrue(config.contains("\"" + name.substring("org.kylepitcock.legacyconnector.mixin.".length()) + "\""), name + " in legacyconnector.mixins.json");
+    }
+
+    /**
+     * The zip pack's put-back reads ({@code FilePackResourcesLegacy1201Mixin}) serve 1.16-1.18 and 1.19 mods: a hook of one listing shape lists
+     * through that shape only (a 1.18 library's listing quirks stay its own), a hook of the reads alone lists through 1.19's, no hook keeps 1.21.1's.
+     */
+    @Test
+    void zipPackReadsFollowTheHookedListingShape() throws Exception {
+        String owner = "net/minecraft/server/packs/FilePackResources";
+        String depth = "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;";
+        java.lang.reflect.Method set = Class.forName("org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPackReads1201")
+                .getDeclaredMethod("set", Boolean.class);
+        set.setAccessible(true);
+        Class<?> reads = set.getDeclaringClass();
+        try {
+            set.invoke(null, (Boolean) null);
+            assertTrue(LegacyHookTargets.watched(owner));
+            assertFalse((Boolean) reads.getMethod("hooked").invoke(null));
+            LegacyHookTargets.record(owner, mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "getResources" + depth));
+            set.invoke(null, (Boolean) null);
+            assertTrue((Boolean) reads.getMethod("hooked").invoke(null));
+            assertTrue((Boolean) reads.getMethod("depthListingHooked").invoke(null));
+            assertFalse((Boolean) reads.getMethod("locationListingHooked").invoke(null));
+        } finally {
+            set.invoke(null, (Boolean) null);
+        }
+    }
+
     @Test
     void onlyThePutBackClassesAreRead() {
         assertTrue(LegacyHookTargets.watched("net/minecraft/world/entity/animal/Sheep"));

@@ -38,6 +38,8 @@ public final class LegacyModDecl {
     public String namespaceOverride;
     public boolean clientSideOnly;
     public boolean serverSideOnly;
+    /** A coremod's mod container listed as a mod ({@code LegacyJar.containerMod}): {@link #mainClass} is the container class; no lifecycle runs. */
+    public boolean containerOnly;
 
     /**
      * NeoForge requires mod ids to match {@code [a-z][a-z0-9_]{1,63}}. Legacy ids like {@code BuildCraft|Core}

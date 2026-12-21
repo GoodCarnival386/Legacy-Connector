@@ -329,6 +329,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
   render context starts with culling off, as the emulation always drew both sides; only legacy code that switches it on itself culls.
+- *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
+  the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
+  from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).
 - *Depth function* in the world as well as in screens (`GL_GREATER`, `GL_EQUAL`...), carried by the type.
 - *Flat shading*: `glShadeModel(GL_FLAT)` gives every corner of a primitive its provoking vertex's colour as it is emitted (the last vertex,
   the first of a `GL_POLYGON`).
@@ -506,5 +509,5 @@ is on and `modern` otherwise; switching the pack rebuilds the generated pack wit
 widths (the `ascii.png` column scan and `glyph_sizes.bin`), read whenever resources reload: like 1.7.10's `startGame`, the layer registers it with
 the mods' resource manager after preInit. Mods read these arrays by reflection to lay out text with their own renderers; MalisisCore's
 `MinecraftFont` keeps references to them, and while they were empty it drew every glyph 0 wide, so its screens showed no text (#667, scenario
-`malisis1710-gui-text`).
+`malisis1710`, part 2).
 

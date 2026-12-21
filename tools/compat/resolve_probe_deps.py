@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Downloads the mods a probe run found MISSING, so that a mod is not rated by what another mod's absence does to it.
+
+usage: resolve_probe_deps.py <mc-version> <jar-dir> <probe-records.json> [--max-tries 120]
+
+fetch_probe_mods.py already downloads what a Modrinth project DECLARES as required. Old mods often declare nothing there: the
+dependency is only in the jar (`@Mod(dependencies = "required-after:...")`, mcmod.info), or not declared at all and the mod just
+calls another mod's API. The link probe shows both after the fact:
+  result "missing-dependency"  -> the mod ids FML would have asked for           (records' missingDependencies)
+  result "unresolved"          -> classes of another mod's packages that are absent (records' missing, minus Minecraft/Forge/Java names)
+This script looks each of them up on Modrinth (Forge files of the same Minecraft version), downloads candidates and KEEPS a jar only
+when it really is the answer: it declares the wanted mod id, or it contains the wanted package. Everything else is discarded, so a
+wrong search hit never enters the corpus. The required dependencies Modrinth lists for a kept jar are fetched too.
+
+Prints `resolved <n>` as the last line (n = jars added to the folder); probe.py --resolve-deps re-runs the probe when n > 0.
+The jars are only for the offline link probe: never commit or redistribute them.
+"""
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
+import argparse, hashlib, io, json, pathlib, re, sys, time, urllib.parse, urllib.request, zipfile
+
+API = "https://api.modrinth.com/v2"
+UA = {"User-Agent": "KyleBeep/legacy-connector-linkprobe"}
+# names that are never "another mod": Java, libraries, Minecraft/Forge and the APIs the layer bridges itself (same lists as probe.py's cause())
+NOT_A_MOD = ("java.", "javax.", "sun.", "jdk.", "com.sun.", "com.google.", "org.apache.", "org.objectweb.", "org.lwjgl.", "io.netty.",
+             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "scala.",
+             "legacyconnector.", "net.minecraft.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.",
+             "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
+# ids FML or the layer answers itself: never a download
+NOT_AN_ID = {"forge", "fml", "minecraft", "mcp", "minecraftforge", "neoforge", "java", "*"}
+TLD = {"com", "net", "org", "io", "me", "de", "uk", "co", "ru", "fr", "pl", "cn", "jp", "eu", "dev", "info", "tv", "cc", "us", "ca", "nl", "se",
+       "it", "es", "br", "xyz", "gg", "team", "mod", "mods", "api", "common", "core", "lib", "util"}
+MOD_ANNOTATIONS = (b"Lcpw/mods/fml/common/Mod;", b"Lnet/minecraftforge/fml/common/Mod;")
+
+
+def get(url):
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                return r.read()
+        except Exception:
+            if attempt == 3:
+                raise
+            time.sleep(2 * (attempt + 1))
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def wanted_ids(records):
+    """Mod ids of 'missing-dependency' records: 'Name requires <id> (range), ...' (the text LegacyDependencies writes)."""
+    ids = {}
+    for r in records:
+        for m in r.get("missingDependencies") or []:
+            if " requires " not in m:
+                continue
+            dep = m.split(" requires ", 1)[1].split(",", 1)[0].split(" (", 1)[0].strip()
+            if dep and dep.lower() not in NOT_AN_ID:
+                ids.setdefault(dep, set()).add(r.get("jar", ""))
+    return ids
+
+
+def package_of(symbol):
+    """The package of a missing symbol ('a.b.Type', 'a/b/Type.member', 'a.b.Type#x (..)'): the leading lower-case segments."""
+    s = re.split(r"[\s(#:;]", symbol.strip(), maxsplit=1)[0].replace("/", ".")
+    parts = []
+    for seg in s.split("."):
+        if not seg or not (seg[0].islower() or seg[0] == "_"):
+            break
+        parts.append(seg)
+    return ".".join(parts)
+
+
+def wanted_packages(records):
+    """Packages of other mods that unresolved records name, grouped under a root (the first segments up to the distinctive one + one more)."""
+    roots = {}
+    for r in records:
+        if r.get("result") != "unresolved":
+            continue
+        for sym in r.get("missing") or []:
+            pkg = package_of(sym)
+            if not pkg or "." not in pkg or (pkg + ".").startswith(NOT_A_MOD):
+                continue
+            segs = pkg.split(".")
+            i = next((k for k, s in enumerate(segs) if s not in TLD), None)   # first telling segment: cofh, ic2, buildcraft, (com.)brandon3055 ...
+            if i is None:
+                continue
+            root = ".".join(segs[:i + 1])
+            roots.setdefault(root, {"packages": set(), "jars": set(), "terms": []})
+            roots[root]["packages"].add(pkg)
+            roots[root]["jars"].add(r.get("jar", ""))
+            for t in segs[i:i + 2]:
+                if t not in TLD and len(t) > 2 and t not in roots[root]["terms"]:
+                    roots[root]["terms"].append(t)
+    return roots
+
+
+def declares_id(data, mod_id):
+    """Does this jar (bytes) declare the mod id? mcmod.info, mods.toml, or a class carrying FML's @Mod annotation with that id."""
+    want = mod_id.lower()
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            names = z.namelist()
+            for n in names:
+                low = n.lower()
+                if low.endswith("mcmod.info") or low.endswith("mods.toml"):
+                    text = z.read(n).decode("utf-8", "replace").lower()
+                    if re.search(r"""["']?modid["']?\s*[:=]\s*["']""" + re.escape(want) + r"""["']""", text):
+                        return True
+            needle = mod_id.encode("utf-8")
+            for n in names:
+                if n.endswith(".class") and n.count("/") <= 6:
+                    b = z.read(n)
+                    if any(a in b for a in MOD_ANNOTATIONS) and needle in b:
+                        return True
+    except Exception:
+        return False
+    return False
+
+
+def has_package(data, packages):
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            names = z.namelist()
+    except Exception:
+        return False
+    prefixes = tuple(p.replace(".", "/") + "/" for p in packages)
+    return any(n.startswith(prefixes) and n.endswith(".class") for n in names)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mc")
+    ap.add_argument("dest")
+    ap.add_argument("records")
+    ap.add_argument("--max-tries", type=int, default=120, help="candidate downloads per run (a wrong candidate is discarded)")
+    ap.add_argument("--dry-run", action="store_true", help="list what would be looked up, download nothing")
+    a = ap.parse_args()
+    dest = pathlib.Path(a.dest)
+    records = json.loads(pathlib.Path(a.records).read_text(encoding="utf-8"))
+    ids, roots = wanted_ids(records), wanted_packages(records)
+    print(f"missing: {len(ids)} mod id(s), {len(roots)} package root(s) of other mods")
+    if a.dry_run:
+        for i, jars in sorted(ids.items()):
+            print(f"  id {i}  <- {', '.join(sorted(jars)[:3])}")
+        for root, w in sorted(roots.items()):
+            print(f"  package {root} ({', '.join(sorted(w['packages'])[:3])})  <- {', '.join(sorted(w['jars'])[:3])}")
+        print("resolved 0")
+        return
+    seen_file = dest / ".resolve-tried.json"   # project ids that were not the answer: not downloaded again in a later round
+    tried = set(json.loads(seen_file.read_text(encoding="utf-8"))) if seen_file.exists() else set()
+    state = {"tries": 0, "added": 0}
+    facets = json.dumps([[f"versions:{a.mc}"], ["categories:forge"], ["project_type:mod"]])
+
+    def search(term, limit=6):
+        q = urllib.parse.urlencode({"query": term, "facets": facets, "limit": limit})
+        try:
+            return json.loads(get(f"{API}/search?{q}"))["hits"]
+        except Exception as e:
+            print(f"  search {term}: {e}", file=sys.stderr)
+            return []
+
+    def newest(project_id):
+        q = urllib.parse.urlencode({"game_versions": json.dumps([a.mc]), "loaders": json.dumps(["forge"])})
+        try:
+            versions = json.loads(get(f"{API}/project/{project_id}/version?{q}"))
+        except Exception:
+            return None
+        return versions[0] if versions else None
+
+    def download(version):
+        files = version["files"]
+        f = next((x for x in files if x.get("primary")), files[0])
+        if (dest / f["filename"]).exists():
+            return f["filename"], None   # already in the folder: not the missing piece
+        data = get(f["url"])
+        if hashlib.sha1(data).hexdigest() != f["hashes"]["sha1"]:
+            return f["filename"], None
+        time.sleep(0.2)
+        return f["filename"], data
+
+    def keep(name, data, why, version, depth=0):
+        (dest / name).write_bytes(data)
+        state["added"] += 1
+        print(f"  + {name}  ({why})")
+        if depth >= 2:
+            return
+        for dep in version.get("dependencies", []):   # what Modrinth lists as required for the kept jar
+            if dep.get("dependency_type") != "required" or not dep.get("project_id"):
+                continue
+            try:
+                v = json.loads(get(f"{API}/version/{dep['version_id']}")) if dep.get("version_id") else newest(dep["project_id"])
+                if v:
+                    n, d = download(v)
+                    if d:
+                        keep(n, d, f"required by {name}", v, depth + 1)
+            except Exception as e:
+                print(f"  dependency {dep['project_id']}: {e}", file=sys.stderr)
+
+    def resolve(terms, accept, why, exact=None):
+        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first."""
+        hits, seen = [], set()
+        for t in terms:
+            for h in search(t):
+                if h["project_id"] not in seen:
+                    seen.add(h["project_id"])
+                    hits.append(h)
+        if exact:
+            hits.sort(key=lambda h: 0 if norm(h.get("slug")) == norm(exact) or norm(h.get("title")) == norm(exact) else 1)
+        for h in hits:
+            if h["project_id"] in tried or state["tries"] >= a.max_tries:
+                continue
+            v = newest(h["project_id"])
+            if not v:
+                continue
+            state["tries"] += 1
+            try:
+                name, data = download(v)
+            except Exception as e:
+                print(f"  {h.get('slug')}: {e}", file=sys.stderr)
+                continue
+            if data and accept(data):
+                keep(name, data, why, v)
+                return True
+            tried.add(h["project_id"])
+        return False
+
+    unresolved = []
+    for mod_id, jars in sorted(ids.items()):
+        if not resolve([mod_id], lambda d, i=mod_id: declares_id(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
+            unresolved.append(f"id {mod_id}")
+    for root, w in sorted(roots.items()):
+        pk = w["packages"]
+        if not resolve(w["terms"][:2], lambda d, p=pk: has_package(d, p), f"package {root}, used by {sorted(w['jars'])[0]}"):
+            unresolved.append(f"package {root}")
+    seen_file.write_text(json.dumps(sorted(tried)), encoding="utf-8")
+    if unresolved:   # not on Modrinth for this version (or under another name): those mods keep their "missing" rating, which names the dependency
+        print(f"not found on Modrinth for {a.mc} ({len(unresolved)}): " + ", ".join(unresolved[:40]) + (" ..." if len(unresolved) > 40 else ""))
+    print(f"candidates tried: {state['tries']}")
+    print(f"resolved {state['added']}")
+
+
+if __name__ == "__main__":
+    main()
