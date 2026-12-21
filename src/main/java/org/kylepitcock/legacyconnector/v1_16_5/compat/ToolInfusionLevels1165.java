@@ -28,8 +28,8 @@ public final class ToolInfusionLevels1165 {
     private ToolInfusionLevels1165() {}
 
     public static void install() {
-        // hosted legacy mods are the in-place runtime's mod ids (not all of them are in NeoForge's mod list)
-        if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(MOD_ID) && !net.neoforged.fml.ModList.get().isLoaded(MOD_ID)) return;
+        // FML's mod list (a mod FML dropped does not count), with the layer's loading-list fallback should this ever run before the list exists
+        if (!legacyconnector.v1_20_1.ForgeApiTail1201.modListIsLoaded(net.neoforged.fml.ModList.get(), MOD_ID)) return;
         MethodHandle level = find();
         if (level == null) return;
         LegacyEnchantLevelHooks.addAll((map, stack) -> {
