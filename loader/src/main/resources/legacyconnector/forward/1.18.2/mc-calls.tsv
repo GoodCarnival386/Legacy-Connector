@@ -44,6 +44,8 @@ net/minecraft/server/packs/resources/ResourceManager	hasResource	(Lnet/minecraft
 # drawing: 1.18.2's bufferBuilder.end() closed the buffer and BufferUploader.end(bufferBuilder) drew it (Render1182)
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	end	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
 com/mojang/blaze3d/vertex/BufferUploader	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
+# _endInternal is end without the render-thread queue (Xaero's minimap and world map call it on the render thread): the same draw
+com/mojang/blaze3d/vertex/BufferUploader	_endInternal	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
 com/mojang/blaze3d/vertex/VertexBuffer	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	uploadVertexBuffer
 
 # model data (ModelData1182): the old map was mutable and had public constructors
@@ -73,6 +75,9 @@ net/minecraft/world/level/material/Fluid	getAttributes	()Lorg/kylepitcock/legacy
 net/minecraft/world/level/biome/Biome	getBiomeCategory	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
 net/minecraft/world/level/biome/Biome	getBiomeCategory	(Lnet/minecraft/core/Holder;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
 net/minecraft/world/level/biome/Biome$BiomeBuilder	biomeCategory	(Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;)Lnet/minecraft/world/level/biome/Biome$BiomeBuilder;	org/kylepitcock/legacyconnector/v1_18_2/world/Biomes1182	biomeCategory	-
+# the biomeCategory field itself (public in 1.18.2; Architectury reads and sets it): a set category is what later reads answer
+net/minecraft/world/level/biome/Biome	$get$biomeCategory	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;
+net/minecraft/world/level/biome/Biome	$set$biomeCategory	(Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;)V	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	set	-
 # Forge 40's delegate field of every registry entry (ForgeRegistryEntry is Object here)
 java/lang/Object	$get$delegate	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	delegate	-
 # OreBlock(properties, UniformInt): DropExperienceBlock takes the int provider first
@@ -495,6 +500,7 @@ net/minecraft/client/renderer/block/model/BlockModel	$get$customData	()Lorg/kyle
 net/minecraft/client/resources/model/SimpleBakedModel$Builder	<init>	(Lorg/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182;Lnet/minecraft/client/renderer/block/model/ItemOverrides;)V	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	simpleBakedModelBuilder	-
 net/minecraft/client/resources/model/ModelBakery	predicate	(Lnet/minecraft/world/level/block/state/StateDefinition;Ljava/lang/String;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	predicate	-
 net/minecraft/network/chat/Component	visitSelf	(Lnet/minecraft/network/chat/FormattedText$StyledContentConsumer;Lnet/minecraft/network/chat/Style;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Text1165	visitSelf	-
+net/minecraft/network/chat/Component	visitSelf	(Lnet/minecraft/network/chat/FormattedText$ContentConsumer;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Text1165	visitSelf	-
 net/neoforged/neoforge/common/CommonHooks	canEntitySpawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	canEntitySpawn	-
 net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	soundPacket	-
 net/minecraft/world/item/crafting/RecipeType	tryMatch	(Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/Container;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	tryMatch	-
@@ -707,6 +713,7 @@ com/mojang/realmsclient/dto/RealmsServer	$set$ownerUUID	(Ljava/lang/String;)V	or
 net/minecraft/client/gui/components/AbstractWidget	renderToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderToolTip	(Lnet/minecraft/client/gui/components/AbstractWidget;Lcom/mojang/blaze3d/vertex/PoseStack;II)V
 net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client/player/AbstractClientPlayer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	addPlayer	-
 net/minecraft/client/gui/screens/Screen	sendMessage	(Ljava/lang/String;Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	sendMessage	-
+net/minecraft/client/gui/screens/Screen	sendMessage	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	sendMessage	-
 net/minecraft/world/level/block/Block	getOffsetType	()Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	offsetType
 net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	isPossibleToRespawnInThis
 net/minecraft/world/item/Item	getItemEnchantability	(Lnet/minecraft/world/item/ItemStack;)I	=	getEnchantmentValue	(Lnet/minecraft/world/item/ItemStack;)I
@@ -781,3 +788,5 @@ net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net
 joptsimple/internal/Strings	join	(Ljava/lang/Iterable;Ljava/lang/String;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	joptJoin	(Ljava/lang/Iterable;Ljava/lang/String;)Ljava/lang/String;
 net/minecraft/client/Options	$get$ambientOcclusion	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	ambientOcclusion	-
 net/minecraft/client/Options	$set$ambientOcclusion	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAmbientOcclusion	-
+# 1.18.2 pack format of a pack type for a game version; 1.19 asks the version (Resources1182)
+net/minecraft/server/packs/PackType	getVersion	(Lnet/minecraft/WorldVersion;)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	getVersion	-
