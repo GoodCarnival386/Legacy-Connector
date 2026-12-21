@@ -1,0 +1,27 @@
+# 1.16.5 SecurityCraft security camera in a real client: the view renders through the 1.16 game and level renderer members (projection,
+# renderLevel, sky). A camera 20 blocks from the player is mounted through the mod's own SecurityCameraBlock.mountCamera; the client views through
+# the mod's SecurityCamera entity, the chest in front of the camera is a block entity in the client level, and the shot shows the camera's view
+# (the chest and the floor from above), not the player's. A camera beyond the player's view distance does not work yet: its chunk and entity
+# tracking (the mod's ChunkManager.checkerboardDistance and EntityTracker.updatePlayer injections) has no 1.21.1 target, so the camera entity never
+# reaches the client; the mod's camera chunk cache read (ClientChunkCachePacketBlockEntitiesMixin) is unchecked until it does.
+#   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/modrinth VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh securitycraft1165-camera
+mods: 1.16.5 SecurityCraft v1.10.1
+cmd /gamemode creative @s
+cmd /gamerule doMobSpawning false
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /tp @s 0.5 149 0.5 0 0
+wait 40
+cmd /fill 16 148 -4 24 148 8 minecraft:stone
+cmd /fill 16 149 -4 24 152 -4 minecraft:stone
+cmd /setblock 20 151 -3 securitycraft:security_camera[facing=south]
+cmd /setblock 20 149 2 minecraft:chest[facing=north]
+cmd /data merge block 20 149 2 {Items:[{Slot:0b,id:"minecraft:diamond",Count:1b}]}
+wait 20
+expect ^mounted$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get: function(){var p=server.getPlayerList().getPlayers().get(0);var l=p.serverLevel();var pos=new (Java.type('net.minecraft.core.BlockPos'))(20,151,-3);l.getBlockState(pos).getBlock().mountCamera(l,pos,p);return 'mounted';}})).get()
+wait 100
+expect ^view SecurityCamera$ :: 'view '+mc.getCameraEntity().getClass().getSimpleName()
+expect ^chest near loaded ChestBlockEntity$ :: (function(){var b=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(20,149,2));return 'chest near '+(b==null?'none':'loaded '+b.getClass().getSimpleName());})()
+shot securitycraft1165-camera
+logabsent NoSuchMethodError
+logabsent AbstractMethodError
+logabsent NoSuchFieldError

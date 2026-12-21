@@ -27,8 +27,10 @@ import org.slf4j.LoggerFactory;
  * would ask the type's own factory, which such types often do not have ({@code createNothing}), and drop the entity.
  * <p>
  * So the add packet of a type with a custom factory is held ({@link #hold}); its payload builds the entity through the factory with the payload's buffer
- * ({@link #payload}), and an add packet still held at the next client tick had no payload (the entity has no extra data), so the factory gets an empty
- * buffer ({@link #flush}). Payloads run as queued work of the same pass that handled the bundle, before the tick.
+ * ({@link #payload}). NeoForge sends that payload as the packet right after the add packet in the entity's bundle and runs it at once (the bundle is
+ * handled on the game thread); any other packet of the bundle, or the bundle's end, finds the entity without extra data, so the factory gets an empty
+ * buffer ({@link #beforeBundled}, {@link #flush}) before the bundle goes on: the entity's synced data and equipment that follow, and a mod message
+ * handled next (a camera view set to that entity), find it as they did in Forge. An add packet outside a bundle is spawned at the next client tick.
  */
 public final class ClientSpawn1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Entities");
@@ -59,7 +61,15 @@ public final class ClientSpawn1201 {
         return true;
     }
 
-    /** Client tick start: add packets whose entity has no extra spawn data. */
+    /** Before each packet of a bundle: an entity still held when a packet other than its extra spawn data comes has none. */
+    public static void beforeBundled(net.minecraft.network.protocol.Packet<?> packet) {
+        if (HELD.isEmpty()) return;
+        if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom
+                && custom.payload() instanceof AdvancedAddEntityPayload data && HELD.containsKey(data.entityId())) return;
+        flush();
+    }
+
+    /** The end of a bundle, and the client tick start: add packets whose entity has no extra spawn data. */
     public static void flush() {
         if (HELD.isEmpty()) return;
         ClientLevel level = Minecraft.getInstance().level;
