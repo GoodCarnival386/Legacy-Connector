@@ -57,6 +57,11 @@ public final class Mc1201Tables {
     final List<String[]> overrides = new ArrayList<>();
     /** lib-lambdas.tsv: functional interface + sam name + old descriptor to its row (interface, sam, old descriptor, new descriptor, converters). */
     final java.util.Map<String, String[]> lambdas = new java.util.HashMap<>();
+    /**
+     * coremod-targets.tsv: a vanilla method a legacy JavaScript coremod patches that 1.21.1 no longer has (key {@code owner.name+desc}, slashed) to the
+     * 1.21.1 method with the same local slots for what the patch reads ({@code [newOwner, newName, newDesc]}); see {@link JsCoremods1201#guarded(String, Map)}.
+     */
+    final Map<String, String[]> coremodTargets = new HashMap<>();
 
     private Map<String, Call> specialByDesc;
 
@@ -175,6 +180,7 @@ public final class Mc1201Tables {
             for (var e : one.calls.entrySet()) t.calls.putIfAbsent(e.getKey(), e.getValue());
             for (var e : one.fields.entrySet()) t.fields.putIfAbsent(e.getKey(), e.getValue());
             for (var e : one.lambdas.entrySet()) t.lambdas.putIfAbsent(e.getKey(), e.getValue());
+            for (var e : one.coremodTargets.entrySet()) t.coremodTargets.putIfAbsent(e.getKey(), e.getValue());
             t.bridges.addAll(one.bridges);
             t.defaults.addAll(one.defaults);
             t.overrides.addAll(one.overrides);
@@ -256,6 +262,7 @@ public final class Mc1201Tables {
             List<String> args = f[5].equals("-") ? List.of() : List.of(f[5].split(","));
             t.bridges.add(new Bridge(f[0], f[1], f[2], f[3], f[4], args, f[6].equals("-") ? null : f[6], f[7].equals("-") ? -1 : Integer.parseInt(f[7])));
         }
+        for (String[] f : rows(stage, "coremod-targets.tsv", 6)) t.coremodTargets.put(f[0] + "." + f[1] + f[2], new String[] {f[3], f[4], f[5]});
         for (String[] f : rows(stage, "mc-defaults.tsv", 4)) {
             t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null));
         }
