@@ -315,9 +315,9 @@ public final class MixinTargetCompat {
 
     /**
      * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
-     * and no builder exists at that point: none.
+     * and no builder exists at that point: none (typed as the translated 1.20.1 class, {@link CompatBufferBuilder}, the handler's parameter).
      */
-    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+    public static CompatBufferBuilder noBuffer() {
         return null;
     }
 
@@ -480,9 +480,13 @@ public final class MixinTargetCompat {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.draw(mesh);
     }
 
-    /** 1.20.1 passed an {@code Enchantment}, 1.21.1 passes its holder ({@code ItemStack.enchant}, {@code EnchantRandomlyFunction.enchantItem}). */
-    public static net.minecraft.world.item.enchantment.Enchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
-        return enchantment.value();
+    /**
+     * 1.20.1 passed an {@code Enchantment}, 1.21.1 passes its holder ({@code ItemStack.enchant}, {@code EnchantRandomlyFunction.enchantItem}). The
+     * handler's parameter is the layer's {@link LegacyEnchantment} (the translated 1.20.1 class): the holder's legacy enchantment, a mod's replacement
+     * of a vanilla one included, as every other conversion answers it.
+     */
+    public static LegacyEnchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        return LegacyEnchantments.legacy(enchantment);
     }
 
     /** 1.20.1 passed a {@code GameEvent}, 1.21.1 passes its holder ({@code ServerLevel.gameEvent}, the vibration users' {@code canReceiveVibration}). */
