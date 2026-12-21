@@ -55,7 +55,8 @@ public final class FiskHeroesClient {
 
     public static void register(IEventBus bus) {
         bus.addListener(EventPriority.LOW, FiskHeroesClient::onCameraAngles);
-        bus.addListener(EventPriority.LOW, FiskHeroesClient::onRenderArm);
+        // before the generic coremod places of the first-person arm (CoremodClientSites, LOW): they call the same hooks, see ArmEventClaim
+        bus.addListener(EventPriority.NORMAL, FiskHeroesClient::onRenderArm);
     }
 
     private static boolean ready() {
@@ -148,6 +149,7 @@ public final class FiskHeroesClient {
 
     // ------------------------------------------------------------------ first-person arm
 
+        org.kylepitcock.legacyconnector.v1_7_10.client.ArmEventClaim.claim(e);
     private static void onRenderArm(RenderArmEvent e) {
         if (!enabled() || e.isCanceled() || e.getArm() != e.getPlayer().getMainArm() || e.getPlayer() != Minecraft.getInstance().player) return;
         try {

@@ -78,7 +78,7 @@ public final class CoremodClientSites {
      */
     private static void onRenderArm(net.neoforged.neoforge.client.event.RenderArmEvent e) {
         var player = e.getPlayer();
-        if (drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
+        if (ArmEventClaim.isClaimed(e) || drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
                 || !(CoremodSites.Client.FIRST_PERSON_ARM.active() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || CoremodSites.Client.FIRST_PERSON_ARM_END.active()
                         || CoremodSites.Client.FIRST_PERSON_ARM_START.active()))
             return;
