@@ -2107,6 +2107,9 @@ net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepi
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
 net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$LIGHT_DIRT_BACKGROUND	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	lightDirtBackground	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$HEADER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	headerSeparator	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$FOOTER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	footerSeparator	-
 # --- ATM8 client gaps
 # Mth.average(long[]) (gone in 1.20.3): the mean of the values (mods average the server tick times with it)
 net/minecraft/util/Mth	average	([J)D	Round7Compat	average
