@@ -172,7 +172,7 @@ public final class CheckJar {
         // Minecraft 1.2.5 client + server builds likewise
         Map<LegacyJar, String> otherBuilds125 = org.kylepitcock.legacyconnector.loader.Mc125Builds.select(jars, "CLIENT");
         for (var e : otherBuilds125.entrySet()) {
-            System.out.println(e.getKey().fileName() + " [1.2.5]: not loaded with this set: " + e.getValue());
+            System.out.println(e.getKey().fileName() + " [" + (e.getKey().sourceVersion != null ? e.getKey().sourceVersion.id() : "1.2.5") + "]: not loaded with this set: " + e.getValue());
             records.add(record(e.getKey(), "skipped", e.getValue(), null, 0));
         }
         jars.removeAll(otherBuilds125.keySet());

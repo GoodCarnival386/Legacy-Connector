@@ -210,13 +210,41 @@ public final class McEarlyJars {
             }
         }
         if (best == null || bestShare < MIN_SHARE) return null;
-        if (runnerUp + 0.1 >= bestShare) return null; // 1.1 and 1.0 resemble each other: only a clear winner counts (a folder decides otherwise)
+        // 1.1 and 1.0 resemble each other: a clear winner counts. A small mod that uses only names both releases share fits both about equally; then its references
+        // resolve (nearly) fully in both and map to the same official names, so the newer release's table is as good as the other (a folder decides otherwise)
+        boolean tie = runnerUp + 0.1 >= bestShare;
+        if (tie && !(bestShare >= 0.9 && runnerUp >= 0.9)) return null;
         if (Mc125Jars.fitsBeta(zip)) return null;
         double share125 = Mc125Jars.score(zip);
         if (share125 + 0.15 >= bestShare) return null;
         double[] o = others.get();
         if (o != null) for (double x : o) if (x + 0.15 >= bestShare) return null;
-        return new Found(best, "obfuscated names match Minecraft " + best.folder + " (" + Math.round(bestShare * 100) + "% of the member references)", side);
+        return new Found(best, "obfuscated names match Minecraft " + best.folder + " (" + Math.round(bestShare * 100) + "% of the member references" + (tie ? ", the 1.0 and 1.1 names agree for this jar" : "") + ")", side);
+    }
+
+    /** Share of the member references that must resolve in a release's names for a jar of a neighbouring build (1.0.1 servers, release candidates: the obfuscation changes a little). */
+    static final double NEAR_SHARE = 0.25;
+
+    /**
+     * Evidence when the jar names the game by an obfuscation that is close to 1.1's or 1.0.0's without being it (a 1.0.1 server build, a build for a 1.0 release candidate): between
+     * {@link #NEAR_SHARE} and {@link #MIN_SHARE} of the references resolve in one release, clearly better than in 1.2.5 and in the 1.4.7 and later tables. Without it such a jar would be
+     * hosted as a bare 1.4.7 ModLoader jar and fail at link time or misbehave. Null otherwise.
+     */
+    static Found detectNear(ZipFile zip, Supplier<double[]> others) {
+        Era best = null;
+        double bestShare = -1;
+        for (Era e : Era.values()) {
+            double[] m = measure(e, zip);
+            if (m[0] > bestShare) {
+                bestShare = m[0];
+                best = e;
+            }
+        }
+        if (best == null || bestShare < NEAR_SHARE || bestShare >= MIN_SHARE) return null;
+        if (Mc125Jars.fitsBeta(zip) || Mc125Jars.score(zip) + 0.15 >= bestShare) return null;
+        double[] o = others.get();
+        if (o != null) for (double x : o) if (x + 0.2 >= bestShare) return null;
+        return new Found(best, "obfuscated names resemble Minecraft " + best.folder + " only partly (" + Math.round(bestShare * 100) + "% of the member references), so the jar is for another build of the 1.0/1.1 era (a 1.0.1 server, a release candidate)", sideOf(best, zip));
     }
 
     /** The side ('c' or 's') whose names the jar fits better in the given release. */

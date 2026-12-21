@@ -444,6 +444,16 @@ public final class Notch125To147 {
             this.local = local;
         }
 
+        /** A generic signature that is not well formed (hand-edited or obfuscator-damaged classes of the era carry some in their local variable tables): dropped instead of failing the jar. */
+        @Override
+        public String mapSignature(String signature, boolean typeSignature) {
+            try {
+                return super.mapSignature(signature, typeSignature);
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
         @Override
         public String map(String internalName) {
             String m = table.classes.get(internalName);

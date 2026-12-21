@@ -250,6 +250,13 @@ public final class LegacyJarInspector {
                     // by content, also in mods/1.4.7/ (an older build sorted 1.2.5 jars into that folder: the folder says nothing about the Minecraft version)
                     ev125 = Mc125Jars.detect(zip, () -> NotchFingerprint.scores(zip));
                 }
+                if (early == null && ev125 == null && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
+                    McEarlyJars.Found nearEarly = McEarlyJars.detectNear(zip, () -> NotchFingerprint.scores(zip));
+                    if (nearEarly != null) {
+                        McEarlyJars.record(path, nearEarly.era(), nearEarly.evidence());
+                        return null;
+                    }
+                }
                 if (ev125 == null && Mc125Jars.enabled() && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
                     String near = Mc125Jars.detectNear(zip, () -> NotchFingerprint.scores(zip));
                     if (near != null) {

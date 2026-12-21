@@ -1023,7 +1023,7 @@ def mcEarly = [
                 mc11FeatherClient: '2c9131b7e7e8574d982d0c583c586bf4c9ab3f919371e86e2aaab2408f7431e7',
                 mc11CalamusServer: 'a7429b786d5eab90b9e8ccb2424e1384843c7300203a8888c4eca55ffa26ad6c',
                 mc11FeatherServer: 'c198b13a5818d2f81e5697f501f5882fc36af23386d299e4d56f385b2ce1761c']],
-        '10': [version: '1.0.0', inputs: [
+        '10': [version: '1.0', inputs: [
                 mc10CalamusClient: 'ae711db352cb1447c675ba361a6bc31eea7fed937a6996b7ca2ef9e9c453d77b',
                 mc10FeatherClient: '0deb9bbc8927bc2dc621a995837cc6c7adabfd28a8d5736ba554cf0bd6a05301',
                 mc10CalamusServer: '83ba10b9bf077cfd74142760f6988fd9675f67276664141f6e0aebacf7ae7de1',
@@ -1034,7 +1034,7 @@ mcEarly.each { key, cfg ->
     def table = outDir.get().file("legacyconnector/mappings/${cfg.version}/notch-to-147.tsv").asFile
     tasks.register(taskName, JavaExec) {
         group = 'legacy'
-        description = "Joins Ornithe Calamus+Feather ${cfg.version} (client, server) with 1.4.7 into build/generated/mappings${key} (notch-to-147.tsv, join-report.txt)."
+        description = "Joins Ornithe Calamus+Feather ${cfg.version == "1.0" ? "1.0.0" : cfg.version} (client, server) with 1.4.7 into build/generated/mappings${key} (notch-to-147.tsv, join-report.txt)."
         dependsOn tasks.named('classes')
         classpath = sourceSets.main.output + configurations.runtimeClasspath
         mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.Mc125Mappings'
