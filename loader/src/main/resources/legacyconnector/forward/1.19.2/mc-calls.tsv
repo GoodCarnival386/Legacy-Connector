@@ -586,8 +586,8 @@ net/minecraft/world/entity/vehicle/Boat	getBoatType	()Lnet/minecraft/world/entit
 net/minecraft/world/entity/vehicle/Boat	setType	(Lnet/minecraft/world/entity/vehicle/Boat$Type;)V	=	setVariant
 # super.positionRider(passenger) of a renamed 1.19.2 override: the two-argument super method with the plain setPos move (what the final one-argument form passes)
 net/minecraft/world/entity/Entity	positionRider$1192	(Lnet/minecraft/world/entity/Entity;)V@special	=args:positionRider	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.setPosMove@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V
-# super.isHovered() of a widget whose isHovered() became isHovered$1192 (mc-overrides.tsv), reaching a game class: only a 1.16.5 class can make it
-# (1.17-1.19.2 widgets had no game isHovered() method), where it meant the game's hovered-or-focused answer, 1.17's isHoveredOrFocused()
+# super.isHovered() of a widget whose isHovered() became isHovered$1192 (mc-overrides.tsv), reaching a game class: only a 1.16.5 or 1.17.1 class can make it
+# (1.18-1.19.2 widgets had no game isHovered() method), where it meant the game's hovered-or-focused answer, 1.18's isHoveredOrFocused()
 net/minecraft/client/gui/components/AbstractWidget	isHovered$1192	()Z@special	=	isHoveredOrFocused	()Z
 
 # ====================================================================================================

@@ -16,7 +16,7 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
- * 1.16's {@code AbstractWidget.isHovered()} answered hovered or focused; 1.17 renamed it {@code isHoveredOrFocused()}, and 1.19.4 added an unrelated
+ * 1.16's and 1.17's {@code AbstractWidget.isHovered()} answered hovered or focused; 1.18 renamed it {@code isHoveredOrFocused()}, and 1.19.4 added an unrelated
  * {@code isHovered()} (the hover flag). A 1.16 widget's own {@code isHovered()} and its {@code super.isHovered()} must reach the hovered-or-focused
  * method, never {@code isHovered$1192}, which only a 1.19.2 widget's own method is renamed to (a super call to it reached no method: JourneyMap's and
  * Konkrete's buttons).
@@ -26,9 +26,18 @@ class WidgetIsHovered1165Test implements Opcodes {
 
     @Test
     void a1165OverrideBecomesTheHoveredOrFocusedOverride() {
+        overrideBecomesHoveredOrFocused("1.16.5");
+    }
+
+    @Test
+    void a1171OverrideToo() {
+        overrideBecomesHoveredOrFocused("1.17.1");
+    }
+
+    private static void overrideBecomesHoveredOrFocused(String source) {
         ClassNode n = widget("test/HoverButton");
         n.methods.add(superIsHovered());
-        migrate(n, "1.16.5");
+        migrate(n, source);
         assertNull(method(n, "isHovered"));
         assertNull(method(n, "isHovered$1192"));
         MethodNode m = method(n, "isHoveredOrFocused");
