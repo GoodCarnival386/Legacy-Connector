@@ -1,0 +1,89 @@
+# #107: Witchery 0.24.1 (1.7.10) in a client, the points of the report that a server test could not settle:
+# 1. the Mutating Sprig makes a winged monkey (ItemMutator.isMutatableToMonkey, read from the bytecode): a cobweb with a fully grown cocoa pod on
+#    each of its four sides and water below; Grasspers on the four corners holding at least one charged attuned stone, two Mutandis Extremis
+#    and one poppy; an owl and a wolf inside the box from (x-1, y-1, z-1) to (x+1, y+2, z+1). The setup is built here; the mod's own check is
+#    asked first (so a failure says whether the setup or the spawn is at fault), then (the check removes the owl and wolf when it passes, so they are summoned again) the sprig is used on the web through its onItemUseFirst
+#    (the only use hook ItemMutator overrides).
+# 2. the infusion energy bar, drawn only on the client (RenderInfusionEnergyBar through ClientEvents.GUIOverlay): energy written to the
+#    player's PlayerPersisted NBT on the server (Infusion.setEnergy is the client side of the sync) and
+#    synced; the client's copy must match; shot "infusion-bar" shows the bar on the left of the hotbar.
+# 3. the wolf form ("you become invisible"): werewolf level 1 and creature type WOLF, synced; the client sees the form; third-person shot
+#    "wolf-form" must show a wolf where the player stands (an empty spot is the reported defect). OPEN as of 2026-12-21: the
+#    form syncs to the client, but the shot shows the ordinary player model with smoke, no wolf (judge the shot; the expects only cover state).
+# 4. the brew book (witchery:cauldronbook, registered as bookcauldron; "using the witches brew book crashed the game"): using CAULDRON_BOOK opens its screen; the client stays alive.
+mods: 1.7.10 witchery-1.7.10-0.24.1
+world: minecraft:flat
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set 6000
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /fill -6 149 -6 6 156 6 minecraft:air
+cmd /tp @s 0.5 149 -4.5 0 20
+wait 60
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+# 1. winged monkey. Water at y 149 in a stone ring, web at 150, cocoa (age 2) on the four sides facing jungle logs, Grasspers on the corners.
+cmd /fill -2 149 -2 2 149 2 minecraft:stone
+cmd /setblock 0 149 0 minecraft:water
+cmd /setblock 2 150 0 minecraft:jungle_log
+cmd /setblock -2 150 0 minecraft:jungle_log
+cmd /setblock 0 150 2 minecraft:jungle_log
+cmd /setblock 0 150 -2 minecraft:jungle_log
+cmd /setblock 1 150 0 minecraft:cocoa[age=2,facing=east]
+cmd /setblock -1 150 0 minecraft:cocoa[age=2,facing=west]
+cmd /setblock 0 150 1 minecraft:cocoa[age=2,facing=south]
+cmd /setblock 0 150 -1 minecraft:cocoa[age=2,facing=north]
+cmd /setblock 0 150 0 minecraft:cobweb
+cmd /summon minecraft:wolf 0.5 150 0.5 {NoAI:1b}
+expect ^owl summoned witchery:\S*owl :: (function(){var r='owl none';var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=B.ENTITY_TYPE.keySet().iterator();while(it.hasNext()){var k=it.next();if(k.getNamespace()=='witchery'&&/(^|[^a-z])owl$/.test(String(k.getPath()))){mc.player.connection.sendCommand('summon '+k+' 0.5 150 0.5 {NoAI:1b}');r='owl summoned '+k;break;}}log.info('witchery107 '+r);return r;})()
+wait 10
+wait 10
+expect ^grasspers 4 stones 4$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var g=W.Blocks.GRASSPER;var G=W.Items.GENERIC;var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var items=[G.itemAttunedStoneCharged.createStack(),G.itemMutandisExtremis.createStack(),G.itemMutandisExtremis.createStack(),new S(Bl.red_flower)];var c=[[1,1],[1,-1],[-1,1],[-1,-1]];var n=0,s=0;for(var i=0;i<4;i++){w.setBlock(c[i][0],150,c[i][1],g,0,3);var te=w.getTileEntity(c[i][0],150,c[i][1]);if(te!=null){n++;te.setInventorySlotContents(0,items[i].copy());var h=te.getStackInSlot(0);if(h!=null&&h.isItemEqual(items[i]))s++;}}out='grasspers '+n+' stones '+s;}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 10
+expect ^setup owl 1 wolf 1 web true cocoa 4 water true monkey true$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var w=p.getEntityWorld();var O=Java.type('com.emoniph.witchery.entity.EntityOwl');var Wf=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityWolf');var A=Java.type('legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB');var box=A.getBoundingBox(-1,149,-1,1,152,1);var nOwl=w.getEntitiesWithinAABB(O.class,box).size();var nWolf=w.getEntitiesWithinAABB(Wf.class,box).size();var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var Co=Java.type('legacyconnector.v1_7_10.net.minecraft.block.BlockCocoa');var web=w.getBlock(0,150,0)==Bl.web;var k=0;var d=[[1,0],[-1,0],[0,1],[0,-1]];for(var i=0;i<4;i++){if(w.getBlock(d[i][0],150,d[i][1])==Bl.cocoa&&Co.func_149987_c(w.getBlockMetadata(d[i][0],150,d[i][1]))==2)k++;}var water=w.getBlock(0,149,0)==Bl.water;var W=Java.type('com.emoniph.witchery.Witchery');var sprig=W.Items.MUTATING_SPRIG;var ms=sprig.getClass().getDeclaredMethods();var ok='absent';for(var i=0;i<ms.length;i++){if(ms[i].getName()=='isMutatableToMonkey'){ms[i].setAccessible(true);ok=ms[i].invoke(sprig,w,0,150,0);}}out='setup owl '+nOwl+' wolf '+nWolf+' web '+web+' cocoa '+k+' water '+water+' monkey '+ok;}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+# the mod's check takes the owl and the wolf when it passes on the server (ItemMutator reads them, then removes them), so summon them again
+cmd /summon minecraft:wolf 0.5 150 0.5 {NoAI:1b}
+expect ^owl summoned witchery:\S*owl :: (function(){var r='owl none';var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=B.ENTITY_TYPE.keySet().iterator();while(it.hasNext()){var k=it.next();if(k.getNamespace()=='witchery'&&/(^|[^a-z])owl$/.test(String(k.getPath()))){mc.player.connection.sendCommand('summon '+k+' 0.5 150 0.5 {NoAI:1b}');r='owl summoned '+k;break;}}log.info('witchery107 '+r);return r;})()
+wait 10
+expect ^used true monkeys [1-9]$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var st=new S(W.Items.MUTATING_SPRIG);var O=Java.type('com.emoniph.witchery.entity.EntityOwl');var A0=Java.type('legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB');var ol=w.getEntitiesWithinAABB(O.class,A0.getBoundingBox(-16,140,-16,16,170,16));for(var i=0;i<ol.size();i++){ol.get(i).setLocationAndAngles(0.5,150.0,0.5,0,0);}var used=W.Items.MUTATING_SPRIG.onItemUseFirst(st,p,w,0,150,0,1,0.5,1.0,0.5);var M=Java.type('com.emoniph.witchery.entity.EntityWingedMonkey');var A=Java.type('legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB');var l=w.getEntitiesWithinAABB(M.class,A.getBoundingBox(-4,146,-4,4,156,4));out='used '+used+' monkeys '+l.size();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 20
+expect ^client monkeys [1-9] :: (function(){var n=0;var it=mc.level.entitiesForRendering().iterator();while(it.hasNext()){var e=it.next();var k=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType()));if(k.indexOf('monkey')>=0)n++;}return 'client monkeys '+n;})()
+look 0 25
+wait 10
+shot monkey
+cmd /kill @e[type=!player]
+cmd /fill -6 149 -6 6 156 6 minecraft:air
+wait 10
+# 2. infusion energy bar.
+cmd /tp @s 0.5 149 0.5 0 0
+expect ^server infusion [1-9][0-9]* energy 60/100$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var I=Java.type('com.emoniph.witchery.infusion.Infusion');var R=Java.type('com.emoniph.witchery.infusion.Infusion$Registry');var id=-1;for(var i=1;i<32&&id<0;i++){try{if(R.instance().get(i)!=null)id=i;}catch(x){}}var nb=I.getNBT(p);nb.setInteger('witcheryInfusionID',id);nb.setInteger('witcheryInfusionCharges',60);nb.setInteger('witcheryInfusionChargesMax',100);I.syncPlayer(p.getEntityWorld(),p);out='server infusion '+I.getInfusionID(p)+' energy '+I.getCurrentEnergy(p)+'/'+I.getMaxEnergy(p);}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 20
+expect ^client infusion [1-9][0-9]* energy 60/100$ :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(mc.player);var I=Java.type('com.emoniph.witchery.infusion.Infusion');return 'client infusion '+I.getInfusionID(p)+' energy '+I.getCurrentEnergy(p)+'/'+I.getMaxEnergy(p);}catch(e){return 'error '+e;}})()
+cmd /gamemode survival
+wait 10
+shot infusion-bar
+cmd /gamemode creative
+# 3. wolf form.
+expect ^server form WOLF$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);x.setWerewolfLevel(1);x.setCreatureType(T.WOLF);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 20
+expect ^client form WOLF$ :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');return 'client form '+E.get(B.wrap(mc.player)).getCreatureType();}catch(e){return 'error '+e;}})()
+# where the wolf form's render cancel goes: a NeoForge listener (lowest priority, receives canceled events) records whether the modern
+# RenderLivingEvent.Pre for the local player arrives canceled; the legacy event posted directly shows whether Witchery cancels at all.
+expect ^listening$ :: (function(){var S=Java.type('java.lang.System');S.setProperty('lc.wf','none');var N=Java.type('net.neoforged.neoforge.common.NeoForge');var P=Java.type('net.neoforged.bus.api.EventPriority');var R=Java.type('net.neoforged.neoforge.client.event.RenderLivingEvent$Pre');var C=Java.type('java.util.function.Consumer');N.EVENT_BUS.addListener(P.LOWEST,true,R.class,new C({accept:function(e){if(e.getEntity()==mc.player){S.setProperty('lc.wf','modern canceled '+e.isCanceled()+' renderer '+e.getRenderer().getClass().getSimpleName());}}}));return 'listening';})()
+expect ^legacy canceled (true|false) :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var E=Java.type('legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent$Pre');var M=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge');var ev=new E(B.wrap(mc.player),null,0,0,0);var r='legacy canceled ';try{r+=M.EVENT_BUS.post(ev);}catch(x){r+=ev.isCanceled()+' threw '+x;}log.info('witchery107 '+r);return r;}catch(e){return 'error '+e;}})()
+expect ^third$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);return 'third';})()
+wait 10
+shot wolf-form
+expect ^modern canceled :: (function(){var r=String(Java.type('java.lang.System').getProperty('lc.wf'));log.info('witchery107 '+r);return r;})()
+expect ^first$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON);return 'first';})()
+expect ^server form NONE$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);x.setCreatureType(T.NONE);x.setWerewolfLevel(0);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});return out;})()
+wait 10
+# 4. the brew book.
+expect ^book \S+$ :: (function(){var r='book none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=B.ITEM.keySet().iterator();while(it.hasNext()){var k=it.next();if(k.getNamespace()=='witchery'&&/cauldronbook|bookcauldron/.test(String(k.getPath()))){r='book '+k;mc.player.connection.sendCommand('item replace entity @s weapon.mainhand with '+k);break;}}}catch(e){r='error '+e;}log.info('witchery107 '+r);return r;})()
+slot 0
+wait 10
+useitem
+wait 30
+expect ^screen \S+$ :: (function(){var s=mc.screen;if(s==null)return 'screen none';var f=s.getClass().getDeclaredFields();for(var i=0;i<f.length;i++){if(f[i].getName()=='legacy'){f[i].setAccessible(true);var v=f[i].get(s);return 'screen '+(v==null?s.getClass().getName():v.getClass().getName());}}return 'screen '+s.getClass().getName();})()
+shot brew-book
+expect ^alive$ :: (function(){mc.setScreen(null);return mc.level != null && mc.player != null ? 'alive' : 'gone';})()
+logabsent witchery107 error
