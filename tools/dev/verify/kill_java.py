@@ -34,11 +34,16 @@ def main(argv):
     kind, root = argv[1], os.path.abspath(argv[2]).rstrip("/")
     game_dir = os.path.abspath(argv[3]) if kind == "client" and len(argv) > 3 else None
     nested = root + "/.claude/worktrees/"
-    for pid, cmd in processes():
+    procs = list(processes())
+    # a client started directly (quick-shots.sh LAUNCH_FILE) names its game directory: then only those are this game's client, and other
+    # clients of the checkout running at the same time (VERIFY_CLIENT_JOBS) are left alone
+    named = kind == "client" and game_dir is not None and any(
+        game_dir in cmd and "java" in cmd and root + "/" in cmd + "/" and pid != os.getpid() for pid, cmd in procs)
+    for pid, cmd in procs:
         if pid == os.getpid() or "java" not in cmd or root + "/" not in cmd + "/":
             continue
         if kind == "client":
-            hit = "screenshotTestRunProgramArgs" in cmd or (game_dir is not None and game_dir in cmd)
+            hit = (game_dir in cmd) if named else ("screenshotTestRunProgramArgs" in cmd or (game_dir is not None and game_dir in cmd))
         else:
             hit = "serverSubTestRunProgramArgs" in cmd and nested not in cmd
         if hit:

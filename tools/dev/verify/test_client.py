@@ -219,5 +219,48 @@ class CrashTest(unittest.TestCase):
             self.assertEqual(path, client.crash_report(d, 2000))
 
 
+class RunTest(unittest.TestCase):
+    """main(): the perf-mods check, the one-time launch and the order of results when clients run at once (no game started)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = (client.PERFMODS, client.run_named, client.prepare_launch, client.has_server, client.free_gb, client.ROOT, client.time.sleep)
+        self.env = dict(os.environ)
+        client.ROOT = self.tmp
+        client.time.sleep = lambda s: None
+        client.prepare_launch = lambda out: {"LAUNCH_FILE": "launch.txt"}
+        client.free_gb = lambda: None
+
+    def tearDown(self):
+        (client.PERFMODS, client.run_named, client.prepare_launch, client.has_server, client.free_gb, client.ROOT, client.time.sleep) = self.saved
+        os.environ.clear()
+        os.environ.update(self.env)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_missing_perfmods_fails_unless_noperf(self):
+        client.PERFMODS = os.path.join(self.tmp, "none")
+        client.run_named = lambda n, out: (n + " PASS", False)
+        os.environ.pop("NOPERF", None)
+        self.assertEqual(client.main(["a"]), 2)
+        os.environ["NOPERF"] = "1"
+        self.assertEqual(client.main(["a"]), 0)
+
+    def test_parallel_keeps_order_and_runs_server_scenarios_alone(self):
+        client.PERFMODS = self.tmp
+        seen = []
+        client.run_named = lambda n, out: (seen.append((n, os.environ.get("LAUNCH_FILE"))), (n + (" FAIL" if n == "b" else " PASS"), n == "b"))[1]
+        client.has_server = lambda n: n == "s"
+        os.environ["VERIFY_CLIENT_JOBS"] = "3"
+        self.assertEqual(client.main(["a", "s", "b", "c"]), 1)
+        self.assertEqual(seen[-1][0], "s")                       # the server scenario after the others
+        self.assertEqual({n for n, _ in seen}, {"a", "s", "b", "c"})
+        self.assertTrue(all(lf == "launch.txt" for _, lf in seen))  # every scenario sees the one launch
+        with open(os.path.join(self.tmp, "build", "devtools", "verify-client", "report.txt")) as f:
+            self.assertEqual(f.read().split("\n")[:4], ["a PASS", "s PASS", "b FAIL", "c PASS"])   # the order asked for
+
+    def test_has_server(self):
+        self.assertFalse(client.has_server("no-such-scenario"))
+
+
 if __name__ == "__main__":
     unittest.main()
