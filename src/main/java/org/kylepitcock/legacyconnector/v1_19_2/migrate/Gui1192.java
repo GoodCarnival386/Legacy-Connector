@@ -725,4 +725,12 @@ public final class Gui1192 {
             net.minecraft.world.item.ItemStack stack, int x, int y, String altText) {
         org.kylepitcock.legacyconnector.v1_16_5.client.ScreenCalls1165.renderFloatingItem(screen, stack, x, y, altText);
     }
+
+    /**
+     * 1.18-1.19 {@code AdvancementTab.drawContents(poseStack)}: the tab drew at the origin of a stack the screen had moved to its inside; the first
+     * call centred the tab's scroll on its widgets (mods call it for that alone, then read the bounds). 1.20 passes the inside's corner instead.
+     */
+    public static void drawAdvancementContents(net.minecraft.client.gui.screens.advancements.AdvancementTab tab, PoseStack poseStack) {
+        tab.drawContents(graphics(poseStack), 0, 0);
+    }
 }
