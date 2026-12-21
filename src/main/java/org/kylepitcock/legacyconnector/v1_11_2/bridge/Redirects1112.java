@@ -151,8 +151,12 @@ public final class Redirects1112 {
         public IRecipe set(int index, IRecipe recipe) {
             IRecipe old = data.get(index);
             if (recipe != null && old != null && old.getRegistryName() != null) {
-                recipe.setRegistryName(old.getRegistryName());
-                ((IForgeRegistry) GameRegistry.findRegistry((Class) IRecipe.class)).register(recipe);
+                IForgeRegistry registry = GameRegistry.findRegistry((Class) IRecipe.class);
+                ResourceLocation name = old.getRegistryName();
+                // the registry keeps the first of two registrations under one name: free the name first
+                if (recipe != old && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
+                recipe.setRegistryName(name);
+                registry.register(recipe);
             } else if (recipe != null) {
                 addRecipe(recipe);
             }
