@@ -436,8 +436,8 @@ public final class MiddleCompat {
 
     /** {@code BlockItem.getBlockEntityData(ItemStack)}: the block entity data component as a tag (null without). */
     public static CompoundTag getBlockEntityData(ItemStack stack) {
-        net.minecraft.world.item.component.CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        return data == null ? null : data.copyTag();
+        // a container item's contents are its container component in 1.21.1: they read as the 1.20.1 Items list (ItemStackNbt.blockEntityTag)
+        return ItemStackNbt.blockEntityTag(stack);
     }
 
     /** {@code EntityType.getDefaultLootTable()}. */
