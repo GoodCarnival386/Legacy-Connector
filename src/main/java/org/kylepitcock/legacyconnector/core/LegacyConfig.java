@@ -198,6 +198,9 @@ public final class LegacyConfig {
             # Minecraft 1.10.2 mods (mods/1.10.2/; translated as 1.12.2 with the 1.11.2 and 1.10.2 names, signatures and null-as-empty ItemStack rules; alpha). false
             # runs such jars as plain 1.12.2 (read by the loader at startup).
             versions.minecraft1102 = true
+            # Minecraft 1.8.9 mods (mods/1.8.9/; 1.8 and 1.8.8 too; translated as 1.12.2 through the forward tables 1.8.9 to 1.12.2; alpha). false runs such jars as plain
+            # 1.12.2 (read by the loader at startup).
+            versions.minecraft189 = true
             # Minecraft 1.19.2 Forge mods (mods/1.19.2/; translated in place with the 1.19.2 to 1.20.1 tables, then as Forge 1.20.1 mods; alpha). false
             # translates such jars as if they were 1.20.1 jars, as before (read by the loader at startup; needs experimental.forge1201).
             versions.minecraft1192 = true
