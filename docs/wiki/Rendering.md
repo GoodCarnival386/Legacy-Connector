@@ -502,8 +502,12 @@ successor). Not tested in a game client.
   the rebuild). The main view keeps its state: its target, cull frustum, visible sections, view area, translucency sort position,
   projection, fog and the block entity and entity dispatchers' cameras are restored, and its own visibility and compile passes are skipped
   for the frame (`LevelRendererSecondViewMixin`). A second view inside a second view draws nothing. Under Sodium, Sodium's own render lists
-  are built for the second camera and the main lists are put back after the frame (`compat/SodiumSecondView`, reached reflectively; it
-  does nothing without Sodium). The chunk-search members such mods use are 1.12.2's: `RenderGlobal.ContainerLocalRenderInformation`,
+  are built for the second camera, and the next main frame has Sodium search again from the main camera (`compat/SodiumSecondView`,
+  reached reflectively; it does nothing without Sodium). On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
+  bound itself, often a raw one made with GL calls, at the viewport it set (`client/BoundGlTarget`, `v1_7_10/client/SecondView1710`);
+  with the main target bound, or from a coremod hook of the main frame's world draw, the call does nothing, since the game draws its own
+  view. 1.7.10's chunk lists (`RenderGlobal.sortedWorldRenderers`) are not read there: the view picks the game's sections in its
+  frustum. Scenario `secondview1710-frame`, not run in a client yet. The chunk-search members such mods use are 1.12.2's: `RenderGlobal.ContainerLocalRenderInformation`,
   `renderContainer` (a `VboRenderList` that collects and empties per layer; the game draws the terrain), `ListedRenderChunk`, and
   `RenderChunk.boundingBox`/`deleteGlResources`. `RenderChunk.compileTask` is null: the game's section compiles are no 1.12.2 task.
   On 1.12.2 the frame first runs the game's `RenderGlobal.setupTerrain` (a no-op the mod may hook, as SecurityCraft does for its feed). When
