@@ -18,7 +18,7 @@ dedicated server with the same jars, started before the client in its own folder
 Speed: one Gradle run per client.py run (writeScreenshotTestLaunch) builds the game and writes the client's java command; every scenario then
 starts java itself in its game directory (tools/dev/quick-shots.sh, LAUNCH_FILE) instead of a Gradle run of its own. VERIFY_CLIENT_GRADLE=1: a
 Gradle run per scenario as before. VERIFY_CLIENT_JOBS=N: up to N clients at once (scenarios with a `server:` header still run one at a time,
-after the others); a client starts only while VERIFY_CLIENT_MIN_FREE_GB (default 6) of memory is free (Linux; elsewhere not checked).
+after the others); a client starts only while VERIFY_CLIENT_MIN_FREE_GB (default 6) of memory is free (Linux MemAvailable, Windows FreePhysicalMemory; checked again every minute).
 Performance mods: PERFMODS (default <JAR_ROOT>/run-perfmods). A missing folder fails the run unless NOPERF=1 says to test without them.
 """
 import concurrent.futures
@@ -614,7 +614,14 @@ def run_step(cl, st, server=None):
 
 
 def free_gb():
-    """Available memory in GB (Linux /proc/meminfo), or None where it cannot be read."""
+    """Free memory in GB: Linux MemAvailable (/proc/meminfo), Windows Win32_OperatingSystem.FreePhysicalMemory; None where it cannot be read."""
+    if os.name == "nt":
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"],
+                                 capture_output=True, text=True, timeout=60).stdout.strip()
+            return int(out) / 1048576   # KB
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
     try:
         with open("/proc/meminfo") as f:
             for line in f:
@@ -623,6 +630,19 @@ def free_gb():
     except OSError:
         pass
     return None
+
+
+def wait_for_memory(min_free):
+    """Before a client starts: wait while less than min_free GB is free, checking once a minute."""
+    told = False
+    while True:
+        g = free_gb()
+        if g is None or g >= min_free:
+            return
+        if not told:
+            print("only %.1f GB free, waiting for %.1f GB (checked every minute)" % (g, min_free), file=sys.stderr, flush=True)
+            told = True
+        time.sleep(60)
 
 
 def with_heap(lines):
@@ -808,9 +828,9 @@ def main(argv):
                 while True:   # one client at a time while memory is short, and a short gap so their startups do not all peak at once
                     running = sum(1 for f in futs.values() if not f.done())
                     g = free_gb()
-                    if running == 0 or g is None or g >= min_free:
+                    if g is None or g >= min_free:
                         break
-                    time.sleep(10)
+                    time.sleep(60 if running == 0 else 10)
                 futs[n] = pool.submit(run_named, n, out_root)
                 time.sleep(15)
             for n, f in futs.items():
@@ -819,6 +839,7 @@ def main(argv):
     else:
         alone = names
     for n in alone:
+        wait_for_memory(min_free)
         results[n] = run_named(n, out_root)
         print(results[n][0], flush=True)
     lines = [results[n][0] for n in names]

@@ -11,8 +11,9 @@ import net.minecraft.client.renderer.culling.Frustum;
  * render lists ({@code RenderSectionManager.renderLists}), which it builds in {@code LevelRenderer.setupRender}; the second view skips that call
  * so the main view's state stays put, and Sodium would draw the main camera's sections from the second camera. {@link #begin} builds Sodium's
  * lists for the second camera (its own section search over the second view's frustum, {@code update} + {@code finalizeRenderLists}) and submits
- * the rebuilds that view needs ({@code updateChunks}); the returned action puts the main view's lists back and has Sodium search again on the
- * next main frame. Sodium is reached reflectively (Legacy Connector does not depend on it). Without Sodium, or when its members are not where
+ * the rebuilds that view needs ({@code updateChunks}); the returned action marks Sodium's graph dirty, so the next main frame searches again
+ * from the main camera and replaces this view's lists (putting the old fields back left the main view blank in a client run with the
+ * performance mods). Sodium is reached reflectively (Legacy Connector does not depend on it). Without Sodium, or when its members are not where
  * 0.8 has them, {@link #begin} returns null and nothing changes.
  */
 public final class SodiumSecondView {
@@ -23,8 +24,6 @@ public final class SodiumSecondView {
     private static volatile boolean resolved;
     private static Method instanceNullable, createViewport, update, finalizeLists, updateChunks, markGraphDirty;
     private static Field manager;
-    /** The manager's per-camera state: render lists, section collectors, task lists, and the graph flags. */
-    private static Field[] state;
     private static boolean failureLogged;
 
     private SodiumSecondView() {}
@@ -43,11 +42,10 @@ public final class SodiumSecondView {
             if (rsm == null) return null;
             Method viewportOf = createViewport != null ? createViewport : frustum.getClass().getMethod("sodium$createViewport");
             Object viewport = viewportOf.invoke(frustum);
-            Object[] saved = new Object[state.length];
-            for (int i = 0; i < state.length; i++) saved[i] = state[i].get(rsm);
+            // after the view: the main view's next frame searches the graph again from its own camera (setupTerrain updates while the graph is
+            // dirty), so none of this view's lists, collectors or visit stamps outlive it
             Runnable restore = () -> {
                 try {
-                    for (int i = 0; i < state.length; i++) state[i].set(rsm, saved[i]);
                     markGraphDirty.invoke(rsm);
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     logOnce(e);
@@ -84,14 +82,6 @@ public final class SodiumSecondView {
             Method fin = rsm.getMethod("finalizeRenderLists", viewport);
             Method chunks = rsm.getMethod("updateChunks", boolean.class);
             Method dirty = rsm.getMethod("markGraphDirty");
-            // not lastUpdatedFrame: the occlusion search marks the sections it visits with that frame number, so rewinding it would make the main
-            // view's next search take the sections this view visited as already visited
-            String[] names = {"renderLists", "sectionCollector", "lastSectionCollector", "taskLists", "needsGraphUpdate"};
-            Field[] fields = new Field[names.length];
-            for (int i = 0; i < names.length; i++) {
-                fields[i] = rsm.getDeclaredField(names[i]);
-                fields[i].setAccessible(true);
-            }
             try {
                 createViewport = Frustum.class.getMethod("sodium$createViewport");
             } catch (NoSuchMethodException e) {
@@ -102,7 +92,6 @@ public final class SodiumSecondView {
             finalizeLists = fin;
             updateChunks = chunks;
             markGraphDirty = dirty;
-            state = fields;
             instanceNullable = inst;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             instanceNullable = null;
