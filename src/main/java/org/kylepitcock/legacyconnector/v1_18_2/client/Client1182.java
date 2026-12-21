@@ -65,7 +65,19 @@ public final class Client1182 {
     private Client1182() {}
 
     /** {@code modIds}: the mods hosted through the 1.20.1 chain (the events reach the 1.18.2 ones among them). */
+    /** The legacy mods this client hosts, for events a mod's own code has Forge post ({@link #postStitchPre}). */
+    private static volatile Collection<String> hostedMods = java.util.List.of();
+
+    /**
+     * Forge 40 to 43's {@code ForgeHooksClient.onTextureStitchedPre(atlas, sprites)}: a mod that stitches an atlas of its own posts the stitch event for
+     * it, and the mods' handlers add to its sprites.
+     */
+    public static void postStitchPre(TextureAtlas atlas, Set<ResourceLocation> sprites) {
+        Buses1182.postEach(hostedMods, () -> new TextureStitchPre1182(atlas, sprites), "TextureStitchEvent.Pre");
+    }
+
     public static void install(IEventBus layerBus, Collection<String> modIds) {
+        hostedMods = java.util.List.copyOf(modIds);
         layerBus.addListener((RegisterKeyMappingsEvent e) -> {
             for (var key : ClientRegistry.drain()) e.register(key);
         });
