@@ -888,6 +888,7 @@ net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/sync
 # Mob.enchantSpawnedArmor(chance, slot) of 1.18.2 (Tinkers' earth slime helmets); Forge's TransformationHelper.toTransformation(ItemTransform)
 # (Sophisticated Storage barrel models); ForgeHooksClient.renderMainMenu(screen, poseStack, font, width, height, alpha) (PackMenu)
 net/minecraft/world/entity/Mob	enchantSpawnedArmor	(FLnet/minecraft/world/entity/EquipmentSlot;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	enchantSpawnedArmor	-
+net/minecraft/world/entity/Mob	enchantSpawnedWeapon	(F)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201Compat	enchantSpawnedWeapon	(Lnet/minecraft/world/entity/Mob;F)V
 net/neoforged/neoforge/common/util/TransformationHelper	toTransformation	(Lnet/minecraft/client/renderer/block/model/ItemTransform;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	toTransformation	-
 net/neoforged/neoforge/client/ClientHooks	renderMainMenu	(Lnet/minecraft/client/gui/screens/TitleScreen;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/Font;III)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@1,2,3,4,5	(Lnet/minecraft/client/gui/screens/TitleScreen;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;III)V
 # listener.handleChat(packet) of a mod's own chat packet (JourneyMap Integration's waypoint message; 1.19: system chat, ChatPacket1182);
