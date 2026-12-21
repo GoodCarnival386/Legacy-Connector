@@ -43,6 +43,7 @@ class LinkGaps1192RowsTest {
             assertTrue(Modifier.isStatic(m.getModifiers()), f[4]);
             checked++;
         }
-        assertEquals(139, checked);
+        // 137: DiggerItem.speed read/write rows go to DiggerSpeed1201 (the item's default Tool component), not to LinkGaps1192
+        assertEquals(137, checked);
     }
 }
