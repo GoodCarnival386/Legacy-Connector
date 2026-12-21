@@ -738,8 +738,8 @@ net/minecraft/commands/arguments/item/ItemParser$ItemResult	nbt	()Lnet/minecraft
 # 1.20.1 command functions: generic source erasure changed to ExecutionCommandSource<T> in 1.21.1.
 net/minecraft/commands/functions/CommandFunction	fromLines	(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/brigadier/CommandDispatcher;Lnet/minecraft/commands/CommandSourceStack;Ljava/util/List;)Lnet/minecraft/commands/functions/CommandFunction;	CommandFunctionCompat	fromLines	(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/brigadier/CommandDispatcher;Lnet/minecraft/commands/CommandSourceStack;Ljava/util/List;)Lnet/minecraft/commands/functions/CommandFunction;
 # The 1.20.1 execute call returned an immediate command count; 1.21.1 queues execution and returns void.
-# Redirect only when the old result is discarded; call sites that consume the integer are intentionally left soft-linked.
-net/minecraft/server/ServerFunctionManager	execute	(Lnet/minecraft/commands/functions/CommandFunction;Lnet/minecraft/commands/CommandSourceStack;)I	CommandFunctionCompat	execute	(Lnet/minecraft/server/ServerFunctionManager;Lnet/minecraft/commands/functions/CommandFunction;Lnet/minecraft/commands/CommandSourceStack;)V
+# Every call site takes executeForResult: it runs the function and answers the number of commands in it (1.21.1 reports no count); a discarded result keeps its POP.
+net/minecraft/server/ServerFunctionManager	execute	(Lnet/minecraft/commands/functions/CommandFunction;Lnet/minecraft/commands/CommandSourceStack;)I	CommandFunctionCompat	executeForResult	(Lnet/minecraft/server/ServerFunctionManager;Lnet/minecraft/commands/functions/CommandFunction;Lnet/minecraft/commands/CommandSourceStack;)I
 net/minecraft/advancements/AdvancementType	getTexture	()I	org/kylepitcock/legacyconnector/v1_20_1/compat/PalladiumFrameTypeCompat	getTexture	(Lnet/minecraft/advancements/AdvancementType;)I
 # 2026-11-13 ATM 9 gap round: small signature changes (GapCompat)
 net/minecraft/world/effect/MobEffect	applyEffectTick	(Lnet/minecraft/world/entity/LivingEntity;I)V	=ret	-	(Lnet/minecraft/world/entity/LivingEntity;I)Z
@@ -2454,3 +2454,11 @@ net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$get$isSwimmin
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isSwimming	(Ljava/lang/Boolean;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	setBuilderIsSwimming	(Ljava/lang/Object;Ljava/lang/Boolean;)V
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$get$isBaby	()Ljava/lang/Boolean;	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	builderIsBaby	(Ljava/lang/Object;)Ljava/lang/Boolean;
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isBaby	(Ljava/lang/Boolean;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	setBuilderIsBaby	(Ljava/lang/Object;Ljava/lang/Boolean;)V
+# MinecraftServer.nextTickTime (ms until 1.20.3, nextTickTimeNanos since; Draconic's long explosions set it to now)
+net/minecraft/server/MinecraftServer	$get$nextTickTime	()J	RemovedCalls1201	nextTickTime	-
+net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	RemovedCalls1201	setNextTickTime	-
+# ItemStack.tag read and written as a field (Tinkers' tool stacks write their NBT into the stack): the stack's custom data, as getTag/setTag
+net/minecraft/world/item/ItemStack	$get$tag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getTag	-
+net/minecraft/world/item/ItemStack	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	ItemStackNbt	setTag	-
+# Holder.Reference.getType() (private since 1.20.5; a 1.20.1 library telling intrusive holders apart): the 1.19.2 stage's reflective helper
+net/minecraft/core/Holder$Reference	getType	()Lnet/minecraft/core/Holder$Reference$Type;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	referenceType	(Lnet/minecraft/core/Holder$Reference;)Lnet/minecraft/core/Holder$Reference$Type;

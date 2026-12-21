@@ -546,3 +546,5 @@ net/minecraft/world/level/storage/loot/predicates/LootItemConditions	RANDOM_CHAN
 # Forge 1.20.1 Potions.EMPTY_ID (the empty potion's key; 1.21 has no empty potion) and SharedConstants.DATA_FIX_TYPES_TO_OPTIMIZE (gone since 1.20.5)
 net/minecraft/world/item/alchemy/Potions	EMPTY_ID	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201.emptyPotionId
 net/minecraft/SharedConstants	DATA_FIX_TYPES_TO_OPTIMIZE	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201.dataFixTypesToOptimize
+# HttpUtil.DOWNLOAD_EXECUTOR (gone since 1.20.3): a listening view of the non-critical I/O pool
+net/minecraft/util/HttpUtil	DOWNLOAD_EXECUTOR	Lcom/google/common/util/concurrent/ListeningExecutorService;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201.downloadExecutor
