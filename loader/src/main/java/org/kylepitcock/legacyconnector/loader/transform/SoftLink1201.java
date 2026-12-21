@@ -154,6 +154,14 @@ public final class SoftLink1201 implements Opcodes {
         return this;
     }
 
+    private Mc1201Tables tables;
+
+    /** The forward stages' tables: a removed method whose super calls a {@code @special} row answers gets that row's body (see {@link #call}). */
+    SoftLink1201 tables(Mc1201Tables t) {
+        this.tables = t;
+        return this;
+    }
+
     SoftLink1201(Iterable<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         this.hierarchy = hierarchy;
         for (ClassNode n : nodes) mod.put(n.name, n);
@@ -1230,6 +1238,14 @@ public final class SoftLink1201 implements Opcodes {
         InsnList l = new InsnList();
         Type r = Type.getReturnType(desc);
         String name = symbol.substring(symbol.indexOf('.') + 1, symbol.indexOf('(') < 0 ? symbol.length() : symbol.indexOf('('));
+        // a method the game removed whose super calls a table row answers with its old body (1.19.2 AbstractWidget.renderBg, an empty hook): a virtual
+        // call without an override in the jar did exactly that before 1.21.1, so it gets the same body and is not reported
+        Mc1201Tables.Call known = receiver && classExists && owner != null && tables != null ? tables.specialRuleFor(name, desc) : null;
+        if (known != null && known.helperDesc() == null && assignable(owner, known.owner(), new HashSet<>())) {
+            stat(symbol + " @ " + (current == null ? "?" : current.name), "known");
+            l.add(new MethodInsnNode(INVOKESTATIC, known.helper(), known.helperName(), "(L" + known.owner() + ";" + desc.substring(1), false));
+            return l;
+        }
         boolean fluent = receiver && classExists && owner != null && r.getSort() == Type.OBJECT && !owner.startsWith("[")
                 && assignable(owner, r.getInternalName(), new HashSet<>());
         SoftShape1201.Decision d = SoftShape1201.decide(name, desc, fluent, construction, classExists);
