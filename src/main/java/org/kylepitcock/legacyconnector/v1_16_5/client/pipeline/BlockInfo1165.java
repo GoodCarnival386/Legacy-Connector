@@ -18,7 +18,10 @@ import net.minecraft.world.phys.shapes.Shapes;
  * quad lighters ({@link VertexLighterFlat1165}); the matrix is Forge 36's own computation, kept for mods that read it.
  */
 public class BlockInfo1165 {
-    private static final Direction[] SIDES = Direction.values();
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class Sides {
+        static final Direction[] SIDES = Direction.values();
+    }
     private final BlockColors colors;
     private BlockAndTintGetter world;
     private BlockState state;
@@ -114,7 +117,7 @@ public class BlockInfo1165 {
             }
         }
         BlockState own = state != null ? state : world.getBlockState(blockPos);
-        for (Direction side : SIDES) {
+        for (Direction side : Sides.SIDES) {
             BlockPos pos = blockPos.relative(side);
             BlockState neighbour = world.getBlockState(pos);
             BlockState thisShape = own.canOcclude() && own.useShapeForLightOcclusion() ? own : Blocks.AIR.defaultBlockState();
@@ -162,7 +165,7 @@ public class BlockInfo1165 {
         BlockState own = state != null ? state : world.getBlockState(blockPos);
         full = Block.isShapeFullBlock(own.getCollisionShape(world, blockPos));
         packed[0] = LevelRenderer.getLightColor(world, blockPos);
-        for (Direction side : SIDES) packed[side.ordinal() + 1] = LevelRenderer.getLightColor(world, blockPos.relative(side));
+        for (Direction side : Sides.SIDES) packed[side.ordinal() + 1] = LevelRenderer.getLightColor(world, blockPos.relative(side));
     }
 
     public BlockAndTintGetter getWorld() {

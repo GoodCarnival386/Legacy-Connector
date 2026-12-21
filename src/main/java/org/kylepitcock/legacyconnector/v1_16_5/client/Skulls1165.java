@@ -55,11 +55,14 @@ public final class Skulls1165 {
     // a mod's direct call of 1.16's static methods (forward/1.16.5/mc-calls.tsv): the methods SkullRenderLegacy1165Mixin puts back, so that other mods'
     // injections into them run for this draw too
 
-    private static final java.lang.invoke.MethodHandle RENDER = putBack("renderSkull", java.lang.invoke.MethodType.methodType(void.class,
-            net.minecraft.core.Direction.class, float.class, SkullBlock.Type.class, com.mojang.authlib.GameProfile.class, float.class,
-            com.mojang.blaze3d.vertex.PoseStack.class, net.minecraft.client.renderer.MultiBufferSource.class, int.class));
-    private static final java.lang.invoke.MethodHandle RENDER_TYPE = putBack("getRenderType", java.lang.invoke.MethodType.methodType(
-            net.minecraft.client.renderer.RenderType.class, SkullBlock.Type.class, com.mojang.authlib.GameProfile.class));
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class Handles {
+        static final java.lang.invoke.MethodHandle RENDER = putBack("renderSkull", java.lang.invoke.MethodType.methodType(void.class,
+                net.minecraft.core.Direction.class, float.class, SkullBlock.Type.class, com.mojang.authlib.GameProfile.class, float.class,
+                com.mojang.blaze3d.vertex.PoseStack.class, net.minecraft.client.renderer.MultiBufferSource.class, int.class));
+        static final java.lang.invoke.MethodHandle RENDER_TYPE = putBack("getRenderType", java.lang.invoke.MethodType.methodType(
+                net.minecraft.client.renderer.RenderType.class, SkullBlock.Type.class, com.mojang.authlib.GameProfile.class));
+    }
 
     private static java.lang.invoke.MethodHandle putBack(String name, java.lang.invoke.MethodType type) {
         try {
@@ -74,8 +77,8 @@ public final class Skulls1165 {
     public static void renderSkull(net.minecraft.core.Direction direction, float yRot, SkullBlock.Type type, com.mojang.authlib.GameProfile profile,
             float animation, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         try {
-            if (RENDER != null) {
-                RENDER.invokeExact(direction, yRot, type, profile, animation, pose, buffers, light);
+            if (Handles.RENDER != null) {
+                Handles.RENDER.invokeExact(direction, yRot, type, profile, animation, pose, buffers, light);
                 return;
             }
         } catch (RuntimeException | Error e) {
@@ -89,7 +92,7 @@ public final class Skulls1165 {
     /** 1.16's {@code SkullTileEntityRenderer.getRenderType(type, profile)}. */
     public static net.minecraft.client.renderer.RenderType renderType(SkullBlock.Type type, com.mojang.authlib.GameProfile profile) {
         try {
-            if (RENDER_TYPE != null) return (net.minecraft.client.renderer.RenderType) RENDER_TYPE.invokeExact(type, profile);
+            if (Handles.RENDER_TYPE != null) return (net.minecraft.client.renderer.RenderType) Handles.RENDER_TYPE.invokeExact(type, profile);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {

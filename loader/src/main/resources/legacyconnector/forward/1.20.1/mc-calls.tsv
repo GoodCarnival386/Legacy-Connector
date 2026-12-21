@@ -188,6 +188,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	<init>	(Lnet/minecraft/resources/
 net/minecraft/world/level/block/FlowerBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	MiscCompat.conditions@0	(Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	builderConditions	-
+net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	entryBuilderConditions	-
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	simpleBuilder	(Ljava/util/function/Function;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	MiscCompat	simpleBuilder	-
 net/minecraft/core/dispenser/BlockSource	getPos	()Lnet/minecraft/core/BlockPos;	MiscCompat	sourcePos	-
 net/minecraft/core/dispenser/BlockSource	getLevel	()Lnet/minecraft/server/level/ServerLevel;	MiscCompat	sourceLevel	-

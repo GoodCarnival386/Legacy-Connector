@@ -15,26 +15,29 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 public final class PathfinderCompat1201 {
     private PathfinderCompat1201() {}
 
-    private static final java.lang.invoke.MethodHandle CACHED;
-    private static final java.lang.invoke.MethodHandle DIAGONAL_ONE;
-    private static final java.lang.invoke.MethodHandle DIAGONAL_THREE;
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class Handles {
+        static final java.lang.invoke.MethodHandle CACHED;
+        static final java.lang.invoke.MethodHandle DIAGONAL_ONE;
+        static final java.lang.invoke.MethodHandle DIAGONAL_THREE;
 
-    static {
-        try {
-            var lookup = java.lang.invoke.MethodHandles.privateLookupIn(WalkNodeEvaluator.class, java.lang.invoke.MethodHandles.lookup());
-            CACHED = lookup.findVirtual(WalkNodeEvaluator.class, "getCachedPathType", java.lang.invoke.MethodType.methodType(PathType.class, int.class, int.class, int.class));
-            DIAGONAL_ONE = lookup.findVirtual(WalkNodeEvaluator.class, "isDiagonalValid", java.lang.invoke.MethodType.methodType(boolean.class, Node.class));
-            DIAGONAL_THREE = lookup.findVirtual(WalkNodeEvaluator.class, "isDiagonalValid",
-                    java.lang.invoke.MethodType.methodType(boolean.class, Node.class, Node.class, Node.class));
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+        static {
+            try {
+                var lookup = java.lang.invoke.MethodHandles.privateLookupIn(WalkNodeEvaluator.class, java.lang.invoke.MethodHandles.lookup());
+                CACHED = lookup.findVirtual(WalkNodeEvaluator.class, "getCachedPathType", java.lang.invoke.MethodType.methodType(PathType.class, int.class, int.class, int.class));
+                DIAGONAL_ONE = lookup.findVirtual(WalkNodeEvaluator.class, "isDiagonalValid", java.lang.invoke.MethodType.methodType(boolean.class, Node.class));
+                DIAGONAL_THREE = lookup.findVirtual(WalkNodeEvaluator.class, "isDiagonalValid",
+                        java.lang.invoke.MethodType.methodType(boolean.class, Node.class, Node.class, Node.class));
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
         }
     }
 
     /** {@code getCachedBlockType(mob, x, y, z)}: the per-pathfind cached path type of a block; 1.21.1 keeps the mob in the evaluator. */
     public static PathType cachedBlockType(WalkNodeEvaluator evaluator, Mob mob, int x, int y, int z) {
         try {
-            return (PathType) CACHED.invokeExact(evaluator, x, y, z);
+            return (PathType) Handles.CACHED.invokeExact(evaluator, x, y, z);
         } catch (Throwable t) {
             throw sneaky(t);
         }
@@ -46,7 +49,7 @@ public final class PathfinderCompat1201 {
      */
     public static boolean isDiagonalValid(WalkNodeEvaluator evaluator, Node root, Node xNode, Node zNode, Node diagonal) {
         try {
-            return (boolean) DIAGONAL_ONE.invokeExact(evaluator, diagonal) && (boolean) DIAGONAL_THREE.invokeExact(evaluator, root, xNode, zNode);
+            return (boolean) Handles.DIAGONAL_ONE.invokeExact(evaluator, diagonal) && (boolean) Handles.DIAGONAL_THREE.invokeExact(evaluator, root, xNode, zNode);
         } catch (Throwable t) {
             throw sneaky(t);
         }

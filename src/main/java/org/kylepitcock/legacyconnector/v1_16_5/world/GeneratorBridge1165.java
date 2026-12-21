@@ -200,20 +200,23 @@ public final class GeneratorBridge1165 {
     }
 
     // The 1.21.1 shapes of the steps, for super calls (superStep)
-    private static final java.lang.invoke.MethodType BUILD_SURFACE = java.lang.invoke.MethodType.methodType(void.class, WorldGenRegion.class,
-            StructureManager.class, RandomState.class, ChunkAccess.class);
-    private static final java.lang.invoke.MethodType FILL_FROM_NOISE = java.lang.invoke.MethodType.methodType(CompletableFuture.class, Blender.class,
-            RandomState.class, StructureManager.class, ChunkAccess.class);
-    private static final java.lang.invoke.MethodType APPLY_CARVERS = java.lang.invoke.MethodType.methodType(void.class, WorldGenRegion.class, long.class,
-            RandomState.class, net.minecraft.world.level.biome.BiomeManager.class, StructureManager.class, ChunkAccess.class,
-            net.minecraft.world.level.levelgen.GenerationStep.Carving.class);
-    private static final java.lang.invoke.MethodType APPLY_BIOME_DECORATION = java.lang.invoke.MethodType.methodType(void.class, WorldGenLevel.class,
-            ChunkAccess.class, StructureManager.class);
-    private static final java.lang.invoke.MethodType CREATE_BIOMES = java.lang.invoke.MethodType.methodType(CompletableFuture.class, RandomState.class,
-            Blender.class, StructureManager.class, ChunkAccess.class);
-    private static final java.lang.invoke.MethodType CREATE_STRUCTURES = java.lang.invoke.MethodType.methodType(void.class,
-            net.minecraft.core.RegistryAccess.class, ChunkGeneratorStructureState.class, StructureManager.class, ChunkAccess.class,
-            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.class);
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class Steps {
+        static final java.lang.invoke.MethodType BUILD_SURFACE = java.lang.invoke.MethodType.methodType(void.class, WorldGenRegion.class,
+                StructureManager.class, RandomState.class, ChunkAccess.class);
+        static final java.lang.invoke.MethodType FILL_FROM_NOISE = java.lang.invoke.MethodType.methodType(CompletableFuture.class, Blender.class,
+                RandomState.class, StructureManager.class, ChunkAccess.class);
+        static final java.lang.invoke.MethodType APPLY_CARVERS = java.lang.invoke.MethodType.methodType(void.class, WorldGenRegion.class, long.class,
+                RandomState.class, net.minecraft.world.level.biome.BiomeManager.class, StructureManager.class, ChunkAccess.class,
+                net.minecraft.world.level.levelgen.GenerationStep.Carving.class);
+        static final java.lang.invoke.MethodType APPLY_BIOME_DECORATION = java.lang.invoke.MethodType.methodType(void.class, WorldGenLevel.class,
+                ChunkAccess.class, StructureManager.class);
+        static final java.lang.invoke.MethodType CREATE_BIOMES = java.lang.invoke.MethodType.methodType(CompletableFuture.class, RandomState.class,
+                Blender.class, StructureManager.class, ChunkAccess.class);
+        static final java.lang.invoke.MethodType CREATE_STRUCTURES = java.lang.invoke.MethodType.methodType(void.class,
+                net.minecraft.core.RegistryAccess.class, ChunkGeneratorStructureState.class, StructureManager.class, ChunkAccess.class,
+                net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.class);
+    }
 
     /** Per generator class and step: the implementation a 1.16 super call of the step reaches. */
     private static final java.util.Map<String, java.lang.invoke.MethodHandle> ABOVE = new ConcurrentHashMap<>();
@@ -272,7 +275,7 @@ public final class GeneratorBridge1165 {
 
     /** 1.16 {@code super.buildSurfaceAndBedrock(region, chunk)} ({@link #superStep}). */
     public static void superBuildSurfaceAndBedrock(net.minecraft.world.level.chunk.ChunkGenerator generator, WorldGenRegion region, ChunkAccess chunk) {
-        superStep(generator, "buildSurface", BUILD_SURFACE, region, region.getLevel().structureManager().forWorldGenRegion(region), randomState(generator), chunk);
+        superStep(generator, "buildSurface", Steps.BUILD_SURFACE, region, region.getLevel().structureManager().forWorldGenRegion(region), randomState(generator), chunk);
     }
 
     /** 1.16 {@code generator.fillFromNoise(level, structures, chunk)}: the chunk filled when it returns, as 1.16's. */
@@ -284,7 +287,7 @@ public final class GeneratorBridge1165 {
     /** 1.16 {@code super.fillFromNoise(level, structures, chunk)} ({@link #superStep}): the chunk filled when it returns. */
     public static void superFillFromNoise(net.minecraft.world.level.chunk.ChunkGenerator generator, LevelAccessor level, StructureManager structures, ChunkAccess chunk) {
         Blender blender = level instanceof WorldGenRegion region ? Blender.of(region) : Blender.empty();
-        ((CompletableFuture<?>) superStep(generator, "fillFromNoise", FILL_FROM_NOISE, blender, randomState(generator), structures, chunk)).join();
+        ((CompletableFuture<?>) superStep(generator, "fillFromNoise", Steps.FILL_FROM_NOISE, blender, randomState(generator), structures, chunk)).join();
     }
 
     /** 1.16 {@code generator.applyCarvers(seed, biomes, chunk, step)}: with the region of the carver step that runs it (none outside a step: nothing). */
@@ -306,7 +309,7 @@ public final class GeneratorBridge1165 {
             if (FAILED.add("carvers-outside-step")) LOG.warn("A 1.16 mod carves a chunk outside the carver step; 1.21.1's carvers need the generation region, so nothing is carved");
             return;
         }
-        superStep(generator, "applyCarvers", APPLY_CARVERS, c.region(), seed, c.random() == null ? randomState(generator) : c.random(), biomes, c.structures(),
+        superStep(generator, "applyCarvers", Steps.APPLY_CARVERS, c.region(), seed, c.random() == null ? randomState(generator) : c.random(), biomes, c.structures(),
                 chunk, step);
     }
 
@@ -319,7 +322,7 @@ public final class GeneratorBridge1165 {
     /** 1.16 {@code super.applyBiomeDecoration(region, structures)} ({@link #superStep}). */
     public static void superApplyBiomeDecoration(net.minecraft.world.level.chunk.ChunkGenerator generator, WorldGenRegion region, StructureManager structures) {
         net.minecraft.world.level.ChunkPos centre = region.getCenter();
-        superStep(generator, "applyBiomeDecoration", APPLY_BIOME_DECORATION, region, region.getChunk(centre.x, centre.z), structures);
+        superStep(generator, "applyBiomeDecoration", Steps.APPLY_BIOME_DECORATION, region, region.getChunk(centre.x, centre.z), structures);
     }
 
     /** 1.16 {@code generator.createBiomes(biomeRegistry, chunk)}. */
@@ -329,7 +332,7 @@ public final class GeneratorBridge1165 {
 
     /** 1.16 {@code super.createBiomes(biomeRegistry, chunk)} ({@link #superStep}). */
     public static void superCreateBiomes(net.minecraft.world.level.chunk.ChunkGenerator generator, Registry<Biome> biomes, ChunkAccess chunk) {
-        ((CompletableFuture<?>) superStep(generator, "createBiomes", CREATE_BIOMES, randomState(generator), Blender.empty(), null, chunk)).join();
+        ((CompletableFuture<?>) superStep(generator, "createBiomes", Steps.CREATE_BIOMES, randomState(generator), Blender.empty(), null, chunk)).join();
     }
 
     /** 1.16 {@code generator.createStructures(registries, structures, chunk, templates, seed)}: the level's structure state (it holds the seed). */
@@ -349,7 +352,7 @@ public final class GeneratorBridge1165 {
         net.minecraft.server.level.ServerLevel server = level instanceof net.minecraft.server.level.ServerLevel s ? s
                 : level instanceof WorldGenRegion r ? r.getLevel() : null;
         if (server == null) return;
-        superStep(generator, "createStructures", CREATE_STRUCTURES, registries, server.getChunkSource().getGeneratorState(), structures, chunk, templates);
+        superStep(generator, "createStructures", Steps.CREATE_STRUCTURES, registries, server.getChunkSource().getGeneratorState(), structures, chunk, templates);
     }
 
     /**
@@ -397,7 +400,7 @@ public final class GeneratorBridge1165 {
                         if (carver.value().isStartChunk(rand)) {
                             if (context == null) {
                                 context = new CarvingContext1165(carvingGenerator(g, chunk), registries, chunk.getHeightAccessorForGeneration(), random);
-                                aquifer = net.minecraft.world.level.levelgen.Aquifer.createDisabled((x, y, z) -> CARVED_AIR);
+                                aquifer = net.minecraft.world.level.levelgen.Aquifer.createDisabled((x, y, z) -> CarvedAir.CARVED_AIR);
                                 mask = proto.getOrCreateCarvingMask(step);
                             }
                             carver.value().carve(context, chunk, biomeManager::getBiome, rand, aquifer, at, mask);
@@ -411,9 +414,12 @@ public final class GeneratorBridge1165 {
         }
     }
 
-    /** No fluid at any height: a carved cell becomes air (lava comes from the carver's own lava level). */
-    private static final net.minecraft.world.level.levelgen.Aquifer.FluidStatus CARVED_AIR = new net.minecraft.world.level.levelgen.Aquifer.FluidStatus(
-            Integer.MIN_VALUE, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class CarvedAir {
+        /** No fluid at any height: a carved cell becomes air (lava comes from the carver's own lava level). */
+        static final net.minecraft.world.level.levelgen.Aquifer.FluidStatus CARVED_AIR = new net.minecraft.world.level.levelgen.Aquifer.FluidStatus(
+                Integer.MIN_VALUE, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+    }
 
     /** The stand-in noise generator each 1.16 generator carves with (its biome source, height and sea level), made once per generator. */
     private static final java.util.Map<Object, net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator> CARVING_GENERATORS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
