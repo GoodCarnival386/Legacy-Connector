@@ -413,6 +413,7 @@
     "PlayerHelmetDamageHookMixin",
     "PlayerSwapEntityMixin",
     "PlayerSwapLivingMixin",
+    "LivingEntityServerAiStepInvoker",
     "PlayerSwapMobHurtMixin",
     "PlayerSwapMobRideMixin",
     "PlayerSwapPlayerMixin",
