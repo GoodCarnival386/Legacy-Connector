@@ -325,7 +325,7 @@ public final class Mcp1165Names {
         List<Map<String, Set<String>>> out = new ArrayList<>();
         for (ForwardStage stage : ForwardStage.ALL) {
             // stage A0 renames 1.15.2's names: a 1.16.5 jar's strings never meet them
-            if (stage.source().equals("1.15.2") && !version.equals("1.15.2")) { out.add(new HashMap<>()); continue; }
+            if ((stage.source().equals("1.15.2") || stage.source().equals("1.14.4")) && !version.equals(stage.source())) { out.add(new HashMap<>()); continue; }
             Map<String, Set<String>> renames = new HashMap<>();
             byte[] table = stage.read("mc-members.tsv");
             if (table != null) {
