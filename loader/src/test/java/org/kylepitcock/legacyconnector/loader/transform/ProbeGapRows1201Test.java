@@ -98,6 +98,44 @@ class ProbeGapRows1201Test {
         for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof FieldInsnNode f && f.name.equals("speed")), "no field access left");
     }
 
+    /** Client members of the server list, the tab list and the options list reach their helpers (some shared with the older stages). */
+    @Test
+    void reshapedClientMembersUseTheHelpers() {
+        String layer = "org/kylepitcock/legacyconnector/";
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/client/player/AbstractClientPlayer", "isSkinLoaded", "()Z", 1, IRETURN),
+                "CallGapsClient1201", "playerSkinLoaded");
+        assertNotNull(find(getField("net/minecraft/client/multiplayer/ClientPacketListener", "callbackScreen", "Lnet/minecraft/client/gui/screens/Screen;"),
+                layer + "v1_19_2/migrate/GuiGaps1192", "callbackScreen"));
+        assertNotNull(find(call(INVOKEVIRTUAL, "net/minecraft/client/multiplayer/ServerStatusPinger", "pingServer",
+                "(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V", 3, RETURN), layer + "v1_16_5/client/ClientNet1165", "pingServer"));
+        assertNotNull(find(call(INVOKEVIRTUAL, "net/minecraft/client/gui/components/OptionsList", "addBig", "(Lnet/minecraft/client/OptionInstance;)I", 2,
+                IRETURN), layer + "v1_19_2/migrate/LinkGaps1192", "addBig"));
+        assertNotNull(find(call(INVOKEVIRTUAL, "net/minecraft/client/multiplayer/ClientLevel", "addPlayer",
+                "(ILnet/minecraft/client/player/AbstractClientPlayer;)V", 3, RETURN), layer + "v1_16_5/client/Renderers1165", "addPlayer"));
+        String owner = "net/minecraft/client/multiplayer/ServerData";
+        ClassNode c = cls();
+        MethodNode m = method(c, "ping", "(L" + owner + ";)Z");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new FieldInsnNode(PUTFIELD, owner, "pinged", "Z"));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, owner, "pinged", "Z"));
+        m.instructions.add(new InsnNode(IRETURN));
+        Mc1201Migration.apply(c, hierarchy(c));
+        verify(c);
+        assertNotNull(find(m, MIGRATE + "CallGapsClient1201", "serverPinged"));
+        assertNotNull(find(m, MIGRATE + "CallGapsClient1201", "setServerPinged"));
+    }
+
+    /** 1.20.1's static Minecraft.crash(report) and Forge's CreativeModeTab background reach their 1.21.1 members. */
+    @Test
+    void crashAndTabBackgroundReachTheirMembers() {
+        assertHelper(call(INVOKESTATIC, "net/minecraft/client/Minecraft", "crash", "(Lnet/minecraft/CrashReport;)V", 1, RETURN), "CallGapsClient1201", "crash");
+        MethodNode m = call(INVOKEVIRTUAL, "net/minecraft/world/item/CreativeModeTab", "getBackgroundLocation", "()Lnet/minecraft/resources/ResourceLocation;", 1,
+                ARETURN);
+        assertNotNull(find(m, "net/minecraft/world/item/CreativeModeTab", "getBackgroundTexture"));
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");

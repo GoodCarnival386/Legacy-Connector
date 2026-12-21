@@ -2386,3 +2386,12 @@ net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecra
 # DiggerItem.speed: the speed of the item's own rule in its default Tool component (a write gives it a new default Tool component)
 net/minecraft/world/item/DiggerItem	$get$speed	()F	DiggerSpeed1201	speed	-
 net/minecraft/world/item/DiggerItem	$set$speed	(F)V	DiggerSpeed1201	setSpeed	-
+# --- 1.20.1 probe, round 3: client members 1.21.1 reshaped; the helpers of the older stages answer them where they exist
+net/minecraft/client/multiplayer/ServerData	$get$pinged	()Z	CallGapsClient1201	serverPinged	-
+net/minecraft/client/multiplayer/ServerData	$set$pinged	(Z)V	CallGapsClient1201	setServerPinged	-
+net/minecraft/client/multiplayer/ServerStatusPinger	pingServer	(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	pingServer	-
+net/minecraft/client/multiplayer/ClientPacketListener	$get$callbackScreen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	callbackScreen	(Lnet/minecraft/client/multiplayer/ClientPacketListener;)Lnet/minecraft/client/gui/screens/Screen;
+net/minecraft/client/player/AbstractClientPlayer	isSkinLoaded	()Z	CallGapsClient1201	playerSkinLoaded	-
+net/minecraft/client/gui/components/OptionsList	addBig	(Lnet/minecraft/client/OptionInstance;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	addBig	(Lnet/minecraft/client/gui/components/OptionsList;Lnet/minecraft/client/OptionInstance;)I
+net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client/player/AbstractClientPlayer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	addPlayer	-
+net/minecraft/client/Minecraft	crash	(Lnet/minecraft/CrashReport;)V	CallGapsClient1201	crash	-
