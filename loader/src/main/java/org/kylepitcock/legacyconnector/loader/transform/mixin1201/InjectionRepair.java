@@ -1132,7 +1132,7 @@ public final class InjectionRepair {
         List<Object> methods = stringList(injectors.get(0), "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String text)) return false;
         Matcher m = SELECTOR.matcher(text);
-        if (!m.matches() || m.group(3) != null || unmappedOrSynthetic(m.group(2))) return false;
+        if (!m.matches() || unmappedOrSynthetic(m.group(2))) return false;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         if (owners.size() != 1 || !idx.hasClass(owners.get(0))) return false;
         String owner = owners.get(0);
@@ -1142,6 +1142,12 @@ public final class InjectionRepair {
         String renamedName = TargetRemap.renamed(owner, m.group(2), idx.allSupers(owner));
         List<String> own = new ArrayList<>(lk.declared());
         own.removeAll(TargetRemap.emulated(owner, renamedName));
+        // a selector with a descriptor names the method itself: only one 1.21.1 declares exactly (the handler's parameters kept an older type,
+        // such as a stand-in of a class 1.21.1 reshaped)
+        if (m.group(3) != null) {
+            if (!m.group(2).equals(renamedName) || !own.contains(m.group(3))) return false;
+            own = new ArrayList<>(List.of(m.group(3)));
+        }
         if (own.size() != 1) return false;
         if (INJECT.equals(injector)) {
             // a table row rebuilds the old arguments of this name for these captured parameters: its remap keeps the handler on the method it hooked
@@ -1486,6 +1492,14 @@ public final class InjectionRepair {
 
     /** The call that turns a 1.21.1 parameter of type {@code now} into the 1.20.1 value of type {@code was} (same slot size), or null when there is none. */
     private static MethodInsnNode conversion(Type now, Type was) {
+        // 1.21.1 RepositorySource (one method, no pack constructor) where the handler takes the 1.16-1.19.2 shape's stand-in (PackRepository's
+        // constructor sources): a view of the same source in the old shape
+        if (now.getDescriptor().equals("[" + MODERN_SOURCE) && was.getDescriptor().equals("[" + LEGACY_SOURCE)) {
+            return new MethodInsnNode(Opcodes.INVOKESTATIC, PACKS_1192, "legacySources", "([" + MODERN_SOURCE + ")[" + LEGACY_SOURCE, false);
+        }
+        if (now.getDescriptor().equals(MODERN_SOURCE) && was.getDescriptor().equals(LEGACY_SOURCE)) {
+            return new MethodInsnNode(Opcodes.INVOKESTATIC, PACKS_1192, "legacySource", "(" + MODERN_SOURCE + ")" + LEGACY_SOURCE, false);
+        }
         if (now.getSort() != Type.OBJECT) return null;
         if (now.getInternalName().equals("net/minecraft/world/level/saveddata/maps/MapId") && was.getSort() == Type.INT) {
             return new MethodInsnNode(Opcodes.INVOKEVIRTUAL, now.getInternalName(), "id", "()I", false);
@@ -1524,6 +1538,9 @@ public final class InjectionRepair {
     }
 
     private static final String MIGRATE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+    private static final String PACKS_1192 = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192";
+    private static final String MODERN_SOURCE = "Lnet/minecraft/server/packs/repository/RepositorySource;";
+    private static final String LEGACY_SOURCE = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;";
 
     private static boolean hasParamAnnotations(MethodNode handler, int fromIndex, int count) {
         for (List<AnnotationNode>[] p : Arrays.asList(handler.visibleParameterAnnotations, handler.invisibleParameterAnnotations)) {

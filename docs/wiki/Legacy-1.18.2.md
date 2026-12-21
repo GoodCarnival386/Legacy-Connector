@@ -210,6 +210,8 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | 1.18.2's `Pack.PackConstructor.create` without the `hidden` flag | a default method of `PackConstructor1192` (the pack is shown) |
 | Datafixer Upper 4's `DataFixerBuilder.build(Executor)` | the stage D row of DFU 5's `buildOptimized(Executor)` (`MiscCompat`) |
 | 1.16-1.18 `NarratorChatListener.narrator` (the text-to-speech, read by mods that speak their own text) | `$get$narrator` row: the game narrator's text-to-speech |
+| A mod's `@Shadow` of a method the layer puts back, declared wider than the put-back (Forge's public static `ItemBlockRenderTypes.canRenderInLayer`) | the shadow takes the put-back's access (`Mixin1201.narrowShadowsOfPutBacks`); Mixin no longer tries to widen the put-back and fail with "Meta method ... not located" |
+| An `@Inject` on `PackRepository`'s constructor, named with its descriptor, whose handler takes the 1.16-1.19.2 pack sources | the handler takes 1.21.1's `RepositorySource[]` and sees them in the old shape on entry (`Packs1192.legacySources`; injection repair now also re-signs selectors that carry the exact 1.21.1 descriptor) |
 | A load handler that calls a member another installed mod lacks (two mods whose versions do not match: Supplementaries 1.5.18 and Configured 2.0.1) | `LoadGuard1201` contains it and keeps the mod: leaving it out on the next launch would not help, and the original loader also failed only that part |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)
