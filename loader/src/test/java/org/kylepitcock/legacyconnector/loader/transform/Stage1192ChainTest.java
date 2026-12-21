@@ -96,6 +96,13 @@ class Stage1192ChainTest {
         assertEquals("y", m.get("a/Old.x(I)V"));    // ... also under the class name the 1.19.2 jar uses
     }
 
+    /** Forge 43's TransformType.getSerializeName() is the vanilla ItemDisplayContext.getSerializedName() (the same JSON names) in the 1.19.2 chain. */
+    @Test
+    void displayContextSerializeNameIsRenamed() {
+        Mc1201Tables chain = Mc1201Tables.forSource("1.19.2");
+        assertEquals("getSerializedName", chain.members.get("net/minecraft/client/renderer/block/model/ItemTransforms$TransformType.getSerializeName()Ljava/lang/String;"));
+    }
+
     @Test
     void stageCOwnRowsAreLoadedAndStageDRowsStay() {
         Mc1201Tables chain = Mc1201Tables.forSource("1.19.2");
