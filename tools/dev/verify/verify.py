@@ -34,11 +34,12 @@ FLOORS = ["entities_alive"]
 # recorded but not compared (mods probe for absent names on purpose)
 LEDGERS = ["swallowed", "stub_hit", "miss_reflection", "miss_class", "miss_name", "event_never_posted", "packet_dropped", "gen_dropped",
            "gen_tile_lost", "gen_entity_rejected", "render_empty", "render_texture", "model_empty", "shader"]
-LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "miss_name")]
-# event_never_posted is taken from the end-of-session logs/legacyconnector-degraded.txt when the run wrote one: the summary line is written when
-# the self test ends, before the session's last events (saves, shutdown, the last chunk loads) are posted, so its key count moves between
-# identical runs (85, 91, 97 on one mod set), while the final file lists the same (mod, event) pairs every time. The summary's own count
-# stays in ledger_event_never_posted_at_selftest, printed and never compared.
+LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "miss_name")] + ["ledger_event_never_posted_pairs"]
+# ledger_event_never_posted_pairs: the (mod, event) pairs of the end-of-session logs/legacyconnector-degraded.txt, when the run wrote one. The
+# summary line is written when the self test ends, before the session's last events (saves, shutdown, the last chunk loads) are posted, so
+# its event_never_posted key count moves between identical runs (85, 91, 97 on one mod set), while the final file lists the same pairs every
+# time. Both are measured; a suite's baseline compares the keys it holds, and "--update" stores the pairs without the summary count, so
+# old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "blocks_placed", "blocks_ok", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
@@ -104,10 +105,16 @@ def parse_log(text, crash_dir=None, degraded_text=None):
     m["crash_reports"] = n
     never = never_posted_pairs(degraded_text, text)
     if never is not None:
-        if "ledger_event_never_posted" in m:
-            m["ledger_event_never_posted_at_selftest"] = m["ledger_event_never_posted"]
-        m["ledger_event_never_posted"] = never
+        m["ledger_event_never_posted_pairs"] = never
     return m
+
+
+def baseline_entry(metrics):
+    """What "--update" stores for a run: its metrics, without the summary's never-posted count once the stable pair count was measured."""
+    out = dict(metrics)
+    if "ledger_event_never_posted_pairs" in out:
+        out.pop("ledger_event_never_posted", None)
+    return out
 
 
 def never_posted_pairs(degraded_text, log_text=""):
@@ -337,7 +344,7 @@ def main(argv):
                 continue
             if update and r["metrics"].get("reached_selftest"):
                 floors = {k + "_min": base[r["suite"]][k + "_min"] for k in FLOORS if k + "_min" in base.get(r["suite"], {})}
-                base[r["suite"]] = dict(r["metrics"], **floors)
+                base[r["suite"]] = dict(baseline_entry(r["metrics"]), **floors)
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})
                 continue
             unstable = unstable_metrics(r["suite"])

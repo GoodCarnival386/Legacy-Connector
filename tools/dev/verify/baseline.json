@@ -3451,7 +3451,7 @@
   "entities_failed": 0,
   "entities_not_spawned": 0,
   "launcher_fatal": 0,
-  "ledger_event_never_posted": 81,
+  "ledger_event_never_posted_pairs": 81,
   "ledger_gen_dropped": 9,
   "ledger_gen_entity_rejected": 1,
   "ledger_gen_tile_lost": 0,

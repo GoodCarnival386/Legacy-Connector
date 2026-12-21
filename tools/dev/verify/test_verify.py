@@ -101,13 +101,28 @@ class CompareTest(unittest.TestCase):
                "    swallowed failure: 2 distinct, 3 time(s)\n"
                "  quark\n    legacy event with subscribers that the layer never posted: 23 distinct, 24 time(s)\n")
         m = verify.parse_log(log, None, deg)
-        self.assertEqual((m["ledger_event_never_posted"], m["ledger_event_never_posted_at_selftest"]), (27, 91))
+        self.assertEqual((m["ledger_event_never_posted_pairs"], m["ledger_event_never_posted"]), (27, 91))
         # a file left from an earlier run in the folder is not read
-        self.assertEqual(verify.parse_log(log, None, deg.replace("12:40:22", "12:30:00"))["ledger_event_never_posted"], 91)
-        # without a file the summary's count is the metric, as before
-        self.assertEqual(verify.parse_log(log)["ledger_event_never_posted"], 91)
+        self.assertNotIn("ledger_event_never_posted_pairs", verify.parse_log(log, None, deg.replace("12:40:22", "12:30:00")))
+        # without a file only the summary's count is measured, as before
+        self.assertNotIn("ledger_event_never_posted_pairs", verify.parse_log(log))
         # a run whose final file lists none is 0
-        self.assertEqual(verify.parse_log(log, None, "Degraded behaviour (written 2026-12-21T12:40:22): 0 distinct event(s)\n")["ledger_event_never_posted"], 0)
+        self.assertEqual(verify.parse_log(log, None, "Degraded behaviour (written 2026-12-21T12:40:22): 0 distinct event(s)\n")["ledger_event_never_posted_pairs"], 0)
+        # --update stores the pairs and drops the summary count
+        self.assertEqual(verify.baseline_entry(m), {k: v for k, v in m.items() if k != "ledger_event_never_posted"})
+
+    def test_old_baseline_compares_the_summary_count(self):
+        run = {"ledger_event_never_posted": 97, "ledger_event_never_posted_pairs": 81, "reached_selftest": 1}
+        # an old baseline (summary count only) still compares the summary count, and ignores the pairs
+        st, regs = verify.compare({"ledger_event_never_posted": 85, "reached_selftest": 1}, run)
+        self.assertEqual(st, "FAIL")
+        self.assertIn("ledger_event_never_posted: baseline 85, measured 97", regs)
+        self.assertEqual(verify.compare({"ledger_event_never_posted": 97, "reached_selftest": 1}, run)[0], "PASS")
+        # a new baseline (pairs only) compares the pairs, not the summary count
+        self.assertEqual(verify.compare({"ledger_event_never_posted_pairs": 81, "reached_selftest": 1}, run)[0], "PASS")
+        st, regs = verify.compare({"ledger_event_never_posted_pairs": 70, "reached_selftest": 1}, run)
+        self.assertEqual(st, "FAIL")
+        self.assertIn("ledger_event_never_posted_pairs", regs[0])
 
     def test_ledger_keys_compared_with_slack(self):
         base = {"ledger_swallowed": 2, "ledger_stub_hit": 100, "ledger_miss_name": 10, "reached_selftest": 1}
