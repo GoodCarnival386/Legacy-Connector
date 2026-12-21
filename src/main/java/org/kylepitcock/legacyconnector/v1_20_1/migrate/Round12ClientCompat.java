@@ -157,6 +157,27 @@ public final class Round12ClientCompat {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
     }
 
+    private static volatile java.lang.reflect.Method bookLocalCopy;
+
+    /**
+     * {@code BookEditScreen.updateLocalCopy(sign)} (1.20.1: the pages written into the screen's book, plus author and title when signing; a lectern
+     * screen subclass calls it before sending the pages through its own packet): 1.21.1's {@code updateLocalCopy()}, which writes the pages. Signing is
+     * the server's (it turns the book into a written one from the packet), so only the local copy's pages change, as 1.21.1's own screen does.
+     */
+    public static void updateBookLocalCopy(net.minecraft.client.gui.screens.inventory.BookEditScreen screen, boolean sign) {
+        try {
+            java.lang.reflect.Method m = bookLocalCopy;
+            if (m == null) {
+                m = net.minecraft.client.gui.screens.inventory.BookEditScreen.class.getDeclaredMethod("updateLocalCopy");
+                m.setAccessible(true);
+                bookLocalCopy = m;
+            }
+            m.invoke(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("BookEditScreen.updateLocalCopy cannot be called", e);
+        }
+    }
+
     /** {@link #partialTick(Entity)} for a call typed with an item frame ({@code ItemFrameRenderer.renderNameTag}). */
     public static float partialTick(net.minecraft.world.entity.decoration.ItemFrame frame) {
         return partialTick((Entity) frame);

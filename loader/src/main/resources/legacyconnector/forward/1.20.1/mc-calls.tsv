@@ -2473,3 +2473,5 @@ net/minecraft/network/syncher/SynchedEntityData	$get$itemsById	()Lit/unimi/dsi/f
 net/minecraft/network/syncher/SynchedEntityData	$get$lock	()Ljava/util/concurrent/locks/ReadWriteLock;	RemovedCalls1201	entityDataLock	-
 # 1.20.1 ClientPacketListener.callbackScreen (moved to the common listener as postDisconnectScreen): JourneyMap tells a Realms world by it
 net/minecraft/client/multiplayer/ClientPacketListener	$get$callbackScreen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	callbackScreen	-
+# 1.20.1 BookEditScreen.updateLocalCopy(sign) (1.21.1: updateLocalCopy(), the pages only; signing is the server's): amendments' lectern book screen
+net/minecraft/client/gui/screens/inventory/BookEditScreen	updateLocalCopy	(Z)V	Round12ClientCompat	updateBookLocalCopy	(Lnet/minecraft/client/gui/screens/inventory/BookEditScreen;Z)V
