@@ -1322,7 +1322,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$entity != null && mcc$entity.level() != null) {
             var actualSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide();
             var reported = mcc$entity instanceof net.minecraft.world.entity.player.Player ? MCC_PLAYER_CAP_SIDE_REPORTED : MCC_CAP_SIDE_REPORTED;
-            if (actualSide.isClient() != mcc$entity.level().isClientSide() && reported.compareAndSet(false, true)) {
+            // a vanilla worker thread (Worker-Main-N) loads the entities of a chunk off the game's threads and has no side of its own: it falls back
+            // to the game's distribution (client in single player), which is no sign of a wrong-side query; the event below is scoped to the entity's own level
+            boolean workerThread = Thread.currentThread().getName().startsWith("Worker-");
+            if (!workerThread && actualSide.isClient() != mcc$entity.level().isClientSide() && reported.compareAndSet(false, true)) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn(
                         "Capability attachment side mismatch: {} on thread {} reports {} for {} world",
                         getClass().getName(), Thread.currentThread().getName(), actualSide,

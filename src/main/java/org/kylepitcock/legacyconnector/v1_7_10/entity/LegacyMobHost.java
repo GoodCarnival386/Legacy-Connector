@@ -781,11 +781,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         boolean region = !(level instanceof ServerLevel);
         if (region) l.mcc$worldOverride = level;
         try {
-            return l.getCanSpawnHere();
+            boolean allowed = l.getCanSpawnHere();
+            // a spawner's mob was asked only getCanSpawnHere in 1.7.10 (collision included, or not: the mod's rule decides alone); the game asks
+            // checkSpawnObstruction right after, which must not veto what the mod allowed (a worm spawned inside its buried spawner's rock)
+            mcc$spawnerAllowed = reason == net.minecraft.world.entity.MobSpawnType.SPAWNER && allowed;
+            return allowed;
         } finally {
             if (region) l.mcc$worldOverride = null;
         }
     }
+
+    private boolean mcc$spawnerAllowed;
 
     /**
      * A mob on a {@code waterCreature} spawn list spawns IN water: the game's rule that no liquid touches the new mob's box
@@ -794,6 +800,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
      */
     @Override
     public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        if (mcc$spawnerAllowed) {
+            mcc$spawnerAllowed = false;
+            return true;
+        }
         if (org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedAs(legacy.getClass(),
                 legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature)) {
             return level.isUnobstructed(this);

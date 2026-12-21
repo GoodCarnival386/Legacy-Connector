@@ -324,7 +324,7 @@
     "ServerLevelBlockTickHookMixin",
     "EnderManDodgeHookMixin",
     "BaseSpawnerHookMixin",
-    "BaseSpawnerNearbyCountMixin",
+    "BaseSpawnerNearbyCountMixin", "BaseSpawnerLegacyRulesMixin",
     "EnchantmentHelperLegacyHookMixin",
     "ServerGamePacketActivityHookMixin",
     "FoodDataExhaustionHookMixin",
