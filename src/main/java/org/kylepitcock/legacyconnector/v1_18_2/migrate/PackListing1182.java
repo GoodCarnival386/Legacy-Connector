@@ -29,4 +29,14 @@ public final class PackListing1182 {
         });
         return out;
     }
+
+    /** 1.19-1.19.2's {@code getResources(type, namespace, path, filter)}: every file under {@code path} whose id passes {@code filter}. */
+    public static Collection<ResourceLocation> getResources(PackResources pack, PackType type, String namespace, String path,
+            Predicate<ResourceLocation> filter) {
+        List<ResourceLocation> out = new ArrayList<>();
+        pack.listResources(type, namespace, path, (id, supplier) -> {
+            if (filter.test(id)) out.add(id);
+        });
+        return out;
+    }
 }

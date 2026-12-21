@@ -130,7 +130,7 @@ class CoremodInPlaceSwapsTest {
         // the shim declares onUpdate only: the eye height stays as it is and is named
         List<CoremodInPlaceSwaps.Swap> swaps = CoremodInPlaceSwaps.find(before(), after(), TICK::equals, leftAlone);
         assertEquals(1, swaps.size());
-        assertEquals(List.of(EYE + "()F (the shim class does not declare it)"), leftAlone);
+        assertEquals(List.of(EYE + "()F (the shim class neither declares nor inherits it)"), leftAlone);
         // a moved original that is not the original body (and a new body that keeps the old calls) is no swap
         ClassNode after = after();
         method(after, "localOnUpdate").instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Hooks", "x", "()V", false));
@@ -151,10 +151,10 @@ class CoremodInPlaceSwapsTest {
         assertNull(method(mixin, TICK));
         assertNull(method(mixin, EYE));
         // the transformer's bodies, callable from the injections
-        assertTrue(calls(method(mixin, "mcc$api$" + TICK), API, "onUpdate"));
-        assertTrue(calls(method(mixin, "mcc$api$" + EYE), API, "getEyeHeight"));
+        assertTrue(calls(method(mixin, "mcc$api$onUpdate"), API, "onUpdate"));
+        assertTrue(calls(method(mixin, "mcc$api$getEyeHeight"), API, "getEyeHeight"));
         // HEAD injections into the shim methods, by their translated names, cancellable, not remapped, never required
-        MethodNode handler = method(mixin, "mcc$swap$" + EYE);
+        MethodNode handler = method(mixin, "mcc$swap$getEyeHeight");
         assertEquals("(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", handler.desc);
         AnnotationNode inject = handler.visibleAnnotations.get(0);
         assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", inject.desc);
@@ -163,7 +163,7 @@ class CoremodInPlaceSwapsTest {
         assertEquals(Boolean.FALSE, inject.values.get(inject.values.indexOf("remap") + 1));
         assertTrue(calls(handler, CoremodInPlaceSwaps.GUARD, "consume"));
         assertTrue(calls(handler, "java/lang/Float", "valueOf"));
-        assertTrue(calls(method(mixin, "mcc$swap$" + TICK), "org/spongepowered/asm/mixin/injection/callback/CallbackInfo", "cancel"));
+        assertTrue(calls(method(mixin, "mcc$swap$onUpdate"), "org/spongepowered/asm/mixin/injection/callback/CallbackInfo", "cancel"));
         // the moved originals arm the guard and call the (shim) method, never the vanilla body
         MethodNode local = method(mixin, "localGetEyeHeight");
         assertTrue(calls(local, CoremodInPlaceSwaps.GUARD, "arm"));
@@ -188,6 +188,30 @@ class CoremodInPlaceSwapsTest {
         };
         copy.accept(writer);
         org.objectweb.asm.util.CheckClassAdapter.verify(new org.objectweb.asm.ClassReader(writer.toByteArray()), false, new java.io.PrintWriter(java.io.Writer.nullWriter()));
+    }
+
+    @Test
+    void aMethodTheShimInheritsBecomesAnOverrideWhoseMovedOriginalCallsSuper() throws Exception {
+        // the shim class declares neither method; a shim superclass has the eye height (the vanilla class overrode it)
+        List<CoremodInPlaceSwaps.Swap> swaps = CoremodInPlaceSwaps.find(before(), after(), n -> false, m -> m.equals(EYE + "()F"), new ArrayList<>());
+        assertEquals(List.of(new CoremodInPlaceSwaps.Swap(EYE + "()F", "localGetEyeHeight()F", true)), swaps);
+        ClassNode mixin = CoremodAdditionMixins.mixin(before(), after(), "mcc_coremod/j1/", Set.of("api/player/client/IClientPlayerAPI"), new HashSet<>(), false, true,
+                n -> false, m -> m, "api.player.forge.PlayerAPITransformer", m -> m.equals(EYE + "()F"));
+        assertNotNull(mixin);
+        // the transformer's body is the class's override; no injection, no guard
+        assertTrue(calls(method(mixin, EYE), API, "getEyeHeight"));
+        assertNull(method(mixin, "mcc$swap$getEyeHeight"));
+        // the moved original is the superclass's method, never the vanilla body
+        MethodNode local = method(mixin, "localGetEyeHeight");
+        assertFalse(calls(local, CoremodInPlaceSwaps.GUARD, "arm"));
+        boolean superCall = false;
+        for (AbstractInsnNode insn : local.instructions) {
+            if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals("net/minecraft/entity/player/EntityPlayer") && call.name.equals(EYE)) superCall = true;
+            assertFalse(insn instanceof org.objectweb.asm.tree.FieldInsnNode, "vanilla body left in the moved original");
+        }
+        assertTrue(superCall);
+        // the onUpdate replacement, neither declared nor inherited, stays out: no override, its moved original copied as it is
+        assertNull(method(mixin, TICK));
     }
 
     @Test

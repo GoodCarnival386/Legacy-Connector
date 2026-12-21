@@ -444,13 +444,14 @@ public final class ReflectionCompat {
         }
     }
 
+
     /**
      * {@code Class.getFields()}: the shim's access widener makes the private fields of shim classes public, so a legacy subclass
      * of e.g. {@code AchievementPage} would list their instance fields, which a mod looping over the fields with {@code get(null)}
      * (Lion King's achievement list) trips over. Instance fields declared by shim classes are left out, as they were private.
      */
     public static Field[] getFields(Class<?> owner) {
-        Field[] all = owner.getFields();
+        Field[] all = withMovedRegistryFields(owner, owner.getFields());
         java.util.ArrayList<Field> kept = new java.util.ArrayList<>(all.length);
         for (Field f : all) {
             String declaring = f.getDeclaringClass().getName();
@@ -459,6 +460,43 @@ public final class ReflectionCompat {
             kept.add(f);
         }
         return kept.toArray(new Field[0]);
+    }
+
+    /**
+     * {@code Class.getDeclaredFields()}, the one route of every legacy pipeline (1.7.10-1.12.2: JavaCompatRedirects; 1.16.5-1.20.1:
+     * {@code Early1201.classGetDeclaredFields}):
+     * <ul>
+     *   <li>a shim class of a game class lists its fields in the order the legacy (Forge-patched) class declared them, so a mod that takes a field by
+     *   its position gets the one it got on Forge ({@link LegacyFieldOrder}; any other class keeps the JVM's order);</li>
+     *   <li>up to 1.19.2 {@code Registry} declared every registry's key ({@code ENTITY_TYPE_REGISTRY}) and the built-in registries ({@code ENTITY_TYPE});
+     *   1.19.3 moved them to {@code Registries} and {@code BuiltInRegistries}. Mods that walk Registry's fields for them (KubeJS builds a
+     *   string-to-object converter per registry that way, so a script's {@code "zombie"} becomes an entity type) find them again.</li>
+     * </ul>
+     */
+    public static Field[] getDeclaredFields(Class<?> owner) {
+        return withMovedRegistryFields(owner, LegacyFieldOrder.declaredFields(owner));
+    }
+
+    private static volatile Field[] movedRegistryFields;
+
+    public static Field[] withMovedRegistryFields(Class<?> owner, Field[] own) {
+        if (!owner.isInterface() || !owner.getName().equals("net.minecraft.core.Registry")) return own;
+        Field[] moved = movedRegistryFields;
+        if (moved == null) {
+            java.util.ArrayList<Field> out = new java.util.ArrayList<>();
+            for (String holder : new String[] {"net.minecraft.core.registries.Registries", "net.minecraft.core.registries.BuiltInRegistries"}) {
+                try {
+                    for (Field f : Class.forName(holder, false, owner.getClassLoader()).getFields())
+                        if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) out.add(f);
+                } catch (ClassNotFoundException ignored) {
+                    // not this host's layout
+                }
+            }
+            movedRegistryFields = moved = out.toArray(new Field[0]);
+        }
+        Field[] all = java.util.Arrays.copyOf(own, own.length + moved.length);
+        System.arraycopy(moved, 0, all, own.length, moved.length);
+        return all;
     }
 
     public static java.lang.reflect.Method getMethod(Class<?> owner, String name, Class<?>... types) throws NoSuchMethodException {

@@ -13,6 +13,8 @@ mods: 1.18.2 blue_skies-1.18.2-1.3.12
 mods: 1.18.2 structure_gel-1.18.2-2.4.8
 world: minecraft:normal
 wait 100
+# Supplementaries loads Sheets before the registries: every decorated pot pattern still has its material (Sheets1201.fillPotPatterns)
+expect ^pot materials complete$ :: (function(){ var S=Java.type('net.minecraft.client.renderer.Sheets'); var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var miss=[]; R.DECORATED_POT_PATTERN.registryKeySet().forEach(function(k){ if (!S.DECORATED_POT_MATERIALS.containsKey(k)) miss.push(String(k.location())); }); return miss.length == 0 ? 'pot materials complete' : 'missing ' + miss.join(' '); })()
 cmd /gamemode creative @s
 cmd /time set noon
 cmd /gamerule doDaylightCycle false

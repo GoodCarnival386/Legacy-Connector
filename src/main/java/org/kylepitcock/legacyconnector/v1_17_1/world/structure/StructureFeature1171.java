@@ -32,6 +32,7 @@ import org.kylepitcock.legacyconnector.v1_18_2.world.structure.StructureFeature1
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -43,6 +44,12 @@ import java.util.Optional;
 public abstract class StructureFeature1171<C extends FeatureConfiguration> extends StructureFeature1182<C> {
     /** 1.17's name map of structure features (mods put theirs in it; the registry is what the layer reads). */
     public static final BiMap<String, StructureFeature1171<?>> STRUCTURES_REGISTRY = Maps.synchronizedBiMap(HashBiMap.create());
+    /**
+     * 1.16's and 1.17's {@code Structure.STEP}/{@code StructureFeature.STEP}, the generation step of each structure, declared here as it was there: the
+     * same map as {@link StructureFeature1182#STEP} (a mod's write reaches the layer), so a mod's {@code @Accessor} into it finds the field on this
+     * class (Mixin does not look at a superclass's fields: BYG 1.3.5's StructureAccess failed its whole mixin config).
+     */
+    public static final Map<StructureFeature1182<?>, GenerationStep.Decoration> STEP = StructureFeature1182.STEP;
     /** 1.17's structures that adapt the terrain around them (mods replace the list with one that has theirs too). */
     public static List<StructureFeature1171<?>> NOISE_AFFECTING_FEATURES = new ArrayList<>();
 
@@ -126,9 +133,10 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
     /**
      * 1.16's and 1.17's {@code getPotentialFeatureChunk(grid, seed, random, chunkX, chunkZ)}: the chunk of the grid cell holding {@code (chunkX, chunkZ)}
      * where this feature may start: the cell's corner plus a random offset below {@code spacing - separation}, drawn from the world seed, the cell and
-     * the grid's salt (what 1.18's random spread placement does too).
+     * the grid's salt (what 1.18's random spread placement does too). Final in 1.16; a mod's access transformer opened it (Structure Gel), and an
+     * override places its structures ({@link FeatureGridPlacement1171}).
      */
-    public final ChunkPos getPotentialFeatureChunk(StructureFeatureConfiguration1171 grid, long seed, WorldgenRandom random, int chunkX, int chunkZ) {
+    public ChunkPos getPotentialFeatureChunk(StructureFeatureConfiguration1171 grid, long seed, WorldgenRandom random, int chunkX, int chunkZ) {
         int spacing = grid.spacing();
         int cellX = Math.floorDiv(chunkX, spacing);
         int cellZ = Math.floorDiv(chunkZ, spacing);

@@ -199,6 +199,10 @@ java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang
 java/lang/Class.getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetConstructor
 java/lang/Class.getDeclaredConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetDeclaredConstructor
 java/lang/Class.getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;	Early.classGetDeclaredField
+# the registry key constants of Registry, which 1.19.3 moved to Registries and BuiltInRegistries, listed with Registry's own fields (a script engine builds
+# its name-to-object wrappers from them: KubeJS)
+java/lang/Class.getDeclaredFields()[Ljava/lang/reflect/Field;	Early.classGetDeclaredFields
+java/lang/Class.getFields()[Ljava/lang/reflect/Field;	Early.classGetFields
 # a mod's @Mod annotation, which the translator moved to the generated <Main>_LcModEntry, read from the main class (LibX's ModX)
 java/lang/Class.getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	Early.classGetAnnotation
 java/lang/Class.isAnnotationPresent(Ljava/lang/Class;)Z	Early.classIsAnnotationPresent
@@ -249,6 +253,8 @@ net/neoforged/neoforge/event/EventHooks.doPlayerHarvestCheck(Lnet/minecraft/worl
 # dungeon (monster room) spawner mobs are a data map in 1.21.1
 net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/entity/EntityType;I)F	addDungeonMob
 net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
+# Forge 1.16.5-1.18.2 drew it with a java.util.Random (no host member of that name, so the Random pass leaves it)
+net/neoforged/neoforge/common/DungeonHooks.getRandomDungeonMob(Ljava/util/Random;)Lnet/minecraft/world/entity/EntityType;	getRandomDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Early.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Early.modFileVersionString
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.getTrustData()Ljava/util/Optional;	Early.modFileTrustData
@@ -294,6 +300,10 @@ net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/lang/String;)Ljava/lang
 net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.specGetRaw
 net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.configSpecGet
 net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	legacyconnector/v1_20_1/ConfigSpecs1201.specCorrect
+net/neoforged/fml/config/IConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	legacyconnector/v1_20_1/ConfigSpecs1201.configCorrect
+net/neoforged/fml/config/IConfigSpec.isCorrect(Lcom/electronwill/nightconfig/core/CommentedConfig;)Z	legacyconnector/v1_20_1/ConfigSpecs1201.configIsCorrect
+net/neoforged/fml/config/IConfigSpec.isCorrecting()Z	legacyconnector/v1_20_1/ConfigSpecs1201.configIsCorrecting
+net/neoforged/fml/config/IConfigSpec.afterReload()V	legacyconnector/v1_20_1/ConfigSpecs1201.configAfterReload
 net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	legacyconnector/v1_20_1/ConfigSpecs1201.modConfigAcceptSynced
 java/lang/Class.forName(Ljava/lang/String;)Ljava/lang/Class;	Early.classForName
 net/neoforged/neoforge/common/conditions/ICondition.shouldRegisterEntry(Lcom/google/gson/JsonElement;)Z	conditionsShouldRegisterEntry

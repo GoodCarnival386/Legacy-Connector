@@ -59,6 +59,21 @@ class MixinFinalWrites1201Test {
         assertEquals(0, Mixin1201.markFinalWritesMutable(c, List.of(ITEM)), "marked once");
     }
 
+    /** BYG 1.3.5: {@code @Accessor("NETHERRACK") static void setNetherFillerType(RuleTest)} on 1.16's FillerBlockType, hosted as a layer class. */
+    @Test
+    void aSetterIntoALayerStandInIsMarkedMutable() {
+        ClassNode c = mixin("my/FillerAccess", Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT);
+        String rule = "Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;";
+        MethodNode setter = accessor("setNetherFillerType", "(" + rule + ")V", "NETHERRACK");
+        setter.access |= Opcodes.ACC_STATIC;
+        MethodNode getter = accessor("getNetherFillerType", "()" + rule, "NETHERRACK");
+        c.methods.addAll(List.of(setter, getter));
+        assertEquals(1, Mixin1201.markFinalWritesMutable(c, List.of("org/kylepitcock/legacyconnector/v1_17_1/world/OrePredicates1171")));
+        assertEquals(true, mutable(setter.visibleAnnotations));
+        assertEquals(false, mutable(getter.visibleAnnotations));
+        assertEquals(0, Mixin1201.markFinalWritesMutable(c, List.of("my/OtherModsClass")), "another mod's class is not the layer's");
+    }
+
     @Test
     void aShadowOfAFinalFieldWrittenOutsideAConstructorIsMarkedMutable() {
         ClassNode c = mixin("my/ItemClassMixin", Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT);

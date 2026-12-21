@@ -64,6 +64,16 @@ public class ConfiguredStructureFeature1171<C extends FeatureConfiguration> exte
         return added != null ? added : super.biomes();
     }
 
+    /**
+     * 1.16's and 1.17's {@code createStructures}: no start where the generator's settings give the feature no grid (a dimension a mod took the
+     * structure out of with its own settings, {@link Structures1171#places}).
+     */
+    @Override
+    protected java.util.Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!Structures1171.places(context.chunkGenerator(), feature1171())) return java.util.Optional.empty();
+        return super.findGenerationPoint(context);
+    }
+
     @Override
     public TerrainAdjustment terrainAdaptation() {
         return Structures1171.adaptsTerrain1171(feature1171()) ? TerrainAdjustment.BEARD_THIN : super.terrainAdaptation();

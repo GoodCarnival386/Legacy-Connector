@@ -284,3 +284,7 @@ net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lne
 net/minecraft/world/entity/LivingEntity	tryAddSoulSpeed	()V	tryAddSoulSpeed	()V	-	mark:LegacySoulSpeedAdd	-
 net/minecraft/world/entity/LivingEntity	removeSoulSpeed	()V	removeSoulSpeed	()V	-	mark:LegacySoulSpeedRemove	-
 net/minecraft/world/entity/LivingEntity	canSpawnSoulSpeedParticle	()Z	canSpawnSoulSpeedParticle	()Z	-	mark:LegacySoulSpeedParticles	-
+# Mob.tickLeash() (a mod's own leash behaviour): 1.21.1 ticks leashes in Leashable.tickLeash(entity); EntityLegacyLeashTick1201Mixin calls the mod's method there
+net/minecraft/world/entity/Mob	tickLeash	()V	tickLeash	()V	-	mark:LegacyLeashTicker	-
+# Mob.onLeashDistance(float), a hook 1.21.1 dropped: PathfinderMobLegacyLeashDistance1201Mixin calls the mod's override from handleLeashAtDistance
+net/minecraft/world/entity/Mob	onLeashDistance	(F)V	onLeashDistance	(F)V	-	mark:LegacyLeashDistance	-

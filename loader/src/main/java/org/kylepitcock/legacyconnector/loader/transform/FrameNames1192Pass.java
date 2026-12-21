@@ -30,6 +30,52 @@ final class FrameNames1192Pass {
     private static final Map<Mc1201Hierarchy, String> REFS = new WeakHashMap<>();
 
     static int apply(ClassNode node, Mc1201Hierarchy h) {
+        return apply(node, h, HELPER, "");
+    }
+
+    static final String HELPER_1201 = "org/kylepitcock/legacyconnector/v1_20_1/migrate/Frames1201";
+
+    /**
+     * A Forge 1.20.1 jar: the same rewrite with {@code Frames1201}, whose refs also carry the methods 1.21.1 renamed ({@code new>old}, from the stage's
+     * member renames and mixin-target renames), so a frame's 1.21.1 name goes back to the 1.20.1 method before its SRG id is looked up.
+     */
+    static int apply1201(ClassNode node, Mc1201Hierarchy h) {
+        return apply(node, h, HELPER_1201, renames1201());
+    }
+
+    private static volatile String renames1201;
+
+    static String renames1201() {
+        String r = renames1201;
+        if (r != null) return r;
+        TreeSet<String> out = new TreeSet<>();
+        // mc-members.tsv: owner, old name, descriptor (methods: "(" ...), new name; mixin-targets.tsv: R, owner, old name, new name
+        for (String[] f : rows(ForwardStage.D_1201, "mc-members.tsv")) {
+            if (f.length >= 4 && f[2].startsWith("(") || f.length >= 4 && f[2].equals("*")) token(f[3], f[1], out);
+        }
+        for (String[] f : rows(ForwardStage.D_1201, "mixin-targets.tsv")) if (f.length >= 4 && f[0].equals("R")) token(f[3], f[2], out);
+        renames1201 = r = String.join(" ", out);
+        return r;
+    }
+
+    private static void token(String now, String old, TreeSet<String> out) {
+        if (now.equals(old) || now.startsWith("<") || old.startsWith("<") || now.contains(" ") || old.contains(" ")) return;
+        out.add(now + ">" + old);
+    }
+
+    private static java.util.List<String[]> rows(ForwardStage stage, String file) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        try (java.io.InputStream in = stage.open(file)) {
+            if (in == null) return out;
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            for (String l = r.readLine(); l != null; l = r.readLine()) if (!l.isBlank() && !l.startsWith("#")) out.add(l.strip().split("\t", -1));
+        } catch (java.io.IOException e) {
+            // no renames
+        }
+        return out;
+    }
+
+    private static int apply(ClassNode node, Mc1201Hierarchy h, String helperClass, String extraRefs) {
         int n = 0;
         String refs = null;
         for (MethodNode m : node.methods) {
@@ -41,10 +87,10 @@ final class FrameNames1192Pass {
                     default -> null;
                 };
                 if (frame == null) continue;
-                if (refs == null) refs = refs(h);
+                if (refs == null) refs = extraRefs.isEmpty() ? refs(h) : (refs(h) + " " + extraRefs).strip();
                 InsnList with = new InsnList();
                 with.add(new LdcInsnNode(refs));
-                MethodInsnNode helper = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "methodName", "(L" + frame + ";Ljava/lang/String;)Ljava/lang/String;", false);
+                MethodInsnNode helper = new MethodInsnNode(Opcodes.INVOKESTATIC, helperClass, "methodName", "(L" + frame + ";Ljava/lang/String;)Ljava/lang/String;", false);
                 with.add(helper);
                 m.instructions.insertBefore(call, with);
                 m.instructions.remove(call);

@@ -658,6 +658,48 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    /**
+     * The owner of the member a {@code NoSuchMethodError} or {@code NoSuchFieldError} names when that class is another mod's (not the JDK's, Minecraft's,
+     * NeoForge's, the layer's, nor a class of {@code modId} itself), else null. Such a link failure is a mismatch between two mods' versions: the class is
+     * there and lacks the member, as it did on the original loader.
+     */
+    public static String otherModsMember(String modId, Throwable root) {
+        if (!(root instanceof NoSuchMethodError || root instanceof NoSuchFieldError)) return null;
+        String owner = memberOwner(root.getMessage());
+        if (owner == null || hostOwned(owner)) return null;
+        try {
+            Class<?> c = Class.forName(owner, false, Thread.currentThread().getContextClassLoader());
+            String module = c.getModule().getName();
+            if (module == null) return null;
+            var own = net.neoforged.fml.ModList.get().getModContainerById(modId).orElse(null);
+            if (own == null || module.equals(own.getModInfo().getOwningFile().moduleName())) return null;
+            return owner;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException notFound) {
+            return null;
+        }
+    }
+
+    /** The class a JVM {@code NoSuchMethodError}/{@code NoSuchFieldError} message names ({@code 'void a.b.C.m(x.Y)'}, {@code 'int a.b.C.f'}), or null. */
+    static String memberOwner(String message) {
+        if (message == null) return null;
+        String m = message.trim();
+        if (m.length() > 1 && m.charAt(0) == '\'' && m.charAt(m.length() - 1) == '\'') m = m.substring(1, m.length() - 1);
+        int paren = m.indexOf('(');
+        String head = paren < 0 ? m : m.substring(0, paren);
+        int space = head.lastIndexOf(' ');
+        String member = space < 0 ? head : head.substring(space + 1);
+        int dot = member.lastIndexOf('.');
+        if (dot <= 0) return null;
+        String owner = member.substring(0, dot);
+        return owner.matches("[\\w$]+(\\.[\\w$]+)+") ? owner : null;
+    }
+
+    private static boolean hostOwned(String owner) {
+        for (String p : new String[] {"java.", "javax.", "jdk.", "sun.", "net.minecraft.", "com.mojang.", "net.neoforged.", "net.minecraftforge.", "cpw.mods.",
+                "legacyconnector.", "org.kylepitcock."}) if (owner.startsWith(p)) return true;
+        return false;
+    }
+
     static void fail(String modId, String eventName, Throwable t) {
         Throwable root = t;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
@@ -665,6 +707,17 @@ public final class LoadGuard1201 {
         if (reason.length() > 200) reason = reason.substring(0, 200) + "...";
         boolean first = FAILED.putIfAbsent(modId, reason) == null;
         String version = Forge1201Runtime.sourceVersion(modId);
+        String otherMod = otherModsMember(modId, root);
+        if (otherMod != null) {
+            // a member another installed mod lacks: the two mods' versions do not match, as they would not on the original loader; leaving this mod
+            // out would not help it, so it is kept
+            LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
+            if (first) LOG.error("Legacy {} mod {} uses {} in its {} handler, which the installed version of that mod does not have (the two versions do not "
+                    + "match, also on the original loader). The failure is contained and the mod is kept; that part of it may be missing", version, modId,
+                    otherMod, eventName, t);
+            else LOG.error("Legacy {} mod {} threw again in its {} handler: {}", version, modId, eventName, root.toString());
+            return;
+        }
         if (!org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t)) {
             // an exception in the mod's own code (not a missing API): contained, the mod is kept (it may come from another mod or from the layer)
             LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
