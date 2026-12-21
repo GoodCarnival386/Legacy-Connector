@@ -445,6 +445,14 @@ public final class ReflectionCompat {
     }
 
     /**
+     * {@code Class.getDeclaredFields()}: a shim class of a game class lists its fields in the order the legacy (Forge-patched) class declared
+     * them, so a mod that takes a field by its position gets the one it got on Forge ({@link LegacyFieldOrder}).
+     */
+    public static Field[] getDeclaredFields(Class<?> owner) {
+        return LegacyFieldOrder.declaredFields(owner);
+    }
+
+    /**
      * {@code Class.getFields()}: the shim's access widener makes the private fields of shim classes public, so a legacy subclass
      * of e.g. {@code AchievementPage} would list their instance fields, which a mod looping over the fields with {@code get(null)}
      * (Lion King's achievement list) trips over. Instance fields declared by shim classes are left out, as they were private.

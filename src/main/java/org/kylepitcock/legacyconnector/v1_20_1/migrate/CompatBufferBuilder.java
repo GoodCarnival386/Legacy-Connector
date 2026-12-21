@@ -314,7 +314,11 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     private byte[] raw;
     private int rawElement;
-    private int vertexCount;
+    /**
+     * The vertices written since {@link #begin}: 1.16.5's {@code BufferBuilder.vertices} (opened by mods' access transformers), which a mod reads
+     * right after a vertex for that vertex's index ({@code vertices - 1}).
+     */
+    public int vertices;
 
     private byte[] raw() {
         int size = format.getVertexSize();
@@ -338,7 +342,7 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     /** {@code isCurrentBatchEmpty()}: no vertex was written since {@code begin}. */
     public boolean isCurrentBatchEmpty() {
-        return vertexCount == 0;
+        return vertices == 0;
     }
 
     private int rawBase(int index) {
@@ -383,7 +387,7 @@ public class CompatBufferBuilder implements VertexConsumer {
     public void putBulkData(com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad, float[] brightness,
             float r, float g, float b, int[] lights, int overlay, boolean readAlpha) {
         b().putBulkData(pose, quad, brightness, r, g, b, 1.0F, lights, overlay, readAlpha);
-        vertexCount += 4;
+        vertices += 4;
     }
 
     private void flushRaw(byte[] vertex) {
@@ -394,7 +398,7 @@ public class CompatBufferBuilder implements VertexConsumer {
         if (pos < 0) return;
         BufferBuilder out = b();
         out.addVertex(in.getFloat(pos), in.getFloat(pos + 4), in.getFloat(pos + 8));
-        vertexCount++;
+        vertices++;
         for (com.mojang.blaze3d.vertex.VertexFormatElement e : elements) {
             int o = format.getOffset(e);
             if (e == com.mojang.blaze3d.vertex.VertexFormatElement.COLOR) {
@@ -468,7 +472,7 @@ public class CompatBufferBuilder implements VertexConsumer {
         this.mode = mode;
         this.restored = null;
         this.rawElement = 0;
-        this.vertexCount = 0;
+        this.vertices = 0;
         if (real != null) throw new IllegalStateException("Already building!", beganAt);
         if (DIAG) beganAt = new Throwable("previous begin");
         if (tesselator != null) real = tesselator.begin(mode, format);
@@ -525,7 +529,7 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     /** {@code vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx, ny, nz)}: one full vertex (and the 1.20.1 {@code endVertex}, which 1.21.1 does not need). */
     public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-        vertexCount++;
+        vertices++;
         b().addVertex(x, y, z);
         b().setColor(r, g, b, a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(nx, ny, nz);
     }
@@ -537,7 +541,7 @@ public class CompatBufferBuilder implements VertexConsumer {
     @Override
     public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
         if (getClass() == CompatBufferBuilder.class) {
-            vertexCount++;
+            vertices++;
             b().addVertex(x, y, z, color, u, v, overlay, light, nx, ny, nz);
             return;
         }
@@ -549,7 +553,19 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     /** The vertices written since {@link #begin} (1.20.1's private {@code vertices} counter). */
     public int writtenVertices() {
-        return vertexCount;
+        return vertices;
+    }
+
+    /**
+     * 1.16.5's {@code ensureCapacity(int)} (opened by mods' access transformers): grew the buffer before a raw write. 1.21.1's builder grows its memory
+     * itself as vertices are written, so there is nothing to make room for.
+     */
+    public void ensureCapacity(int bytes) {
+    }
+
+    /** Forge 1.16.5's {@code IForgeVertexBuilder.getVertexBuilder()}: the builder itself as a vertex consumer. */
+    public VertexConsumer getVertexBuilder() {
+        return this;
     }
 
     /** Whole vertices in the builder's format appended at once (a mixin's raw copy into 1.20.1's buffer). */
@@ -635,7 +651,7 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     // ---- 1.20.1 names ---------------------------------------------------------------------------------------------------------
     public VertexConsumer vertex(double x, double y, double z) {
-        vertexCount++;
+        vertices++;
         b().addVertex((float) x, (float) y, (float) z);
         return this;
     }

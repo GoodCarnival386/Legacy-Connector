@@ -134,6 +134,20 @@ public final class SoftLink1201 implements Opcodes {
      */
     private org.kylepitcock.legacyconnector.loader.shim.ShimIndex shim;
 
+    /**
+     * The layer's own classes ({@code org/kylepitcock/legacyconnector/...}: stand-ins such as {@code CompatBufferBuilder}, migration helpers) with their
+     * members, when the offline link check has indexed them (CheckJar, from the compiled runtime classes); null in the game. The shim index holds only
+     * the hand-written shim ({@code legacyconnector/...}), so a reference to a member a stand-in lacks answered "unknown" and the probe counted the jar as
+     * linking (VoxelMap 1.16's reads of BufferBuilder's {@code vertexCounts} and {@code buffer}, absent on CompatBufferBuilder). With it such a member is
+     * missing, as on a game class.
+     */
+    private static volatile org.kylepitcock.legacyconnector.loader.shim.ShimIndex layerIndex;
+
+    /** Sets {@link #layerIndex} (the offline link check only). */
+    public static void layerIndex(org.kylepitcock.legacyconnector.loader.shim.ShimIndex index) {
+        layerIndex = index;
+    }
+
     /** Judges the layer's classes by the shim index (see {@link #shim}). */
     SoftLink1201 shim(org.kylepitcock.legacyconnector.loader.shim.ShimIndex index) {
         this.shim = index;
@@ -281,6 +295,24 @@ public final class SoftLink1201 implements Opcodes {
                 Res result = Res.MISSING;
                 List<String> above = new ArrayList<>(info.interfaces);
                 if (info.superName != null) above.add(0, info.superName);
+                for (String s : above) {
+                    Res r = resolve(s, key, method, seen);
+                    if (r == Res.FOUND) return Res.FOUND;
+                    if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+                }
+                return result;
+            }
+        }
+        org.kylepitcock.legacyconnector.loader.shim.ShimIndex layer = layerIndex;
+        if (layer != null && !mod.containsKey(owner) && owner.startsWith("org/kylepitcock/legacyconnector/")) {
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = layer.get(owner);
+            if (info != null) {
+                if ((method ? info.methods : info.fields).containsKey(key)) return Res.FOUND;
+                if (method && mixinMethods.getOrDefault(owner, Set.of()).contains(key)) return Res.FOUND;
+                Res result = Res.MISSING;
+                List<String> above = new ArrayList<>(info.interfaces);
+                if (info.superName != null) above.add(0, info.superName);
+                above.addAll(mixinSupers.getOrDefault(owner, Set.of()));
                 for (String s : above) {
                     Res r = resolve(s, key, method, seen);
                     if (r == Res.FOUND) return Res.FOUND;
@@ -504,6 +536,9 @@ public final class SoftLink1201 implements Opcodes {
             if (mod.containsKey(owner)) return false;
             McMembers1201.Members mm = McMembers1201.get(owner);
             if (mm != null) return !mm.methods().contains(name + desc);
+            org.kylepitcock.legacyconnector.loader.shim.ShimIndex layer = layerIndex;
+            if (layer != null && owner.startsWith("org/kylepitcock/legacyconnector/") && layer.get(owner) != null)
+                return !layer.get(owner).methods.containsKey(name + desc);
             if (hostName(owner) || hierarchy.knows(owner)) return false;
             NativeClasses1201.Info info = NativeClasses1201.info(owner);
             return info != null && !info.methods().contains(name + desc);
@@ -1074,6 +1109,9 @@ public final class SoftLink1201 implements Opcodes {
     private boolean hostOrMod(String owner) {
         if (owner.startsWith("[")) return false;
         if (mod.containsKey(owner) || McMembers1201.hasClass(owner)) return true;
+        // a layer class the offline check indexed with its members (layerIndex)
+        org.kylepitcock.legacyconnector.loader.shim.ShimIndex layer = layerIndex;
+        if (layer != null && owner.startsWith("org/kylepitcock/legacyconnector/") && layer.get(owner) != null) return true;
         // a class of an installed native library (methods are judged against its jar; fields stay unknown, see resolveNative)
         return !hostName(owner) && !owner.startsWith("java/") && !hierarchy.knows(owner) && NativeClasses1201.info(owner) != null;
     }

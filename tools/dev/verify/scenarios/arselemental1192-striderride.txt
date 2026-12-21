@@ -26,3 +26,10 @@ expect ^VANILLA MARK$ :: (function(){var v=Java.type('net.minecraft.client.Minec
 walk forward 60
 expect ^VANILLA MOVED none [0-9.]+$ :: (function(){var v=Java.type('net.minecraft.client.Minecraft').getInstance().player.getVehicle();var S=Java.type('java.lang.System');var d=Math.abs(v.getX()-parseFloat(S.getProperty('lc.x0')));return 'VANILLA MOVED '+(d>=2?'far':(d>=0.3?'some':'none'))+' '+d.toFixed(2);})()
 logabsent (?i)soft link.*Strider|NoSuchMethodError.*travelWithInput|AbstractMethodError
+# ATM8 soft links: Ars Nouveau's glyph unlock screen fills its tooltip boxes with 1.19.2's static GuiComponent.fillGradient(matrix, buffer, ...)
+# called through its own class; the GuiComponent fan-out rows send it to the layer's helper. The screen opens and draws with nothing soft-linked.
+expect ^GLYPHMENU open=true$ :: (function(){try{var G=Java.type('com.hollingsworth.arsnouveau.client.gui.book.GlyphUnlockMenu');mc.setScreen(new G(mc.player.blockPosition()));return 'GLYPHMENU open='+(mc.screen instanceof G);}catch(e){return 'ERR '+e;}})()
+wait 20
+shot glyphmenu
+expect ^GLYPHMENU still=true$ :: (function(){try{var G=Java.type('com.hollingsworth.arsnouveau.client.gui.book.GlyphUnlockMenu');var r='GLYPHMENU still='+(mc.screen instanceof G);mc.setScreen(null);return r;}catch(e){return 'ERR '+e;}})()
+logabsent Soft-linked symbol executed.*(fillGradient|GlyphUnlockMenu)
