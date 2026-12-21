@@ -419,12 +419,12 @@ public final class Misc1165 {
     }
 
     /**
-     * Forge 36's {@code RegistryObject.of(name, () -> EntryClass.class)}: the object of that name in the registry of that entry class, as Forge 40's
-     * {@code of(name, EntryClass.class, modid)} ({@code Registries1182.holder}). The supplier is asked here, Forge asked it when its registry was ready.
+     * Forge 36's {@code RegistryObject.of(name, () -> EntryClass.class)}: the object of that name in the registry of that entry class. Forge asked the
+     * supplier only when the object was resolved, so does the holder ({@link LazyRegistryObject1165}).
      */
     @SuppressWarnings("rawtypes")
     public static net.neoforged.neoforge.registries.DeferredHolder registryObjectOf(net.minecraft.resources.ResourceLocation name, java.util.function.Supplier type) {
-        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Registries1182.holder(name, (Class<?>) type.get(), name.getNamespace());
+        return new LazyRegistryObject1165<>(name, type);
     }
 
     /** Forge 36's {@code ModFile.findResource(path)}: one slash-separated path; Forge 37 takes the path's segments ({@code findResource(String...)}). */
