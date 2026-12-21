@@ -2086,6 +2086,14 @@ public final class Mc1201Migration {
                 il.add(new InsnNode(tok.equals("true") ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
                 continue;
             }
+            if (tok.equals("null")) {
+                // a new reference parameter the old call had no value for (the campfire's placing entity, added in 1.19)
+                if (now[j].getSort() != Type.OBJECT && now[j].getSort() != Type.ARRAY) {
+                    throw new IllegalStateException("=args null for primitive parameter " + j + " in " + call.owner + "." + call.name + call.desc);
+                }
+                il.add(new InsnNode(Opcodes.ACONST_NULL));
+                continue;
+            }
             if (tok.matches("-?\\d+(\\.\\d+)?[Ff]")) {
                 // a new float parameter with a constant value ("8.0F": the wither rose's effect seconds that used to be hard-wired in the super call)
                 if (now[j].getSort() != Type.FLOAT) {
