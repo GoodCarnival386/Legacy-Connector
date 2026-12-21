@@ -32,8 +32,6 @@ Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
-It is meant for the mods that **only exist on these old versions** and never got a 1.21.1 port.
-
 > [!WARNING]
 > Maturity differs per version (see [Supported versions](#supported-versions)). Back up your worlds before you try a new mod set.
 
