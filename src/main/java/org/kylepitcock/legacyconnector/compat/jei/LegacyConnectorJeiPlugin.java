@@ -72,19 +72,39 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
      */
     @Override
     public <T> void registerFluidSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration, mezz.jei.api.helpers.IPlatformFluidHelper<T> helper) {
+        java.util.Set<net.minecraft.world.level.material.Fluid> placeholders = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        try {
+            for (var stack : Jei1122Bridge.untaggedStackDependentFluids()) placeholders.add(stack.getFluid());
+        } catch (RuntimeException | LinkageError e) {
+            // no placeholders: their bare stacks keep the plain uid
+        }
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             if (!(fluid instanceof net.minecraft.world.level.material.FlowingFluid) && !fluid.isSource(fluid.defaultFluidState())) continue;
             if (org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyOf(fluid) == null) continue;
+            boolean placeholder = placeholders.contains(fluid);
             try {
                 registration.registerSubtypeInterpreter(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, fluid,
                         (net.neoforged.neoforge.fluids.FluidStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) -> {
                             var custom = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                            return custom == null || custom.isEmpty() ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : custom.copyTag().toString();
+                            return fluidSubtype(placeholder, custom == null || custom.isEmpty() ? null : custom.copyTag().toString());
                         });
             } catch (IllegalArgumentException alreadyRegistered) {
                 // another mod's plugin interpreted this fluid first
             }
         }
+    }
+
+    /** Subtype data of the bare stack of a placeholder fluid (see {@link #fluidSubtype}). */
+    static final String UNTAGGED = "untagged";
+
+    /**
+     * The subtype of a legacy fluid stack: its tag, or nothing. The bare stack of a placeholder fluid (one that exists only with a tag, Thermal's
+     * potion fluid) gets a subtype of its own: JEI's uid of a stack without subtype is the fluid itself, which is also the grouping uid of every
+     * tagged stack of that fluid, so hiding the bare placeholder hid every potion with it (the Fluid Transposer's bottle fills, #311).
+     */
+    static String fluidSubtype(boolean placeholder, String tag) {
+        if (tag != null) return tag;
+        return placeholder ? UNTAGGED : mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE;
     }
 
     @Override
@@ -329,9 +349,32 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         RecipeIngredientRole role = usage ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
         var focuses = runtime.getJeiHelpers().getFocusFactory();
         if (ingredient instanceof net.minecraft.world.item.ItemStack s) runtime.getRecipesGui().show(focuses.createFocus(role, VanillaTypes.ITEM_STACK, s));
-        else if (ingredient instanceof net.neoforged.neoforge.fluids.FluidStack f) runtime.getRecipesGui().show(focuses.createFocus(role, mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, f));
+        else if (ingredient instanceof net.neoforged.neoforge.fluids.FluidStack f) {
+            var focus = focuses.createFocus(role, mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, f);
+            logEmptyFluidLookup(runtime, role, f, focus);
+            runtime.getRecipesGui().show(focus);
+        }
         else return false;
         return true;
+    }
+
+    private static final java.util.Set<String> EMPTY_FLUID_LOOKUPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A fluid a legacy handler asked JEI about that no recipe category answers (JEI then shows nothing): said once per fluid and role, with the stack that was asked. */
+    private static void logEmptyFluidLookup(IJeiRuntime runtime, RecipeIngredientRole role, net.neoforged.neoforge.fluids.FluidStack stack, mezz.jei.api.recipe.IFocus<?> focus) {
+        try {
+            String key = role + ":" + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(stack.getFluid());
+            if (EMPTY_FLUID_LOOKUPS.contains(key)) return;
+            long categories;
+            try (var found = runtime.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get()) {
+                categories = found.count();
+            }
+            if (categories == 0 && EMPTY_FLUID_LOOKUPS.add(key)) {
+                LOG.info("NEI lookup of {} (amount {}, components {}) as {}: JEI has no recipe category for it", key, stack.getAmount(), stack.getComponentsPatch(), role);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // diagnostics only
+        }
     }
 
     /**
@@ -360,7 +403,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             try {
                 TemplateRecipeHandler target = pageHandler(recipe, handler);
                 replayPage(recipe, target);
-                RecipeScreen gui = new RecipeScreen(target, mx, my);
+                RecipeScreen gui = new RecipeScreen(target, recipe.index(), mx, my);
                 int code = legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding(showRecipe ? "gui.recipe" : "gui.usage");
                 java.util.function.Supplier<Boolean> send = mouse
                         ? () -> gui.mouseClicked(target, key.getValue(), recipe.index())
@@ -529,7 +572,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             if (h == null) return List.of();
             try {
                 int mx = (int) Math.floor(mouseX), my = (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe);
-                List<String> tips = new RecipeScreen(h, mx, my).getTooltip(h, recipe.index());
+                List<String> tips = new RecipeScreen(h, recipe.index(), mx, my).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
                 if (tips.isEmpty()) return List.of();
                 List<Component> out = new ArrayList<>(tips.size());
