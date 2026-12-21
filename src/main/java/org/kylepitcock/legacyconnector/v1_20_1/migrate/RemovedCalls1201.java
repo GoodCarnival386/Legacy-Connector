@@ -354,6 +354,11 @@ public final class RemovedCalls1201 {
         return java.util.Optional.ofNullable(value);
     }
 
+    /** {@code ItemStackLinkedSet.hashStackAndTag(stack)}: the hash of the item and its data, 1.21.1's components standing for the tag (0 for null). */
+    public static int hashStackAndTag(@javax.annotation.Nullable net.minecraft.world.item.ItemStack stack) {
+        return net.minecraft.world.item.ItemStack.hashItemAndComponents(stack);
+    }
+
     /** {@code LocationPredicate.inStructure(ResourceKey)}: a predicate on the structure registered under the key. */
     public static net.minecraft.advancements.critereon.LocationPredicate inStructure(net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> key) {
         var structure = MigrateContext.provider().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key);

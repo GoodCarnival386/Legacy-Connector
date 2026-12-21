@@ -65,6 +65,37 @@ class ImmersiveEngineeringIrisShadow1165Test implements Opcodes {
     }
 
     @Test
+    void theFlushOfIe118AndLaterDrawsWithTheStagesModelView() {
+        ClassNode node = holder();
+        MethodNode flush = node.methods.stream().filter(m -> m.name.equals("afterTERRendering")).findFirst().orElseThrow();
+        // IE 1.20.1: job.buffer.drawWithShader(job.transform, RenderSystem.getProjectionMatrix(), shader), stood in by nulls
+        org.objectweb.asm.tree.InsnList draw = new org.objectweb.asm.tree.InsnList();
+        for (int i = 0; i < 4; i++) draw.add(new InsnNode(ACONST_NULL));
+        draw.add(new MethodInsnNode(INVOKEVIRTUAL, ImmersiveEngineeringIrisShadow1165.VERTEX_BUFFER, "drawWithShader",
+                ImmersiveEngineeringIrisShadow1165.DRAW_DESC, false));
+        flush.instructions.insert(draw);
+        assertEquals(2, ImmersiveEngineeringIrisShadow1165.apply(node), "the overload and one draw");
+
+        java.util.List<MethodInsnNode> calls = new java.util.ArrayList<>();
+        flush.instructions.forEach(i -> { if (i instanceof MethodInsnNode c) calls.add(c); });
+        assertEquals(1, calls.size());
+        assertEquals(INVOKESTATIC, calls.get(0).getOpcode());
+        assertEquals(ImmersiveEngineeringIrisShadow1165.RUNTIME + ".drawWithShader(Lcom/mojang/blaze3d/vertex/VertexBuffer;"
+                + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/renderer/ShaderInstance;)V",
+                calls.get(0).owner + "." + calls.get(0).name + calls.get(0).desc, "the runtime applies the stage's model-view");
+
+        MethodNode bridge = node.methods.stream().filter(m -> m.desc.equals(ImmersiveEngineeringIrisShadow1165.EVENT_DESC)).findFirst().orElseThrow();
+        java.util.List<String> bridgeCalls = new java.util.ArrayList<>();
+        bridge.instructions.forEach(i -> { if (i instanceof MethodInsnNode c) bridgeCalls.add(c.name); });
+        assertEquals(java.util.List.of("enter", "afterTERRendering", "leave", "leave"), bridgeCalls, "Iris's event holds for the flush, also when it throws");
+        assertEquals(1, bridge.tryCatchBlocks.size());
+
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        node.accept(w);
+        assertTrue(w.toByteArray().length > 0);
+    }
+
+    @Test
     void otherClassesAndOtherShapesAreLeftAlone() {
         ClassNode other = holder();
         other.name = "blusunrize/immersiveengineering/client/utils/Other";
