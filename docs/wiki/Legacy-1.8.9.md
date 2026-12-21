@@ -29,6 +29,17 @@ MCP names: `McpMappings` chains `mcp_stable:22-1.8.9` under the 1.12.2 names (ex
 - Shim: `DataWatcher` (facade over `EntityDataManager`, id N is key 100+N; `entity.dataWatcher` is `Redirects189.dataWatcher(entity)`), `ChestGenHooks` and `WeightedRandomChestContent` (1.8 list API; additions are recorded for legacy code, not injected into loot tables), `PlayerInteractEvent.Action` (the `action` field is computed from the 1.12 subclass; `pos`, `face`, `world` read the getters), `LivingHurtEvent.ammount` field rules.
 - Known gaps of these: 1.12 fires `PlayerInteractEvent` once per hand (a 1.8.9 listener can run twice); `getRenderType` (int to enum) and mutable block bounds (`setBlockBounds*`) have no row yet; `FluidContainerRegistry`, `FishingHooks`, `BossStatus`, `LongHashMap`, `IExtendedEntityProperties`, `EntityInteractEvent` are not ported.
 
+## Link probe (offline, 2026-12-21; gate ok)
+
+`tools/compat/probe.py test-mods-189 --mc 1.8.9` over 272 jars of the corpus (166 genuine 1.8.x jars, the rest multi-version jars; one mod set, so cross-mod references link):
+
+| Run | links | unresolved | missing dependency | not legacy | obsolete |
+|---|---|---|---|---|---|
+| first slice (tables, bridges, DataWatcher, ChestGenHooks) | 147 | 82 | 6 | 28 | 7 |
+| after the Object-receiver helper fix and the static `MinecraftServer.getServer` redirect | 226 | 3 | 6 | 28 | 7 |
+
+The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init>`, `OBJLoader.<init>`, Guava `HostAndPort.getHostText` and Chameleon's `ChamRender`. A link is not behaviour: nothing has been run in a server or client.
+
 ## Not done (in order)
 
 1. Block bounds (`setBlockBounds`, `setBlockBoundsBasedOnState`, `getBlockBounds*`), `getRenderType`, `Item.getColorFromItemStack`.
