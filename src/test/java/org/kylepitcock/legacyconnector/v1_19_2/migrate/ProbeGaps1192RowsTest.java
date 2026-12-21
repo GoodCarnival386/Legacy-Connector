@@ -53,7 +53,7 @@ class ProbeGaps1192RowsTest {
         String mig = "org/kylepitcock/legacyconnector/v1_19_2/migrate/";
         int checked = check("1.19.2", Map.of(mig + "ProbeGaps1192", ProbeGaps1192.class, mig + "ProbeClientGaps1192", ProbeClientGaps1192.class,
                 mig + "PredicateBuilders1192", PredicateBuilders1192.class));
-        assertEquals(24, checked, "rows checked");
+        assertEquals(26, checked, "rows checked");
     }
 
     @Test

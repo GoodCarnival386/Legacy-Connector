@@ -425,6 +425,11 @@ M	net/minecraft/world/level/levelgen/SurfaceSystem	<init>	(Lnet/minecraft/core/R
 # 1.16 HUD and recipe book shapes: Gui.render/renderEffects took the pose stack (and partial tick), ClientRecipeBook.getCategory a Recipe (1.20.2+: its holder)
 M	net/minecraft/client/gui/Gui	render	(Lcom/mojang/blaze3d/vertex/PoseStack;F)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.poseOf@0,MixinTargetCompat.partialTick@1		rewrap1=MixinTargetClientCompat.withPartialTick
 M	net/minecraft/client/gui/Gui	renderEffects	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.poseOf@0
+# 1.16.5-1.19.2 MinecraftServer.runServer set the favicon with updateStatusIcon(status) after the server started; 1.21.1 loads it there with loadStatusIcon()
+#   (Neruina's server-start hook; only injectors that ignore the call's arguments and value move, InjectionRepair)
+A	net/minecraft/server/MinecraftServer	updateStatusIcon	(Lnet/minecraft/network/protocol/status/ServerStatus;)V	loadStatusIcon	()Ljava/util/Optional;
+# 1.16.5-1.19.2 Gui.renderCrosshair(pose) (Do a Barrel Roll draws its crosshair head before and after it)
+M	net/minecraft/client/gui/Gui	renderCrosshair	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.poseOf@0
 M	net/minecraft/client/ClientRecipeBook	getCategory	(Lnet/minecraft/world/item/crafting/Recipe;)Lnet/minecraft/client/RecipeBookCategories;	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Lnet/minecraft/client/RecipeBookCategories;	MixinTargetCompat.recipeOf@0
 # 1.16's static skull draw and render type (a 1.16.5 mod's mixin drawing its own skull type), put back by SkullRenderLegacy1165Mixin
 E	net/minecraft/client/renderer/blockentity/SkullBlockRenderer	renderSkull	(Lnet/minecraft/core/Direction;FLnet/minecraft/world/level/block/SkullBlock$Type;Lcom/mojang/authlib/GameProfile;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	static	private source=public
