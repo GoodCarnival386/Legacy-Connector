@@ -69,6 +69,34 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void aStaticSetterOfARemovedMenuTextureStoresItForTheMenuDrawing() {
+        // a menu theme: @Mutable @Accessor("HEADER_SEPERATOR") static void setHeaderSeparator(ResourceLocation) on CreateWorldScreen (gone in 1.21.1)
+        for (String[] c : new String[][] {
+                {"net/minecraft/client/gui/screens/worldselection/CreateWorldScreen", "HEADER_SEPERATOR", "headerSeparator"},
+                {"net/minecraft/client/gui/screens/worldselection/CreateWorldScreen", "FOOTER_SEPERATOR", "footerSeparator"},
+                {"net/minecraft/client/gui/screens/worldselection/CreateWorldScreen", "LIGHT_DIRT_BACKGROUND", "lightDirtBackground"},
+                {"net/minecraft/client/gui/screens/Screen", "BACKGROUND_LOCATION", "menuBackgroundLocation"}}) {
+            ClassNode n = mixin("m/MenuAccessor", c[0]);
+            n.access |= ACC_INTERFACE | ACC_ABSTRACT;
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$set", "(Lnet/minecraft/resources/ResourceLocation;)V", null, null);
+            m.visitTypeInsn(NEW, "java/lang/AssertionError");
+            m.visitInsn(DUP);
+            m.visitMethodInsn(INVOKESPECIAL, "java/lang/AssertionError", "<init>", "()V", false);
+            m.visitInsn(ATHROW);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            a.values = new ArrayList<>(List.of("value", c[1]));
+            m.invisibleAnnotations = new ArrayList<>(List.of(a, new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;")));
+            n.methods.add(m);
+            assertTrue(Mixin1201.standInRemovedStaticMember(m, c[0], n.name, new Mixin1201.Stats()), c[1]);
+            org.objectweb.asm.tree.MethodInsnNode call = null;
+            for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode k && k.getOpcode() == INVOKESTATIC) call = k;
+            assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201", call.owner, c[1]);
+            assertEquals(c[2], call.name, c[1]);
+            assertEquals("(Lnet/minecraft/resources/ResourceLocation;)V", call.desc, c[1]);
+        }
+    }
+
+    @Test
     void aStaticSetterAccessorOfASettableRemovedConstantCallsTheSetHelper() {
         // Cumulus: @Accessor("TEXTURE_LOCATION") static void setTextureLocation(ResourceLocation) on TabButton (a menu theme's tab sheet)
         ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
