@@ -49,7 +49,6 @@ public class ReflectionHelper {
     }
 
     private static final String SHIM = "legacyconnector.v1_7_10.";
-    private static volatile java.util.Map<String, String[]> vanillaOrder;
 
     /**
      * Field number {@code index} of {@code cls}: for shim classes of vanilla ones the field vanilla 1.7.10 declared at that
@@ -80,20 +79,7 @@ public class ReflectionHelper {
     }
 
     private static java.util.Map<String, String[]> vanillaOrder() {
-        var order = vanillaOrder;
-        if (order != null) return order;
-        order = new java.util.HashMap<>();
-        try (var in = ReflectionHelper.class.getResourceAsStream("/legacyconnector/v1_7_10/field-order.txt")) {
-            if (in != null) {
-                for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
-                    String[] p = line.trim().split(" ");
-                    if (p.length > 1) order.put(p[0], java.util.Arrays.copyOfRange(p, 1, p.length));
-                }
-            }
-        } catch (java.io.IOException ignored) {
-            // no table: indices follow the shim's declaration order
-        }
-        return vanillaOrder = order;
+        return org.kylepitcock.legacyconnector.compat.jdk.LegacyFieldOrder.table("1.7.10");
     }
 
     @SuppressWarnings("unchecked")
