@@ -50,12 +50,17 @@ public final class PositionColorTexClient1201 {
     }
 
     /**
-     * The call row's helper for {@code GameRenderer.getPositionColorTexShader()}: the program, or (when it did not load) vanilla's beacon beam
-     * program, whose first three attributes are position, colour and uv in this order (APPROXIMATION: it adds fog).
+     * The call row's helper for {@code GameRenderer.getPositionColorTexShader()}: the program, or vanilla's beacon beam program, whose first three
+     * attributes are position, colour and uv in this order (APPROXIMATION: it adds fog), when the program did not load or while an Iris shader pack
+     * replaces the core shaders: Iris skips a draw with a program it did not make there and answers its own for vanilla's getters, as it did
+     * for 1.20.1's {@code position_color_tex} (a model drawn in this format drew nothing under a pack).
      */
     public static ShaderInstance get() {
-        ShaderInstance current = shader;
-        return current != null ? current : GameRenderer.getRendertypeBeaconBeamShader();
+        return choose(shader, org.kylepitcock.legacyconnector.compat.IrisState.overridingShaders(), GameRenderer::getRendertypeBeaconBeamShader);
+    }
+
+    static ShaderInstance choose(ShaderInstance own, boolean packOverrides, java.util.function.Supplier<ShaderInstance> vanilla) {
+        return own != null && !packOverrides ? own : vanilla.get();
     }
 
     /** The field rows' helper for {@code RenderStateShard.POSITION_COLOR_TEX_SHADER}. */
