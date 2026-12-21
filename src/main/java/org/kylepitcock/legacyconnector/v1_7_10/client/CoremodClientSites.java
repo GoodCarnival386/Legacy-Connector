@@ -78,7 +78,7 @@ public final class CoremodClientSites {
      */
     private static void onRenderArm(net.neoforged.neoforge.client.event.RenderArmEvent e) {
         var player = e.getPlayer();
-        if (ArmEventClaim.isClaimed(e) || drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
+        if (drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
                 || !(CoremodSites.Client.FIRST_PERSON_ARM.active() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || CoremodSites.Client.FIRST_PERSON_ARM_END.active()
                         || CoremodSites.Client.FIRST_PERSON_ARM_START.active()))
             return;
@@ -101,6 +101,12 @@ public final class CoremodClientSites {
                 return;
             }
             e.setCanceled(true);
+            if (!legacyArm && renderer != null && renderer.modelBipedMain != null) {
+                // 1.7.10's renderFirstPersonArm posed the player model (onGround 0, all angles 0) between its head and its tail: an end hook copies
+                // the model's arm into a suit's arm, and the model otherwise holds the pose of its last third-person use
+                renderer.modelBipedMain.onGround = 0.0F;
+                renderer.modelBipedMain.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, legacy);
+            }
             if (legacyArm) {
                 renderer.renderFirstPersonArm(legacy);
             } else if (draws && net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)

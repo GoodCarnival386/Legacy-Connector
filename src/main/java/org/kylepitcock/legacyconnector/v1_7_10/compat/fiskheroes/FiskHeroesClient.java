@@ -6,17 +6,13 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.core.LegacyModRecord;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
-import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,7 +24,8 @@ import org.slf4j.LoggerFactory;
  * hitbox follows through {@code Entity.setSize} ({@code EntitySizes1710}).</li>
  * <li>{@code orientCameraPre}: flight roll, recoil and camera shake, wall crawling and web rappel flips rotate the view
  * ({@code ViewportEvent.ComputeCameraAngles}); the hook draws into a proxy that accumulates the rotations.</li>
- * <li>{@code renderFirstPersonArm}/{@code renderFirstPersonArmPost}: the suit's own first-person arms ({@code RenderArmEvent}).</li>
+ * <li>{@code renderFirstPersonArm}/{@code renderFirstPersonArmPost}: the suit's own first-person arms, through the generic coremod places of
+ * {@code RenderPlayer.renderFirstPersonArm} ({@code CoremodClientSites.onRenderArm}; a handler of its own here called the same hooks a second time, #151).</li>
  * <li>{@code disableLeftClick}/{@code disableBlockDestruction}: shield blocking and left-click abilities do not attack or break blocks
  * ({@code mixin/MinecraftAttackMixin}, {@code mixin/MultiPlayerGameModeMixin}).</li>
  * </ul>
@@ -41,8 +38,6 @@ public final class FiskHeroesClient {
     private static volatile boolean resolved;
     private static volatile boolean absent;
     private static int failures;
-    private static Method renderArm;
-    private static Method renderArmPost;
     private static Method orient;
     private static Method disableLeftClick;
     private static Method disableBlockDestruction;
@@ -53,8 +48,6 @@ public final class FiskHeroesClient {
 
     public static void register(IEventBus bus) {
         bus.addListener(EventPriority.LOW, FiskHeroesClient::onCameraAngles);
-        // before the generic coremod places of the first-person arm (CoremodClientSites, LOW): they call the same hooks, see ArmEventClaim
-        bus.addListener(EventPriority.NORMAL, FiskHeroesClient::onRenderArm);
     }
 
     private static boolean ready() {
@@ -71,10 +64,6 @@ public final class FiskHeroesClient {
             try {
                 ClassLoader loader = rec.mainClass.getClassLoader();
                 Class<?> client = Class.forName("com.fiskmods.heroes.asm.ASMHooksClient", true, loader);
-                Class<?> renderPlayer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class;
-                Class<?> player = legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class;
-                renderArm = client.getMethod("renderFirstPersonArm", renderPlayer, player);
-                renderArmPost = client.getMethod("renderFirstPersonArmPost", renderPlayer, player);
                 disableLeftClick = client.getMethod("disableLeftClick");
                 disableBlockDestruction = client.getMethod("disableBlockDestruction");
                 Class<?> glProxy = Class.forName("com.fiskmods.heroes.client.animation.GLProxy", true, loader);
@@ -142,35 +131,6 @@ public final class FiskHeroesClient {
                 }
             }
             return null;
-        }
-    }
-
-    // ------------------------------------------------------------------ first-person arm
-
-    private static void onRenderArm(RenderArmEvent e) {
-        if (!enabled() || e.isCanceled() || e.getArm() != e.getPlayer().getMainArm() || e.getPlayer() != Minecraft.getInstance().player) return;
-        org.kylepitcock.legacyconnector.v1_7_10.client.ArmEventClaim.claim(e);
-        try {
-            var render = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
-            Object legacy = EntityBridge.wrap(e.getPlayer());
-            RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-            if (e.getPlayer() instanceof net.minecraft.client.player.AbstractClientPlayer skinned) RenderContext.bindTexture(skinned.getSkin().texture()); // as renderItemInFirstPerson
-            try {
-                boolean defaultArm = (boolean) renderArm.invoke(null, render, legacy);
-                if (!defaultArm) e.setCanceled(true);
-                // 1.7.10's renderFirstPersonArm posed the player model between the hook at its start and the one at its end
-                // (onGround 0, all angles 0): the suit's arm copies the player model's arm in the end hook, and the model held the pose of its last use
-                var main = render.modelBipedMain;
-                if (main != null && legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
-                    main.onGround = 0.0F;
-                    main.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, entity);
-                }
-                renderArmPost.invoke(null, render, legacy);
-            } finally {
-                RenderContext.end();
-            }
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            failed("first-person arm", ex);
         }
     }
 
