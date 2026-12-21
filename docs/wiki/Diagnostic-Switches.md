@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-212 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+213 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (35)
+### Debug (36)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ How they behave:
 | `legacyconnector.particleDebug` | flag | `false` | runtime | Logs which legacy particle classes spawn near the camera. |
 | `legacyconnector.placementDiag` | string | `unset` | runtime | Any value: the 1.12.2 placement self test adds the legacy checks to every failure line. |
 | `legacyconnector.realLevelGuard` | flag | `false` | runtime | Guards against legacy code reaching the real ServerLevel from generation threads (also on with legacytest.autostop). |
+| `legacyconnector.secondViewProbe` | flag | `false` | runtime | Whole second views (a mod's EntityRenderer.renderWorld) record what each frame drew and where its first block entity landed (SecondWorldView.lastFrameReport; reads the depth buffer back). |
 | `legacyconnector.skyDiag` | flag | `false` | runtime | 1.7.10 client: logs which legacy sky, cloud and weather renderers a dimension uses and the camera they get. |
 | `legacyconnector.softlink` | string | `degrade` | runtime | 1.20.1 soft link: strict makes the no-op and default stand-ins of missing 1.21.1 members throw (our tests); anything else degrades quietly and counts. |
 | `legacyconnector.soundDebug` | flag | `false` | runtime | Logs every legacy sound handed to the sound engine. |
@@ -171,12 +172,12 @@ How they behave:
 | `legacyconnector.locatable.madeMin` | int | `8` | runtime | Non-natural blocks a legacy generator run must place to be recorded as a locatable structure. |
 | `legacyconnector.mc1102` | string | `unset` | loader | true or false: 1.10.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
 | `legacyconnector.mc1112` | string | `unset` | loader | true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
+| `legacyconnector.mc1152` | string | `unset` | loader | true or false: 1.15.2 source-version handling on or off (off: Forge 1.15.2 jars are not taken as 1.15.2; those with MCP names fall to 1.16.5), wins over the config key. |
 | `legacyconnector.mc1165` | string | `unset` | loader | true or false: 1.16.5 source-version handling on or off (off: Forge 1.16.5 jars are not taken), wins over the config key. |
 | `legacyconnector.mc1171` | string | `unset` | loader | true or false: 1.17.1 source-version handling on or off (off: such jars are translated as if they were 1.18.2 jars), wins over the config key. |
 | `legacyconnector.mc1182` | string | `unset` | loader | true or false: 1.18.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 or 1.19.2 jars), wins over the config key. |
 | `legacyconnector.mc1192` | string | `unset` | loader | true or false: 1.19.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 jars), wins over the config key. |
 | `legacyconnector.mc125` | string | `unset` | loader | true or false: 1.2.5 hosting on or off, wins over the config key. |
-| `legacyconnector.mc132` | string | `unset` | loader | true or false: 1.3.2 hosting on or off, wins over the config key. |
 | `legacyconnector.mc172` | string | `unset` | loader | true or false: 1.7.2 hosting on or off, wins over the config key. |
 | `legacyconnector.mc189` | string | `unset` | loader | true or false: 1.8.9 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
 | `legacyconnector.mc194` | string | `unset` | loader | true or false: 1.9.4 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |

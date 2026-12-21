@@ -113,6 +113,27 @@ class LegacyFieldOrderTest {
                 Arrays.asList(ReflectionCompat.getDeclaredFields(furnace)).indexOf(furnace.getDeclaredField("metaSmeltingList")));
     }
 
+    /**
+     * RedPower 2 (1.2.5 and 1.4.7) takes StringTranslate.getDeclaredFields()[1] as the translation Properties. Forge 1.6.4's StringTranslate
+     * has no translateTable (its field 1 is equalSignSplitter): 1.4.7 and 1.5.2 mods count their own version's fields.
+     */
+    @Test
+    void pre16ModsGetTheirOwnVersionsOrder() throws Exception {
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.4.7"));
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.5.2"));
+        Class<?> translate = Class.forName("legacyconnector.v1_7_10.net.minecraft.util.StringTranslate", false, LegacyFieldOrderTest.class.getClassLoader());
+        for (String version : new String[] {"1.4.7", "1.2.5", "1.5.2"}) {
+            Field[] fields = LegacyFieldOrder.declaredFieldsAs(translate, version);
+            assertEquals("instance", fields[0].getName(), version);
+            assertEquals("translateTable", fields[1].getName(), version);
+        }
+        assertEquals("equalSignSplitter", LegacyFieldOrder.declaredFieldsAs(translate, "1.6.4")[1].getName());
+        // Thermal Expansion 1.5.2's FurnaceRecipes #3 (Forge's metaSmeltingList) holds in 1.5.2's own table too
+        Class<?> furnace = Class.forName("legacyconnector.v1_7_10.net.minecraft.item.crafting.FurnaceRecipes", false, LegacyFieldOrderTest.class.getClassLoader());
+        assertEquals("metaSmeltingList", LegacyFieldOrder.declaredFieldsAs(furnace, "1.5.2")[3].getName());
+        assertEquals("metaSmeltingList", LegacyFieldOrder.declaredFieldsAs(furnace, "1.4.7")[3].getName());
+    }
+
     @Test
     void otherClassesKeepTheJvmOrder() {
         assertArrayEquals(String.class.getDeclaredFields(), ReflectionCompat.getDeclaredFields(String.class));

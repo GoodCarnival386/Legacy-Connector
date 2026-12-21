@@ -45,6 +45,9 @@ public final class Mcp1165Names {
     static final String MEMBERS = "legacyconnector/mappings/1.16.5/srg-mojang.tsv";
 
     private static volatile Mcp1165Names instance;
+    private static final Map<String, Mcp1165Names> BY_VERSION = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The game version whose names this instance renames to ("1.16.5", or "1.15.2" for forward stage A0). */
+    String version = "1.16.5";
 
     /** MCP class name to Mojang 1.16.5 class name (only where they differ). */
     final Map<String, String> classes;
@@ -68,13 +71,30 @@ public final class Mcp1165Names {
         return n;
     }
 
+    /**
+     * The renaming of a jar of {@code sourceVersion} ("1.16.5" is {@link #get()}; "1.15.2" reads {@code legacyconnector/mappings/1.15.2/}, the same tables
+     * built from MCPConfig 1.15.2 and Mojang's 1.15.2 mappings).
+     */
+    public static Mcp1165Names get(String sourceVersion) {
+        if (sourceVersion.equals("1.16.5")) return get();
+        return BY_VERSION.computeIfAbsent(sourceVersion, v -> {
+            Mcp1165Names n = new Mcp1165Names(read("legacyconnector/mappings/" + v + "/mc-classes.tsv", false), read("legacyconnector/mappings/" + v + "/srg-mojang.tsv", true));
+            n.version = v;
+            return n;
+        });
+    }
+
     /** True when the build carries the tables (a jar built without them cannot host 1.16.5 mods). */
     public boolean available() {
         return !classes.isEmpty() && !members.isEmpty();
     }
 
     private static Map<String, String> read(String resource) {
-        Map<String, String> map = new HashMap<>(resource.equals(MEMBERS) ? 64_000 : 8_000);
+        return read(resource, resource.equals(MEMBERS));
+    }
+
+    private static Map<String, String> read(String resource, boolean members) {
+        Map<String, String> map = new HashMap<>(members ? 64_000 : 8_000);
         try (InputStream in = Mcp1165Names.class.getClassLoader().getResourceAsStream(resource)) {
             if (in == null) return Map.of();
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -304,6 +324,8 @@ public final class Mcp1165Names {
         if (r != null) return r;
         List<Map<String, Set<String>>> out = new ArrayList<>();
         for (ForwardStage stage : ForwardStage.ALL) {
+            // stage A0 renames 1.15.2's names: a 1.16.5 jar's strings never meet them
+            if (stage.source().equals("1.15.2") && !version.equals("1.15.2")) { out.add(new HashMap<>()); continue; }
             Map<String, Set<String>> renames = new HashMap<>();
             byte[] table = stage.read("mc-members.tsv");
             if (table != null) {

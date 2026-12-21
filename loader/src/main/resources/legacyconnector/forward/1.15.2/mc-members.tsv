@@ -1,0 +1,21 @@
+# 1.15.2 -> 1.16.5 (forward stage A0): renamed methods and fields (owner TAB name TAB descriptor (fields: ":" + descriptor) TAB new name TAB provenance). Owners and descriptors in the names after every class rename of the chain.
+# Only renames that keep the semantics belong here (the Style mutators of 1.15 return the same object, 1.16 a copy: not a rename, see docs/wiki/Legacy-1.15.2.md).
+net/minecraft/network/chat/Component	getColoredString	()Ljava/lang/String;	getString	hand
+net/minecraft/network/chat/TranslatableComponent	getColoredString	()Ljava/lang/String;	getString	hand
+net/minecraft/network/chat/TextComponent	getColoredString	()Ljava/lang/String;	getString	hand
+net/minecraft/world/item/Item	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	hand
+net/minecraft/world/item/AxeItem	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	hand
+net/minecraft/world/item/ShovelItem	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	hand
+net/minecraft/world/item/HoeItem	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	hand
+net/minecraft/world/item/PickaxeItem	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	hand
+net/minecraft/world/item/ItemStack	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	hand
+net/minecraft/world/entity/Entity	isUnderLiquid	(Lnet/minecraft/tags/Tag;)Z	isEyeInFluid	hand
+net/minecraft/world/entity/player/Player	isUnderLiquid	(Lnet/minecraft/tags/Tag;)Z	isEyeInFluid	hand
+net/minecraft/server/level/ServerPlayer	isUnderLiquid	(Lnet/minecraft/tags/Tag;)Z	isEyeInFluid	hand
+net/minecraft/world/entity/LivingEntity	isUnderLiquid	(Lnet/minecraft/tags/Tag;)Z	isEyeInFluid	hand
+net/minecraft/data/recipes/ShapedRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/ShapedRecipeBuilder;	unlockedBy	hand
+net/minecraft/data/recipes/ShapelessRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/ShapelessRecipeBuilder;	unlockedBy	hand
+net/minecraft/data/recipes/SimpleCookingRecipeBuilder	unlocks	(Ljava/lang/String;Lnet/minecraft/advancements/CriterionTriggerInstance;)Lnet/minecraft/data/recipes/SimpleCookingRecipeBuilder;	unlockedBy	hand
+net/minecraft/core/Direction	getRandomFace	(Ljava/util/Random;)Lnet/minecraft/core/Direction;	getRandom	hand
+net/minecraft/world/entity/ai/attributes/Attribute	getName	()Ljava/lang/String;	getDescriptionId	hand
+net/minecraft/server/level/ServerLevel	getDimensionSpecificSpawn	()Lnet/minecraft/core/BlockPos;	getSharedSpawnPos	hand

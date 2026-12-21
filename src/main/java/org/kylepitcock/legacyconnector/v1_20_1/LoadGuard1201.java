@@ -682,6 +682,32 @@ public final class LoadGuard1201 {
         }
     }
 
+    /**
+     * The id of the native (not translated) mod whose jar holds {@code owner}, or null when the owner is a translated legacy mod's class or unknown. A
+     * legacy mod that misses a member of a NATIVE 1.21.1 mod (GeckoLib 4 for 1.21.1 no longer has {@code GeckoLib.initialize()}) is not a version mismatch
+     * the original loader had: it is an API of the library's 1.20.1 build that the layer does not translate for the native build yet.
+     */
+    public static String nativeModOf(String owner) {
+        try {
+            Class<?> c = Class.forName(owner, false, Thread.currentThread().getContextClassLoader());
+            String module = c.getModule().getName();
+            if (module == null) return null;
+            for (var file : net.neoforged.fml.ModList.get().getModFiles()) {
+                if (!module.equals(file.moduleName())) continue;
+                java.util.Set<String> legacy = Forge1201Runtime.modIds();
+                String first = null;
+                for (var mod : file.getMods()) {
+                    if (legacy.contains(mod.getModId())) return null;
+                    if (first == null) first = mod.getModId();
+                }
+                return first;
+            }
+            return null;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException notFound) {
+            return null;
+        }
+    }
+
     /** The class a JVM {@code NoSuchMethodError}/{@code NoSuchFieldError} message names ({@code 'void a.b.C.m(x.Y)'}, {@code 'int a.b.C.f'}), or null. */
     static String memberOwner(String message) {
         if (message == null) return null;
@@ -715,7 +741,11 @@ public final class LoadGuard1201 {
             // a member another installed mod lacks: the two mods' versions do not match, as they would not on the original loader; leaving this mod
             // out would not help it, so it is kept
             LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
-            if (first) LOG.error("Legacy {} mod {} uses {} in its {} handler, which the installed version of that mod does not have (the two versions do not "
+            String nativeMod = nativeModOf(otherMod);
+            if (first && nativeMod != null) LOG.error("Legacy {} mod {} uses {} in its {} handler, which the installed native 1.21.1 build of {} no longer has: "
+                    + "Legacy Connector does not translate that part of the library's {} API for its 1.21.1 build yet (a gap of the layer, not of the mod). The "
+                    + "failure is contained and the mod is kept; that part of it may be missing", version, modId, otherMod, eventName, nativeMod, version, t);
+            else if (first) LOG.error("Legacy {} mod {} uses {} in its {} handler, which the installed version of that mod does not have (the two versions do not "
                     + "match, also on the original loader). The failure is contained and the mod is kept; that part of it may be missing", version, modId,
                     otherMod, eventName, t);
             else LOG.error("Legacy {} mod {} threw again in its {} handler: {}", version, modId, eventName, root.toString());

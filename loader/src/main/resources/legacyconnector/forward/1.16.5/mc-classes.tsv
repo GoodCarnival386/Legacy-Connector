@@ -218,8 +218,7 @@ net/minecraft/util/RewindableStream	org/kylepitcock/legacyconnector/v1_16_5/migr
 # boss bar packet (round 10, wide rows): 1.17 made the operation enum private and builds the packet per operation (BossEvent1165)
 net/minecraft/network/protocol/game/ClientboundBossEventPacket$Operation	org/kylepitcock/legacyconnector/v1_16_5/migrate/BossEvent1165$Operation	hand
 
-# loot (round 10, fork C): 1.16's gson serializers of the match tool condition and of loot pools, which 1.20.5 reads through codecs
-net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
+# loot (round 10, fork C): 1.16's gson serializers of loot pools (the match tool condition: forward/1.18.2, which 1.16.5 jars pass too), which 1.20.5 reads through codecs
 net/minecraft/world/level/storage/loot/LootPool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	hand
 
 # packets (round 10, fork B): 1.17 dropped the container click confirmation (an empty bundle stands in, Packets1165) and made the interact action private

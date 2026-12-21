@@ -463,6 +463,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc1182Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1171Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1165Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1152Jars.configure(LibraryBridges.readConfig(modsDir));
             // addons' class patches (loader API LegacyClassPatcher): read before any jar is translated, part of each patched jar's cache key
             org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.init(modsDir, LibraryBridges.readConfig(modsDir));
             if (Mc125Jars.enabled()) {
@@ -683,6 +684,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             for (LegacyJar j : LibraryBridges.hostEngineLibraries(legacy)) {
                 LOG.info("Legacy Connector: {} {}", j.fileName(), j.notes.get(j.notes.size() - 1));
             }
+            // a skipped engine mod's settings that its installed native replacement reads under another name (Oculus' shader pack choice to Iris)
+            for (String line : LibraryBridges.carryEngineConfigs(legacy, gameDir.resolve("config"))) LOG.info("Legacy Connector: {}", line);
             LegacyApiLibraries1122.clearInPlace();
             org.kylepitcock.legacyconnector.loader.compat.TinkersApiRelocation1122.apply(modsDir, legacy, LibraryBridges.seenModernIds());
             // a 1.12.2 mod a native mod of the same id replaces (experimental.nativeApiLibraries, on by default): its jar is that mod's API library
@@ -894,6 +897,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LoaderFlags.FORGE1201_SERVICES.set(String.join(",", forge1201Services));
             if (!forge1201Services.isEmpty()) LOG.info("Legacy Connector: legacy ModLauncher service(s) run before the game starts: {}", forge1201Services);
             Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
+            for (String line : org.kylepitcock.legacyconnector.loader.transform.SourceCoremodNotes.apply(loading)) LOG.warn("Legacy Connector: {}", line);
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);
                 if (q == null) continue;
@@ -2064,7 +2068,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {

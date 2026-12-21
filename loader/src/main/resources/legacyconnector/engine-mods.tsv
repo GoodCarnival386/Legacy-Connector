@@ -3,6 +3,8 @@
 # Client-side conveniences (Inventory Tweaks, JourneyMap, Custom Main Menu, ...) are NOT listed: they are loaded like any other legacy mod.
 # id (lower case legacy mod id) TAB Minecraft versions it applies to (comma separated; the loader matches by id alone) TAB display names the site data lists it under ("|"-separated, optional)
 # TAB modern replacement (optional) TAB reason (shown in the report and on the site)
+# [TAB config files the installed native replacement reads under another name: <native mod id>:<file>><file>, comma separated, relative to config/;
+#  copied once when the old file exists and the new one does not (LibraryBridges.carryEngineConfigs)]
 fastcraft	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	FastCraft	ModernFix + FerriteCore	1.7.10 performance patches; not applicable to 1.21.1
 archaicfix	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	ArchaicFix	ModernFix + FerriteCore	1.7.10 bug-fix/performance patches; not applicable to 1.21.1
 hodgepodge	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Hodgepodge		1.7.10 bug-fix patches; not applicable to 1.21.1
@@ -75,7 +77,8 @@ rubidium_extra	1.20.1	Rubidium Extra|Embeddium Extra	Sodium Extra	Sodium add-on 
 embeddiumplus	1.20.1	Embeddium Plus|Embeddium++	Sodium Extra	Sodium add-on for Forge 1.20.1; use the native 1.21.1 version
 embeddium_extras	1.20.1	Embeddium Extras	Sodium Extra	Sodium add-on for Forge 1.20.1; use the native 1.21.1 version
 magnesium	1.20.1	Magnesium	Sodium Extra	Sodium add-on for Forge 1.20.1; use the native 1.21.1 version
-oculus	1.20.1	Oculus	Iris	Iris shader engine port for Forge 1.20.1; install Iris
+oculus	1.20.1	Oculus	Iris	Iris shader engine port for Forge 1.20.1 (also shipped as forks under the same id, such as Mekalus); install Iris, which takes over its shader settings	iris:oculus.properties>iris.properties
+colorwheel	1.20.1	Colorwheel	Colorwheel (native 1.21.1)	Iris add-on (Flywheel rendering under shader packs); needs Oculus, which the layer does not host; install the native 1.21.1 build with Iris
 sodium	1.20.1	Sodium	Sodium	rendering engine; install the native 1.21.1 version
 iris	1.20.1	Iris Shaders	Iris	shader engine; install the native 1.21.1 version
 immediatelyfast	1.20.1	ImmediatelyFast	ImmediatelyFast	rendering performance patch; install the native 1.21.1 version

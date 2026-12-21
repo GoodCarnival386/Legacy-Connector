@@ -624,8 +624,15 @@ tasks.named('processResources') {
     // tools/dev/check_runtime_resources.py (part of check) fails when the runtime reads a resource that neither source set holds.
     dependsOn(':loader:extractMappings', ':loader:genSrgMojang1201', ':loader:genSrgMojang1192')
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/legacy')) {
-        include '1.4.7/notch.txt', '1.5.2/notch.txt', '1.6.4/notch.txt', '1.12.2/fields.txt', '1.7.10/hierarchy.txt'
+        include '1.4.7/notch.txt', '1.5.2/notch.txt', '1.6.4/notch.txt', '1.4.7/fields.txt', '1.5.2/fields.txt', '1.6.4/fields.txt', '1.12.2/fields.txt', '1.7.10/hierarchy.txt'
         into 'legacyconnector/legacy'
+    }
+    // NotchNames.forwardField: a pre-1.7 mod's reflective field names go through the same class and field forwards as its bytecode; under their own
+    // folder so the runtime's copies never stand in for the loader's tables
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
+        include '1.4.7/class-renames.tsv', '1.5.2/class-renames.tsv', '1.6.4/class-renames.tsv'
+        include '1.4.7/member-*.tsv', '1.5.2/member-*.tsv', '1.6.4/member-*.tsv'
+        into 'legacyconnector/forward-names'
     }
     from(project(':loader').layout.buildDirectory.dir('generated/mappings/legacyconnector/mappings')) {
         include '1.4.7/*.csv', '1.5.2/*.csv', '1.6.4/*.csv', '1.7.10/*.csv', '1.12.2/*.csv'
@@ -678,9 +685,10 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     classpath = configurations.loaderTools
     // 1.19.2 jars (recognised per jar, or gap.source=1.19.2) read legacyconnector/mappings/1.19.2/srg-mojang.tsv as a resource (SrgMojangTable.loadChain)
     dependsOn ':loader:genSrgMojang1192', ':loader:genSrgIdentityChanges1192', ':loader:genSrgMojang1182', ':loader:genSrgIdentityChanges1182',
-            ':loader:genSrgMojang1171', ':loader:genSrgIdentityChanges1171', ':loader:genSrgMojang1165', ':loader:genSrgIdentityChanges1165'
+            ':loader:genSrgMojang1171', ':loader:genSrgIdentityChanges1171', ':loader:genSrgMojang1165', ':loader:genSrgIdentityChanges1165',
+            ':loader:genSrgMojang1152', ':loader:genSrgIdentityChanges1152'
     classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1182'),
-            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1171'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'))
+            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1171'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1152'))
     systemProperty 'gap.mc', mcVersion
     if (project.findProperty('gap.source')) systemProperty 'gap.source', project.findProperty('gap.source').toString() // offline chain experiment: 1.19.2 jars run stage C then D
     if (project.findProperty('gap.srgOverlay')) systemProperty 'gap.srgOverlay', project.findProperty('gap.srgOverlay').toString() // EXPERIMENTAL 1.19.2: second SRG table whose names win (ids still present in 1.20.1)
@@ -735,6 +743,8 @@ registerGap('gap1171', '1.17.1', ':loader:genSrgMojang1171', 'generated/srg-moja
 // forward stages A1, A2, B and C. A raw run (no translation) also needs
 // -Pgap.extraRenames=<loader/build/generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/mc-classes.tsv> (MCP class names -> Mojang names)
 registerGap('gap1165', '1.16.5', ':loader:genSrgMojang1165', 'generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/srg-mojang.tsv')
+// 1.15.2 (docs/wiki/Legacy-1.15.2.md): like gap1165, with forward stage A0 first (the jars are recognised as 1.15.2 per jar)
+registerGap('gap1152', '1.15.2', ':loader:genSrgMojang1152', 'generated/srg-mojang-1152/legacyconnector/mappings/1.15.2/srg-mojang.tsv')
 
 // Offline mixin target census of Forge 1.20.1 jars (no game): ./gradlew mixinSurvey1201 -PsurveyJars=dir1,dir2 [-PsurveyReport=file]; ranked by tools/dev/mixin_census_1201.py
 tasks.register('mixinSurvey1201', JavaExec) {

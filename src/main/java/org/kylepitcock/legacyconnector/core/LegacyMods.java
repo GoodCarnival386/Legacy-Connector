@@ -443,7 +443,8 @@ public final class LegacyMods {
     }
 
     /** 1.13 and later legacy versions are remapped in place onto the modern game rather than run through a shim. */
-    private static boolean hostedInPlace(String version) {
+    /** True for the versions hosted in place on the modern pipeline (1.13 and newer), false for those that run through a shim. */
+    public static boolean hostedInPlace(String version) {
         if (version == null || !version.startsWith("1.")) return false;
         int end = version.indexOf('.', 2);
         try {

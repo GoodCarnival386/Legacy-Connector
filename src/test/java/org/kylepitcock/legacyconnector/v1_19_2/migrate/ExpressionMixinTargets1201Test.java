@@ -185,8 +185,26 @@ class ExpressionMixinTargets1201Test {
             case Type.BYTE -> byte.class;
             case Type.SHORT -> short.class;
             case Type.CHAR -> char.class;
-            default -> Class.forName(t.getClassName(), false, ExpressionMixinTargets1201Test.class.getClassLoader());
+            default -> Class.forName(RENAMED.getOrDefault(t.getInternalName(), t.getInternalName()).replace('/', '.'), false,
+                    ExpressionMixinTargets1201Test.class.getClassLoader());
         };
+    }
+
+    /** The class renames of mc-classes.tsv: a row names the 1.20.1 type ({@code Enchantment}), the translated handler holds the layer's ({@code LegacyEnchantment}). */
+    private static final java.util.Map<String, String> RENAMED = renamed();
+
+    private static java.util.Map<String, String> renamed() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        try {
+            for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mc-classes.tsv"))) {
+                if (l.isBlank() || l.startsWith("#")) continue;
+                String[] c = l.split("	");
+                if (c.length >= 2 && !c[1].isBlank()) out.put(c[0].trim(), c[1].trim());
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out;
     }
 
     private static MethodNode method(String owner, String name, String desc) throws Exception {

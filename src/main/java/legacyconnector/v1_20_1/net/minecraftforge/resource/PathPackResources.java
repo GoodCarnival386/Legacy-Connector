@@ -101,6 +101,14 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
     }
 
     /**
+     * Forge 1.19.2's {@code hasResource(name)}: whether the file at {@link #resolve resolve(name)} exists. Subclasses override it (a pack that
+     * also answers for a generated {@code pack.mcmeta}) and call it for the plain answer.
+     */
+    protected boolean hasResource(String name) {
+        return java.nio.file.Files.exists(resolve(name));
+    }
+
+    /**
      * Whether a subclass overrides {@link #resolve} (Forge 1.19.2-1.20.1 read every file through it: a pack over a jar or an archive maps paths there)
      * or 1.19.2's {@link #getResource(String)}: then this class reads through them, as Forge did. Packs that override neither read through 1.21.1's
      * superclass, which reads the same root.

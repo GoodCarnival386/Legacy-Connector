@@ -123,7 +123,13 @@ public enum LegacyVersion {
      * ({@code transform.Notch125To147} with the table {@code mappings/1.3.2/notch-to-147.tsv} of {@code :loader:genMappings125}) and hosted as {@link #V1_4_7}.
      * Toggle {@code versions.minecraft132} ({@link Mc132Jars}). Declared last so the other ordinals stay.
      */
-    V1_3_2("1.3.2", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/");
+    V1_3_2("1.3.2", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/"),
+    /**
+     * Minecraft 1.15.2 (Forge 31; Forge 29 to 31 jars), a SOURCE version only, one stage in front of {@link #V1_16_5}: the jar's MCP class names and ids are renamed to
+     * Mojang's 1.15.2 names ({@code transform.Mcp1165Names.get("1.15.2")}), then it is translated in place as a {@link #V1_20_1} jar with forward stage A0
+     * ({@code legacyconnector/forward/1.15.2/}: 1.15.2 to 1.16.5) in front of stages A1, A2, B, C and D ({@link Mc1152Jars}). Last, so the other versions keep their ordinals.
+     */
+    V1_15_2("1.15.2", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/");
 
 
     /**
@@ -182,7 +188,7 @@ public enum LegacyVersion {
     /** The family whose shim this version's jars link against (1.5.2 and 1.6.4 use the 1.7.10 one), or null when it has its own shim. */
     public LegacyVersion forward() {
         if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9) return V1_12_2;
-        if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5) return V1_20_1;
+        if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5 || this == V1_15_2) return V1_20_1;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5 || this == V1_3_2 || this == V1_7_2 ? V1_7_10 : null;
     }
 

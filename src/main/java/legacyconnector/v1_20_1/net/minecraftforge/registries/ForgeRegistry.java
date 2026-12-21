@@ -18,6 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Forge 1.20.1's concrete registry class (mods cast {@code ForgeRegistries.X} to it for the numeric ids). The facade is {@link ForgeRegistryWrapper}. */
 public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IForgeRegistryModifiable<V> {
+    /** Forge's log marker for registry messages (mods log their own registry lines with it). */
+    public static final org.apache.logging.log4j.Marker REGISTRIES = org.apache.logging.log4j.MarkerManager.getMarker("REGISTRIES");
+
     public int getID(V value) {
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)
@@ -197,8 +200,37 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (((Object) mcc$key()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return (Collection<V>) org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all();
         Registry<V> r = mcc$registryOrNull();
         if (r == null) return java.util.List.of();
-        if (mcc$view() == null) return r.stream().collect(Collectors.toList());
+        // Forge 47's getValues is a read-only view of its map, not a copy: mods call it once per creative tab build (a loop over every item to
+        // find their own); a fresh list of the whole item registry per call froze large packs for seconds while the tabs were built
+        if (mcc$view() == null) return mcc$valuesView(r);
         return r.stream().map(this::mcc$legacy).filter(java.util.Objects::nonNull).collect(Collectors.toList());
+    }
+
+    /** A live read-only set of a registry's entries (iteration in id order, size and lookup answered by the registry). */
+    private static <V> Collection<V> mcc$valuesView(Registry<V> r) {
+        return Collections.unmodifiableSet(new java.util.AbstractSet<V>() {
+            @Override
+            public java.util.Iterator<V> iterator() {
+                return r.iterator();
+            }
+
+            @Override
+            public int size() {
+                return r.size();
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public boolean contains(Object o) {
+                if (o == null) return false;
+                try {
+                    // getResourceKey, not getKey: a defaulted registry answers getKey of a stranger with its default id
+                    return r.getResourceKey((V) o).isPresent();
+                } catch (ClassCastException e) {
+                    return false;
+                }
+            }
+        });
     }
 
     @SuppressWarnings("unchecked")

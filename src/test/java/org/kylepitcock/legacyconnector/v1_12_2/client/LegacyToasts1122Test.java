@@ -160,7 +160,7 @@ class LegacyToasts1122Test {
         int[] seen = new int[2];
         var own = new legacyconnector.v1_12_2.net.minecraft.client.tutorial.ITutorialStep() {
             @Override
-            public void handleMouse(legacyconnector.v1_12_2.net.minecraft.client.MouseHelper mouse) {
+            public void handleMouse(legacyconnector.v1_12_2.net.minecraft.util.MouseHelper mouse) {
                 seen[0] = mouse.deltaX;
             }
 
@@ -173,7 +173,7 @@ class LegacyToasts1122Test {
         };
         field.set(tutorial, own);
         assertSame(own, tutorial.mcc$modStep());
-        var mouse = new legacyconnector.v1_12_2.net.minecraft.client.MouseHelper();
+        var mouse = new legacyconnector.v1_12_2.net.minecraft.util.MouseHelper();
         mouse.deltaX = 7;
         tutorial.handleMouse(mouse);
         tutorial.onHitBlock(null, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(1, 64, 2), null, 0.5F);
