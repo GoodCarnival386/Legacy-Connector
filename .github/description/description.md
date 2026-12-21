@@ -12,7 +12,7 @@
 
 **Run unmodified legacy Forge mods on NeoForge 1.21.1.**
 
-Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.7.2, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod. It's the same idea as Sinytra Connector, but for old Forge mods instead of Fabric. Your original jars are never modified.
+Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.2, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod. It's the same idea as Sinytra Connector, but for old Forge mods instead of Fabric. Your original jars are never modified.
 
 It's **built for mods that only exist on these old versions** and never got a 1.21.1 port. Maturity differs per version (table below), so back up your worlds before you try a new mod set.
 
@@ -44,7 +44,7 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | 1.7.2 | `mods/1.7.2/` | 🧪 Alpha | Forge 1.7.2 mods, run on the 1.7.10 layer as they are |
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
-| 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
+| 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
 | 1.9.4 | `mods/1.9.4/` | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
 | 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
