@@ -23,7 +23,9 @@ public final class LegacyHookTargets {
             "net/minecraft/world/entity/decoration/HangingEntity",
             "net/minecraft/client/multiplayer/ClientPacketListener",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils");
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
+            // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
+            "net/minecraft/server/packs/FilePackResources");
 
     /** {@code owner.selector} of every injector or overwrite of a translated mixin on a watched class (selector without its owner part). */
     private static final Set<String> HOOKS = ConcurrentHashMap.newKeySet();
