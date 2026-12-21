@@ -72,19 +72,39 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
      */
     @Override
     public <T> void registerFluidSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration, mezz.jei.api.helpers.IPlatformFluidHelper<T> helper) {
+        java.util.Set<net.minecraft.world.level.material.Fluid> placeholders = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        try {
+            for (var stack : Jei1122Bridge.untaggedStackDependentFluids()) placeholders.add(stack.getFluid());
+        } catch (RuntimeException | LinkageError e) {
+            // no placeholders: their bare stacks keep the plain uid
+        }
         for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
             if (!(fluid instanceof net.minecraft.world.level.material.FlowingFluid) && !fluid.isSource(fluid.defaultFluidState())) continue;
             if (org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyOf(fluid) == null) continue;
+            boolean placeholder = placeholders.contains(fluid);
             try {
                 registration.registerSubtypeInterpreter(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, fluid,
                         (net.neoforged.neoforge.fluids.FluidStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) -> {
                             var custom = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                            return custom == null || custom.isEmpty() ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : custom.copyTag().toString();
+                            return fluidSubtype(placeholder, custom == null || custom.isEmpty() ? null : custom.copyTag().toString());
                         });
             } catch (IllegalArgumentException alreadyRegistered) {
                 // another mod's plugin interpreted this fluid first
             }
         }
+    }
+
+    /** Subtype data of the bare stack of a placeholder fluid (see {@link #fluidSubtype}). */
+    static final String UNTAGGED = "untagged";
+
+    /**
+     * The subtype of a legacy fluid stack: its tag, or nothing. The bare stack of a placeholder fluid (one that exists only with a tag, Thermal's
+     * potion fluid) gets a subtype of its own: JEI's uid of a stack without subtype is the fluid itself, which is also the grouping uid of every
+     * tagged stack of that fluid, so hiding the bare placeholder hid every potion with it (the Fluid Transposer's bottle fills, #311).
+     */
+    static String fluidSubtype(boolean placeholder, String tag) {
+        if (tag != null) return tag;
+        return placeholder ? UNTAGGED : mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE;
     }
 
     @Override

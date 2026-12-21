@@ -759,7 +759,8 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
         for (var placeholder : untaggedStackDependentFluids()) {
             // JEI's hiding is global: a hidden ingredient also leaves every recipe slot it sits in, and takes the matching entries of the index-linked
             // slots with it (the Fluid Transposer's bottle fills lost their potion entry, #311). Only a placeholder no recipe uses is hidden, and its
-            // bucket with it, so the fluid and its bucket follow one rule.
+            // bucket with it, so the fluid and its bucket follow one rule. The bare stack has a subtype of its own
+            // (LegacyConnectorJeiPlugin.fluidSubtype): without it its uid is the fluid, which JEI also matches as the grouping uid of every tagged stack.
             if (usedByRecipes(runtime, placeholder)) continue;
             fluids.add(placeholder);
             var bucket = placeholder.getFluid().getBucket();
