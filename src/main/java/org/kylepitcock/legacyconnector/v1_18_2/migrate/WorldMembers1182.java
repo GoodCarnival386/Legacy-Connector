@@ -84,7 +84,7 @@ public final class WorldMembers1182 {
         return state.instrument();
     }
 
-    /** A mod entity class's own 1.18.2 {@code canBeControlledByRider()} override, if it has one (public, so by its name). */
+    /** A mod mob class's own 1.18.2 {@code canBeControlledByRider()} override, if it has one (public, so by its name; 1.21.1's classes have none). */
     private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> RIDER_CONTROL = new ClassValue<>() {
         @Override
         protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
@@ -97,15 +97,27 @@ public final class WorldMembers1182 {
         }
     };
 
+    /** Whether a mob class's {@code getControllingPassenger()} is a mod's own (declared outside Minecraft): then it answers as in 1.18. */
+    private static final ClassValue<Boolean> OWN_CONTROLLER = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return !type.getMethod("getControllingPassenger").getDeclaringClass().getName().startsWith("net.minecraft.");
+            } catch (NoSuchMethodException | SecurityException e) {
+                return false;
+            }
+        }
+    };
+
     /**
-     * 1.18.2's {@code Entity.canBeControlledByRider()} (gone in 1.19.4, which folded it into {@code getControllingPassenger}): the entity's own override
-     * when its class has one (a mod's rideable mob), else whether 1.21.1 gives it a controlling passenger (a saddled pig with the rod, a horse, a boat).
+     * 1.18.2's {@code Mob.canBeControlledByRider()} (1.19.4 folded it into {@code getControllingPassenger}): the mob class's own override when a mod
+     * wrote one (Productive Bees' bumble bee), else what 1.18.2's own classes answered ({@link #vanillaRiderControl}).
      */
-    public static boolean canBeControlledByRider(net.minecraft.world.entity.Entity entity) {
-        java.util.Optional<java.lang.reflect.Method> own = RIDER_CONTROL.get(entity.getClass());
+    public static boolean canBeControlledByRider(net.minecraft.world.entity.Mob mob) {
+        java.util.Optional<java.lang.reflect.Method> own = RIDER_CONTROL.get(mob.getClass());
         if (own.isPresent()) {
             try {
-                return (boolean) own.get().invoke(entity);
+                return (boolean) own.get().invoke(mob);
             } catch (java.lang.reflect.InvocationTargetException e) {
                 if (e.getCause() instanceof RuntimeException r) throw r;
                 if (e.getCause() instanceof Error r) throw r;
@@ -114,12 +126,38 @@ public final class WorldMembers1182 {
                 throw new IllegalStateException(e);
             }
         }
-        return entity.getControllingPassenger() != null;
+        return vanillaRiderControl(mob);
     }
 
-    /** {@code super.canBeControlledByRider()} from a mod's override: the game's own answer, without the override. */
-    public static boolean canBeControlledByRiderSuper(net.minecraft.world.entity.Entity entity) {
-        return entity.getControllingPassenger() != null;
+    /** {@code super.canBeControlledByRider()} from a mod's override: what the nearest 1.18.2 class above it answered. */
+    public static boolean canBeControlledByRiderSuper(net.minecraft.world.entity.Mob mob) {
+        return vanillaRiderControl(mob);
+    }
+
+    /**
+     * 1.18.2's own {@code canBeControlledByRider()} bodies, by the nearest of their classes above the mob's: Pig and Strider, a player controller
+     * holding the carrot / warped fungus on a stick in either hand; Llama, false; AbstractHorse, a living controller; Ravager, a living controller and
+     * AI on; Mob, false. The controller is 1.18.2's: a mod class's own {@code getControllingPassenger()}, else the first passenger for those four
+     * classes and none for the rest (1.21.1's vanilla answers add conditions of their own).
+     */
+    static boolean vanillaRiderControl(net.minecraft.world.entity.Mob mob) {
+        for (Class<?> c = mob.getClass(); c != null && c != net.minecraft.world.entity.Mob.class; c = c.getSuperclass()) {
+            if (c == net.minecraft.world.entity.animal.Pig.class) return heldBy(controller(mob), net.minecraft.world.item.Items.CARROT_ON_A_STICK);
+            if (c == net.minecraft.world.entity.monster.Strider.class) return heldBy(controller(mob), net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK);
+            if (c == net.minecraft.world.entity.animal.horse.Llama.class) return false;
+            if (c == net.minecraft.world.entity.animal.horse.AbstractHorse.class) return controller(mob) instanceof net.minecraft.world.entity.LivingEntity;
+            if (c == net.minecraft.world.entity.monster.Ravager.class) return !mob.isNoAi() && controller(mob) instanceof net.minecraft.world.entity.LivingEntity;
+        }
+        return false;
+    }
+
+    /** 1.18.2's {@code getControllingPassenger()} of a mob whose class is one of the four that answered the first passenger, or a mod's. */
+    private static net.minecraft.world.entity.Entity controller(net.minecraft.world.entity.Mob mob) {
+        return OWN_CONTROLLER.get(mob.getClass()) ? mob.getControllingPassenger() : mob.getFirstPassenger();
+    }
+
+    private static boolean heldBy(net.minecraft.world.entity.Entity controller, net.minecraft.world.item.Item item) {
+        return controller instanceof net.minecraft.world.entity.player.Player p && (p.getMainHandItem().is(item) || p.getOffhandItem().is(item));
     }
 
     /**
