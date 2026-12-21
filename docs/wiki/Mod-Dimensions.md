@@ -116,6 +116,10 @@ the mod's chunk generator over its own level (bound when the level loads, `Legac
 level. Before this, decoration on a worker read the other level's chunks while the server thread waited on this one, and the server froze
 on first entry (#526; client scenario `erebus526-two-keys`).
 
+A 1.7.10 dimension loaded under two keys does not freeze: its decoration reads through the generation region, not the other level
+(client scenario `erebus1710-two-keys`, The Erebus 0.4.7). Its mod provider is still the one of the current key's level for both levels
+(`LegacyDimensions.provider(id)`); terrain and mobs of the old key's level come out as the mod makes them.
+
 ## Modern terrain for mod dimensions
 
 Off by default; `worldgen.modernDimensionTerrain = eligible` turns it on for the dimensions it suits: a 1.7.10 mod dimension whose

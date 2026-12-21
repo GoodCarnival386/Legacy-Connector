@@ -862,6 +862,12 @@ public final class RecipeCompat {
                                 + ") could not be read; its " + length + " byte(s): " + io.netty.buffer.ByteBufUtil.hexDump(bytes, 0, Math.min(length, 256)), e);
                     }
                     if (own.isReadable()) unevenStream(serializer, own.readableBytes());
+                    if (recipe == null) {
+                        // a reader that catches its own failure and answers no recipe (it logs its error and the recipe is left out): the same fallback
+                        Object local = LocalRecipes1201.noRecipeRead(id, serializer.getClass().getName(), !isPlaceholder(id) && LocalRecipes1201.localServer());
+                        if (local instanceof Recipe kept) return kept;
+                        return null;
+                    }
                     if (!isPlaceholder(id)) rememberId(recipe, id);
                     return recipe;
                 } finally {

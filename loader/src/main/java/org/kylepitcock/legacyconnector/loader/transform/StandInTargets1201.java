@@ -24,8 +24,8 @@ import java.util.Set;
  * members, so the mixin applies to the stand-in as written when every member it reaches is declared there: shadows, accessors, invokers, overwrites and the
  * methods its injectors select. The stand-ins that qualify, and their declared members, are listed in {@code forward/1.20.1/stand-in-mixin-targets.tsv}
  * (kept equal to the classes by {@code StandInMixinTargets1201Test}); a mixin that reaches a member the stand-in lacks is still dropped, with that member as
- * the reason. Stand-ins of static helpers or interfaces (potion utilities, book access) are not listed: 1.21.1 does their work elsewhere, so a mixin there would
- * only change the mods' own calls.
+ * the reason. Stand-ins of static helpers or interfaces (book access) are not listed when 1.21.1 does their work elsewhere: a mixin there would only change
+ * the mods' own calls. The potion utilities are listed: their put-back tooltip method takes the potion items' tooltips when a mixin hooks it.
  */
 final class StandInTargets1201 {
     private StandInTargets1201() {}

@@ -44,6 +44,14 @@ public final class LocalRecipes1201 {
         return recipe;
     }
 
+    /**
+     * {@link #fallback} for a legacy reader that caught its own failure and answered no recipe (Forge 1.20.1's in-memory connection never ran it either):
+     * the server's recipe for a client of that server, null otherwise.
+     */
+    static Object noRecipeRead(ResourceLocation id, String serializer, boolean local) {
+        return fallback(id, serializer, local, new IllegalStateException("its reader answered no recipe"));
+    }
+
     /** This game runs the server the recipe packet comes from (singleplayer, or the host of a LAN world): false on a dedicated server and a remote client. */
     static boolean localServer() {
         try {
