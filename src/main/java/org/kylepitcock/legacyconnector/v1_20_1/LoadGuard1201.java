@@ -32,7 +32,8 @@ public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
     private static final Map<String, String> FAILED = new ConcurrentHashMap<>();
     /** The failed mods put on the quarantine list (a link failure: left out on the next launch); the others are kept. */
-    private static final java.util.Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
+    /** Mods whose loading failed on a missing API (package-private for tests). */
+    static final java.util.Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
     private static volatile boolean loadingDone;
 
     private LoadGuard1201() {}
@@ -148,7 +149,9 @@ public final class LoadGuard1201 {
             } catch (Throwable t) {
                 // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
                 // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
-                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass())
+                // a mod already left out for a missing API: what fails later (its static init never finished: "Could not initialize class")
+                // follows from that gap, and its handlers must not take the world load down with them
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()) || LEFT_OUT.contains(modId)
                         || org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);

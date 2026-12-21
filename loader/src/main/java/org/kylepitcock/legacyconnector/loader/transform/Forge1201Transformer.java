@@ -1273,7 +1273,7 @@ public final class Forge1201Transformer {
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
-        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim) : null;
+        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim).tables(tables()) : null;
         int palladiumKubejsChanges = 0;
         int palladiumKubejsClassesDropped = 0;
         int palladiumAddonPackChanges = 0;
@@ -1378,6 +1378,10 @@ public final class Forge1201Transformer {
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
+            // Java deserialization behind the layer's deny-by-default filter (as on the shim versions)
+            viaCalls += JavaCompatRedirects.guardDeserialization(node);
+            // a Forge registry delegate read by reflection is the modern holder: a cast to the delegate type converts it
+            viaCalls += DelegateCasts1182.apply(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);

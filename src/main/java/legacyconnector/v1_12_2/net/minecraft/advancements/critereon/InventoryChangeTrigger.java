@@ -54,8 +54,9 @@ public class InventoryChangeTrigger implements ICriterionTrigger<InventoryChange
             if (!key.equals("occupied") && !key.equals("full") && !key.equals("empty"))
                 throw new com.google.gson.JsonSyntaxException("Unsupported inventory slot condition " + key);
         }
-        return new Instance(MinMaxBounds.deserialize(slots.get("occupied")), MinMaxBounds.deserialize(slots.get("full")),
-                MinMaxBounds.deserialize(slots.get("empty")), ItemPredicate.deserializeArray(json.get("items")));
+        // the conditions as read (a hook that rebuilds the advancement writes them back as they were)
+        return (Instance) new Instance(MinMaxBounds.deserialize(slots.get("occupied")), MinMaxBounds.deserialize(slots.get("full")),
+                MinMaxBounds.deserialize(slots.get("empty")), ItemPredicate.deserializeArray(json.get("items"))).mcc$with(json);
     }
 
     public void trigger(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player,
@@ -168,6 +169,8 @@ public class InventoryChangeTrigger implements ICriterionTrigger<InventoryChange
             this.full = full;
             this.empty = empty;
             this.items = items;
+            com.google.gson.JsonObject slots = org.kylepitcock.legacyconnector.v1_12_2.advancement.LegacyJson1122.obj("occupied", occupied, "full", full, "empty", empty);
+            mcc$with(org.kylepitcock.legacyconnector.v1_12_2.advancement.LegacyJson1122.obj("slots", slots.size() == 0 ? null : slots, "items", items == null || items.length == 0 ? null : items));
         }
 
         /** Whether the inventory meets the slot counts and holds every listed item. */

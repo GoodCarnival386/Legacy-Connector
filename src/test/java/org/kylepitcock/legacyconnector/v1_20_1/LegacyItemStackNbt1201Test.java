@@ -519,4 +519,14 @@ class LegacyItemStackNbt1201Test {
         assertNull(stick.get(DataComponents.ENTITY_DATA));
         assertTrue(stick.get(DataComponents.CUSTOM_DATA).copyTag().contains("EntityTag"));
     }
+
+    /** An item a mod made but never registered (PneumaticCraft's Amadron trades held one): written the 1.16 way, not through 1.21.1's codec. */
+    @Test
+    void anUnregisteredItemIsKnown() throws Exception {
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        var item = (net.minecraft.world.item.Item) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(net.minecraft.world.item.Item.class);
+        assertFalse(ItemStackNbt.registered(item));
+        assertTrue(ItemStackNbt.registered(Items.STONE));
+    }
 }

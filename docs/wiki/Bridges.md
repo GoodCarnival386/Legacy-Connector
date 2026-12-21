@@ -676,7 +676,24 @@ once started, `1.12.2 advancements loaded by the server: X of N`.
   legacy listener whose `grantCriterion` awards the criterion. Mods keep firing their triggers from code as in 1.12.
 - **Code:** `AdvancementManager.getAdvancement`, `EntityPlayerMP.getAdvancements().grantCriterion/revokeCriterion/getProgress` are views over the
   modern server's.
-- **Not done:** 1.12 `.mcfunction` rewards, `killing_blow` and damage-type conditions, item/entity NBT conditions.
+- **Built in code:** `new Advancement.Builder(parent, display, rewards, criteria, requirements)` and builders read with `AdvancementManager.GSON` are
+  written back as the 1.12 JSON their parts stand for (`BuiltAdvancements1122`) and converted like the jar files. Criteria of vanilla triggers keep
+  their conditions (the instance classes and the predicates `EntityPredicate`, `LocationPredicate`, `DistancePredicate`, `MobEffectsPredicate`,
+  `DamagePredicate`, `ItemPredicate` keep the 1.12 JSON their constructors or deserializers were given). A criterion of a mod's own trigger carries a
+  reference to the instance the mod built, and the mod's trigger gets that instance when the player's advancements start listening. A mod's own
+  `DisplayInfo` subclass stays the display of the legacy view of the advancement.
+- **Coremod hooks** (Triumph's BNBGamingCore and similar script mods): "advancements about to be built" gets the builders by id at the start of
+  1.21's `ServerAdvancementManager.apply` (views of the files about to load; what a hook removes is left out, what it adds or replaces is converted),
+  "advancement file read" gets each file (the 1.12 file of a mod's advancement), and an event the hook answers is posted on the legacy bus
+  (canceled: the file is left out; its JSON replaces the file). Criterion granted, criterion completed, visibility, list built and functions
+  reloaded were already replayed. "Advancement display read" (the client reading a display in `Advancement.Builder.readFrom`): 1.21 sends its own
+  display, so where a hook is listed the server also sends each display a mod built, written by the mod's own `DisplayInfo.write`, when a player
+  joins and after each reload; the client reads each through the hook (else 1.12's `DisplayInfo.read`) and the legacy view returns it
+  (`AdvancementDisplays1122`). The readers of the vanilla triggers keep the conditions they read: a unit test reads all 1093 criteria of the 1.12.2
+  client jar's advancement files (`LC_MC1122_JAR`) and checks each comes back unchanged. `PlayerAdvancements.progress`, `visible`, `visibilityChanged` (adding marks the advancement's tree for a
+  visibility update) and `shouldBeVisible`, and `AdvancementProgress.criteria`/`requirements`, are views of the modern player's.
+- **Not done:** 1.12 `.mcfunction` rewards, `killing_blow` and damage-type conditions, item/entity NBT conditions, the hook in
+  `AdvancementProgress.isDone` (requirements with negated `!criterion` names).
 
 ## 1.7.10 and 1.11.2 achievements
 
@@ -1240,10 +1257,21 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 - The runtime also answers `getBookmarkOverlay().getIngredientUnderMouse()`, `IIngredientFilter.getFilteredIngredients()` (items and fluids
   the list shows), `IIngredientListOverlay.hasKeyboardFocus()` and `IRecipeRegistry.getRecipeCategory(uid)`; JEI 4's `KeyBindings` fields are
   the modern JEI's own key mappings of the same names, so a rebinding applies to both.
-- Not bridged: other vanilla categories (fuel, brewing from a wrapper that is not the factory's), tag-style subtype handling (the layer gives every
-  legacy item its own subtype interpreter), universal transfer handlers (recorded), adding a bookmark (the modern JEI has no API for it: its
-  `BookmarkList` takes an internal bookmark type with a package-private constructor), and JEI internals beyond the ones above (`ListMultiMap`,
-  `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`, `BasicRecipeTransfer*`, the crafting wrappers).
+- Adding a bookmark through JEI 4's internals (`Internal.getInputHandler()`'s `bookmarkList.add(ingredient)`, FTB Library's bookmark key on its
+  own screens) runs the modern JEI's own bookmark action: the layer offers the ingredient at the mouse through a one-shot global GUI handler
+  and posts a key press of JEI's bookmark key, so JEI adds it the way its key does (false when the key is unbound or bound to a mouse button).
+  On a container screen a container handler's ingredient under the mouse comes first, as for JEI's own key.
+- Every layout a category gets is JEI 4's `RecipeLayout` (`getPosX`/`getPosY`, the recipe's place on the screen; EnderIO keeps it for its 3D
+  block scenes). A category that read the position is laid out again when the recipe is drawn somewhere else. `IRecipeRegistry.createRecipeLayoutDrawable`
+  (a recipe a mod draws on its own screen) is the modern JEI's layout drawable of the bridged category, with `setPosition`, `draw`,
+  `isMouseOver` and `getIngredientUnderMouse`.
+- JEI 4's vanilla plugin classes plugins build on: `FluidStackRenderer` (handed to a fluid slot it gives the capacity; drawn by a mod, the fluid
+  fills the area from the bottom), `ItemStackRenderer`, `RecipeTransferErrorTooltip`, and `BrewingRecipeWrapper` and `SmeltingRecipe`, which become
+  modern brewing and smelting recipes at registration or through `IRecipeRegistry.addRecipe` (removing one hides it). `Constants.RECIPE_GUI_VANILLA`
+  is the layer's own drawing of JEI 4's sheet pieces at the same places (the furnace flame at 82,114 and the arrow at 82,128); JEI's art is not copied.
+- Not bridged: the fuel category, brewing from a wrapper class of the plugin's own, tag-style subtype handling (the layer gives every legacy item its own subtype interpreter), universal transfer
+  handlers (recorded), and JEI internals beyond the ones above (`ListMultiMap`, `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`,
+  `BasicRecipeTransfer*`, the crafting wrappers).
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.

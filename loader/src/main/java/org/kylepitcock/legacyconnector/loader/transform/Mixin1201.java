@@ -1133,11 +1133,28 @@ final class Mixin1201 {
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
         // a row that spells the helper's descriptor out takes the invoker only when it is that same receiver-first shape (Botania's
         // AccessorLivingEntity.callCreateLootContext, row LivingEntity.createLootContext -> Loot1192.entityLootContext(LivingEntity, boolean, DamageSource))
-        if (rule.helperDesc() != null && !rule.helperDesc().equals(d.toString())) return false;
+        String call = d.toString();
+        if (rule.helperDesc() != null && !rule.helperDesc().equals(call)) {
+            // or the same shape with a super class of the target as the receiver (the target class is not public: MineshaftPieces.MineShaftPiece,
+            // whose helper Mineshaft1165 takes a StructurePiece)
+            if (!receiverWidened(rule.helperDesc(), call, target, h)) return false;
+            call = rule.helperDesc();
+        }
         owner.remove(a);
-        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
+        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + call);
         st.standInInstanceTests.putIfAbsent(mixinClass, target);
         return true;
+    }
+
+    /** {@code helperDesc} is {@code call} with its first parameter (the receiver, {@code target}) replaced by a super class of {@code target}. */
+    static boolean receiverWidened(String helperDesc, String call, String target, Mc1201Hierarchy h) {
+        Type[] want = Type.getArgumentTypes(helperDesc);
+        Type[] have = Type.getArgumentTypes(call);
+        if (want.length != have.length || want.length == 0 || !Type.getReturnType(helperDesc).equals(Type.getReturnType(call))) return false;
+        for (int i = 1; i < want.length; i++) if (!want[i].equals(have[i])) return false;
+        if (want[0].getSort() != Type.OBJECT) return false;
+        String receiver = want[0].getInternalName();
+        return receiver.equals(target) || (h != null && h.isSubclassOf(target, receiver));
     }
 
     /**
@@ -3550,6 +3567,7 @@ final class Mixin1201 {
         String newOwner = null;
         // each injector with the rows its selectors name (every row of one class must move to the same new owner)
         java.util.Map<AnnotationNode, List<String>> newNames = new java.util.LinkedHashMap<>();
+        java.util.Map<AnnotationNode, MethodNode> handlerOf = new java.util.HashMap<>();
         List<AnnotationNode> injectors = new ArrayList<>();
         if (!copy) for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
         for (MethodNode m : node.methods) {
@@ -3586,6 +3604,7 @@ final class Mixin1201 {
                         if (!names.contains(newName)) names.add(newName);
                     }
                     newNames.put(a, names);
+                    handlerOf.put(a, m);
                     injectors.add(a);
                 }
             }
@@ -3629,7 +3648,37 @@ final class Mixin1201 {
             mixin.values.set(i + 1, out);
         }
         if (sameBody && st != null) st.sameBodyMoves.put(node.name, new String[] {target, newOwner});
+        if (h != null) {
+            int params = shadowsToStaticParams(node, newOwner, injectors, newNames, handlerOf, new McHostIndex1201(h));
+            if (params > 0 && st != null) st.repair.notes.add("Mixin " + node.name + ": " + params + " handler(s) read the old owner's shadow fields through the"
+                    + " parameter of that type of the static " + newOwner + " method they moved to (@Local argsOnly)");
+        }
         return RETARGETED;
+    }
+
+    /**
+     * The handlers whose new targets ({@link #retargetMovedMethod}) are all static methods of {@code newOwner} in 1.21.1, with those methods'
+     * descriptors, given to {@link org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToStaticParams}. Answers the handlers rewritten.
+     */
+    static int shadowsToStaticParams(ClassNode node, String newOwner, List<AnnotationNode> injectors, java.util.Map<AnnotationNode, List<String>> newNames,
+            java.util.Map<AnnotationNode, MethodNode> handlerOf, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx) {
+        if (!idx.hasClass(newOwner)) return 0;
+        java.util.Map<MethodNode, List<String>> statics = new java.util.LinkedHashMap<>();
+        java.util.Set<MethodNode> notStatic = new java.util.HashSet<>();
+        for (AnnotationNode a : injectors) {
+            MethodNode m = handlerOf.get(a);
+            if (m == null) continue;
+            for (String nn : newNames.get(a)) {
+                int p = nn.indexOf('(');
+                String name = p < 0 ? nn : nn.substring(0, p);
+                org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(newOwner, name);
+                List<String> cands = lk == null ? List.of() : p < 0 ? lk.declared() : lk.declared().contains(nn.substring(p)) ? List.of(nn.substring(p)) : List.of();
+                if (cands.size() != 1 || !Boolean.TRUE.equals(idx.isStatic(newOwner, name, cands.get(0)))) notStatic.add(m);
+                else statics.computeIfAbsent(m, k -> new ArrayList<>()).add(cands.get(0));
+            }
+        }
+        for (MethodNode m : notStatic) statics.remove(m);
+        return statics.isEmpty() ? 0 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToStaticParams.rewrite(node, statics);
     }
 
     /**

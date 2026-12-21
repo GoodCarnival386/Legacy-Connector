@@ -72,4 +72,13 @@ class AlphaTest1165Test {
         assertTrue(FixedFunctionPrograms.sameAlphaTest(false, GL_NOTEQUAL, 0.0F));
         assertFalse(FixedFunctionPrograms.sameAlphaTest(false, AlphaTest1165.GL_GREATER, 0.1F), "a cutout on an untextured draw");
     }
+
+    @Test
+    void positionColorTexDiscardsLikePositionTexColor() {
+        // 1.16's POSITION_COLOR_TEX (SecurityCraft's frame feed quad) is the layer's format in 1.20.1's order; its program drops alpha under 0.1, so
+        // inside a block entity's renderer (no test) the fixed-function program draws it and the feed's alpha 0 sky stays
+        var format = org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201.FORMAT;
+        assertEquals(Boolean.TRUE, AlphaTest1165.coreCutoff(format));
+        assertEquals(AlphaTest1165.coreCutoff(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR), AlphaTest1165.coreCutoff(format));
+    }
 }

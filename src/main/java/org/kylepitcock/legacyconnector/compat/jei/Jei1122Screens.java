@@ -50,8 +50,54 @@ final class Jei1122Screens {
         return Optional.empty();
     }
 
+    /** The ingredient a legacy plugin is bookmarking right now (one key press long), or null. */
+    private static Object bookmarking;
+
+    /**
+     * JEI 4's {@code BookmarkList.add} (FTB Library's bookmark key on its own screens): JEI's own bookmark action for that ingredient. The
+     * ingredient is, for one key press, the ingredient under the mouse of a global handler, and the press of JEI's bookmark key goes through
+     * the screen key event JEI listens to, so JEI bookmarks it as its own key does: added when not bookmarked yet, false when JEI did not
+     * take it (already bookmarked, no JEI, the key unbound or a mouse button).
+     */
+    static boolean bookmark(Object legacy) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Screen screen = mc.screen;
+        if (legacy == null || screen == null || !mc.isSameThread()) return false;
+        net.minecraft.client.KeyMapping key = null;
+        for (var k : mc.options.keyMappings) if ("key.jei.bookmark".equals(k.getName())) key = k;
+        if (key == null || key.isUnbound()) return false;
+        var bound = key.getKey();
+        if (bound.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) return false;
+        int keyCode = bound.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM ? bound.getValue() : -1;
+        int scanCode = bound.getType() == com.mojang.blaze3d.platform.InputConstants.Type.SCANCODE ? bound.getValue() : 0;
+        int modifiers = switch (key.getKeyModifier()) {
+            case CONTROL -> org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL;
+            case SHIFT -> org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT;
+            case ALT -> org.lwjgl.glfw.GLFW.GLFW_MOD_ALT;
+            default -> 0;
+        };
+        Object before = bookmarking;
+        bookmarking = legacy;
+        try {
+            var event = new net.neoforged.neoforge.client.event.ScreenEvent.KeyPressed.Pre(screen, keyCode, scanCode, modifiers);
+            return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        } finally {
+            bookmarking = before;
+        }
+    }
+
+    /** The ingredient being bookmarked as the ingredient under the mouse, while {@link #bookmark} runs. */
+    private static final class Bookmarking implements mezz.jei.api.gui.handlers.IGlobalGuiHandler {
+        @Override
+        public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(IClickableIngredientFactory factory, double mouseX, double mouseY) {
+            Object b = bookmarking;
+            return b == null ? Optional.empty() : clickable(factory, b, new Rect2i((int) mouseX, (int) mouseY, 1, 1));
+        }
+    }
+
     static void register(IGuiHandlerRegistration registration, List<legacyconnector.v1_12_2.mezz.jei.api.gui.IGlobalGuiHandler> globals,
             List<Map.Entry<Class<?>, legacyconnector.v1_12_2.mezz.jei.api.gui.IGuiScreenHandler<?>>> screens) {
+        registration.addGlobalGuiHandler(new Bookmarking());
         for (var g : globals) registration.addGlobalGuiHandler(new Global(g));
         if (screens.isEmpty()) return;
         List<Map.Entry<Class<?>, legacyconnector.v1_12_2.mezz.jei.api.gui.IGuiScreenHandler<?>>> handlers = List.copyOf(screens);

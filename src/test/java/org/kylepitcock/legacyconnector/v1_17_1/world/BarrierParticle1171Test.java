@@ -16,5 +16,7 @@ class BarrierParticle1171Test {
         assertSame(BarrierParticle1171.TYPE, BarrierParticle1171.barrier(), "every read answers the same instance");
         assertFalse(BarrierParticle1171.TYPE.getOverrideLimiter(), "1.16 registered the barrier without overriding the particle limit");
         assertEquals("legacyconnector:barrier", BarrierParticle1171.ID.toString());
+        // named before the registry event: a mod's construction reads particle names (Integrated Dynamics' particle aspects)
+        assertEquals(BarrierParticle1171.ID, org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.getRegistryName(BarrierParticle1171.TYPE));
     }
 }

@@ -8,7 +8,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** Forge 36's {@code RenderTooltipEvent.PostBackground}: Forge posted it between the background and the text; here it comes after both. */
 public class TooltipPostBackground1165 extends TooltipPost1165 {
-    public TooltipPostBackground1165(ItemStack stack, List<? extends FormattedText> lines, PoseStack pose, int x, int y, Font font, int width, int height) {
-        super(stack, lines, pose, x, y, font, width, height);
+    public TooltipPostBackground1165(net.minecraft.client.gui.GuiGraphics graphics, List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> components,
+            ItemStack stack, List<? extends FormattedText> lines, PoseStack pose, int x, int y, Font font, int width, int height) {
+        super(graphics, components, stack, lines, pose, x, y, font, width, height);
     }
 }
