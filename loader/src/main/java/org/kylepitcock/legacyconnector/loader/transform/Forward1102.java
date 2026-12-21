@@ -52,7 +52,7 @@ public final class Forward1102 {
 
     /** @return the number of conversions inserted */
     public static int apply(ClassNode node, Hierarchy h, LegacyVersion source) {
-        if (source != LegacyVersion.V1_10_2) return 0;
+        if (source == null || !source.forwardTableIds().contains(LegacyVersion.V1_10_2.id())) return 0; // 1.10.2 and the older sources chained on it
         Names n = new Names(h);
         int count = 0;
         for (MethodNode m : node.methods) {

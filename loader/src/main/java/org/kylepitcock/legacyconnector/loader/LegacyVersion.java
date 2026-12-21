@@ -190,7 +190,7 @@ public enum LegacyVersion {
         return switch (this) {
             case V1_4_7 -> List.of(V1_6_4.id, V1_5_2.id, id);
             case V1_2_5 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
-            case V1_10_2 -> List.of(V1_11_2.id, id); // 1.10.2 mods have every 1.11.2 delta too
+            case V1_10_2 -> List.of(V1_11_2.id, "1.9-1.10", id); // 1.10.2 mods have every 1.11.2 delta too; "1.9-1.10" holds what 1.9.4 and 1.10.2 share (may be absent)
             case V1_5_2 -> List.of(V1_6_4.id, id);
             default -> List.of(id);
         };

@@ -54,7 +54,7 @@ class Mc1102JarsTest {
         assertEquals("legacyconnector/v1_12_2/", LegacyVersion.V1_10_2.linkPrefix());
         assertFalse(LegacyVersion.V1_10_2.numericIds());
         assertTrue(LegacyVersion.V1_10_2.isSourceOn1122());
-        assertEquals(java.util.List.of("1.11.2", "1.10.2"), LegacyVersion.V1_10_2.forwardTableIds());
+        assertEquals(java.util.List.of("1.11.2", "1.9-1.10", "1.10.2"), LegacyVersion.V1_10_2.forwardTableIds());
     }
 
     @Test
