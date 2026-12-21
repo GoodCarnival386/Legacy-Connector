@@ -238,4 +238,25 @@ class CoremodInPlaceSwapsTest {
             CoremodInPlaceSwaps.useShim(null);
         }
     }
+
+    @Test
+    void preSevenCoremodsSwapTheHostShimsClasses() {
+        // a 1.6.4 coremod (Player API 1.6.4) changes the classes its mods run on: the 1.7.10 shim's, which the 1.6.4 shim prefix does not hold
+        CoremodHookScan.Change change = new CoremodHookScan.Change("t", PLAYER, false, before(), after());
+        List<CoremodHookDiscovery.Hook> hooks = List.of(
+                new CoremodHookDiscovery.Hook(PLAYER + "." + TICK + "()V#0", API, "onUpdate", "(Lapi/player/client/IClientPlayerAPI;)V", List.of(), List.of()));
+        org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(
+                "legacyconnector/v1_7_10/" + PLAYER, "java/lang/Object", List.of(), Opcodes.ACC_PUBLIC);
+        info.methods.put("onUpdate()V", Opcodes.ACC_PUBLIC);
+        var index = new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(info.name, info));
+        assertEquals("legacyconnector/v1_7_10/" + PLAYER,
+                CoremodInPlaceSwaps.shimClass(index, org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_6_4, PLAYER));
+        try {
+            CoremodInPlaceSwaps.useShim(index);
+            List<CoremodHookDiscovery.Hook> left = CoremodInPlaceSwaps.markSwapped(hooks, List.of(change), "1.6.4");
+            assertEquals(CoremodInPlaceSwaps.SWAPPED + PLAYER + "." + TICK + "()V#0", left.get(0).site());
+        } finally {
+            CoremodInPlaceSwaps.useShim(null);
+        }
+    }
 }

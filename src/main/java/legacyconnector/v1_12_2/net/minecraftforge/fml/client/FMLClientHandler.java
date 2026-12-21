@@ -188,4 +188,11 @@ public class FMLClientHandler {
         return path.isDirectory() ? new legacyconnector.v1_12_2.net.minecraft.client.resources.FolderResourcePack(path)
                 : new legacyconnector.v1_12_2.net.minecraft.client.resources.FileResourcePack(path);
     }
+
+    /** Opens a world of the world list, as its Play button does (the game asks itself about backups and experimental settings). */
+    public void tryLoadExistingWorld(legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection selectWorldGUI,
+            legacyconnector.v1_12_2.net.minecraft.world.storage.WorldSummary comparator) {
+        if (comparator == null) return;
+        getClient().launchIntegratedServer(comparator.getFileName(), comparator.getDisplayName(), null);
+    }
 }

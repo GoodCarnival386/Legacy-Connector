@@ -237,12 +237,18 @@ public final class Misc1182 {
         return explosion.getToBlow();
     }
 
-    private static final java.util.Map<String, net.minecraft.core.Direction> DIRECTIONS_BY_NAME = java.util.Arrays.stream(net.minecraft.core.Direction.values())
-            .collect(java.util.stream.Collectors.toUnmodifiableMap(net.minecraft.core.Direction::getName, d -> d));
+    /**
+     * Built on first use, never in this class's static setup: mods call other helpers here while mixins are still being prepared (Supplementaries'
+     * registry config), and loading {@code Direction} then loads {@code ExtraCodecs}, a mixin target (ModernFix aborts the launch on such an early load).
+     */
+    private static final class DirectionsByName {
+        static final java.util.Map<String, net.minecraft.core.Direction> MAP = java.util.Arrays.stream(net.minecraft.core.Direction.values())
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(net.minecraft.core.Direction::getName, d -> d));
+    }
 
     /** 1.16-1.18.2's {@code Direction.BY_NAME}: each direction by its lower-case name (1.19 dropped the map; {@code Direction.byName} remains). */
     public static java.util.Map<String, net.minecraft.core.Direction> directionsByName() {
-        return DIRECTIONS_BY_NAME;
+        return DirectionsByName.MAP;
     }
 
     /** A read of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource}: 1.19 keeps one biome source. */

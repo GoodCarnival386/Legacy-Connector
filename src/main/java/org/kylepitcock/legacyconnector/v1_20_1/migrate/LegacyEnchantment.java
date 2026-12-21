@@ -415,6 +415,16 @@ public class LegacyEnchantment {
         return true;
     }
 
+    /**
+     * Forge 43's {@code Enchantment.allowedInCreativeTab(book, tab)}: whether the enchanted book of this enchantment is listed in the 1.19.2 tab
+     * (not when it is not allowed on books; the search tab lists every enchantment with a category; any other tab one of its categories).
+     */
+    public boolean allowedInCreativeTab(net.minecraft.world.item.Item book, org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyCreativeModeTab1192 tab) {
+        if (!isAllowedOnBooks()) return false;
+        if (tab == org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyCreativeModeTab1192.TAB_SEARCH) return category != null;
+        return tab.hasEnchantmentCategory(category);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

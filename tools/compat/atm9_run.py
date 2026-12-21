@@ -204,7 +204,9 @@ def main():
             if e.get("mc") == "1.20.1" and e.get("source") == "probe" and norm(e["name"]) in names and "has a 1.21.1 version" not in e.get("notes", ""):
                 e["notes"] = (e.get("notes", "") + " has a 1.21.1 version").strip()
                 changed += 1
-        data_path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import compact_mods  # noqa: E402
+        compact_mods.save(data, data_path)  # one entry and one spelling per mod
         print(f"{changed} mods.json rows noted 'has a 1.21.1 version'")
     if a.baseline:
         old = json.loads(pathlib.Path(a.baseline).read_text(encoding="utf-8"))

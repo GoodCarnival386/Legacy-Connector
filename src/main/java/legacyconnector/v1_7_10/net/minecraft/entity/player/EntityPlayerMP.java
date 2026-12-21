@@ -72,6 +72,15 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         return new Object[] {mcServer, mcc$get$worldObj(this), getGameProfile(), mcc$get$theItemInWorldManager(this)};
     }
 
+    /** 1.6.4 and older: {@code (MinecraftServer, World, String name, ItemInWorldManager)} (Player API 1.6.4 creates its server player state there). */
+    @Override
+    protected Object[] mcc$legacyConstructorArgs(String desc) {
+        Object[] args = mcc$legacyConstructorArgs();
+        // 1.7.10's constructor takes a GameProfile there and no String at all
+        if (desc != null && desc.contains("Ljava/lang/String;")) args[2] = getGameProfile().getName();
+        return args;
+    }
+
     public ServerPlayer mcc$serverPlayer() {
         return (ServerPlayer) mcc$entity;
     }
@@ -155,6 +164,8 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     public static void mcc$set$playerNetServerHandler(EntityPlayerMP p, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer handler) {
         p.mcc$netHandler = handler;
+        // a mod's handler subclass that overrides a packet method gets the host's packets (1.6.4 mods; HandlerOverrides164)
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.track(p.mcc$serverPlayer(), handler);
     }
 
     /**
@@ -165,6 +176,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         if (before == null || now == null || before == now || before.mcc$netHandler == null) return;
         before.mcc$netHandler.playerEntity = now;
         now.mcc$netHandler = before.mcc$netHandler;
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.track(now.mcc$serverPlayer(), now.mcc$netHandler);
     }
 
     /** Whether the player respawns at their spawn point even without a bed or anchor there (the point was set by a command). */
@@ -179,7 +191,9 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     /** Counts the distance moved into the walking, swimming, climbing and flying statistics. */
     public void addMovementStat(double dx, double dy, double dz) {
-        mcc$serverPlayer().checkMovementStatistics(dx, dy, dz);
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$serverPlayer(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOVEMENT_STAT)) {
+            mcc$serverPlayer().checkMovementStatistics(dx, dy, dz);
+        }
     }
 
     /** The time (milliseconds, game clock) of the player's last action, which the idle kick counts from. */

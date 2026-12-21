@@ -1687,6 +1687,18 @@ public abstract class Entity implements ICommandSender {
         return mcc$legacyConstructorArgs();
     }
 
+    /** {@link #mcc$takeLegacyConstructorArgs()} in the shape of the constructor {@code desc} (legacy names) the coremod changed: an older version's. */
+    public Object[] mcc$takeLegacyConstructorArgs(String desc) {
+        if (mcc$legacyConstructorArgsTaken) return null;
+        mcc$legacyConstructorArgsTaken = true;
+        return mcc$legacyConstructorArgs(desc);
+    }
+
+    /** The arguments for the constructor {@code desc}; the 1.7.10 constructor's unless a class knows an older shape. */
+    protected Object[] mcc$legacyConstructorArgs(String desc) {
+        return mcc$legacyConstructorArgs();
+    }
+
     /** The arguments of the 1.7.10 constructor this object stands for; classes whose legacy constructor coremods change give them. */
     protected Object[] mcc$legacyConstructorArgs() {
         return null;

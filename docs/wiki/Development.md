@@ -489,11 +489,12 @@ dependency missing) and starts nothing; `--dry-run` runs but rates into a scratc
 time; no argument runs every scenario). Scenarios are `tools/dev/verify/scenarios/<name>.txt`:
 
 ```
-mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up like the server suites (SEARCH in verify/client.py); folder . = mods/ itself
+mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up in SEARCH (verify/client.py) for that version (below); folder . = mods/ itself
 world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
 server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
+steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, forcekey/forcebutton n on|off, ...)
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
@@ -505,7 +506,13 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
 and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
-`use: no block` fails too. A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
+`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
+for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
+(`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one
+(`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`): the file name comes first, so a native `jei-1.21.1-...` filed in `1.12.2/` is a 1.21.1 jar. A jar
+marked for another version is never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar
+marked 1.21.1, then one marked nowhere, is taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
+first is taken), and one when only other versions' jars match (the jar then counts as missing). A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
 
 The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discover -s tools/dev/verify`) prepares `run-verify-client/<scenario>`
 (gitignored: jars in `mods/<version>/`, the jars of the main checkout's `run-perfmods/` except Iris Veil Compat, which needs the Veil library; `NOPERF=1`
@@ -877,6 +884,11 @@ python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
 `<targets.txt>`: Minecraft 1.21.1 + NeoForge + the game's libraries, one path per line, from `tools/compat/probe.py` `gap1201_targets()`; keep ONE NeoForge version in it
 (`build/moddev/artifacts` may hold several).
 
+**Libraries with a native build.** A library jar that has a native NeoForge 1.21.1 build (`libraries.tsv`, e.g. Create) is left out of the set by default, as if the
+native build replaced it (`Gap1201.nativeReplaced`): it is neither translated nor a peer of the other jars. For a pack that runs its original jars, add
+`-Pgap.keepNativeLibs=true` (every library jar is translated with the set, as in the game); `-Pgap.nativeMods=<jars or folders>` instead names the native mods
+actually installed beside the set, and only their libraries are left out.
+
 **Temporary folders.** Without `-Pgap.translated.dir` the gap tools translate into a temporary folder (`gap1201-*`), and the offline check (`checkLegacyMod`, `probe.py`)
 into `legacyconnector-check*` folders; a run over a few hundred jars fills gigabytes. The tools (`loader/.../tools/ToolTemp`) delete these folders when they end, after a
 failure or `System.exit` too; `-Dlegacyconnector.tmp.keep=true` keeps them. To keep them off the system drive, give every tool, game run and test one temporary root:
@@ -960,6 +972,8 @@ parameter or `@Shadow` typed `Reference2ObjectArrayMap` crashed every pack with 
 Prefer injectors that need no such type (inject at `RETURN`/`NEW`, public accessors, MixinExtras `WrapOperation`) and check the table in the audit. The suite
 `atm9-1201-stable` carries FerriteCore as a guard, so a regression of this kind fails `tools/dev/verify.sh` without a manual pack test.
 
+**Rule for layer helpers (learned 2026-12-21):** a helper class that the forward tables name must not touch a Minecraft class in its static initialiser. Mods call helpers very early (a config read while mixins are still being prepared); a Minecraft class loaded then cannot take mixins any more and ModernFix aborts the launch (`MixinTargetAlreadyLoaded`). Build such values on first use (a holder class). `HelperStaticInitTest` scans every table-named helper; the ones that broke the rule when it came in are listed in `src/test/resources/legacyconnector/helper-clinit-baseline.txt`, which may only shrink. Not counted: `ResourceLocation`, `ResourceKey` and `Registries` (the loader loads them before any mod), and a helper that extends a Minecraft class (loading it loads that class anyway, where the original class was loaded). Stand-ins whose public constants mirror the original class's own may keep them (`SurfaceBuilder1165.CONFIG_GRASS` loads `Blocks` as 1.16's `SurfaceBuilder` did).
+
 ## State across world loads
 
 A single-player session keeps its JVM when the player quits to the title and opens another world, so every static field of the layer and of the
@@ -997,7 +1011,7 @@ world), the dimension ids of the 1.12.2 `DimensionManager` (numbered in order of
 from the first world's data packs, an empty answer before any server cached for good), `ArrivalUnstick` and the 1.6.4 `ModLoader` command bookkeeping.
 Left: client statics that keep the old `ClientLevel` or player until the next client tick (Beta presentation classes; memory only, they compare by identity
 and reset on a change).
-Client check after a change here: scenario `reload-twice` (create a world, quit to title, open another, act with enchanted and modded items), plus a
+Client check after a change here: scenarios `reload-twice-1710` and `reload-twice-1122` (create a world, quit to title, open another, act with enchanted and modded items), plus a
 `jmap -histo:live` that shows no old `ServerLevel`/`ClientLevel`.
 
 ## Keeping the core mod-agnostic

@@ -250,6 +250,15 @@ public final class LibraryBridges {
             for (LegacyJar j : legacy) {
                 if (HOSTED_ENGINE_LIBRARIES.contains(j) || engineReason(j) == null || userSkipped(j)) continue;
                 if (modIds(j).stream().noneMatch(id -> wanted.contains(id.toLowerCase(Locale.ROOT)))) continue;
+                String shared = org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.sharedPackage(classPackages(j));
+                if (shared != null) {
+                    // its native build is installed: hosting the copy would put two modules exporting one package in the layer (the game does not
+                    // start), and the dependent mod's calls reach the native build's classes of the same names; the dependency counts as satisfied
+                    String note = "engine mod not hosted as a library although a mod requires it: a native mod of the mods folder holds its package "
+                            + shared.replace('/', '.') + " (two modules cannot export one package); the dependent mod links against that native build";
+                    if (!j.notes.contains(note)) j.notes.add(note);
+                    continue;
+                }
                 List<String> off = new ArrayList<>();
                 if (j.coreModClass != null && !j.coreModClass.isBlank()) off.add("coremod " + j.coreModClass);
                 if (j.mixinConfigs != null && !j.mixinConfigs.isBlank()) off.add("mixins " + j.mixinConfigs);
@@ -269,6 +278,22 @@ public final class LibraryBridges {
             }
         }
         return hosted;
+    }
+
+    /** The packages of the jar's classes (internal names); empty when it cannot be read. */
+    static Set<String> classPackages(LegacyJar jar) {
+        Set<String> out = new HashSet<>();
+        if (jar.path == null || !Files.isRegularFile(jar.path)) return out;
+        try (ZipFile zip = new ZipFile(jar.path.toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                String n = en.nextElement().getName();
+                int at = n.lastIndexOf('/');
+                if (n.endsWith(".class") && at > 0 && !n.startsWith("META-INF/")) out.add(n.substring(0, at));
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // unreadable: nothing to compare
+        }
+        return out;
     }
 
     private static boolean userSkipped(LegacyJar jar) {

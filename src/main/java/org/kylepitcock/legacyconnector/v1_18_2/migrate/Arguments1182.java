@@ -308,4 +308,53 @@ public final class Arguments1182 {
             }
         }
     }
+
+    /** 1.18.2's {@code ArgumentTypes.Entry}: an argument type's id and class (KubeJS looks argument types up by name through {@link #byClass()}). */
+    public static final class Entry {
+        public final Class<?> clazz;
+        public final ResourceLocation name;
+
+        Entry(Class<?> clazz, ResourceLocation name) {
+            this.clazz = clazz;
+            this.name = name;
+        }
+    }
+
+    /** 1.21.1's class to argument type map ({@code ArgumentTypeInfos.BY_CLASS}, private), read on first use. */
+    private static final class ByClassField {
+        static final java.lang.reflect.Field FIELD;
+
+        static {
+            java.lang.reflect.Field f = null;
+            try {
+                f = ArgumentTypeInfos.class.getDeclaredField("BY_CLASS");
+                f.setAccessible(true);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                LOG.warn("ArgumentTypeInfos.BY_CLASS is not readable; ArgumentTypes.BY_CLASS answers no entries", e);
+            }
+            FIELD = f;
+        }
+    }
+
+    /**
+     * 1.18.2's {@code ArgumentTypes.BY_CLASS}: every argument class with its type's id, built from 1.21.1's argument type registry (the layer's late
+     * entries carry the id the mod registered). A new map per call, read only.
+     */
+    @SuppressWarnings("unchecked")
+    public static Map<Class<?>, Entry> byClass() {
+        Map<Class<?>, Entry> out = new java.util.LinkedHashMap<>();
+        if (ByClassField.FIELD == null) return out;
+        Map<Class<?>, ArgumentTypeInfo<?, ?>> infos;
+        try {
+            infos = (Map<Class<?>, ArgumentTypeInfo<?, ?>>) ByClassField.FIELD.get(null);
+        } catch (IllegalAccessException e) {
+            return out;
+        }
+        for (var e : infos.entrySet()) {
+            ResourceLocation id = e.getValue() == LATE_INFO ? LATE_ID_BY_CLASS.get(e.getKey())
+                    : net.minecraft.core.registries.BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getKey(e.getValue());
+            if (id != null) out.put(e.getKey(), new Entry(e.getKey(), id));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
 }

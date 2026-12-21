@@ -56,6 +56,46 @@ class EngineModsTest {
         }
     }
 
+    private static Path jarWith(Path dir, String file, String... classes) throws java.io.IOException {
+        Path jar = dir.resolve(file);
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            for (String c : classes) {
+                out.putNextEntry(new java.util.zip.ZipEntry(c + ".class"));
+                out.write(new byte[] {(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE});
+                out.closeEntry();
+            }
+        }
+        return jar;
+    }
+
+    /**
+     * ATM9's Oculus (engine-listed, a renderer port) is required by another mod, so it was hosted as a library; native Iris in the mods folder holds the
+     * same packages, and the module layer refused the game ("Modules iris and oculus export package ..."). With a native jar holding one of its packages
+     * the engine mod is not hosted: it stays skipped, the dependency counts as satisfied, and the dependent mod's calls reach the native classes.
+     */
+    @Test
+    void anEngineModWhoseNativeBuildHoldsItsPackagesIsNotHosted(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Path nativeJar = jarWith(dir, "native-iris.jar", "net/irisshaders/iris/api/v0/IrisApi", "net/irisshaders/iris/Iris");
+        LegacyJar engine = jar(LegacyVersion.V1_20_1, "oculus");
+        engine.path = jarWith(dir, "oculus.jar", "net/irisshaders/iris/api/v0/IrisApi", "net/irisshaders/iris/compat/Only");
+        engine.mixinConfigs = "mixins.oculus.json";
+        LegacyJar dependent = jar(LegacyVersion.V1_20_1, "addon");
+        dependent.mods.get(0).dependencies = "required-after:oculus";
+        try {
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(java.util.List.of(nativeJar));
+            assertTrue(LibraryBridges.hostEngineLibraries(java.util.List.of(engine, dependent)).isEmpty());
+            assertNotNull(LibraryBridges.obsoleteReason(engine), "still skipped");
+            assertTrue(LibraryBridges.obsoleteIds().contains("oculus"), "the dependency counts as satisfied");
+            assertTrue(engine.notes.get(engine.notes.size() - 1).contains("net.irisshaders.iris"), engine.notes.toString());
+            // without the native build it is hosted as before
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(java.util.List.of());
+            assertEquals(java.util.List.of(engine), LibraryBridges.hostEngineLibraries(java.util.List.of(engine, dependent)));
+        } finally {
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(java.util.List.of());
+            LibraryBridges.hostEngineLibraries(java.util.List.of());
+        }
+    }
+
     @Test
     void tableIsWellFormed() {
         var table = LibraryBridges.engineMods();

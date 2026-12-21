@@ -51,6 +51,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
+ * {@code rewrapSelf<p>=Class.method} (the same, with a helper that also takes the target instance, see {@link Entry#rewrapSelf}) and
  * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}) and
  * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}) and
  * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}) and
@@ -241,6 +242,15 @@ public final class TargetRemap {
          */
         public String rewrap(int p) {
             return flag("rewrap" + p + "=");
+        }
+
+        /**
+         * {@code rewrapSelf<p>=Class.method}: as {@link #rewrap}, for a new parameter that is rebuilt from the replaced value together with the target
+         * instance (a destination level becomes a whole {@code DimensionTransition} for that entity). The static helper is
+         * {@code (Object self, NewType current, OldType replaced) -> NewType}; only an instance handler gets the wrapper. Null without such a flag.
+         */
+        public String rewrapSelf(int p) {
+            return flag("rewrapSelf" + p + "=");
         }
 
         /**
@@ -641,7 +651,9 @@ public final class TargetRemap {
                 }
                 if (f.length < 6) continue;
                 // flag at=HEAD: the row is for injections at the head of the old method only (its body moved elsewhere than its other points)
-                if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3] + (f.length > 7 && List.of(f[7].trim().split(",")).contains("at=HEAD") ? HEAD_KEY : ""), new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
+                if (f[0].equals("M") && f.length > 7 && List.of(f[7].trim().split(",")).contains("at=HEAD")) HEAD_ROWS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>()).add(new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
+                        List.of(f[7].trim().split(","))));
+                else if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3], new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
                         f.length > 7 && !f[7].isBlank() ? List.of(f[7].trim().split(",")) : List.of()));
                 else if (f[0].equals("A")) AT.put(f[1] + "." + f[2] + f[3], new String[] {f[4], f[5], f.length > 6 && !f[6].isEmpty() ? f[6] : f[1]});
             }
@@ -718,7 +730,24 @@ public final class TargetRemap {
     public static synchronized Entry method(String owner, String name, String oldDesc) {
         load();
         Entry e = METHODS.get(owner + "." + name + oldDesc);
+        if (e == null) {
+            String standIn = forgeStandIns(oldDesc);
+            if (standIn != null) e = METHODS.get(owner + "." + name + standIn);
+        }
         return e != null ? e : featurePlace(owner, name, oldDesc, List.of());
+    }
+
+    /** The layer's 1.20.1 stand-ins of Forge's own classes, as the rows name them (the class remapper moves the mod's bytecode there). */
+    private static final String FORGE = "Lnet/minecraftforge/";
+    private static final String FORGE_STAND_IN = "Llegacyconnector/v1_20_1/net/minecraftforge/";
+
+    /**
+     * {@code desc} with Forge's classes named by their stand-ins, or null when it names none. A selector spelled out with {@code remap = false} (Forge's own
+     * {@code ServerPlayer.changeDimension(ServerLevel, ITeleporter)}) keeps Forge's names, because no 1.21.1 method takes the stand-in; the row of such a
+     * method is keyed by the stand-in, like the handler's parameters after translation.
+     */
+    static String forgeStandIns(String desc) {
+        return desc != null && desc.contains(FORGE) ? desc.replace(FORGE, FORGE_STAND_IN) : null;
     }
 
     /**
@@ -728,14 +757,17 @@ public final class TargetRemap {
     public static synchronized Entry method(String owner, String name, String oldDesc, List<String> ancestors) {
         Entry e = method(owner, name, oldDesc);
         if (e != null) return e;
+        String standIn = forgeStandIns(oldDesc);
         for (String a : ancestors) {
             e = METHODS.get(a + "." + name + oldDesc);
+            if (e == null && standIn != null) e = METHODS.get(a + "." + name + standIn);
             if (e != null) return e;
         }
         return featurePlace(owner, name, oldDesc, ancestors);
     }
 
-    private static final String HEAD_KEY = "@HEAD";
+    /** The {@code at=HEAD} rows of each old method ({@code owner.name+desc}), in table order: the first is the main one, each other a second wrapper. */
+    private static final Map<String, List<Entry>> HEAD_ROWS = new HashMap<>();
 
     /**
      * The remap of injections at the head of a method ({@code M} row with flag {@code at=HEAD}), or null: 1.19.2's
@@ -744,14 +776,26 @@ public final class TargetRemap {
      * {@code addMessage(content, signature, tag)}.
      */
     public static synchronized Entry methodAtHead(String owner, String name, String oldDesc, List<String> ancestors) {
+        List<Entry> rows = methodsAtHead(owner, name, oldDesc, ancestors);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /**
+     * Every {@code at=HEAD} row of the old method, the main one first: a head 1.21.1 split over two methods (one for new messages, one during a rebuild)
+     * takes one wrapper of the handler per row, the others guarded by their {@code onlyIf=} test.
+     */
+    public static synchronized List<Entry> methodsAtHead(String owner, String name, String oldDesc, List<String> ancestors) {
         load();
-        Entry e = METHODS.get(owner + "." + name + oldDesc + HEAD_KEY);
-        if (e != null) return e;
+        String standIn = forgeStandIns(oldDesc);
+        List<Entry> rows = HEAD_ROWS.get(owner + "." + name + oldDesc);
+        if (rows == null && standIn != null) rows = HEAD_ROWS.get(owner + "." + name + standIn);
+        if (rows != null) return List.copyOf(rows);
         for (String a : ancestors) {
-            e = METHODS.get(a + "." + name + oldDesc + HEAD_KEY);
-            if (e != null) return e;
+            rows = HEAD_ROWS.get(a + "." + name + oldDesc);
+            if (rows == null && standIn != null) rows = HEAD_ROWS.get(a + "." + name + standIn);
+            if (rows != null) return List.copyOf(rows);
         }
-        return null;
+        return List.of();
     }
 
     /** An argmap token suffix: the helper answers {@code Object}, cast to the handler's parameter type (one helper for every subtype). */
@@ -968,9 +1012,12 @@ public final class TargetRemap {
     public static MethodNode rewrapWrapper(ClassNode node, MethodNode handler, Entry e, int p) {
         if (e.overwriteOnly()) return null;
         String rewrap = e.rewrap(p);
+        // a helper that also takes the target instance (rewrapSelf): the wrapper hands it this, so only an instance handler gets one
+        String self = rewrap == null ? e.rewrapSelf(p) : null;
         int n = e.source(p);
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
-        if (rewrap == null || n < 0 || n >= newArgs.length || e.instance()) return null;
+        if ((rewrap == null && self == null) || n < 0 || n >= newArgs.length || e.instance()) return null;
+        if (self != null && (handler.access & Opcodes.ACC_STATIC) != 0) return null;
         String tok = e.argMap().get(p).trim();
         Type now = newArgs[n];
         Type was = Type.getReturnType(handler.desc);
@@ -979,6 +1026,8 @@ public final class TargetRemap {
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         int slot = isStatic ? 0 : 1;
         InsnList il = new InsnList();
+        // the target instance, for a helper that rebuilds the new parameter for it
+        if (self != null) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         // the current new parameter, for the helper that puts the answer into it
         il.add(new VarInsnNode(now.getOpcode(Opcodes.ILOAD), slot));
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -986,13 +1035,14 @@ public final class TargetRemap {
         il.add(helperCall(tok.substring(0, tok.indexOf('@')), "(" + now.getDescriptor() + ")" + was.getDescriptor()));
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
-        il.add(helperCall(rewrap, "(" + now.getDescriptor() + was.getDescriptor() + ")" + now.getDescriptor()));
+        il.add(self != null ? helperCall(self, "(Ljava/lang/Object;" + now.getDescriptor() + was.getDescriptor() + ")" + now.getDescriptor())
+                : helperCall(rewrap, "(" + now.getDescriptor() + was.getDescriptor() + ")" + now.getDescriptor()));
         il.add(new InsnNode(now.getOpcode(Opcodes.IRETURN)));
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (isStatic ? Opcodes.ACC_STATIC : 0) | Opcodes.ACC_SYNTHETIC, name,
                 "(" + now.getDescriptor() + ")" + now.getDescriptor(), null, null);
         w.instructions = il;
         w.maxLocals = slot + now.getSize();
-        w.maxStack = 2 * now.getSize() + 1 + was.getSize();
+        w.maxStack = 2 * now.getSize() + 2 + was.getSize();
         node.methods.add(w);
         return w;
     }
@@ -1041,6 +1091,11 @@ public final class TargetRemap {
      * changed) when the handler's shape is not the one the table describes.
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
+        return wrap(node, handler, annotation, e, "$mcc1201");
+    }
+
+    /** {@code suffix}: of the wrapper's name (a handler wrapped for a second {@code at=HEAD} row gets a second wrapper). */
+    public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e, String suffix) {
         if (e.overwriteOnly()) {
             e = unreadConsumed(handler, e);
             if (e == null) return false;
@@ -1101,7 +1156,7 @@ public final class TargetRemap {
         wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : toValue ? Type.getObjectType(CALLBACK_INFO_RETURNABLE) : ha[cb]);
         wrapperArgs.addAll(List.of(captures));
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
-        String name = handler.name + "$mcc1201";
+        String name = handler.name + suffix;
         for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
         InsnList il = new InsnList();
         int[] slots = new int[newArgs.length + 1];

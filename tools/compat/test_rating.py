@@ -115,6 +115,35 @@ class Reachability(unittest.TestCase):
         self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
 
 
+class FabricOnlyMixins(unittest.TestCase):
+    """A multi-loader jar whose Forge side names no mixin config: the mixins fabric.mod.json's configs list are Fabric's (FallingTree 2.11.7)."""
+
+    def zip_of(self, entries):
+        import io
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for n, data in entries.items():
+                z.writestr(n, data)
+        return zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+
+    BASE = {"fabric.mod.json": '{"schemaVersion": 1, "id": "a", "mixins": ["a.mixins.json"]}',
+            "a.mixins.json": '{"package": "a.fabric.mixin", "mixins": ["WorldMixin"], "client": ["ScreenMixin"]}',
+            "a/forge/Main.class": b"\xca\xfe\xba\xbe forge side"}
+
+    def test_the_fabric_configs_mixins_are_listed(self):
+        z = self.zip_of(self.BASE)
+        self.assertEqual({"a/fabric/mixin/WorldMixin", "a/fabric/mixin/ScreenMixin"}, soft_links.fabric_only_mixin_classes(z))
+        self.assertIsNone(soft_links.forge_mixin_classes(z))
+
+    def test_a_class_that_names_the_config_keeps_them(self):
+        z = self.zip_of(dict(self.BASE, **{"a/forge/Boot.class": b"\xca\xfe\xba\xbe Mixins.addConfiguration a.mixins.json"}))
+        self.assertEqual(set(), soft_links.fabric_only_mixin_classes(z))
+
+    def test_a_forge_only_jar_has_none(self):
+        z = self.zip_of({"a/forge/Main.class": b"\xca\xfe\xba\xbe"})
+        self.assertEqual(set(), soft_links.fabric_only_mixin_classes(z))
+
+
 class Verdict(unittest.TestCase):
     def sym(self, **kw):
         base = {"k": "class", "s": "x/Y", "area": "mc", "dep": "Minecraft/Forge", "depid": None, "holders": 1, "reach": 0, "integ": 0, "mixin": 0,
@@ -131,6 +160,14 @@ class Verdict(unittest.TestCase):
         self.assertTrue(soft_links.soft_verdict({"syms": [s], "deps": {"jei": False}})[0])
         self.assertFalse(soft_links.soft_verdict({"syms": [s], "deps": {"jei": True}})[0])
         self.assertFalse(soft_links.soft_verdict({"syms": [s], "deps": {}})[0])   # not declared at all: not known to be optional
+
+    def test_a_fabric_name_no_class_of_the_jar_holds_is_soft(self):
+        s = self.sym(area="fabric", dep="Fabric intermediary names", holders=0)
+        self.assertTrue(soft_links.soft_verdict({"syms": [s], "deps": {}})[0])
+        # held by a class that runs: hard as before
+        self.assertFalse(soft_links.soft_verdict({"syms": [self.sym(area="fabric", holders=1, reach=1, reachnoninteg=1)], "deps": {}})[0])
+        # a Minecraft name nothing holds stays hard
+        self.assertFalse(soft_links.soft_verdict({"syms": [self.sym(k="method", holders=0)], "deps": {}})[0])
 
     def test_a_jar_without_symbols_is_not_soft(self):
         self.assertFalse(soft_links.soft_verdict({"syms": [], "deps": {}})[0])

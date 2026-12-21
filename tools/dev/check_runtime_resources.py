@@ -25,6 +25,9 @@ DYNAMIC = (
     ['legacyconnector/legacy/%s/notch.txt' % v for v in ('1.4.7', '1.5.2', '1.6.4')]
     + ['legacyconnector/mappings/%s/%s.csv' % (v, f) for v in ('1.4.7', '1.5.2', '1.6.4', '1.7.10', '1.12.2') for f in ('fields', 'methods')]
     + ['legacyconnector/mappings/1.7.10/fallback-fields.csv', 'legacyconnector/mappings/1.7.10/fallback-methods.csv']
+    + ['legacyconnector/legacy/%s/fields.txt' % v for v in ('1.4.7', '1.5.2', '1.6.4')]
+    + ['legacyconnector/forward-names/%s/%s' % (v, f) for v in ('1.4.7', '1.5.2', '1.6.4')
+       for f in ('class-renames.tsv', 'member-heuristic.tsv', 'member-renames.tsv', 'member-manual.tsv')]
 )
 # tables read by a literal path the regex below also finds; listed so a rename of the pattern cannot silently drop them
 FORCED = ['legacyconnector/legacy/1.12.2/fields.txt', 'legacyconnector/legacy/1.7.10/hierarchy.txt',

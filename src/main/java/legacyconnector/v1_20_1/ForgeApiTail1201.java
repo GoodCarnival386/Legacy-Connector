@@ -635,28 +635,25 @@ public final class ForgeApiTail1201 {
         return java.util.Collections.unmodifiableMap(out);
     }
 
+    /** The layer's own mod id: its annotated classes (plugins of native mods' APIs) are never a legacy mod's to load. */
+    static final String LAYER_MOD_ID = "legacyconnector";
+
     /**
-     * {@code ModList.get().getAllScanData()} in legacy code: every mod file's scan data but the layer's own. The layer's annotated plugins (its Jade and
-     * JEI bridges) are written against the native 1.21.1 builds of those libraries; when a pack runs a library's 1.20.1 copy as the fallback, that copy
-     * found them by their annotation and could not link them (the layer does not see a fallback's packages): Jade logged an error per plugin and the
-     * layer then reported "jade cannot run here". A native library build scans through NeoForge directly and still finds them.
+     * {@code ModList.get().getAllScanData()} for a 1.20.1 mod: every mod file's scan data but the layer's own. A legacy library that loads the classes
+     * carrying its annotation (a tooltip library's plugin annotation, say) otherwise finds the layer's plugins for the NATIVE build of that library,
+     * written against its newer API, and fails to load them ("Error loading plugin ... NoClassDefFoundError" for a class the legacy API lacks).
      */
-    public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> modListAllScanData(net.neoforged.fml.ModList list) {
-        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> all = list.getAllScanData();
-        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> kept = new java.util.ArrayList<>(all.size());
-        for (net.neoforged.neoforgespi.language.ModFileScanData data : all) {
-            if (!isLayerFile(data)) kept.add(data);
-        }
-        return kept.size() == all.size() ? all : java.util.Collections.unmodifiableList(kept);
+    public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> allScanData(net.neoforged.fml.ModList list) {
+        return withoutMod(list.getAllScanData(), LAYER_MOD_ID);
     }
 
-    static boolean isLayerFile(net.neoforged.neoforgespi.language.ModFileScanData data) {
-        for (net.neoforged.neoforgespi.language.IModFileInfo file : data.getIModInfoData()) {
-            for (net.neoforged.neoforgespi.language.IModInfo mod : file.getMods()) {
-                if (org.kylepitcock.legacyconnector.LegacyConnector.MOD_ID.equals(mod.getModId())) return true;
-            }
+    static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> withoutMod(
+            java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> all, String modId) {
+        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> out = new java.util.ArrayList<>(all.size());
+        for (net.neoforged.neoforgespi.language.ModFileScanData data : all) {
+            if (!scanDataTargets(data).containsKey(modId)) out.add(data);
         }
-        return false;
+        return out.size() == all.size() ? all : java.util.Collections.unmodifiableList(out);
     }
 
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */

@@ -422,6 +422,8 @@ public final class InjectionRepair {
                 counts.droppedTargets.add("method\t" + (kept.isEmpty() ? String.valueOf(it.methods.get(0)) : String.valueOf(kept.get(0))) + "\t" + reason + "\t" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
                 dead.add(it.a);
             }
+            List<TargetRemap.Entry> extraHeads = EXTRA_HEADS.remove(it.a);
+            if (extraHeads != null && re != null && !dead.contains(it.a)) wrapExtraHeads(node, handler, it.a, re, extraHeads, id, counts);
         }
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
         // the mirror case: a static handler of a target 1.21.1 made an instance method (DamageSource.playerAttack is DamageSources.playerAttack):
@@ -516,7 +518,7 @@ public final class InjectionRepair {
                 if (p < 0) continue;
                 // a row that also converts the return value (Camera.getMaxZoom: double -> float) leaves the parameter to its rewrap flag; without one the
                 // @ModifyVariable is not repaired here
-                if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null) continue;
+                if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null && e.rewrapSelf(p) == null) continue;
                 String prefix = m.group(1) == null ? "" : m.group(1);
                 String newSel = prefix + newName + e.newDesc();
                 String tok = e.argMap().get(p).trim();
@@ -684,6 +686,51 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /** An injector at the head of an old method with several {@code at=HEAD} rows: the rows after the first, until its main wrapper is made. */
+    private static final Map<AnnotationNode, List<TargetRemap.Entry>> EXTRA_HEADS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * The other {@code at=HEAD} rows of an injector already wrapped for the first: a copy of its annotation on one more wrapper of the same handler per row
+     * (1.19.2's {@code ChatComponent.addMessage(..., refresh)} head is 1.21.1's {@code addMessage(content, signature, tag)} head for a new message and
+     * {@code addMessageToDisplayQueue}'s during a rebuild, which its {@code onlyIf=} test keeps the second wrapper to).
+     */
+    private static void wrapExtraHeads(ClassNode node, MethodNode handler, AnnotationNode a, TargetRemap.Entry main, List<TargetRemap.Entry> extra, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return;
+        int paren = sel.indexOf('(');
+        int semi = sel.indexOf(';');
+        String prefix = sel.startsWith("L") && semi > 0 && semi < paren ? sel.substring(0, semi + 1) : "";
+        String mainName = sel.substring(prefix.length(), paren < 0 ? sel.length() : paren);
+        MethodNode wrapper = null;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) if (l != null && l.contains(a)) wrapper = m;
+        }
+        if (wrapper == null) return;
+        boolean visible = wrapper.visibleAnnotations != null && wrapper.visibleAnnotations.contains(a);
+        int k = 2;
+        for (TargetRemap.Entry e : extra) {
+            AnnotationNode copy = new AnnotationNode(a.desc);
+            a.accept(copy);
+            String target = prefix + (e.newName() != null ? e.newName() : mainName) + e.newDesc();
+            setList(copy, "method", new ArrayList<>(List.of(target)));
+            if (visible) {
+                if (handler.visibleAnnotations == null) handler.visibleAnnotations = new ArrayList<>();
+                handler.visibleAnnotations.add(copy);
+            } else {
+                if (handler.invisibleAnnotations == null) handler.invisibleAnnotations = new ArrayList<>();
+                handler.invisibleAnnotations.add(copy);
+            }
+            if (TargetRemap.wrap(node, handler, copy, e, "$mcc1201h" + k++)) {
+                counts.notes.add("Mixin " + id + ": injection at the head of " + handler.name + "'s old target also runs at the head of " + target
+                        + (e.onlyIf() != null ? " (only when " + e.onlyIf() + ")" : "") + " through a second wrapper");
+            } else {
+                if (visible) handler.visibleAnnotations.remove(copy);
+                else handler.invisibleAnnotations.remove(copy);
+                counts.notes.add("Mixin " + id + ": injection at the head of " + target + " not added: the handler " + handler.name + " cannot be wrapped for it");
+            }
+        }
     }
 
     /**
@@ -1880,7 +1927,8 @@ public final class InjectionRepair {
         if (remapOld != null) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
             AnnotationNode point = singleAt(a);
-            TargetRemap.Entry re = point != null && "HEAD".equals(string(point, "value")) ? TargetRemap.methodAtHead(owner, name, remapOld, idx.allSupers(owner)) : null;
+            List<TargetRemap.Entry> heads = point != null && "HEAD".equals(string(point, "value")) ? TargetRemap.methodsAtHead(owner, name, remapOld, idx.allSupers(owner)) : List.of();
+            TargetRemap.Entry re = heads.isEmpty() ? null : heads.get(0);
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
@@ -1889,6 +1937,7 @@ public final class InjectionRepair {
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
+                if (heads.size() > 1 && re == heads.get(0)) EXTRA_HEADS.put(a, heads.subList(1, heads.size()));
                 return Outcome.remap(prefix + (re.newName() != null ? re.newName() : TargetRemap.renamed(owner, name, idx.allSupers(owner))) + re.newDesc(), re);
             }
         }
