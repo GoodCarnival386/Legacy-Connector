@@ -31,13 +31,13 @@ class PositionColorTexClient1201Test {
     @Test
     void theLayersProgramDrawsOutsideAPacksLevelRender() throws Exception {
         ShaderInstance own = program(), vanilla = program();
-        assertSame(own, PositionColorTexClient1201.choose(own, false, () -> vanilla));
+        assertSame(own, LayerPrograms1201.choose(own, false, () -> vanilla));
     }
 
     @Test
     void underAPacksLevelRenderTheDrawTakesTheVanillaGetter() throws Exception {
         ShaderInstance own = program(), vanilla = program();
-        assertSame(vanilla, PositionColorTexClient1201.choose(own, true, () -> vanilla), "Iris answers its own program for the getter");
-        assertSame(vanilla, PositionColorTexClient1201.choose(null, false, () -> vanilla), "the program did not load");
+        assertSame(vanilla, LayerPrograms1201.choose(own, true, () -> vanilla), "Iris answers its own program for the getter");
+        assertSame(vanilla, LayerPrograms1201.choose(null, false, () -> vanilla), "the program did not load");
     }
 }

@@ -56,11 +56,7 @@ public final class PositionColorTexClient1201 {
      * for 1.20.1's {@code position_color_tex} (a model drawn in this format drew nothing under a pack).
      */
     public static ShaderInstance get() {
-        return choose(shader, org.kylepitcock.legacyconnector.compat.IrisState.overridingShaders(), GameRenderer::getRendertypeBeaconBeamShader);
-    }
-
-    static ShaderInstance choose(ShaderInstance own, boolean packOverrides, java.util.function.Supplier<ShaderInstance> vanilla) {
-        return own != null && !packOverrides ? own : vanilla.get();
+        return LayerPrograms1201.pick(shader, GameRenderer::getRendertypeBeaconBeamShader);
     }
 
     /** The field rows' helper for {@code RenderStateShard.POSITION_COLOR_TEX_SHADER}. */
