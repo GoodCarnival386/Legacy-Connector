@@ -2353,3 +2353,5 @@ net/neoforged/neoforge/common/extensions/IItemStackExtension	getAllEnchantments	
 net/minecraft/client/renderer/entity/ArrowRenderer	vertex	(Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	arrowVertex	(Lnet/minecraft/client/renderer/entity/ArrowRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V
 # Forge 1.20.1 AnyHolderSet(Registry): NeoForge 1.21.1 takes the registry's lookup (a holder set of every entry; Thermal's ingredient sets)
 net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft/core/Registry;)V	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat.registryLookup@0	(Lnet/minecraft/core/HolderLookup$RegistryLookup;)V
+# ServerPlaceRecipe.clearGrid(boolean) lost its flag (1.21.1 clearGrid()): a placer that overrides it calls the vanilla one (Botania's assembly halo)
+net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
