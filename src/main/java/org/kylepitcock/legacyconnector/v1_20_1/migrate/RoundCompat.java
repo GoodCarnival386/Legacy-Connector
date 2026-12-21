@@ -717,8 +717,19 @@ public final class RoundCompat {
         }, null), legacyconnector.v1_20_1.ForgeApi1201.isolatedSavedDataName(loader, name));
     }
 
+    /**
+     * {@code SavedData.save(File)} in legacy code (also a mod's {@code super.save(file)} in its own override). Forge 1.20.1 wrote the file before the
+     * call returned; NeoForge 1.21.1 hands the write to an IO worker. A mod that saves to a temporary file and renames it right after (Ender IO's
+     * conduit networks: delete the file, {@code super.save(tmp)}, rename) found no temporary file yet: "Failed to rename ....dat.tmp", with its saved
+     * file already deleted, so the data was lost at the next start. The call now returns once the write has landed, as it did on 1.20.1.
+     */
     public static void saveSavedData(net.minecraft.world.level.saveddata.SavedData data, java.io.File file) {
-        data.save(file, MigrateContext.provider());
+        saveSavedData(data, file, MigrateContext.provider());
+    }
+
+    static void saveSavedData(net.minecraft.world.level.saveddata.SavedData data, java.io.File file, net.minecraft.core.HolderLookup.Provider registries) {
+        data.save(file, registries);
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
     }
 
     public static net.minecraft.network.chat.MutableComponent fromJsonLenient(String json) {
