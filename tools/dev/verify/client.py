@@ -176,8 +176,44 @@ def format_result(name, status, detail=""):
     return "%-22s %s%s" % (name, status, (" " + detail) if detail else "")
 
 
-def find_jar(fragment, roots=None):
+# Minecraft versions a jar's folder or file name can name. A file name's version is its first whole dotted number that is one of these
+# ("forestry_1.12.2-5.8.2" is 1.12.2, "Baubles-1.12-1.5.2" is 1.12.x, "citadel-1.8.1-1.16.5" is 1.16.5: 1.8.1 is Citadel's own version,
+# and "alexsmobs-1.12.1" names none). A two-part number names the family (1.12 -> 1.12.x), only from 1.12 on, where mods name their family
+# that way; an older two-part number ("1.7", "1.10") is far more often a mod's own version.
+MC_VERSIONS = ("b1.7.3", "1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4", "1.10.2",
+               "1.11.2", "1.12", "1.12.2", "1.16", "1.16.5", "1.17", "1.17.1", "1.18", "1.18.2", "1.19", "1.19.2", "1.20", "1.20.1",
+               "1.21", "1.21.1")
+_FILE_VERSIONS = set(MC_VERSIONS) - {"1.8", "1.9", "1.17"}
+_DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
+
+
+def jar_version(path, root=None):
+    """The Minecraft version a jar is for: the nearest folder named for one (below `root` when given, the root's own name included), else the
+    first version token of the file name; None when neither names one."""
+    rel = os.path.relpath(path, os.path.dirname(root)) if root else path
+    for part in reversed(re.split(r"[\\/]", rel)[:-1]):
+        if part in MC_VERSIONS:
+            return part
+    for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
+        if m.group(0) in _FILE_VERSIONS:
+            return m.group(0)
+    return None
+
+
+def version_matches(jar_ver, wanted):
+    """Whether a jar marked `jar_ver` is for `wanted`: the same version, or `jar_ver` names its family (1.12 for 1.12.2)."""
+    return jar_ver == wanted or wanted.startswith(jar_ver + ".")
+
+
+def find_jar(fragment, roots=None, version=None):
+    """The jar whose file name contains `fragment` (case ignored), from the first search root that has one. With `version` (a scenario's
+    version column; '.' = a version-independent jar, e.g. a native NeoForge 1.21.1 one) a jar marked for that version (folder or file name,
+    see jar_version) wins over an unmarked one, and a jar marked for another version is never taken: the search goes on to the next root. A
+    tie between different jars of the winning kind is printed (the sorted first is taken), so a run never picks among look-alikes silently;
+    a fragment that only other versions' jars match is printed too and stays missing."""
     frag = fragment.lower()
+    want = None if version in (None, "", ".") else version
+    others = []
     for r in (roots or [os.path.join(JAR_ROOT, s) for s in SEARCH] + [os.path.join(JAR_ROOT, "1.12.2 test mods")]):
         if not os.path.isdir(r):
             continue
@@ -186,8 +222,26 @@ def find_jar(fragment, roots=None):
             for f in fn:
                 if f.lower().endswith(EXT) and frag in f.lower():
                     hits.append(os.path.join(dp, f))
-        if hits:
+        if not hits:
+            continue
+        if version is None:
             return sorted(hits)[0]
+        marked = {h: jar_version(h, r) for h in hits}
+        if want:
+            tiers = ([h for h in hits if marked[h] and version_matches(marked[h], want)], [h for h in hits if marked[h] is None])
+        else:  # '.': a jar for the host (1.21.1) or one that names no version
+            tiers = ([h for h in hits if marked[h] is None or version_matches(marked[h], "1.21.1")],)
+        for tier in tiers:
+            if tier:
+                tier = sorted(tier)
+                names = sorted({os.path.basename(t) for t in tier}, key=str.lower)
+                if len(names) > 1:
+                    print("jar: %s %s matches %d different jars (%s); taking %s" % (version, fragment, len(names), ", ".join(names),
+                          os.path.basename(tier[0])), flush=True)
+                return tier[0]
+        others += ["%s (%s)" % (os.path.basename(h), marked[h]) for h in sorted(hits)]
+    if others:
+        print("jar: %s %s matches only other versions' jars: %s" % (version, fragment, ", ".join(others)), flush=True)
     return None
 
 
@@ -485,11 +539,13 @@ def shot_dir(game_dir):
 def run_scenario(sc, out_root):
     jars, missing = [], []
     for ver, frag in sc.mods:
-        j = find_jar(frag)
+        j = find_jar(frag, version=ver)
+        print("jar: %s %s -> %s" % (ver, frag, j or "(none)"), flush=True)  # what a PASS ran on, checkable afterwards
         (jars.append((ver, j)) if j else missing.append(frag))
     data = []
     for frag in sc.data:
         d = find_jar(frag)
+        print("jar: data %s -> %s" % (frag, d or "(none)"), flush=True)
         (data.append(d) if d else missing.append(frag))
     if missing:
         return "SKIP", "missing: " + ", ".join(missing)

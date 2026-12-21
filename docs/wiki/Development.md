@@ -478,7 +478,7 @@ dependency missing) and starts nothing; `--dry-run` runs but rates into a scratc
 time; no argument runs every scenario). Scenarios are `tools/dev/verify/scenarios/<name>.txt`:
 
 ```
-mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up like the server suites (SEARCH in verify/client.py); folder . = mods/ itself
+mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up in SEARCH (verify/client.py) for that version (below); folder . = mods/ itself
 world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
@@ -494,7 +494,12 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
 and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
-`use: no block` fails too. A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
+`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar under a
+folder named for that version (`1.4.7/`), or whose file name's first whole dotted Minecraft version is it (`forestry_1.12.2-5.8.2`; `1.12` serves
+1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), wins over a jar that names no version; a jar marked for another version is
+never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar naming 1.21.1 or nothing is
+taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
+first is taken), and one when only other versions' jars match (the jar then counts as missing). A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
 
 The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discover -s tools/dev/verify`) prepares `run-verify-client/<scenario>`
 (gitignored: jars in `mods/<version>/`, the jars of the main checkout's `run-perfmods/` except Iris Veil Compat, which needs the Veil library; `NOPERF=1`
