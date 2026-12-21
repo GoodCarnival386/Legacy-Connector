@@ -667,6 +667,7 @@ class SoftLink1201Test implements Opcodes {
         for (AbstractInsnNode in : rb.instructions) if (in instanceof MethodInsnNode mi && mi.owner.equals("helpers/Hooks")) hook = mi;
         assertTrue(hook != null && hook.getOpcode() == INVOKESTATIC, "the call is the row's body");
         assertEquals("(L" + BASE + ";I)V", hook.desc);
+        assertTrue(s.stats.missingMethods.isEmpty(), "not reported as a gap: " + s.stats.missingMethods);
         for (AbstractInsnNode in : rb.instructions) {
             assertFalse(in instanceof MethodInsnNode mi && mi.owner.equals(SoftLink1201.RUNTIME), "no reporting stand-in");
         }

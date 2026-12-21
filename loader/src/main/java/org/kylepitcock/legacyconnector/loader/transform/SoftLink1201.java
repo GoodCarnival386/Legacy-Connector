@@ -1243,6 +1243,8 @@ public final class SoftLink1201 implements Opcodes {
         Mc1201Tables.Call known = receiver && classExists && owner != null && tables != null ? tables.specialRuleFor(name, desc) : null;
         if (known != null && known.helperDesc() == null && assignable(owner, known.owner(), new HashSet<>())) {
             stat(symbol + " @ " + (current == null ? "?" : current.name), "known");
+            stats.missingMethods.remove(symbol);   // linked to that body: not a gap of the mod
+            stats.adapted.add("method " + symbol + " -> " + known.helper() + "." + known.helperName() + " (the body of its super-call row)");
             l.add(new MethodInsnNode(INVOKESTATIC, known.helper(), known.helperName(), "(L" + known.owner() + ";" + desc.substring(1), false));
             return l;
         }

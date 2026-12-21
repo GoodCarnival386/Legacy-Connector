@@ -164,6 +164,11 @@ public final class ClientGaps1192 {
         return -1;
     }
 
+    /** {@code CreativeModeInventoryScreen.selectedTab} (a static int index in 1.19.2): the same answer as {@link #getSelectedTab}. */
+    public static int selectedTabIndex() {
+        return getSelectedTab(null);
+    }
+
     private static final Map<Object, Boolean> FOCUSED = new MapMaker().weakKeys().makeMap();
 
     /** {@code GuiEventListener.isFocused()} of a 1.19.2 class that implements the interface itself (1.19.4 made it abstract). */
