@@ -35,7 +35,16 @@ The 8 unresolved references of NEI 1.4.0.5 are inside its bundled, obfuscated co
 
 ## Server run
 
-SERVER_RESULTS
+One headless server run (2026-12-21, before the merge of master; `run-subtest/mods/1.3.2/`: IndustrialCraft 2 1.106, BuildCraft A 3.2.0pre9 (six modules), Elemental Creepers 2.5 forge, Biomes O' Plenty, Twilight Forest 1.11.11; `-PautostopTicks=700 -Pmappings125`):
+
+- All jars were recognised as 1.3.2 and renamed ("names rewritten to 1.4.7's in N class(es)": BuildCraft 483 classes with 3 unresolved game references, IC2 399 with 5, Twilight Forest 321 with 13, Elemental Creepers 25 with 1, Biomes O' Plenty 154 with 0).
+- 10 legacy mods were discovered (BuildCraft is six), **8 loaded, 2 failed in preInit**: BuildCraft|Energy ("Oil Still id must be Oil Moving id + 1": the mod checks the ids its config hands out; the id allocation of the layer does not keep the pair adjacent, a default-id question not looked at yet) and IC2 ("IndustrialCraft 2 Error: Minecraft Forge is not properly installed": IC2's own Forge version check does not see the Forge 4 API it expects).
+- Content: 9 mods, 505 items, 60 blocks, 51 entity types, 13 spawn eggs. Block self test 120 placed, 119 still there, 0 with problems; tooltip self test 518 items, 0 failing; world generation self test ran 169 chunks with BuildCraft blocks generated; dimension self test 1 of 1 (Twilight Forest). Entity self test: 39 alive, 8 removed, 3 failed, 1 not spawned of 51 types (Twilight Forest's Hydra fails in its constructor).
+- Not run in a game client. No stable suite file (`tools/dev/verify/suites/mc132.txt`) yet: the two failures above come first.
+
+## Recogniser check
+
+`Mc132CorpusDetectionTest` (`-Pmappings125`, archives in `test-mods-mcarchive/<version>/`): every one of the 37 MCArchive 1.3.2 jars that has enough references is taken as 1.3.2; none of 42 1.2.5 jars and none of 40 1.4.7 jars is (the 1.5.2 and 1.6.4 folders were not available, those tests skip). The rule needs at least 60% of a jar's references to obfuscated game members to resolve in the 1.3.2 table AND a lead of 15 points over the 1.2.5, 1.4.7, 1.5.2 and 1.6.4 shares. The nearest wrong matches score high on 1.3.2 alone (84% for AudioMod 1.2.5, 93% for DivineRPG 1.3.0.4 which is a 1.4.7 jar), because the obfuscation shares many short names; they are rejected by the lead rule since they score about as high or higher in their own version. Jars with too few references (under 15) are taken only with the folder `mods/1.3.2/`, a declared 1.3 / 1.3.2 or `1.3.2` in the file name.
 
 ## Limits and next steps
 
