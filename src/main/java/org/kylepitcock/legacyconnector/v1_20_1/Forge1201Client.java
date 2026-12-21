@@ -68,6 +68,8 @@ final class Forge1201Client {
     }
 
     private static void onClientTickPre(ClientTickEvent.Pre e) {
+        // entities of a Forge custom client factory whose add packet came without extra spawn data
+        org.kylepitcock.legacyconnector.v1_20_1.client.ClientSpawn1201.flush();
         NeoForge.EVENT_BUS.post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));
     }
 

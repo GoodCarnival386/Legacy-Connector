@@ -320,7 +320,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   parsed lists edits NeoForge's model. `VertexLighterFlat` and `VertexLighterSmoothAo` light with NeoForge's `FlatQuadLighter`/`SmoothQuadLighter`
   (Forge 36's override points kept; `BlockInfo` keeps Forge 36's flat light and computes its smooth-light matrix for the getters) and nothing pipes a world's quads
   through them. The state definitions mods add to `ModelBakery.STATIC_DEFINITIONS` (blocks whose models come from a fake state, such as item
-  frames) are loaded after the game's own, in the same model loading pass (`StaticDefinitions1165`); an id the game already loads is not loaded twice. Not checked in a client.
+  frames) are loaded after the game's own, in the same model loading pass (`StaticDefinitions1165`); an id the game already loads is not loaded twice. Checked in a
+  client (scenario `supplementaries1165-static-models`: every Supplementaries block has a model, the mod's static definitions are in the map).
+- Forge's `EntityType.Builder.setCustomClientFactory` (Forge 36 to 47): the client builds such a type's entity through the mod's factory with a message made from
+  the add packet and NeoForge's extra spawn data payload, then places it, gives it the server's id, uuid and motion and calls `readSpawnData` on the same
+  buffer, as Forge's spawn message did (`ClientSpawn1201`). Types built with `createNothing` (Aquaculture's bobber) were dropped on the client before.
+  Checked in a client (scenario `aquaculture1165-bobber`).
+- Data generation (`Datagen1201`) judges an array type by its element class: a run-time enum in a package called `datagen` (Supplementaries' wood types)
+  keeps `values()`.
 - Scorge mods (CB Multipart, ProjectRed) run on a dedicated server (2026-12-18: CB Multipart, ProjectRed Core, CodeChicken Lib and the native
   Scalable Cats Force; the trait compiler generates its tile classes, the registries fill, recipes load), not tested in a client. Needed for it,
   all generic: mod ids with `-` or `.` load as valid ids with the original as their namespace (`ModIdChars1201`); `setAccessible` on a JDK member
