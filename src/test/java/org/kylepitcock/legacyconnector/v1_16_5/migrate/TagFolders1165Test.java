@@ -54,6 +54,10 @@ class TagFolders1165Test {
         assertEquals("item", TagFolders1165.tagLoaderName(items));
         net.minecraft.tags.TagLoader<Object> biomes = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/worldgen/biome");
         assertEquals("tags/worldgen/biome", TagFolders1165.tagLoaderDirectory(biomes));
+        // Forge 36's tagFolder of the tile entity type registry
+        net.minecraft.tags.TagLoader<Object> blockEntities = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/block_entity_type");
+        assertEquals("tags/tile_entity_types", TagFolders1165.tagLoaderDirectory(blockEntities));
+        assertEquals("tags/enchantments", TagFolders1165.legacyDirectory("tags/enchantment"));
         TagFolders1165.register(ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("somemod", "gas")), "gases");
         net.minecraft.tags.TagLoader<Object> gases = new net.minecraft.tags.TagLoader<>(id -> java.util.Optional.empty(), "tags/somemod/gas");
         assertEquals("tags/gases", TagFolders1165.tagLoaderDirectory(gases));
