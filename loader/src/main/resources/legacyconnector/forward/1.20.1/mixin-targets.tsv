@@ -232,6 +232,10 @@ S	net/minecraft/world/item/ItemStack	getTooltipLines	(Lnet/minecraft/world/entit
 # 1.19.2 Player.getDimensions(pose) answered the pose's box; 1.21.1 LivingEntity.getDimensions is final and scales Player.getDefaultDimensions(pose)
 M	net/minecraft/world/entity/player/Player	getDimensions	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	0		name=getDefaultDimensions
 # 1.20.1's Entity/Player.getPortalWaitTime() (1.21 asks NetherPortalBlock.getPortalTransitionTime), put back by EntityPortalWaitMixin / PlayerPortalWaitMixin and asked by the portal (PortalWait1201)
+# 1.20.1 Forge's FoodData.eat(Item, ItemStack, LivingEntity) (1.21.1 has eat(FoodProperties) only): put back by FoodDataEatLegacy1201Mixin and asked by Player.eat (PlayerEatLegacy1201Mixin)
+E	net/minecraft/world/food/FoodData	eat	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)V	public
+# 1.20.1 ChunkStatus.generate(executor, level, generator, templates, light, function, chunks): every stage's entry (1.21.1 has static ChunkStatusTasks tasks); put back by ChunkStatusGenerateLegacy1201Mixin, asked by ChunkStatusTasksLegacy1201Mixin
+E	net/minecraft/world/level/chunk/status/ChunkStatus	generate	(Ljava/util/concurrent/Executor;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;	public
 E	net/minecraft/world/entity/Entity	getPortalWaitTime	()I	public
 E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I	public
 # Forge 40's ItemBlockRenderTypes.canRenderInLayer(state, layer) (gone since 1.19: a layer set per state), put back by ItemBlockRenderTypesLegacy1182Mixin;
@@ -416,6 +420,8 @@ M	net/minecraft/client/ClientRecipeBook	getCategory	(Lnet/minecraft/world/item/c
 # 1.16's static skull draw and render type (a 1.16.5 mod's mixin drawing its own skull type), put back by SkullRenderLegacy1165Mixin
 E	net/minecraft/client/renderer/blockentity/SkullBlockRenderer	renderSkull	(Lnet/minecraft/core/Direction;FLnet/minecraft/world/level/block/SkullBlock$Type;Lcom/mojang/authlib/GameProfile;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	static	private source=public
 E	net/minecraft/client/renderer/blockentity/SkullBlockRenderer	getRenderType	(Lnet/minecraft/world/level/block/SkullBlock$Type;Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/client/renderer/RenderType;	static	private source=public
+# MapDecoration.render(int) (a record now, with no such method): put back by MapDecoration1201Mixin (priority 100: before the mods' mixins), so a mod's @Inject into it applies
+E	net/minecraft/world/level/saveddata/maps/MapDecoration	render	(I)Z	public
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
 # the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
 S	net/minecraft/client/gui/MapRenderer$MapInstance	draw	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ZI)V	draw	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ZI)V	Lnet/minecraft/world/level/saveddata/maps/MapDecoration;render(I)Z	Lnet/neoforged/neoforge/client/gui/map/MapDecorationRendererManager;render(Lnet/minecraft/world/level/saveddata/maps/MapDecoration;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;Lnet/minecraft/client/resources/MapDecorationTextureManager;ZII)Z

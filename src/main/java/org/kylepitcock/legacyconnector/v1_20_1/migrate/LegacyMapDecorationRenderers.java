@@ -34,6 +34,12 @@ public final class LegacyMapDecorationRenderers {
             LegacyMapDecorationType legacyType = (LegacyMapDecorationType) entry.getValue()[1];
             e.register(type, (decoration, pose, buffers, data, textures, inFrame, light, index) -> render(decoration, legacyType, pose, buffers, textures, light, index));
         }
+        // a type a mod added to the enum: its hook (render(int)) draws; without one the red X stands in (the constant has no icon in the 1.21.1 atlas)
+        for (var entry : MapDecorations1201.extensions().entrySet()) {
+            var type = BuiltInRegistries.MAP_DECORATION_TYPE.get(entry.getKey());
+            if (type == null) continue;
+            e.register(type, (decoration, pose, buffers, data, textures, inFrame, light, index) -> render(decoration, LegacyMapDecorationType.RED_X, pose, buffers, textures, light, index));
+        }
     }
 
     private static boolean render(MapDecoration decoration, LegacyMapDecorationType legacyType, PoseStack pose, MultiBufferSource buffers,
