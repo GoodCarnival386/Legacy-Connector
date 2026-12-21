@@ -1,9 +1,9 @@
 # 1.16.5 SecurityCraft security camera in a real client: the view renders through the 1.16 game and level renderer members (projection,
 # renderLevel, sky). A camera 20 blocks from the player is mounted through the mod's own SecurityCameraBlock.mountCamera; the client views through
 # the mod's SecurityCamera entity, the chest in front of the camera is a block entity in the client level, and the shot shows the camera's view
-# (the chest and the floor from above), not the player's. A camera beyond the player's view distance does not work yet: its chunk and entity
-# tracking (the mod's ChunkManager.checkerboardDistance and EntityTracker.updatePlayer injections) has no 1.21.1 target, so the camera entity never
-# reaches the client; the mod's camera chunk cache read (ClientChunkCachePacketBlockEntitiesMixin) is unchecked until it does.
+# (the chest and the floor from above), not the player's. A camera beyond the player's view distance does not work yet: the view switches to it,
+# but the chunks around it are never sent (the mod's ChunkManager.checkerboardDistance injections have no 1.21.1 target), so it shows empty sky;
+# the mod's camera chunk cache read (ClientChunkCachePacketBlockEntitiesMixin) is unchecked until they are.
 #   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/modrinth VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh securitycraft1165-camera
 mods: 1.16.5 SecurityCraft v1.10.1
 cmd /gamemode creative @s
