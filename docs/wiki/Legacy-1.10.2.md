@@ -71,7 +71,15 @@ Round 1 listed 615 distinct stubbed members, round 2 (after the held-stack hooks
 remaining items, biome types) 590. The rest of the 1.10.2 / 1.9.4 shared deltas (`GameRegistry.registerBlock/registerItem`, `registerModEntity` without a registry name,
 `EntityList` maps, `notifyNeighborsOfStateChange`, `Entity.move`, spawner `setEntityName`) live in `forward/1.9-1.10/` (worker V9).
 
-Not tested in a game client. Server run results: see the section below once the `mc1102` suite has run.
+### Server run (headless, suite `mc1102`, 2026-12-21)
+
+11 jars (Mekanism, MekanismGenerators, CodeChickenLib/Core, BiomesOPlenty, Botania, Bookshelf, BrandonsCore, MysticalAgriculture, StorageDrawers, EnderStorage): 492 blocks, 1582 items,
+block self test 984 placed / 972 stayed / 0 with problems, item placement 831 of 832, no crash report, no verify error.
+Not loaded: Mekanism (needs mcmultipart) and StorageDrawers (needs Chameleon), both dependencies are not in the corpus; MekanismGenerators stops in init because Mekanism is missing.
+Botania stops in init (its lexicon reads the output of a recipe built from a block with no item): `GameRegistry.registerBlock` has no row yet, the shared `forward/1.9-1.10/` rows of the 1.9.4 worker add it.
+The first run found one defect of this layer, fixed: a mod's `block.getSubBlocks(item, tab, list)` call with a plain `List` failed verification (call-redirect to a NonNullList adapter).
+
+Not tested in a game client.
 
 ### Known gaps
 
