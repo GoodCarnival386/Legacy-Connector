@@ -52,6 +52,7 @@ if (nbT0 > 0 && (tick - nbT0) % 100 == 0 && tick - nbT0 <= 900) nbRun("census", 
     var id = "" + NB_BIR.ENTITY_TYPE.getKey(e.getType());
     var extra = "";
     if (e instanceof Java.type("net.minecraft.world.entity.item.ItemEntity")) extra = "[" + e.getItem() + " class=" + e.getClass().getName() + " legacy=" + nbLegacy(e) + "]";
+    else if (id == "legacyconnector:legacy1122_entity") extra = "[hosted " + nbLegacy(e) + "]";
     else if (e.hasCustomName()) names.push(id + ":" + e.getCustomName().getString());
     counts[id + extra] = (counts[id + extra] || 0) + 1;
   });
