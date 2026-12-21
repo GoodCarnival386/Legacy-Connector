@@ -516,6 +516,7 @@
     "BookAccessLegacy1201Mixin", "BookViewScreenTextureLegacy1201Mixin", "PageButtonTextureLegacy1201Mixin",
     "ScreenPassEvents1192KeyMixin", "ScrollPanelGradient1192Mixin",
     "ScreenPassEvents1192MouseMixin",
+    "EditBoxShiftPressed1201Mixin",
     "ScreenPassEvents1192TickMixin",
     "ItemBlockRenderTypesLegacy1182Mixin",
     "BufferUploaderLegacy1182Mixin",
