@@ -128,13 +128,39 @@ public final class LegacyToasts1122 {
         }
     }
 
-    /** Draws a modern toast at the legacy toast's origin (the legacy stack placed it). */
+    /** 1.12.2's toast slot: every toast of a legacy stack is drawn in it, slots are 32 apart and slide in by 160. */
+    static final int SLOT_WIDTH = 160, SLOT_HEIGHT = 32;
+
+    /**
+     * Draws a modern toast at the legacy toast's origin (the legacy stack placed it). A modern toast larger than 1.12.2's slot (a long or
+     * multi-line system toast, a modded toast) is scaled down to fit it, against the slot's right edge and centred in its height, so it
+     * neither covers the next slot nor runs off the screen.
+     */
     public static IToast.Visibility drawModern(Object modern, long delta) {
         if (!(modern instanceof Toast toast)) return IToast.Visibility.HIDE;
         var gui = RenderContext.gui();
         if (gui == null) return delta >= 5000L ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
-        return toast.render(gui, net.minecraft.client.Minecraft.getInstance().getToasts(), delta) == Toast.Visibility.HIDE
-                ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
+        float[] fit = fitInSlot(toast.width(), toast.height());
+        boolean scaled = fit[0] != 1.0F;
+        if (scaled) {
+            gui.pose().pushPose();
+            gui.pose().translate(fit[1], fit[2], 0.0F);
+            gui.pose().scale(fit[0], fit[0], 1.0F);
+        }
+        try {
+            return toast.render(gui, net.minecraft.client.Minecraft.getInstance().getToasts(), delta) == Toast.Visibility.HIDE
+                    ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
+        } finally {
+            if (scaled) gui.pose().popPose();
+        }
+    }
+
+    /** The scale and offset ({scale, x, y}) that fit a toast of this size into 1.12.2's slot: {1, 0, 0} when it fits. */
+    static float[] fitInSlot(int width, int height) {
+        if (width <= SLOT_WIDTH && height <= SLOT_HEIGHT) return new float[] {1.0F, 0.0F, 0.0F};
+        float scale = Math.min((float) SLOT_WIDTH / Math.max(1, width), (float) SLOT_HEIGHT / Math.max(1, height));
+        scale = Math.min(1.0F, scale);
+        return new float[] {scale, SLOT_WIDTH - width * scale, (SLOT_HEIGHT - height * scale) / 2.0F};
     }
 
     /** A modern toast of another mod in a mod's own stack (a modded toast to that stack's rules). */

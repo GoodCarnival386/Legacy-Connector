@@ -252,6 +252,40 @@ class AdvancementConverter1122Test {
         String ref = spell.getAsJsonObject("conditions").get(BuiltAdvancements1122.REF).getAsString();
         assertTrue(BuiltAdvancements1122.instance(ref) == own, "the mod's trigger gets the instance the mod built");
         assertEquals(2, r.json.getAsJsonArray("requirements").get(0).getAsJsonArray().size());
+        // a negated requirement (read by a coremod's completion hook) names a criterion that is never met, so 1.21 accepts the requirements
+        var negated = new legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.Builder(null, null, null, criteria,
+                new String[][] {{"beacon"}, {"!spell"}});
+        var n = AdvancementConverter1122.convert(BuiltAdvancements1122.legacyJson("mod:n", negated), R);
+        assertEquals("minecraft:impossible", criterion(n, "!spell").get("trigger").getAsString());
+        // a mod's subclass of vanilla's inventory instance keeps its instance (its own test) through the legacy trigger
+        var bounds = legacyconnector.v1_12_2.net.minecraft.advancements.critereon.MinMaxBounds.UNBOUNDED;
+        var extended = new legacyconnector.v1_12_2.net.minecraft.advancements.critereon.InventoryChangeTrigger.Instance(bounds, bounds, bounds, null) {};
+        java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.advancements.Criterion> inv = new java.util.LinkedHashMap<>();
+        inv.put("has", new legacyconnector.v1_12_2.net.minecraft.advancements.Criterion(extended));
+        var e = AdvancementConverter1122.convert(BuiltAdvancements1122.legacyJson("mod:e",
+                new legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.Builder(null, null, null, inv, new String[][] {{"has"}})), R);
+        var has = criterion(e, "has");
+        assertEquals("legacyconnector:legacy", has.get("trigger").getAsString());
+        assertEquals("minecraft:inventory_changed", has.getAsJsonObject("conditions").get("trigger").getAsString());
+        String extendedRef = has.getAsJsonObject("conditions").getAsJsonObject("conditions").get(BuiltAdvancements1122.REF).getAsString();
+        assertTrue(BuiltAdvancements1122.instance(extendedRef) == extended);
+        // so does a mod's subclass of placed_block's instance (its own test; as vanilla conditions it would match any block)
+        var placed = new legacyconnector.v1_12_2.net.minecraft.advancements.critereon.PlacedBlockTrigger.Instance(null, null, null, null) {};
+        java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.advancements.Criterion> plant = new java.util.LinkedHashMap<>();
+        plant.put("wheat", new legacyconnector.v1_12_2.net.minecraft.advancements.Criterion(placed));
+        var p = BuiltAdvancements1122.convert(BuiltAdvancements1122.legacyJson("mod:p",
+                new legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.Builder(null, null, null, plant, new String[][] {{"wheat"}})), R);
+        var wheat = p.getAsJsonObject("criteria").getAsJsonObject("wheat");
+        assertEquals("legacyconnector:legacy", wheat.get("trigger").getAsString());
+        assertEquals("minecraft:placed_block", wheat.getAsJsonObject("conditions").get("trigger").getAsString());
+        assertTrue(BuiltAdvancements1122.instance(wheat.getAsJsonObject("conditions").getAsJsonObject("conditions").get(BuiltAdvancements1122.REF).getAsString()) == placed);
+        // vanilla's own instance of placed_block stays the modern trigger
+        java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.advancements.Criterion> plain = new java.util.LinkedHashMap<>();
+        plain.put("any", new legacyconnector.v1_12_2.net.minecraft.advancements.Criterion(
+                new legacyconnector.v1_12_2.net.minecraft.advancements.critereon.PlacedBlockTrigger.Instance(null, null, null, null)));
+        var q = BuiltAdvancements1122.convert(BuiltAdvancements1122.legacyJson("mod:q",
+                new legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.Builder(null, null, null, plain, new String[][] {{"any"}})), R);
+        assertEquals("minecraft:placed_block", q.getAsJsonObject("criteria").getAsJsonObject("any").get("trigger").getAsString());
         BuiltAdvancements1122.reset();
         assertTrue(BuiltAdvancements1122.instance(ref) == null);
     }
