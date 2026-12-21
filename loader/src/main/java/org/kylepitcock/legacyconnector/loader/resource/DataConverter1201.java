@@ -601,6 +601,9 @@ public final class DataConverter1201 {
             else if (n.startsWith("data/")) hasData = true;
         }
         Map<String, byte[]> out = new LinkedHashMap<>();
+        Set<String> outerTags = OWN_FORGE_TAGS.get();
+        OWN_FORGE_TAGS.set(forgeTagNames(entries.keySet()));
+        try {
         for (var e : entries.entrySet()) {
             String name = e.getKey();
             if (name.equals("pack.mcmeta")) {
@@ -638,10 +641,29 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        } finally {
+            OWN_FORGE_TAGS.set(outerTags);
+        }
         copyRemovedVanillaTags(out, stats);
         dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
+        return out;
+    }
+
+    /**
+     * The {@code forge:} tag names (paths) the jar being converted ships ({@code data/forge/tags/<type>/<path>.json}), while {@link #convertAll} runs;
+     * empty otherwise. A {@code "type": "forge:x"} value naming one of them is that tag (a mod's own data keyed by item tags), not a Forge id.
+     */
+    private static final ThreadLocal<Set<String>> OWN_FORGE_TAGS = ThreadLocal.withInitial(Set::of);
+
+    static Set<String> forgeTagNames(java.util.Collection<String> entryNames) {
+        Set<String> out = new java.util.HashSet<>();
+        for (String n : entryNames) {
+            if (!n.startsWith("data/forge/tags/") || !n.endsWith(".json")) continue;
+            int type = n.indexOf('/', "data/forge/tags/".length());
+            if (type > 0) out.add(n.substring(type + 1, n.length() - 5));
+        }
         return out;
     }
 
@@ -1167,7 +1189,11 @@ public final class DataConverter1201 {
                 if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) {
                     String s = v.getAsString();
                     String r = s;
-                    if ((k.equals("type") || k.equals("loader") || k.equals("condition")) && s.startsWith("forge:")) {
+                    if (!model && k.equals("type") && s.startsWith("forge:") && OWN_FORGE_TAGS.get().contains(s.substring(6))) {
+                        // a mod's own data keyed by item tags names one the jar ships ("type": "forge:raw_beef"): the tag in its converted name
+                        r = mapTag(s);
+                        c.hit("forge_tags");
+                    } else if ((k.equals("type") || k.equals("loader") || k.equals("condition")) && s.startsWith("forge:")) {
                         r = mapForgeId(s);
                         c.hit(model && k.equals("loader") ? "model_loader" : "forge_ids");
                     } else if (k.equals("parent") && model && s.startsWith("forge:")) {
