@@ -801,6 +801,12 @@ com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylepitcock/leg
 com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
+# a mod's raw texture binds: also the shader texture slot of the active unit (1.16 draws sampled what each GL unit had bound)
+com/mojang/blaze3d/platform/GlStateManager	_bindTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+com/mojang/blaze3d/systems/RenderSystem	bindTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+net/minecraft/client/renderer/texture/AbstractTexture	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+org/lwjgl/opengl/GL11	glBindTexture	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glBindTexture	-
+org/lwjgl/opengl/GL11C	glBindTexture	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glBindTexture	-
 # 1.16 BufferBuilder's queue of finished draws and its buffer (AT-widened fields; VoxelMap's MeshData reads the last draw's count and slices the buffer):
 # the draw the last end() kept
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$vertexCounts	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	vertexCounts	-

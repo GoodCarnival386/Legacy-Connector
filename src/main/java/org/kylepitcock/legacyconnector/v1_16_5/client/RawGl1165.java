@@ -342,6 +342,13 @@ public final class RawGl1165 {
         for (int i = 0; i < 16; i++) out[i] = f[i];
     }
 
+    /** Raw {@code glBindTexture}: a 2D texture also goes to the shader texture slot of the active unit ({@code Render1165.bindTexture}). */
+    public static void glBindTexture(int target, int texture) {
+        if (DisplayLists1165.recordState(() -> glBindTexture(target, texture))) return;
+        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) Render1165.bindTexture(texture);
+        else org.lwjgl.opengl.GL11.glBindTexture(target, texture);
+    }
+
     public static void glActiveTexture(int unit) {
         if (DisplayLists1165.recordState(() -> glActiveTexture(unit))) return;
         GlStateManager._activeTexture(unit);
