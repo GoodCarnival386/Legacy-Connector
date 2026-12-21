@@ -4438,6 +4438,8 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("getStructureFeature", t.calls.get("net/minecraft/commands/arguments/ResourceOrTagKeyArgument.getStructureFeature" + locate).helperName());
         assertEquals("respawnPacket", t.calls.get("net/minecraft/network/protocol/game/ClientboundRespawnPacket.<init>(Lnet/minecraft/core/Holder;"
                 + "Lnet/minecraft/resources/ResourceKey;JLnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;ZZZ)V").helperName());
+        assertEquals("tick", t.calls.get("net/minecraft/advancements/critereon/TickTrigger$TriggerInstance.<init>("
+                + "Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)V").helperName());
         assertEquals("portalForcerInfo", t.calls.get("net/minecraft/world/level/portal/PortalForcer.getPortalInfo(Lnet/minecraft/world/entity/Entity;"
                 + "Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;").helperName());
 
