@@ -3445,3 +3445,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$se
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$registryHolder	()Lnet/minecraft/core/RegistryAccess;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	registryHolder	-
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$settings	()Lnet/minecraft/world/level/levelgen/WorldGenSettings;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	settings	-
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$settings	(Lnet/minecraft/world/level/levelgen/WorldGenSettings;)V	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setSettings	-
+# 1.16 Entity.getIndirectPassengers() answered a new Collection (a HashSet); 1.17 an Iterable of the same entities
+net/minecraft/world/entity/Entity	getIndirectPassengers	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	indirectPassengers	-
+# Forge 36 IForgeWorldServer (extended by IServerWorld, i.e. ServerLevelAccessor): getWorldServer() is vanilla's getLevel() since 1.17
+net/minecraft/world/level/ServerLevelAccessor	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	=	getLevel	()Lnet/minecraft/server/level/ServerLevel;
