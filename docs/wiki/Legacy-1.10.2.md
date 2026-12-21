@@ -81,8 +81,10 @@ The first run found one defect of this layer, fixed: a mod's `block.getSubBlocks
 
 Not tested in a game client.
 
+Second run (with MCMultiPart 1.4.0 and Chameleon 2.3.0 added, skeleton/zombie type calls mapped): 532 blocks, 1979 items, block self test 1064 placed / 1051 stayed / 0 problems, item placement 1040 of 1041; Mekanism, MekanismGenerators and StorageDrawers load; only Botania stops (init, waiting for the shared `registerBlock` row). Probe: 101 links, 3 missing-dependency, 0 unresolved, 834 stub uses.
+
 ### Known gaps
 
-- Skeleton and zombie types (`getSkeletonType`, `ZombieType`): 1.11 split them into entity classes; no translation yet.
+- Skeleton, zombie and guardian types: the getters read the entity class (`SkeletonType`/`ZombieType` enums in the shim); the setters do nothing (an entity cannot change its class), `SkeletonType.getByOrdinal` is not covered.
 - Banner patterns, `EntityList` spawner logic, `getEntityIdFromItem`.
-- `Block.addCollisionBoxToList` (6 vs 7 arguments) is a guess, not seen in a corpus mod.
+- `Block.addCollisionBoxToList` 6-arg to 7-arg is confirmed: 15 of the corpus jars override the 6-arg form.
