@@ -636,22 +636,21 @@ class PalladiumMixinCompat1201Test implements Opcodes {
         assertClassCanBeSerialized(node);
     }
 
+    /**
+     * The ModelPart.compile invoker is the generic reshape's (Mixin1201.reshapeBridgedInvoker, Mixin1201InvokerTypeMapTest): it re-declares the invoker and
+     * records the reshape, so the calls of the old descriptor (SodiumFixMixin) go through a bridge that packs the colour. Re-declaring it here first left
+     * those calls without a bridge (a soft link).
+     */
     @Test
-    void modelPartInvokerUsesTheNewPackedColorCompileSignature() {
+    void modelPartInvokerIsLeftToTheGenericReshape() {
         ClassNode node = new ClassNode();
         node.name = "net/threetag/palladium/mixin/client/ModelPartInvoker";
         String oldDesc = "(L" + POSE + "$Pose;L" + VERTEX + ";IIFFFF)V";
-        String newDesc = "(L" + POSE + "$Pose;L" + VERTEX + ";III)V";
         MethodNode method = new MethodNode(ACC_PUBLIC, "invokeCompile", oldDesc, null, null);
-        method.invisibleParameterAnnotations = parameterAnnotations(8, 7);
-        method.invisibleAnnotableParameterCount = 8;
         node.methods.add(method);
 
-        assertEquals(1, PalladiumMixinCompat1201.apply(node));
-        assertTrue(find(node, "invokeCompile", newDesc) != null);
-        assertNull(method.invisibleParameterAnnotations);
-        assertEquals(0, method.invisibleAnnotableParameterCount);
-        assertClassCanBeSerialized(node);
+        assertEquals(0, PalladiumMixinCompat1201.apply(node));
+        assertEquals(oldDesc, method.desc);
     }
 
     @Test

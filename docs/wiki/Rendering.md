@@ -495,6 +495,46 @@ successor). Not tested in a game client.
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
   `/ping`). Mods may open status connections only: a login handshake is refused with a warning.
+- **Second world views.** `EntityRenderer.renderWorld` called by a mod (camera monitors, SecurityCraft's frame feed) draws a whole frame from
+  the render view entity into the framebuffer bound last (`client/SecondWorldView.renderWorld`, version-neutral). It uses the game's field
+  of view and render distance and the compiled sections in that view's frustum, nearest first. Sections in the view that changed since they
+  were compiled are rebuilt, as 1.12.2 updated the chunks of the view it drew (a chest placed where only the camera looks shows up after
+  the rebuild). The main view keeps its state: its target, cull frustum, visible sections, view area, translucency sort position,
+  projection, fog and the block entity and entity dispatchers' cameras are restored, and its own visibility and compile passes are skipped
+  for the frame (`LevelRendererSecondViewMixin`). A second view inside a second view draws nothing. Under Sodium, Sodium's own render lists
+  are built for the second camera, and the next main frame has Sodium search again from the main camera (`compat/SodiumSecondView`,
+  reached reflectively; it does nothing without Sodium). On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
+  bound itself, often a raw one made with GL calls, at the viewport it set (`client/BoundGlTarget`, `v1_7_10/client/SecondView1710`);
+  with the main target bound, or from a coremod hook of the main frame's world draw, the call does nothing, since the game draws its own
+  view. 1.7.10's chunk lists (`RenderGlobal.sortedWorldRenderers`) are not read there: the view picks the game's sections in its
+  frustum. Scenario `secondview1710-frame`, not run in a client yet. **Open gap (LookingGlass 1.7.10):** LookingGlass draws its windows
+  with `renderWorldToTexture`, which binds its own framebuffer and calls `renderWorld` on a camera in a separate client-side copy of
+  the viewed dimension (its `ProxyWorld`, filled from its own chunk packets). The layer draws the level the player is in from that camera,
+  so a window onto another dimension shows the wrong world. The jar links, but six members it uses for that copy are stubs:
+  `WorldClient.doPreChunk`, `invalidateBlockReceiveRegion` and `removeAllEntities`, `RenderManager.set(World)`, `Chunk.fillChunk` and a
+  firework particle constructor. A faithful view needs the second view to draw a level other than the player's. Not started.
+  The chunk-search members such mods use are 1.12.2's: `RenderGlobal.ContainerLocalRenderInformation`,
+  `renderContainer` (a `VboRenderList` that collects and empties per layer; the game draws the terrain), `ListedRenderChunk`, and
+  `RenderChunk.boundingBox`/`deleteGlResources`. `RenderChunk.compileTask` is null: the game's section compiles are no 1.12.2 task.
+  On 1.12.2 the frame first runs the game's `RenderGlobal.setupTerrain` (a no-op the mod may hook, as SecurityCraft does for its feed). When
+  the mod has then filled `renderInfos` with the chunks it chose, the view draws those instead of picking its own: a chunk of the game's
+  grid, or a mod-made chunk at a place inside the grid, draws the game's section there; a mod-made chunk outside the grid is compiled for
+  the view with the game's section compiler and drawn after the level with its block entities (`client/DetachedSection`; compiles within a
+  2 ms budget per frame, nearest first, freed when the mod frees the chunk or drops it). Under Sodium the game's sections come from
+  Sodium's own search over the view's frustum, so a frame of mod-chosen chunks draws every game section in view, not only the chosen ones
+  (the out-of-grid chunks are still the mod's alone). Chunks the mod queued in `chunksToUpdate` are
+  taken for the frame. A mod-made chunk keeps 1.12.2's update flags (`setNeedsUpdate`/`needsUpdate`), and the game's `RenderGlobal.viewFrustum`
+  is a 1.12.2 `ViewFrustum` that passes every section the game marks dirty through `markBlocksForUpdate` with the section's block range, so a
+  mod that hooks it marks its own chunks (SecurityCraft's `ViewFrustumMixin`); `updateChunkPositions` does nothing, since the game moves its
+  sections itself. Sodium replaces the level renderer's dirty-marking methods, so under Sodium the sections come from its
+  `SodiumWorldRenderer.scheduleRebuildForChunk` (`compat/SodiumSectionDirtyMixin`). The view stands at the entity's eyes (a new 1.21.1
+  `Camera` starts at eye height 0 until it ticks), and while it draws, the level renderer's rebinds of the main target also set the
+  viewport: `renderLevel` otherwise keeps the window-sized entity outline target's viewport, and entities and block entities land at window
+  scale in a smaller target. `SecondWorldView.lastFrameReport()` (with `-Dlegacyconnector.secondViewProbe=true` or `setProbing(true)`; off by
+  default, since it reads the depth buffer back) says what the last frame drew and where its first block entity landed. A hidden client ran the generic path, with and without the performance mods, before the section rebuild, the Sodium
+  lists and the mod-chosen chunks were added. The client scenario `securitycraft1122-frame` (a stand's view of a chest, then a frame of
+  one mod-chosen chunk) passes with and without the performance mods; the out-of-grid compile and SecurityCraft's own frame block are
+  not tested in a client yet.
 
 Not tested in a game client.
 

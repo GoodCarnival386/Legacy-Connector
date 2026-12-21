@@ -30,6 +30,12 @@ public final class NotchNames {
     private final Map<String, List<String>> methods = new HashMap<>();
     private final Map<String, String> srgFields = new HashMap<>();
     private final Map<String, String> srgMethods = new HashMap<>();
+    /** "legacyOwner.mcpName" (this version's MCP names) to the SRG id, from {@code legacy/<version>/fields.txt} */
+    private final Map<String, String> mcpFields = new HashMap<>();
+    /** "legacyOwner.name" (MCP name or SRG id) to the 1.7.10 name: the F rows of the version's forward tables, merged as the loader merges them */
+    private final Map<String, String> forwardFields = new HashMap<>();
+    /** 1.7.10 class (slash form) to the legacy names the forward class renames map onto it */
+    private final Map<String, List<String>> legacyClasses = new HashMap<>();
 
     private NotchNames() {}
 
@@ -47,6 +53,61 @@ public final class NotchNames {
                     if (mcp != null) return mcp;
                 }
             }
+        }
+        return null;
+    }
+
+    /**
+     * The 1.7.10 name of the field a legacy mod names {@code name} (its own version's MCP name, SRG id or notch name) on {@code owner} or a
+     * superclass, through the same forward tables the loader renames the mod's bytecode with: a 1.6.4 mod asking
+     * {@code NetServerHandler.ticksForFloatKick} by reflection gets 1.7.10's {@code NetHandlerPlayServer.floatingTickCount}. Null when no table
+     * knows the name. Only a failed lookup reaches here.
+     */
+    public static String forwardField(Class<?> owner, String name) {
+        for (NotchNames t : tables()) {
+            for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
+                String rel = rel(c);
+                if (rel == null) continue;
+                for (String legacy : t.legacyNamesOf(rel)) {
+                    String hit = t.forwardFields.get(legacy + "." + name);
+                    if (hit != null) return hit;
+                    String srg = name.startsWith("field_") ? name : t.mcpFields.get(legacy + "." + name);
+                    if (srg == null) srg = t.mcpFields.get("net/minecraft/src/" + legacy.substring(legacy.lastIndexOf('/') + 1) + "." + name);
+                    if (srg == null) {
+                        String notch = t.classes.get(legacy);
+                        if (notch != null) srg = t.fields.get(notch + "." + name);
+                    }
+                    if (srg == null) continue;
+                    hit = t.forwardFields.get(legacy + "." + srg);
+                    if (hit == null) {
+                        String mcp = t.srgFields.get(srg);
+                        if (mcp != null) hit = t.forwardFields.get(legacy + "." + mcp);
+                    }
+                    if (hit != null) return hit;
+                    // an SRG id 1.7.10 kept: its 1.7.10 MCP name
+                    hit = SrgNames.field(c, srg);
+                    if (hit != null && !hit.equals(name)) return hit;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** {@code rel} itself (a class no version renamed) and every legacy name the forward class renames map onto it. */
+    private List<String> legacyNamesOf(String rel) {
+        List<String> more = legacyClasses.get(rel);
+        if (more == null) return List.of(rel);
+        List<String> all = new ArrayList<>(more.size() + 1);
+        all.add(rel);
+        all.addAll(more);
+        return all;
+    }
+
+    /** The slash-form 1.7.10 name of a shim or synthesized game class, or null. */
+    private static String rel(Class<?> c) {
+        String n = c.getName();
+        for (String p : LegacyPrefixes.API_1710) {
+            if (n.startsWith(p)) return n.substring(p.length()).replace('.', '/');
         }
         return null;
     }
@@ -84,17 +145,16 @@ public final class NotchNames {
 
     /** The notch class name of a shim or synthesized game class, or a name no table has. */
     private String notchOf(Class<?> c) {
-        String n = c.getName();
-        String rel = null;
-        for (String p : LegacyPrefixes.API_1710) {
-            if (n.startsWith(p)) {
-                rel = n.substring(p.length());
-                break;
+        String slash = rel(c);
+        if (slash == null) return "?";
+        String hit = classes.get(slash);
+        if (hit == null) {
+            // a class 1.7.10 renamed (NetServerHandler -> NetHandlerPlayServer): the notch name of its legacy name
+            for (String legacy : legacyNamesOf(slash)) {
+                hit = classes.get(legacy);
+                if (hit != null) return hit;
             }
         }
-        if (rel == null) return "?";
-        String slash = rel.replace('.', '/');
-        String hit = classes.get(slash);
         if (hit != null) return hit;
         // 1.4.7 lists the flat net/minecraft/src names
         int i = slash.lastIndexOf('/');
@@ -119,7 +179,37 @@ public final class NotchNames {
         });
         read(base + "mappings/" + version + "/fields.csv", line -> csv(line, n.srgFields));
         read(base + "mappings/" + version + "/methods.csv", line -> csv(line, n.srgMethods));
+        read(base + "legacy/" + version + "/fields.txt", line -> {
+            // srg owner mcp desc static
+            String[] p = line.split(" ");
+            if (p.length >= 3) n.mcpFields.put(p[1] + "." + p[2], p[0]);
+        });
+        // the loader's forward tables, copied into the runtime under forward-names/ (build.gradle, processResources)
+        for (String id : forwardIds(version)) {
+            read(base + "forward-names/" + id + "/class-renames.tsv", line -> {
+                if (line.isBlank() || line.startsWith("#")) return;
+                String[] p = line.strip().split("\t");
+                if (p.length >= 2) n.legacyClasses.computeIfAbsent(p[1], k -> new ArrayList<>(1)).add(p[0]);
+            });
+            // the loader's order: a later file (and a later version's table) wins
+            for (String file : new String[] {"member-heuristic.tsv", "member-renames.tsv", "member-manual.tsv"}) {
+                read(base + "forward-names/" + id + "/" + file, line -> {
+                    if (!line.startsWith("F\t")) return;
+                    String[] p = line.stripTrailing().split("\t");
+                    if (p.length >= 4) n.forwardFields.put(p[1] + "." + p[2], p[3].strip());
+                });
+            }
+        }
         return n;
+    }
+
+    /** The forward tables a mod of {@code version} is translated with (LegacyVersion.forwardTableIds of the loader). */
+    private static List<String> forwardIds(String version) {
+        return switch (version) {
+            case "1.4.7" -> List.of("1.6.4", "1.5.2", "1.4.7");
+            case "1.5.2" -> List.of("1.6.4", "1.5.2");
+            default -> List.of(version);
+        };
     }
 
     private static void csv(String line, Map<String, String> out) {

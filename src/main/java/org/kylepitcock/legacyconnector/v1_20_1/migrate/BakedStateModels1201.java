@@ -20,14 +20,33 @@ public final class BakedStateModels1201 {
     private BakedStateModels1201() {}
 
     private static volatile boolean written;
+    /** A BakingCompleted map was handed to a legacy handler and the cache is not handed over yet. */
+    private static volatile boolean baking;
 
     /** A legacy write (put, remove, entry value) to the BakingCompleted map. */
     public static void markWritten() {
         written = true;
     }
 
+    /** A legacy handler took the BakingCompleted map: the cache of this bake is handed over after the event. */
+    public static void bakeOpen() {
+        baking = true;
+    }
+
+    /**
+     * 1.18.2's {@code BlockModelShaper.rebuildCache()}: every block state's model read again from the model manager (a mod that replaced models in the
+     * bake event asks for it so its blocks draw them). Inside a bake the cache is not handed over yet, and the handover rebuilds it from the same map;
+     * outside one it is rebuilt now.
+     */
+    public static void rebuildCache(BlockModelShaper shaper) {
+        written = true;
+        if (baking) return;
+        shaper.replaceCache(new IdentityHashMap<>());
+    }
+
     /** The cache {@code BlockModelShaper.replaceCache} is handed: rebuilt from the model manager's map when a legacy handler wrote to it. */
     public static Map<BlockState, BakedModel> cache(BlockModelShaper shaper, Map<BlockState, BakedModel> built) {
+        baking = false;
         if (!written) return built;
         written = false;
         ModelManager manager = shaper.getModelManager();

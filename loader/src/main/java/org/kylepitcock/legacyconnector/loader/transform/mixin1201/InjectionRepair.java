@@ -154,7 +154,7 @@ public final class InjectionRepair {
     public static boolean run(ClassNode node, List<String> targets, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
-        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts);
+        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
@@ -167,6 +167,39 @@ public final class InjectionRepair {
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
         return changed;
+    }
+
+    /**
+     * A mixin into a class the host index does not hold (a library the pack runs as its NeoForge 1.21.1 build: TerraBlender's {@code TerraBlenderConfig}):
+     * nothing about the target method is proven, but a {@code W} row names the exact old call and the new one, whichever class makes it, so a wrapped or
+     * redirected call of the old shape still gets the wrapper of the new shape ({@link #callShape}). Only rows over a library's own API: the class may
+     * also be another hosted mod's, whose Minecraft calls the layer rewrites its own way.
+     */
+    private static boolean libraryCallShapes(ClassNode node, Counts counts) {
+        boolean changed = false;
+        for (MethodNode handler : new ArrayList<>(node.methods)) {
+            for (AnnotationNode injector : injectorAnnotations(handler)) {
+                String owner = atTargetOwner(injector);
+                if (owner == null || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/") || owner.startsWith("net/neoforged/")
+                        || owner.startsWith("net/minecraftforge/")) continue;
+                changed |= callShape(node, handler, injector, node.name + "." + handler.name + simple(handler.desc), counts);
+            }
+        }
+        return changed;
+    }
+
+    /** The owner class of an injector's single {@code @At(target)} call, or null. */
+    private static String atTargetOwner(AnnotationNode injector) {
+        if (injector.values == null) return null;
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            AnnotationNode at = v instanceof AnnotationNode a ? a : v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode a ? a : null;
+            String target = at == null ? null : string(at, "target");
+            Matcher m = target == null ? null : AT_TARGET.matcher(target);
+            return m != null && m.matches() ? m.group(1) : null;
+        }
+        return null;
     }
 
     /**
@@ -389,6 +422,8 @@ public final class InjectionRepair {
                 counts.droppedTargets.add("method\t" + (kept.isEmpty() ? String.valueOf(it.methods.get(0)) : String.valueOf(kept.get(0))) + "\t" + reason + "\t" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
                 dead.add(it.a);
             }
+            List<TargetRemap.Entry> extraHeads = EXTRA_HEADS.remove(it.a);
+            if (extraHeads != null && re != null && !dead.contains(it.a)) wrapExtraHeads(node, handler, it.a, re, extraHeads, id, counts);
         }
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
         // the mirror case: a static handler of a target 1.21.1 made an instance method (DamageSource.playerAttack is DamageSources.playerAttack):
@@ -651,6 +686,51 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /** An injector at the head of an old method with several {@code at=HEAD} rows: the rows after the first, until its main wrapper is made. */
+    private static final Map<AnnotationNode, List<TargetRemap.Entry>> EXTRA_HEADS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * The other {@code at=HEAD} rows of an injector already wrapped for the first: a copy of its annotation on one more wrapper of the same handler per row
+     * (1.19.2's {@code ChatComponent.addMessage(..., refresh)} head is 1.21.1's {@code addMessage(content, signature, tag)} head for a new message and
+     * {@code addMessageToDisplayQueue}'s during a rebuild, which its {@code onlyIf=} test keeps the second wrapper to).
+     */
+    private static void wrapExtraHeads(ClassNode node, MethodNode handler, AnnotationNode a, TargetRemap.Entry main, List<TargetRemap.Entry> extra, String id, Counts counts) {
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return;
+        int paren = sel.indexOf('(');
+        int semi = sel.indexOf(';');
+        String prefix = sel.startsWith("L") && semi > 0 && semi < paren ? sel.substring(0, semi + 1) : "";
+        String mainName = sel.substring(prefix.length(), paren < 0 ? sel.length() : paren);
+        MethodNode wrapper = null;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) if (l != null && l.contains(a)) wrapper = m;
+        }
+        if (wrapper == null) return;
+        boolean visible = wrapper.visibleAnnotations != null && wrapper.visibleAnnotations.contains(a);
+        int k = 2;
+        for (TargetRemap.Entry e : extra) {
+            AnnotationNode copy = new AnnotationNode(a.desc);
+            a.accept(copy);
+            String target = prefix + (e.newName() != null ? e.newName() : mainName) + e.newDesc();
+            setList(copy, "method", new ArrayList<>(List.of(target)));
+            if (visible) {
+                if (handler.visibleAnnotations == null) handler.visibleAnnotations = new ArrayList<>();
+                handler.visibleAnnotations.add(copy);
+            } else {
+                if (handler.invisibleAnnotations == null) handler.invisibleAnnotations = new ArrayList<>();
+                handler.invisibleAnnotations.add(copy);
+            }
+            if (TargetRemap.wrap(node, handler, copy, e, "$mcc1201h" + k++)) {
+                counts.notes.add("Mixin " + id + ": injection at the head of " + handler.name + "'s old target also runs at the head of " + target
+                        + (e.onlyIf() != null ? " (only when " + e.onlyIf() + ")" : "") + " through a second wrapper");
+            } else {
+                if (visible) handler.visibleAnnotations.remove(copy);
+                else handler.invisibleAnnotations.remove(copy);
+                counts.notes.add("Mixin " + id + ": injection at the head of " + target + " not added: the handler " + handler.name + " cannot be wrapped for it");
+            }
+        }
     }
 
     /**
@@ -1847,7 +1927,8 @@ public final class InjectionRepair {
         if (remapOld != null) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
             AnnotationNode point = singleAt(a);
-            TargetRemap.Entry re = point != null && "HEAD".equals(string(point, "value")) ? TargetRemap.methodAtHead(owner, name, remapOld, idx.allSupers(owner)) : null;
+            List<TargetRemap.Entry> heads = point != null && "HEAD".equals(string(point, "value")) ? TargetRemap.methodsAtHead(owner, name, remapOld, idx.allSupers(owner)) : List.of();
+            TargetRemap.Entry re = heads.isEmpty() ? null : heads.get(0);
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
@@ -1856,6 +1937,7 @@ public final class InjectionRepair {
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
+                if (heads.size() > 1 && re == heads.get(0)) EXTRA_HEADS.put(a, heads.subList(1, heads.size()));
                 return Outcome.remap(prefix + (re.newName() != null ? re.newName() : TargetRemap.renamed(owner, name, idx.allSupers(owner))) + re.newDesc(), re);
             }
         }
