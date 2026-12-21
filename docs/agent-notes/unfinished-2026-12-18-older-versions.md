@@ -54,6 +54,11 @@ Layer gaps by jars (stubs and audit):
 4. CodeChickenLib 1.6.4 render API: `CCRenderState.useNormals`, `useModelColours`, `CCModel.render(..., IUVTransformation, ...)`,
    `IconTransformation`, `RayTracer.retraceBlock` (2-3 each; Forge Multipart family).
 5. `WorldChunkManager.getRainfall` / `findBiomePosition` overridden, never called (3).
+   **Done** (2026-12-21): `findBiomePosition` picks the first spawn of an overworld that a legacy world type shapes (own generator or biome
+   layers): `v1_7_10/bridge/LegacySpawn1710` runs 1.7.10's `createSpawnPosition` after the mods' `WorldEvent.CreateSpawnPosition` (spawn biomes
+   of the type's chunk manager, then the walk to a grass column, bonus chest after), test `LegacySpawn1710Test`. `getRainfall` (and 1.6's
+   `getTemperatures`) fill a `BiomeCache` block's `rainfallValues`/`temperatureValues` when a mod gets or builds the block (the cache now keeps
+   the block, as vanilla did), test `BiomeCacheClimateTest`. Not run in a game; plain worlds keep the modern spawn search.
 6. `EntityLivingBase.getDropItemId` (6) and `Block.getBlockTexture(IBlockAccess,IIII)I` (1.4.7, 6) are audit false positives: bridge methods
    exist (`forward/1.6.4`, `forward/1.4.7`), the audit does not see them. **Done** (2026-12-21): the audit (`TranslationAudit.bridgeCallees`)
    counts an override a live synthetic bridge of its class calls as reached, for every version, instead of an allowlist row.
