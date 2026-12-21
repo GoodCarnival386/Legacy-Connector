@@ -39,6 +39,7 @@
     "CrashReportTrimMixin",
     "CommandsValidateDeferMixin",
     "LegacyQueryMethodsMixin",
+    "ChunkMapExtraTrackingMixin",
     "ItemsIfPart2Legacy1192Mixin",
     "PlayerStandingEyeHeightLegacy1192Mixin",
     "LivingEntityEyeHeightLegacy1192Mixin",
