@@ -208,7 +208,6 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	org/kylepi
 # RewindableStream (round 10, wide rows)
 org/kylepitcock/legacyconnector/v1_16_5/migrate/RewindableStream1165	java/lang/Object
 
-org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	java/lang/Object
 
 org/kylepitcock/legacyconnector/v1_16_5/migrate/InteractAction1165	java/lang/Enum

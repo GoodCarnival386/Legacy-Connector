@@ -4457,6 +4457,11 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(t.fields.containsKey("net/minecraft/world/level/block/PowderSnowCauldronBlock.LEVEL:Lnet/minecraft/world/level/block/state/properties/IntegerProperty;"));
         assertEquals("newSection", t.calls.get("net/minecraft/world/level/chunk/LevelChunkSection.<init>(I"
                 + "Lnet/minecraft/world/level/chunk/PalettedContainer;Lnet/minecraft/world/level/chunk/PalettedContainer;)V").helperName());
+        assertEquals("handleChat", t.calls.get("net/minecraft/client/multiplayer/ClientPacketListener.handleChat("
+                + "Lnet/minecraft/network/protocol/game/ClientboundChatPacket;)V").helperName());
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165",
+                t.classes.get("net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyTooltipAccessor1192", t.classes.get("net/minecraft/client/gui/components/TooltipAccessor"));
         assertEquals("enchantSpawnedArmor", t.calls.get("net/minecraft/world/entity/Mob.enchantSpawnedArmor(FLnet/minecraft/world/entity/EquipmentSlot;)V").helperName());
         assertEquals("toTransformation", t.calls.get("net/neoforged/neoforge/common/util/TransformationHelper.toTransformation("
                 + "Lnet/minecraft/client/renderer/block/model/ItemTransform;)Lcom/mojang/math/Transformation;").helperName());
