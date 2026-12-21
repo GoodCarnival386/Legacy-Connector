@@ -2414,6 +2414,11 @@ final class Mixin1201 {
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            String gained = retargetShadowWithAddedParameters(node, s, target, h);
+            if (gained != null) {
+                notes.add("Mixin " + node.name + ": shadow method " + s.name + " now " + gained + " in 1.21.1 (the added trailing parameters get default values at the mixin's calls)");
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
             if (classifyUsers(u, users, handlers, stubbed)) {
                 goneMethods.add(s);
@@ -2439,6 +2444,62 @@ final class Mixin1201 {
         for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
                 + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
+    }
+
+
+    /**
+     * A {@code @Shadow} method whose 1.21.1 overload is the old one with parameters appended at the end (EntityRenderer.renderNameTag gained the partial
+     * tick): the shadow takes the new descriptor and each call the mixin makes pushes a default (0, false, null) for the appended parameters. Returns the
+     * new descriptor, or null when the target chain has no single such overload.
+     */
+    private static String retargetShadowWithAddedParameters(ClassNode node, MethodNode s, String target, Mc1201Hierarchy h) {
+        if (s.name.startsWith("<") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) return null;
+        // a compiler-made bridge or overload of the mixin itself with the same name is the bridge-chain case (stubbed below), not this one
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(s.name)) return null;
+        String oldDesc = s.desc, inner = oldDesc.substring(1, oldDesc.indexOf(')')), ret = oldDesc.substring(oldDesc.indexOf(')') + 1);
+        java.util.Set<String> found = new java.util.TreeSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(java.util.List.of(target));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String o = todo.poll();
+            if (!seen.add(o)) continue;
+            McMembers1201.Members mm = McMembers1201.get(o);
+            if (mm != null) {
+                for (String key : mm.methods()) {
+                    if (!key.startsWith(s.name + "(")) continue;
+                    String d = key.substring(s.name.length());
+                    if (d.startsWith("(" + inner) && d.endsWith(")" + ret) && d.indexOf(')') > inner.length() + 1) found.add(d);
+                }
+            }
+            todo.addAll(h.supers(o));
+        }
+        if (found.size() != 1) return null;
+        // a shadow nothing calls is left to the unused-shadow removal (the old override a bridge pass kept as a shadow)
+        boolean called = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray())
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(oldDesc)) called = true;
+        if (!called) return null;
+        String nd = found.iterator().next();
+        Type[] extra = java.util.Arrays.copyOfRange(Type.getArgumentTypes(nd), Type.getArgumentTypes(oldDesc).length, Type.getArgumentTypes(nd).length);
+        s.desc = nd;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.owner.equals(node.name) || !mi.name.equals(s.name) || !mi.desc.equals(oldDesc)) continue;
+                for (Type t : extra) {
+                    org.objectweb.asm.tree.AbstractInsnNode push = switch (t.getSort()) {
+                        case Type.LONG -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0);
+                        case Type.FLOAT -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0);
+                        case Type.DOUBLE -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DCONST_0);
+                        case Type.OBJECT, Type.ARRAY -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL);
+                        default -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0);
+                    };
+                    m.instructions.insertBefore(mi, push);
+                    m.maxStack += 2;
+                }
+                mi.desc = nd;
+            }
+        }
+        return "has the descriptor " + nd;
     }
 
     /**

@@ -116,8 +116,16 @@ public final class Structures1171 {
         return StructureSettings1171.DEFAULTS.get(feature);
     }
 
-    /** {@code generator.getSettings()}: one shared instance (see {@link StructureSettings1171}). */
+    /** Settings a mod gave one generator (its accessor of the generator's {@code settings} field), by generator; weak, as a generator goes with its level. */
+    private static final Map<ChunkGenerator, StructureSettings1171> OWN = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * {@code generator.getSettings()}: the settings a mod gave this generator ({@link #setSettings}), else one shared instance (see
+     * {@link StructureSettings1171}).
+     */
     public static StructureSettings1171 settings(ChunkGenerator generator) {
+        StructureSettings1171 own = generator == null ? null : OWN.get(generator);
+        if (own != null) return own;
         StructureSettings1171 s = shared;
         if (s == null) {
             synchronized (Structures1171.class) {
@@ -126,6 +134,27 @@ public final class Structures1171 {
             }
         }
         return s;
+    }
+
+    /**
+     * A mod's write of the generator's {@code settings} field (an {@code @Accessor @Mutable} setter): 1.16 mods gave a dimension's generator its own
+     * copy at world load (to add or drop structures in that dimension only). The generator keeps it: {@link #settings(ChunkGenerator)} answers it, and
+     * {@link #places} asks it.
+     */
+    public static void setSettings(ChunkGenerator generator, StructureSettings1171 settings) {
+        if (generator == null) return;
+        if (settings == null) OWN.remove(generator);
+        else OWN.put(generator, settings);
+    }
+
+    /**
+     * 1.16's and 1.17's {@code ChunkGenerator.createStructures}: a structure feature starts only where the generator's settings give it a grid. A
+     * generator a mod gave its own settings ({@link #setSettings}) places the 1.16/1.17 structures its map has; every other generator places all of them
+     * (the shared settings are every generator's, and the layer writes a structure set only for a feature with a grid).
+     */
+    public static boolean places(ChunkGenerator generator, StructureFeature1171<?> feature) {
+        StructureSettings1171 own = generator == null ? null : OWN.get(generator);
+        return own == null || own.structureConfig == null || own.structureConfig.get(feature) != null;
     }
 
     private static volatile net.minecraft.world.level.levelgen.NoiseGeneratorSettings bootstrapSettings;
@@ -139,6 +168,11 @@ public final class Structures1171 {
         net.minecraft.world.level.levelgen.NoiseGeneratorSettings s = bootstrapSettings;
         if (s == null) bootstrapSettings = s = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.dummy();
         return s;
+    }
+
+    /** {@code flatSettings.structureSettings()} (1.16's superflat generator answered them as its settings): the same shared instance. */
+    public static StructureSettings1171 settings(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings settings) {
+        return settings((ChunkGenerator) null);
     }
 
     /** {@code noiseSettings.structureSettings()}: the same shared instance. */
