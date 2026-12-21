@@ -7,9 +7,10 @@
 # 2. the infusion energy bar, drawn only on the client (RenderInfusionEnergyBar through ClientEvents.GUIOverlay): energy written to the
 #    player's PlayerPersisted NBT on the server (Infusion.setEnergy is the client side of the sync) and
 #    synced; the client's copy must match; shot "infusion-bar" shows the bar on the left of the hotbar.
-# 3. the wolf form ("you become invisible"): werewolf level 1 and creature type WOLF, synced; the client sees the form; third-person shot
-#    "wolf-form" must show a wolf where the player stands (an empty spot is the reported defect). OPEN as of 2026-12-21: the
-#    form syncs to the client, but the shot shows the ordinary player model with smoke, no wolf (judge the shot; the expects only cover state).
+# 3. the wolf form ("you become invisible"): werewolf level 2 (the first that may hold a form at will: Shapeshift.canControlTransform; level 1 reverts by day), a Moon Charm in the inventory (GenericEvents.onLivingUpdate turns a werewolf back every 40 ticks outside a full moon
+#    unless the player carries one) and Shapeshift.shiftTo(WOLF), the mod's own path (it also sends the style packet that would otherwise reset the client), synced; the client sees the form; third-person shot
+#    "wolf-form" must show a wolf where the player stands (an empty spot or the plain player model is the defect), and the modern
+#    RenderLivingEvent.Pre of the local player must arrive canceled (Witchery cancels the legacy event and draws its own wolf).
 # 4. the brew book (witchery:cauldronbook, registered as bookcauldron; "using the witches brew book crashed the game"): using CAULDRON_BOOK opens its screen; the client stays alive.
 mods: 1.7.10 witchery-1.7.10-0.24.1
 world: minecraft:flat
@@ -63,19 +64,18 @@ wait 10
 shot infusion-bar
 cmd /gamemode creative
 # 3. wolf form.
-expect ^server form WOLF$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);x.setWerewolfLevel(1);x.setCreatureType(T.WOLF);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+expect ^server form WOLF$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');p.inventory.setInventorySlotContents(8,new S(Java.type('com.emoniph.witchery.Witchery').Items.MOON_CHARM));x.setWerewolfLevel(2);Java.type('com.emoniph.witchery.common.Shapeshift').INSTANCE.shiftTo(p,T.WOLF);out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
 wait 20
 expect ^client form WOLF$ :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');return 'client form '+E.get(B.wrap(mc.player)).getCreatureType();}catch(e){return 'error '+e;}})()
-# where the wolf form's render cancel goes: a NeoForge listener (lowest priority, receives canceled events) records whether the modern
-# RenderLivingEvent.Pre for the local player arrives canceled; the legacy event posted directly shows whether Witchery cancels at all.
+# a NeoForge listener (lowest priority, receives canceled events) records whether the modern RenderLivingEvent.Pre of the local player
+# arrives canceled: the legacy cancel must reach the modern event, or the player model is drawn under the wolf.
 expect ^listening$ :: (function(){var S=Java.type('java.lang.System');S.setProperty('lc.wf','none');var N=Java.type('net.neoforged.neoforge.common.NeoForge');var P=Java.type('net.neoforged.bus.api.EventPriority');var R=Java.type('net.neoforged.neoforge.client.event.RenderLivingEvent$Pre');var C=Java.type('java.util.function.Consumer');N.EVENT_BUS.addListener(P.LOWEST,true,R.class,new C({accept:function(e){if(e.getEntity()==mc.player){S.setProperty('lc.wf','modern canceled '+e.isCanceled()+' renderer '+e.getRenderer().getClass().getSimpleName());}}}));return 'listening';})()
-expect ^legacy canceled (true|false) :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var E=Java.type('legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent$Pre');var M=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge');var ev=new E(B.wrap(mc.player),null,0,0,0);var r='legacy canceled ';try{r+=M.EVENT_BUS.post(ev);}catch(x){r+=ev.isCanceled()+' threw '+x;}log.info('witchery107 '+r);return r;}catch(e){return 'error '+e;}})()
 expect ^third$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);return 'third';})()
 wait 10
 shot wolf-form
-expect ^modern canceled :: (function(){var r=String(Java.type('java.lang.System').getProperty('lc.wf'));log.info('witchery107 '+r);return r;})()
+expect ^modern canceled true :: (function(){var r=String(Java.type('java.lang.System').getProperty('lc.wf'));log.info('witchery107 '+r);return r;})()
 expect ^first$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON);return 'first';})()
-expect ^server form NONE$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);x.setCreatureType(T.NONE);x.setWerewolfLevel(0);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});return out;})()
+expect ^server form NONE$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);Java.type('com.emoniph.witchery.common.Shapeshift').INSTANCE.shiftTo(p,T.NONE);x.setWerewolfLevel(0);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});return out;})()
 wait 10
 # 4. the brew book.
 expect ^book \S+$ :: (function(){var r='book none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=B.ITEM.keySet().iterator();while(it.hasNext()){var k=it.next();if(k.getNamespace()=='witchery'&&/cauldronbook|bookcauldron/.test(String(k.getPath()))){r='book '+k;mc.player.connection.sendCommand('item replace entity @s weapon.mainhand with '+k);break;}}}catch(e){r='error '+e;}log.info('witchery107 '+r);return r;})()
