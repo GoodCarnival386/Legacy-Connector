@@ -514,6 +514,18 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void castsToTheForgeDelegateTypeConvertHolders() {
+        ClassNode n = node("t/Brewing");
+        MethodNode m = method(n, "f", "(Ljava/lang/Object;)Ljava/lang/Object;");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitTypeInsn(CHECKCAST, DelegateCasts1182.DELEGATE);
+        m.visitInsn(ARETURN);
+        assertEquals(1, DelegateCasts1182.apply(n));
+        assertEquals(List.of(op(ALOAD, ""), op(INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182.asDelegate(Ljava/lang/Object;)L"
+                + DelegateCasts1182.DELEGATE + ";"), op(ARETURN, "")), insns(m));
+    }
+
+    @Test
     void unrelatedClassIsLeftAlone() {
         ClassNode n = node("t/Plain");
         MethodNode m = method(n, "f", "()V");
