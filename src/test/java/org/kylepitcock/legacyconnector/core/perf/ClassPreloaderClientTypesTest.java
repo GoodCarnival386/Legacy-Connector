@@ -52,4 +52,29 @@ class ClassPreloaderClientTypesTest {
         assertArrayEquals(new String[] {"java/lang/Object", ClassPreloader.CLIENT_ONLY}, header);
         assertTrue(new ClassPreloader.ClientTypes(Map.of("mod/Recipes$Client", header)).reaches("mod/Recipes$Client"));
     }
+
+    /**
+     * On a client the dist cleaner refuses a class marked @OnlyIn(Dist.DEDICATED_SERVER) (a library's server event handler); it and classes extending
+     * it are left out there, while client types are not (a client has them).
+     */
+    @Test
+    void onAClientServerOnlyClassesAreLeftOut() {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "lib/event/EventHandlerImplServer", null, "java/lang/Object", null);
+        var a = w.visitAnnotation("Lnet/minecraftforge/api/distmarker/OnlyIn;", true);
+        a.visitEnum("value", "Lnet/minecraftforge/api/distmarker/Dist;", "DEDICATED_SERVER");
+        a.visitEnd();
+        w.visitEnd();
+        String[] header = ClassPreloader.header(w.toByteArray());
+        assertArrayEquals(new String[] {"java/lang/Object", ClassPreloader.SERVER_ONLY}, header);
+        Map<String, String[]> headers = Map.of(
+                "lib/event/EventHandlerImplServer", header,
+                "lib/event/MoreServerHandlers", new String[] {"lib/event/EventHandlerImplServer"},
+                "mod/block/TankRenderer", new String[] {"java/lang/Object", "net/minecraft/client/renderer/blockentity/BlockEntityRenderer"});
+        var serverOnly = ClassPreloader.ClientTypes.serverOnly(headers);
+        assertTrue(serverOnly.reaches("lib/event/EventHandlerImplServer"));
+        assertTrue(serverOnly.reaches("lib/event/MoreServerHandlers"), "through a listed super class");
+        assertFalse(serverOnly.reaches("mod/block/TankRenderer"), "a client type is loadable on a client");
+        assertFalse(new ClassPreloader.ClientTypes(headers).reaches("lib/event/EventHandlerImplServer"), "a server has it");
+    }
 }
