@@ -310,6 +310,13 @@ public final class ItemStackNbt {
         if (stack.isEmpty()) return out;
         HolderLookup.Provider provider = MigrateContext.provider();
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!registered(stack.getItem())) {
+            // never registered: the registry's default name, as 1.16/1.20.1 wrote it (1.21.1's codec throws on the unbound holder)
+            out.putString("id", id.toString());
+            out.putByte("Count", (byte) Math.min(stack.getCount(), 127));
+            out.putInt("count", stack.getCount());
+            return out;
+        }
         out.putString("id", id.toString());
         out.putByte("Count", (byte) Math.min(stack.getCount(), 127));
         out.putInt("count", stack.getCount());
@@ -318,6 +325,11 @@ public final class ItemStackNbt {
         Tag modern = stack.save(provider);
         if (modern instanceof CompoundTag m && m.contains("components", Tag.TAG_COMPOUND)) out.put("components", m.getCompound("components"));
         return out;
+    }
+
+    /** Whether {@code item} is in the item registry (an item a mod made but never registered has an unbound holder). */
+    public static boolean registered(net.minecraft.world.item.Item item) {
+        return BuiltInRegistries.ITEM.getResourceKey(item).isPresent();
     }
 
     /** The 1.20.1 {@code ItemStack.of(CompoundTag)}: reads the component form when present, else the 1.20.1 {@code id}/{@code Count}/{@code tag}. */
