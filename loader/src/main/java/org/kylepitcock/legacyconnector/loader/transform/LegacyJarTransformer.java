@@ -150,7 +150,7 @@ public final class LegacyJarTransformer {
 
     /** {@code source} is the jar's {@link LegacyJar#sourceVersion} (null for the jars hosted as what they are); 1.11.2 adds its MCP names and class renames. */
     private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
-        boolean from1112 = source == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2;
+        boolean from1112 = source != null && source.forwardedTo112() && version == LegacyVersion.V1_12_2;
         LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(from1112 ? source : version), shim, demand);
         if (from1112) remapper.sourceRenames(org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
         remapper.crossVersion(crossVersion);
@@ -594,7 +594,7 @@ public final class LegacyJarTransformer {
      * of the mod set stopped (every 1.11.2 jar with an old-signature override).
      */
     static String bridgeNote(int count, LegacyVersion version, LegacyVersion source) {
-        LegacyVersion from = source == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2 ? LegacyVersion.V1_11_2 : version;
+        LegacyVersion from = source != null && source.forwardedTo112() && version == LegacyVersion.V1_12_2 ? source : version;
         return count + " bridge method(s)/call(s) from " + from.id() + " method signatures to their " + forwardId(from) + " shape";
     }
 
@@ -913,7 +913,7 @@ public final class LegacyJarTransformer {
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
             if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
-            LegacyVersion tables = jar.sourceVersion == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2 ? LegacyVersion.V1_11_2 : version;
+            LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.forwardedTo112() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables);
             InterfaceFlags.apply(node, hierarchy);

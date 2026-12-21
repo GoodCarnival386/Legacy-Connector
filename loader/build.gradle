@@ -44,6 +44,7 @@ configurations {
     mcp1710
     mcp1122
     mcp1112
+    mcp194
     mcpconfig1201
     mcpconfig1192
     mcpconfig1182
@@ -99,6 +100,7 @@ dependencies {
     mcp1710 "de.oceanlabs.mcp:mcp_stable:${mcp_1_7_10}@zip"
     mcp1122 "de.oceanlabs.mcp:mcp_stable:${mcp_1_12_2}@zip"
     mcp1112 "de.oceanlabs.mcp:mcp_stable:${mcp_1_11_2}@zip"
+    mcp194 "de.oceanlabs.mcp:mcp_stable:${mcp_1_9_4}@zip"
     // Forge 1.20.1 mods are SRG-named; the SRG -> Mojang table is chained from MCPConfig and Mojang's mappings at build time (never committed)
     mcpconfig1201 "de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412@zip"
     // Forge 1.19.2 mods (forward stage C, docs/wiki/Legacy-1.19.2.md): their SRG ids that 1.20.1 no longer has are named from the 1.19.2 table, built the same way
@@ -184,7 +186,7 @@ repositories {
 // the shim API is written with readable MCP names, so the transformer renames members on the fly.
 def extractMappings = tasks.register('extractMappings', Sync) {
     into layout.buildDirectory.dir('generated/mappings')
-    [('1.7.10'): configurations.mcp1710, ('1.12.2'): configurations.mcp1122, ('1.11.2'): configurations.mcp1112].each { ver, conf ->
+    [('1.7.10'): configurations.mcp1710, ('1.12.2'): configurations.mcp1122, ('1.11.2'): configurations.mcp1112, ('1.9.4'): configurations.mcp194].each { ver, conf ->
         from({ zipTree(conf.singleFile) }) {
             include 'methods.csv', 'fields.csv'
             into "legacyconnector/mappings/${ver}"
