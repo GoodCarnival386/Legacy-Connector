@@ -53,9 +53,13 @@ if (tick == 100) {
     var a = etype("follower").create(lvl); a.setPos(-30.5, 201.05, -10.5); legacy(a).setFollowerType(0); lvl.addFreshEntity(a); st.ga = a;
     var b = etype("follower").create(lvl); b.setPos(18.5, 201.05, 0.5); legacy(b).setFollowerType(0); lvl.addFreshEntity(b); st.gb = b;
     st.t0 = tick;
-    el("ground moveTo=" + a.getNavigation().moveTo(-18.5, 201.0, -10.5, 1.0));
-    el("lava moveTo=" + b.getNavigation().moveTo(28.5, 201.0, 0.5, 1.0) + " path=" + b.getNavigation().getPath());
   });
+}
+if (tick >= 106 && tick <= 130 && tick % 6 == 0 && st.ga && !st.moved) {
+  el("onGround a=" + st.ga.onGround() + " b=" + st.gb.onGround());
+  var m1 = st.ga.getNavigation().moveTo(-18.5, 201.0, -10.5, 1.0), m2 = st.gb.getNavigation().moveTo(28.5, 201.0, 0.5, 1.0);
+  el("moveTo ground=" + m1 + " lava=" + m2 + " lavaPath=" + st.gb.getNavigation().getPath());
+  if (m1 && m2) st.moved = true;
 }
 if (tick > 100 && tick <= 400 && tick % 20 == 0 && st.ga) {
   var a = st.ga, b = st.gb; el("g " + rem(a) + " | " + rem(b));
