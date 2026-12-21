@@ -398,7 +398,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   per structure set for all dimensions alike.
 - 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`) are stand-ins with 1.16's algorithms (round 5), so a mod's own layer
   stack runs as it did. In a mod dimension its biome source answers from it; in the overworld a 1.16 world type's biomes join through the climate-based
-  biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
+  biome placement (each next to its nearest vanilla climate), not by the mod's layer layout. A mod's mixin of a vanilla layer (abnormals_core's
+  `HillsLayerMixin`, which hands out the hill variants mods register through its `BiomeUtil.addHillBiome`) applies to the stand-in: the class table
+  moves its target there, and its selectors and injection points name the stand-in's own types (`Context`, `Area`; loss row 103). Hill variants in
+  the vanilla overworld (no layer stack there) are not placed yet.
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` or `NoiseChunkGenerator` subclass; 20 jars of the ATM 6 and Modrinth sets) runs inside
   1.21.1's chunk pipeline: its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`, `applyCarvers`, `applyBiomeDecoration`, `createBiomes`,
   `createStructures`, `getBaseHeight`, `getBaseColumn`, `getSpawnHeight`, `getMobsAt`) get 1.21.1-shaped bridges (`GeneratorBridge1165`, rows in
