@@ -145,6 +145,9 @@ public final class LegacyLootDeserializers {
         add(b, IntRange.class, IntRange.CODEC);
         add(b, LootItemCondition.class, LootItemCondition.DIRECT_CODEC);
         add(b, NumberProvider.class, NumberProviders.CODEC);
+        // the range type itself, as 1.16's builder had it (RandomValueBounds is UniformGenerator): a number is a fixed range, not a constant provider
+        b.registerTypeAdapter(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.class,
+                new org.kylepitcock.legacyconnector.v1_16_5.migrate.RandomValueBoundsSerializer1165());
         add(b, net.minecraft.world.level.storage.loot.providers.score.ScoreboardNameProvider.class,
                 net.minecraft.world.level.storage.loot.providers.score.ScoreboardNameProviders.CODEC);
         add(b, LootContext.EntityTarget.class, LootCompat.ENTITY_TARGET);

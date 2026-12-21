@@ -924,31 +924,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * to the same facing as 1.12 did. Structures that place double chests block by block get one double chest, not two single ones.
      */
     private BlockState joinChest(net.minecraft.core.BlockPos p, BlockState state, int flags) {
-        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)
-                || !state.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
-                || state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-            return state;
-        }
-        var facing = state.getValue(net.minecraft.world.level.block.ChestBlock.FACING);
-        for (var side : new net.minecraft.core.Direction[] {facing.getClockWise(), facing.getCounterClockWise()}) {
-            var np = p.relative(side);
-            if (outsideRegion(np)) continue;
-            BlockState n = acc().getBlockState(np);
-            if (n.getBlock() != state.getBlock() || !n.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
-                    || n.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE
-                    || n.getValue(net.minecraft.world.level.block.ChestBlock.FACING).getAxis() == side.getAxis()) {
-                continue;
-            }
-            // LEFT: the partner is at facing's clockwise side (ChestBlock.getConnectedDirection)
-            var mine = side == facing.getClockWise() ? net.minecraft.world.level.block.state.properties.ChestType.LEFT
-                    : net.minecraft.world.level.block.state.properties.ChestType.RIGHT;
-            BlockState partner = n.setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
-                    .setValue(net.minecraft.world.level.block.ChestBlock.TYPE, mine.getOpposite());
-            if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(np, partner, 2);
-            else acc().setBlock(np, partner, flags & ~1);
-            return state.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, mine);
-        }
-        return state;
+        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
+        var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, q -> outsideRegion(q) ? null : acc().getBlockState(q));
+        if (joined == null) return state;
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(joined.partnerPos(), joined.partner(), 2);
+        else acc().setBlock(joined.partnerPos(), joined.partner(), (flags & ~1) | 2 | 16);
+        return joined.self();
     }
 
     /**
@@ -2401,7 +2382,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playEvent(EntityPlayer player, int type, BlockPos pos, int data) {
-        for (IWorldEventListener l : mcc$listeners()) l.playEvent(player, type, pos, data);
+        mcc$dispatch(l -> l.playEvent(player, type, pos, data));
         Level live = mcc$liveLevel();
         if (live == null) return;
         net.minecraft.world.entity.player.Player except = player == null ? null : player.mcc$player();
@@ -2442,7 +2423,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {
-        for (IWorldEventListener l : mcc$listeners()) l.broadcastSound(id, pos, data);
+        mcc$dispatch(l -> l.broadcastSound(id, pos, data));
         Level live = mcc$liveLevel();
         if (live != null) live.globalLevelEvent(id, modern(pos), data);
     }
@@ -2923,6 +2904,31 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return out;
     }
 
+    /** How deep this thread is in telling the listeners of an event this world plays itself ({@link #mcc$dispatch}). */
+    private static final ThreadLocal<int[]> MCC_DISPATCH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /**
+     * Tells every listener of an event (a level event, a global sound, a particle) the world plays itself on the modern level. 1.12's
+     * RenderGlobal played them as one of the listeners; the shim's {@code RenderGlobal} is none, and a listener that hands the event on to
+     * it (Dynamic Trees wraps the renderer that way) must not play it a second time: it asks {@link #mcc$dispatching}.
+     */
+    private void mcc$dispatch(java.util.function.Consumer<IWorldEventListener> event) {
+        var listeners = mcc$listeners();
+        if (listeners.isEmpty()) return;
+        int[] depth = MCC_DISPATCH.get();
+        depth[0]++;
+        try {
+            for (IWorldEventListener l : listeners) event.accept(l);
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    /** Whether this thread is telling listeners of an event a world already plays (see {@link #mcc$dispatch}). */
+    public static boolean mcc$dispatching() {
+        return MCC_DISPATCH.get()[0] > 0;
+    }
+
     public void addEventListener(IWorldEventListener listener) {
         if (listener == null) return;
         mcc$anyListener = true;
@@ -2961,10 +2967,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (type == null) return;
         // renderers that spawn particles while they draw run a second time in Iris's shadow pass (client only: the flag is global)
         if (isRemote && org.kylepitcock.legacyconnector.compat.IrisState.compatShadowPass()) return;
-        for (IWorldEventListener l : mcc$listeners()) {
+        mcc$dispatch(l -> {
             if (always) l.spawnParticle(type.getParticleID(), ignoreRange, true, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
             else l.spawnParticle(type.getParticleID(), ignoreRange, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
-        }
+        });
         // coremod hook site (no-op unless listed): the tail of 1.12.2's ServerWorldEventHandler.spawnParticle, the server world's own listener
         if (!always && !isRemote) org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesModern1122b.serverParticle(this, type.getParticleID(), ignoreRange, x, y, z,
                 xSpeed, ySpeed, zSpeed, parameters);

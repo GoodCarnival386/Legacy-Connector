@@ -1046,6 +1046,7 @@ public class World implements IBlockAccess {
             return false; // into a modern structure
         }
         state = mcc$pairDoorHalves(p, state);
+        state = mcc$pairChests(p, state, flags);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
         state = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, genLevel, p);
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
@@ -1123,6 +1124,53 @@ public class World implements IBlockAccess {
                         block.getClass().getName(), e);
             }
         }
+    }
+
+
+    /**
+     * 1.7.10 chests had no pairing state: two chests of one block side by side were one double chest (a generator's two {@code setBlock(..., chest, 0, 2)}
+     * calls, Rubber Ducky Pond's chests). A modern chest holds the pairing as {@code type}, so the second lone chest placed next to a lone one is
+     * written as the other half of a pair, both facing the way 1.7.10's {@code onBlockAdded} oriented them (see {@link org.kylepitcock.legacyconnector.core.LegacyChestJoin}).
+     * The partner is written first, without shape updates, in the world and in a generation region alike.
+     */
+    private BlockState mcc$pairChests(BlockPos p, BlockState state, int flags) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
+        try {
+            var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, this::mcc$readForPairing);
+            if (joined == null) return state;
+            mcc$writePartner(joined, flags);
+            return joined.self();
+        } catch (RuntimeException e) {
+            return state;
+        }
+    }
+
+    /** A legacy metadata write (a chest turned) must not split a pair: the halves turn together or stay. */
+    private BlockState mcc$keepChestPair(BlockPos p, BlockState current, BlockState next, int flags) {
+        if (!(current.getBlock() instanceof net.minecraft.world.level.block.ChestBlock) || next.getBlock() != current.getBlock()
+                || !current.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
+                || current.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+            return next;
+        }
+        try {
+            var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.reorient(p, current,
+                    next.getValue(net.minecraft.world.level.block.ChestBlock.FACING), this::mcc$readForPairing);
+            if (joined == null) return next;
+            if (joined.partner() != mcc$readForPairing(joined.partnerPos())) mcc$writePartner(joined, flags);
+            return joined.self();
+        } catch (RuntimeException e) {
+            return next;
+        }
+    }
+
+    private BlockState mcc$readForPairing(BlockPos q) {
+        return outsideRegion(q) ? null : lvl().getBlockState(q);
+    }
+
+    private void mcc$writePartner(org.kylepitcock.legacyconnector.core.LegacyChestJoin.Joined joined, int flags) {
+        int partnerFlags = (flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS) | net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        lvl().setBlock(joined.partnerPos(), joined.partner(), partnerFlags);
     }
 
     /**
@@ -1223,7 +1271,9 @@ public class World implements IBlockAccess {
         }
         BlockState current = lvl().getBlockState(p);
         // a metadata change (a stair turned, a trapdoor opened) keeps the water of a waterlogged block
-        BlockState next = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, BlockBridge.withMeta(current, meta)), lvl(), p);
+        BlockState next = BlockBridge.withMeta(current, meta);
+        next = mcc$keepChestPair(p, current, next, flags);
+        next = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, next), lvl(), p);
         if (next == current) return false;
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
         return lvl().setBlock(p, next, flags);

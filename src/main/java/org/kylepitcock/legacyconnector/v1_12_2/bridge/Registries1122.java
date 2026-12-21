@@ -654,6 +654,10 @@ public final class Registries1122 {
                 var modern = id == null ? java.util.Optional.<net.minecraft.world.item.Item>empty() : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id);
                 if (modern.isPresent()) v = (V) Vanilla1122.itemForModern(modern.get());
             }
+            if (v == null && key != null && type == legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe.class) {
+                // a recipe of the game (vanilla's were in 1.12's registry): its view, not registered (the recipes change with every reload)
+                v = (V) GameRecipe1122.byName(key);
+            }
             if (v == null && key != null && "minecraft".equals(key.getNamespace()) && type == legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class) {
                 // a vanilla sound nobody asked for through SoundEvents yet (a packet names it): wrap the modern event
                 var id = net.minecraft.resources.ResourceLocation.tryBuild("minecraft", key.getPath());
@@ -673,6 +677,7 @@ public final class Registries1122 {
         public synchronized ResourceLocation getKey(V value) {
             ensureVanilla();
             ResourceLocation key = byValue.get(value);
+            if (key == null && value instanceof GameRecipe1122 game) return game.getRegistryName();
             // a stand-in for a modern vanilla item 1.12.2 never had (copper ingot) is named but joins the registry only once its numeric id is
             // asked: mods that hash their stacks by registry name (NTM's ComparableStack) would otherwise swap it for a stick
             if (key == null && value instanceof Item item && item.mcc$vanillaModern != null) return item.getRegistryName();

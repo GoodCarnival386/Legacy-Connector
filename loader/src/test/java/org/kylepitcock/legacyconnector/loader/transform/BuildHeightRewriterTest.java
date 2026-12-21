@@ -450,4 +450,27 @@ class BuildHeightRewriterTest implements Opcodes {
                 INVOKESTATIC + " shiftBottom(Llegacyconnector/v1_7_10/net/minecraft/entity/Entity;D)D",
                 String.valueOf(DCMPG), String.valueOf(IFGE), String.valueOf(RETURN)), ops(m));
     }
+
+    /** Starminer's burning screen: {@code double y = player.getPosition(f).yCoord; if (y < -20.0D) draw red}: the threshold counts from the bottom of the viewed world. */
+    @Test
+    void voidThresholdOnTheCameraPositionHeightIsShifted() {
+        ClassNode n = node();
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "(Lmod/Placer;F)V");
+        m.maxLocals = 6;
+        Label out = new Label();
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(FLOAD, 1);
+        m.visitMethodInsn(INVOKEVIRTUAL, "mod/Placer", "getPosition", "(F)Llegacyconnector/v1_7_10/net/minecraft/util/Vec3;", false);
+        m.visitFieldInsn(GETFIELD, "legacyconnector/v1_7_10/net/minecraft/util/Vec3", "yCoord", "D");
+        m.visitVarInsn(DSTORE, 3);
+        m.visitVarInsn(DLOAD, 3);
+        m.visitLdcInsn(-20.0D);
+        m.visitInsn(DCMPG);
+        m.visitJumpInsn(IFGE, out);
+        m.visitLabel(out);
+        m.visitInsn(RETURN);
+
+        assertEquals(1, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10));
+        assertEquals(true, ops(m).contains(INVOKESTATIC + " shiftBottomView(D)D"), ops(m).toString());
+    }
 }

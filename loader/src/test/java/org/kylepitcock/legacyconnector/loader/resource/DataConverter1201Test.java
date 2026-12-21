@@ -1355,4 +1355,27 @@ class DataConverter1201Test {
         JsonObject c = one(path, "{\"predicate\":{\"type\":\"lithostitched:true\"}}", path).getAsJsonObject();
         assertTrue(!c.has("neoforge:conditions"));
     }
+
+    /**
+     * 1.21 has no minecraft:music_discs (jukebox songs); NeoForge keeps the discs in c:music_discs, which a legacy read of the old tag reaches. The discs a
+     * jar's data adds to the old tag are added there too, never replacing NeoForge's own entries, merged with the jar's own c:music_discs file.
+     */
+    @Test
+    void discsAddedToTheRemovedVanillaTagAlsoJoinTheConventionTag() {
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/minecraft/tags/items/music_discs.json", "{\"replace\":true,\"values\":[\"m:disc_a\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/forge/tags/items/music_discs.json", "{\"values\":[\"m:disc_b\"]}".getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        Map<String, byte[]> out = DataConverter1201.convertAll(in, stats);
+
+        JsonObject c = JsonParser.parseString(new String(out.get("data/c/tags/item/music_discs.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertFalse(c.has("replace") && c.get("replace").getAsBoolean(), "the convention tag keeps NeoForge's discs: " + c);
+        List<String> values = new java.util.ArrayList<>();
+        for (JsonElement v : c.getAsJsonArray("values")) values.add(v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString());
+        assertTrue(values.contains("m:disc_a") && values.contains("m:disc_b"), "both the old tag's disc and the jar's own convention entry: " + values);
+        assertTrue(out.containsKey("data/minecraft/tags/item/music_discs.json"), "the old tag file stays (a key built under its name reads the convention tag)");
+
+        Map<String, byte[]> none = DataConverter1201.convertAll(Map.of("data/m/tags/items/other.json", "{\"values\":[]}".getBytes(StandardCharsets.UTF_8)), new DataConverter1201.Stats());
+        assertFalse(none.containsKey("data/c/tags/item/music_discs.json"), "no old tag, no copy");
+    }
 }

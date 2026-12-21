@@ -5,6 +5,7 @@ public class BiomeSwamp extends Biome {
     /** 1.8's {@code BiomeGenSwamp(int id)}: unnamed until the mod's setters name it. */
     public BiomeSwamp(int id) {
         this(new BiomeProperties("Unnamed"));
+        mcc$claim(id);
     }
 
     public BiomeSwamp(BiomeProperties properties) {

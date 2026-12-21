@@ -112,6 +112,8 @@ public final class AlphaTest1165 {
      */
     static Boolean coreCutoff(VertexFormat format) {
         if (format == DefaultVertexFormat.POSITION_TEX_COLOR || format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) return Boolean.TRUE;
+        // the layer's 1.20.1 position_color_tex drops fragments under alpha 0.1 as position_tex_color does
+        if (format == org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201.FORMAT) return Boolean.TRUE;
         if (format == DefaultVertexFormat.POSITION_TEX || format == DefaultVertexFormat.POSITION_COLOR) return Boolean.FALSE;
         return null;
     }

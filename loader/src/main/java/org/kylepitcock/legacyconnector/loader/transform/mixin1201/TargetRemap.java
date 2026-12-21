@@ -336,6 +336,80 @@ public final class TargetRemap {
         }
     }
 
+    /**
+     * Column 14 of an {@code S} row, {@code argsOnly=T:Helper.method[;...]}: a moved handler's {@code @Local(argsOnly = true)} of type {@code T} named a
+     * parameter of the old method that the new one does not have; the helper ({@code ()T}) gives its value at the new point.
+     */
+    private static final Map<Scoped, String> ARGS_ONLY = new java.util.IdentityHashMap<>();
+
+    /** The {@code argsOnly} sources of an {@code S} row ({@code T:Helper.method}, {@code ;}-separated), or null. */
+    public static synchronized String argsOnlySources(Scoped s) {
+        return ARGS_ONLY.get(s);
+    }
+
+    /**
+     * Re-signs {@code handler} without its parameter {@code p}, which becomes a variable of the body set from {@code helper} ({@code ()T}, static) on entry:
+     * the later parameters and variables move down by its width, its parameter annotations and name go. False (nothing changed) when the body has local
+     * variable type annotations, which would need the same move.
+     */
+    @SuppressWarnings("unchecked")
+    public static boolean replaceParameter(MethodNode handler, int p, String helper) {
+        if (handler.visibleLocalVariableAnnotations != null && !handler.visibleLocalVariableAnnotations.isEmpty()
+                || handler.invisibleLocalVariableAnnotations != null && !handler.invisibleLocalVariableAnnotations.isEmpty()) return false;
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        if (p < 0 || p >= args.length) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < p; i++) slot += args[i].getSize();
+        int width = args[p].getSize();
+        int used = isStatic ? 0 : 1;
+        for (Type a : args) used += a.getSize();
+        for (org.objectweb.asm.tree.AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof VarInsnNode v) used = Math.max(used, v.var + (v.getOpcode() == Opcodes.LLOAD || v.getOpcode() == Opcodes.DLOAD
+                    || v.getOpcode() == Opcodes.LSTORE || v.getOpcode() == Opcodes.DSTORE ? 2 : 1));
+            else if (in instanceof org.objectweb.asm.tree.IincInsnNode i) used = Math.max(used, i.var + 1);
+        }
+        // the parameter's slot, freed by the move, goes after the last variable: the body's variables end at max - width after it
+        int fresh = Math.max(handler.maxLocals, used) - width;
+        final int s0 = slot;
+        java.util.function.IntUnaryOperator move = v -> v == s0 ? fresh : v > s0 ? v - width : v;
+        for (org.objectweb.asm.tree.AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof VarInsnNode v) v.var = move.applyAsInt(v.var);
+            else if (in instanceof org.objectweb.asm.tree.IincInsnNode i) i.var = move.applyAsInt(i.var);
+        }
+        if (handler.localVariables != null) for (org.objectweb.asm.tree.LocalVariableNode l : handler.localVariables) l.index = move.applyAsInt(l.index);
+        InsnList head = new InsnList();
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), "()" + args[p].getDescriptor(), false));
+        head.add(new VarInsnNode(args[p].getOpcode(Opcodes.ISTORE), fresh));
+        handler.instructions.insert(head);
+        List<Type> rest = new ArrayList<>(List.of(args));
+        rest.remove(p);
+        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), rest.toArray(new Type[0]));
+        handler.signature = null;
+        if (handler.parameters != null && p < handler.parameters.size()) handler.parameters.remove(p);
+        handler.invisibleParameterAnnotations = without(handler.invisibleParameterAnnotations, p, args.length);
+        handler.visibleParameterAnnotations = without(handler.visibleParameterAnnotations, p, args.length);
+        handler.invisibleAnnotableParameterCount = 0;
+        handler.visibleAnnotableParameterCount = 0;
+        handler.maxStack = Math.max(handler.maxStack, width);
+        if (handler.maxLocals > 0) handler.maxLocals = Math.max(handler.maxLocals, fresh + width);
+        return true;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<AnnotationNode>[] without(List<AnnotationNode>[] all, int p, int count) {
+        if (all == null) return null;
+        List<AnnotationNode>[] out = (List<AnnotationNode>[]) new List<?>[count - 1];
+        for (int i = 0, j = 0; i < count; i++) {
+            if (i == p) continue;
+            out[j++] = i < all.length ? all[i] : null;
+        }
+        return out;
+    }
+
     /** Injectors moved by an {@code S} row that remaps their captured locals ({@link Scoped#captureMap}); read by {@link #wrap}. */
     private static final Map<AnnotationNode, Scoped> CAPTURES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
@@ -485,7 +559,9 @@ public final class TargetRemap {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t", -1);
                 if (f[0].equals("S") && f.length >= 8) {
-                    SCOPED.add(Scoped.parse(f));
+                    Scoped sc = Scoped.parse(f);
+                    SCOPED.add(sc);
+                    if (f.length > 13 && f[13].trim().startsWith("argsOnly=")) ARGS_ONLY.put(sc, f[13].trim().substring("argsOnly=".length()));
                     continue;
                 }
                 if (f[0].equals("R") && f.length >= 4) {
@@ -529,6 +605,10 @@ public final class TargetRemap {
                             scope, newStatic, ret, val, back));
                     continue;
                 }
+                if (f[0].equals("X") && f.length >= 10) {
+                    INSTANCEOF_CALLS.put(f[1] + "|" + f[2], new CallShape1201.InstanceofRow(f[3], f[4], f[5], f[6], f[7].trim(), f[8].trim(), f[9].trim()));
+                    continue;
+                }
                 if (f[0].equals("T") && f.length >= 6) {
                     STAND_IN_CALLS.put(f[1] + "." + f[2] + f[3], "L" + f[4] + ";" + f[5].trim() + f[3]);
                     continue;
@@ -560,9 +640,10 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f.length < 6) continue;
-                if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3], new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
+                // flag at=HEAD: the row is for injections at the head of the old method only (its body moved elsewhere than its other points)
+                if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3] + (f.length > 7 && List.of(f[7].trim().split(",")).contains("at=HEAD") ? HEAD_KEY : ""), new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
                         f.length > 7 && !f[7].isBlank() ? List.of(f[7].trim().split(",")) : List.of()));
-                else if (f[0].equals("A")) AT.put(f[1] + "." + f[2] + f[3], new String[] {f[4], f[5]});
+                else if (f[0].equals("A")) AT.put(f[1] + "." + f[2] + f[3], new String[] {f[4], f[5], f.length > 6 && !f[6].isEmpty() ? f[6] : f[1]});
             }
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -654,6 +735,25 @@ public final class TargetRemap {
         return featurePlace(owner, name, oldDesc, ancestors);
     }
 
+    private static final String HEAD_KEY = "@HEAD";
+
+    /**
+     * The remap of injections at the head of a method ({@code M} row with flag {@code at=HEAD}), or null: 1.19.2's
+     * {@code ChatComponent.addMessage(content, signature, addedTime, tag, refresh)} ran for every message the window showed, new ones and those of a
+     * rebuild; 1.21.1's {@code addMessageToDisplayQueue(message)} does, while the other row of the method serves its points that stayed in
+     * {@code addMessage(content, signature, tag)}.
+     */
+    public static synchronized Entry methodAtHead(String owner, String name, String oldDesc, List<String> ancestors) {
+        load();
+        Entry e = METHODS.get(owner + "." + name + oldDesc + HEAD_KEY);
+        if (e != null) return e;
+        for (String a : ancestors) {
+            e = METHODS.get(a + "." + name + oldDesc + HEAD_KEY);
+            if (e != null) return e;
+        }
+        return null;
+    }
+
     /** An argmap token suffix: the helper answers {@code Object}, cast to the handler's parameter type (one helper for every subtype). */
     static final String CAST = ":cast";
     private static final String FEATURE = "net/minecraft/world/level/levelgen/feature/Feature";
@@ -726,6 +826,14 @@ public final class TargetRemap {
         return CALLS.get(owner + "." + name + oldDesc);
     }
 
+    private static final Map<String, CallShape1201.InstanceofRow> INSTANCEOF_CALLS = new HashMap<>();
+
+    /** The {@code X} row of a redirected {@code instanceof} in {@code method} found by the {@code @At} target {@code atTarget}, or null. */
+    public static synchronized CallShape1201.InstanceofRow instanceofCall(String method, String atTarget) {
+        load();
+        return INSTANCEOF_CALLS.get(method + "|" + atTarget);
+    }
+
     /** {@code T} rows (see {@link #standInCall}). */
     private static final Map<String, String> STAND_IN_CALLS = new HashMap<>();
 
@@ -745,6 +853,17 @@ public final class TargetRemap {
         load();
         String[] n = AT.get(owner + "." + name + oldDesc);
         return n == null ? null : n[0] + n[1];
+    }
+
+    /**
+     * The class an {@code @At(target)} call names in 1.21.1 ({@code A} row, optional 6th column): the old owner when the call stayed there, another when
+     * 1.21.1 makes the same call on another object (1.19.2 {@code font.drawShadow(poseStack, text, x, y, color)} is 1.20's
+     * {@code guiGraphics.drawString(font, text, x, y, color)}); null without a row.
+     */
+    public static synchronized String atOwner(String owner, String name, String oldDesc) {
+        load();
+        String[] n = AT.get(owner + "." + name + oldDesc);
+        return n == null ? null : n[2];
     }
 
     /**
@@ -963,8 +1082,19 @@ public final class TargetRemap {
         // the old target returned nothing, the new one a value: the handler's CallbackInfo is the new CallbackInfoReturnable
         boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
         if (toValue && e.voidCancel() == null) return false;
+        // a @Local(argsOnly = true) after the callback reads an old parameter (the one of its type, all of them captured): the wrapper rebuilds it from
+        // the row as it does the captured ones, and the wrapper itself takes no such parameter
+        int[] fromOld = cap == null && fromParams == null ? argsOnlyFromOld(handler, cb, ha, e) : null;
+        if (fromOld != null) {
+            List<Type> kept = new ArrayList<>();
+            for (int k = 0; k < locals.length; k++) if (fromOld[k] < 0) kept.add(locals[k]);
+            captures = kept.toArray(new Type[0]);
+        }
+        // MixinExtras sugar after the callback (@Share, @Cancellable, a @Local chosen among the body's locals) does not depend on the target's parameters:
+        // the wrapper takes it with the same annotations
+        boolean sugar = locals.length > 0 && cap == null && sugarOnly(handler, cb, ha.length, fromOld);
         // captured locals ride after the callback, where the converted callback's slot would be
-        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() || convert || adapt || toValue)) return false;
+        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() && !sugar || convert || adapt || toValue)) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
@@ -1026,59 +1156,7 @@ public final class TargetRemap {
             il.add(new VarInsnNode(Opcodes.ASTORE, cirSlot));
         }
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        for (int p = 0; p < cb; p++) {
-            String tok = e.argMap().get(p).trim();
-            int at = tok.indexOf('@');
-            if (tok.equals(THIS)) {
-                // the old parameter is the new target itself (a static method that became an instance method of its argument's class)
-                if (wrapperStatic || ha[p].getSort() != Type.OBJECT) return false;
-                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                il.add(new TypeInsnNode(Opcodes.CHECKCAST, ha[p].getInternalName()));
-                continue;
-            }
-            if (at < 0) {
-                int i = Integer.parseInt(tok);
-                if (!newArgs[i].equals(ha[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && ha[p].getSort() == Type.OBJECT)) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                continue;
-            }
-            String helper = tok.substring(0, at);
-            String arg = tok.substring(at + 1);
-            int dot = helper.lastIndexOf('.');
-            String cls = helper.substring(0, dot);
-            if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-            String hd;
-            if (arg.isEmpty()) {
-                hd = "()" + ha[p].getDescriptor();
-            } else if (arg.equals("this")) {
-                // the target instance (the mixin's own this): an argument 1.21.1 dropped that the object still holds
-                if (wrapperStatic) return false;
-                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                hd = "(Ljava/lang/Object;)" + ha[p].getDescriptor();
-            } else if (arg.contains("+")) {
-                // several new parameters make the old one (Class.method@N+M): the helper takes them in that order
-                StringBuilder d = new StringBuilder("(");
-                for (String n : arg.split("\\+")) {
-                    int i = Integer.parseInt(n.trim());
-                    if (i < 0 || i >= newArgs.length) return false;
-                    il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                    d.append(newArgs[i].getDescriptor());
-                }
-                hd = d.append(')').append(ha[p].getDescriptor()).toString();
-            } else {
-                boolean cast = arg.endsWith(CAST);
-                int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
-                if (cast && ha[p].getSort() != Type.OBJECT) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : ha[p].getDescriptor());
-                if (cast) {
-                    il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
-                    il.add(new TypeInsnNode(Opcodes.CHECKCAST, ha[p].getInternalName()));
-                    continue;
-                }
-            }
-            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
-        }
+        for (int p = 0; p < cb; p++) if (!loadOldArg(il, e, p, ha[p], newArgs, slots, wrapperStatic)) return false;
         il.add(new VarInsnNode(Opcodes.ALOAD, convert || adapt ? cirSlot : slots[newArgs.length]));
         int localSlot = slots[newArgs.length] + 1;
         int[] captureSlots = new int[captures.length];
@@ -1088,6 +1166,15 @@ public final class TargetRemap {
         }
         if (fromParams != null) {
             for (int k = 0; k < locals.length; k++) if (!loadFromParams(il, fromParams.get(k).trim(), locals[k], newArgs, slots)) return false;
+        } else if (fromOld != null) {
+            for (int k = 0, c = 0; k < locals.length; k++) {
+                if (fromOld[k] >= 0) {
+                    if (!loadOldArg(il, e, fromOld[k], locals[k], newArgs, slots, wrapperStatic)) return false;
+                } else {
+                    il.add(new VarInsnNode(captures[c].getOpcode(Opcodes.ILOAD), captureSlots[c]));
+                    c++;
+                }
+            }
         } else if (pick == null) {
             for (int i = 0; i < captures.length; i++) il.add(new VarInsnNode(captures[i].getOpcode(Opcodes.ILOAD), captureSlots[i]));
         } else {
@@ -1136,9 +1223,164 @@ public final class TargetRemap {
         // helper results (a long takes two slots) and the receiver: generous
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;
+        if (sugar) moveSugar(handler, cb, w, wrapperArgs.size() - captures.length, fromOld);
         if (atBreak) moveToCall(annotation, e.breakAt());
         node.methods.add(w);
         return true;
+    }
+
+
+    /** Loads old argument {@code p} (type {@code want}) as the row's argmap makes it from the wrapper's new parameters; false when the token does not fit. */
+    private static boolean loadOldArg(InsnList il, Entry e, int p, Type want, Type[] newArgs, int[] slots, boolean wrapperStatic) {
+        String tok = e.argMap().get(p).trim();
+        int at = tok.indexOf('@');
+        if (tok.equals(THIS)) {
+            // the old parameter is the new target itself (a static method that became an instance method of its argument's class)
+            if (wrapperStatic || want.getSort() != Type.OBJECT) return false;
+            il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
+            return true;
+        }
+        if (at < 0) {
+            int i = Integer.parseInt(tok);
+            if (!newArgs[i].equals(want) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && want.getSort() == Type.OBJECT)) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            return true;
+        }
+        String helper = tok.substring(0, at);
+        String arg = tok.substring(at + 1);
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        String hd;
+        if (arg.isEmpty()) {
+            hd = "()" + want.getDescriptor();
+        } else if (arg.equals("this")) {
+            // the target instance (the mixin's own this): an argument 1.21.1 dropped that the object still holds
+            if (wrapperStatic) return false;
+            il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            hd = "(Ljava/lang/Object;)" + want.getDescriptor();
+        } else if (arg.contains("+")) {
+            // several new parameters make the old one (Class.method@N+M): the helper takes them in that order
+            StringBuilder d = new StringBuilder("(");
+            for (String n : arg.split("\\+")) {
+                int i = Integer.parseInt(n.trim());
+                if (i < 0 || i >= newArgs.length) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                d.append(newArgs[i].getDescriptor());
+            }
+            hd = d.append(')').append(want.getDescriptor()).toString();
+        } else {
+            boolean cast = arg.endsWith(CAST);
+            int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
+            if (cast && want.getSort() != Type.OBJECT) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
+            if (cast) {
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
+                return true;
+            }
+        }
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+        return true;
+    }
+
+    private static final String SUGAR = "Lcom/llamalad7/mixinextras/sugar/";
+
+    /**
+     * Per handler parameter after the callback, the old parameter a {@code @Local(argsOnly = true)} there reads (the one old parameter of its type; no
+     * index, ordinal or name), else -1; null when there is none or the handler does not capture every old parameter (the row's argmap covers them all).
+     */
+    static int[] argsOnlyFromOld(MethodNode handler, int cb, Type[] ha, Entry e) {
+        if (cb != e.argMap().size()) return null;
+        int[] out = new int[ha.length - cb - 1];
+        boolean any = false;
+        for (int p = cb + 1; p < ha.length; p++) {
+            out[p - cb - 1] = -1;
+            for (List<AnnotationNode>[] all : java.util.Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
+                if (all == null || p >= all.length || all[p] == null) continue;
+                for (AnnotationNode a : all[p]) {
+                    if (!a.desc.equals(SUGAR + "Local;") || a.values == null) continue;
+                    boolean argsOnly = false, chosen = false;
+                    for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                        Object key = a.values.get(i);
+                        if ("argsOnly".equals(key)) argsOnly = Boolean.TRUE.equals(a.values.get(i + 1));
+                        else if ("index".equals(key) || "ordinal".equals(key) || "name".equals(key)) chosen = true;
+                    }
+                    if (!argsOnly || chosen) continue;
+                    int found = -1;
+                    for (int j = 0; j < cb; j++) {
+                        if (!ha[j].equals(ha[p])) continue;
+                        if (found >= 0) return null;
+                        found = j;
+                    }
+                    if (found < 0) return null;
+                    out[p - cb - 1] = found;
+                    any = true;
+                }
+            }
+        }
+        return any ? out : null;
+    }
+
+    /**
+     * True when every handler parameter after the callback carries MixinExtras sugar that does not name the target's parameters: {@code @Share},
+     * {@code @Cancellable}, or {@code @Local} without {@code index} or {@code argsOnly} (Mixin chooses it among the body's locals, which start after the
+     * parameters, so parameters 1.21.1 added do not move it).
+     */
+    static boolean sugarOnly(MethodNode handler, int cb, int count) {
+        return sugarOnly(handler, cb, count, null);
+    }
+
+    /** {@code skip}: per parameter after the callback, {@code >= 0} when the wrapper makes it (not checked). */
+    static boolean sugarOnly(MethodNode handler, int cb, int count, int[] skip) {
+        for (int p = cb + 1; p < count; p++) {
+            if (skip != null && skip[p - cb - 1] >= 0) continue;
+            boolean found = false;
+            for (List<AnnotationNode>[] all : java.util.Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
+                if (all == null || p >= all.length || all[p] == null) continue;
+                for (AnnotationNode a : all[p]) {
+                    if (!a.desc.startsWith(SUGAR)) continue;
+                    if (a.desc.equals(SUGAR + "Local;") && a.values != null) {
+                        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                            if ("index".equals(a.values.get(i)) || "argsOnly".equals(a.values.get(i)) && Boolean.TRUE.equals(a.values.get(i + 1))) return false;
+                        }
+                    }
+                    found = true;
+                }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    /** The parameter annotations of the handler's parameters after the callback move to the wrapper's, which start at {@code first}. */
+    @SuppressWarnings("unchecked")
+    static void moveSugar(MethodNode handler, int cb, MethodNode w, int first) {
+        moveSugar(handler, cb, w, first, null);
+    }
+
+    /** {@code skip}: per parameter after the callback, {@code >= 0} when the wrapper makes it (no wrapper parameter: its annotations stay). */
+    @SuppressWarnings("unchecked")
+    static void moveSugar(MethodNode handler, int cb, MethodNode w, int first, int[] skip) {
+        int count = Type.getArgumentTypes(handler.desc).length;
+        int wcount = Type.getArgumentTypes(w.desc).length;
+        List<AnnotationNode>[] inv = handler.invisibleParameterAnnotations, vis = handler.visibleParameterAnnotations;
+        if (inv != null) w.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[wcount];
+        if (vis != null) w.visibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[wcount];
+        for (int p = cb + 1, q = first; p < count; p++) {
+            if (skip != null && skip[p - cb - 1] >= 0) continue;
+            if (inv != null && p < inv.length) {
+                w.invisibleParameterAnnotations[q] = inv[p];
+                inv[p] = null;
+            }
+            if (vis != null && p < vis.length) {
+                w.visibleParameterAnnotations[q] = vis[p];
+                vis[p] = null;
+            }
+            q++;
+        }
     }
 
     /**

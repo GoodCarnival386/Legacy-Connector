@@ -231,6 +231,8 @@ public final class MixinSelfCheck {
                 break;
             }
         }
+        // a mixin its @OnlyWithMod turned off (its mod is not installed) was skipped on purpose: nothing of it is expected to apply
+        if (LegacyMixinPlugin.gatedOff(mixin)) injectors = List.of();
         return new MixinDesc(mixin.name, targets, injectors, hook, clientOnly, serverOnly);
     }
 

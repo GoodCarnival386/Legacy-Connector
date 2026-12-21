@@ -33,8 +33,6 @@ public final class AstralCollision1165 {
     private static MethodHandle needs;
     private static MethodHandle boxes;
     private static int failures;
-    /** The movement of the {@code collideBoundingBox} call running on this thread; only written while the mod is installed. */
-    private static final ThreadLocal<Vec3> MOVEMENT = new ThreadLocal<>();
 
     private AstralCollision1165() {}
 
@@ -55,35 +53,69 @@ public final class AstralCollision1165 {
         }
     }
 
-    /** Start of {@code collideBoundingBox}: remembers its movement for {@link #withExtraBoxes}. Nothing without the mod. */
-    public static void enter(Vec3 movement) {
-        if (resolve()) MOVEMENT.set(movement);
-    }
-
     /** The block collisions of any other movement, with the mod's extra boxes that touch {@code area} appended. */
-    public static List<VoxelShape> withExtraBoxes(List<VoxelShape> blocks, Entity entity, AABB area) {
-        if (entity == null || !resolve()) return blocks;
-        Vec3 movement = MOVEMENT.get();
-        if (movement == null || alongOneAxis(movement)) return blocks;
-        List<VoxelShape> extra;
-        try {
-            if (!(boolean) needs.invokeExact(entity)) return blocks;
-            @SuppressWarnings("unchecked")
-            List<AABB> list = (List<AABB>) boxes.invokeExact(entity);
-            if (list == null || list.isEmpty()) return blocks;
-            VoxelShape reach = Shapes.create(area.inflate(1.0E-7));
-            extra = new ArrayList<>(list.size());
-            for (AABB box : list) {
-                VoxelShape shape = Shapes.create(box);
-                if (Shapes.joinIsNotEmpty(shape, reach, BooleanOp.AND)) extra.add(shape);
-            }
-        } catch (Throwable t) {
-            return failed(t, blocks);
-        }
+    public static List<VoxelShape> withExtraBoxes(List<VoxelShape> blocks, Entity entity, Vec3 movement, AABB area) {
+        List<VoxelShape> extra = extraBoxes(entity, movement, area);
         if (extra.isEmpty()) return blocks;
         List<VoxelShape> all = new ArrayList<>(blocks);
         all.addAll(extra);
         return all;
+    }
+
+    /** The mod's extra boxes that touch {@code area}, for a movement along more than one axis; empty otherwise. */
+    static List<VoxelShape> extraBoxes(Entity entity, Vec3 movement, AABB area) {
+        if (entity == null || movement == null || alongOneAxis(movement) || !resolve()) return List.of();
+        try {
+            if (!(boolean) needs.invokeExact(entity)) return List.of();
+            @SuppressWarnings("unchecked")
+            List<AABB> list = (List<AABB>) boxes.invokeExact(entity);
+            if (list == null || list.isEmpty()) return List.of();
+            VoxelShape reach = Shapes.create(area.inflate(1.0E-7));
+            List<VoxelShape> extra = new ArrayList<>(list.size());
+            for (AABB box : list) {
+                VoxelShape shape = Shapes.create(box);
+                if (Shapes.joinIsNotEmpty(shape, reach, BooleanOp.AND)) extra.add(shape);
+            }
+            return extra;
+        } catch (Throwable t) {
+            return failed(t, List.of());
+        }
+    }
+
+    /**
+     * The movement the outermost collision call of this thread is working on ({@code Entity.collideBoundingBox}, or Lithium's
+     * {@code lithium$CollideMovement}, which Lithium's {@code collideBoundingBox} calls and its {@code Entity.collide} redirect calls directly), and
+     * how deep the calls nest: the entity hook runs once, on the outermost result.
+     */
+    private static final ThreadLocal<Vec3> MOVEMENT = new ThreadLocal<>();
+    private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+    public static void enter(Vec3 movement) {
+        int[] depth = DEPTH.get();
+        if (depth[0] <= 0 || depth[0] > 16) { // > 16: a call that threw never left; start over
+            depth[0] = 0;
+            MOVEMENT.set(movement);
+        }
+        depth[0]++;
+    }
+
+    /** The end of a collision call: the outermost one gets the entity hook on its result. */
+    public static Vec3 leave(Vec3 allowed, Entity entity, Vec3 movement) {
+        int[] depth = DEPTH.get();
+        if (--depth[0] > 0) return allowed;
+        depth[0] = 0;
+        MOVEMENT.remove();
+        return wrap(allowed, entity, movement);
+    }
+
+    /**
+     * Lithium (its collision mixin overwrites {@code collideBoundingBox} and never calls {@code collectColliders}) adds the entity collisions of a
+     * movement once, through {@code LithiumEntityCollisions.appendEntityCollisions(list, level, entity, area)}; the mod's extra boxes join that list,
+     * which Lithium collides with on every axis after the blocks, as {@link #withExtraBoxes} does on the vanilla path.
+     */
+    public static void appendForLithium(List<VoxelShape> collisions, Entity entity, AABB area) {
+        if (collisions == null || area == null) return;
+        collisions.addAll(extraBoxes(entity, MOVEMENT.get(), area));
     }
 
     private static <T> T failed(Throwable t, T fallback) {

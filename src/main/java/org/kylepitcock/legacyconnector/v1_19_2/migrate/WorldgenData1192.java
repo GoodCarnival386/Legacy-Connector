@@ -127,6 +127,13 @@ public final class WorldgenData1192 {
         return null;
     }
 
+    /** The object a mod registered in code into {@code registry} under {@code id}, or null. */
+    public static synchronized Object recordedValue(ResourceKey<? extends Registry<?>> registry, ResourceLocation id) {
+        Map<ResourceLocation, Other> of = OTHER.get(registry.location());
+        Other o = of == null || id == null ? null : of.get(id);
+        return o == null ? null : o.value();
+    }
+
     /** What mods registered in code into a data driven registry (other than features), by id (1.17 structures get their structure sets from it). */
     public static synchronized Map<ResourceLocation, Object> recorded(ResourceKey<? extends Registry<?>> registry) {
         Map<ResourceLocation, Object> out = new LinkedHashMap<>();

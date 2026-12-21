@@ -808,8 +808,8 @@ final class Datagen1201 {
         if (advancementTab(n)) return true;
         // a class that extends a runtime game class (a block entity, an entity...) is not a data generator because it implements an interface whose NAME looks like one
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
-        boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
-                && !n.superName.startsWith("net/minecraft/data/") && !n.superName.contains("/data/") && !n.superName.contains("/datagen/");
+        // (this runs after the remap: a Forge super class is a NeoForge class or one of the layer's facades by now, which runtimeGameSuper accepts too)
+        boolean runtimeSuper = runtimeGameSuper(n.superName);
         if (!runtimeSuper && n.interfaces != null) for (String i : n.interfaces) if (datagenInterface(i, known, byName)) return true;
         int dollar = n.name.lastIndexOf('$');
         // a class nested in a provider is datagen too, unless it extends a run-time game or loader class: a loot modifier kept next to the provider that

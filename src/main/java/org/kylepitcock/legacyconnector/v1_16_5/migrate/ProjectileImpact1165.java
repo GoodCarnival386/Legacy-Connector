@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -11,16 +12,19 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 
 /**
- * Forge 36's subclasses of {@code ProjectileImpactEvent} ({@code Arrow}, {@code Fireball}, {@code Throwable}; Forge 37 posted only the base event).
- * When NeoForge posts its {@code ProjectileImpactEvent} for such a projectile, the matching one of these is posted on the game bus too; cancelling it
- * cancels the impact. They are not {@code ProjectileImpactEvent}s themselves, so a listener of the base event is not called twice.
+ * Forge 36's {@code ProjectileImpactEvent} and its subclasses ({@code Arrow}, {@code Fireball}, {@code Throwable}; Forge 37 posted only the base
+ * event). A 1.16 jar's {@code ProjectileImpactEvent} is this class (forward/1.16.5/forge-classes.tsv), so its subclasses are its subtypes, as in 1.16: a
+ * mod's code that hands an {@code Arrow} event to a method taking the base event verifies (Mahoutsukai's ServerHandler did not). When NeoForge posts
+ * its {@code ProjectileImpactEvent}, one of these is posted on the game bus for 1.16 mods, of the most specific type, as Forge 36 posted one event
+ * per impact; cancelling it cancels the impact. Only 1.16 mods listen to these classes, so native mods' listeners of NeoForge's event are called once.
  */
-public abstract class ProjectileImpact1165 extends EntityEvent implements ICancellableEvent {
+public class ProjectileImpact1165 extends EntityEvent implements ICancellableEvent {
     private static boolean installed;
 
     private final HitResult ray;
 
-    protected ProjectileImpact1165(Projectile projectile, HitResult ray) {
+    /** Forge 36's {@code new ProjectileImpactEvent(entity, ray)}: the base event, for a projectile none of the subclasses covers. */
+    public ProjectileImpact1165(Entity projectile, HitResult ray) {
         super(projectile);
         this.ray = ray;
     }
@@ -38,7 +42,7 @@ public abstract class ProjectileImpact1165 extends EntityEvent implements ICance
         if (projectile instanceof AbstractArrow arrow) legacy = new Arrow(arrow, event.getRayTraceResult());
         else if (projectile instanceof AbstractHurtingProjectile fireball) legacy = new Fireball(fireball, event.getRayTraceResult());
         else if (projectile instanceof ThrowableProjectile throwable) legacy = new Throwable(throwable, event.getRayTraceResult());
-        else return;
+        else legacy = new ProjectileImpact1165(projectile, event.getRayTraceResult());
         NeoForge.EVENT_BUS.post(legacy);
         if (legacy.isCanceled()) event.setCanceled(true);
     }
@@ -48,7 +52,7 @@ public abstract class ProjectileImpact1165 extends EntityEvent implements ICance
     }
 
     public Projectile getProjectile() {
-        return (Projectile) getEntity();
+        return getEntity() instanceof Projectile p ? p : null;
     }
 
     public boolean isCancelable() {

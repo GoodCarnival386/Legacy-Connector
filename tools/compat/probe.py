@@ -343,6 +343,15 @@ def annotate_engine(records):
             print(f"  {r['jar']}: {r['engineSuspect']}")
 
 
+def result_counts(records):
+    """Jars per result for the run's summary line; an engine mod counts as "engine" whatever its link result (it is never hosted, as on the site)."""
+    counts = {}
+    for r in records:
+        k = "engine" if r.get("engine") else r["result"]
+        counts[k] = counts.get(k, 0) + 1
+    return counts
+
+
 def kind(rec):
     """The category a record counts as: links, stubs (links but largely placeholders), soft (1.20.1: unresolved only in code that never runs),
     gap_shim / gap_mod / gap_lib, obsolete, and engine (never hosted by design, in no percentage). A mod that also has a native NeoForge 1.21.1 build is
@@ -723,7 +732,7 @@ def main():
         for r in records:
             if r.get("mc") == "1.4.7":
                 r["mc"] = "1.2.5"
-    if a.mc in ("1.11.2", "1.10.2"):   # 1.10.2 and 1.11.2 jars are hosted as 1.12.2 (docs/wiki/Legacy-1.11.2.md): the link check labels them 1.12.2, they are 1.11.2 results
+    if a.mc in ("1.11.2", "1.10.2", "1.9.4"):   # 1.9.4, 1.10.2 and 1.11.2 jars are hosted as 1.12.2 (docs/wiki/Legacy-1.11.2.md): the link check labels them 1.12.2, they are 1.11.2 results
         for r in records:
             if r.get("mc") == "1.12.2":
                 r["mc"] = a.mc
@@ -744,10 +753,10 @@ def main():
             print(f"audit worklist: {len(mods)} mods -> docs/data/audit-worklist-{a.mc}.tsv")
     if NATIVE["lookup"]:
         NATIVE["lookup"].save()
-    counts = {}
-    for r in records:
-        counts[r["result"]] = counts.get(r["result"], 0) + 1
+    counts = result_counts(records)
     print("jars:", ", ".join(f"{v} {k}" for k, v in sorted(counts.items())))
+    if a.json and a.jar_dir and not a.from_json:   # the --json file is read again (--from-json, reports): it holds the engine verdict the site uses
+        pathlib.Path(path).write_text(json.dumps(records, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     data, added, refreshed, skipped = merge(records, a.mc, a.date, a.version)
     print(f"{added} added, {refreshed} refreshed, {skipped} kept (better source), {len(data['mods'])} total")
     if not a.dry_run and (added or refreshed):

@@ -206,6 +206,14 @@ public final class Registry1182 {
         // Forge 36/40 sorted the events after blocks and items by registry name: minecraft:worldgen/biome came before every other worldgen registry
         // (carvers, features, structure features, tree decorators...), whose handlers may read the mod's biomes (a structure's biome set)
         if (key.location().getPath().startsWith("worldgen/") && !key.equals(Registries.BIOME)) postBiomesOnce(modIds);
+        // the layer's registries for Forge 36/37 worldgen registries 1.21.1 lacks: their legacy event at their Forge name's place
+        for (ResourceKey<? extends Registry<?>> early : dueBefore(key)) postWhole(early, modIds);
+        if (FORGE_NAMES.containsKey(key)) {
+            synchronized (HELD) {
+                // NeoForge's own event of it: posted already at its Forge place, or now
+                if (!FORGE_PLACE_POSTED.add(key)) return;
+            }
+        }
         postLegacy(key, modIds);
         if (key.equals(Registries.ITEM)) {
             synchronized (HELD) {
@@ -222,6 +230,44 @@ public final class Registry1182 {
         if (release == null) return;
         release.sort(Comparator.comparingInt(AFTER_BLOCKS_IN_FORGE_40::indexOf));
         for (ResourceKey<? extends Registry<?>> held : release) postLegacy(held, modIds);
+    }
+
+    /**
+     * The layer's registries for Forge 36/37 world generation registries that 1.21.1 has no registry for, with the name Forge gave them. Forge posted
+     * the events after blocks and items by registry name, so {@code minecraft:worldgen/decorator} came before {@code minecraft:worldgen/feature}: a
+     * mod's feature handler configured its features with its decorators ({@code @ObjectHolder} fields of its decorators, filled after their event).
+     * NeoForge fires the layer's registries after every vanilla one, so the handler read null (an ore mod's placement: NPE in {@code configured}, the
+     * mod's whole feature event lost). Their legacy event goes out whole (every phase, then the holders) before the first legacy event whose name
+     * sorts after it; NeoForge's own event of the registry posts nothing then.
+     */
+    static final Map<ResourceKey<? extends Registry<?>>, String> FORGE_NAMES = Map.of(
+            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "decorator_1171")),
+            "minecraft:worldgen/decorator",
+            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "block_placer_type_1171")),
+            "minecraft:worldgen/block_placer_type");
+
+    static final java.util.Set<ResourceKey<? extends Registry<?>>> FORGE_PLACE_POSTED = new java.util.HashSet<>();
+
+    /** The registries of {@link #FORGE_NAMES} not posted yet whose Forge name sorts before {@code key}'s, in Forge's order; they count as posted now. */
+    static List<ResourceKey<? extends Registry<?>>> dueBefore(ResourceKey<? extends Registry<?>> key) {
+        if (FORGE_NAMES.containsKey(key)) return List.of();
+        String name = key.location().toString();
+        List<ResourceKey<? extends Registry<?>>> due = new ArrayList<>();
+        synchronized (HELD) {
+            for (Map.Entry<ResourceKey<? extends Registry<?>>, String> e : FORGE_NAMES.entrySet()) {
+                if (name.compareTo(e.getValue()) > 0 && FORGE_PLACE_POSTED.add(e.getKey())) due.add(e.getKey());
+            }
+        }
+        due.sort(Comparator.comparing(FORGE_NAMES::get));
+        return due;
+    }
+
+    /** A legacy event out of NeoForge's order, whole: every phase, the after-dispatch hooks and the {@code @ObjectHolder} fill Forge did after it. */
+    private static void postWhole(ResourceKey<? extends Registry<?>> key, Collection<String> modIds) {
+        postLegacy(key, modIds, EARLY_PHASES);
+        postLegacy(key, modIds, LATE_PHASES);
+        afterDispatch(key);
+        org.kylepitcock.legacyconnector.v1_20_1.ObjectHolders1201.inject();
     }
 
     private static volatile List<String> installedModIds;
@@ -254,15 +300,16 @@ public final class Registry1182 {
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class, registry),
                 "RegistryEvent.Register<ForgeWorldPreset>");
         if (own.size() == 0) return;
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2")
-                .warn("1.18.2 world types registered: {}; world presets are data pack entries in 1.21.1, these are not offered", own.keySet());
-        // the losses report, per mod
+        // each type becomes a data world preset in #minecraft:normal, its generator built by the type's factory per world seed
+        java.util.Map<net.minecraft.resources.ResourceLocation, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182> types =
+                new java.util.LinkedHashMap<>();
         for (Object id : own.keySet()) {
-            net.minecraft.resources.ResourceLocation rl = (net.minecraft.resources.ResourceLocation) id;
-            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.LEGACY_CALL,
-                    rl.getNamespace(), "world_type " + rl,
-                    "world type " + rl + " (Forge 40 world type registry): world presets are data pack entries in 1.21.1, it is not offered in world creation");
+            if (own.get((net.minecraft.resources.ResourceLocation) id) instanceof org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182 p) {
+                types.put((net.minecraft.resources.ResourceLocation) id, p);
+            }
         }
+        org.kylepitcock.legacyconnector.v1_18_2.world.WorldPresets1182.offer(types);
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").info("1.18.2 world types offered as world presets: {}", types.keySet());
     }
 
     private static boolean biomesPosted;

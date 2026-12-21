@@ -178,9 +178,17 @@ public final class Biomes1165 {
         return level.getBiome(pos).unwrapKey();
     }
 
-    /** 1.16 {@code level.findNearestBiome(biome, pos, radius, step)}: the nearest position of that biome (at any height), or null. */
+    /**
+     * 1.16 {@code level.findNearestBiome(biome, pos, radius, step)}: the nearest position of that biome at the position's height, or null. As 1.16, a
+     * horizontal search of the level's biome source (1.21.1's 3D search samples every height step as well); the biome matches by object or by the id a
+     * mod registered its code-built biome under ({@code BiomeSources1192.is}): matching the registry's object only, a mod's own biome was never found
+     * and every search scanned its whole radius (a Quark pathfinder map trade held the ATM6 server's first tick until the watchdog stopped it).
+     */
     public static BlockPos findNearestBiome(ServerLevel level, Biome biome, BlockPos pos, int radius, int step) {
-        Pair<BlockPos, Holder<Biome>> found = level.findClosestBiome3d(h -> h.value() == biome, pos, radius, Math.max(1, step), 64);
+        var chunks = level.getChunkSource();
+        Pair<BlockPos, Holder<Biome>> found = chunks.getGenerator().getBiomeSource().findBiomeHorizontal(pos.getX(), pos.getY(), pos.getZ(), radius,
+                Math.max(1, step), h -> org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.is(h, biome), level.random, true,
+                chunks.randomState().sampler());
         return found == null ? null : found.getFirst();
     }
 

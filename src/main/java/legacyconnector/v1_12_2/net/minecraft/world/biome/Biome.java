@@ -128,11 +128,22 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
     /** 1.8's {@code BiomeGenBase(int id)}: the biome starts unnamed and the mod's setters fill it in (the numeric id is not kept: registration is by name). */
     public Biome(int id) {
-        this(new BiomeProperties("Unnamed"));
+        this(id, true);
     }
 
+    /** 1.8's constructor claimed the numeric id ({@code biomeList[id] = this}); getBiomeForId and getIdForBiome answer it. */
     public Biome(int id, boolean register) {
-        this(id);
+        this(new BiomeProperties("Unnamed"));
+        if (register) mcc$claim(id);
+    }
+
+    /** The numeric id a 1.8-style constructor asked for. */
+    protected final void mcc$claim(int id) {
+        if (id >= 0 && id < 256) {
+            synchronized (MCC_BY_ID) {
+                MCC_CLAIMED[id] = this;
+            }
+        }
     }
 
     /** 1.8's setters, chained by the mod's constructor. */
@@ -283,6 +294,8 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
             id = MCC_IDS.get(biome);
             if (id != null) return id;
             int free = -1;
+            for (int i = 0; i < 256 && free < 0; i++) if (MCC_CLAIMED[i] == biome && MCC_BY_ID[i] == null) free = i;
+            for (int i = 40; i < 256 && free < 0; i++) if (MCC_BY_ID[i] == null && MCC_CLAIMED[i] == null) free = i;
             for (int i = 40; i < 256 && free < 0; i++) if (MCC_BY_ID[i] == null) free = i;
             if (free < 0) return REGISTRY.getIDForObject(biome);
             MCC_BY_ID[free] = biome;
@@ -302,9 +315,17 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
                 }
             }
             if (id >= 40) {
+                Biome claimed = MCC_CLAIMED[id];
+                if (claimed != null) {
+                    getIdForBiome(claimed);
+                    return MCC_BY_ID[id] != null ? MCC_BY_ID[id] : claimed;
+                }
                 // a mod biome nobody numbered yet: number the registered biomes in registration order
                 synchronized (MCC_BY_ID) {
                     for (Biome r : REGISTRY) getIdForBiome(r);
+                    if (MCC_BY_ID[id] == null && MCC_MISSING_LOGGED.add(id) && MCC_MISSING_LOGGED.size() <= 20) {
+                        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").info("No biome has the numeric id {} (asked for it; claimed ids: {})", id, java.util.Arrays.stream(MCC_CLAIMED).filter(java.util.Objects::nonNull).count());
+                    }
                     return MCC_BY_ID[id];
                 }
             }
@@ -314,6 +335,9 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     }
 
     private static final Biome[] MCC_BY_ID = new Biome[256];
+    /** The ids 1.8-style constructors claimed ({@code new BiomeGenBase(id)}). */
+    private static final Biome[] MCC_CLAIMED = new Biome[256];
+    private static final java.util.Set<Integer> MCC_MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.Map<Biome, Integer> MCC_IDS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static boolean mcc$numbered;
     private static final String[] MCC_VANILLA = {

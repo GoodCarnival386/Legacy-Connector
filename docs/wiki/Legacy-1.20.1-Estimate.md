@@ -22,6 +22,15 @@ Summary of the Alpha as of this date; the numbered status sections below are the
   getter instead (`GetterFieldCompat`), which also returns the value with biome and structure modifiers applied. Mixins whose
   targets changed are repaired or dropped one by one; an accessor interface of a removed field becomes a helper call at its call sites (round 6,
   `WorldGenRegion.structureManager`).
+  Shadows of a method whose 1.21.1 counterpart changed its parameter types are retargeted generically (`Mixin1201.retargetShadowWithConvertedTypes`,
+  the conversion rules of the call adapter): a registry value became its `Holder` (`Frog.setVariant(FrogVariant)`, effects, attributes, instruments,
+  cat and painting variants), the mixin's calls wrap the value in its registered holder (`HolderCompat.holderOf`: the built-in registries, then the
+  data-driven registries of the current world, else a direct holder) and unwrap a holder result; an erased generic bridge (`setVariant(Object)`) is never a
+  counterpart. A mixin into a class the layer hosts with a stand-in (`PotionUtils`, `Checkbox`...) applies to the stand-in when it declares every member the
+  mixin reaches (`stand-in-mixin-targets.tsv`). A mod that adds constants to the enum `MapDecoration.Type` (a `$VALUES` shadow and a constructor invoker)
+  is merged into the stand-in enum `LegacyMapDecorationType` like into the real one: the constant it creates is an extension constant, `MapDecorations1201`
+  registers a 1.21.1 `MapDecorationType` for it (`legacyconnector:extension/<name>`) and a client renderer asks the decoration's `render(int)` (put back by
+  `MapDecoration1201Mixin`, listed as an `E` row so a mod's injection into it applies; the red X is drawn when the mod does not draw).
 - **Data conversion** (`DataConverter1201`): pack folder names, recipes (results and ingredients as item stacks), item NBT to data components with the
   rest in `custom_data`, loot functions (`set_nbt`, `copy_nbt`...), item predicates, state predicates, `forge:` to `neoforge:` ids and Forge tags to
   convention tags. **Create 0.5 recipes** (`create:mixing`, pressing, mechanical crafting, sequenced assembly and the rest of the family) are rewritten to
@@ -1021,6 +1030,8 @@ Why: a stand-in that throws on a load or world-start path stops the server for e
 | query returning String | DEFAULT | `defaulted` | "" |
 | query returning Collection/List/Iterable, Set, Map (new mutable empty), Optional, Stream, Iterator | DEFAULT | `defaulted` | the empty one |
 | query returning any other reference or an array | DEFAULT | `defaulted` | null |
+| a field the 1.21.1 class lacks, which the mod never writes | (field) | | the default: 0, false, null, an empty array, a tag key that matches nothing |
+| a field the 1.21.1 class lacks, which the mod writes (any class of the jar) | side store (2026-12-21) | `fieldGet*`/`fieldSet*` | what the mod wrote on that object (weak keys by identity; a static field: one slot), the default before any write |
 | primitive result of a non-query name | DEFAULT only inside `<init>`/`<clinit>`/their lambdas, else THROW | | |
 | constructors, factories (create/new/make/build/of/from/copy/parse/register/...), data movers returning a value, non-query reference results, any call on a class 1.21.1 lacks | THROW | `fail(site)` | `SoftLinkException` (an `UnsupportedOperationException`) naming mod and member |
 

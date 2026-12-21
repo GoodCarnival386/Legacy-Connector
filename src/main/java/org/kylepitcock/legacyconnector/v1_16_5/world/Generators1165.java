@@ -114,12 +114,32 @@ public final class Generators1165 {
             var key = registry.getResourceKey(value);
             if (key.isPresent()) return registry.getHolderOrThrow(key.get());
         }
-        return Holder.direct(value);
+        return Holder.direct(NoiseSettings1165.rebind(value, worldRegistries()));
+    }
+
+    /**
+     * The world generation registries of the running server, else of the world being loaded: its dimensions decode (and mods' generators are built)
+     * before the server exists. Null when neither is known.
+     */
+    static net.minecraft.core.HolderLookup.Provider worldRegistries() {
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.registryAccess();
+        return loadingRegistries;
+    }
+
+    private static volatile net.minecraft.core.RegistryAccess loadingRegistries;
+
+    /** A registry load's base registries ({@code RegistryDataLoader.load}): kept when they hold the world's noise settings (the dimensions' pass). */
+    public static void registriesLoading(net.minecraft.core.RegistryAccess base) {
+        if (base != null && base.registry(Registries.NOISE_SETTINGS).isPresent()) loadingRegistries = base;
     }
 
     private static Holder<NoiseGeneratorSettings> defaultNoise() {
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) return server.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        net.minecraft.core.HolderLookup.Provider world = worldRegistries();
+        if (world != null) {
+            var own = world.lookup(Registries.NOISE_SETTINGS).flatMap(l -> l.get(NoiseGeneratorSettings.OVERWORLD));
+            if (own.isPresent()) return own.get();
+        }
         return net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
     }
 
@@ -242,16 +262,16 @@ public final class Generators1165 {
         return registry.byNameCodec().fieldOf(name);
     }
 
-    /** 1.16 {@code registry.optionalFieldOf(name)} (a registry was its own codec). */
+    /** 1.16 {@code registry.optionalFieldOf(name)} (a registry was its own codec; DFU 4's optional field read a bad value as absent: lenient). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.mojang.serialization.MapCodec registryOptionalFieldOf(Registry registry, String name) {
-        return registry.byNameCodec().optionalFieldOf(name);
+        return registry.byNameCodec().lenientOptionalFieldOf(name);
     }
 
-    /** 1.16 {@code registry.optionalFieldOf(name, fallback)} (a registry was its own codec). */
+    /** 1.16 {@code registry.optionalFieldOf(name, fallback)} (a registry was its own codec; a bad value reads as the fallback, as in DFU 4). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.mojang.serialization.MapCodec registryOptionalFieldOf(Registry registry, String name, Object fallback) {
-        return registry.byNameCodec().optionalFieldOf(name, fallback);
+        return registry.byNameCodec().lenientOptionalFieldOf(name, fallback);
     }
 
     /** 1.16 {@code registry.listOf()} (a registry was its own codec). */

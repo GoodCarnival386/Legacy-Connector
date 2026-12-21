@@ -5,6 +5,7 @@ public class BiomeVoid extends Biome {
     /** 1.8's {@code BiomeGenVoid(int id)}: unnamed until the mod's setters name it. */
     public BiomeVoid(int id) {
         this(new BiomeProperties("Unnamed"));
+        mcc$claim(id);
     }
 
     public BiomeVoid(BiomeProperties properties) {

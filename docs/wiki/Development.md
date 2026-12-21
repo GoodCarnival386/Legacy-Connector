@@ -143,7 +143,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   loader build id, runtime and shim index digests, side, 1.2.5 hosting, and the compat/workaround/debug switches set to a non-default value); a
   local translation is published there. An entry is a directory `<key>/` with the translated jar, its `.synth.txt`/`.links.txt`/`.risk.txt` and a manifest of
   sizes and SHA-256 hashes; it is built under a `.tmp-` name and renamed into place atomically, never overwritten, verified on every read (a corrupt entry is
-  logged and ignored) and restored by hard link when the volume allows it, else copy. Processes of several worktrees can share one directory (no lock is held
+  logged and ignored) and restored by hard link when the volume allows it, else copy. A jar whose own legacy coremod runs also carries the mod set's coremod lists of its version
+  (`coremod-hooks-<mc>.txt`, `coremod-structure-`, `coremod-swaps-`, written only while the coremods load during a translation, read by the run time's
+  `CoremodSites` and class swaps) and a `coremods` marker; a fetch puts them back beside the folder's own lists. An entry published before 2026-12-21 lacks the
+  marker, and such a jar is translated locally instead (a hit there would have left the coremod's hooks out). Processes of several worktrees can share one directory (no lock is held
   while translating; the loser of a race discards its copy). Publishing runs on one low-priority background thread, so the game does not wait for the copy (after a loader
   rebuild every jar of a big pack is published again, which took about a minute in line); a launch that ends first leaves only `.tmp-` folders, which readers ignore.
   The log has one line per hit and publish and a summary line (`shared cache ...: N hit(s), M miss(es), K published`, plus the count still publishing)
@@ -183,6 +186,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+  - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
+    (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
+    `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
+    with an exception. Tests: `UnsafeCompatTest`, `JavaCompatRedirectsTest`.
   - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
     filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime), `ModJarFilesTest` (runtime: a library opening another mod's
     class-only file by path finds its unchanged data files), `ModJarFileRows1201Test` (loader).
@@ -319,6 +326,7 @@ the sub-test directory, and `-PcoremodReport` to list the places without equival
   and every Sodium Extra build requires exactly one Sodium version (0.9.5 -> 0.8.13, 0.9.6 -> 0.8.14, 0.9.7 -> 0.8.15). With Sodium
   0.8.14-beta.1 beside that Iris and Sodium Extra 0.9.7, Sodium's own `BakedQuadMixin` failed (`@Shadow sodium$getSprite`) and the first resource
   reload rolled back; Sodium 0.8.13 with Sodium Extra 0.9.5 started cleanly. Check the pins on Modrinth before replacing one of them.
+- Lithium (`lithium-neoforge-0.15.4+mc1.21.1`) is in `run-perfmods/` since 2026-12-21 (#701). It overwrites about 70 vanilla methods (`Entity.collideBoundingBox`, `BlockGetter.clip`, `LevelChunk.getFluidState(III)`, ...), and Mixin refuses an injector of the same priority (1000) into a method another mixin merged, whatever its `require`: the layer's mixin then fails to apply as a whole, and a `@WrapOperation` with `@Local` left a bridge that failed to verify at bootstrap. Layer mixins that inject into such a method use priority 1100. Radium (a NeoForge port of Lithium, `provides=["lithium"]`) cannot sit beside it; Canary has no NeoForge 1.21.1 build. Radium 0.13.1 overrides `LevelChunk.getSectionYFromSectionIndex` with a read of `level`, which the `ChunkAccess` constructor runs before `LevelChunk` sets it: layer code in a chunk constructor reads the chunk's `levelHeightAccessor`, never the chunk's own overridable height methods. In a development run (no production names, assertions on) Radium's `EntityClassGroup` looks for the Fabric name `collidesWith` and fails its own assertion at the first entity collision, so the server self test cannot finish with Radium there; a real game is not affected.
 - `quick-shots.sh` turns on ModernFix's dynamic resources (`mixin.perf.dynamic_resources=true`: models load when first needed, which cuts the
   longest part of a large pack's start) in the test folder's `config/modernfix-mixins.properties` whenever ModernFix is among the performance mods.
   `DYNRES=0` leaves the option alone, for example to tell a missing model caused by on-demand loading from one the layer caused.
@@ -398,7 +406,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
   dropped, tile entities lost and entity spawns refused during generation, empty renders and models, shaders) and the number of probes the
   self tests wrote (`logs/legacyconnector-probe-selftest/<label>.txt`, the `/legacyconnector probe` text of each failing entity or block,
-  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`.
+  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`. Besides, `ledger_event_never_posted_pairs` counts the
+  (mod, event) pairs listed in the end-of-session `logs/legacyconnector-degraded.txt` (a file older than the run's log is ignored): the
+  summary line is written before the session's last events are posted, so its `event_never_posted` count moves between identical runs.
+  A baseline compares the keys it holds; `--update` stores the pairs and drops the summary count, so older baselines move over on their
+  next update.
 - **Baseline:** `tools/dev/verify/baseline.json`. A suite FAILS when a "bad" metric (failed mods, problems, failed or unspawned entities, silent
   failures, crash reports, VerifyErrors) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
   counts) is more than 2 percent lower (10 percent for entities alive, which varies between identical runs; a drop of one entity never counts,
@@ -994,6 +1006,9 @@ of the same class is by design), rows repeated word for word in the other tables
 does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
+Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
+chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
+(`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them).
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

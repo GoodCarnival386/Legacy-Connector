@@ -350,6 +350,28 @@ public final class Redirects194 {
     }
 
     /** {@code recipe.getRemainingItems(crafting)} of 1.9/1.10 (an array with null for nothing). */
+    /** 1.9's {@code skeleton.getSkeletonType()} (an int: 0 skeleton, 1 wither skeleton): read from the entity class. */
+    public static int getSkeletonType(Object skeleton) {
+        return skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton ? 1 : 0;
+    }
+
+    /** {@code skeleton.setSkeletonType(int)}: an entity cannot change its class, so this does nothing (a mod spawns the right class instead). */
+    public static void setSkeletonType(Object skeleton, int type) {
+    }
+
+    /** {@code zombie.setVillagerType(int)}: same, a zombie villager is its own class. */
+    public static void setVillagerType(Object zombie, int type) {
+    }
+
+    /** A 1.9/1.10 {@code getRemainingItems} answer (an array, null for an empty slot) as the 1.12 list. */
+    public static Object remainingToList(Object array) {
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] stacks = (legacyconnector.v1_12_2.net.minecraft.item.ItemStack[]) array;
+        legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> out =
+                legacyconnector.v1_12_2.net.minecraft.util.NonNullList.withSize(stacks == null ? 0 : stacks.length, legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+        for (int i = 0; stacks != null && i < stacks.length; i++) out.set(i, stacks[i] == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stacks[i]);
+        return out;
+    }
+
     public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] recipeRemainingItems(Object recipe, legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting inv) {
         if (recipe instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe r) return asArray(r.getRemainingItems(inv));
         return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack[0];

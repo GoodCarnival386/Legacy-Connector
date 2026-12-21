@@ -181,6 +181,29 @@ public final class Registries1182 {
         }
     }
 
+    /**
+     * Moves a holder made under a provisional key into the registry of entries {@code type}, or lets it wait for that registry as {@link #holder}
+     * does ({@code RegistryObject.of(name, Supplier<Class>)}, whose class is known only when the holder is first resolved).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void place(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, Class<?> type) {
+        ResourceKey key = keyOf(type);
+        if (key == null) key = built(type);
+        if (key != null) {
+            rekey(holder, key);
+            return;
+        }
+        synchronized (WAITING) {
+            key = keyOf(type); // named meanwhile
+            if (key != null) {
+                rekey(holder, key);
+                return;
+            }
+            rekey(holder, waitingKey(type));
+            WAITING.computeIfAbsent(type, t -> java.util.Collections.synchronizedList(new java.util.ArrayList<>())).add(holder);
+        }
+    }
+
     /** Minecraft 1.18.2's {@code Registry.registerSimple(key, lifecycle, bootstrap)} (private; mods reach it through invoker mixins): 1.19.2's form, which had no lifecycle. */
     public static <T> net.minecraft.core.Registry<T> registerSimple(ResourceKey<? extends net.minecraft.core.Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle,
             org.kylepitcock.legacyconnector.v1_19_2.migrate.RegistryBootstrap1192<T> bootstrap) {

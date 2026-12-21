@@ -40,6 +40,11 @@ public final class ComponentCarrier {
             DataComponents.ENTITY_DATA, DataComponents.REPAIR_COST, DataComponents.UNBREAKABLE);
     private static final AtomicInteger FAILURES = new AtomicInteger();
 
+    /** Whether a component holds what a 1.7.10 stack kept in its tag (the vanilla components carried or mirrored there, or the custom data). */
+    static boolean fromLegacyTag(DataComponentType<?> type) {
+        return type == DataComponents.CUSTOM_DATA || VANILLA.contains(type);
+    }
+
     private ComponentCarrier() {}
 
     /** Whether a component type outside {@link #VANILLA} is another mod's (built-in registry: the answer never changes). */

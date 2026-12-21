@@ -321,7 +321,9 @@ public final class LibraryBridges {
                 out.add(b);
                 continue;
             }
-            if (b.modernModId == null || modern.contains(b.modernModId)
+            // CodeChickenLib's API is the layer's own stand-in whenever no real library is there (the check above), with or without JEI: legacy
+            // mods that used it went looking for it through ChickenBones' DepLoader, which no longer downloads it, and died on a missing class
+            if (b.modernModId == null || modern.contains(b.modernModId) || "codechicken/lib/".equals(b.apiRoot)
                     || b.legacyModId != null && forced.contains(b.legacyModId.toLowerCase(Locale.ROOT))) out.add(b);
         }
         return out;

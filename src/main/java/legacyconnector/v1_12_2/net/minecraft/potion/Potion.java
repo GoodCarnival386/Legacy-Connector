@@ -77,6 +77,11 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
         return statusIconIndex >= 0;
     }
 
+    /** 1.8: the numeric id. */
+    public int getId() {
+        return getIdFromPotion(this);
+    }
+
     public Potion setBeneficial() {
         this.beneficial = true;
         return this;

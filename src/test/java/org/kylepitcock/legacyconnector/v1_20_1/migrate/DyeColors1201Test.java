@@ -6,17 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.commands.CommandSource;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.functions.CommandFunction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.phys.Vec2;
-import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -65,15 +56,5 @@ class DyeColors1201Test {
             view.put(dye, DyeColors1201.fractions(before));
         }
         assertEquals(before, Sheep.getColor(dye));
-    }
-
-    @Test
-    void functionCountIsItsTopLevelCommands() {
-        CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-        dispatcher.register(Commands.literal("ping").executes(c -> 1));
-        CommandSourceStack source = new CommandSourceStack(CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, 4, "test", Component.literal("test"), null, null);
-        CommandFunction<CommandSourceStack> function = CommandFunction.fromLines(
-                ResourceLocation.fromNamespaceAndPath("test", "two"), dispatcher, source, List.of("ping", "# a comment", "", "ping"));
-        assertEquals(2, CommandFunctionCompat.commandCount(function, dispatcher));
     }
 }

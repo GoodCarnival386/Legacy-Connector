@@ -97,6 +97,48 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void aStaticSetterAccessorOfARemovedFieldWithAPutRowCallsItsHelper() {
+        // a 1.16 mod adding its seeds to the chicken and horse food: @Accessor("FOOD_ITEMS") @Mutable static void setFoodItems(Ingredient); 1.21.1 reads
+        // item tags, and a plain write of the field already goes to AnimalFood1201 (mc-calls.tsv $put$ rows)
+        String[][] cases = {{"net/minecraft/world/entity/animal/Chicken", "setChicken"}, {"net/minecraft/world/entity/animal/horse/AbstractHorse", "setHorse"}};
+        for (String[] c : cases) {
+            ClassNode n = mixin("m/FoodAccessor", c[0]);
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "setFoodItems", "(Lnet/minecraft/world/item/crafting/Ingredient;)V", null, null);
+            m.visitInsn(ACONST_NULL);
+            m.visitInsn(ATHROW);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            a.values = new ArrayList<>(List.of("value", "FOOD_ITEMS"));
+            m.invisibleAnnotations = new ArrayList<>(List.of(a, new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;")));
+            n.methods.add(m);
+            assertTrue(Mixin1201.standInRemovedStaticMember(m, c[0], n.name, new Mixin1201.Stats(), Mc1201Tables.get()), c[0]);
+            org.objectweb.asm.tree.MethodInsnNode call = null;
+            for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) call = mi;
+            assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/AnimalFood1201." + c[1] + "(Lnet/minecraft/world/item/crafting/Ingredient;)V",
+                    call.owner + "." + call.name + call.desc);
+            assertTrue(m.invisibleAnnotations.isEmpty(), "the @Accessor and its @Mutable leave the method");
+        }
+    }
+
+    @Test
+    void anUppercaseAccessorWithoutAValueNamesTheConstantAndReadsItsFieldRow() {
+        // Platform 1.16.5: @Accessor static Map getBY_NAME() on Direction (no value: Mixin keeps an all-uppercase name as is); 1.19 dropped the map,
+        // stage B's mc-fields row reads it from Misc1182
+        assertEquals("BY_NAME", Mixin1201.accessorTargetName("getBY_NAME"));
+        assertEquals("entries", Mixin1201.accessorTargetName("getEntries"));
+        String direction = "net/minecraft/core/Direction";
+        ClassNode n = mixin("m/DirectionAccessor", direction);
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "getBY_NAME", "()Ljava/util/Map;", null, null);
+        m.visitInsn(ACONST_NULL);
+        m.visitInsn(ARETURN);
+        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(m);
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, direction, n.name, new Mixin1201.Stats(), Mc1201Tables.forSource("1.16.5")));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) call = mi;
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182.directionsByName()Ljava/util/Map;", call.owner + "." + call.name + call.desc);
+    }
+
+    @Test
     void aStaticSetterAccessorOfASettableRemovedConstantCallsTheSetHelper() {
         // Cumulus: @Accessor("TEXTURE_LOCATION") static void setTextureLocation(ResourceLocation) on TabButton (a menu theme's tab sheet)
         ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");

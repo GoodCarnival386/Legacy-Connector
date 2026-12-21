@@ -329,7 +329,18 @@ public final class CheckJar {
                 continue;
             }
             Path outJar = outJars.get(jar);
-            var result = pool.take(jar, outJar, peers.get(jar.version));
+            org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer.Result result;
+            try {
+                result = pool.take(jar, outJar, peers.get(jar.version));
+            } catch (IOException | RuntimeException e) {
+                // a jar the translator cannot write (a method past the JVM's 64 KB limit after a rewrite, a malformed class) fails alone:
+                // it is rated as failing, and the rest of the set is still checked
+                JsonObject failed = record(jar, "unresolved", "translation failed: " + e, null, 0);
+                failed.addProperty("translationFailed", true);
+                records.add(failed);
+                System.out.println(jar.fileName() + ": translation failed (" + e + ")");
+                continue;
+            }
             JsonObject rec = record(jar, result.links.errorCount() == 0 ? "links" : "unresolved", null, result.links, result.classes);
             if (missingDeps.containsKey(jar)) {
                 // not a defect of the layer: the pack lacks a library the mod declares as required
