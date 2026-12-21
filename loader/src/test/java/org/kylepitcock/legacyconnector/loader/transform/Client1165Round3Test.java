@@ -37,7 +37,8 @@ class Client1165Round3Test {
     private static void migrate(ClassNode node) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.load(ForwardStage.A1_1165));
+        // the chain a 1.16.5 jar goes through: a row 1.16.5 shares with a later source lives in that later stage
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
     }
 
     /** A static method {@code (receiver, args...)} that makes one call on the receiver with its arguments. */
