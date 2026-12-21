@@ -2447,6 +2447,24 @@ net/minecraft/advancements/critereon/FluidPredicate	$get$fluid	()Lnet/minecraft/
 net/minecraft/advancements/critereon/BlockPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/BlockPredicate;	PredicateGaps1201	blockFromJson	-
 net/minecraft/advancements/critereon/BlockPredicate	serializeToJson	()Lcom/google/gson/JsonElement;	PredicateGaps1201	blockToJson	-
 net/minecraft/advancements/critereon/MinMaxBounds	serializeToJson	()Lcom/google/gson/JsonElement;	PredicateGaps1201	boundsToJson	-
+# 1.20.1 StatePropertiesPredicate(list of matchers) and its properties field: the matchers are LegacyPropertyMatcher1201 on the mod side
+net/minecraft/advancements/critereon/StatePropertiesPredicate	<init>	(Ljava/util/List;)V	LegacyPropertyMatcher1201	predicate	-
+net/minecraft/advancements/critereon/StatePropertiesPredicate	$get$properties	()Ljava/util/List;	LegacyPropertyMatcher1201	listOf	-
+# 1.20.1 LocationPredicate constructor and fields (x/y/z bounds, one biome, one structure; optional parts and holder sets in 1.21.1)
+net/minecraft/advancements/critereon/LocationPredicate	<init>	(Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Boolean;Lnet/minecraft/advancements/critereon/LightPredicate;Lnet/minecraft/advancements/critereon/BlockPredicate;Lnet/minecraft/advancements/critereon/FluidPredicate;)V	PredicateGaps1201	newLocation	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$x	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	PredicateGaps1201	locationX	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$y	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	PredicateGaps1201	locationY	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$z	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	PredicateGaps1201	locationZ	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$biome	()Lnet/minecraft/resources/ResourceKey;	PredicateGaps1201	locationBiome	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$structure	()Lnet/minecraft/resources/ResourceKey;	PredicateGaps1201	locationStructure	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$dimension	()Lnet/minecraft/resources/ResourceKey;	PredicateGaps1201	locationDimension	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$smokey	()Ljava/lang/Boolean;	PredicateGaps1201	locationSmokey	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$light	()Lnet/minecraft/advancements/critereon/LightPredicate;	PredicateGaps1201	locationLight	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$block	()Lnet/minecraft/advancements/critereon/BlockPredicate;	PredicateGaps1201	locationBlock	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$fluid	()Lnet/minecraft/advancements/critereon/FluidPredicate;	PredicateGaps1201	locationFluid	-
+# 1.20.1 EnchantmentPredicate.enchantment (one enchantment or null; a holder set in 1.21.1) and ItemStackLinkedSet.hashStackAndTag (hashItemAndComponents)
+net/minecraft/advancements/critereon/EnchantmentPredicate	$get$enchantment	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	PredicateGaps1201	enchantmentOf	-
+net/minecraft/world/item/ItemStackLinkedSet	hashStackAndTag	(Lnet/minecraft/world/item/ItemStack;)I	RemovedCalls1201	hashStackAndTag	-
 # 1.21.1 constructors with another parameter: the pack folder's symlink validator (the game's own), the tooltip widget's rectangle
 net/minecraft/server/packs/repository/FolderRepositorySource	<init>	(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;)V	=args	0,1,2,PredicateGaps1201.packFolderValidator@0	(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;Lnet/minecraft/world/level/validation/DirectoryValidator;)V
 net/minecraft/client/gui/screens/inventory/tooltip/BelowOrAboveWidgetTooltipPositioner	<init>	(Lnet/minecraft/client/gui/components/AbstractWidget;)V	=args	CallGapsClient1201.widgetRectangle@0	(Lnet/minecraft/client/gui/navigation/ScreenRectangle;)V
