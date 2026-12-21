@@ -7,7 +7,9 @@ A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.
 `script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/) and `data: <zip fragment>` (a zip found
 like the jars, extracted into the game directory: the part of a mod's archive its readme puts in the minecraft folder) and `server: [port]` (a
 dedicated server with the same jars, started before the client in its own folder beside the game directory; default port VERIFY_SERVER_PORT or
-25760; a bare `connect` step joins it), then one step per line:
+25760; a bare `connect` step joins it) and `steps: <scenario>` (the steps of another scenario file run at that point, with this file's jars
+and world: one check list for two jar sets, e.g. the same mod family on two Minecraft versions; only the steps are taken, a missing or circular
+reference fails the scenario), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
   shot <name>                      screenshot, copied to build/devtools/verify-client/<scenario>/<name>.png
@@ -89,9 +91,10 @@ class Step:
 
 
 class Scenario:
-    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None):
+    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=()):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
+        self.steps_from = list(steps_from)  # the scenarios whose steps a `steps:` line took, in order (nested ones too)
 
 
 def _check_regex(name, no, pat):
@@ -101,8 +104,25 @@ def _check_regex(name, no, pat):
         raise ScenarioError("%s:%d: bad regex: %s" % (name, no, e))
 
 
-def parse_scenario(name, text):
+def included_steps(name, ref, no, scenario_dir, seen):
+    """The steps of scenario `ref` for a `steps:` line of `name` (line `no`), and the names they came from (nested references included)."""
+    if not ref or os.path.basename(ref) != ref or ref.endswith(".txt"):
+        raise ScenarioError("%s:%d: steps needs '<scenario name>' (a file of the scenario folder, without .txt)" % (name, no))
+    if ref in seen:
+        raise ScenarioError("%s:%d: steps from %s is circular (%s)" % (name, no, ref, " -> ".join(list(seen) + [ref])))
+    path = os.path.join(scenario_dir or os.path.join(HERE, "scenarios"), ref + ".txt")
+    if not os.path.isfile(path):
+        raise ScenarioError("%s:%d: steps from %s: no such scenario (%s)" % (name, no, ref, path))
+    with open(path, encoding="utf-8") as f:
+        other = parse_scenario(ref, f.read(), scenario_dir, seen + [ref])
+    return other.steps, [ref] + other.steps_from
+
+
+def parse_scenario(name, text, scenario_dir=None, seen=None):
+    """scenario_dir: where `steps:` references are looked up (default: the scenarios folder); seen: the chain of names being parsed."""
     mods, world, steps, scripts, data, server = [], "minecraft:flat", [], [], [], None
+    seen = list(seen) if seen else [name]
+    steps_from = []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -120,6 +140,10 @@ def parse_scenario(name, text):
             server = int(val) if val else int(os.environ.get("VERIFY_SERVER_PORT", "25760"))
         elif low.startswith("world:"):
             world = line[6:].strip()
+        elif low.startswith("steps:"):
+            taken, names = included_steps(name, line[6:].strip(), no, scenario_dir, seen)
+            steps.extend(taken)
+            steps_from.extend(names)
         elif low.startswith("script:"):
             parts = line[7:].strip().split(None, 1)
             if len(parts) != 2 or os.path.basename(parts[1]) != parts[1]:
@@ -159,7 +183,7 @@ def parse_scenario(name, text):
         for st in steps:
             if st.kind == "control" and st.text.strip() == "connect":
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
-    return Scenario(name, mods, world, steps, scripts, data, server)
+    return Scenario(name, mods, world, steps, scripts, data, server, steps_from)
 
 
 def matches(pattern, answer):
@@ -995,6 +1019,8 @@ def run_named(n, out_root):
         with open(p, encoding="utf-8") as f:
             sc = parse_scenario(n, f.read())
         print("=== scenario %s" % n, file=sys.stderr, flush=True)
+        for ref in sc.steps_from:
+            print("steps from %s" % ref, file=sys.stderr, flush=True)
         status, detail = run_scenario(sc, out_root)
         return format_result(n, status, detail), status == "FAIL"
     except ScenarioError as e:

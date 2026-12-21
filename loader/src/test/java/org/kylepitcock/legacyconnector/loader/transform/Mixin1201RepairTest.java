@@ -1441,6 +1441,56 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aReplacedDestinationLevelIsSearchedAgainForTheEntity() {
+        // Forge's changeDimension(ServerLevel[, ITeleporter]) -> changeDimension(DimensionTransition): a @ModifyVariable answering another level gets a
+        // transition rebuilt for that level and the entity (row flag rewrapSelf0: the helper is handed the target instance too)
+        String level = "Lnet/minecraft/server/level/ServerLevel;";
+        String transition = "Lnet/minecraft/world/level/portal/DimensionTransition;";
+        Map<String, String> targets = Map.of(
+                "net/minecraft/world/entity/Entity", "changeDimension(" + level + ")Lnet/minecraft/world/entity/Entity;",
+                "net/minecraft/server/level/ServerPlayer", "changeDimension(" + level
+                        + "Llegacyconnector/v1_20_1/net/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/world/entity/Entity;");
+        // Forge's own method spelled out with remap = false keeps Forge's ITeleporter in the selector: the row is found through the stand-in
+        List<Map.Entry<String, String>> all = new ArrayList<>(targets.entrySet());
+        all.add(Map.entry("net/minecraft/server/level/ServerPlayer", "changeDimension(" + level
+                + "Lnet/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/world/entity/Entity;"));
+        for (var t : all) {
+            ClassNode n = mixin("m/ElsewhereMixin", t.getKey());
+            MethodNode swap = handler(n, "elsewhere", "(" + level + ")" + level);
+            swap.instructions.clear();
+            swap.instructions.add(new VarInsnNode(ALOAD, 1));
+            swap.instructions.add(new InsnNode(ARETURN));
+            injector(swap, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", t.getValue(), "HEAD", null);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, t.getKey() + ": " + st.repair.notes);
+            MethodNode w = find(n, "elsewhere$mcc1201rewrap");
+            assertTrue(w != null, t.getKey() + ": wrapper added: " + st.repair.notes);
+            assertEquals("(" + transition + ")" + transition, w.desc, t.getKey());
+            assertEquals(List.of("MixinTargetCompat.destinationLevel", "ElsewhereMixin.elsewhere", "MixinTargetCompat.withDestinationLevel"), calls(w), t.getKey());
+            org.objectweb.asm.tree.MethodInsnNode back = null;
+            for (org.objectweb.asm.tree.AbstractInsnNode i : w.instructions) if (i instanceof org.objectweb.asm.tree.MethodInsnNode mi) back = mi;
+            assertEquals("(Ljava/lang/Object;" + transition + level + ")" + transition, back.desc, "the helper gets the entity first");
+            assertEquals(ALOAD, w.instructions.getFirst().getOpcode());
+            assertEquals(0, ((VarInsnNode) w.instructions.getFirst()).var, "this: the entity");
+            org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+            n.accept(cw);
+            java.io.StringWriter log = new java.io.StringWriter();
+            org.objectweb.asm.util.CheckClassAdapter.verify(new org.objectweb.asm.ClassReader(cw.toByteArray()), getClass().getClassLoader(), false, new java.io.PrintWriter(log));
+            assertEquals("", log.toString(), "the wrapper stays valid");
+        }
+        // a static handler has no entity to hand over: no wrapper
+        ClassNode n = mixin("m/ElsewhereStaticMixin", "net/minecraft/world/entity/Entity");
+        MethodNode swap = handler(n, "elsewhere", "(" + level + ")" + level);
+        swap.access |= ACC_STATIC;
+        swap.instructions.clear();
+        swap.instructions.add(new VarInsnNode(ALOAD, 0));
+        swap.instructions.add(new InsnNode(ARETURN));
+        injector(swap, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", targets.get("net/minecraft/world/entity/Entity"), "HEAD", null);
+        run(n);
+        assertTrue(find(n, "elsewhere$mcc1201rewrap") == null);
+    }
+
+    @Test
     void aReplacedValueWithNothingToCarryItGoesToTheAnswerHelper() {
         // 1.16-1.20 dropCustomDeathLoot(source, looting, recentlyHit): 1.21.1 has no looting parameter (row flag answer1)
         ClassNode n = mixin("m/LuckyMixin", "net/minecraft/world/entity/Mob");

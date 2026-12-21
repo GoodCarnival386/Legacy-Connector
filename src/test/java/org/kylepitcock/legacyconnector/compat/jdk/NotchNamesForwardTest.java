@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.compat.jdk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import java.lang.reflect.Field;
@@ -32,6 +33,20 @@ class NotchNamesForwardTest {
             // a class 1.7.10 kept, a field the hand table renames
             assertEquals("chunkPosX", ReflectionCompat.getDeclaredField(legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition.class, "x").getName());
             assertNull(NotchNames.forwardField(HANDLER, "noSuchFieldAnywhere"));
+        });
+    }
+
+    @Test
+    void aPre17ModFindsARenamedClassesMethodsByItsOwnNames() throws Exception {
+        Class<?> attribute = legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.IAttributeInstance.class;
+        withA164Mod(() -> {
+            // 1.6.4 AttributeInstance.setAttribute(D) is 1.7.10 IAttributeInstance.setBaseValue(D): class and method renamed together
+            assertTrue(NotchNames.forwardMethods(attribute, "setAttribute").contains("setBaseValue"));
+            assertEquals("setBaseValue", ReflectionCompat.getMethod(attribute, "setAttribute", double.class).getName());
+            // a class 1.7.10 kept, a method the hand table renames
+            assertEquals("removeTileEntity", ReflectionCompat.getMethod(legacyconnector.v1_7_10.net.minecraft.world.World.class,
+                    "removeBlockTileEntity", int.class, int.class, int.class).getName());
+            assertTrue(NotchNames.forwardMethods(attribute, "noSuchMethodAnywhere").isEmpty());
         });
     }
 

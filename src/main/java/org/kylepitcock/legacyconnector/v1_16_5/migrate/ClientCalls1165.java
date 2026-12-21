@@ -49,6 +49,21 @@ import net.minecraft.world.item.ItemStack;
 public final class ClientCalls1165 {
     private ClientCalls1165() {}
 
+    private static java.util.function.IntSupplier brandBackground;
+
+    /**
+     * {@code LoadingOverlay.BRAND_BACKGROUND} (1.16: the loading screen's background colour, an {@code int}; 1.21.1: a private {@code IntSupplier}, as
+     * the colour follows the monochrome-logo option): the colour now. A loading screen mod's static accessor of the field reads it here.
+     */
+    public static int brandBackground() {
+        java.util.function.IntSupplier s = brandBackground;
+        if (s == null) {
+            s = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.gui.screens.LoadingOverlay.class, null, "BRAND_BACKGROUND");
+            brandBackground = s;
+        }
+        return s.getAsInt();
+    }
+
     // ---- Minecraft
 
     /** {@code Minecraft.getResourcePackDirectory()}: a {@code File} in 1.16, a {@code Path} since 1.18. */

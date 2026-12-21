@@ -175,7 +175,7 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
         reportInPlace();
         Set<String> seen = new LinkedHashSet<>();
         for (ClassSwaps.Swap swap : ClassSwaps.all()) {
-            if (!swap.mc().equals(mc()) || !swap.kind().equals("new") || !seen.add(swap.vanilla() + ">" + swap.mod())) continue;
+            if (!ClassSwaps.host(swap.mc()).equals(mc()) || !swap.kind().equals("new") || !seen.add(swap.vanilla() + ">" + swap.mod())) continue;
             if (swap.vanilla().contains("/client/") && !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) continue; // a client class is not loaded on a server
             Class<?> cls = modClass(swap.mod());
             if (cls == null) {

@@ -67,7 +67,8 @@ MEMBERS = [
     ("blit", f"({P}IIFFIIII)V", True),
     # private static in 1.16-1.19.2, opened by mods' access transformers (screens and widgets call it through their own class)
     ("innerBlit", "(Lorg/joml/Matrix4f;IIIIIFFFF)V", True),
-    ("innerBlit", f"({P}IIIIIIIFFII)V", True),  # the pose-stack form (x1, x2, y1, y2, z, uWidth, vHeight, u, v, textureWidth, textureHeight)
+    # its PoseStack form (x1, x2, y1, y2, blitOffset, uWidth, vHeight, u, v, textureWidth, textureHeight), same access
+    ("innerBlit", f"({P}IIIIIIIFFII)V", True),
     # the matrix-and-buffer gradient (protected static; a screen fills its own position-colour buffer with it)
     ("fillGradient", "(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V", True),  # class renames apply first
     ("getBlitOffset", "()I", False),

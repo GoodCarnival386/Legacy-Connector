@@ -145,4 +145,31 @@ class RecipeCompatTest {
         assertTrue(modern.has("legacyconnector:original"));
         assertEquals("othermod:honey", modern.getAsJsonArray("results").get(0).getAsJsonObject().get("id").getAsString());
     }
+
+    /**
+     * ATM9 census: Theurgy's calcination recipes guarded by {@code not tag_empty} (even of {@code minecraft:dirt}) were missing in the pack. KubeJS reads
+     * Forge's {@code RecipeManager.context} once, when the server's resources are created, and tests every recipe's conditions with it during the reload;
+     * NeoForge injects the context only when the reload starts, so what it read was {@code IContext.EMPTY}. The context read early sees the tags the
+     * manager gets later.
+     */
+    @Test
+    void aRecipeManagerContextReadBeforeTheReloadSeesItsTags() {
+        var manager = new RecipeManager(RegistryAccess.EMPTY);
+        var early = RecipeCompat.recipeManagerContext(manager);
+        var dirt = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.withDefaultNamespace("dirt"));
+        net.minecraft.core.Holder<Item> holder = net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(Items.DIRT);
+        var loaded = new net.neoforged.neoforge.common.conditions.ICondition.IContext() {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> Map<ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> getAllTags(
+                    net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> registry) {
+                return registry.equals(net.minecraft.core.registries.Registries.ITEM)
+                        ? Map.of(dirt.location(), List.of((net.minecraft.core.Holder<T>) (Object) holder)) : Map.of();
+            }
+        };
+        var notEmpty = new net.neoforged.neoforge.common.conditions.NotCondition(new net.neoforged.neoforge.common.conditions.TagEmptyCondition(dirt.location()));
+        manager.injectContext(loaded, RegistryAccess.EMPTY);
+        assertTrue(notEmpty.test(early), "a context read before the reload tests against the tags injected later");
+        assertEquals(1, early.getTag(dirt).size());
+    }
 }

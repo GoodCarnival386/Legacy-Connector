@@ -209,6 +209,17 @@ public final class WorldMembers1182 {
         return section;
     }
 
+    /** 1.19.2's form of the same constructor, whose biomes are read-only ({@code PalettedContainerRO}). */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.chunk.LevelChunkSection newSection(int sectionY,
+            net.minecraft.world.level.chunk.PalettedContainer<?> states, net.minecraft.world.level.chunk.PalettedContainerRO<?> biomes) {
+        var section = new net.minecraft.world.level.chunk.LevelChunkSection(
+                (net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.world.level.block.state.BlockState>) states,
+                (net.minecraft.world.level.chunk.PalettedContainerRO<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>) biomes);
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.LevelChunks1165.noteBottom(section, net.minecraft.core.SectionPos.sectionToBlockCoord(sectionY));
+        return section;
+    }
+
     /**
      * {@code super.randomizePose(stand, random)} from a 1.18.2 armor stand item's override: the base the layer restores for 1.19.2
      * ({@code ArmorStandItemRandomizePose1192Mixin}) is empty, as 1.21.1's own stands get no tilt either.

@@ -54,7 +54,11 @@ public enum SwapSlot {
      * EntityLivingBase.updateEntityActionState: the per-tick move intent, for the local player the movement input copied into the move fields and
      * the jump flag ({@code LivingEntity.serverAiStep}, which {@code LocalPlayer} overrides to do the same).
      */
-    ACTION_STATE("updateEntityActionState", "serverAiStep");
+    ACTION_STATE("updateEntityActionState", "serverAiStep"),
+    /** EntityPlayer.addExhaustion ({@code Player.causeFoodExhaustion}): food exhaustion from any cause (a movement mod charges its own instead). */
+    EXHAUSTION("addExhaustion", "causeFoodExhaustion"),
+    /** EntityPlayer.addMovementStat ({@code Player.checkMovementStatistics}): the distance statistics and exhaustion of a move the server handled. */
+    MOVEMENT_STAT("addMovementStat", "checkMovementStatistics");
 
     public final String legacy;
     public final String modern;
