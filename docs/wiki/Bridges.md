@@ -1094,6 +1094,12 @@ client sends its stop packet after it has removed the block, so the packets lega
 after it. Sent first, they moved the server's dig position away from the target, the target's stop broke nothing, and the other
 blocks came back on the client (#311; scenario `thermal1122-tools-survival`).
 
+Legacy digging packets of every version carry the client's latest block prediction sequence (`core/ClientPrediction`; no legacy
+version had sequences), and 1.7.10's `NetHandlerPlayServer.processPlayerDigging` hands digging to the player's game mode without
+touching the acknowledgement. The server sets its block-change acknowledgement to the sequence of each digging packet it handles, so a
+legacy packet with 0 right after a predicted break reset it: the client never saw that break acknowledged and ignored the server's later
+changes at those blocks (a block put back stayed invisible; scenario `thermal1122-tools`, creative).
+
 ## Translations
 
 1.7.10 had two tables: the server's `StringTranslate` (what `StatCollector` reads) and the client's `Locale` (`I18n`, which
