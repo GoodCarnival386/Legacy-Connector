@@ -469,6 +469,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             ShimIndex index = loadShimIndex(runtimeJar);
+            org.kylepitcock.legacyconnector.loader.transform.CoremodInPlaceSwaps.useShim(index);
             org.kylepitcock.legacyconnector.loader.audit.LivenessSource liveness = org.kylepitcock.legacyconnector.loader.audit.LivenessSource.load(
                     runtimeJar, LoaderFlags.SHIM_INDEX.get());
             AUDIT_SIDECARS.clear();

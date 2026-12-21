@@ -37,6 +37,7 @@ import org.objectweb.asm.tree.MethodNode;
  * additions include an interface that no jar with mods owns is left alone.
  */
 public final class CoremodAdditionMixins {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Legacy Connector");
     static final String PACKAGE = "mcc_coremod/";
     /** The run time's per-object state of added fields (over {@code CoremodState}, with initialisers and reflection). */
     static final String STATE = CoremodAddedFields.FIELDS;
@@ -89,7 +90,8 @@ public final class CoremodAdditionMixins {
                     return false;
                 };
                 boolean ownTransformer = classes.containsKey(c.transformer().replace('.', '/'));
-                mixin = mixin(c.before(), c.after(), packageOf(jar), classes.keySet(), done, ownTransformer, shim == null || shim.contains(shimClass), shimHas);
+                mixin = mixin(c.before(), c.after(), packageOf(jar), classes.keySet(), done, ownTransformer, shim == null || shim.contains(shimClass), shimHas,
+                        CoremodInPlaceSwaps.selector(jar.version, shim), c.transformer());
             } catch (RuntimeException e) {
                 continue; // an unreadable change: the class stays as the shim has it
             }
@@ -111,13 +113,19 @@ public final class CoremodAdditionMixins {
         return mixin(before, after, pkg, jarClasses, done, false, true, n -> false);
     }
 
+    static ClassNode mixin(ClassNode before, ClassNode after, String pkg, Set<String> jarClasses, Set<String> done, boolean ownTransformer, boolean shimHasClass,
+            Predicate<String> shimHas) {
+        return mixin(before, after, pkg, jarClasses, done, ownTransformer, shimHasClass, shimHas, m -> m, "");
+    }
+
     /**
      * {@code ownTransformer}: the change was made by a transformer of the jar being translated; then the added methods of a class that got no interface are
      * applied as well (a coremod that adds an override or a helper method that its own hooks or mod code call). {@code shimHasClass}: the shim has the class.
-     * {@code shimHas}: the shim class declares a method of that (SRG or legacy) name; such a method is left alone (never copied).
+     * {@code shimHas}: the shim class declares a method of that (SRG or legacy) name; such a method is left alone (never copied), unless the transformer
+     * replaced it: then it is swapped in place ({@link CoremodInPlaceSwaps}; {@code selector} gives its injection target in the translated shim class).
      */
     static ClassNode mixin(ClassNode before, ClassNode after, String pkg, Set<String> jarClasses, Set<String> done, boolean ownTransformer, boolean shimHasClass,
-            Predicate<String> shimHas) {
+            Predicate<String> shimHas, java.util.function.Function<String, String> selector, String transformer) {
         if (!shimHasClass) return null;
         List<String> interfaces = new ArrayList<>();
         boolean addedInterface = false;
@@ -136,6 +144,13 @@ public final class CoremodAdditionMixins {
         }
         Set<String> oldMethods = new HashSet<>();
         for (MethodNode m : before.methods) oldMethods.add(m.name + m.desc);
+        List<String> leftAlone = new ArrayList<>();
+        List<CoremodInPlaceSwaps.Swap> swaps = new ArrayList<>();
+        for (CoremodInPlaceSwaps.Swap s : CoremodInPlaceSwaps.find(before, after, shimHas, leftAlone)) {
+            if (done.add(before.name + " swap " + s.method())) swaps.add(s);
+        }
+        Map<String, CoremodInPlaceSwaps.Swap> movedOriginals = new java.util.HashMap<>();
+        for (CoremodInPlaceSwaps.Swap s : swaps) if (s.moved() != null) movedOriginals.put(s.moved(), s);
 
         ClassNode mixin = new ClassNode();
         // Mixin takes only an interface mixin for an interface target (a coremod that added a default method or a super interface to one): its added
@@ -157,6 +172,12 @@ public final class CoremodAdditionMixins {
             // lists for it, CoremodHookDiscovery.inherited)
             if (shimHas.test(m.name)) continue;
             if (!done.add(before.name + " " + m.name + m.desc)) continue;
+            CoremodInPlaceSwaps.Swap moved = movedOriginals.get(m.name + m.desc);
+            if (moved != null) {
+                // the original body, moved aside by the transformer: the shim's own method stands for it
+                mixin.methods.add(CoremodInPlaceSwaps.movedOriginal(m, before.name, moved));
+                continue;
+            }
             MethodNode copy = new MethodNode((m.access & ~(Opcodes.ACC_FINAL | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC, m.name, m.desc, m.signature,
                     m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
             m.accept(copy);
@@ -164,6 +185,11 @@ public final class CoremodAdditionMixins {
             copy.maxStack += 2;
             for (AbstractInsnNode insn : copy.instructions) if (insn instanceof InvokeDynamicInsnNode && mixin.version < Opcodes.V1_8) mixin.version = Opcodes.V1_8;
             mixin.methods.add(copy);
+        }
+        for (CoremodInPlaceSwaps.Swap s : swaps) CoremodInPlaceSwaps.apply(mixin, after, s, selector.apply(s.method()));
+        if (!swaps.isEmpty() || !leftAlone.isEmpty()) {
+            LOG.info("Legacy Connector: coremod transformer {} replaced {} method(s) of {}: swapped in place on the shim class: {}{}", transformer.isEmpty() ? "?" : transformer,
+                    swaps.size() + leftAlone.size(), before.name, swaps.stream().map(CoremodInPlaceSwaps.Swap::method).toList(), leftAlone.isEmpty() ? "" : "; left alone: " + leftAlone);
         }
         if (methodsOnly && mixin.methods.isEmpty()) return null;
         return mixin;
