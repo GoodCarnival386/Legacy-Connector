@@ -24,21 +24,10 @@ class LegacyPotionTooltip1201Test {
     static void boot() throws ReflectiveOperationException {
         var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
         dist.setAccessible(true);
-        previousDist = dist.get(null);
-        dist.set(null, net.neoforged.api.distmarker.Dist.DEDICATED_SERVER); // NeoForge's attribute lines read client options on a client
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
-    }
-
-    private static Object previousDist;
-
-    /** The dist is a static the other test classes of this JVM read: put back what it was. */
-    @org.junit.jupiter.api.AfterAll
-    static void restoreDist() throws ReflectiveOperationException {
-        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
-        dist.setAccessible(true);
-        dist.set(null, previousDist);
     }
 
     private static ItemStack potion(net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> p) {
@@ -61,13 +50,15 @@ class LegacyPotionTooltip1201Test {
 
     @Test
     void thePutBackWritesTheLines1211Writes() {
-        // attribute lines (strength), an amplifier and a duration (strong swiftness), none (water)
-        for (var p : List.of(Potions.STRENGTH, Potions.STRONG_SWIFTNESS, Potions.LONG_WEAKNESS, Potions.WATER)) {
+        // an amplifier (strong regeneration), a long duration (long fire resistance), none (water). Potions with attribute lines are left to the client
+        // scenarios (quark1192-potion-attributes, apotheosis1192-potion-tooltip): NeoForge's attribute lines read the client options, and which side
+        // NeoForge believes it runs on is fixed by the first test class of the JVM
+        for (var p : List.of(Potions.NIGHT_VISION, Potions.STRONG_REGENERATION, Potions.LONG_FIRE_RESISTANCE, Potions.WATER)) {
             ItemStack stack = potion(p);
             assertEquals(vanilla(stack, 1.0f), putBack(stack, 1.0f), p.getRegisteredName());
             assertEquals(vanilla(stack, 0.125f), putBack(stack, 0.125f), p.getRegisteredName() + " as a tipped arrow");
         }
-        assertTrue(putBack(potion(Potions.STRENGTH)).stream().anyMatch(l -> !l.isEmpty()));
+        assertTrue(putBack(potion(Potions.NIGHT_VISION)).stream().anyMatch(l -> !l.isEmpty()));
     }
 
     private static List<String> putBack(ItemStack stack) {
@@ -76,7 +67,7 @@ class LegacyPotionTooltip1201Test {
 
     @Test
     void theEffectListOverloadWritesTheSame() {
-        ItemStack stack = potion(Potions.STRENGTH);
+        ItemStack stack = potion(Potions.STRONG_REGENERATION);
         List<Component> lines = new ArrayList<>();
         LegacyPotionUtils.addPotionTooltip(LegacyPotionUtils.getMobEffects(stack), lines, 1.0f);
         assertEquals(vanilla(stack, 1.0f), lines.stream().map(Component::getString).toList());
