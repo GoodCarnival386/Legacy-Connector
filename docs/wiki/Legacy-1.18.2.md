@@ -216,6 +216,7 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | `RealmsServer.ownerUUID` read as a string | the 1.16.5 stage's helpers, now also rows of stage B (a UUID since) |
 | LWJGL 3.2's `MemoryUtil.memFree(PointerBuffer)` | `MiscCompat.memFree`: 3.3's `memFree(CustomBuffer)` (stage D library row) |
 | Java 8's `sun.reflect.Reflection` (`getCallerClass`) | the layer's replacement, as for 1.7.10-1.12.2 jars (stage D library class row); UniLib now links |
+| `RegistryEvent.MissingMappings` (an old world's entries that are gone) | posted from the world's registry snapshot, after the 1.20.1 `MissingMappingsEvent`, on each mod's bus (a game-bus `addGenericListener` moves to the mod's bus); its mappings act on the 1.20.1 ones, so a `remap` becomes the registry alias (`MissingMappings1182.post`) |
 | A load handler that calls a member another installed mod lacks (two mods whose versions do not match: Supplementaries 1.5.18 and Configured 2.0.1) | `LoadGuard1201` contains it and keeps the mod: leaving it out on the next launch would not help, and the original loader also failed only that part |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)
