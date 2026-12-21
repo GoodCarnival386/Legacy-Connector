@@ -348,6 +348,9 @@ K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/Comp
 K	net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 # offer costs are ItemCosts (the stack of each is what 1.20.1 passed)
 M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Merchant1201.costStack@0,Merchant1201.optionalCostStack@1,2,3,4,5,6,7
+# 1.18.2-1.19.2 FenceGateBlock(Properties): 1.21.1 builds every fence gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>),
+# which the other constructors call. A mod that adds a property to fence gates sets its default at the old constructor's TAIL
+M	net/minecraft/world/level/block/FenceGateBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	(Ljava/util/Optional;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/Optional;Ljava/util/Optional;)V	1
 # recipe lookups take a RecipeInput and answer a RecipeHolder (1.20.2)
 M	net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	0,BridgeHelpers.container@1,2	Ljava/util/Optional;	retOld=RecipeResults1201.recipeOptional,retNew=RecipeResults1201.holderOptional
 # Forge's static ModelDataManager.requestModelDataRefresh(BlockEntity) is NeoForge's instance requestRefresh(BlockEntity) of the level's manager

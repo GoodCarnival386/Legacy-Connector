@@ -561,6 +561,21 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void aFenceGateConstructorTailFollowsToTheConstructorEveryGateIsBuiltIn_fenceGate() {
+        // 1.18.2 FenceGateBlock(Properties); 1.21.1 builds every gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>).
+        // A mod that adds a property (waterlogged) sets its default there: dropped, the default state took the property's first value (true)
+        ClassNode n = mixin("m/FenceGateBlockMixin", "net/minecraft/world/level/block/FenceGateBlock");
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        handler(n, "enhance", "(" + props + CI + ")V", "<init>(" + props + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = find(n, "enhance$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Ljava/util/Optional;" + props + "Ljava/util/Optional;Ljava/util/Optional;" + CI + ")V", w.desc);
+        assertEquals("<init>(Ljava/util/Optional;" + props + "Ljava/util/Optional;Ljava/util/Optional;)V", selector(w));
+    }
+
+    @Test
     void forge1192PackConstructorHookFollowsToo_pack() {
         ClassNode n = mixin("m/PackMixin", "net/minecraft/server/packs/repository/Pack");
         String old = "Ljava/lang/String;ZLjava/util/function/Supplier;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;"
