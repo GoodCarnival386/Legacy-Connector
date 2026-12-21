@@ -184,6 +184,35 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aGetterOfAWidenedFieldThatAlwaysHoldsItsTypeIsReSignedAndItsCallersCastBack() {
+        // 1.16 PufferfishRenderer.big was a PufferfishBigModel; 1.21.1 declares an EntityModel and always stores a new PufferfishBigModel (mc-field-values.tsv)
+        String renderer = "net/minecraft/client/renderer/entity/PufferfishRenderer";
+        ClassNode n = mixin("m/PufferAccess", renderer);
+        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getBigModel", "()Lnet/minecraft/client/model/PufferfishBigModel;", null, null);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "big"));
+        get.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        List<String> done = Mixin1201.resignCompatibleAccessors(n, List.of(renderer), new Mc1201Hierarchy(), st);
+        assertEquals(1, done.size(), done.toString());
+        assertEquals("()Lnet/minecraft/client/model/EntityModel;", get.desc);
+        assertEquals("net/minecraft/client/model/PufferfishBigModel", st.resignedCasts.get("m/PufferAccess.getBigModel()Lnet/minecraft/client/model/PufferfishBigModel;"));
+
+        // a field the table does not list gets no cast (the value could be any EntityModel); unused, it may still be re-signed by the sibling rule
+        ClassNode other = mixin("m/OtherAccess", "net/minecraft/client/renderer/entity/LivingEntityRenderer");
+        other.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        MethodNode model = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getTheModel", "()Lnet/minecraft/client/model/PufferfishBigModel;", null, null);
+        AnnotationNode b = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        b.values = new ArrayList<>(List.of("value", "model"));
+        model.visibleAnnotations = new ArrayList<>(List.of(b));
+        other.methods.add(model);
+        Mixin1201.resignCompatibleAccessors(other, List.of("net/minecraft/client/renderer/entity/LivingEntityRenderer"), new Mc1201Hierarchy(), st);
+        assertEquals(null, st.resignedCasts.get("m/OtherAccess.getTheModel()Lnet/minecraft/client/model/PufferfishBigModel;"));
+    }
+
+    @Test
     void anInvokerWithoutAValueThatLostItsTargetGoesAndTheAccessorsStay() {
         // Balm's screen accessor: @Invoker callRenderSlot(PoseStack, Slot) (1.21.1: renderSlot(GuiGraphics, Slot)) beside @Accessor getImageWidth
         String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";

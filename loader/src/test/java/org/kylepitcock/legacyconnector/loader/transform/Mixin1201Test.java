@@ -120,6 +120,25 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void anUppercaseAccessorWithoutAValueNamesTheConstantAndReadsItsFieldRow() {
+        // Platform 1.16.5: @Accessor static Map getBY_NAME() on Direction (no value: Mixin keeps an all-uppercase name as is); 1.19 dropped the map,
+        // stage B's mc-fields row reads it from Misc1182
+        assertEquals("BY_NAME", Mixin1201.accessorTargetName("getBY_NAME"));
+        assertEquals("entries", Mixin1201.accessorTargetName("getEntries"));
+        String direction = "net/minecraft/core/Direction";
+        ClassNode n = mixin("m/DirectionAccessor", direction);
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "getBY_NAME", "()Ljava/util/Map;", null, null);
+        m.visitInsn(ACONST_NULL);
+        m.visitInsn(ARETURN);
+        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(m);
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, direction, n.name, new Mixin1201.Stats(), Mc1201Tables.forSource("1.16.5")));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) call = mi;
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182.directionsByName()Ljava/util/Map;", call.owner + "." + call.name + call.desc);
+    }
+
+    @Test
     void aStaticSetterAccessorOfASettableRemovedConstantCallsTheSetHelper() {
         // Cumulus: @Accessor("TEXTURE_LOCATION") static void setTextureLocation(ResourceLocation) on TabButton (a menu theme's tab sheet)
         ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");

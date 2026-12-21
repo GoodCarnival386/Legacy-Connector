@@ -117,6 +117,8 @@ final class Mixin1201 {
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
+        /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
+        final Map<String, String> resignedCasts = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
         /** selectors spelled in non-Mojang names, read through the jar's refmap ({@link #refmapSpelling}) */
@@ -1612,7 +1614,7 @@ final class Mixin1201 {
     static String accessorTargetName(String method) {
         for (String prefix : new String[] {"get", "is", "set"}) {
             if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
-                return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
+                return inflect(method.substring(prefix.length())); // getBY_NAME -> BY_NAME, as Mixin reads it
             }
         }
         return null;
@@ -1747,6 +1749,8 @@ final class Mixin1201 {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
             String now = st.resignedAccessors.get(mi.owner + "." + mi.name + mi.desc);
             if (now == null) continue;
+            String cast = st.resignedCasts.get(mi.owner + "." + mi.name + mi.desc);
+            if (cast != null) m.instructions.insert(mi, new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, cast));
             mi.desc = now;
             n++;
         }
@@ -2244,6 +2248,27 @@ final class Mixin1201 {
      * a sub type of its result. Mixin matches an accessor by field name and exact type, so it found none and the method went; it is re-signed to the field's
      * type instead, and its call sites follow ({@link #redirectStandIns}): the values the mod passes and expects stay valid. Returns what was re-signed.
      */
+    /**
+     * 1.21.1 fields declared with a wider type than the one class every assignment stores ({@code forward/1.20.1/mc-field-values.tsv}, checked against the
+     * game jar by {@code tools/dev/check_field_values.py}): "owner.field" to that class.
+     */
+    static final Map<String, String> FIELD_VALUES = loadFieldValues();
+
+    private static Map<String, String> loadFieldValues() {
+        Map<String, String> out = new java.util.HashMap<>();
+        try (java.io.InputStream in = Mixin1201.class.getResourceAsStream("/legacyconnector/forward/1.20.1/mc-field-values.tsv")) {
+            if (in == null) return Map.of();
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] f = line.split("\t");
+                if (f.length >= 3) out.put(f[0] + "." + f[1], f[2]);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return Map.copyOf(out);
+    }
+
     static List<String> resignCompatibleAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return out;
@@ -2276,12 +2301,17 @@ final class Mixin1201 {
             if (other == null || !other.startsWith("L") || !other.endsWith(";")) continue;
             String field = other.substring(1, other.length() - 1);
             boolean compatible = setter ? h.isSubclassOf(mine.getInternalName(), field) : h.isSubclassOf(field, mine.getInternalName());
+            // a getter of a field 1.21.1 declares with a wider type but always fills with one class that is still the getter's type (PufferfishRenderer.big:
+            // an EntityModel, always a new PufferfishBigModel): re-signed the same way, and the call sites cast the value back, which always succeeds
+            String holds = setter || compatible ? null : FIELD_VALUES.get(target + "." + name);
+            boolean narrowed = holds != null && h.isSubclassOf(mine.getInternalName(), field) && h.isSubclassOf(holds, mine.getInternalName());
             // a getter of a field retyped to a sibling (TabNavigationBar.layout: GridLayout, now LinearLayout) whose callers use the value only as a type both
             // share (YACL calls Layout's arrangeElements, setX, getWidth on it): those calls stay valid on the new type
-            if (!compatible && !setter) compatible = usedOnlyAs(node.name, m, field, h);
-            if (!compatible) continue;
+            if (!compatible && !narrowed && !setter) compatible = usedOnlyAs(node.name, m, field, h);
+            if (!compatible && !narrowed) continue;
             String now = setter ? "(" + other + ")V" : "()" + other;
             st.resignedAccessors.put(node.name + "." + m.name + m.desc, now);
+            if (narrowed) st.resignedCasts.put(node.name + "." + m.name + m.desc, mine.getInternalName());
             out.add(m.name + m.desc + " re-signed to " + now + " (the field's 1.21.1 type)");
             m.desc = now;
             m.signature = null;
