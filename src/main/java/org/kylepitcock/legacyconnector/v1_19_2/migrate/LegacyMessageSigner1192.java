@@ -9,4 +9,9 @@ public record LegacyMessageSigner1192(UUID profileId, Instant timeStamp, long sa
     public static LegacyMessageSigner1192 create(UUID profileId) {
         return new LegacyMessageSigner1192(profileId, Instant.now(), Crypt.SaltSupplier.getLong());
     }
+
+    /** {@code PlayerChatMessage.signer()} (1.19.2): the sender, time and salt the 1.21.1 message keeps in its signed body. */
+    public static LegacyMessageSigner1192 of(net.minecraft.network.chat.PlayerChatMessage message) {
+        return new LegacyMessageSigner1192(message.sender(), message.timeStamp(), message.salt());
+    }
 }
