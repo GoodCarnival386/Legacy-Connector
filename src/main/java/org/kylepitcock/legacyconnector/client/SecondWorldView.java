@@ -181,6 +181,16 @@ public final class SecondWorldView {
         var savedEntityCamera = entityDispatcher.camera;
         var savedOrientation = entityDispatcher.cameraOrientation() == null ? null : new org.joml.Quaternionf(entityDispatcher.cameraOrientation());
 
+        // entities and block entities draw with RenderSystem's model-view and texture matrices (the terrain gets its matrices passed): the
+        // game renders the level with both at identity, while a mod calling from its own drawing may have left anything there
+        var modelView = RenderSystem.getModelViewStack();
+        String entry = "modelViewIdentity " + isIdentity(modelView) + " textureIdentity " + isIdentity(RenderSystem.getTextureMatrix());
+        Matrix4f savedTexture = new Matrix4f(RenderSystem.getTextureMatrix());
+        modelView.pushMatrix();
+        modelView.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.resetTextureMatrix();
+
         Runnable sodiumRestore = null;
         wholeView = true;
         try {
@@ -200,7 +210,7 @@ public final class SecondWorldView {
             lr.yTransparentOld = position.y;
             lr.zTransparentOld = position.z;
             lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
-            lastFrame = frameReport(lr, view);
+            lastFrame = frameReport(lr, view) + " entry " + entry;
             if (!own.isEmpty()) {
                 var frustum = lr.cullingFrustum;
                 DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
@@ -219,6 +229,9 @@ public final class SecondWorldView {
         } finally {
             if (sodiumRestore != null) sodiumRestore.run();
             wholeView = false;
+            modelView.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.setTextureMatrix(savedTexture);
             mc.mainRenderTarget = savedTarget;
             lr.cullingFrustum = savedFrustum;
             lr.visibleSections.clear();
@@ -236,6 +249,10 @@ public final class SecondWorldView {
             if (savedOrientation != null) entityDispatcher.overrideCameraOrientation(savedOrientation);
             target.bindWrite(true);
         }
+    }
+
+    private static boolean isIdentity(Matrix4f m) {
+        return (m.properties() & Matrix4f.PROPERTY_IDENTITY) != 0 || m.equals(new Matrix4f(), 1.0E-6F);
     }
 
     /** What the last whole second view drew (diagnostics for client scenarios). */
