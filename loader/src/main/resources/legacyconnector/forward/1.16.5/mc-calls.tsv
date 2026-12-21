@@ -3689,14 +3689,12 @@ net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DI
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$islandNoise	()Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	islandNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountY	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$settings	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	settings	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Ljava/util/function/Supplier;
-<<<<<<< HEAD
 # 1.16's WorldRenderer.renderChunks (the sections drawn this frame, as entries) and chunksToCompile (the sections queued for compiling): mods that
 # render another place put their own sections there for their render (RenderChunks1165: the first is a list over 1.21.1's visibleSections, the
 # second the renderer's queue, compiled after compileSections); 1.16's new ChunkRender(dispatcher) is a section outside the view area (index -1)
 net/minecraft/client/renderer/LevelRenderer	$get$renderChunks	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165	renderChunks
 net/minecraft/client/renderer/LevelRenderer	$get$chunksToCompile	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165	chunksToCompile
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	<init>	(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.noIndex@,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.unplaced@,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.unplaced@,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.unplaced@	(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;IIII)V
-=======
 net/minecraft/world/level/chunk/status/ChunkStatus	generate	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	generate	-
 # 1.16's EntityRenderDispatcher.playerRenderers: a mutable map by skin name that lived for the game; a mod's renderer put in replaces the game's after every reload (SkinRenderers1165)
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRenderers	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/client/SkinRenderers1165	playerRenderers
@@ -3716,4 +3714,3 @@ net/minecraft/core/WritableRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/
 net/minecraft/core/WritableRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
 net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
 net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
->>>>>>> cfc92d7f6
