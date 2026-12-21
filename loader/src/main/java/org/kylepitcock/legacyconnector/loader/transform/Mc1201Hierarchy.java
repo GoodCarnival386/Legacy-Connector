@@ -138,6 +138,31 @@ public final class Mc1201Hierarchy {
         return out;
     }
 
+    /**
+     * The Minecraft and NeoForge super types of a Minecraft/NeoForge class, nearest first (super classes before interfaces on each level), without the
+     * class itself; empty for a class that is not one of them.
+     */
+    public static List<String> minecraftSupersOf(String name) {
+        Map<String, McClass> m = mc();
+        if (name == null || !m.containsKey(name)) return List.of();
+        List<String> out = new java.util.ArrayList<>();
+        Set<String> seen = new HashSet<>(List.of(name));
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(name));
+        while (!todo.isEmpty()) {
+            McClass c = m.get(todo.poll());
+            if (c == null) continue;
+            List<String> next = new java.util.ArrayList<>();
+            if (c.superName() != null) next.add(c.superName());
+            next.addAll(List.of(c.interfaces()));
+            for (String s : next) {
+                if (s == null || s.isEmpty() || !seen.add(s)) continue;
+                out.add(s);
+                todo.add(s);
+            }
+        }
+        return out;
+    }
+
     /** Test hook: replaces the Minecraft class tree (name to {super, interface...}); {@code null} goes back to the real tree, read again on next use. */
     static void setMinecraftForTests(Map<String, String[]> classes) {
         if (classes == null) {
