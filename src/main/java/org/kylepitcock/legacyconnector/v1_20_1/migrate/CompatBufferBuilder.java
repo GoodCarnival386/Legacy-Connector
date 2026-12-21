@@ -522,6 +522,11 @@ public class CompatBufferBuilder implements VertexConsumer {
         return real == null && finished == null && restored == null ? null : end();
     }
 
+    /** A read of 1.20.1's {@code BufferBuilder.building} field (mods widen it): whether a batch is open (stage D row). */
+    public static boolean buildingField(CompatBufferBuilder builder) {
+        return builder.isBuilding();
+    }
+
     /** {@code BufferBuilder.building()} (the 1.20.1 spelling of {@link #isBuilding}). */
     public boolean building() {
         return isBuilding();
