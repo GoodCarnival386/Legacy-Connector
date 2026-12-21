@@ -78,6 +78,53 @@ public class RenderChunk {
         return mcc$index;
     }
 
+    /**
+     * Phantom: the section's box in the world ({@link #mcc$get$boundingBox}): the 1.21 section's box for a view, the box at the position
+     * legacy code gave a detached chunk ({@link #setPosition}).
+     */
+    @Deprecated
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB boundingBox;
+
+    public static legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB mcc$get$boundingBox(RenderChunk rc) {
+        SectionRenderDispatcher.RenderSection section = rc.mcc$section();
+        if (section != null) {
+            net.minecraft.world.phys.AABB b = section.getBoundingBox();
+            return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+        }
+        BlockPos p = rc.mcc$detachedPosition;
+        return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(p.getX(), p.getY(), p.getZ(), p.getX() + 16, p.getY() + 16, p.getZ() + 16);
+    }
+
+    /** The box follows the section's position; setting it does nothing (1.12 set it only from setPosition). */
+    public static void mcc$set$boundingBox(RenderChunk rc, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box) {
+    }
+
+    /**
+     * Phantom: the 1.12 compile task of this chunk while one is queued or running ({@link #mcc$get$compileTask}). The 1.21 game compiles its
+     * sections in its own tasks, which are no 1.12 task: null, which 1.12 code reads as "no compile in flight" (it may ask for one).
+     */
+    @Deprecated
+    public ChunkCompileTaskGenerator compileTask;
+
+    public static ChunkCompileTaskGenerator mcc$get$compileTask(RenderChunk rc) {
+        return null;
+    }
+
+    public static void mcc$set$compileTask(RenderChunk rc, ChunkCompileTaskGenerator task) {
+    }
+
+    /**
+     * 1.12 freed the chunk's vertex buffers and stopped its compile. A view's section belongs to the game (its buffers stay); a detached chunk
+     * loses what legacy code compiled into it.
+     */
+    public void deleteGlResources() {
+        if (mcc$section == null) {
+            synchronized (this) {
+                mcc$detachedCompiled = CompiledChunk.DUMMY;
+            }
+        }
+    }
+
     public BlockPos getPosition() {
         SectionRenderDispatcher.RenderSection section = mcc$section();
         if (section == null) return mcc$detachedPosition;

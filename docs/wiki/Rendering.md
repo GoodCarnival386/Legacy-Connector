@@ -495,6 +495,20 @@ successor). Not tested in a game client.
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
   `/ping`). Mods may open status connections only: a login handshake is refused with a warning.
+- **Second world views.** `EntityRenderer.renderWorld` called by a mod (camera monitors, SecurityCraft's frame feed) draws a whole frame from
+  the render view entity into the framebuffer bound last (`client/SecondWorldView.renderWorld`, version-neutral). It uses the game's field
+  of view and render distance and the compiled sections in that view's frustum, nearest first. Sections in the view that changed since they
+  were compiled are rebuilt, as 1.12.2 updated the chunks of the view it drew (a chest placed where only the camera looks shows up after
+  the rebuild). The main view keeps its state: its target, cull frustum, visible sections, view area, translucency sort position,
+  projection, fog and the block entity and entity dispatchers' cameras are restored, and its own visibility and compile passes are skipped
+  for the frame (`LevelRendererSecondViewMixin`). A second view inside a second view draws nothing. Under Sodium, Sodium's own render lists
+  are built for the second camera and the main lists are put back after the frame (`compat/SodiumSecondView`, reached reflectively; it
+  does nothing without Sodium). The chunk-search members such mods use are 1.12.2's: `RenderGlobal.ContainerLocalRenderInformation`,
+  `renderContainer` (a `VboRenderList` that collects and empties per layer; the game draws the terrain), `ListedRenderChunk`, and
+  `RenderChunk.boundingBox`/`deleteGlResources`. `RenderChunk.compileTask` is null: the game's section compiles are no 1.12.2 task. Not
+  yet: a mod's own render chunks outside the game's grid are not compiled or drawn, and a mod's injections into `RenderGlobal.setupTerrain` and
+  `ViewFrustum` do not run for the game's frame (camera feed part B). A hidden client ran the generic path, with and without the
+  performance mods, before the section rebuild and the Sodium lists were added; those two are not tested in a client yet.
 
 Not tested in a game client.
 

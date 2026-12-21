@@ -1,10 +1,26 @@
 package org.kylepitcock.legacyconnector.v1_12_2.client;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.VboRenderList;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.CompiledChunk;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ListedRenderChunk;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk;
+import legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
+import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import org.junit.jupiter.api.Test;
 
-/** The world-last floor shift: a shifted generator alone never moves a mod's drawing (Embers' particles sank 64 blocks). */
+/**
+ * 1.12 chunk rendering as mods drive it. The world-last floor shift: a shifted generator alone never moves a mod's drawing (Embers'
+ * particles sank 64 blocks). Mods that search the chunks around a camera of their own (SecurityCraft's frame feed) build render chunks
+ * outside the game's grid, search entries and chunk containers.
+ */
 class RenderShift1122Test {
     @Test
     void modWithShiftedGeneratorDrawsAtWorldHeight() {
@@ -16,5 +32,60 @@ class RenderShift1122Test {
     void modWithoutShiftedGeneratorIsNeverMoved() {
         assertFalse(RenderShift1122.shiftsWorldLast("embers", false));
         assertFalse(RenderShift1122.shiftsWorldLast(null, true));
+    }
+
+    @Test
+    void aModsOwnRenderChunkKeepsItsPositionBoxAndCompiledState() {
+        RenderChunk chunk = new ListedRenderChunk(null, null, 0);
+        chunk.setPosition(16, 64, -32);
+        assertEquals(16, chunk.getPosition().getX());
+        assertEquals(-32, chunk.getPosition().getZ());
+        AxisAlignedBB box = RenderChunk.mcc$get$boundingBox(chunk);
+        assertEquals(16.0, box.minX);
+        assertEquals(80.0, box.maxY);
+        assertEquals(-16.0, box.maxZ);
+        assertNull(RenderChunk.mcc$get$compileTask(chunk), "no 1.12 compile is in flight");
+        assertEquals(-1, ((ListedRenderChunk) chunk).getDisplayList(BlockRenderLayer.SOLID, CompiledChunk.DUMMY));
+
+        CompiledChunk compiled = new CompiledChunk();
+        chunk.setCompiledChunk(compiled);
+        assertSame(compiled, chunk.getCompiledChunk());
+        chunk.deleteGlResources();
+        assertSame(CompiledChunk.DUMMY, chunk.getCompiledChunk(), "freed chunks lose what was compiled into them");
+    }
+
+    @Test
+    void searchEntriesKeepTheirChunkAndCrossedSides() {
+        RenderGlobal global = new RenderGlobal(null);
+        RenderChunk chunk = new RenderChunk(null, global, 3);
+        RenderGlobal.ContainerLocalRenderInformation info = global.new ContainerLocalRenderInformation(chunk, EnumFacing.NORTH, 2);
+        assertSame(chunk, info.renderChunk);
+        assertSame(EnumFacing.NORTH, info.facing);
+        assertEquals(2, info.counter);
+        assertFalse(info.hasDirection(EnumFacing.UP));
+        info.setDirection((byte) 0, EnumFacing.UP);
+        assertTrue(info.hasDirection(EnumFacing.UP));
+        assertFalse(info.hasDirection(EnumFacing.DOWN));
+    }
+
+    static final class Queue extends VboRenderList {
+        int size() {
+            return renderChunks.size();
+        }
+    }
+
+    @Test
+    void theGamesChunkContainerCollectsAndEmptiesPerLayer() {
+        assertTrue(new RenderGlobal(null).renderContainer instanceof VboRenderList);
+        Queue queue = new Queue();
+        queue.initialize(1.0, 2.0, 3.0);
+        queue.addRenderChunk(new RenderChunk(null, null, 0), BlockRenderLayer.SOLID);
+        queue.addRenderChunk(new RenderChunk(null, null, 1), BlockRenderLayer.SOLID);
+        assertEquals(2, queue.size());
+        queue.renderChunkLayer(BlockRenderLayer.SOLID);
+        assertEquals(0, queue.size(), "1.12 emptied the queue after the layer");
+        queue.addRenderChunk(new RenderChunk(null, null, 2), BlockRenderLayer.CUTOUT);
+        queue.initialize(0.0, 0.0, 0.0);
+        assertEquals(0, queue.size(), "a new view starts empty");
     }
 }

@@ -35,6 +35,34 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public final Set<Object> chunksToUpdate = new java.util.LinkedHashSet<>();
     public final List<Object> renderInfos = new java.util.ArrayList<>();
     public final Map<BlockPos, Object> mapSoundPositions = new java.util.HashMap<>();
+    /** The chunks queued per block layer for drawing ({@link ChunkRenderContainer}); a mod resets it for a view of its own. */
+    public ChunkRenderContainer renderContainer = new VboRenderList();
+
+    /**
+     * 1.12.2's entry of the visible-chunk search ({@code renderInfos}): a chunk, the side it was reached from, the sides already crossed
+     * and its step count from the camera. Mods that search the chunks around a camera of their own build these.
+     */
+    public class ContainerLocalRenderInformation {
+        public final legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk renderChunk;
+        public final legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing;
+        public byte setFacing;
+        public final int counter;
+
+        public ContainerLocalRenderInformation(legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk renderChunkIn,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facingIn, int counterIn) {
+            this.renderChunk = renderChunkIn;
+            this.facing = facingIn;
+            this.counter = counterIn;
+        }
+
+        public void setDirection(byte dir, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facingIn) {
+            this.setFacing = (byte) (this.setFacing | dir | 1 << facingIn.ordinal());
+        }
+
+        public boolean hasDirection(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facingIn) {
+            return (this.setFacing & 1 << facingIn.ordinal()) > 0;
+        }
+    }
 
     /** Whether glowing entities are drawn with an outline this frame (the modern level renderer's own outline pass). */
     public boolean isRenderEntityOutlines() {
