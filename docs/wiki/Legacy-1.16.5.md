@@ -381,7 +381,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - A 1.16 music disc had no length (the jukebox played until the sound ended): its 1.21.1 jukebox song takes the length of the disc's sound file
   (the first file of its `sounds.json` entry, an Ogg Vorbis length), else 180 seconds. The length decides how long the jukebox gives its direct
   redstone signal and sends play events; the comparator output is the disc's own, as in 1.16.
-- `Level.isInWorldBounds(pos)`/`isOutsideBuildHeight` as 1.16 static calls check the widest height a 1.21 level can have, not the level's own.
+- `Level.isInWorldBounds(pos)`/`isOutsideBuildHeight` as 1.16 static calls (1.16 had one height, 0 to 255, for every level) check the height of
+  the level the calling method holds at the call (`LevelHeight1165Pass`): a local of a level, block getter, chunk, use or placement context, block
+  entity or entity type (parameters first); else the class's own field of such a type; else `this` or another object local that turns out to be
+  one at run time. A static method on coordinates only gets the overworld's height.
 - A 1.16 villager profession or point type made by subclassing keeps its overrides: both records lose their final flag (access transformer), the
   super call takes the record's constructor, and the 1.16 getters answer the accessors (`getJobPoiType` both job site predicates). A point type's
   1.16 predicate (which point types a villager working at it takes as its job site) is kept beside the record and answers the job site predicates

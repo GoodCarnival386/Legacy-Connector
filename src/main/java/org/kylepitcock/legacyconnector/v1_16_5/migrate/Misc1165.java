@@ -847,21 +847,78 @@ public final class Misc1165 {
     }
 
     /**
-     * 1.16's static {@code Level.isInWorldBounds(pos)} (1.17 made it an instance method over the level's own height): inside the world border's
-     * 30 million blocks and within the widest height a 1.21 level can have (the level is not known here; 1.16 had 0 to 255).
+     * 1.16's static {@code Level.isInWorldBounds(pos)} where the calling method has no level in reach (loader {@code LevelHeight1165Pass} passes one
+     * when it has): inside the world border's 30 million blocks and the build height of the overworld (1.16 had one height, 0 to 255, for every
+     * level; 1.17 made the check an instance method over the level's own height).
      */
     public static boolean isInWorldBounds(net.minecraft.core.BlockPos pos) {
-        return !isOutsideBuildHeight(pos) && pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000;
+        return isInWorldBounds(pos, null);
     }
 
-    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)}: outside the widest height a 1.21 level can have. */
+    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)} with no level in reach: the overworld's build height. */
     public static boolean isOutsideBuildHeight(net.minecraft.core.BlockPos pos) {
-        return isOutsideBuildHeight(pos.getY());
+        return isOutsideBuildHeight(pos.getY(), null);
     }
 
-    /** 1.16's static {@code Level.isOutsideBuildHeight(y)}. */
+    /** 1.16's static {@code Level.isOutsideBuildHeight(y)} with no level in reach: the overworld's build height. */
     public static boolean isOutsideBuildHeight(int y) {
+        return isOutsideBuildHeight(y, null);
+    }
+
+    /**
+     * 1.16's static {@code Level.isInWorldBounds(pos)}, answered for the level of the calling method ({@code context}: a level, block getter, chunk,
+     * use context, block entity or entity the caller holds; see {@link #heightOf}), as 1.21.1's {@code Level.isInWorldBounds} does.
+     */
+    public static boolean isInWorldBounds(net.minecraft.core.BlockPos pos, Object context) {
+        return !isOutsideBuildHeight(pos.getY(), context) && pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000;
+    }
+
+    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)} for the caller's level ({@link #isInWorldBounds(net.minecraft.core.BlockPos, Object)}). */
+    public static boolean isOutsideBuildHeight(net.minecraft.core.BlockPos pos, Object context) {
+        return isOutsideBuildHeight(pos.getY(), context);
+    }
+
+    /** 1.16's static {@code Level.isOutsideBuildHeight(y)} for the caller's level: below its minimum or at or above its maximum build height. */
+    public static boolean isOutsideBuildHeight(int y, Object context) {
+        net.minecraft.world.level.LevelHeightAccessor h = heightOf(context);
+        if (h == null) h = overworldHeight();
+        if (h != null) {
+            try {
+                return h.isOutsideBuildHeight(y);
+            } catch (AbstractMethodError e) {
+                // a mod's own block getter that never declared the 1.17 height methods: the overworld's height below
+                net.minecraft.world.level.LevelHeightAccessor o = overworldHeight();
+                if (o != null && o != h) return o.isOutsideBuildHeight(y);
+            }
+        }
         return y < net.minecraft.world.level.dimension.DimensionType.MIN_Y || y > net.minecraft.world.level.dimension.DimensionType.MAX_Y;
+    }
+
+    /**
+     * The height of the level behind a value the caller holds: a level, block getter or chunk is one (BlockGetter extends LevelHeightAccessor
+     * since 1.17), a use or placement context, block entity or entity has one; anything else (or a block entity not yet placed) has none. An
+     * array (the caller's this and object parameters, when none has a level-like type) answers its first element that has one.
+     */
+    static net.minecraft.world.level.LevelHeightAccessor heightOf(Object context) {
+        if (context instanceof Object[] candidates) {
+            for (Object c : candidates) {
+                if (c instanceof Object[]) continue;
+                net.minecraft.world.level.LevelHeightAccessor h = heightOf(c);
+                if (h != null) return h;
+            }
+            return null;
+        }
+        if (context instanceof net.minecraft.world.level.LevelHeightAccessor h) return h;
+        if (context instanceof net.minecraft.world.item.context.UseOnContext c) return c.getLevel();
+        if (context instanceof net.minecraft.world.level.block.entity.BlockEntity be) return be.getLevel();
+        if (context instanceof net.minecraft.world.entity.Entity e) return e.level();
+        return null;
+    }
+
+    /** The overworld of the running server (dedicated or integrated); null before a server runs (e.g. a client on another server). */
+    private static net.minecraft.world.level.LevelHeightAccessor overworldHeight() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.overworld();
     }
 
     /** 1.16's {@code ArmorItem.slot}: the armor's equipment slot. */
