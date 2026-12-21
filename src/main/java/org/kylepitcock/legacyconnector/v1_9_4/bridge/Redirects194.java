@@ -344,8 +344,8 @@ public final class Redirects194 {
         return asArray(legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.defaultRecipeGetRemainingItems(inv));
     }
 
-    /** {@code CraftingManager.getInstance().getRemainingItems(crafting, world)} (a static in 1.12). */
-    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] getRemainingItemsOf(legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting inv, World world) {
+    /** {@code CraftingManager.getInstance().getRemainingItems(crafting, world)} (an instance method before 1.12; the receiver is ignored). */
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] getRemainingItemsOf(Object manager, legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting inv, World world) {
         return asArray(legacyconnector.v1_12_2.net.minecraft.item.crafting.CraftingManager.getRemainingItems(inv, world));
     }
 

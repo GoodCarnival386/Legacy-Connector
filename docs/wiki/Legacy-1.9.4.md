@@ -26,17 +26,40 @@ A 1.9.4 jar passes the stages 1.9.4 -> 1.10.2 -> 1.11.2 -> 1.12.2:
 | 1.10.2 -> 1.11.2 | `forward/1.10.2/` tables and the 1.10.2 passes (`ItemStack` null as empty, ...) | the 1.10.2 layer (a separate branch; **until it is merged, a 1.9.4 jar runs without it**) |
 | 1.11.2 -> 1.12.2 | `forward/1.11.2/`, `Forward1112`, `Redirects1112` | [Legacy 1.11.2](Legacy-1.11.2.md) |
 
-`LegacyVersion.forwardTableIds()` lists the table folders oldest stage last (`1.11.2`, `1.10.2`, `1.9.4`; a missing folder is skipped, so the chain works before the
+`LegacyVersion.forwardTableIds()` lists the table folders oldest stage last (`1.11.2`, `1.10.2`, `1.9-1.10`, `1.9.4`; a missing folder is skipped, so the chain works before the
 1.10.2 tables exist). `McpMappings.forVersion(V1_9_4)` chains `mcp_stable:26-1.9.4` (`mcp_1_9_4` in `gradle.properties`, extracted at build time, never committed) under
 the 1.10.2, 1.11.2 and 1.12.2 names: SRG ids are shared, the 1.12.2 name wins, the ids only 1.9.4 has keep their 1.9.4 name.
 
 ## What the 1.9.4 stage translates
 
-(filled in with the results below)
+Almost nothing differs between 1.9.4 and 1.10.2 (MCP 26 to 29 renamed a handful of members), so nearly every row is a delta of 1.9 and 1.10 jars together and lives in
+`forward/1.9-1.10/` (read by both layers); `forward/1.9.4/` holds the 1.9.4-only rows (none were needed so far). Found from the unresolved/stubbed lists of the corpus probe (the
+probe's `stubbed` list is the source of truth: members the shim lacks that the layer filled with an empty stub):
 
-## Results
+| Row | What it does |
+|---|---|
+| `call-redirects`: `GameRegistry.registerBlock` (3 forms), `registerItem`, `findItem`, `findBlock` | 1.11 removed them. The block and its `ItemBlock` (also a given item class and constructor arguments) are registered under the active mod's id, then the entry goes into the registry like `Redirects1112.register`. |
+| `EntityRegistry.registerModEntity` without a registry name (7 and 9 arguments) | the registry name is `<active mod>:<name lower-cased>`. |
+| `EntityList.NAME_TO_CLASS`, `CLASS_TO_NAME`, `getEntityStringFromClass`, `createEntityByName`, `getEntityNameList`; `MobSpawnerBaseLogic.setEntityName` | the string-named entity registry: live views of the 1.12 entity registry, with the 1.9/1.10 vanilla names (`PigZombie`, `LavaSlime`, ...) mapped to their 1.11 paths. |
+| `EntityPlayer.addChatComponentMessage(component)` | the action bar message: `sendStatusMessage(component, true)`. |
+| `MinecraftServer.getServer()` | a static in 1.9 to 1.11. |
+| `ShapelessOreRecipe.getInput()` (ArrayList), `ItemStack.copyItemStack`, `ForgeHooks.defaultRecipeGetRemainingItems`, `CraftingManager.getRemainingItems`, `IRecipe.getRemainingItems` calls | the pre-1.11 array/null shapes (an empty slot is null). A mod's own `getRemainingItems` override that answers an array is not bridged (the return type differs): the default remaining items apply. |
+| `bridge-methods`: `Entity.moveEntity(x, y, z)`, `EntityLivingBase.moveEntityWithHeading(strafe, forward)`, `World.notifyNeighborsOfStateChange(pos, block)`, `ItemStack.attemptDamageItem(amount, random)`, `Item.getHarvestLevel(stack, toolClass)`, `World.getCollisionBoxes(box)` | overrides get the 1.12 signature as a bridge (the extra 1.12 parameters are null or false), calls of the old form are rewritten to the new one. |
 
-(filled in)
+From the 1.10.2 and 1.11.2 stages (not this layer's): `ItemStack` null as empty, `loadItemStackFromNBT`, the stack parameters of `onItemUse`/`onItemRightClick`/`onBlockActivated`, `getSubItems` with a list,
+`canBlockBePlaced`, `onPickupFromSlot`, `addCollisionBoxToList`, registration (`GameRegistry.register`), recipes in code. `Forward1112` (the `IRecipe` bridges) and the 1.11.2 tables apply to
+1.9.4 jars through the chain.
+
+## Results (offline probe, 2026-12-21)
+
+200 jars: the 200 most downloaded 1.9.4 Forge projects on Modrinth plus dependencies (`tools/compat/fetch_probe_mods.py 1.9.4`; it also pulls mods that merely list 1.9.4, so 36 are not legacy jars), `probe.py <dir>/1.9.4 --mc 1.9.4 --dry-run`.
+Before the 1.9-1.10 rows: 150 link, 4 unresolved, 2 missing a dependency, 5 engine, 36 not legacy; 514 distinct stubbed members (958 jar uses). After: 151 link, 3 unresolved, 476 distinct (782 uses).
+
+- Unresolved: Lycanites Mobs (`WalkNodeProcessor.getPathNodeType` was static in 1.9), ForgeACT (gson 2.2's `LinkedTreeMap(Comparator)`), ReplayMod (Mixin launcher internals), Actually Additions (a GUI subclass verify error).
+- The biggest remaining stubbed members are the ones of the 1.10.2 and 1.11.2 stages (above) and: the old fluid API (`IFluidHandler`/`FluidContainerRegistry` with `EnumFacing`, 7 jars; synthesized
+  empty), `BlockDispenser.getFacing(int)`/`IBlockSource.getBlockMetadata()` (8), `Block.neighborChanged(state, world, pos, block)` (5), `EntityZombie`/`EntitySkeleton` type ids (1.10 had `SkeletonType`), `ShapedRecipes(int, int, ItemStack[], ItemStack)`,
+  `EntityEggInfo(String, int, int)`.
+- Not run on a server yet: the server run waits for the merged 1.10.2 stage (without it the null-as-empty stacks make most 1.9 mods misbehave).
 
 ## Testing
 

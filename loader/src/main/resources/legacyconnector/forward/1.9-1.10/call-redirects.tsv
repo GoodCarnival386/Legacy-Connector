@@ -23,5 +23,5 @@ virtual	*	setEntityName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1
 virtual	*	getInput	()Ljava/util/ArrayList;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	shapelessInputs
 static	net/minecraft/item/ItemStack	copyItemStack	(L{S}net/minecraft/item/ItemStack;)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	copyItemStack
 static	net/minecraftforge/common/ForgeHooks	defaultRecipeGetRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	defaultRecipeGetRemainingItems
-static	net/minecraft/item/crafting/CraftingManager	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;L{S}net/minecraft/world/World;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	getRemainingItemsOf
+virtual	*	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;L{S}net/minecraft/world/World;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	getRemainingItemsOf
 virtual	*	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	recipeRemainingItems
