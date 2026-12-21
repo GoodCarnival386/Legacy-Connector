@@ -10,6 +10,7 @@ simple name when there is exactly one (a package move such as util.BlockPos -> u
   class     a class the shim lacks (after the simple-name pairing)
   member    a call/field read whose owner exists but whose name exists nowhere in the owner's shim hierarchy
   sig       the name exists but with other parameter types (a changed signature, or a pending class rename)
+  orphan    a method of a mod class with an SRG id 1.12.2 does not have (changed or removed method): never called, whatever its name
   override  a method of a mod class that overrides an inherited Minecraft method by name but has no same-descriptor method in the shim (the bridge-method candidates)
 Ranking: by the number of jars that hit it. The test jars are never read for anything but these references and never committed.
 """
@@ -143,6 +144,10 @@ def parse_class(data):
 JAVA_METHODS = {"ordinal", "name", "values", "valueOf", "equals", "hashCode", "toString", "getClass", "compareTo", "clone", "getDeclaringClass", "add", "size", "get", "put", "remove", "clear", "isEmpty", "contains", "iterator", "stream", "forEach", "keySet", "values", "entrySet", "containsKey", "addAll", "set", "indexOf", "toArray", "sort", "removeAll", "getKey", "getValue"}
 
 
+OLD_MARK = [b"net/minecraft/util/BlockPos", b"net/minecraft/util/IChatComponent", b"net/minecraft/util/MovingObjectPosition", b"net/minecraft/util/EnumWorldBlockLayer"]
+NEW_MARK = [b"net/minecraft/util/EnumHand", b"net/minecraft/util/math/BlockPos", b"RegistryEvent$Register", b"net/minecraft/util/text/ITextComponent", b"net/minecraft/core/BlockPos"]
+
+
 def simple(c):
     return c.rsplit("/", 1)[-1]
 
@@ -152,21 +157,35 @@ def main():
     ap.add_argument("jar_dir")
     ap.add_argument("--mcp", required=True)
     ap.add_argument("--mcp-host", help="mcp_stable zip of 1.12.2 (39-1.12): its name wins for an id both versions have, as in the loader's chain")
+    ap.add_argument("--renames", help="a forward/<ver>/class-renames.tsv: classes it renames count as present (shows the delta that is left once the table applies)")
+    ap.add_argument("--only-old", action="store_true", help="only jars with the 1.8 API names and none of 1.9+ (Mc189Jars' class evidence): drops jars that merely list 1.8.9 among many versions")
     ap.add_argument("--out")
     ap.add_argument("--top", type=int, default=60)
     ap.add_argument("--json")
     a = ap.parse_args()
     classes, supers, smethods, sfields = load_shim()
     names = load_names(a.mcp)
+    host_ids = set()
     if a.mcp_host:
-        names.update(load_names(a.mcp_host))
+        host = load_names(a.mcp_host)
+        host_ids = set(host)
+        names.update(host)
     by_simple = collections.defaultdict(list)
     for c in classes:
         if c.startswith(PREFIXES):
             by_simple[simple(c)].append(c)
 
+    table = {}
+    if a.renames:
+        for line in pathlib.Path(a.renames).read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#") and "\t" in line:
+                k, v = line.split("\t")[:2]
+                table[k] = v
+
     def pair(c):
         """The 1.12.2 class standing for class c of the old API, or None."""
+        if c in table:
+            return table[c]
         if c in classes:
             return c
         outer, _, inner = c.partition("$")
@@ -195,7 +214,7 @@ def main():
         return out
 
     jars = sorted(pathlib.Path(a.jar_dir).glob("*.jar"))
-    hits = {k: collections.defaultdict(set) for k in ("class", "member", "sig", "override")}
+    hits = {k: collections.defaultdict(set) for k in ("class", "member", "sig", "override", "orphan")}
     paired = collections.defaultdict(set)
     per_jar = {}
     for jar in jars:
@@ -204,14 +223,20 @@ def main():
         except Exception:
             continue
         parsed = []
+        old_hit = new_hit = False
         for n in z.namelist():
             if n.endswith(".class") and not n.startswith("META-INF/"):
                 try:
-                    r = parse_class(z.read(n))
+                    raw = z.read(n)
+                    old_hit = old_hit or any(t in raw for t in OLD_MARK)
+                    new_hit = new_hit or any(t in raw for t in NEW_MARK)
+                    r = parse_class(raw)
                 except Exception:
                     r = None
                 if r:
                     parsed.append(r)
+        if a.only_old and (new_hit or not old_hit):
+            continue
         own = {p[0] for p in parsed}
         own_super = {p[0]: [x for x in [p[1]] + p[2]] for p in parsed}
         jname = jar.name
@@ -276,6 +301,11 @@ def main():
                         if name.startswith("<") or acc & 0x0008 or acc & 0x1000:
                             continue
                         nm = names.get(name, name)
+                        if host_ids and name.startswith("func_") and name not in host_ids:
+                            # the SRG id does not exist in 1.12.2: Minecraft changed the method (signature or removal), so the shim never calls this override
+                            hits["orphan"][f"{base}.{nm}{desc}"].add(jname)
+                            counts["orphan"] += 1
+                            continue
                         have = [d for h in hier for (n2, d) in smethods.get(h, ()) if n2 == nm]
                         if have and fix_desc(desc) not in have:
                             hits["override"][f"{base}.{nm}{desc}"].add(jname)
@@ -283,9 +313,9 @@ def main():
         per_jar[jname] = dict(counts)
     out = io.StringIO()
     p = lambda s="": print(s, file=out)
-    p(f"jars scanned: {len(jars)}")
+    p(f"jars scanned: {len(per_jar)} of {len(jars)} in the folder" + (" (only the ones with 1.8 API names and none of 1.9+)" if a.only_old else ""))
     p(f"classes with a same-simple-name 1.12.2 pairing (renames the pairing would make): {len(paired)}")
-    for k in ("class", "member", "sig", "override"):
+    for k in ("class", "member", "sig", "override", "orphan"):
         p(f"\n== {k}: {len(hits[k])} distinct, top {a.top} by jars ==")
         for key, js in sorted(hits[k].items(), key=lambda kv: (-len(kv[1]), kv[0]))[:a.top]:
             p(f"{len(js):4d}  {key}")
