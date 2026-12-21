@@ -21,6 +21,10 @@ import java.util.Map;
  * the field's descriptor and {@code s} after it for a static field. A field of the table the shim does not declare keeps its slot as a
  * stand-in of its kind that holds its value per object ({@code CoremodFields.standIn}, as fields legacy coremods added), so every later
  * index still names the right field; fields the shim declares on top (its bookkeeping) come last, in their own order.</p>
+ *
+ * <p>1.6.4 and older mods run on the 1.7.10 shim and count the fields of their own version: they get Forge 1.6.4's order (its own table,
+ * keyed by the 1.7.10 class names; a 1.6.4 field 1.7.10 dropped is a stand-in), and for a class that table lacks the 1.7.10 order without
+ * the fields 1.7 added to nearly every class ({@link #ADDED_IN_1_7}: log4j's {@code logger}, MCP's {@code __OBFID}).</p>
  */
 public final class LegacyFieldOrder {
     private static final String[][] SHIMS = {
@@ -46,6 +50,26 @@ public final class LegacyFieldOrder {
         }
     };
 
+    /** Fields 1.7 added to the game classes that 1.6.4 and older did not have: their mods' indices do not count them. */
+    static final java.util.Set<String> ADDED_IN_1_7 = java.util.Set.of("logger", "__OBFID");
+
+    /** {@link #ORDERED} as a 1.6.4 and older mod counts it (the same array when nothing differs). */
+    private static final ClassValue<Field[]> ORDERED_PRE_1_7 = new ClassValue<>() {
+        @Override
+        protected Field[] computeValue(Class<?> type) {
+            Field[] all = ORDERED.get(type);
+            if (all == AS_DECLARED) return AS_DECLARED;
+            String[] legacy = legacyName(type);
+            Entry old = legacy != null && legacy[0].equals("1.7.10") ? load("1.6.4").entries().get(legacy[1]) : null;
+            if (old != null) {
+                Field[] fields = reorder(type, type.getDeclaredFields(), old);
+                return java.util.Arrays.equals(fields, all) ? all : fields;
+            }
+            Field[] kept = java.util.Arrays.stream(all).filter(f -> !ADDED_IN_1_7.contains(f.getName())).toArray(Field[]::new);
+            return kept.length == all.length ? all : kept;
+        }
+    };
+
     private LegacyFieldOrder() {
     }
 
@@ -65,7 +89,22 @@ public final class LegacyFieldOrder {
      */
     public static Field[] declaredFields(Class<?> type) {
         Field[] ordered = ORDERED.get(type);
+        if (ordered == AS_DECLARED) return type.getDeclaredFields();
+        Field[] pre17 = ORDERED_PRE_1_7.get(type);
+        // asked only for a class 1.7 added fields to, and walks the stack: a 1.6.4 and older mod's call
+        if (pre17 != ordered && legacyconnector.v1_6_4.net.minecraft.util.Ids.modVersionOnStack() != null) ordered = pre17;
+        return ordered.clone();
+    }
+
+    /** {@link #declaredFields} as a 1.6.4 and older mod sees it. */
+    static Field[] declaredFieldsPre17(Class<?> type) {
+        Field[] ordered = ORDERED_PRE_1_7.get(type);
         return ordered == AS_DECLARED ? type.getDeclaredFields() : ordered.clone();
+    }
+
+    /** The names of a table entry as a 1.6.4 and older mod counts them: without {@link #ADDED_IN_1_7}. */
+    public static String[] withoutAddedIn17(String[] order) {
+        return java.util.Arrays.stream(order).filter(n -> !ADDED_IN_1_7.contains(n)).toArray(String[]::new);
     }
 
     /** The legacy version and internal game class name of a shim class, or null for any other class. */
