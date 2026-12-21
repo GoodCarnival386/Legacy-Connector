@@ -79,15 +79,15 @@ public final class Redirects1102 {
     }
 
     public static ItemStack[] mainInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
-        return stackArray(inv.mainInventory);
+        return stackArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$mainInventory(inv));
     }
 
     public static ItemStack[] armorInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
-        return stackArray(inv.armorInventory);
+        return stackArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$armorInventory(inv));
     }
 
     public static ItemStack[] offHandInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
-        return stackArray(inv.offHandInventory);
+        return stackArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$offHandInventory(inv));
     }
 
     /** The other way: a 1.10 array of stacks (null for empty) as the list 1.11 asks for (e.g. {@code IRecipe.getRemainingItems}). */
