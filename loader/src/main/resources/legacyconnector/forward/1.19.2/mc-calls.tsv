@@ -462,6 +462,7 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	<init>	(Lorg/kyl
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	color	(Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	=	mapColor
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	getMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$material	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setPropertiesMaterial
 net/minecraft/world/level/block/state/BlockBehaviour	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	material
 net/minecraft/world/item/DyeColor	getMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	getMapColor
 net/minecraft/world/level/block/state/BlockBehaviour	defaultMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	defaultMapColor
