@@ -90,6 +90,17 @@ public final class ClientRenderChunkInfo1201 {
         }
     }
 
+    /** The renderer's own {@code visibleSections} (the list 1.21.1 draws and compiles from), or null when the field is not there. */
+    @SuppressWarnings("unchecked")
+    public static ObjectArrayList<SectionRenderDispatcher.RenderSection> sections(LevelRenderer renderer) {
+        if (renderer == null || VISIBLE_SECTIONS == null) return null;
+        try {
+            return (ObjectArrayList<SectionRenderDispatcher.RenderSection>) VISIBLE_SECTIONS.invoke(renderer);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     /** {@code levelRenderer.renderChunksInFrustum}: the sections 1.21.1 draws this frame, each as a 1.20.1 entry (a fresh list, read once per call). */
     @SuppressWarnings("unchecked")
     public static ObjectArrayList<ClientRenderChunkInfo1201> inFrustum(LevelRenderer renderer) {

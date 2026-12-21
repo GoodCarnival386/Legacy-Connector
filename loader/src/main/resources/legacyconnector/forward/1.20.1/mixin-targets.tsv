@@ -1,10 +1,11 @@
 # Mixin injection targets whose 1.21.1 signature reordered or dropped parameters (see TargetRemap): a wrapper handler rebuilds the old arguments.
 # M TAB owner TAB name TAB old descriptor TAB new descriptor TAB per old parameter: new parameter index | Helper.method@N | Helper.method@
 #   (7th column the old return type, 8th flags; flag locals: the new body keeps the old locals, so a locals-capturing handler gets a wrapper too; TargetRemap.Entry)
+#   (flag sameLocals=F+I: the old variables of those types are the new body's first ones, in order: a @ModifyVariable by type and ordinal moves on)
 # A TAB owner TAB name TAB old descriptor TAB new name TAB new descriptor   (an @At(target) call)
 # O TAB owner TAB method name TAB @At target TAB ordinal   (1.21.1 added calls of the target to the method: an @At without an ordinal is pinned to the 1.20.1 call)
 # T TAB owner TAB name TAB descriptor TAB stand-in class TAB static method   (an @At(target) call 1.21.1 no longer makes; the stand-in's copy of the old target makes it as a static call, same arguments)
-M	net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	MixinTargetClientCompat.cameraPose@5,MixinTargetCompat.partialTick@0,MixinTargetCompat.noTime@,1,2,3,4,6		expr1=INVOKE@Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F@0,rewrap0=MixinTargetClientCompat.withCameraPose
+M	net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	MixinTargetClientCompat.cameraPose@5,MixinTargetCompat.partialTick@0,MixinTargetCompat.noTime@,1,2,3,4,6		expr1=INVOKE@Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F@0,rewrap0=MixinTargetClientCompat.withCameraPose,sameLocals=F
 M	net/minecraft/client/particle/ParticleEngine	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V	MixinTargetCompat.freshPoseStack@,MixinTargetCompat.particleBuffers@,0,1,2,3
 A	net/minecraft/client/particle/ParticleEngine	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	render	(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V
 # --- round 15 mixins: the most frequent shapes of the census (tools/dev/agent-tasks/1.20.1-mixin-targets.md); 7th column: old return type when the new target returns void
@@ -639,6 +640,14 @@ E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$Rebu
 # 1.20.1 FilePackResources.getOrCreateZipFile() opened the pack's zip; 1.21.1 keeps it in the shared zip access. Put back by
 # FilePackResourcesLegacy1201Mixin (legacy mixins shadow it to read entries of the pack)
 E	net/minecraft/server/packs/FilePackResources	getOrCreateZipFile	()Ljava/util/zip/ZipFile;	public source=private
+# 1.16-1.19.2 FilePackResources read a path as a stream (FileNotFoundException when absent), asked hasResource first and listed the files below a
+# path: 1.16-1.18 with a depth and a file name filter, 1.19 with a location filter (1.19.3: suppliers and a listing callback). Libraries that serve a
+# pack's overrides folder inject into them. Put back by FilePackResourcesLegacy1201Mixin; 1.21.1 reads through them when a legacy mixin hooks one
+# (LegacyPackReads1201)
+E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
+E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.20.1 SpriteLoader.loadSprite(location, resource) read one atlas texture (1.21.1: the lambda of SpriteResourceLoader.create). The layer puts
 # it back with the old locals and atlases read through it when a legacy mixin applied to the loader (SpriteLoaderLegacy1201Mixin)
 E	net/minecraft/client/renderer/texture/SpriteLoader	loadSprite	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/Resource;)Lnet/minecraft/client/renderer/texture/SpriteContents;	static	private source=public
@@ -651,11 +660,6 @@ E	net/minecraft/client/renderer/texture/TextureAtlas	getLoadedSprites	(Lnet/mine
 # for a performance mod's atlas code injects at the loop's return and shadows the file lookup; the loader reaches the step through the loop
 E	net/minecraft/client/renderer/texture/TextureAtlas	getBasicSpriteInfos	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;	private
 E	net/minecraft/client/renderer/texture/TextureAtlas	getResourceLocation	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	private
-# 1.16-1.19.2 zip pack read points (FilePackResourcesLegacy1182Mixin; a library serves a pack's overrides folder by injecting into them): with a
-# legacy mixin on the class, 1.21.1's reads go through them (LegacyMixinPlugin.LEGACY_FILE_PACK)
-E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
-E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
-E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.19.2 ItemRenderer.fillRect (the durability bar quads), for mods' invokers (BufferBuilder is the layer's CompatBufferBuilder): ItemRendererFillRectLegacy1192Mixin
 E	net/minecraft/client/renderer/entity/ItemRenderer	fillRect	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIIII)V	private
 # the per-texture step built its TextureAtlasSprite.Info there (1.19.3 folded it into SpriteContents); the layer's copy builds the stand-in

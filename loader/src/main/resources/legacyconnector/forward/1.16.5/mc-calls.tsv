@@ -24,9 +24,9 @@ com/mojang/blaze3d/systems/RenderSystem	multMatrix	(Lorg/joml/Matrix4f;)V	org/ky
 com/mojang/blaze3d/systems/RenderSystem	loadIdentity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	loadIdentity	-
 com/mojang/blaze3d/systems/RenderSystem	matrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	matrixMode	-
 com/mojang/blaze3d/systems/RenderSystem	disableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	noFog	-
-com/mojang/blaze3d/systems/RenderSystem	enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	enable	-
+com/mojang/blaze3d/systems/RenderSystem	disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	disable	-
+com/mojang/blaze3d/systems/RenderSystem	defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	defaultAlphaFunc	-
 com/mojang/blaze3d/systems/RenderSystem	enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	enableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -39,7 +39,7 @@ com/mojang/blaze3d/systems/RenderSystem	clearTexGen	()V	org/kylepitcock/legacyco
 com/mojang/blaze3d/systems/RenderSystem	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
-com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	alphaFunc	-
 com/mojang/blaze3d/systems/RenderSystem	normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
 com/mojang/blaze3d/platform/GlStateManager	_color4f	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color4f	-
@@ -55,9 +55,9 @@ com/mojang/blaze3d/platform/GlStateManager	_multMatrix	(Lorg/joml/Matrix4f;)V	or
 com/mojang/blaze3d/platform/GlStateManager	_loadIdentity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	loadIdentity	-
 com/mojang/blaze3d/platform/GlStateManager	_matrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	matrixMode	-
 com/mojang/blaze3d/platform/GlStateManager	_disableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	noFog	-
-com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	enable	-
+com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	disable	-
+com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	defaultAlphaFunc	-
 com/mojang/blaze3d/platform/GlStateManager	_enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableLight	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -71,7 +71,7 @@ com/mojang/blaze3d/platform/GlStateManager	_clearTexGen	()V	org/kylepitcock/lega
 com/mojang/blaze3d/platform/GlStateManager	_enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
-com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	alphaFunc	-
 com/mojang/blaze3d/platform/GlStateManager	_normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
 com/mojang/blaze3d/platform/Lighting	turnOff	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -79,6 +79,8 @@ com/mojang/blaze3d/platform/Lighting	turnBackOn	()V	org/kylepitcock/legacyconnec
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	begin	(ILcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	begin	-
 com/mojang/blaze3d/vertex/VertexBuffer	<init>	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	newVertexBuffer	-
 com/mojang/blaze3d/pipeline/RenderTarget	<init>	(IIZZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	newRenderTarget	-
+# bindRead bound the target's colour texture for the fixed-function draw that follows; 1.17+ shaders sample RenderSystem's slot 0
+com/mojang/blaze3d/pipeline/RenderTarget	bindRead	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindRead	-
 net/minecraft/client/Camera	getFluidInCamera	()Lnet/minecraft/world/level/material/FluidState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	getFluidInCamera
 net/minecraft/world/entity/Entity	hasPassenger	(Ljava/lang/Class;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	hasPassenger
 net/minecraft/world/level/block/Block	is	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isBlock
@@ -1891,6 +1893,7 @@ org/lwjgl/opengl/GL11	glEnable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/clie
 org/lwjgl/opengl/GL11	glDisable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glDisable	-
 org/lwjgl/opengl/GL11	glIsEnabled	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glIsEnabled	-
 org/lwjgl/opengl/GL11	glShadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glShadeModel	-
+org/lwjgl/opengl/GL11	glAlphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	alphaFunc	-
 org/lwjgl/opengl/GL11	glLineWidth	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineWidth	-
 org/lwjgl/opengl/GL11	glLineStipple	(IS)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineStipple	-
 # raw attribute stack and texture environment (gone from the core profile): the layer's stack (GlAttributes1165) and the remembered mode (RawGl1165)
@@ -3687,6 +3690,12 @@ net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DI
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$islandNoise	()Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	islandNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountY	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$settings	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	settings	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Ljava/util/function/Supplier;
+# 1.16's WorldRenderer.renderChunks (the sections drawn this frame, as entries) and chunksToCompile (the sections queued for compiling): mods that
+# render another place put their own sections there for their render (RenderChunks1165: the first is a list over 1.21.1's visibleSections, the
+# second the renderer's queue, compiled after compileSections); 1.16's new ChunkRender(dispatcher) is a section outside the view area (index -1)
+net/minecraft/client/renderer/LevelRenderer	$get$renderChunks	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165	renderChunks
+net/minecraft/client/renderer/LevelRenderer	$get$chunksToCompile	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165	chunksToCompile
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	<init>	(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.noIndex@,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.unplaced@,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.unplaced@,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderChunks1165.unplaced@	(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;IIII)V
 net/minecraft/world/level/chunk/status/ChunkStatus	generate	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	generate	-
 # 1.16's EntityRenderDispatcher.playerRenderers: a mutable map by skin name that lived for the game; a mod's renderer put in replaces the game's after every reload (SkinRenderers1165)
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRenderers	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/client/SkinRenderers1165	playerRenderers

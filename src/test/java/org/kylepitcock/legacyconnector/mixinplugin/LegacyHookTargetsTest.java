@@ -74,6 +74,32 @@ class LegacyHookTargetsTest {
             assertTrue(config.contains("\"" + name.substring("org.kylepitcock.legacyconnector.mixin.".length()) + "\""), name + " in legacyconnector.mixins.json");
     }
 
+    /**
+     * The zip pack's put-back reads ({@code FilePackResourcesLegacy1201Mixin}) serve 1.16-1.18 and 1.19 mods: a hook of one listing shape lists
+     * through that shape only (a 1.18 library's listing quirks stay its own), a hook of the reads alone lists through 1.19's, no hook keeps 1.21.1's.
+     */
+    @Test
+    void zipPackReadsFollowTheHookedListingShape() throws Exception {
+        String owner = "net/minecraft/server/packs/FilePackResources";
+        String depth = "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;";
+        java.lang.reflect.Method set = Class.forName("org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPackReads1201")
+                .getDeclaredMethod("set", Boolean.class);
+        set.setAccessible(true);
+        Class<?> reads = set.getDeclaringClass();
+        try {
+            set.invoke(null, (Boolean) null);
+            assertTrue(LegacyHookTargets.watched(owner));
+            assertFalse((Boolean) reads.getMethod("hooked").invoke(null));
+            LegacyHookTargets.record(owner, mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "getResources" + depth));
+            set.invoke(null, (Boolean) null);
+            assertTrue((Boolean) reads.getMethod("hooked").invoke(null));
+            assertTrue((Boolean) reads.getMethod("depthListingHooked").invoke(null));
+            assertFalse((Boolean) reads.getMethod("locationListingHooked").invoke(null));
+        } finally {
+            set.invoke(null, (Boolean) null);
+        }
+    }
+
     @Test
     void onlyThePutBackClassesAreRead() {
         assertTrue(LegacyHookTargets.watched("net/minecraft/world/entity/animal/Sheep"));
