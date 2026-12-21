@@ -546,3 +546,7 @@ net/minecraft/world/level/storage/loot/predicates/LootItemConditions	RANDOM_CHAN
 # Forge 1.20.1 Potions.EMPTY_ID (the empty potion's key; 1.21 has no empty potion) and SharedConstants.DATA_FIX_TYPES_TO_OPTIMIZE (gone since 1.20.5)
 net/minecraft/world/item/alchemy/Potions	EMPTY_ID	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201.emptyPotionId
 net/minecraft/SharedConstants	DATA_FIX_TYPES_TO_OPTIMIZE	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201.dataFixTypesToOptimize
+# 1.20.1 Sheep.COLORARRAY_BY_COLOR (wool colours as float[] fractions; 1.21.1 COLOR_BY_DYE ints): a live view, put recolours the wool (DyeColors1201)
+net/minecraft/world/entity/animal/Sheep	COLORARRAY_BY_COLOR	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201.sheepColorArrays
+# HttpUtil.DOWNLOAD_EXECUTOR (gone since 1.20.3): a listening view of the non-critical I/O pool
+net/minecraft/util/HttpUtil	DOWNLOAD_EXECUTOR	Lcom/google/common/util/concurrent/ListeningExecutorService;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/RemovedCalls1201.downloadExecutor

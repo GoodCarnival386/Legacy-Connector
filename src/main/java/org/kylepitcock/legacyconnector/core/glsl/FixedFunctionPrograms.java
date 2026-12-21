@@ -30,7 +30,8 @@ import org.kylepitcock.legacyconnector.core.flags.Flags;
  *
  * <p>The programs of the common formats are made when shaders load ({@link RegisterShadersEvent}); a program for any other format is made the first
  * time a draw asks for it (render thread only). A resource reload closes them all. Off with {@code legacyconnector.render.fixedFunction=false}.
- * Callers keep the core shader under an Iris shader pack ({@code IrisState.compatPack()}): Iris skips draws of shaders it does not know there.
+ * Callers keep the core shader while an Iris shader pack replaces the core shaders ({@code IrisState.overridingShaders()}, the level render): Iris
+ * skips draws of shaders it does not know there. Outside it (screens, the HUD) Iris draws with the core shaders and the programs draw as without a pack.
  */
 public final class FixedFunctionPrograms {
     private FixedFunctionPrograms() {}
