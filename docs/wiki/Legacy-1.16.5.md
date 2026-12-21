@@ -508,7 +508,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   is not final (before, every `GelStructure` subclass failed to load with "overrides final method", so Structure Gel's structure mods did not run), and
   the structure set of a feature whose class overrides it is written as `legacyconnector:feature_grid` (`FeatureGridPlacement1171`): 1.21.1's random
   spread whose chunk choice is the feature's own method, for placement and for locating alike; a dimension's own grid keeps that placement
-  (`StructureSpacing1165`). Unit test (`FeatureGridPlacement1171Test`).
+  (`StructureSpacing1165`). Unit test (`FeatureGridPlacement1171Test`). Nothing saves the placement type: the sets live in the layer's in-memory data
+  pack, rebuilt from the loaded mods at every pack reload (only the opt-in `debug.dumpPacks` writes it out, to a debug folder); a superflat world's
+  `level.dat` stores its `structure_overrides` as set ids (the layer changes only the loaded level's set list, never those settings), a noise world
+  stores its settings by id, and chunks store structure starts and references by structure id. A world saved with it needs no fallback.
 - Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
   after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
   there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario
