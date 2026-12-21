@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,6 +26,7 @@ import org.kylepitcock.legacyconnector.v1_16_5.client.SpriteInfo1165;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.PngInfo1165;
 import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAtlasPoints1192;
 import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacySpriteInfo1192;
+import org.kylepitcock.legacyconnector.v1_19_2.migrate.TextureResources1192;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -38,6 +41,11 @@ import org.spongepowered.asm.mixin.Unique;
  * and reads the resource the 1.21.1 atlas source found; the loader uses the queued info's frame size.</li>
  * <li>{@code getLoadedSprites(resourceManager, stitcher, mipLevel)}: its result was the atlas's stitched sprites; it answers the 1.21.1 ones, and the
  * loader keeps any sprite a mixin put in their place.</li>
+ * <li>{@code getBasicSpriteInfos(resourceManager, names)}, 1.19.2's loop over the per-texture step, and {@code getResourceLocation(name)}, a texture's
+ * file: a library's variant for a performance mod's atlas code injects at the loop's return and reads each texture's metadata through the file lookup
+ * (Fusion's for ModernFix). The loader reaches the per-texture step through the loop, one texture at a time, with the atlas load's resource manager
+ * answering the texture's 1.19.2 file with the resource the 1.21.1 source found ({@code TextureResources1192}: a sprite name need not be a file now);
+ * the calls are serialized per atlas (mixins keep what they gather in plain maps of the atlas).</li>
  * </ul>
  * The same two points in 1.16.5's shape (1.16 mods' mixins; the queue is a {@code ConcurrentLinkedQueue}, the info 1.16's {@link SpriteInfo1165}):
  * <ul>
@@ -68,17 +76,21 @@ public abstract class TextureAtlasLegacy1192Mixin implements LegacyAtlasPoints11
 
     @Override
     @Nullable
-    public LegacySpriteInfo1192 legacyconnector$spriteInfo(ResourceLocation name, Resource resource) {
-        Queue<LegacySpriteInfo1192> queue = new ConcurrentLinkedQueue<>();
+    public LegacySpriteInfo1192 legacyconnector$spriteInfo(ResourceLocation name, Resource resource, @Nullable ResourceManager resourceManager) {
+        Collection<LegacySpriteInfo1192> infos;
         ConcurrentLinkedQueue<SpriteInfo1165> queue1165 = new ConcurrentLinkedQueue<>();
         LC$RESOURCE.set(resource);
         try {
-            lambda$getBasicSpriteInfos$2(name, null, queue);
-            lambda$getBasicSpriteInfos$2(name, null, queue1165);
+            // the texture's 1.19.2 file is the resource the 1.21.1 atlas source found (its sprite name need not be a file now)
+            ResourceManager resources = new TextureResources1192(resourceManager, getResourceLocation(name), resource);
+            synchronized (this) {
+                infos = getBasicSpriteInfos(resources, Set.of(name));
+                lambda$getBasicSpriteInfos$2(name, resources, queue1165);
+            }
         } finally {
             LC$RESOURCE.remove();
         }
-        LegacySpriteInfo1192 info = queue.poll();
+        LegacySpriteInfo1192 info = infos == null || infos.isEmpty() ? null : infos.iterator().next();
         List<SpriteInfo1165> queued1165 = new java.util.ArrayList<>(queue1165);
         for (SpriteInfo1165 each : queued1165) lc$infos1165.put(each.name(), each);
         if (queued1165.size() != 1 || !queued1165.get(0).name().equals(name)) {
@@ -183,9 +195,21 @@ public abstract class TextureAtlasLegacy1192Mixin implements LegacyAtlasPoints11
             ResourceManager resourceManager, SpriteInfo1165 info, int atlasWidth, int atlasHeight, int x, int y) {
     }
 
+    /** 1.19.2 {@code getBasicSpriteInfos}: each texture's info through the per-texture step (see the class comment). */
+    private Collection<LegacySpriteInfo1192> getBasicSpriteInfos(ResourceManager resourceManager, Set<ResourceLocation> names) {
+        Queue<LegacySpriteInfo1192> queue = new ConcurrentLinkedQueue<>();
+        for (ResourceLocation name : names) lambda$getBasicSpriteInfos$2(name, resourceManager, queue);
+        return queue;
+    }
+
+    /** 1.19.2 {@code getResourceLocation}: the texture's file. */
+    private ResourceLocation getResourceLocation(ResourceLocation name) {
+        return name.withPath(path -> "textures/" + path + ".png");
+    }
+
     /** 1.19.2 {@code getBasicSpriteInfos}' per-texture step: see the class comment. */
     private void lambda$getBasicSpriteInfos$2(ResourceLocation name, ResourceManager resourceManager, Queue<LegacySpriteInfo1192> queue) {
-        ResourceLocation file = name.withPath(path -> "textures/" + path + ".png");
+        ResourceLocation file = getResourceLocation(name);
         Optional<Resource> optional = lc$resource(resourceManager, file);
         if (optional.isEmpty()) {
             LC$LOGGER.error("Using missing texture, file {} not found", file);

@@ -120,6 +120,50 @@ public final class IrisState {
         }
     }
 
+    private static volatile boolean capturedResolved;
+    private static MethodHandle currentAlphaTest;
+
+    /**
+     * The alpha test reference of the Iris program applied last ({@code CapturedRenderingState.INSTANCE.getCurrentAlphaTest()}): Iris 1.8.14's
+     * {@code ExtendedShader.apply} sets it to the program's own cut-off (its {@code ShaderKey}'s {@code AlphaTests}: 1e-4, 0.1, or
+     * {@code Float.MAX_VALUE} for the per-vertex test) before it uploads the uniforms, and that cut-off is compiled into the program as
+     * {@code if (!(alpha > ref)) discard;}. NaN without Iris or when that class changed.
+     */
+    public static float programAlphaTest() {
+        if (!capturedResolved) resolveCaptured();
+        MethodHandle h = currentAlphaTest;
+        if (h == null) return Float.NaN;
+        try {
+            return (float) h.invoke();
+        } catch (Throwable t) {
+            return Float.NaN;
+        }
+    }
+
+    /** The chosen shader pack's name ({@code Iris.getCurrentPackName()}), or "shader pack" when it cannot be read. */
+    public static String packName() {
+        try {
+            Object name = Class.forName("net.irisshaders.iris.Iris").getMethod("getCurrentPackName").invoke(null);
+            return name instanceof String n && !n.isEmpty() ? n : "shader pack";
+        } catch (Throwable t) {
+            return "shader pack";
+        }
+    }
+
+    private static synchronized void resolveCaptured() {
+        if (capturedResolved) return;
+        try {
+            Class<?> c = Class.forName("net.irisshaders.iris.uniforms.CapturedRenderingState");
+            Object instance = c.getField("INSTANCE").get(null);
+            currentAlphaTest = MethodHandles.publicLookup().findVirtual(c, "getCurrentAlphaTest", MethodType.methodType(float.class)).bindTo(instance);
+        } catch (Throwable t) {
+            currentAlphaTest = null;
+            if (installed()) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Iris").info(
+                    "Iris's CapturedRenderingState.getCurrentAlphaTest is not reachable ({}); legacy alpha tests are passed to shader packs without comparing Iris's own cut-off", t.toString());
+        }
+        capturedResolved = true;
+    }
+
     private static synchronized void resolve() {
         if (resolved) return;
         try {

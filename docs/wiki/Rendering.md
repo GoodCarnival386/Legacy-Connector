@@ -252,6 +252,24 @@ of the current phase (the emulation's own fixed-function programs, see "Fixed-fu
 level render). The adaptations below apply only while a shader pack is in use and can be switched off with `render.irisCompat`
 (see [Configuration](Configuration.md)); Iris is optional and only reached by reflection (`compat/IrisState`). Legacy exponential fog of the GL_EXP2 kind reaches a pack as OptiFine's `fogMode`/`fogDensity` (`IrisExpFogMixin`, a `@Pseudo` mixin that does nothing without Iris); GL_EXP has no Iris equation and stays the linear look-alike.
 
+**Alpha test and fog per draw (`compat/IrisFixedState`).** A legacy render state's own alpha test and fog (1.16.5 render types' alpha and fog
+shards; the 1.7.10 path's `glAlphaFunc` and the fog legacy code set for its world geometry) reach the pack program that draws it through the
+uniforms OptiFine packs read: after the program's `apply()` the layer reads back what the program uploaded, writes the legacy values over it and
+writes the program's own values back right after the draw, so nothing reaches the frame's other draws with that program (Iris uploads `fogColor`
+once per frame). Alpha goes to `alphaTestRef` (Iris also names it `iris_currentAlphaTest`), which a pack uses as "discard below": `GL_GEQUAL r`
+is `r`, `GL_GREATER r` the next float above `r`, `GL_ALWAYS` 0, and `GL_NEVER` skips the draw, all exact for a pack that reads it; `GL_LESS`,
+`GL_LEQUAL`, `GL_EQUAL` and `GL_NOTEQUAL` have no such form and keep the pack's test (partial, in the degraded report). Iris also compiles a
+cut-off of its own into each program (`ExtendedShader.apply` sets `alphaTestRef` to its `ShaderKey`'s 1e-4 or 0.1): where that is stricter
+than the legacy test the fragments between the two are lost (reported). Fog goes to `fogMode` as GL's own value (`GL_LINEAR`, `GL_EXP`,
+`GL_EXP2`; 0 for no fog, as Iris writes it), `fogStart`, `fogEnd`, `fogDensity` and `fogColor`, and to Iris's `iris_FogStart/End/Color`;
+`iris_FogDensity` knows only linear and EXP2, so GL_EXP of density k goes there as EXP2 of k / sqrt(ln 2), equal where both are 1/2
+(d = ln 2 / k) and different away from it (reported). A pack that declares none of these hardcodes its own discards and fog: Complementary
+Reimagined r5.10.1 reads none of `alphaTestRef`, `fogMode`, `fogStart`, `fogEnd`, `fogDensity`, so there the legacy state cannot reach it (a
+shader-pack limit, listed as "shader pack does not read the state", not as a loss). Seen in a client, scenario `fixed1165-pack`: exact (upper quad
+of alpha 0.3 dropped by GL_GREATER 0.5, a wall fogged to the type's own colour, the next wall drawn by the same program unfogged) plain, with
+Sodium and with Iris and the test pack `tools/dev/verify/shaderpacks/lc-fixed-state-probe` (reads the OptiFine uniforms); with Complementary no
+crash and the next wall unchanged. The 1.7.10 path's hand-off is not yet seen in a client.
+
 | Legacy path | Without a shader pack | With a shader pack (Iris program) |
 | --- | --- | --- |
 | ISBRH blocks (`IsbrhBlockModel`) | baked quads through `ModelData`, cutout and translucent passes | the same: Sodium calls `getModelData` with its `LevelSlice`, `getRenderTypes` and `getQuads` with the data and each type (`NeoForgeModelAccess`) → gbuffers_terrain / water |
@@ -298,8 +316,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   into eye space with the model-view at the call, as GL does, so a later `glRotatef` turns the geometry and not the plane; the enabled planes
   travel with the render type to the fixed-function programs, which discard what lies behind any of them. `glIsEnabled` reads them back,
   `glPushAttrib(GL_ENABLE_BIT | GL_TRANSFORM_BIT)` saves them. Fisk's Superheroes builds the suit in its fabricator and the glitching
-  hologram this way; before, the whole model was drawn. Not under an Iris shader pack (no fixed-function programs there) and not for
-  1.16.5+ code that calls LWJGL 3's `glClipPlane` itself (a core context has no such call).
+  hologram this way; before, the whole model was drawn. 1.16.5 code that calls `glClipPlane` itself is clipped too: in the
+  fixed-function programs, or on the CPU before the upload when a core shader or an Iris shader pack draws (`core/glsl/ClipMesh`, eye space,
+  exact). The 1.7.10 path is not clipped under an Iris shader pack (no fixed-function programs there).
 - *Points*: `GL_POINTS` (immediate mode, the Tessellator and display lists; 1.7.10 shim, inherited by 1.12.2 and the older versions) draw
   as squares `glPointSize` window pixels wide, facing the camera, as GL rasterised them; `glPointSize` is kept as emulated state (reset with
   the rest) instead of being sent to a core context, which ignores it for the modern shaders. In a screen the square follows the GUI scale
@@ -478,3 +497,12 @@ To look at it without watching a launch: set the provider in `run-clienttest/con
 textures drawn on the modern stone get Programmer Art's stone in its place (`core/emulation/OreTextureSweep`, pixels that equal the modern
 stone at the same place, when at least 30% of the texture does). `auto` (the default) is `legacy` while the Programmer Art resource pack
 is on and `modern` otherwise; switching the pack rebuilds the generated pack with the other style.
+
+### The game's font renderer and its width tables
+
+`mc.fontRenderer` (the shim's `FontRenderer.INSTANCE`) draws with the modern font, but its `charWidth` and `glyphWidth` arrays hold 1.7.10's
+widths (the `ascii.png` column scan and `glyph_sizes.bin`), read whenever resources reload: like 1.7.10's `startGame`, the layer registers it with
+the mods' resource manager after preInit. Mods read these arrays by reflection to lay out text with their own renderers; MalisisCore's
+`MinecraftFont` keeps references to them, and while they were empty it drew every glyph 0 wide, so its screens showed no text (#667, scenario
+`malisis1710-gui-text`).
+

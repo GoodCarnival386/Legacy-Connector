@@ -27,15 +27,17 @@ public abstract class BufferUploaderLegacyProgramMixin {
      * shader draws takes the lights a mod recoloured through its vertex colours ({@code LightTint}), and the texture coordinates GL's texture
      * coordinate generation and texture matrix give ({@code TexGenMesh}); a legacy type's mesh first takes the format of the shader its setup
      * bound ({@code FormatBridge}); a line draw made while a legacy line stipple is on is cut into the pieces GL drew ({@code LineStipple}); a
-     * pre-1.17 mod's own line draw wider than a pixel becomes quads of its width ({@code WideLines}).
+     * pre-1.17 mod's own line draw wider than a pixel becomes quads of its width ({@code WideLines}); a draw no fixed-function program draws is cut by
+     * the legacy clip planes that are on ({@code ClipMesh}).
      */
     @ModifyVariable(method = "drawWithShader", at = @At("HEAD"), argsOnly = true, require = 0)
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
         return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.WideLines.prepare(
+                org.kylepitcock.legacyconnector.core.glsl.ClipMesh.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.TexGenMesh.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.LightTint.prepare(FlatShading.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.LineStipple.prepare(
-                org.kylepitcock.legacyconnector.core.glsl.FormatBridge.prepare(mesh)))))) : mesh;
+                org.kylepitcock.legacyconnector.core.glsl.FormatBridge.prepare(mesh))))))) : mesh;
     }
 
     /** The legacy render state drawing now sets the shader and the GL state its own setup set after its shards ({@link LegacyDrawHook}). */

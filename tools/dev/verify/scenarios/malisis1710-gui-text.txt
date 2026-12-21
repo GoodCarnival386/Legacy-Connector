@@ -1,0 +1,18 @@
+# MalisisDoors 1.13.2 on MalisisCore 0.14.3 (KyleBeep/Legacy-Connector#667): the door factory's screen (MalisisCore's own GUI and font system,
+# MalisisFont drawing Tessellator quads) shows its labels. MalisisCore's MinecraftFont lays text out with mc.fontRenderer's charWidth and
+# glyphWidth arrays, read by reflection: the game's font renderer holds 1.7.10's widths there (they were empty, every glyph 0 wide).
+mods: 1.7.10 malisiscore-1.7.10-0.14.3
+mods: 1.7.10 malisisdoors-1.7.10-1.13.2
+world: minecraft:flat
+cmd /fill -3 148 -3 3 148 3 minecraft:stone
+cmd /tp @s 0.5 150 0.5
+wait 30
+expect ^FACTORY malisisdoors: :: (function(){var r='FACTORY none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var P=Java.type('net.minecraft.core.BlockPos');var it=B.BLOCK.keySet().iterator();var key=null;while(it.hasNext()){var k=it.next();if(k.getNamespace()=='malisisdoors'&&k.getPath().toLowerCase().indexOf('factory')>=0){key=k;break;}}if(key==null)return 'FACTORY no block';var b=B.BLOCK.get(key);r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){server.overworld().setBlock(new P(0,149,2),b.defaultBlockState(),3);return 'FACTORY '+key;}})).get();}catch(x){r='FACTORY err '+x;}log.info(r);return r;})()
+look 0 50
+wait 10
+use
+wait 40
+expect ^SCREEN \S+ :: (function(){var r='SCREEN '+(mc.screen==null?'none':mc.screen.getClass().getName());log.info(r);return r;})()
+expect ^WIDTHS A=6 space=4 glyphs=[1-9] :: (function(){var r='WIDTHS none';try{var F=Java.type('legacyconnector.v1_7_10.net.minecraft.client.gui.FontRenderer');var c=F.class.getDeclaredField('charWidth');c.setAccessible(true);var g=F.class.getDeclaredField('glyphWidth');g.setAccessible(true);var cw=c.get(F.INSTANCE),gw=g.get(F.INSTANCE);var n=0;for(var i=0;i<gw.length;i++)if(gw[i]!=0)n++;r='WIDTHS A='+cw[65]+' space='+cw[32]+' glyphs='+n;}catch(x){r='WIDTHS err '+x;}log.info(r);return r;})()
+shot malisis-factory
+logabsent MalisisFont|MinecraftFont\] Failed

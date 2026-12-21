@@ -3671,3 +3671,12 @@ net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket	getEntityIds
 net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	onDisconnect
 net/minecraft/world/level/block/EntityBlock	newBlockEntity	(Lnet/minecraft/world/level/BlockGetter;)Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	newBlockEntity
 net/minecraft/world/level/chunk/LevelChunk	removeEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkRemoveEntity
+
+# 1.16 noise terrain members (NoiseGenerator1165)
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	sampleAndClampNoise	(IIIDDDD)D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	sampleAndClampNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;IIIDDDD)D
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	getRandomDensity	(II)D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	getRandomDensity	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;II)D
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V@special	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$islandNoise	()Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	islandNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountY	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$settings	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	settings	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Ljava/util/function/Supplier;
