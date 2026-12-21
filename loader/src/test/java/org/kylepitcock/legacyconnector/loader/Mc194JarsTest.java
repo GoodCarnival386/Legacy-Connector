@@ -48,8 +48,8 @@ class Mc194JarsTest {
         assertEquals(LegacyVersion.V1_12_2, LegacyVersion.V1_9_4.family());
         assertEquals(LegacyVersion.V1_12_2, LegacyVersion.V1_9_4.forward());
         assertEquals("legacyconnector/v1_12_2/", LegacyVersion.V1_9_4.linkPrefix());
-        assertTrue(LegacyVersion.V1_9_4.forwardedTo112());
+        assertTrue(LegacyVersion.V1_9_4.isSourceOn1122());
         assertFalse(LegacyVersion.V1_9_4.numericIds());
-        assertEquals(java.util.List.of("1.11.2", "1.10.2", "1.9.4"), LegacyVersion.V1_9_4.forwardTableIds());
+        assertEquals(java.util.List.of("1.11.2", "1.10.2", "1.9-1.10", "1.9.4"), LegacyVersion.V1_9_4.forwardTableIds());
     }
 }

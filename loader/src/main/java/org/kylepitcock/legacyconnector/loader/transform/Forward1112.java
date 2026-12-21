@@ -30,7 +30,7 @@ public final class Forward1112 {
      * @return the number of methods added
      */
     public static int apply(ClassNode node, Hierarchy h, LegacyVersion source) {
-        if (source == null || !source.forwardedTo112() || (node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
+        if (source == null || !source.isSourceOn1122() || (node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
         String recipe = h.relocate("net/minecraft/item/crafting/IRecipe");
         if (!h.isSubclassOf(node.name, recipe)) return 0;
         return canFit(node) + registryEntry(node, h, recipe);

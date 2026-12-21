@@ -186,13 +186,13 @@ public enum LegacyVersion {
             case V1_2_5 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
             case V1_5_2 -> List.of(V1_6_4.id, id);
             // 1.9.4 jars pass the stages 1.9.4 -> 1.10.2 -> 1.11.2 -> 1.12.2: the later stages' tables first, the jar's own last (a missing folder is skipped)
-            case V1_9_4 -> List.of(V1_11_2.id, "1.10.2", id);
+            case V1_9_4 -> List.of(V1_11_2.id, "1.10.2", "1.9-1.10", id);
             default -> List.of(id);
         };
     }
 
     /** True for the source versions whose jars are translated as 1.12.2 with their own forward tables (1.11.2 and older: {@code Forward1112}, the 1.11.2 helpers). */
-    public boolean forwardedTo112() {
+    public boolean isSourceOn1122() {
         return this == V1_11_2 || this == V1_9_4;
     }
 
