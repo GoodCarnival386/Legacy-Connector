@@ -35,6 +35,7 @@
     "KubeJSKeybindLegacyMappingMixin",
     "PalladiumCoreRendererRegistryProbeMixin",
     "SodiumMeshingHeldFluidMixin",
+    "SodiumMeshingLegacyBlockEntityMixin",
     "SodiumSliceHeldFluidMixin",
     "SodiumSliceSkyLightMixin",
     "SodiumOcclusionSideMixin",
