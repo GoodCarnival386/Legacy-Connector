@@ -76,6 +76,18 @@ class RemovedWorldgenMembers1165Test {
         assertFalse(StructurePieces1201.edgesLiquid(piece, level(pos -> pos.getX() == 5), clipped), "outside the chunk's box");
     }
 
+    /** 1.16's {@code SinglePoolElement.processors} was a supplier: a read gives one over the element's holder, and it gives that holder back. */
+    @Test
+    void aJigsawPiecesProcessorsReadAsASupplierOfItsList() {
+        var list = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList(List.of());
+        var holder = net.minecraft.core.Holder.direct(list);
+        var element = net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement.single("minecraft:a", holder)
+                .apply(net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID);
+        java.util.function.Supplier<?> processors = PoolElements1165.processors(element);
+        org.junit.jupiter.api.Assertions.assertSame(list, processors.get());
+        org.junit.jupiter.api.Assertions.assertSame(holder, PoolElements1165.holder(processors));
+    }
+
     private static BlockGetter level(Predicate<BlockPos> water) {
         return new BlockGetter() {
             @Override

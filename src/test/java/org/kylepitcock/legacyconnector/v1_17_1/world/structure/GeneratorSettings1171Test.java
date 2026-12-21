@@ -48,6 +48,7 @@ class GeneratorSettings1171Test {
         assertSame(own, Structures1171.settings(nether));
         assertSame(shared, Structures1171.settings(overworld));
         assertNotSame(own, Structures1171.settings(overworld));
+        assertSame(shared, Structures1171.settings((net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings) null), "a superflat preset's settings");
         Structures1171.setSettings(nether, null);
         assertSame(shared, Structures1171.settings(nether));
     }
