@@ -96,8 +96,25 @@ public final class SecondWorldView {
         if (!DIRTY_LISTENERS.contains(listener)) DIRTY_LISTENERS.add(listener);
     }
 
+    /** How many dirty sections reached {@link #sectionDirty}: [0] from the vanilla level renderer, [1] from Sodium's (diagnostics). */
+    private static final long[] DIRTY_CALLS = new long[2];
+
+    /** Dirty sections heard so far: from the vanilla level renderer, then from Sodium's renderer. */
+    public static long[] sectionDirtyCalls() {
+        return DIRTY_CALLS.clone();
+    }
+
     /** Called when the game marks a section dirty ({@code LevelRenderer.setSectionDirty}). */
     public static void sectionDirty(int sectionX, int sectionY, int sectionZ, boolean immediate) {
+        sectionDirty(sectionX, sectionY, sectionZ, immediate, false);
+    }
+
+    /**
+     * Called when a section is marked dirty: by the level renderer, or ({@code fromSodium}) by Sodium's renderer, which replaces the level
+     * renderer's dirty-marking methods (compat/SodiumSectionDirtyMixin). A section may be heard from both; marking twice is harmless.
+     */
+    public static void sectionDirty(int sectionX, int sectionY, int sectionZ, boolean immediate, boolean fromSodium) {
+        DIRTY_CALLS[fromSodium ? 1 : 0]++;
         if (DIRTY_LISTENERS.isEmpty()) return;
         for (SectionDirtyListener l : DIRTY_LISTENERS) {
             try {

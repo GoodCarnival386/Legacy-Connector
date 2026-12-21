@@ -514,7 +514,8 @@ successor). Not tested in a game client.
   taken for the frame. A mod-made chunk keeps 1.12.2's update flags (`setNeedsUpdate`/`needsUpdate`), and the game's `RenderGlobal.viewFrustum`
   is a 1.12.2 `ViewFrustum` that passes every section the game marks dirty through `markBlocksForUpdate` with the section's block range, so a
   mod that hooks it marks its own chunks (SecurityCraft's `ViewFrustumMixin`); `updateChunkPositions` does nothing, since the game moves its
-  sections itself. A hidden client ran the generic path, with and without the performance mods, before the section rebuild, the Sodium
+  sections itself. Sodium replaces the level renderer's dirty-marking methods, so under Sodium the sections come from its
+  `SodiumWorldRenderer.scheduleRebuildForChunk` (`compat/SodiumSectionDirtyMixin`). A hidden client ran the generic path, with and without the performance mods, before the section rebuild, the Sodium
   lists and the mod-chosen chunks were added; those are not tested in a client yet, and neither is SecurityCraft's own frame block.
 
 Not tested in a game client.
