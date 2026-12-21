@@ -379,7 +379,12 @@ translated in place) meet through that modern object. One copy of a mod serves t
   swaps a player's handler for its own subclass (`connections.set(i, handler)`) makes it that player's `playerNetServerHandler`. When
   that subclass overrides `handleFlying` or `handlePlace`, the host's movement and use / place packets go to the override as 1.6.4 packets, and
   its `super` call runs the host's own handling of the same packet (`HandlerOverrides164`): Smart Moving 14.6 turns its movement hunger
-  batch on and off around it and lifts the eye height of an item used while crawling. Other packet methods are not dispatched yet.
+  batch on and off around it and lifts the eye height of an item used while crawling. The other client packets the host handles on the server
+  thread go the same way (`HandlerOverrides164.Method`): digging, held slot, arm swing, entity action, entity use / attack, respawn, window
+  close, enchanting, abilities and riding input, each built as the 1.6.4 packet a 1.6.4 client would have sent. Not dispatched: chat,
+  keep-alive and sign text (the host handles them on the network thread; 1.6.4 ran every handler method on the server thread), custom
+  payloads (ModLoader's and Forge's channels have their own path), and modern packets with no 1.6.4 shape (off-hand actions, interact-at,
+  window clicks, creative slots).
 - **Coremods of 1.6.4 and older on the 1.7.10 shim.** Their mods run on the 1.7.10 shim classes, so a coremod's changes to Minecraft's classes
   are changes to those: the loader finds the shim class under the host's prefix when the version has none of its own (`CoremodInPlaceSwaps.shimClass`),
   and the run time reads the version's swap list as 1.7.10's (`ClassSwaps.host`), so Player API 1.6.4's in-place swaps reach the modern player.
@@ -390,6 +395,9 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **ModLoader custom payloads (1.6.4 and older).** A channel registered with `ModLoader.registerPacketChannel` reaches
   `serverCustomPayload(handler, packet)` on the server (the sender's own connection handler) and `clientCustomPayload(handler, packet)` on the
   client, as FML's ModLoader did; the base class passes both on to `receiveCustomPacket`, so mods that only override that keep working.
+- **ModLoader world-load tick (1.3 to 1.6.4).** FML's ModLoader ran the client in-game hooks after a world loaded, before the player's first
+  tick; a mod may set up there what its first packet needs. The hooks run when the client player joins a world or is recreated (respawn,
+  dimension change), before it ticks (`ClientWorldLoadTick164`); 1.2.5 mods are left out (ModLoader 1.2.5 had no such tick).
 - **Food exhaustion and movement statistics** are player swap slots (`EXHAUSTION`, `MOVEMENT_STAT`): a player class that overrides
   `addExhaustion`/`addMovementStat` (a swapped class, or Player API's in-place swap) gets the modern player's `causeFoodExhaustion` and
   `checkMovementStatistics`.
