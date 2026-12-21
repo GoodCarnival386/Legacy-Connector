@@ -769,8 +769,8 @@ net/minecraft/server/level/ServerLevel	findNearestBiome	(Ljava/util/function/Pre
 net/minecraft/advancements/critereon/EntityPredicate$Builder	catType	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/critereon/EntityPredicate$Builder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	catType	-
 # 1.18.2 Entity.killed (void): a call reaches 1.20's boolean killedEntity, its answer dropped
 net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	=ret	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z
-# 1.18.2 light brightness by level; 1.19 by dimension type (Light1182, client)
-net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylepitcock/legacyconnector/v1_18_2/client/Light1182	getBrightness	-
+# 1.18.2 light brightness by level (a static method: the helper descriptor has no receiver); 1.19 by dimension type (Light1182, client)
+net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylepitcock/legacyconnector/v1_18_2/client/Light1182	getBrightness	(Lnet/minecraft/world/level/Level;I)F
 # 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
 net/minecraft/world/level/pathfinder/NodeEvaluator	getBlockPathType	(Lnet/minecraft/world/level/BlockGetter;IIILnet/minecraft/world/entity/Mob;IIIZZ)Lnet/minecraft/world/level/pathfinder/PathType;	=args:getPathTypeOfMob	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165.context@0+4,1,2,3,4	(Lnet/minecraft/world/level/pathfinder/PathfindingContext;IIILnet/minecraft/world/entity/Mob;)Lnet/minecraft/world/level/pathfinder/PathType;
 net/minecraft/client/gui/screens/LevelLoadingScreen	renderChunks	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/server/level/progress/StoringChunkProgressListener;IIII)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	renderChunks	-
