@@ -1847,9 +1847,7 @@ net/minecraft/network/protocol/game/ServerboundChatPacket	<init>	(Ljava/lang/Str
 net/minecraft/server/network/ServerGamePacketListenerImpl	$get$chatPreviewCache	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Chat1192	chatPreviewCache	-
 net/minecraft/network/chat/MessageSignature	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Chat1192	readSignature	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/network/chat/MessageSignature;
 net/minecraft/network/chat/MessageSignature	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Chat1192	writeSignature	-
-# pack internals read through a mod's accessor mixins (CreativeCore measures resources): FilePackResources.zipFile (1.20.2: opened through its shared
-# zip access) and VanillaPackResources.ROOT_DIR_BY_TYPE (1.19.3: the pack's pathsForType)
-net/minecraft/server/packs/FilePackResources	$get$zipFile	()Ljava/util/zip/ZipFile;	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackInternals1192	zipFile	-
+# pack internals read through a mod's accessor mixins: VanillaPackResources.ROOT_DIR_BY_TYPE (1.19.3: the pack's pathsForType); FilePackResources.zipFile is in 1.20.1
 net/minecraft/server/packs/VanillaPackResources	$get$ROOT_DIR_BY_TYPE	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackInternals1192	rootsByType	-
 # 1.19.2 KeyboardHandler.sendRepeatsToGui, removed in 1.19.3: key repeats always reach the screen (Keyboard1192)
 net/minecraft/client/KeyboardHandler	$get$sendRepeatsToGui	()Z	org/kylepitcock/legacyconnector/v1_19_2/client/Keyboard1192	sendRepeatsToGui	-

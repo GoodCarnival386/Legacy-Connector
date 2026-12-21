@@ -305,8 +305,33 @@ public final class Mc1201Tables {
         if (r == null) r = members.get(owner + "." + name + (desc.startsWith(":") ? ":*" : "*"));
         // a bare name (an @Accessor's explicit value: no descriptor) may name a field
         if (r == null && desc.equals("*")) r = members.get(owner + "." + name + ":*");
+        if (r == null && desc.equals("*")) r = anyDescriptor(owner, name);
         if (r == null) r = inheritedRename(owner, name, desc);
         return r != null ? r : name;
+    }
+
+    /** "owner.name" to the new names of its rows of every descriptor (a bare name's lookup takes them when they agree). */
+    private volatile Map<String, Set<String>> byName;
+
+    /**
+     * The new name of a bare name ({@code @Accessor("backgroundLocation")}: no descriptor) that rows rename only for a given descriptor (the field row
+     * {@code backgroundLocation:Lnet/minecraft/resources/ResourceLocation;}): the rows' new name when every row of that owner and name gives the same one.
+     */
+    private String anyDescriptor(String owner, String name) {
+        Map<String, Set<String>> m = byName;
+        if (m == null) {
+            m = new HashMap<>();
+            for (Map.Entry<String, String> e : members.entrySet()) {
+                String key = e.getKey();
+                int dot = key.indexOf('.');
+                int end = dot + 1;
+                while (end < key.length() && "(:*".indexOf(key.charAt(end)) < 0) end++;
+                m.computeIfAbsent(key.substring(0, end), k -> new HashSet<>()).add(e.getValue());
+            }
+            byName = m;
+        }
+        Set<String> names = m.get(owner + "." + name);
+        return names != null && names.size() == 1 ? names.iterator().next() : null;
     }
 
     /** The old names the member rows rename: the walk over super types starts only for one of them. */
@@ -341,6 +366,7 @@ public final class Mc1201Tables {
             String r = members.get(s + "." + name + desc);
             if (r == null) r = members.get(s + "." + name + (desc.startsWith(":") ? ":*" : "*"));
             if (r == null && desc.equals("*")) r = members.get(s + "." + name + ":*");
+            if (r == null && desc.equals("*")) r = anyDescriptor(s, name);
             if (r != null) return r;
             if (declaresIn1211(s, name, desc)) return null;
         }
