@@ -108,6 +108,61 @@ class CollapsedTypeTests1201Test {
         assertEquals(1, count.get());
     }
 
+    /** 1.16-1.18 component classes (stage B's stand-ins): a test and a cast decide by the contents, so the game's own components pass (row Pixelmon 2). */
+    @Test
+    void componentTestsAndCastsGoThroughTheContents() {
+        String translatable = "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTranslatableComponent1182";
+        String text = "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTextComponent1182";
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "m/Menu", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "key", "(Ljava/lang/Object;)Z", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, translatable);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.CHECKCAST, translatable);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, text);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        ClassNode node = new ClassNode();
+        AtomicInteger count = new AtomicInteger();
+        new ClassReader(cw.toByteArray()).accept(new CollapsedTypeTests1201(node, count), 0);
+        MethodNode m = node.methods.stream().filter(x -> x.name.equals("key")).findFirst().orElseThrow();
+        assertEquals(3, count.get());
+        // the jar's 1.18 names, as the pass sees them before the class map: the class map renames the cast's type afterwards
+        String old = "net/minecraft/network/chat/TranslatableComponent";
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "m/Old", null, "java/lang/Object", null);
+        MethodVisitor v = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "key", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+        v.visitCode();
+        v.visitVarInsn(Opcodes.ALOAD, 0);
+        v.visitTypeInsn(Opcodes.CHECKCAST, old);
+        v.visitInsn(Opcodes.ARETURN);
+        v.visitMaxs(0, 0);
+        v.visitEnd();
+        w.visitEnd();
+        ClassNode renamed = new ClassNode();
+        new ClassReader(w.toByteArray()).accept(new CollapsedTypeTests1201(new ClassRemapper(renamed, new SimpleRemapper(Map.of(old, translatable))),
+                new AtomicInteger()), 0);
+        MethodInsnNode cast = (MethodInsnNode) java.util.Arrays.stream(renamed.methods.get(0).instructions.toArray())
+                .filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("asTranslatable(Ljava/lang/Object;)L" + translatable + ";", cast.name + cast.desc);
+        count.set(3);
+        List<String> seen = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add(t.desc);
+            if (in instanceof MethodInsnNode c) seen.add(c.name + c.desc);
+        }
+        assertEquals(List.of("isTranslatable(Ljava/lang/Object;)Z", "asTranslatable(Ljava/lang/Object;)L" + translatable + ";",
+                "isText(Ljava/lang/Object;)Z"), seen);
+        assertEquals(3, count.get());
+    }
+
     @Test
     void otherTypeTestsAreLeftToTheClassMap() {
         assertTrue(CollapsedTypeTests1201.TESTS.keySet().stream().allMatch(k -> k.endsWith("NBTIngredient")),
