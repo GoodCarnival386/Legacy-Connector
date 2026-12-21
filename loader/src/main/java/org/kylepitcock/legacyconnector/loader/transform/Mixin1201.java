@@ -1547,7 +1547,7 @@ final class Mixin1201 {
     static String accessorTargetName(String method) {
         for (String prefix : new String[] {"get", "is", "set"}) {
             if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
-                return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
+                return inflect(method.substring(prefix.length())); // getBY_NAME -> BY_NAME, as Mixin reads it
             }
         }
         return null;
