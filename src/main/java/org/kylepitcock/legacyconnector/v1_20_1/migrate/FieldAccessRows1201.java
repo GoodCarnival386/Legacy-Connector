@@ -25,6 +25,8 @@ import java.util.Map;
 public final class FieldAccessRows1201 {
     /** Each forward stage's table directory and helper package (the loader's {@code ForwardStage.ALL}; {@code FieldAccessRows1201Test} compares). */
     static final List<String[]> STAGES = List.of(
+            new String[] {"1.14.4", "org.kylepitcock.legacyconnector.v1_14_4.migrate."},
+            new String[] {"1.15.2", "org.kylepitcock.legacyconnector.v1_15_2.migrate."},
             new String[] {"1.16.5", "org.kylepitcock.legacyconnector.v1_16_5.migrate."},
             new String[] {"1.17.1", "org.kylepitcock.legacyconnector.v1_17_1.migrate."},
             new String[] {"1.18.2", "org.kylepitcock.legacyconnector.v1_18_2.migrate."},

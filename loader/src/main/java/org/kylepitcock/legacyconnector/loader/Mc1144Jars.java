@@ -45,11 +45,11 @@ public final class Mc1144Jars {
      * <ol>
      *   <li>a {@code minecraft} range that contains a 1.14 version and nothing newer ({@code [1.14.4]}, {@code [1.14,1.15)});</li>
      *   <li>Forge 29 or later, or a range that names no 1.14 version: not 1.14;</li>
-     *   <li>Forge 25 to 28 (the Forge of 1.14.1 to 1.14.4) with no range or a wide one, unless the classes use Mojang-named packages (1.17 and later);</li>
      *   <li>otherwise: classes that use MCP class names only 1.14 has ({@link #classEvidence}) when no class uses a name only 1.15 or later has, or the
      *       file sitting in {@code mods/1.14.4/}.</li>
      * </ol>
-     * Ranges that name 1.14 and also newer versions ({@code [1.14.4,)}) fall through to the class evidence.
+     * Ranges that name 1.14 and also newer versions ({@code [1.14.4,)}) fall through to the class evidence. The Forge range alone decides nothing: {@code [28,)}
+     * is a lower bound that 1.15 and 1.16 builds carry too ({@code Mc1165JarsTest.mcpNamesWithLaxMetadataAre1165}).
      */
     static String evidence(ZipFile zip, Path path, String mc, int forgeMajor) throws IOException {
         if (!enabled()) return null;
@@ -61,7 +61,6 @@ public final class Mc1144Jars {
         if (forgeMajor >= 29) return null;
         if (!wide && !has114) return null;
         if (Mc1165Jars.mojangApi(zip) != null) return null;
-        if (forgeMajor >= 25) return (wide ? "" : "mods.toml depends on minecraft " + mc.strip() + " and ") + "needs Forge " + forgeMajor + " (Minecraft 1.14)";
         String classes = classEvidence(zip);
         if (classes != null) return classes;
         if (wide && forgeMajor < 0 && inFolder(path)) return "the file is in mods/" + FOLDER + "/";
