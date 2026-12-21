@@ -62,6 +62,7 @@ public final class SilentFailureChecks {
         check("oredict: an ore name registered for (id, damage) tags only that subtype", this::oreTagsPerSubtype);
         check("1.20.1 commands: a translated result consumer gets the parsed context of the command that ran", this::commandResultContext);
         check("1.20.1 packs: a translated write of Pack.required replaces the pack's selection record", this::packSelectionWrite);
+        check("1.20.1 registries: a translated read of MappedRegistry.toId sees the registry's ids", this::registryToId);
         LOG.info("SILENT FAILURE CHECKS: {} passed, {} failed", passed, failures.size());
         for (String f : failures) LOG.error("SILENT FAILURE CHECK FAILED: {}", f);
         if (Flags.SELF_TEST_FAIL_FAST.on() && !failures.isEmpty()) {
@@ -168,6 +169,25 @@ public final class SilentFailureChecks {
         net.minecraft.server.packs.PackSelectionConfig written = pack.selectionConfig();
         org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.setPackRequired(pack, before.required());
         return packSelectionProblems(before, written, pack.selectionConfig());
+    }
+
+    /**
+     * A mod's read of 1.20.1's {@code MappedRegistry.toId} is translated to {@code RegistryInternals1201.toId}, a view over
+     * the 1.21.1 map through the layer's MappedRegistryToIdAccess1201 mixin. Read-only: the view must give the item registry's own id of an item.
+     */
+    private List<String> registryToId() {
+        var registry = (net.minecraft.core.MappedRegistry<net.minecraft.world.item.Item>) BuiltInRegistries.ITEM;
+        var view = org.kylepitcock.legacyconnector.v1_20_1.migrate.RegistryInternals1201.toId(registry);
+        return toIdProblems(BuiltInRegistries.ITEM.getId(net.minecraft.world.item.Items.STONE), view.getInt(net.minecraft.world.item.Items.STONE),
+                BuiltInRegistries.ITEM.size(), view.size());
+    }
+
+    /** What is wrong with the view's answer (empty: the registry's id of the probe item and the registry's size). */
+    static List<String> toIdProblems(int id, int viewId, int size, int viewSize) {
+        List<String> out = new ArrayList<>();
+        if (viewId != id) out.add("the view gave id " + viewId + ", the registry " + id);
+        if (viewSize != size) out.add("the view holds " + viewSize + " entries, the registry " + size);
+        return out;
     }
 
     /** What is wrong with a flip of {@code required} and its undo (empty: only {@code required} changed, and the undo gave the old record back). */
