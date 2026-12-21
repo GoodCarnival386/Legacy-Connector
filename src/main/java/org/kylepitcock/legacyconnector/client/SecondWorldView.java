@@ -213,7 +213,9 @@ public final class SecondWorldView {
             lastFrame = frameReport(lr, view) + " entry " + entry + " after drawBuffer "
                     + (org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.frameBufferId)
                     + " projection " + RenderSystem.getProjectionMatrix().equals(projection, 1.0E-5F)
-                    + " modelViewIdentity " + isIdentity(RenderSystem.getModelViewMatrix());
+                    + " modelViewIdentity " + isIdentity(RenderSystem.getModelViewMatrix())
+                    + " camera " + position + " yaw " + view.getYRot() + " pitch " + view.getXRot()
+                    + " entity " + camera.position() + " eye " + camera.getEyeHeight() + firstOnScreen(lr, position, rotation, projection);
             if (!own.isEmpty()) {
                 var frustum = lr.cullingFrustum;
                 DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
@@ -252,6 +254,21 @@ public final class SecondWorldView {
             if (savedOrientation != null) entityDispatcher.overrideCameraOrientation(savedOrientation);
             target.bindWrite(true);
         }
+    }
+
+    /** Where the first block entity of the frame's sections falls on screen (normalized device coordinates of its center). */
+    private static String firstOnScreen(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.world.phys.Vec3 position, Matrix4f rotation,
+            Matrix4f projection) {
+        for (var section : lr.visibleSections) {
+            for (var be : section.getCompiled().getRenderableBlockEntities()) {
+                var p = be.getBlockPos();
+                var v = new org.joml.Vector4f((float) (p.getX() + 0.5 - position.x), (float) (p.getY() + 0.5 - position.y),
+                        (float) (p.getZ() + 0.5 - position.z), 1.0F);
+                new Matrix4f(projection).mul(rotation).transform(v);
+                return String.format(java.util.Locale.ROOT, " firstNdc %.2f %.2f %.2f w %.2f", v.x / v.w, v.y / v.w, v.z / v.w, v.w);
+            }
+        }
+        return " firstNdc none";
     }
 
     private static boolean isIdentity(Matrix4f m) {
