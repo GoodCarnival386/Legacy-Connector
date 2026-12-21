@@ -268,7 +268,9 @@ Reimagined r5.10.1 reads none of `alphaTestRef`, `fogMode`, `fogStart`, `fogEnd`
 shader-pack limit, listed as "shader pack does not read the state", not as a loss). Seen in a client, scenario `fixed1165-pack`: exact (upper quad
 of alpha 0.3 dropped by GL_GREATER 0.5, a wall fogged to the type's own colour, the next wall drawn by the same program unfogged) plain, with
 Sodium and with Iris and the test pack `tools/dev/verify/shaderpacks/lc-fixed-state-probe` (reads the OptiFine uniforms); with Complementary no
-crash and the next wall unchanged. The 1.7.10 path's hand-off is not yet seen in a client.
+crash and the next wall unchanged. The 1.7.10 path the same way, second part of scenario `lightsabers1710-blade` (walls drawn with the shim's
+`GL11` and `Tessellator` in a 1.7.10 world render context, `glAlphaFunc(GL_GREATER, 0.5)` and linear `GL_FOG`): exact plain, with Sodium and with
+Iris and the test pack; with Complementary no crash.
 
 | Legacy path | Without a shader pack | With a shader pack (Iris program) |
 | --- | --- | --- |
