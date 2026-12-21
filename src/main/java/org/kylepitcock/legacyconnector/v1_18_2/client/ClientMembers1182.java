@@ -57,4 +57,33 @@ public final class ClientMembers1182 {
         return new net.minecraft.client.resources.model.Material(net.minecraft.client.renderer.Sheets.SHIELD_SHEET,
                 org.kylepitcock.legacyconnector.v1_16_5.migrate.Banners1165.location(pattern, false));
     }
+
+    /**
+     * 1.17-1.18 {@code Gui.renderSlot(x, y, partialTick, player, stack, seed)} (private, widened by mods' access transformers to draw a hotbar-style
+     * slot of their own): the item with its pick-up bounce, then its count and durability bar. 1.21.1's takes a {@code GuiGraphics} and a delta
+     * tracker; this draws the same way through the frame's graphics, with the bounce on the model-view matrix as 1.18 put it.
+     */
+    public static void renderSlot(net.minecraft.client.gui.Gui gui, int x, int y, float partialTick, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.item.ItemStack stack, int seed) {
+        if (stack.isEmpty()) return;
+        float pop = stack.getPopTime() - partialTick;
+        org.joml.Matrix4fStack view = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        if (pop > 0.0F) {
+            float scale = 1.0F + pop / 5.0F;
+            view.pushMatrix();
+            view.translate(x + 8, y + 12, 0.0F);
+            view.scale(1.0F / scale, (scale + 1.0F) / 2.0F, 1.0F);
+            view.translate(-(x + 8), -(y + 12), 0.0F);
+        }
+        try {
+            org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderAndDecorateItem(Minecraft.getInstance().getItemRenderer(), player, stack, x, y, seed);
+        } finally {
+            if (pop > 0.0F) {
+                view.popMatrix();
+                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+            }
+        }
+        Minecraft mc = Minecraft.getInstance();
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderGuiItemDecorations(mc.getItemRenderer(), mc.font, stack, x, y);
+    }
 }
