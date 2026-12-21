@@ -281,16 +281,29 @@ public final class LegacyJarInspector {
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
             if (jar.version == LegacyVersion.V1_12_2) {
+                // a Minecraft 1.9.x jar says so (mods/1.9.4/ or a declared 1.9 version, Mc194Jars); the folder beats a declared newer version
+                String evidence194 = Mc194Jars.evidence(zip, jar, infoById);
                 // a Minecraft 1.10.2 jar: hosted as 1.12.2, with the 1.11.2 and 1.10.2 tables on top (Mc1102Jars; asked before 1.11.2, whose class evidence matches 1.10.2 jars too)
-                String evidence1102 = Mc1102Jars.evidence(zip, jar, infoById);
+                String evidence1102 = evidence194 != null ? null : Mc1102Jars.evidence(zip, jar, infoById);
                 // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
-                String evidence1112 = evidence1102 != null ? null : Mc1112Jars.evidence(zip, jar, infoById);
-                if (evidence1102 != null) {
+                String evidence1112 = evidence194 != null || evidence1102 != null ? null : Mc1112Jars.evidence(zip, jar, infoById);
+                if (evidence194 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_9_4;
+                    jar.versionEvidence = "Minecraft 1.9.4, " + evidence194 + " (hosted as 1.12.2 with the 1.9.4 to 1.12.2 name and signature tables)";
+                } else if (evidence1102 != null) {
                     jar.sourceVersion = LegacyVersion.V1_10_2;
                     jar.versionEvidence = "Minecraft 1.10.2, " + evidence1102 + " (hosted as 1.12.2 with the 1.11.2 and 1.10.2 name, signature and ItemStack tables)";
                 } else if (evidence1112 != null) {
                     jar.sourceVersion = LegacyVersion.V1_11_2;
                     jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
+                }
+            }
+            if (jar.version == LegacyVersion.V1_12_2 && jar.sourceVersion == null) {
+                // a Minecraft 1.8.x jar: hosted as 1.12.2 through the chain of forward tables 1.8.9 to 1.12.2 (Mc189Jars)
+                String evidence189 = Mc189Jars.evidence(zip, jar, infoById);
+                if (evidence189 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_8_9;
+                    jar.versionEvidence = "Minecraft 1.8.9, " + evidence189 + " (hosted as 1.12.2 through the 1.8.9 to 1.12.2 forward tables)";
                 }
             }
             if (jar.version == LegacyVersion.V1_7_10 && refs17 > 0) {

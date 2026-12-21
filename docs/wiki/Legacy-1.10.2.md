@@ -57,4 +57,34 @@ download `tools/compat/fetch_probe_mods.py 1.10.2 <dir>`.
 
 ## Results
 
-(filled in as the probe and the server runs complete)
+Offline probe, 2026-12-21 (121 jars from Modrinth, 8 of them dependencies; `probe.py test-mods-1102 --mc 1.10.2`):
+
+| Result | Jars |
+| --- | --- |
+| links (every reference resolves) | 98 |
+| missing dependency | 5 |
+| not legacy (native or other version) | 7 |
+| obsolete (engine / performance mods) | 7 |
+
+No jar has an unresolved reference. 61 of the 98 still call a stubbed shim member (the same 1.12.2 shim stubs 1.12.2 and 1.11.2 mods meet); the worklist is the `stubbed` list of each record.
+Round 1 listed 615 distinct stubbed members, round 2 (after the held-stack hooks, `neighborChanged`/`getMapColor`, status messages, shapeless `getInput`, sub compounds, tooltip flag,
+remaining items, biome types) 590. The rest of the 1.10.2 / 1.9.4 shared deltas (`GameRegistry.registerBlock/registerItem`, `registerModEntity` without a registry name,
+`EntityList` maps, `notifyNeighborsOfStateChange`, `Entity.move`, spawner `setEntityName`) live in `forward/1.9-1.10/` (worker V9).
+
+### Server run (headless, suite `mc1102`, 2026-12-21)
+
+11 jars (Mekanism, MekanismGenerators, CodeChickenLib/Core, BiomesOPlenty, Botania, Bookshelf, BrandonsCore, MysticalAgriculture, StorageDrawers, EnderStorage): 492 blocks, 1582 items,
+block self test 984 placed / 972 stayed / 0 with problems, item placement 831 of 832, no crash report, no verify error.
+Not loaded: Mekanism (needs mcmultipart) and StorageDrawers (needs Chameleon), both dependencies are not in the corpus; MekanismGenerators stops in init because Mekanism is missing.
+Botania stops in init (its lexicon reads the output of a recipe built from a block with no item): `GameRegistry.registerBlock` has no row yet, the shared `forward/1.9-1.10/` rows of the 1.9.4 worker add it.
+The first run found one defect of this layer, fixed: a mod's `block.getSubBlocks(item, tab, list)` call with a plain `List` failed verification (call-redirect to a NonNullList adapter).
+
+Not tested in a game client.
+
+Second run (with MCMultiPart 1.4.0 and Chameleon 2.3.0 added, skeleton/zombie type calls mapped): 532 blocks, 1979 items, block self test 1064 placed / 1051 stayed / 0 problems, item placement 1040 of 1041; Mekanism, MekanismGenerators and StorageDrawers load; only Botania stops (init, waiting for the shared `registerBlock` row). Probe: 101 links, 3 missing-dependency, 0 unresolved, 834 stub uses.
+
+### Known gaps
+
+- Skeleton, zombie and guardian types: the getters read the entity class (`SkeletonType`/`ZombieType` enums in the shim); the setters do nothing (an entity cannot change its class), `SkeletonType.getByOrdinal` is not covered.
+- Banner patterns, `EntityList` spawner logic, `getEntityIdFromItem`.
+- `Block.addCollisionBoxToList` 6-arg to 7-arg is confirmed: 15 of the corpus jars override the 6-arg form.

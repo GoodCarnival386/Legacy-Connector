@@ -104,6 +104,14 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * Forge 1.19.2's last {@code ModelBlockRenderer.tesselateBlock} argument {@code queryModelSpecificData}: the chunk compiler passed true, and the
+     * 1.21.1 renderer always asks the model for its data, so a hook's copy of the old argument reads true.
+     */
+    public static boolean queryModelSpecificData() {
+        return true;
+    }
+
+    /**
      * The {@code CompoundTag} parameter 1.21.1 removed from {@code Mob.finalizeSpawn} (spawn-time entity data), and Forge 1.20.1's capability data of
      * {@code new ItemStack(item, count, capNbt)}: none.
      */

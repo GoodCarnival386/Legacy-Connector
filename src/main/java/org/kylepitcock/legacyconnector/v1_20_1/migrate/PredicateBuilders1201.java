@@ -131,9 +131,8 @@ public final class PredicateBuilders1201 {
 
     /** {@code new FluidPredicate(tag, fluid, properties)}: the tag's fluids, else the one fluid, else any. */
     public static FluidPredicate fluidPredicate(@Nullable TagKey<Fluid> tag, @Nullable Fluid fluid, @Nullable StatePropertiesPredicate properties) {
-        Optional<HolderSet<Fluid>> fluids = tag != null ? Optional.of(BuiltInRegistries.FLUID.getOrCreateTag(tag))
-                : fluid != null ? Optional.of(HolderSet.direct(fluid.builtInRegistryHolder())) : Optional.empty();
-        return new FluidPredicate(fluids, Optional.ofNullable(properties));
+        // one implementation of the 1.20.1 constructor (the mc-calls row goes to PredicateGaps1201.newFluidPredicate)
+        return PredicateGaps1201.newFluidPredicate(tag, fluid, properties);
     }
 
     /** {@code WeatherCheck.Builder.setRaining(Boolean)}: null left it unchecked. */
