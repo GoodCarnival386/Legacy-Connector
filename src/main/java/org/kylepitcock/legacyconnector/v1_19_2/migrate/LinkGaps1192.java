@@ -586,6 +586,92 @@ public final class LinkGaps1192 {
         return true;
     }
 
+    /**
+     * 1.19.2's {@code new ClientPacketListener(minecraft, screen, connection, profile, telemetry)} called by a mod's own listener subclass (a stand-in
+     * listener for a detached camera player that drops what it would send): 1.21.1 takes a {@code CommonListenerCookie}. The cookie copies the
+     * game's current listener (registries, features, brand, server, telemetry, links) with the given profile; the 1.19.2 screen and telemetry
+     * arguments have no 1.21.1 use there.
+     */
+    public static net.minecraft.client.multiplayer.CommonListenerCookie listenerCookie(com.mojang.authlib.GameProfile profile) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.client.multiplayer.ClientPacketListener current = mc.getConnection();
+        net.minecraft.core.RegistryAccess.Frozen registries = current != null ? current.registryAccess()
+                : mc.level != null ? (net.minecraft.core.RegistryAccess.Frozen) mc.level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
+        net.minecraft.world.flag.FeatureFlagSet features = current != null ? current.enabledFeatures() : net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
+        net.minecraft.client.telemetry.WorldSessionTelemetryManager telemetry = current == null ? null
+                : (net.minecraft.client.telemetry.WorldSessionTelemetryManager) commonField(current, net.minecraft.client.telemetry.WorldSessionTelemetryManager.class);
+        net.minecraft.server.ServerLinks links = current != null ? current.serverLinks() : net.minecraft.server.ServerLinks.EMPTY;
+        return new net.minecraft.client.multiplayer.CommonListenerCookie(profile, telemetry, registries, features, current == null ? null : current.serverBrand(),
+                current == null ? null : current.getServerData(), null, java.util.Map.of(), null, false, java.util.Map.of(), links);
+    }
+
+    private static Object commonField(Object listener, Class<?> type) {
+        for (Class<?> c = listener.getClass(); c != null; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (f.getType() == type && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    try {
+                        f.setAccessible(true);
+                        return f.get(listener);
+                    } catch (ReflectiveOperationException | RuntimeException e) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 1.19.2's {@code HolderSet.Named(registry, tag)} (a mod's own named holder set extends it): 1.21.1 takes the registry's holder owner. */
+    public static <T> net.minecraft.core.HolderOwner<T> holderOwner(net.minecraft.core.Registry<T> registry) {
+        return registry.holderOwner();
+    }
+
+    private static volatile java.lang.reflect.Field dynamicListener;
+
+    /**
+     * 1.19.2 {@code DynamicGameEventListener.updateListener(listener, level)} (an entity that reads its vibration listener back from its save data):
+     * the old listener leaves the level's listener sections, the new one is kept and registered where the entity is. 1.21.1 keeps the listener
+     * final; it is replaced in place, as 1.19.2 did.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void updateListener(net.minecraft.world.level.gameevent.DynamicGameEventListener dynamic,
+            net.minecraft.world.level.gameevent.GameEventListener listener, net.minecraft.world.level.Level level) {
+        if (dynamic.getListener() == listener) return;
+        net.minecraft.server.level.ServerLevel server = level instanceof net.minecraft.server.level.ServerLevel s ? s : null;
+        if (server != null) dynamic.remove(server);
+        try {
+            java.lang.reflect.Field f = dynamicListener;
+            if (f == null) {
+                f = net.minecraft.world.level.gameevent.DynamicGameEventListener.class.getDeclaredField("listener");
+                f.setAccessible(true);
+                dynamicListener = f;
+            }
+            f.set(dynamic, listener);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("DynamicGameEventListener.listener", e);
+        }
+        if (server != null) dynamic.add(server);
+    }
+
+    /** 1.19.2 {@code NetherFeatures.CRIMSON_VEGETATION_PROVIDER} (a bootstrap local since 1.19.3): crimson roots 87, crimson fungus 11, warped fungus 1. */
+    public static net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider crimsonVegetationProvider() {
+        return new net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider(
+                net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.block.state.BlockState>builder()
+                        .add(net.minecraft.world.level.block.Blocks.CRIMSON_ROOTS.defaultBlockState(), 87)
+                        .add(net.minecraft.world.level.block.Blocks.CRIMSON_FUNGUS.defaultBlockState(), 11)
+                        .add(net.minecraft.world.level.block.Blocks.WARPED_FUNGUS.defaultBlockState(), 1));
+    }
+
+    /** 1.19.2 {@code NetherFeatures.WARPED_VEGETATION_PROVIDER}: warped roots 85, crimson roots 1, warped fungus 13, crimson fungus 1. */
+    public static net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider warpedVegetationProvider() {
+        return new net.minecraft.world.level.levelgen.feature.stateproviders.WeightedStateProvider(
+                net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.block.state.BlockState>builder()
+                        .add(net.minecraft.world.level.block.Blocks.WARPED_ROOTS.defaultBlockState(), 85)
+                        .add(net.minecraft.world.level.block.Blocks.CRIMSON_ROOTS.defaultBlockState(), 1)
+                        .add(net.minecraft.world.level.block.Blocks.WARPED_FUNGUS.defaultBlockState(), 13)
+                        .add(net.minecraft.world.level.block.Blocks.CRIMSON_FUNGUS.defaultBlockState(), 1));
+    }
+
     /** 1.19.2 {@code optionsList.addBig(option)} answered the index of the new row; 1.21.1's is void. */
     public static int addBig(net.minecraft.client.gui.components.OptionsList list, net.minecraft.client.OptionInstance<?> option) {
         list.addBig(option);
