@@ -1,0 +1,11 @@
+# 1.20.1 ParticleRenderType.end(Tesselator): 1.20.1's particle engine called it after drawing a type's particles, and mod types reset there the
+# state their begin set. Botania's see-through wisps disable depth testing in begin and enable it again in end. 1.21.1 draws the builder itself
+# and has no end, so depth testing stayed off after them. B3 G-4: the type's own end runs after the engine's draw
+# (ParticleEngineLegacyEnd1201Mixin, Round10ClientCompat.flushParticleEnd). With a see-through wisp in the engine, the particles are rendered
+# on the render thread; afterwards depth testing is on again.
+mods: 1.20.1 Botania-1.20.1-450-FORGE
+mods: 1.20.1 Patchouli-1.20.1
+mods: 1.20.1 curios-forge-5.14.1
+wait 40
+expect ^WISPEND drawn=[1-9][0-9]* depth=true$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var RS=Java.type('com.mojang.blaze3d.systems.RenderSystem');var W=Java.type('vazkii.botania.client.fx.WispParticleData');var p=mc.player.position();for(var i=0;i<4;i++)mc.level.addParticle(W.wisp(0.5,1,0,0,false),p.x,p.y+1.5,p.z+2,0,0,0);mc.particleEngine.tick();var n=mc.particleEngine.countParticles();RS.enableDepthTest();var pred=new (Java.type('java.util.function.Predicate'))({test:function(t){return true;}});mc.particleEngine.render(mc.gameRenderer.lightTexture(),mc.gameRenderer.getMainCamera(),0,null,pred);var G=Java.type('java.lang.Class').forName('com.mojang.blaze3d.platform.GlStateManager');var fd=G.getDeclaredField('DEPTH');fd.setAccessible(true);var d=fd.get(null);var fm=d.getClass().getDeclaredField('mode');fm.setAccessible(true);var m=fm.get(d);var fe=m.getClass().getDeclaredField('enabled');fe.setAccessible(true);return 'WISPEND drawn='+n+' depth='+fe.get(m);}catch(e){return 'ERR '+e;}}})).get()
+logabsent end\(Tesselator\) of particle render type .* failed

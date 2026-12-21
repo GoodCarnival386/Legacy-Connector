@@ -39,9 +39,10 @@ class ClientGaps1192TablesTest {
     }
 
     /**
-     * ATM7 run 19: ToastControl's 1.18.2 component filled the five-slot array with its own instances and drew in render(PoseStack). 1.19.2 already has
-     * 1.21.1's slot ranges (its ToastControl builds instances with (toast, firstSlotIndex, slotCount)), so only 1.18.2 jars take the stand-in; both keep
-     * the component's render bridge.
+     * ATM7 run 19: ToastControl's 1.18.2 component filled the five-slot array with its own instances and drew in render(PoseStack). ATM8: its 1.19.2
+     * build subclasses the slot range (toast, firstSlotIndex, slotCount), overrides render(int, PoseStack) and reads the animation fields, which 1.21.1
+     * keeps private in a package-private class, and fills the component's visible list. Both versions take the stand-in (it has both shapes); the array
+     * field is 1.18.2's, the list field 1.19.2's; both keep the component's render bridge.
      */
     @Test
     void aLegacyToastComponentKeepsItsSlotsAndRender() {
@@ -50,10 +51,13 @@ class ClientGaps1192TablesTest {
         for (String source : new String[] {"1.18.2", "1.19.2"}) {
             Mc1201Tables t = Mc1201Tables.forSource(source);
             boolean old = source.equals("1.18.2");
-            assertEquals(old, ti.equals(t.classes.get(slot)), source + ": the old slot class becomes the stand-in only before 1.19.2");
+            assertEquals(ti, t.classes.get(slot), source + ": the old slot class becomes the stand-in");
             Mc1201Tables.Call visible = t.calls.get("net/minecraft/client/gui/components/toasts/ToastComponent.$get$visible()[L" + ti + ";");
             assertEquals(old, visible != null, source + ": the five-slot array field");
             if (old) assertEquals("visible", visible.helperName());
+            Mc1201Tables.Call list = t.calls.get("net/minecraft/client/gui/components/toasts/ToastComponent.$get$visible()Ljava/util/List;");
+            assertNotNull(list, source + ": the slot-range list field");
+            assertEquals("visibleList", list.helperName());
             assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/gui/components/toasts/ToastComponent") && b.oldName().equals("render")
                     && b.oldDesc().equals("(Lcom/mojang/blaze3d/vertex/PoseStack;)V") && b.newDesc().equals("(Lnet/minecraft/client/gui/GuiGraphics;)V")), source + ": render bridge");
         }

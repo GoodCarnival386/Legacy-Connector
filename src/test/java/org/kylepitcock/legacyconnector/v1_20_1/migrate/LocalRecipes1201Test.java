@@ -42,6 +42,15 @@ class LocalRecipes1201Test {
         assertNull(LocalRecipes1201.fallback(ResourceLocation.fromNamespaceAndPath("somemod", "other"), "somemod.Serializer", true, new RuntimeException()));
     }
 
+    /** A reader that catches its own failure and answers null (Mekanism's "Error reading ... recipe from packet") gets the same fallback. */
+    @Test
+    void aReaderThatAnswersNoRecipeGetsTheServersOnALocalClient() {
+        Object recipe = new Object();
+        LocalRecipes1201.written(ID, recipe, true);
+        assertSame(recipe, LocalRecipes1201.noRecipeRead(ID, "somemod.Serializer", true));
+        assertNull(LocalRecipes1201.noRecipeRead(ID, "somemod.Serializer", false), "a remote client: no recipe, as on Forge");
+    }
+
     @Test
     void noServerMeansNotLocal() {
         assertFalse(LocalRecipes1201.localServer());

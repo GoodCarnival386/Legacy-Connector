@@ -54,6 +54,23 @@ public final class ForgeApi1201 {
         registerDisplayTest(container, new legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest(suppliedVersion, remoteVersionTest));
     }
 
+    // The call rewrite takes the receiver's own type as the first parameter: a mod's constructor holds its FMLModContainer (Visceral, issue 645).
+    public static void registerDisplayTest(net.neoforged.fml.javafmlmod.FMLModContainer container, java.util.function.Supplier<legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest> displayTest) {
+        registerDisplayTest((net.neoforged.fml.ModContainer) container, displayTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.javafmlmod.FMLModContainer container, legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest displayTest) {
+        registerDisplayTest((net.neoforged.fml.ModContainer) container, displayTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.javafmlmod.FMLModContainer container, String version, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        registerDisplayTest((net.neoforged.fml.ModContainer) container, version, remoteVersionTest);
+    }
+
+    public static void registerDisplayTest(net.neoforged.fml.javafmlmod.FMLModContainer container, java.util.function.Supplier<String> suppliedVersion, java.util.function.BiPredicate<String, Boolean> remoteVersionTest) {
+        registerDisplayTest((net.neoforged.fml.ModContainer) container, suppliedVersion, remoteVersionTest);
+    }
+
     public static void registerDisplayTest(net.neoforged.fml.ModLoadingContext ctx, java.util.function.Supplier<legacyconnector.v1_20_1.net.minecraftforge.fml.IExtensionPoint$DisplayTest> displayTest) {
         registerDisplayTest(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx), displayTest);
     }
@@ -197,9 +214,10 @@ public final class ForgeApi1201 {
 
     // ---- entities ------------------------------------------------------------------------------------------------------------
 
-    /** {@code EntityType.Builder.setCustomClientFactory(..)}: vanilla spawning with the type's own factory replaces it. */
+    /** {@code EntityType.Builder.setCustomClientFactory(..)}: the client spawns the type through it ({@code ClientSpawnFactories1201}). */
     public static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.EntityType.Builder<T> builderCustomClientFactory(
             net.minecraft.world.entity.EntityType.Builder<T> builder, java.util.function.BiFunction<?, ?, ?> factory) {
+        org.kylepitcock.legacyconnector.v1_20_1.ClientSpawnFactories1201.remember(builder, factory);
         return builder;
     }
 

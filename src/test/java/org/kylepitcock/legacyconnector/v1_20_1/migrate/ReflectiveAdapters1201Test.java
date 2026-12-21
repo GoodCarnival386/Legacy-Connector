@@ -34,6 +34,17 @@ class ReflectiveAdapters1201Test {
     }
 
     @Test
+    void reshapedEntityMethodsHaveStandIns() {
+        var living = net.minecraft.world.entity.LivingEntity.class;
+        Method updated = Round7Compat.findMethod(living, "onEffectUpdated", net.minecraft.world.effect.MobEffectInstance.class, boolean.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(updated));
+        Method loot = Round7Compat.findMethod(living, "dropAllDeathLoot", net.minecraft.world.damagesource.DamageSource.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(loot));
+        Method raw = Round7Compat.findMethod(net.minecraft.world.entity.projectile.ThrowableItemProjectile.class, "getItemRaw");
+        assertTrue(ReflectiveAdapters1201.isAdapter(raw));
+    }
+
+    @Test
     void forgesPrivateConfigDataFieldHasAStandIn() throws Exception {
         // Kiwi loads its config files itself and writes them to ModConfig.configData before handing them to the spec
         java.lang.reflect.Field field = legacyconnector.v1_20_1.Early1201.classGetDeclaredField(ModConfig.class, "configData");

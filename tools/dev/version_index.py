@@ -18,6 +18,7 @@ Output files (in --out, default build/version-index/diff-<a>-<b>/):
   removed.tsv      kind TAB owner TAB name TAB descriptor          gone with no candidate
   hierarchy.tsv    class TAB oldSuper TAB newSuper TAB interfaces-removed TAB interfaces-added
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import argparse, collections, difflib, gzip, io, json, os, pathlib, re, struct, sys, urllib.request, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -199,6 +200,32 @@ def diff_classes(a, b):
     return out
 
 
+# Name parts of opposite meaning: a member that vanished is never paired with a new one of the opposite meaning, even when it is the only
+# new member of the same descriptor (1.16.5 noBlockCollision -> 1.17 hasBlockCollision, 1.17 noPlayersCloseForSpawning -> 1.18
+# anyPlayerCloseEnoughForSpawning, 1.19.2 Decoder.UNSIGNED -> 1.20 REJECT_ALL: each the same descriptor, the opposite answer).
+OPPOSITES = [("get", "set"), ("can", "cannot"), ("add", "remove"), ("enable", "disable"), ("enabled", "disabled"), ("controlling", "controlled"),
+             ("passenger", "vehicle"), ("from", "to"), ("min", "max"), ("start", "stop"), ("begin", "end"), ("open", "close"), ("show", "hide"),
+             ("push", "pop"), ("input", "output"), ("load", "save"), ("read", "write"), ("encode", "decode"), ("serialize", "deserialize"),
+             ("first", "last"), ("upper", "lower"), ("top", "bottom"), ("left", "right"), ("next", "previous"), ("before", "after"), ("pre", "post"),
+             ("increase", "decrease"), ("attach", "detach"), ("lock", "unlock"), ("mount", "dismount"), ("allow", "deny"), ("visible", "invisible"),
+             ("valid", "invalid"), ("register", "unregister"), ("source", "target"), ("parent", "child"), ("no", "any"), ("no", "has"),
+             ("unsigned", "reject"), ("accept", "reject")]
+NEGATIONS = {"not", "no"}
+
+
+def _name_words(name):
+    return {w.lower() for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", name.replace("$", " "))}
+
+
+def opposite_names(old, new):
+    """True when the two names say opposite things (an antonym pair, or a negation only one of them has)."""
+    a, b = _name_words(old), _name_words(new)
+    for x, y in OPPOSITES:
+        if (x in a and y in b and y not in a) or (y in a and x in b and x not in a):
+            return True
+    return (a & NEGATIONS) != (b & NEGATIONS)
+
+
 def diff_members(a, b, cmap):
     """Member candidates for every class of A that exists in B (under its own name or its candidate new name)."""
     renames, desc_changed, removed = [], [], []
@@ -221,6 +248,9 @@ def diff_members(a, b, cmap):
                 if same_desc and len([g for g in gone if ren(g[1]) == nd]) == 1 and len(same_desc) == 1:
                     if n.startswith("lambda$") or n in ("<init>", "<clinit>") or same_desc[0][0] in ("<init>", "<clinit>"):
                         continue  # a constructor or static initializer is never renamed (both are ()V: they paired up with each other or a method)
+                    if same_desc[0][0].startswith("lambda$") or opposite_names(n, same_desc[0][0]):
+                        removed.append((kind, name, n, d))
+                        continue  # a lambda is never what a member became; nor is a member of the opposite meaning
                     used.add(same_desc[0])
                     sim = difflib.SequenceMatcher(None, n, same_desc[0][0]).ratio()
                     only = len(gone) == 1 and len(added) == 1

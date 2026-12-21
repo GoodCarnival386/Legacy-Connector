@@ -15,6 +15,7 @@ reachable from the load roots, i.e. code that runs while the game starts and so 
 
 `analyse_load_path(jar_path, symbols)` is the API: returns {(kind, symbol): "load" | "runtime" | "dead" | "unknown"} plus {(kind, symbol): [holder methods]}.
 """
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import collections, re, struct, sys, zipfile
 
 REGISTRY_EVENT = re.compile(r"(Register|Setup|InterMod|Config|ReloadListener|Registry|CreativeModeTab|EntityAttribute|ParticleFactory|"
@@ -291,7 +292,7 @@ def analyse_load_path(jar_path, symbols):
 def main():
     jar, symfile = sys.argv[1], sys.argv[2]
     syms = []
-    for line in (sys.stdin if symfile == "-" else open(symfile)):
+    for line in (sys.stdin if symfile == "-" else open(symfile, encoding="utf-8")):
         p = line.rstrip("\n").split("\t")
         if len(p) >= 2 and p[-2] in ("class", "method", "field"):
             syms.append((p[-2], p[-1]))

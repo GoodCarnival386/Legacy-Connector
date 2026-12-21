@@ -34,6 +34,23 @@ class TranslatedRenderGuardTest {
         assertEquals(1, calls[0], "a failed renderer is not called again");
     }
 
+    static final class LinkFailing {}
+
+    /** A layer or toast of a translated mod that needs an absent optional library throws NoClassDefFoundError (a LinkageError): contained like an exception (#659). */
+    @Test
+    void aMissingOptionalLibraryInALayerIsContained() {
+        PoseStack pose = new PoseStack();
+        int[] calls = {0};
+        Runnable draw = () -> {
+            calls[0]++;
+            throw new NoClassDefFoundError("dev/kosmx/playerAnim/impl/IBendHelper");
+        };
+        TranslatedRenderGuard.render(new LinkFailing(), pose, draw, c -> true);
+        TranslatedRenderGuard.render(new LinkFailing(), pose, draw, c -> true);
+        assertEquals(1, calls[0]);
+        assertTrue(TranslatedRenderGuard.failed(LinkFailing.class));
+    }
+
     @Test
     void anotherRendererStillFailsAsBefore() {
         PoseStack pose = new PoseStack();

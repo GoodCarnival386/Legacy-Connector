@@ -270,6 +270,19 @@ public final class Models1122 {
             return found;
         }
         var id = location.mcc$modern();
+        // an item's "inventory" location that no subtype uses, because the mod registered its own model locations for them: a model put there (Tinkers'
+        // table models: ModelBakeEvent copies the tool station's model to "tooltables#inventory", which 1.12 never drew) is not the item's model
+        if ("inventory".equals(variant)) {
+            try {
+                var item = Registries1122.ITEMS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(location.getNamespace(), location.getPath()));
+                if (item != null) {
+                    var own = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, 0);
+                    if (own != null && !"inventory".equals(own.getVariant())) return List.of();
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // the plain location below
+            }
+        }
         List<net.minecraft.client.resources.model.ModelResourceLocation> viaMapper = viaCurrentMapper(location);
         if (viaMapper != null) return viaMapper;
         return List.of(new net.minecraft.client.resources.model.ModelResourceLocation(id, variant.equals("normal") ? "" : variant));

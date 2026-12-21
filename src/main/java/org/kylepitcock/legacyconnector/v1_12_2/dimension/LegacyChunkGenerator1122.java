@@ -49,6 +49,8 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
     private final String worldType;
     private volatile IChunkGenerator legacy;
     private volatile net.minecraft.server.level.ServerLevel attached;
+    /** The level whose world the mod's generator was made over. */
+    private volatile net.minecraft.server.level.ServerLevel legacyLevel;
     private boolean failed;
 
     public LegacyChunkGenerator1122(int dimension, BiomeSource biomeSource) {
@@ -71,8 +73,12 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
      * {@code WorldEvent.Load}: RTG reads {@code world.getChunkProvider().chunkGenerator} there). No-op for other levels.
      */
     public static void attach(net.minecraft.server.level.ServerLevel level) {
-        if (level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator1122 g && !g.worldType.isEmpty()) {
-            g.attachTo(level);
+        if (level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator1122 g) {
+            if (!g.worldType.isEmpty()) g.attachTo(level);
+            // a mod dimension's generator works on the level it was made for: two levels of one dimension id (the named key and the numeric
+            // alias of an upgraded save) must not share the level the id resolves to, or a decoration reads the other level from a worker
+            // thread and the server waits for itself (#526)
+            else g.bind(level);
         } else if (level.getChunkSource().getGenerator() instanceof SwitchGenerator1122 s) {
             s.attach(level);
         }
@@ -81,6 +87,27 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
     void attachTo(net.minecraft.server.level.ServerLevel level) {
         attached = level;
         legacy();
+    }
+
+    /**
+     * A mod dimension's generator belongs to the level that loads with it. Its id alone names one level, and an upgraded save can load
+     * two levels of one id (the named key and the old {@code legacyconnector:dim_<id>}). Without this, the generator of the second level
+     * built its terrain and decoration over the first level's world: decoration on a worker then waited on that other level, whose
+     * chunk queue nothing ran while the server thread waited on this one, and the server froze. A mod generator already made over
+     * another level is made again over this one.
+     */
+    synchronized void bind(net.minecraft.server.level.ServerLevel level) {
+        if (attached != null) return;
+        attached = level;
+        if (legacy != null && legacyLevel != level) {
+            LOG.info("1.12.2 dimension {}: its generator is made again over its own level {} (it was made over {})", dimension,
+                    level.dimension().location(), legacyLevel == null ? "another level" : legacyLevel.dimension().location());
+            legacy = null;
+            failed = false;
+            idleLanes.clear();
+            lanesChecked = 0;
+            lanesOff = false;
+        }
     }
 
     @Override
@@ -270,6 +297,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                 try {
                     World world = WorldBridge1122.wrap(level);
                     legacy = World.mcc$get$provider(world).createChunkGenerator();
+                    legacyLevel = level;
                     if (legacy == null) {
                         LOG.warn("The world provider of 1.12.2 dimension {} has no chunk generator", dimension);
                         failed = true;

@@ -66,6 +66,27 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         }
     }
 
+    /**
+     * A legacy fluid whose stacks carry a tag (Thermal's potion fluid keeps the potion in it) is one ingredient per tag: without this JEI folds
+     * every potion into one fluid ingredient, shows them cycling on one page and answers "recipes for this potion" with all of them.
+     */
+    @Override
+    public <T> void registerFluidSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration, mezz.jei.api.helpers.IPlatformFluidHelper<T> helper) {
+        for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
+            if (!(fluid instanceof net.minecraft.world.level.material.FlowingFluid) && !fluid.isSource(fluid.defaultFluidState())) continue;
+            if (org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyOf(fluid) == null) continue;
+            try {
+                registration.registerSubtypeInterpreter(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, fluid,
+                        (net.neoforged.neoforge.fluids.FluidStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) -> {
+                            var custom = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                            return custom == null || custom.isEmpty() ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : custom.copyTag().toString();
+                        });
+            } catch (IllegalArgumentException alreadyRegistered) {
+                // another mod's plugin interpreted this fluid first
+            }
+        }
+    }
+
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
@@ -135,6 +156,11 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             for (net.minecraft.world.item.ItemStack station : org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations.find(
                     legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
                 registration.addRecipeCatalyst(station, mezz.jei.api.constants.RecipeTypes.CRAFTING);
+            }
+            // powered furnaces (RedPower's Blulectric Furnace) smelt everything the furnace list holds
+            for (net.minecraft.world.item.ItemStack smelter : org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations.findSmelters(
+                    legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
+                registration.addRecipeCatalyst(smelter, mezz.jei.api.constants.RecipeTypes.SMELTING);
             }
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not list the legacy crafting stations: {}", e.toString());
@@ -227,6 +253,16 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                         return LegacyGuiIngredients.under(factory, screen.legacy(), screen.getGuiLeft(), screen.getGuiTop(), mouseX, mouseY);
                     }
                 });
+        // 1.12.2 machine GUIs: the fluid gauges answer R and U like a JEI tab's fluid does
+        registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyContainerScreen1122.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<org.kylepitcock.legacyconnector.v1_12_2.client.LegacyContainerScreen1122>() {
+                    @Override
+                    public java.util.Optional<? extends mezz.jei.api.runtime.IClickableIngredient<?>> getClickableIngredientUnderMouse(
+                            mezz.jei.api.gui.builder.IClickableIngredientFactory factory,
+                            org.kylepitcock.legacyconnector.v1_12_2.client.LegacyContainerScreen1122 screen, double mouseX, double mouseY) {
+                        return LegacyGuiIngredients.under1122(factory, screen.legacy(), screen.getGuiLeft(), screen.getGuiTop(), mouseX, mouseY);
+                    }
+                });
         // screens with their own copy of GuiContainer (Forestry's) open their ledgers over the list too
         registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen.class,
                 new mezz.jei.api.gui.handlers.IGuiContainerHandler<org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen>() {
@@ -298,7 +334,15 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 java.util.function.Supplier<Boolean> send = mouse
                         ? () -> gui.mouseClicked(target, key.getValue(), recipe.index())
                         : () -> gui.keyTyped(target, showRecipe ? 'r' : 'u', code, recipe.index());
-                return input.isSimulate() ? NeiBridge.probing(send) : send.get();
+                boolean taken = input.isSimulate() ? NeiBridge.probing(send) : send.get();
+                if (taken) return true;
+                // the handler drew the tank without a lookup of its own for it (Thermal's tabs answered nothing): the fluid it drew there is looked up
+                if (!mouse && !showRecipe && !showUses) return false;
+                var fluid = NeiBridge.fluidAt(recipe, mx, my);
+                if (fluid == null) return false;
+                boolean usage = mouse ? key.getValue() == 1 : showUses;
+                if (!input.isSimulate()) show(runtime, usage, fluid);
+                return true;
             } catch (RuntimeException | LinkageError e) {
                 if (INPUT_FAILED.add(handler.getClass())) LOG.warn("NEI handler {} failed on a key or click: {}", handler.getClass().getName(), e.toString());
                 return false;

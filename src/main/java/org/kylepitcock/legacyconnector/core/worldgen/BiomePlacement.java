@@ -37,7 +37,31 @@ public final class BiomePlacement {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
 
     /** A legacy biome, the vanilla biome whose climate points it shares, and its legacy generation weight (> 0). */
-    public record Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight) {}
+    public record Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight, boolean flat) {
+        public Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight) {
+            this(biome, analog, weight, false);
+        }
+    }
+
+    /**
+     * A legacy biome with (almost) no relief (root height near sea level, height variation <= 0.1) only takes the analog's points where
+     * the modern terrain is flat as well: erosion from 0.05 up (vanilla's erosion bands 4-6, where the terrain spline gives rolling
+     * to flat ground). The terrain of 1.21 comes from the climate point, not from the biome, so this is how a legacy biome's own
+     * height is honoured; elsewhere the analog keeps the point. Without it a flat "city" biome sat on windswept analog hills and
+     * its generator's buildings sank into the mountains (#339).
+     */
+    public static final long FLAT_EROSION_MIN = 500L; // 0.05 * 10000 (Climate.Parameter quantisation)
+
+    /** Continentalness from 0.03 up (vanilla's mid-inland and far-inland bands): above the sea, not coast, near-inland or ocean floor (a flat city under water, #339). */
+    public static final long FLAT_CONTINENTALNESS_MIN = 300L;
+
+    private static boolean flatTerrain(Climate.ParameterPoint p) {
+        return p.erosion().min() >= FLAT_EROSION_MIN && p.continentalness().min() >= FLAT_CONTINENTALNESS_MIN;
+    }
+
+    private static boolean terrainAllows(Entry e, Climate.ParameterPoint p) {
+        return !e.flat() || flatTerrain(p);
+    }
 
     private static final java.util.List<Supplier<List<Entry>>> suppliers = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static boolean terraBlenderRegistered;
@@ -208,6 +232,11 @@ public final class BiomePlacement {
                 continue;
             }
             Climate.ParameterPoint p = pair.getFirst();
+            group = group.stream().filter(e -> terrainAllows(e, p)).toList();
+            if (group.isEmpty()) {
+                out.add(pair);
+                continue;
+            }
             long min = p.humidity().min();
             long max = p.humidity().max();
             int n = group.size();
@@ -265,6 +294,8 @@ public final class BiomePlacement {
         entries.stream().sorted(Comparator.comparing(e -> e.biome().location()))
                 .forEach(e -> byAnalog.computeIfAbsent(e.analog(), k -> new ArrayList<>()).add(e));
         Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> chosen = new HashMap<>();
+        java.util.Set<ResourceKey<Biome>> flatBiomes = new java.util.HashSet<>();
+        for (Entry e : entries) if (e.flat()) flatBiomes.add(e.biome());
         int turn = 0; // analogs start at different regions, so one region is not "everyone's first biome"
         for (var group : byAnalog.entrySet()) {
             List<Entry> list = group.getValue();
@@ -289,7 +320,12 @@ public final class BiomePlacement {
             }
             Climate.Parameter erosion = pair.getFirst().erosion();
             int band = Math.floorMod(Long.hashCode(erosion.min() * 31 + erosion.max()), here.size());
-            out.add(Pair.of(pair.getFirst(), values.computeIfAbsent(here.get(band), valueOf)));
+            ResourceKey<Biome> pick = here.get(band);
+            if (flatBiomes.contains(pick) && !flatTerrain(pair.getFirst())) { // relief here: a flat legacy biome stays out
+                out.add(pair);
+                continue;
+            }
+            out.add(Pair.of(pair.getFirst(), values.computeIfAbsent(pick, valueOf)));
         }
         return out;
     }

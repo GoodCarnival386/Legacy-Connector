@@ -26,14 +26,18 @@ public abstract class BufferUploaderLegacyProgramMixin {
      * A legacy render state with flat shading armed it for this draw: made flat before the upload, whichever shader draws; a lit legacy state a core
      * shader draws takes the lights a mod recoloured through its vertex colours ({@code LightTint}), and the texture coordinates GL's texture
      * coordinate generation and texture matrix give ({@code TexGenMesh}); a legacy type's mesh first takes the format of the shader its setup
-     * bound ({@code FormatBridge}); a line draw made while a legacy line stipple is on is cut into the pieces GL drew ({@code LineStipple}).
+     * bound ({@code FormatBridge}); a line draw made while a legacy line stipple is on is cut into the pieces GL drew ({@code LineStipple}); a
+     * pre-1.17 mod's own line draw wider than a pixel becomes quads of its width ({@code WideLines}); a draw no fixed-function program draws is cut by
+     * the legacy clip planes that are on ({@code ClipMesh}).
      */
     @ModifyVariable(method = "drawWithShader", at = @At("HEAD"), argsOnly = true, require = 0)
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
-        return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.TexGenMesh.prepare(
+        return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.WideLines.prepare(
+                org.kylepitcock.legacyconnector.core.glsl.ClipMesh.prepare(
+                org.kylepitcock.legacyconnector.core.glsl.TexGenMesh.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.LightTint.prepare(FlatShading.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.LineStipple.prepare(
-                org.kylepitcock.legacyconnector.core.glsl.FormatBridge.prepare(mesh))))) : mesh;
+                org.kylepitcock.legacyconnector.core.glsl.FormatBridge.prepare(mesh))))))) : mesh;
     }
 
     /** The legacy render state drawing now sets the shader and the GL state its own setup set after its shards ({@link LegacyDrawHook}). */
@@ -59,5 +63,11 @@ public abstract class BufferUploaderLegacyProgramMixin {
         if (!LegacyPrograms.anyCurrent()) return;
         LegacyProgramShader shader = LegacyPrograms.shaderForUploaderDraw(mesh.drawState().format());
         if (shader != null) RenderSystem.setShader(() -> shader);
+    }
+
+    /** A line draw {@code WideLines} rewrote is drawn by the game's line shader, after the hooks above chose the draw's shader. */
+    @Inject(method = "drawWithShader", at = @At("HEAD"), require = 0)
+    private static void legacyconnector$wideLines(MeshData mesh, CallbackInfo ci) {
+        if (RenderSystem.isOnRenderThread()) org.kylepitcock.legacyconnector.core.glsl.WideLines.shader();
     }
 }

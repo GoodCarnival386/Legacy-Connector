@@ -456,6 +456,8 @@ public final class Vanilla1122 {
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment(String field) {
         var e = new VanillaEnchantment();
         e.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
+        // the translation key the game has (a name left null made every tooltip line of a vanilla enchantment "enchantment.null")
+        e.setName("minecraft." + (field.equals("SWEEPING") ? "sweeping_edge" : field.toLowerCase(java.util.Locale.ROOT)));
         Registries1122.ENCHANTMENTS.registerVanilla(e);
         return e;
     }
@@ -642,13 +644,17 @@ public final class Vanilla1122 {
             "prismarine", "coal", "golden_apple", "fish", "cooked_fish", "skull", "banner", "bed", "monster_egg", "cobblestone_wall", "anvil",
             "red_mushroom_block", "brown_mushroom_block", "shulker_box", "glazed_terracotta"};
     private static Map<net.minecraft.world.item.Item, Object[]> variantReverse;
+    private static final java.util.Set<String> VARIANT_NAMES = java.util.Set.of(VARIANT_ITEMS);
 
     /** The modern item of a vanilla legacy item and metadata (the 1.13 flattening, through the game's own data fixers). */
     public static net.minecraft.world.item.Item modernVariant(Item item, int meta) {
         net.minecraft.world.item.Item base = item.mcc$vanillaModern;
-        if (meta <= 0 || meta == 32767 || base.components().has(net.minecraft.core.component.DataComponents.MAX_DAMAGE)) return base;
+        if (meta < 0 || meta == 32767 || base.components().has(net.minecraft.core.component.DataComponents.MAX_DAMAGE)) return base;
         var name = item.getRegistryName();
         if (name == null || !"minecraft".equals(name.getNamespace())) return base;
+        // metadata 0 is the base item only where the base is that subtype: the dye's base is bone meal (15) and 0 is the ink sac, so dyeBlack
+        // (dye:0) was bone meal (#695); the variant items ask the flattening for 0 too
+        if (meta == 0 && !VARIANT_NAMES.contains(name.getPath())) return base;
         var flat = org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.item(name.getPath(), meta);
         return flat == net.minecraft.world.item.Items.AIR ? base : flat;
     }

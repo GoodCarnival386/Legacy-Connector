@@ -91,8 +91,24 @@ public class CraftingHelper {
         return new ItemStack(item, count, data == 32767 ? 0 : data);
     }
 
+    /**
+     * Forge 1.12's {@code getItemStack}: the basic stack plus its {@code "nbt"} entry, an object or a string holding the NBT as text (LucraftCore
+     * extractor recipes name an injection that way: without the tag every injection came out empty).
+     */
     public static ItemStack getItemStack(com.google.gson.JsonObject json, JsonContext context) {
-        return getItemStackBasic(json, context);
+        ItemStack stack = getItemStackBasic(json, context);
+        if (json.has("nbt")) {
+            try {
+                com.google.gson.JsonElement element = json.get("nbt");
+                var nbt = legacyconnector.v1_12_2.net.minecraft.nbt.JsonToNBT.getTagFromJson(element.isJsonObject() ? element.toString() : element.getAsString());
+                var existing = stack.getTagCompound();
+                if (existing != null) existing.merge(nbt);
+                else stack.setTagCompound(nbt);
+            } catch (legacyconnector.v1_12_2.net.minecraft.nbt.NBTException e) {
+                throw new com.google.gson.JsonSyntaxException("Invalid NBT Entry: " + e);
+            }
+        }
+        return stack;
     }
 
     public static Ingredient getIngredient(com.google.gson.JsonElement json, JsonContext context) {
@@ -112,6 +128,8 @@ public class CraftingHelper {
         }
         String type = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(obj, "type", "minecraft:item");
         if (type.equals("forge:ore_dict") && obj.has("ore")) return new OreIngredient(obj.get("ore").getAsString());
+        // Forge's own "minecraft:item_nbt": the item with its "nbt" entry, matched with the tag (a filled bucket of one fluid, an injection of one power)
+        if (type.equals("minecraft:item_nbt") && obj.has("item")) return new IngredientNBT(getItemStack(obj, context));
         if (!type.equals("minecraft:item") && !type.equals("forge:ore_dict")) {
             // a registered ingredient factory, or the mod's own from _factories.json
             IIngredientFactory factory = ingredients.get(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(type));

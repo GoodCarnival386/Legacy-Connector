@@ -163,6 +163,9 @@ M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	removeItem	(II)Lnet/
 E	net/minecraft/server/level/ServerPlayer	createEndPlatform	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	private
 # 1.20.1 TheEndGatewayBlockEntity.teleportEntity(level, pos, state, entity, gateway): an entity passing a gateway (EndGatewayBlockTeleportLegacy1201Mixin)
 E	net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	teleportEntity	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/entity/TheEndGatewayBlockEntity;)V	static	private source=public
+# Forge 1.20.1 ForgeHooksClient.drawForgePingInfo(screen, server, graphics, x, y, width, mouseX, mouseY): a server list entry's compatibility
+# marker (ClientHooksPingInfoLegacy1201Mixin, called by OnlineServerEntryPingInfoLegacy1201Mixin)
+E	net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	static	private source=public
 # 1.20.1 ChunkMap.updateChunkTracking(player, chunk, packetCache, wasLoaded, load): camera mixins on ChunkMap.move send the chunks around the camera
 # (Ars Nouveau, SecurityCraft; ChunkMapTrackingLegacy1201Mixin)
 E	net/minecraft/server/level/ChunkMap	updateChunkTracking	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;Lorg/apache/commons/lang3/mutable/MutableObject;ZZ)V	protected
@@ -632,10 +635,19 @@ E	net/minecraft/client/renderer/texture/SpriteLoader	loadSprite	(Lnet/minecraft/
 # sprite loader goes through them when a legacy mixin applied to the atlas (TextureAtlasLegacy1192Mixin)
 E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getBasicSpriteInfos$2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Queue;)V	private
 E	net/minecraft/client/renderer/texture/TextureAtlas	getLoadedSprites	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/client/renderer/texture/Stitcher;I)Ljava/util/List;	private
+# and getBasicSpriteInfos(resourceManager, names), the loop over that step, with getResourceLocation(name) (the texture's file): a library's variant
+# for a performance mod's atlas code injects at the loop's return and shadows the file lookup; the loader reaches the step through the loop
+E	net/minecraft/client/renderer/texture/TextureAtlas	getBasicSpriteInfos	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;	private
+E	net/minecraft/client/renderer/texture/TextureAtlas	getResourceLocation	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	private
 # 1.19.2 ItemRenderer.fillRect (the durability bar quads), for mods' invokers (BufferBuilder is the layer's CompatBufferBuilder): ItemRendererFillRectLegacy1192Mixin
 E	net/minecraft/client/renderer/entity/ItemRenderer	fillRect	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIIII)V	private
 # the per-texture step built its TextureAtlasSprite.Info there (1.19.3 folded it into SpriteContents); the layer's copy builds the stand-in
 T	net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	<init>	(Lnet/minecraft/resources/ResourceLocation;IILnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192	<init>
+# the same two points in 1.16.5's shape (a ConcurrentLinkedQueue of 1.16 infos; the per-sprite lambda of getLoadedSprites), put back beside them; the
+# 1.16 step read the PNG header with PngSizeInfo (1.17: PngInfo, gone in 1.21.1), the layer's copy with the 1.16 stand-in
+E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getBasicSpriteInfos$2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/concurrent/ConcurrentLinkedQueue;)V	private
+E	net/minecraft/client/renderer/texture/TextureAtlas	lambda$getLoadedSprites$4	(ILjava/util/concurrent/ConcurrentLinkedQueue;Ljava/util/List;Lnet/minecraft/server/packs/resources/ResourceManager;Lorg/kylepitcock/legacyconnector/v1_16_5/client/SpriteInfo1165;IIII)V	private
+T	com/mojang/blaze3d/platform/PngInfo	<init>	(Ljava/lang/String;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/PngInfo1165	<init>
 # Forge 1.16-1.19 ItemRenderer.renderGuiItem(stack, x, y) drew an item without a holder: 1.20's GuiGraphics.renderFakeItem(stack, x, y) (C row after the
 # model overload above, so a name-only selector whose handler takes the model still finds that row first)
 C	net/minecraft/client/renderer/entity/ItemRenderer	renderGuiItem(Lnet/minecraft/world/item/ItemStack;II)V	net/minecraft/client/gui/GuiGraphics	=	renderFakeItem	this=MixinTargetClientCompat.itemRendererOf

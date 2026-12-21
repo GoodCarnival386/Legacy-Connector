@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.loader.transform;
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -73,11 +74,78 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
             "net/minecraftforge/common/crafting/PartialNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyPartialNBTIngredient",
             "net/neoforged/neoforge/common/crafting/PartialNBTIngredient", "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/LegacyPartialNBTIngredient");
 
+    /**
+     * Forge 1.20.1's {@code DelegatingPackResources}. Forge served every mod's resources through it, so a mod's {@code instanceof DelegatingPackResources}
+     * on a resource's source pack meant "this comes from a mod" (Alex's Caves: Cacophony's decrypting {@code Resource.open} hook). NeoForge 1.21.1 serves them
+     * from one pack per mod, so the test asks {@code Round6Compat.isModResourcePack}. A class that also casts to it or calls it keeps the plain test
+     * (it needs the facade's own members).
+     */
+    static final Map<String, String> PACK_TESTS = Map.of(
+            "net/minecraftforge/resource/DelegatingPackResources", "isModResourcePack",
+            "net/neoforged/neoforge/resource/DelegatingPackResources", "isModResourcePack");
+
     private final AtomicInteger count;
+    /** False when the class does more with {@code DelegatingPackResources} than test for it. */
+    private final boolean packTestsOnly;
 
     CollapsedTypeTests1201(ClassVisitor next, AtomicInteger count) {
+        this(next, count, null);
+    }
+
+    CollapsedTypeTests1201(ClassVisitor next, AtomicInteger count, ClassReader reader) {
         super(Opcodes.ASM9, next);
         this.count = count;
+        this.packTestsOnly = reader != null && onlyTestsPackClass(reader);
+    }
+
+    /** True when every reference to a {@link #PACK_TESTS} class in the class is an {@code instanceof} (no cast, call, field, super, new, class literal or array of it). */
+    private static boolean onlyTestsPackClass(ClassReader reader) {
+        boolean[] other = {false};
+        reader.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                if (PACK_TESTS.containsKey(superName)) other[0] = true;
+                if (interfaces != null) for (String i : interfaces) if (PACK_TESTS.containsKey(i)) other[0] = true;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (descriptor.contains("DelegatingPackResources;")) other[0] = true;
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitTypeInsn(int opcode, String type) {
+                        if (opcode != Opcodes.INSTANCEOF && PACK_TESTS.containsKey(type)) other[0] = true;
+                    }
+
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String n, String d, boolean itf) {
+                        if (PACK_TESTS.containsKey(owner) || d.contains("DelegatingPackResources;")) other[0] = true;
+                    }
+
+                    @Override
+                    public void visitFieldInsn(int opcode, String owner, String n, String d) {
+                        if (PACK_TESTS.containsKey(owner) || d.contains("DelegatingPackResources;")) other[0] = true;
+                    }
+
+                    @Override
+                    public void visitLdcInsn(Object value) {
+                        if (value instanceof Type t && t.getSort() == Type.OBJECT && PACK_TESTS.containsKey(t.getInternalName())) other[0] = true;
+                    }
+
+                    @Override
+                    public void visitMultiANewArrayInsn(String d, int dims) {
+                        if (d.contains("DelegatingPackResources;")) other[0] = true;
+                    }
+                };
+            }
+
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                if (descriptor.contains("DelegatingPackResources;")) other[0] = true;
+                return null;
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return !other[0];
     }
 
     @Override
@@ -99,6 +167,12 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
                 String modelData = opcode == Opcodes.INSTANCEOF ? MODEL_DATA_TESTS.get(type) : null;
                 if (modelData != null) {
                     super.visitMethodInsn(Opcodes.INVOKESTATIC, MODEL_DATA_BOX, modelData, "(Ljava/lang/Object;)Z", false);
+                    count.incrementAndGet();
+                    return;
+                }
+                String pack = opcode == Opcodes.INSTANCEOF && packTestsOnly ? PACK_TESTS.get(type) : null;
+                if (pack != null) {
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, ROUND6, pack, "(Ljava/lang/Object;)Z", false);
                     count.incrementAndGet();
                     return;
                 }

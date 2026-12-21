@@ -61,7 +61,6 @@ net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	tr
 net/minecraft/network/chat/OutgoingPlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
-net/minecraft/network/chat/SignedMessageChain$Decoder	UNSIGNED	:Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	REJECT_ALL	gen
 net/minecraft/network/chat/SignedMessageValidator$KeyBased	isChainConsistent	:Z	isChainValid	gen
 net/minecraft/network/protocol/game/ClientboundSetEntityDataPacket	getUnpackedData	()Ljava/util/List;	packedItems	gen
 net/minecraft/network/protocol/login/ClientboundHelloPacket	getNonce	()[B	getChallenge	gen

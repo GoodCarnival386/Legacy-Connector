@@ -25,6 +25,8 @@ public final class Client1165 {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::register);
         // the fixed-function programs 1.16 render types draw with (RenderTypes1165); installed once for every version
         org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms.install(modBus);
+        // raw glClipPlane planes cut the draws no fixed-function program makes (vanilla types a mod wraps, a shader pack's programs)
+        org.kylepitcock.legacyconnector.core.glsl.ClipMesh.source(GlFixed1165::planes);
         // layers mods added to the player renderers before the game built any (getSkinMap() in a setup event)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PendingSkinRenderersClient::addLayers);
         // player renderers mods put into 1.16's playerRenderers map take the game's place after every reload

@@ -51,7 +51,17 @@ public class Minecraft {
     public static World mcc$get$world(Minecraft minecraft){
         Minecraft active=mcc$active(minecraft);
         if(active!=INSTANCE)return active.mcc$world;
-        return CLIENT_THREAD.getAsBoolean()?active.mcc$clientWorld:active.mcc$serverWorld;
+        if(!CLIENT_THREAD.getAsBoolean())return active.mcc$serverWorld;
+        World world=active.mcc$clientWorld;
+        return world!=null?world:mcc$clientLevel();
+    }
+    /**
+     * On the client, Beta's theWorld was always the client's world: until a hook sets one, the client's current level answers. The lookup
+     * lives in a client-only class (typed as a plain Level here), so this class still verifies on a dedicated server.
+     */
+    private static World mcc$clientLevel(){
+        try{var level=org.kylepitcock.legacyconnector.vb1_7_3.client.ClientLevelB173.current();return level==null?null:World.mcc$wrap(level);}
+        catch(RuntimeException|LinkageError error){return null;}
     }
     public static void mcc$set$world(Minecraft minecraft,World world){
         Minecraft active=mcc$active(minecraft);

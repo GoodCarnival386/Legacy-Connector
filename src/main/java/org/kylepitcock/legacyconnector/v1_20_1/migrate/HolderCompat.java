@@ -611,4 +611,34 @@ public final class HolderCompat {
     public static boolean isSupplier(Object value) {
         return value instanceof java.util.function.Supplier<?> || value instanceof Holder<?>;
     }
+    /**
+     * {@code Registry.registryKeySet()}: on the root registry, also the keys of registries 1.20.1 had built in that 1.21.1 made data driven and the layer
+     * still serves as a registry ({@link #enchantmentRegistry}). Code that sets something up per built-in registry (a script engine's type conversion per
+     * registry's object class) covered enchantments in 1.20.1. Other registries answer as they are.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Set registryKeySet(net.minecraft.core.Registry<?> registry) {
+        java.util.Set own = registry.registryKeySet();
+        if (registry != BuiltInRegistries.REGISTRY || own.contains(Registries.ENCHANTMENT)) return own;
+        java.util.Set all = new java.util.LinkedHashSet(own);
+        all.add(Registries.ENCHANTMENT);
+        return java.util.Collections.unmodifiableSet(all);
+    }
+
+    /** {@code Registry.get(key)}: the root registry answers the enchantment key with the layer's view ({@link #registryKeySet} names it). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object registryGet(net.minecraft.core.Registry registry, ResourceKey key) {
+        if (registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.equals(key)) {
+            Object own = registry.get(key);
+            return own != null ? own : enchantmentRegistry();
+        }
+        return registry.get(key);
+    }
+
+    /** {@code Registry.getOptional(key)}: as {@link #registryGet}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Optional registryGetOptional(net.minecraft.core.Registry registry, ResourceKey key) {
+        if (registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.equals(key)) return java.util.Optional.ofNullable(registryGet(registry, key));
+        return registry.getOptional(key);
+    }
 }

@@ -62,9 +62,29 @@ public final class Render1192 {
      * location. The model manager threw for those (a mob effect icon drawn by an effect list in JEI).
      */
     public static TextureAtlas atlas(TextureAtlasSprite sprite) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getTextureManager().getTexture(sprite.atlasLocation(), null) instanceof TextureAtlas atlas) return atlas;
-        return mc.getModelManager().getAtlas(sprite.atlasLocation());
+        return atlasOf(Minecraft.getInstance(), sprite.atlasLocation());
+    }
+
+    /**
+     * The atlas stitched under {@code location}. {@code ModelManager.getAtlas} only knows the model atlases and throws (NPE) for the others (mob effects,
+     * paintings, map decorations, GUI sprites, particles: each its own {@code TextureAtlasHolder}), so those come from the texture manager, where every
+     * atlas registers itself. Total: an unknown location answers the block atlas (never null, never throws).
+     */
+    public static TextureAtlas atlasOf(Minecraft mc, ResourceLocation location) {
+        try {
+            if (location != null) {
+                net.minecraft.client.renderer.texture.AbstractTexture t = mc.getTextureManager().getTexture(location, null);
+                if (t instanceof TextureAtlas a) return a;
+                try {
+                    return mc.getModelManager().getAtlas(location);
+                } catch (RuntimeException ignored) {
+                    // not a model atlas
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // fall through
+        }
+        return mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
     }
 
     /** {@code TextureAtlasSprite.close()}: the atlas owns the contents now and closes them itself. */

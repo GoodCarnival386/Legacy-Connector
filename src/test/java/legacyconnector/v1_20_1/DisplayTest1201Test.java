@@ -80,7 +80,7 @@ class DisplayTest1201Test {
             boolean found = false;
             for (Method m : ForgeApi1201.class.getMethods()) {
                 if (!m.getName().equals("registerDisplayTest") || m.getParameterCount() != args.length + 1) continue;
-                if (!m.getParameterTypes()[0].isAssignableFrom(Class.forName(owner))) continue;
+                if (m.getParameterTypes()[0] != Class.forName(owner)) continue; // the rewrite's descriptor starts with the receiver's own type
                 boolean same = true;
                 for (int i = 0; i < args.length; i++) same &= Type.getType(m.getParameterTypes()[i + 1]).equals(args[i]);
                 found |= same;

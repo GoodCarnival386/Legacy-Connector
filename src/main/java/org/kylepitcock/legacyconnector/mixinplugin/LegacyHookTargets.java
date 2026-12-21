@@ -21,7 +21,11 @@ public final class LegacyHookTargets {
             "net/minecraft/world/item/WritableBookItem",
             "net/minecraft/world/item/WrittenBookItem",
             "net/minecraft/world/entity/decoration/HangingEntity",
-            "net/minecraft/client/multiplayer/ClientPacketListener");
+            "net/minecraft/client/multiplayer/ClientPacketListener",
+            "mezz/jei/neoforge/platform/FluidHelper",
+            "net/neoforged/neoforge/client/ClientHooks",
+            // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils");
 
     /** {@code owner.selector} of every injector or overwrite of a translated mixin on a watched class (selector without its owner part). */
     private static final Set<String> HOOKS = ConcurrentHashMap.newKeySet();

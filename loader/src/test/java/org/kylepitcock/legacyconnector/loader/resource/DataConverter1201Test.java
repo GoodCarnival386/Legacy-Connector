@@ -1269,4 +1269,15 @@ class DataConverter1201Test {
         byte[] clean = "{\"pack\":{\"pack_format\":15,\"description\":\"plain\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         org.junit.jupiter.api.Assertions.assertSame(clean, DataConverter1201.packDescription(clean), "an unchanged pack keeps its bytes");
     }
+
+    /** Alex's Caves "Yellow Brick Road": a steppingOn block tag inside a loot-condition player list; the old "tag" key made the predicate match every block (granted on join, #519). */
+    @Test
+    void advancementSteppingOnBlockTagInPlayerConditionListIsConverted() {
+        JsonElement r = one("data/m/advancements/a.json", """
+                {"criteria":{"c":{"trigger":"minecraft:location","conditions":{"player":[{"condition":"minecraft:entity_properties","entity":"this",
+                 "predicate":{"stepping_on":{"block":{"tag":"m:rock_candies"}}}}]}}}}""", "data/m/advancement/a.json");
+        String out = r.toString();
+        assertTrue(out.contains("\"blocks\":\"#m:rock_candies\""), out);
+        assertFalse(out.contains("\"tag\""), out);
+    }
 }

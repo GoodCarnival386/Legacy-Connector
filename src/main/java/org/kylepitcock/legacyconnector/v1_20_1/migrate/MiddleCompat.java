@@ -554,8 +554,13 @@ public final class MiddleCompat {
 
     // ------------------------------------------------------------------ plants and taming (override bridges and calls)
 
-    /** The plantable a 1.20.1 {@code canSustainPlant} override receives, made from the plant state 1.21.1 passes. */
+    /**
+     * The plantable a 1.20.1 {@code canSustainPlant} override receives, made from the plant state 1.21.1 passes: the plant's block when it is one (Forge
+     * passed the block, and overrides ask {@code plantable instanceof SugarCaneBlock}; vanilla's bushes, cactus and sugar cane are plantables again through
+     * the layer's mixins), else a plantable of that state.
+     */
     public static legacyconnector.v1_20_1.net.minecraftforge.common.IPlantable plantable(BlockState plant) {
+        if (plant.getBlock() instanceof legacyconnector.v1_20_1.net.minecraftforge.common.IPlantable own) return own;
         return new legacyconnector.v1_20_1.net.minecraftforge.common.IPlantable() {
             @Override
             public legacyconnector.v1_20_1.net.minecraftforge.common.PlantType getPlantType(net.minecraft.world.level.BlockGetter level, BlockPos pos) {

@@ -32,13 +32,18 @@ def processes():
 
 def main(argv):
     kind, root = argv[1], os.path.abspath(argv[2]).rstrip("/")
-    game_dir = os.path.abspath(argv[3]) if kind == "client" and len(argv) > 3 else None
+    # with the separator: run-verify-client/a must not match the client of run-verify-client/a-2
+    game_dir = os.path.abspath(argv[3]).rstrip("/") + "/" if kind == "client" and len(argv) > 3 else None
     nested = root + "/.claude/worktrees/"
-    for pid, cmd in processes():
+    # a client started directly (quick-shots.sh LAUNCH_FILE) names its own game directory (<dir>/.lc-launch/...): it is this game's client
+    # only when that directory is this one, so clients of other games of the checkout running at the same time (VERIFY_CLIENT_JOBS) stay up,
+    # also once this game's own client has exited already
+    procs = list(processes())
+    for pid, cmd in procs:
         if pid == os.getpid() or "java" not in cmd or root + "/" not in cmd + "/":
             continue
         if kind == "client":
-            hit = "screenshotTestRunProgramArgs" in cmd or (game_dir is not None and game_dir in cmd)
+            hit = (game_dir is not None and game_dir in cmd) or ("screenshotTestRunProgramArgs" in cmd and "/.lc-launch/" not in cmd)
         else:
             hit = "serverSubTestRunProgramArgs" in cmd and nested not in cmd
         if hit:

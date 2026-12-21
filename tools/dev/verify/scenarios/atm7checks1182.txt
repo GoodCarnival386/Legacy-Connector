@@ -17,6 +17,9 @@ mods: 1.18.2 Enhanced_Celestials-forge-1.18.2-2.0.7
 mods: 1.18.2 kubejs-forge-1802.5.5-build.569
 mods: 1.18.2 rhino-forge-1802.2.1-build.255
 mods: 1.18.2 architectury-4.11.93-forge
+mods: 1.18.2 refinedstorage-1.10.6
+mods: 1.18.2 jei-1.18.2-9.7.2.1001
+mods: 1.18.2 JustEnoughResources-1.18.2-0.14.1.171
 world: minecraft:flat
 wait 100
 expect ^connectedglass expandability enhancedcelestials kubejs$ :: ['connectedglass','expandability','enhancedcelestials','kubejs'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
@@ -26,7 +29,10 @@ cmd /weather clear
 cmd /fill 1 -60 -4 7 -59 -4 connectedglass:clear_glass_pane
 cmd /fill 1 -58 -4 7 -58 -4 connectedglass:scratched_glass_pane
 cmd /setblock 8 -60 -4 connectedglass:clear_glass
-cmd /tp @s 4.5 -60 1.5 facing 4.5 -59 -4
+cmd /fill 10 -60 -4 12 -58 -4 connectedglass:clear_glass
+# a clear glass wall and a pane in the row take Fusion's connected texture: their quads with the level's model data differ from unconnected ones
+expect ^wall connects pane connects$ :: (function(){ var BP=Java.type('net.minecraft.core.BlockPos'), D=Java.type('net.minecraft.core.Direction'), RS=Java.type('net.minecraft.util.RandomSource'), MD=Java.type('net.neoforged.neoforge.client.model.data.ModelData'); function uvs(pos, side){ var st=mc.level.getBlockState(pos); var m=mc.getBlockRenderer().getBlockModel(st); var md=m.getModelData(mc.level, pos, st, mc.level.getModelData(pos)); function u(d){ var q=m.getQuads(st, side, RS.create(), d, null); var o=[]; for (var i=0; i<q.size(); i++) o.push(q.get(i).getSprite().contents().name()+java.util.Arrays.toString(q.get(i).getVertices())); return o.join(); } return u(md) != u(MD.EMPTY); } return 'wall ' + (uvs(new BP(11,-59,-4), D.SOUTH) ? 'connects' : 'apart') + ' pane ' + (uvs(new BP(4,-60,-4), null) ? 'connects' : 'apart'); })()
+cmd /tp @s 6.5 -60 2.5 facing 6.5 -59 -4
 wait 20
 # survival only on the ground (the spawn is high above the flat world)
 cmd /gamemode survival @s
@@ -50,8 +56,12 @@ cmd /reload
 wait 200
 expect lc_forge_tags\.js:2: Forge tag literal '#?forge:ingots/iron' -> '#?c:ingots/iron' :: (function(){ var s=String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get('logs/latest.log')))); var i=s.indexOf('lc_forge_tags.js:2: Forge tag literal'); return i < 0 ? 'no rewrite logged' : s.substring(i, s.indexOf('\n', i)); })()
 expect ^iron_ingot$ :: (function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var r=server.getRecipeManager().byKey(RL.parse('kubejs:lc_forge_tag_probe')); if (!r.isPresent()) return 'no recipe'; var st=r.get().value().getIngredients().get(0).getItems(); var out=[]; for (var i=0; i<st.length; i++) out.push(String(st[i].getItem()).replace('minecraft:', '')); return out.join(' '); })()
-logabsent Mixin apply for mod (expandability|enhancedcelestials|connectedglass|legacyconnector) failed
+# 5. Refined Storage: a cover's tooltip names the covered item (it casts the item's name to 1.18.2's BaseComponent, now MutableComponent as a value type)
+expect ^tooltip .*Stone.*$ :: (function(){ var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'), RL=Java.type('net.minecraft.resources.ResourceLocation'), IS=Java.type('net.minecraft.world.item.ItemStack'); var cover=new IS(BR.ITEM.get(RL.parse('refinedstorage:cover'))); Java.type('com.refinedmods.refinedstorage.item.CoverItem').setItem(cover, new IS(Java.type('net.minecraft.world.item.Items').STONE)); var lines=cover.getTooltipLines(Java.type('net.minecraft.world.item.Item$TooltipContext').of(mc.level), mc.player, Java.type('net.minecraft.world.item.TooltipFlag').NORMAL); var out=[]; for (var i=0; i<lines.size(); i++) out.push(lines.get(i).getString()); return 'tooltip ' + out.join(' | '); })()
+# 6. Just Enough Resources: vanilla crops are 1.20.1 Forge plantables again (its plant entries cast Blocks.POTATOES to IPlantable); a crop is of the crop type
+expect ^plantable crop beach$ :: (function(){ var B=Java.type('net.minecraft.world.level.block.Blocks'), P=Java.type('legacyconnector.v1_20_1.net.minecraftforge.common.IPlantable'); var pos=Java.type('net.minecraft.core.BlockPos').ZERO; return (P.class.isInstance(B.POTATOES) ? 'plantable ' : 'not ') + B.POTATOES.getPlantType(mc.level, pos).getName() + ' ' + B.SUGAR_CANE.getPlantType(mc.level, pos).getName(); })()
+logabsent Mixin apply for mod (expandability|enhancedcelestials|connectedglass|refinedstorage|jeresources|legacyconnector) failed
 logabsent AbstractMethodError
-logabsent Legacy 1.18.2 mod '(connectedglass|expandability|enhancedcelestials|kubejs)' cannot run here
+logabsent Legacy 1.18.2 mod '(connectedglass|expandability|enhancedcelestials|kubejs|refinedstorage|jeresources)' cannot run here
 logabsent Legacy loot table hook|A legacy loot table hook failed|Legacy loot table hooks failed
 logabsent ClassCastException

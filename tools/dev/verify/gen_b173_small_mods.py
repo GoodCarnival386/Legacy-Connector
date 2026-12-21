@@ -167,6 +167,7 @@ lines = [HOE, CLAY, GLOW, STEW, LIGHT, DOOR, SAPLING, FIGHT_SPAWN, "wait 20", "s
          # Inventory Tweaks sorts on a middle click in an open container screen (its GUI hook polls Mouse.isButtonDown(2))
          INVT_SETUP, "wait 20", "inv", "wait 40", "forcebutton 2 on", "wait 10", "forcebutton 2 off", "wait 20", INVT_CHECK, "close",
          "logabsent TooManyItems panel:"]
-with open(OUT, "w", encoding="utf-8", newline="\n") as out:
-    out.write(HEADER + "\n".join(lines) + "\n")
-print(OUT)
+if __name__ == "__main__":
+    with open(OUT, "w", encoding="utf-8", newline="\n") as out:
+        out.write(HEADER + "\n".join(lines) + "\n")
+    print(OUT)
