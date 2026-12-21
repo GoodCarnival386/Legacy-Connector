@@ -329,7 +329,22 @@ public final class ItemStackNbt {
 
     /** Whether {@code item} is in the item registry (an item a mod made but never registered has an unbound holder). */
     public static boolean registered(net.minecraft.world.item.Item item) {
-        return BuiltInRegistries.ITEM.getResourceKey(item).isPresent();
+        if (BuiltInRegistries.ITEM.getResourceKey(item).isPresent()) return true;
+        reportUnregistered(item);
+        return false;
+    }
+
+    private static final java.util.Set<Class<?>> UNREGISTERED_REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Once per item class: a legacy mod wrote a stack of an item no registration names. Written as 1.16 did (air), but the item itself was never
+     * registered, which is the defect to find: the class and the stack trace of the first write say whose it is.
+     */
+    private static void reportUnregistered(net.minecraft.world.item.Item item) {
+        if (item == null || !UNREGISTERED_REPORTED.add(item.getClass())) return;
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn(
+                "A legacy mod wrote a stack of an item that was never registered ({}); it is written as air, as 1.16 did",
+                item.getClass().getName(), new Throwable("where the stack was written"));
     }
 
     /** The 1.20.1 {@code ItemStack.of(CompoundTag)}: reads the component form when present, else the 1.20.1 {@code id}/{@code Count}/{@code tag}. */
