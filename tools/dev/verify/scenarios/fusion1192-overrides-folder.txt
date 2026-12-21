@@ -1,0 +1,13 @@
+# A legacy mod's mixins into the zip pack's 1.19.2 reads (getResource / hasResource / getResources) apply through the put-back
+# (FilePackResourcesLegacy1201Mixin): Fusion's overrides folder of a zip resource pack is served. The scenario writes a zip pack whose pack.mcmeta
+# names an overrides folder, selects it, reloads, then reads a file the folder overrides, a file it does not, and lists a file only the folder has.
+# Run: SEARCH_EXTRA=<atm8 pack mods folder> tools/dev/verify-client.sh fusion1192-overrides-folder
+mods: 1.19.2 fusion-1.1.0b
+world: minecraft:flat
+cmd /tp @s 0.5 150 0.5
+wait 40
+expect ^pack written$ :: (function(){var Z=Java.type('java.util.zip.ZipOutputStream');var ZE=Java.type('java.util.zip.ZipEntry');var FOS=Java.type('java.io.FileOutputStream');var Str=Java.type('java.lang.String');var p=mc.getResourcePackDirectory().resolve('lcfusion.zip');var z=new Z(new FOS(p.toFile()));function put(n,t){z.putNextEntry(new ZE(n));z.write(new Str(t).getBytes('UTF-8'));z.closeEntry();}put('pack.mcmeta','{"pack":{"pack_format":34,"description":"lc fusion test"},"fusion":{"overrides_folder":"ovr"}}');put('assets/lcfusion/texts/test.txt','base');put('assets/lcfusion/texts/plain.txt','plain');put('ovr/assets/lcfusion/texts/test.txt','over');put('ovr/assets/lcfusion/texts/extra/only.txt','only');z.close();return 'pack written';})()
+expect ^selected true$ :: (function(){var repo=mc.getResourcePackRepository();repo.reload();var id='file/lcfusion.zip';var L=Java.type('java.util.ArrayList');var sel=new L(repo.getSelectedIds());if(!sel.contains(id))sel.add(id);repo.setSelected(sel);mc.reloadResourcePacks();return 'selected '+(repo.getPack(id)!=null);})()
+wait 300
+expect ^over=over plain=plain only=true$ :: (function(){var RL=Java.type('net.minecraft.resources.ResourceLocation');var Str=Java.type('java.lang.String');var rm=mc.getResourceManager();function read(path){var r=rm.getResource(RL.fromNamespaceAndPath('lcfusion',path));if(r.isEmpty())return 'none';var in_=r.get().open();try{return new Str(in_.readAllBytes(),'UTF-8');}finally{in_.close();}}var listed=rm.listResources('texts',function(l){return true;});var only=listed.containsKey(RL.fromNamespaceAndPath('lcfusion','texts/extra/only.txt'));var r='over='+read('texts/test.txt')+' plain='+read('texts/plain.txt')+' only='+only;log.info('FUSIONTEST '+r+' listed='+listed.keySet());return r;})()
+logabsent fusion: .*FilePackResources\.getResource\(Ljava/lang/String;\)Ljava/io/InputStream;
