@@ -2107,6 +2107,8 @@ net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepi
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
 net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
+# 1.19.2 code writes GuiComponent's menu background through a subclass (Gui): the same replacement
+net/minecraft/client/gui/Gui	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$LIGHT_DIRT_BACKGROUND	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	lightDirtBackground	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$HEADER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	headerSeparator	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$FOOTER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	footerSeparator	-
@@ -2334,3 +2336,13 @@ net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/clie
 net/neoforged/neoforge/event/level/ChunkDataEvent$Load	getStatus	()Lnet/minecraft/world/level/chunk/status/ChunkType;	=	getType
 # 1.18.2's public 4-argument InteractWithDoor.closeDoorsThatIHaveOpenedOrPassedThrough, put back private (InteractWithDoorLegacy1182Mixin): mods' calls
 net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyInteractWithDoor1182	closeDoorsThatIHaveOpenedOrPassedThrough
+# Forge client members NeoForge 1.21.1 dropped or reshaped, and the text boxes' tick counter (1.21.1: time of focus in ms) (ATM8 soft-link survey)
+net/neoforged/neoforge/client/settings/KeyMappingLookup	get	(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	keyMappingGet	(Lnet/neoforged/neoforge/client/settings/KeyMappingLookup;Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;
+net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	getTextures	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidTextures	(Lnet/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions;)Ljava/util/stream/Stream;
+net/neoforged/neoforge/client/ClientHooks	getFluidSprites	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidSprites	-
+net/minecraft/client/gui/components/EditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	editBoxFrame	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/EditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/MultiLineEditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	editBoxFrame	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/MultiLineEditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
+# Forge's IForgeItemStack.getAllEnchantments() (a map); NeoForge 1.21.1 takes the enchantment registry and answers ItemEnchantments
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getAllEnchantments	()Ljava/util/Map;	HolderCompat	allEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
