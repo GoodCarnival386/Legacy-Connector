@@ -505,11 +505,12 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
 and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
-`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar under a
-folder named for that version (`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`), or whose file name's first whole dotted Minecraft version is it (`forestry_1.12.2-5.8.2`; `1.12` serves
-1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), wins over a jar that names no version; a jar marked for another version is
-never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar naming 1.21.1 or nothing is
-taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
+`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
+for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
+(`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one
+(`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`): the file name comes first, so a native `jei-1.21.1-...` filed in `1.12.2/` is a 1.21.1 jar. A jar
+marked for another version is never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar
+marked 1.21.1, then one marked nowhere, is taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
 first is taken), and one when only other versions' jars match (the jar then counts as missing). A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
 
 The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discover -s tools/dev/verify`) prepares `run-verify-client/<scenario>`
@@ -785,6 +786,9 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 ```
 
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).
+- A 1.16.5 to 1.20.1 probe (and `tools/compat/atm9_run.py`, which calls it) needs `build/moddev/artifacts/neoforge-*-merged.jar` and the layer's classes: in a
+  checkout without an earlier build (a fresh clone, a remote job's worktree) run `./gradlew -q createMinecraftArtifacts compileJava generateShimIndex` first, or the
+  probe stops with "no build/moddev/artifacts/neoforge-*-merged.jar" (wiki [ATM 9 run](Legacy-1.20.1-ATM9-Run.md), "How to re-run").
 - It runs `./gradlew checkLegacyMod -PlegacyJar=... -PcheckJson=<file>` on all jars as ONE mod set (mods that extend each other link), then
   merges the per-jar records into `docs/data/mods.json` with source `probe`.
 - `links` (every reference resolves; missing legacy API is synthesized) becomes status `loads`, `unresolved` becomes `fails` with the first
@@ -798,6 +802,12 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     its coremod, mixins, tweaker and access transformer stay off, and the log says so) and `tools/compat/engine_mods.py` feeds the site, so the two cannot drift. Client conveniences (Inventory Tweaks, JourneyMap...) are never in it. To add one, add a row
     (check it is engine-only), then `python tools/compat/migrate_engine_status.py` applies it to the existing `docs/data` files. An `engine` entry outranks a probe or startup-test
     result; a maintainer, client or community rating of works/partial (the mod really runs when hosted) outranks it.
+    An engine mod's add-on that only works through it (Colorwheel for Oculus) goes on the list too: a required dependency on the engine mod would
+    otherwise host it as a library with its mixins off, while the add-on's mixins still run into its half set-up classes (Oculus' batched entity
+    rendering, null segments in a client's world rendering). An optional 6th column, `<native mod id>:<file>><file>` (comma separated, under
+    `config/`), names settings the installed native replacement reads under another name: the layer copies the old file once when the new one does
+    not exist (Oculus' `oculus.properties` to Iris' `iris.properties`, so the pack's shader pack choice carries over); without the replacement
+    nothing is written. A pack without native Iris has no shaders: Oculus replaces the 1.20.1 renderer and cannot run translated.
     Finding candidates: `EngineSignature` (loader) flags 1.16.5 to 1.20.1 jars that look like engine mods but are not on the list. Such a jar registers no content
     (no Forge, FML or Architectury registry calls) and ships no gameplay data (recipes, loot tables, world generation, block/item tags). Many of its classes are mixins,
     and most of those mixins target the engine (renderer, chunks, lighting, storage, networking, the chat and connection machinery, data fixers), not gameplay classes.
@@ -955,6 +965,8 @@ Every mixin of the layer was checked against the mixin targets of Sodium, Iris, 
 parameter or `@Shadow` typed `Reference2ObjectArrayMap` crashed every pack with FerriteCore at boot (JVM verification), because FerriteCore changes the field's type.
 Prefer injectors that need no such type (inject at `RETURN`/`NEW`, public accessors, MixinExtras `WrapOperation`) and check the table in the audit. The suite
 `atm9-1201-stable` carries FerriteCore as a guard, so a regression of this kind fails `tools/dev/verify.sh` without a manual pack test.
+
+**Rule for layer helpers (learned 2026-12-21):** a helper class that the forward tables name must not touch a Minecraft class in its static initialiser. Mods call helpers very early (a config read while mixins are still being prepared); a Minecraft class loaded then cannot take mixins any more and ModernFix aborts the launch (`MixinTargetAlreadyLoaded`). Build such values on first use (a holder class). `HelperStaticInitTest` scans every table-named helper; the ones that broke the rule when it came in are listed in `src/test/resources/legacyconnector/helper-clinit-baseline.txt`, which may only shrink.
 
 ## State across world loads
 

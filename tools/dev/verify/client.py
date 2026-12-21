@@ -203,23 +203,100 @@ _FILE_VERSIONS = set(MC_VERSIONS) - {"1.8", "1.9", "1.17"}
 _DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
 
 
-def jar_version(path, root=None):
-    """The Minecraft version a jar is for: the nearest folder named for one (1.2.5, 1_2_5 or 1-2-5; below `root` when given, the root's own name included), else the
-    first version token of the file name; None when neither names one."""
+def folder_version(path, root=None):
+    """The Minecraft version the nearest folder of a jar is named for (1.2.5, 1_2_5 or 1-2-5; below `root` when given, the root's own name
+    included), or None."""
     rel = os.path.relpath(path, os.path.dirname(root)) if root else path
     for part in reversed(re.split(r"[\\/]", rel)[:-1]):
         part = re.sub(r"[_-]", ".", part)  # a folder may spell the version 1_2_5 or 1-2-5
         if part in MC_VERSIONS:
             return part
+    return None
+
+
+def file_version(path):
+    """The Minecraft version a jar's file name names: its first whole dotted number that is one (see MC_VERSIONS), or None."""
     for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
         if m.group(0) in _FILE_VERSIONS:
             return m.group(0)
     return None
 
 
+def jar_version(path, root=None):
+    """The Minecraft version a jar is for: the one its file name names (file_version), else its folder's (folder_version); None when neither
+    names one. The file name comes first: a native jei-1.21.1-... filed in 1.12.2/ beside the legacy jars it serves is a 1.21.1 jar."""
+    return file_version(path) or folder_version(path, root)
+
+
 def version_matches(jar_ver, wanted):
     """Whether a jar marked `jar_ver` is for `wanted`: the same version, or `jar_ver` names its family (1.12 for 1.12.2)."""
     return jar_ver == wanted or wanted.startswith(jar_ver + ".")
+
+
+def _vkey(v):
+    """A release version as a comparable tuple (1.20.1 -> (1, 20, 1)); None for anything else (b1.7.3, snapshots)."""
+    return tuple(int(x) for x in v.split(".")) if re.fullmatch(r"\d+(?:\.\d+)*", v or "") else None
+
+
+_NAME_RANGE = re.compile(r"(?<![\d.])(?=(\d+(?:\.\d+)+)-(\d+(?:\.\d+)+)(?![\d.]))")   # overlapping: "3.3.0-1.18-1.20.4" holds 1.18-1.20.4
+
+
+def _in_maven_range(spec, wanted):
+    """Whether `wanted` lies in a Maven version range ("[1.19, 1.20.1]", "[1.13,)", "[1.20.1]", unions "[a,b),[c,d)"); a bare version is a soft
+    requirement and only matches itself."""
+    w = _vkey(wanted)
+    if w is None:
+        return False
+    spec = spec.replace(" ", "")
+    if not spec.startswith(("[", "(")):
+        return spec == wanted
+    for lo_br, body, hi_br in re.findall(r"([\[(])([^\])]*)([\])])", spec):
+        lo, _, hi = body.partition(",") if "," in body else (body, None, body)
+        lk, hk = _vkey(lo) if lo else None, _vkey(hi) if hi else None
+        if lo and lk is None or hi and hk is None:
+            continue
+        if lk is not None and (w < lk or (lo_br == "(" and w == lk)):
+            continue
+        if hk is not None and (w > hk or (hi_br == ")" and w == hk)):
+            continue
+        return True
+    return False
+
+
+def declared_range(path):
+    """The Minecraft version range a jar's own metadata declares (META-INF/mods.toml, its minecraft dependency), or None."""
+    if not path.lower().endswith(".jar"):
+        return None
+    try:
+        import zipfile
+        with zipfile.ZipFile(path) as z:
+            toml = z.read("META-INF/mods.toml").decode("utf-8", "replace")
+    except Exception:  # not a zip, no mods.toml: no declared range
+        return None
+    for block in re.split(r"\[\[\s*dependencies\.", toml)[1:]:
+        if re.search(r'modId\s*=\s*"minecraft"', block):
+            m = re.search(r'versionRange\s*=\s*"([^"]*)"', block)
+            return m.group(1) if m else None
+    return None
+
+
+def jar_serves(path, marked, wanted, by_name=True):
+    """Whether a jar marked `marked` (jar_version) runs on `wanted`: its mark names it, its file name holds a version range containing it
+    ("CrashAssistant-forge-1.19-1.20.1", "packetfixer-3.3.0-1.18-1.20.4"), or its own metadata declares a Minecraft range containing it (a mod's
+    own version read as Minecraft's: "EuphoriaPatcher-1.7.2-r5.6.1" declares [1.13,)). A mark from a version folder (the name names none; by_name False) is meant:
+    only the mark counts then."""
+    if marked and version_matches(marked, wanted):
+        return True
+    if not by_name:
+        return False
+    w = _vkey(wanted)
+    if w is not None:
+        for lo, hi in _NAME_RANGE.findall(os.path.basename(path)):
+            lk, hk = _vkey(lo), _vkey(hi)
+            if (lo in MC_VERSIONS or hi in MC_VERSIONS) and lk[0] == hk[0] == 1 and lk <= hk and lk <= w and (w <= hk or wanted.startswith(hi + ".")):
+                return True
+    spec = declared_range(path)
+    return bool(spec) and _in_maven_range(spec, wanted)
 
 
 def find_jar(fragment, roots=None, version=None):
@@ -245,9 +322,11 @@ def find_jar(fragment, roots=None, version=None):
             return sorted(hits)[0]
         marked = {h: jar_version(h, r) for h in hits}
         if want:
-            tiers = ([h for h in hits if marked[h] and version_matches(marked[h], want)], [h for h in hits if marked[h] is None])
-        else:  # '.': a jar for the host (1.21.1) or one that names no version
-            tiers = ([h for h in hits if marked[h] is None or version_matches(marked[h], "1.21.1")],)
+            tiers = ([h for h in hits if marked[h] and jar_serves(h, marked[h], want, by_name=file_version(h) is not None)],
+                     [h for h in hits if marked[h] is None])
+        else:  # '.': a jar for the host (1.21.1), then one marked nowhere; never one marked for a legacy version (a Forge 1.18 Kotlin for
+            # Forge filed in 1.18.2/)
+            tiers = ([h for h in hits if marked[h] and version_matches(marked[h], "1.21.1")], [h for h in hits if marked[h] is None])
         for tier in tiers:
             if tier:
                 tier = sorted(tier)

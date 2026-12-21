@@ -568,6 +568,57 @@ public final class MixinTargetCompat {
         return holder.value();
     }
 
+    /**
+     * A recipe a {@code @ModifyVariable} put in place of the one {@link #recipeOf} read: its holder, under the id the recipe carries (its own, or the one
+     * the layer knows it by, {@link RecipeCompat#getId}), else the id of the recipe it replaces. The same recipe keeps its holder.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.item.crafting.RecipeHolder<?> withRecipe(net.minecraft.world.item.crafting.RecipeHolder<?> holder,
+            net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        if (holder != null && recipe == holder.value()) return holder;
+        if (recipe == null) return null;
+        net.minecraft.resources.ResourceLocation id = RecipeCompat.getId(recipe);
+        // the placeholder id of a recipe nobody named is no id: the call's own then
+        if ((id == null || RecipeCompat.isPlaceholder(id)) && holder != null) id = holder.id();
+        return id == null ? holder : new net.minecraft.world.item.crafting.RecipeHolder(id, recipe);
+    }
+
+    /** An effect a {@code @ModifyVariable} put in place of the one {@link #effectOf} read: its registry holder (the same effect keeps its holder). */
+    public static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> withEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> holder,
+            net.minecraft.world.effect.MobEffect effect) {
+        if (holder != null && effect == holder.value()) return holder;
+        return effect == null ? null : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
+    }
+
+    /**
+     * An enchantment a {@code @ModifyVariable} put in place of the one {@link #enchantmentOf} read: its live holder (the same enchantment keeps its
+     * holder). One with no holder (no world loaded yet) leaves the call's own enchantment, as a mod's enchantment cannot be named before a world.
+     */
+    public static net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> withEnchantment(
+            net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder, LegacyEnchantment enchantment) {
+        if (enchantment == null) return null;
+        if (holder != null && enchantment.equals(LegacyEnchantments.legacy(holder))) return holder;
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> h = HolderCompat.holderOrNullOf(enchantment);
+        return h == null ? holder : h;
+    }
+
+    /**
+     * The enchantment map a {@code @ModifyVariable} answered in place of the one {@link #enchantmentMap} read, as the stack's enchantments: the entries
+     * the map holds now (the tooltip flag of the call's own enchantments kept). An entry with no holder (no world yet) is left out.
+     */
+    public static net.minecraft.world.item.enchantment.ItemEnchantments withEnchantmentMap(net.minecraft.world.item.enchantment.ItemEnchantments enchantments,
+            java.util.Map<LegacyEnchantment, Integer> map) {
+        if (map == null) return enchantments;
+        net.minecraft.world.item.enchantment.ItemEnchantments.Mutable out = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
+                enchantments == null ? net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY : enchantments);
+        out.removeIf(h -> true);
+        for (var e : map.entrySet()) {
+            var h = HolderCompat.holderOrNullOf(e.getKey());
+            if (h != null && e.getValue() != null) out.set(h, e.getValue());
+        }
+        return out.toImmutable();
+    }
+
     /** {@code Entity.changeDimension(ServerLevel)} became {@code changeDimension(DimensionTransition)}: the destination level the old handler was handed. */
     public static net.minecraft.server.level.ServerLevel destinationLevel(net.minecraft.world.level.portal.DimensionTransition transition) {
         return transition.newLevel();

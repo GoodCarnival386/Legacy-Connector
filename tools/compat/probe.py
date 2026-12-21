@@ -356,6 +356,9 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
                     rec["loadPathSymbols"] = [f"{x.replace('/', '.')} (in {holders[next(kk for kk in holders if kk[1] == x)][0][0].replace('/', '.').rsplit('.', 1)[-1]})" for x in onload[:5]]
                 except Exception as e:
                     print(f"  load-path scan of {j.name} failed: {e}", flush=True)
+                dead_code = sorted(dotted(sym["k"], sym["s"]) for sym in entry["syms"] if sym.get("deadPrivate"))
+                if dead_code:
+                    rec["deadCode"] = dead_code   # held only by private methods nothing in the jar reaches: a note, the rating stays
                 for sym in entry["syms"]:
                     soft_rows.append((j.name, sym["k"], sym["s"], sym["area"], sym["dep"], sym["holderClass"], "hard" if soft_links.sym_is_hard(sym, entry["deps"]) else "soft"))
             except Exception as e:   # unreadable jar: no verdict, it keeps the plain "unresolved" rating
@@ -493,7 +496,8 @@ def note_links(rec, layer):
     if k == "soft":
         off = ", ".join(rec.get("softOff") or []) or "optional integrations"
         return (f"{base}starts: its {rec.get('unresolved', 0)} unresolved reference(s) sit only in code that nothing runs at startup "
-                f"(optional integrations that are off: {off}; the layer's stand-ins throw only if that code is used). The game was not started: this is a structural verdict, not a play test.")
+                f"(optional integrations that are off: {off}; the layer's stand-ins throw only if that code is used). The game was not started: this is a structural verdict, not a play test."
+                + unresolved_notes(rec))
     if k in ("links", "stubs"):
         stubs = rec.get("synthesizedMembers", 0)
         text = f"{base}translates offline and everything it uses exists ({rec.get('classes', 0)} classes)."
@@ -516,8 +520,18 @@ def note_links(rec, layer):
     text = f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
     if rec.get("loadPath"):   # 1.20.1: unresolved references that run while the game loads (static initializers, constructors, registration, setup events)
         text += f" {rec['loadPath']} of them sit on the load path and stop the mod from loading: {', '.join(rec.get('loadPathSymbols', []))}."
-    for sym, proof in (rec.get("modDefects") or {}).items():   # tools/compat/mod-defects.tsv
+    return text + unresolved_notes(rec)
+
+
+def unresolved_notes(rec):
+    """The notes on single unresolved references, for any rating: proven mod defects (tools/compat/mod-defects.tsv) and dead code."""
+    text = ""
+    for sym, proof in (rec.get("modDefects") or {}).items():
         text += f" Not a layer gap ({sym.rsplit('.', 1)[-1]}, the mod's own defect): {proof}."
+    dead = rec.get("deadCode") or []
+    if dead:
+        text += (f" Dead code ({', '.join(x.rsplit('.', 1)[-1] for x in dead[:5])}{' ...' if len(dead) > 5 else ''}): held only by private methods that nothing"
+                 " in the jar calls (no call, method handle, lambda or name in a string); the rating does not count on it.")
     return text
 
 

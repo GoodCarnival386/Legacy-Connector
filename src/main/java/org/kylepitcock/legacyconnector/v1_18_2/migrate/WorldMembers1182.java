@@ -220,4 +220,24 @@ public final class WorldMembers1182 {
     public static boolean ignoreDurabilityDrop(net.minecraft.world.item.ItemStack stack, int level, java.util.Random random) {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop(stack, level, Random1182.source(random));
     }
+
+    /**
+     * 1.18.2's {@code Mob.enchantSpawnedArmor(chance, slot)}: the slot's item, if any, is enchanted with probability {@code 0.5 * chance} at level
+     * {@code 5 + chance * random(18)} with the enchanting table's enchantments, the 1.18.2 rule (1.21.1's version takes a difficulty and a provider).
+     */
+    public static void enchantSpawnedArmor(net.minecraft.world.entity.Mob mob, float chance, net.minecraft.world.entity.EquipmentSlot slot) {
+        net.minecraft.world.item.ItemStack stack = mob.getItemBySlot(slot);
+        net.minecraft.util.RandomSource random = mob.getRandom();
+        if (stack.isEmpty() || random.nextFloat() >= 0.5F * chance) return;
+        net.minecraft.core.RegistryAccess access = mob.level().registryAccess();
+        var table = access.registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getTag(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE);
+        mob.setItemSlot(slot, net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(random, stack, (int) (5.0F + chance * random.nextInt(18)),
+                access, table));
+    }
+
+    /** The search time {@code LocateCommand.showLocateResult} reports since 1.19.3 (1.18.2's form had none): none measured. */
+    public static java.time.Duration noSearchTime() {
+        return java.time.Duration.ZERO;
+    }
 }
