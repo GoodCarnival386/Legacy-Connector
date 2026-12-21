@@ -57,6 +57,36 @@ public final class Blend1201 {
         else RenderSystem.blendFunc(m.srcColor(), m.dstColor());
     }
 
+    /** One modern {@link BlendMode} per mode, and back: a mod reads a shader's mode and may hand the same object back as the last one applied. */
+    private static final java.util.Map<Mode, BlendMode> AS_BLEND_MODE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<BlendMode, Mode> FROM_BLEND_MODE = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * 1.20.1's {@code ShaderInstance.blend} (the field 1.21.1 dropped): the shader's 1.20.1 blend entry, or the vanilla mode every 1.20.1 core shader
+     * declared for a shader without one.
+     */
+    public static BlendMode shaderBlend(net.minecraft.client.renderer.ShaderInstance shader) {
+        Mode m = shader instanceof Holder h ? h.legacyconnector$blend1201() : null;
+        return asBlendMode(m != null ? m : VANILLA);
+    }
+
+    static BlendMode asBlendMode(Mode mode) {
+        return AS_BLEND_MODE.computeIfAbsent(mode, k -> {
+            BlendMode b = k.toBlendMode();
+            FROM_BLEND_MODE.put(b, k);
+            return b;
+        });
+    }
+
+    /**
+     * A write of 1.20.1's {@code BlendMode.lastApplied}: a mod that marks a shader's mode as applied (so the shader's next bind keeps the blend it set
+     * itself). A mode that came from {@link #shaderBlend} becomes the cache; any other leaves no known last mode, so the next bind applies its mode.
+     * Render thread.
+     */
+    public static void setLastApplied(BlendMode mode) {
+        lastApplied = mode == null ? null : FROM_BLEND_MODE.get(mode);
+    }
+
     /** The cached last mode, for tests. */
     static Mode lastApplied() {
         return lastApplied;

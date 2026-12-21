@@ -138,6 +138,31 @@ public final class Mc1201Hierarchy {
         return out;
     }
 
+    /**
+     * The Minecraft and NeoForge super types of a Minecraft/NeoForge class, nearest first (super classes before interfaces on each level), without the
+     * class itself; empty for a class that is not one of them.
+     */
+    public static List<String> minecraftSupersOf(String name) {
+        Map<String, McClass> m = mc();
+        if (name == null || !m.containsKey(name)) return List.of();
+        List<String> out = new java.util.ArrayList<>();
+        Set<String> seen = new HashSet<>(List.of(name));
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(name));
+        while (!todo.isEmpty()) {
+            McClass c = m.get(todo.poll());
+            if (c == null) continue;
+            List<String> next = new java.util.ArrayList<>();
+            if (c.superName() != null) next.add(c.superName());
+            next.addAll(List.of(c.interfaces()));
+            for (String s : next) {
+                if (s == null || s.isEmpty() || !seen.add(s)) continue;
+                out.add(s);
+                todo.add(s);
+            }
+        }
+        return out;
+    }
+
     /** Test hook: replaces the Minecraft class tree (name to {super, interface...}); {@code null} goes back to the real tree, read again on next use. */
     static void setMinecraftForTests(Map<String, String[]> classes) {
         if (classes == null) {
@@ -343,6 +368,9 @@ public final class Mc1201Hierarchy {
     private static final Map<String, String> STAND_IN_SUPERS = Map.ofEntries(
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer", "com/mojang/blaze3d/vertex/VertexConsumer"),
             Map.entry(MIG + "LegacyQuadBakingVertexConsumer$Buffered", MIG + "LegacyQuadBakingVertexConsumer"),
+            // 1.20.1's exact and ranged state property matchers: a mod's frame holding either kind merges at the matcher stand-in
+            Map.entry(MIG + "LegacyPropertyMatcher1201$Exact", MIG + "LegacyPropertyMatcher1201"),
+            Map.entry(MIG + "LegacyPropertyMatcher1201$Ranged", MIG + "LegacyPropertyMatcher1201"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
             Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
             // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item

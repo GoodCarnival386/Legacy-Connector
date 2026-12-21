@@ -14,6 +14,24 @@ public final class Splashes1192 {
         return renderer == null ? null : text(renderer);
     }
 
+    private static volatile Field titleSplashField;
+
+    /** A read of {@code TitleScreen.splash} (the text until 1.19.2; 1.20 keeps a {@code SplashRenderer}, null until the screen's first init). */
+    public static String titleSplash(net.minecraft.client.gui.screens.TitleScreen screen) {
+        try {
+            Field f = titleSplashField;
+            if (f == null) {
+                f = net.minecraft.client.gui.screens.TitleScreen.class.getDeclaredField("splash");
+                f.setAccessible(true);
+                titleSplashField = f;
+            }
+            SplashRenderer renderer = (SplashRenderer) f.get(screen);
+            return renderer == null ? null : text(renderer);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
     private static volatile Field splashField;
 
     /** The text a {@code SplashRenderer} draws (a private field in 1.21.1). */

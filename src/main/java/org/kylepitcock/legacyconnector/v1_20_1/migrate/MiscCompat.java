@@ -36,6 +36,14 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 public final class MiscCompat {
     private MiscCompat() {}
 
+    /**
+     * DFU 6's {@code Codec.optionalField(name, codec)} (1.20.1): a value that fails to parse reads as absent. DFU 7 made the two-argument form strict and
+     * added a {@code lenient} flag; the old behaviour is the lenient one.
+     */
+    public static <F> com.mojang.serialization.MapCodec<java.util.Optional<F>> optionalField(String name, com.mojang.serialization.Codec<F> codec) {
+        return com.mojang.serialization.Codec.optionalField(name, codec, true);
+    }
+
     /** {@code PackResources.location()} of a pack written for 1.20.1, which only has {@code packId()}. */
     /**
      * {@code StringRepresentable.fromEnum(Enum::values)}: a mod that copies vanilla's own pattern for {@code ArmorMaterials} (Brutality) hands in the values of the
@@ -450,7 +458,9 @@ public final class MiscCompat {
 
     /** The 1.20.1 wire form of a stack: present flag, item registry id, count, NBT. Independent of the registry access, so it works on any buffer. */
     public static FriendlyByteBuf writeItem(FriendlyByteBuf buf, ItemStack stack) {
-        if (stack.isEmpty()) {
+        // an item that was never registered (an entry of a mod left out, a stand-in): 1.16/1.20.1 wrote its id -1, which reads as air on the other
+        // side; 1.21.1's encoder throws on its unbound holder ("Trying to access unbound value") and stopped the server sending PneumaticCraft's trades
+        if (stack.isEmpty() || !ItemStackNbt.registered(stack.getItem())) {
             buf.writeBoolean(false);
         } else {
             buf.writeBoolean(true);
@@ -1273,17 +1283,13 @@ public final class MiscCompat {
         return 1;
     }
 
-    /** {@code ItemStack.getAttributeModifiers(slot)}: the modifiers of the attribute component that apply in that slot. */
+    /**
+     * {@code ItemStack.getAttributeModifiers(slot)}: the layer's put-back of the method ({@link LegacyAttributeSlots}), so legacy mods' injections into it
+     * apply to their own calls as on Forge: the stack's modifiers in that slot, {@code ItemAttributeModifierEvent} included.
+     */
     public static com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>
             getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
-        com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
-                com.google.common.collect.ArrayListMultimap.create();
-        net.minecraft.world.item.component.ItemAttributeModifiers mods = stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
-                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
-        for (net.minecraft.world.item.component.ItemAttributeModifiers.Entry e : mods.modifiers()) {
-            if (e.slot().test(slot)) out.put(e.attribute().value(), e.modifier());
-        }
-        return out;
+        return (Object) stack instanceof LegacyAttributeSlots slots ? slots.getAttributeModifiers(slot) : AttributeSlots1201.base(stack, slot);
     }
 
     /** {@code EnchantedBookItem.getEnchantments(stack)}: the stored enchantments as the list of {@code {id, lvl}} compounds. */

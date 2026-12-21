@@ -186,6 +186,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+  - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
+    (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
+    `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
+    with an exception. Tests: `UnsafeCompatTest`, `JavaCompatRedirectsTest`.
   - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
     filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime), `ModJarFilesTest` (runtime: a library opening another mod's
     class-only file by path finds its unchanged data files), `ModJarFileRows1201Test` (loader).
@@ -998,6 +1002,9 @@ of the same class is by design), rows repeated word for word in the other tables
 does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
+Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
+chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
+(`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them).
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

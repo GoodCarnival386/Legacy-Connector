@@ -85,6 +85,8 @@ public final class RegistrySuppliers1165 {
         if (supplier instanceof HolderSupplier<T> h) return h.holder();
         Object v = supplier.get();
         if (v instanceof Holder<?> h) return (Holder<T>) h;
+        // a biome: the world registry's entry (a chunk holding a direct biome cannot be saved), found by the id a mod registered it under in code
+        if (v instanceof net.minecraft.world.level.biome.Biome biome) return (Holder<T>) (Holder<?>) org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.serverHolder(biome);
         return v == null ? null : Holder.direct((T) v);
     }
 }

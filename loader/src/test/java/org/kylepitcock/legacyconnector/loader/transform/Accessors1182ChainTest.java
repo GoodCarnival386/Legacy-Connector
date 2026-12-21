@@ -84,6 +84,15 @@ class Accessors1182ChainTest {
         assertEquals("noiseRandom", T.members.get(key));
     }
 
+    /** ATM7 boot f48: structure_gel's jigsaw pieces place their templates with the piece's template manager, renamed with its type in 1.19. */
+    @Test
+    void theJigsawPieceTemplateManagerIsStructureTemplateManager() {
+        String key = T.members.keySet().stream()
+                .filter(k -> k.startsWith("net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece.structureManager")).findFirst().orElse(null);
+        assertNotNull(key, "a rename row for PoolElementStructurePiece.structureManager");
+        assertEquals("structureTemplateManager", T.members.get(key));
+    }
+
     @Test
     void theBlockPredicateResultOfARegistryIsTheResultItself() {
         var call = Mc1201Tables.forSource("1.18.2").calls.get(

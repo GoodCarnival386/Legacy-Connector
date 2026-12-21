@@ -60,7 +60,7 @@ public final class ClientGaps1192 {
 
     /** {@code sprite.mainImage} (1.19.3 moved the mip levels to the sprite's contents). */
     public static com.mojang.blaze3d.platform.NativeImage[] mainImage(TextureAtlasSprite sprite) {
-        return sprite.contents().byMipLevel;
+        return LegacyAtlasSprite1192.mainImage(sprite);
     }
 
     private static volatile Field atlasField;
@@ -162,6 +162,11 @@ public final class ClientGaps1192 {
             if (tab.modern == selected || key != null && key.equals(tab.modernKey())) return tab.getId();
         }
         return -1;
+    }
+
+    /** {@code CreativeModeInventoryScreen.selectedTab} (a static int index in 1.19.2): the same answer as {@link #getSelectedTab}. */
+    public static int selectedTabIndex() {
+        return getSelectedTab(null);
     }
 
     private static final Map<Object, Boolean> FOCUSED = new MapMaker().weakKeys().makeMap();

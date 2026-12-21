@@ -26,7 +26,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/TRSRTransformer1165	org/
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeTagHandler1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/UseHoeEvent1165	net/neoforged/neoforge/event/entity/player/PlayerEvent
-org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165	net/neoforged/neoforge/client/event/RenderTooltipEvent
 org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPostText1165	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165
 org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPostBackground1165	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165
 org/kylepitcock/legacyconnector/v1_16_5/migrate/DepthAverageConfiguration1165	java/lang/Object
@@ -58,8 +58,8 @@ org/kylepitcock/legacyconnector/v1_16_5/client/ICloudRenderHandler1165	java/lang
 org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherRenderHandler1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/IWeatherParticleRenderHandler1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165	net/neoforged/neoforge/client/gui/widget/ExtendedButton
-org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	net/neoforged/bus/api/Event
-org/kylepitcock/legacyconnector/v1_16_5/client/RenderFogEvent1165	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyForgeEvent
+org/kylepitcock/legacyconnector/v1_16_5/client/FogDensity1165	net/neoforged/neoforge/client/event/ViewportEvent
+org/kylepitcock/legacyconnector/v1_16_5/client/RenderFogEvent1165	net/neoforged/neoforge/client/event/ViewportEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165	net/neoforged/neoforge/event/entity/EntityEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/PlaySoundAtEntity1165	net/neoforged/neoforge/event/entity/EntityEvent
 org/kylepitcock/legacyconnector/v1_16_5/migrate/EnteringChunk1165	net/neoforged/neoforge/event/entity/EntityEvent
@@ -239,5 +239,6 @@ org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165	net/minecraft/worl
 org/kylepitcock/legacyconnector/v1_16_5/client/AssetIndex1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165	net/minecraft/client/resources/ClientPackSource
 org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165	net/minecraft/world/level/block/CauldronBlock
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldPreset1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	java/lang/Object

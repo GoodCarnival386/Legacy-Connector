@@ -71,6 +71,21 @@ public final class SoftLink1201 implements Opcodes {
         int sites;
         /** The subset of the symbols above that a mixin class's handler bodies refer to (kind and symbol as in {@link #symbolList()}). */
         final Set<String> mixinSymbols = new TreeSet<>();
+        /**
+         * Where each stubbed symbol (kind and symbol as in {@link #symbolList()}) is referred to: {@code class.method(desc)} per site, for the offline gap
+         * report, which judges a symbol whose every site is data generation code like the data generators' own references. Not read by the translation.
+         */
+        final Map<String, Set<String>> symbolSites = new java.util.TreeMap<>();
+
+        /** Records the symbols {@code method} added to the sets (they were emptied before it ran) as sites of {@code site}, then puts the earlier ones back. */
+        void recordSites(String site, Set<String> classes, Set<String> methods, Set<String> fields) {
+            for (String c : missingClasses) symbolSites.computeIfAbsent("class " + c, k -> new TreeSet<>()).add(site);
+            for (String m : missingMethods) symbolSites.computeIfAbsent("method " + m, k -> new TreeSet<>()).add(site);
+            for (String f : missingFields) symbolSites.computeIfAbsent("field " + f, k -> new TreeSet<>()).add(site);
+            missingClasses.addAll(classes);
+            missingMethods.addAll(methods);
+            missingFields.addAll(fields);
+        }
 
         int symbols() {
             return missingClasses.size() + missingMethods.size() + missingFields.size();
@@ -87,11 +102,11 @@ public final class SoftLink1201 implements Opcodes {
             return out;
         }
 
-        /** What a stand-in field does for this mod: its reads give the default value, its writes are dropped (an mc-calls row needs a $set$ form for those). */
+        /** What a stand-in field does for this mod: reads give the default value; a field the mod also writes keeps its values in the side store. */
         private String fieldEffect(String field) {
             boolean written = writtenFields.contains(field), read = readFields.contains(field) || !written;
-            return read && written ? "read and written: reads give the default value (an array: empty), writes are dropped"
-                    : written ? "written only: writes are dropped" : "reads give the default value";
+            return read && written ? "read and written: kept per object in the layer's side store (a read gives what the mod wrote, the default before)"
+                    : written ? "written only: kept in the side store, nothing reads it" : "reads give the default value";
         }
 
         /** {@code class owner}, {@code method owner.name(desc)}, {@code field owner.name:desc} per symbol (the offline gap report keeps them as unresolved). */
@@ -154,9 +169,28 @@ public final class SoftLink1201 implements Opcodes {
         return this;
     }
 
+    private Mc1201Tables tables;
+
+    /** The forward stages' tables: a removed method whose super calls a {@code @special} row answers gets that row's body (see {@link #call}). */
+    SoftLink1201 tables(Mc1201Tables t) {
+        this.tables = t;
+        return this;
+    }
+
+    /** Every field the mod set ({@code owner.name:desc} as written): a missing one of these keeps its value in the side store when the mod reads it too. */
+    private final Set<String> writtenByMod = new HashSet<>();
+
     SoftLink1201(Iterable<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         this.hierarchy = hierarchy;
         for (ClassNode n : nodes) mod.put(n.name, n);
+        for (ClassNode n : nodes) {
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode in : m.instructions) {
+                    if (in instanceof FieldInsnNode f && (f.getOpcode() == PUTFIELD || f.getOpcode() == PUTSTATIC)) writtenByMod.add(f.owner + "." + f.name + ":" + f.desc);
+                }
+            }
+        }
         for (ClassNode n : nodes) {
             List<String> targets = mixinTargets(n);
             if (targets.isEmpty()) continue;
@@ -612,6 +646,11 @@ public final class SoftLink1201 implements Opcodes {
         if ((node.invisibleAnnotations != null && node.invisibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))
                 || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))) return mixinBodies(node);
         int changes = 0;
+        // what the class itself stubs (interfaces, handlers of absent events) has the class as its site: {@code class.<class>}
+        Set<String> earlierClasses = new TreeSet<>(stats.missingClasses), earlierMethods = new TreeSet<>(stats.missingMethods), earlierFields = new TreeSet<>(stats.missingFields);
+        stats.missingClasses.clear();
+        stats.missingMethods.clear();
+        stats.missingFields.clear();
         if (missingClass(node.superName)) unfixable.add(node.superName + " (superclass of " + node.name + ")");
         for (Iterator<String> it = node.interfaces.iterator(); it.hasNext(); ) {
             String i = it.next();
@@ -636,10 +675,21 @@ public final class SoftLink1201 implements Opcodes {
             changes++;
         }
         if (restoredOn.contains(node.name)) changes++;
+        stats.recordSites(node.name + ".<class>", earlierClasses, earlierMethods, earlierFields);
         lazyBodies.clear();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
-            int c = method(m);
+            // the symbols this method stubs, as its sites (the sets are emptied for the call and the earlier symbols put back: nothing reads them meanwhile)
+            Set<String> classes = new TreeSet<>(stats.missingClasses), methods = new TreeSet<>(stats.missingMethods), fields = new TreeSet<>(stats.missingFields);
+            stats.missingClasses.clear();
+            stats.missingMethods.clear();
+            stats.missingFields.clear();
+            int c;
+            try {
+                c = method(m);
+            } finally {
+                stats.recordSites(node.name + "." + m.name + m.desc, classes, methods, fields);
+            }
             if (c > 0) {
                 m.maxStack += 3;
                 recordHolders(node, m);
@@ -1032,7 +1082,7 @@ public final class SoftLink1201 implements Opcodes {
                         stats.missingFields.add(sym);
                         (fi.getOpcode() == PUTFIELD || fi.getOpcode() == PUTSTATIC ? stats.writtenFields : stats.readFields).add(sym);
                     }
-                    repl = field(fi);
+                    repl = !cls && writtenByMod.contains(fi.owner + "." + fi.name + ":" + fi.desc) ? storedField(fi) : field(fi);
                 }
             } else if (in instanceof TypeInsnNode ti && missingClass(Type.getObjectType(ti.desc).getSort() == Type.ARRAY
                     ? element(Type.getObjectType(ti.desc)) : ti.desc)) {
@@ -1230,6 +1280,16 @@ public final class SoftLink1201 implements Opcodes {
         InsnList l = new InsnList();
         Type r = Type.getReturnType(desc);
         String name = symbol.substring(symbol.indexOf('.') + 1, symbol.indexOf('(') < 0 ? symbol.length() : symbol.indexOf('('));
+        // a method the game removed whose super calls a table row answers with its old body (1.19.2 AbstractWidget.renderBg, an empty hook): a virtual
+        // call without an override in the jar did exactly that before 1.21.1, so it gets the same body and is not reported
+        Mc1201Tables.Call known = receiver && classExists && owner != null && tables != null ? tables.specialRuleFor(name, desc) : null;
+        if (known != null && known.helperDesc() == null && assignable(owner, known.owner(), new HashSet<>())) {
+            stat(symbol + " @ " + (current == null ? "?" : current.name), "known");
+            stats.missingMethods.remove(symbol);   // linked to that body: not a gap of the mod
+            stats.adapted.add("method " + symbol + " -> " + known.helper() + "." + known.helperName() + " (the body of its super-call row)");
+            l.add(new MethodInsnNode(INVOKESTATIC, known.helper(), known.helperName(), "(L" + known.owner() + ";" + desc.substring(1), false));
+            return l;
+        }
         boolean fluent = receiver && classExists && owner != null && r.getSort() == Type.OBJECT && !owner.startsWith("[")
                 && assignable(owner, r.getInternalName(), new HashSet<>());
         SoftShape1201.Decision d = SoftShape1201.decide(name, desc, fluent, construction, classExists);
@@ -1292,6 +1352,54 @@ public final class SoftLink1201 implements Opcodes {
         l.add(new LdcInsnNode(symbol));
         l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "unresolved", "(Ljava/lang/String;)Ljava/lang/UnsupportedOperationException;", false));
         l.add(new InsnNode(ATHROW));
+        return l;
+    }
+
+    /**
+     * A missing field the mod writes: kept per receiver in the runtime's side store ({@code SoftLink1201Runtime.fieldGet*}/{@code fieldSet*}), so a
+     * read gives what the mod wrote on that object (a static field: one slot), and before any write the default {@link #field} would give. Another
+     * class's reads of the field are rewritten the same way, so they see the value too.
+     */
+    private static InsnList storedField(FieldInsnNode fi) {
+        InsnList l = new InsnList();
+        Type t = Type.getType(fi.desc);
+        String sym = fi.owner + "." + fi.name + ":" + fi.desc;
+        boolean ref = t.getSort() == Type.OBJECT || t.getSort() == Type.ARRAY;
+        String letter = switch (t.getSort()) {
+            case Type.LONG -> "J";
+            case Type.FLOAT -> "F";
+            case Type.DOUBLE -> "D";
+            case Type.OBJECT, Type.ARRAY -> "L";
+            default -> "I";
+        };
+        String value = ref ? "Ljava/lang/Object;" : letter;
+        switch (fi.getOpcode()) {
+            case GETSTATIC, GETFIELD -> {
+                if (fi.getOpcode() == GETSTATIC) l.add(new InsnNode(ACONST_NULL));
+                l.add(new LdcInsnNode(sym));
+                if (ref) {
+                    readDefault(l, fi, t);
+                    l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "fieldGetL", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;", false));
+                    l.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, t.getSort() == Type.ARRAY ? t.getDescriptor() : t.getInternalName()));
+                } else {
+                    l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "fieldGet" + letter, "(Ljava/lang/Object;Ljava/lang/String;)" + letter, false));
+                }
+            }
+            default -> {
+                if (fi.getOpcode() == PUTSTATIC) {
+                    // the static slot's receiver (null) goes under the value
+                    l.add(new InsnNode(ACONST_NULL));
+                    if (t.getSize() == 2) {
+                        l.add(new InsnNode(DUP_X2));
+                        l.add(new InsnNode(POP));
+                    } else {
+                        l.add(new InsnNode(SWAP));
+                    }
+                }
+                l.add(new LdcInsnNode(sym));
+                l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "fieldSet" + letter, "(Ljava/lang/Object;" + value + "Ljava/lang/String;)V", false));
+            }
+        }
         return l;
     }
 

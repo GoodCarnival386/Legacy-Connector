@@ -969,3 +969,27 @@ net/minecraft/sounds/SoundEvent	CODEC	Lcom/mojang/serialization/Codec;	-	none	or
 # 1.19.2 NetherFeatures vegetation providers (bootstrap locals since 1.19.3): the same weighted lists
 net/minecraft/data/worldgen/features/NetherFeatures	CRIMSON_VEGETATION_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.crimsonVegetationProvider
 net/minecraft/data/worldgen/features/NetherFeatures	WARPED_VEGETATION_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.warpedVegetationProvider
+# the special recipe serializers, typed SimpleRecipeSerializer to 1.19.2 (LegacySimpleRecipeSerializer1192 after the rename): RecipeSerializer since 1.20
+# (moved from forward/1.16.5: 1.18.2 and 1.19.2 jars read them the same way)
+net/minecraft/world/item/crafting/RecipeSerializer	ARMOR_DYE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BOOK_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	MAP_EXTENDING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_ROCKET	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR_FADE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	TIPPED_ARROW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	BANNER_DUPLICATE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHIELD_DECORATION	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SHULKER_BOX_COLORING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	SUSPICIOUS_STEW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
+# 1.19.3 made the creative screen's selected tab a CreativeModeTab: the 1.19.2 index is the legacy tab that is (or took over) the selected one
+net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	selectedTab	I	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192.selectedTabIndex
+# ATM 7 lane (2026-12-21): static fields that lasted to 1.19.2 (the 1.16.5 rows; 1.17.1 to 1.19.2 jars do not pass stage A1):
+# LIQUID_CARVERS (read as CARVERS, the status before it)
+net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-
+# TitleScreen.ACCESSIBILITY_TEXTURE (to 1.19.2): the accessibility icon, a sprite now (as AbstractWidget's, forward/1.20.1)
+net/minecraft/client/gui/screens/TitleScreen	ACCESSIBILITY_TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat.accessibilityTexture
+# SoundEvents.GOAT_HORN_SOUND_VARIANTS (to 1.19.2): a list of sound events then, of holders since 1.19.3; read as the sound events
+net/minecraft/sounds/SoundEvents	GOAT_HORN_SOUND_VARIANTS	Lcom/google/common/collect/ImmutableList;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192.goatHornSounds

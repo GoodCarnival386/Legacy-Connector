@@ -16,6 +16,8 @@ net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	instance	L
 net/minecraft/world/level/block/Blocks	GRASS_PATH	Lnet/minecraft/world/level/block/Block;	DIRT_PATH	Lnet/minecraft/world/level/block/Block;	-
 net/minecraft/world/item/Items	GRASS_PATH	Lnet/minecraft/world/item/Item;	DIRT_PATH	Lnet/minecraft/world/item/Item;	-
 # 1.17 moved the cauldron's water level to the water cauldron
+# 1.16's cauldron level 0..3 for a mod's own blocks (vanilla's water cauldron keeps 1..3 through CauldronBlock.LEVEL below; Cauldron1165)
+net/minecraft/world/level/block/state/properties/BlockStateProperties	LEVEL_CAULDRON	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165.level
 net/minecraft/world/level/block/CauldronBlock	LEVEL	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.cauldronLevel
 # 1.16 ConfiguredSurfaceBuilders (Mojang: data/worldgen/SurfaceBuilders) constants: named stand-ins (ConfiguredSurfaceBuilder1165)
 net/minecraft/data/worldgen/SurfaceBuilders	BADLANDS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
@@ -130,8 +132,6 @@ net/minecraft/data/worldgen/TaigaVillagePools	START	Lnet/minecraft/world/level/l
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.configuredSupplierCodec
 # ConfiguredFeature.DIRECT_CODEC: 1.16 code decodes its own JSON in 1.16's form with plain ops (Features1165.directCodec converts it, adds the registries)
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	DIRECT_CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.directCodec
-# ModelBakery.STATIC_DEFINITIONS: 1.21.1 keeps the map private and immutable (BlockStateModelLoader); what mods add is kept, not loaded (RemovedFields1165)
-net/minecraft/client/resources/model/ModelBakery	STATIC_DEFINITIONS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.staticDefinitions
 # batch data-maps (2026-12-18, round 4, wide rows): 1.16 GiveGiftToHero.gifts (profession to loot table location); NeoForge gives the gifts
 # from its raid_hero_gifts data map, which the generated pack fills with what mods put here (DataMaps1165)
 net/minecraft/world/entity/ai/behavior/GiveGiftToHero	gifts	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/DataMaps1165.gifts
@@ -164,9 +164,7 @@ org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	renderObje
 # link gaps (tooling lane, 2026-12-18): Stats.PLAY_ONE_MINUTE (1.17: PLAY_TIME)
 net/minecraft/stats/Stats	PLAY_ONE_MINUTE	Lnet/minecraft/resources/ResourceLocation;	PLAY_TIME	Lnet/minecraft/resources/ResourceLocation;	-
 # 1.16 built-in dimension types (1.18 made them data): the game's own (RegistrySuppliers1165.dimensionType)
-net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_NETHER	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
-net/minecraft/world/level/dimension/DimensionType	DEFAULT_END	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 # 1.16's NoiseGeneratorSettings.BUILTIN_OVERWORLD: the game's overworld settings
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165.builtinOverworld
@@ -190,8 +188,6 @@ net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/level
 net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
 # 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
 net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
-# r10-other-mc: 1.16's HEIGHTMAPS status (between SPAWN and FULL) is gone: SPAWN is the last status before FULL
-net/minecraft/world/level/chunk/status/ChunkStatus	HEIGHTMAPS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	SPAWN	-	-
 # r10-other-mc: GameType.NOT_SET (the previous game mode of a player who never changed it) is null since 1.17
 net/minecraft/world/level/GameType	NOT_SET	Lnet/minecraft/world/level/GameType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165.notSet
 # removed screen fields (session mc1165-fc-screens, 2026-12-18): the selected creative tab's index (1.19.3 keeps the tab), the accessibility options
@@ -200,24 +196,6 @@ net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen	OPTIONS	[Lor
 # r10-block-item (1.16.5 round 10): static fields 1.17-1.21 removed: the axe's materials, the skull's session service
 net/minecraft/world/item/AxeItem	DIGGABLE_MATERIALS	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.axeMaterials
 net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
-# r10-block-item: 1.16's special recipe serializers (SpecialRecipeSerializer then, a LegacySimpleRecipeSerializer1192 after the 1.19.2 rename): typed RecipeSerializer since 1.20
-net/minecraft/world/item/crafting/RecipeSerializer	ARMOR_DYE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	BOOK_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	MAP_CLONING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	MAP_EXTENDING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_ROCKET	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	FIREWORK_STAR_FADE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	TIPPED_ARROW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	BANNER_DUPLICATE	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	SHIELD_DECORATION	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	SHULKER_BOX_COLORING	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	SUSPICIOUS_STEW	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
-# r10-entity-ai: 1.16's TropicalFish.COMMON_VARIANTS were packed ints (Variants1165)
-net/minecraft/world/entity/animal/TropicalFish	COMMON_VARIANTS	[I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.fishCommonVariants
-# r10-entity-ai: 1.16's Sheep.COLORARRAY_BY_COLOR (each dye's wool colour as float RGB; 1.21 keeps packed colours; a live view, so a put recolours the wool)
-net/minecraft/world/entity/animal/Sheep	COLORARRAY_BY_COLOR	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201.sheepColorArrays
 # r10-entity-ai: 1.16's Motive constants (painting variants; 1.19 a data registry: the vanilla variant of the name, Variants1165.motive)
 net/minecraft/world/entity/decoration/PaintingVariant	KEBAB	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
 net/minecraft/world/entity/decoration/PaintingVariant	AZTEC	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
@@ -254,8 +232,6 @@ net/minecraft/core/Registry	CONFIGURED_SURFACE_BUILDER_REGISTRY	Lnet/minecraft/r
 net/minecraft/server/MinecraftServer	USERID_CACHE_FILE	Ljava/io/File;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.userIdCacheFile
 # commands (round 10, fork B): 1.16's biome suggestions (LocateBiomeCommand1165)
 net/minecraft/commands/synchronization/SuggestionProviders	AVAILABLE_BIOMES	Lcom/mojang/brigadier/suggestion/SuggestionProvider;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165.availableBiomes
-# 1.16 chunk statuses 1.18 removed read as the status at their place in 1.21.1's list: HEIGHTMAPS was the last before FULL (SPAWN), LIQUID_CARVERS followed CARVERS
-net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-
 # r21: 1.16 BlockStateProviderType.FOREST_FLOWER_PROVIDER: a unit type of vanilla's flower forest provider (ForestFlowerProvider1165)
 net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType	FOREST_FLOWER_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowerProvider1165.forestFlowerProvider
 # #659 group 4: protected statics 1.16 subclasses read through their own class. Entity's and Block's log4j LOGGER (private slf4j loggers since 1.17);

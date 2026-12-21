@@ -167,6 +167,23 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aGetterOfAFieldWhoseTypeBecameASubTypeIsReSigned() {
+        // 1.16 MainMenuScreen.realmsNotificationsScreen was a Screen; TitleScreen's is a RealmsNotificationsScreen: @Accessor("realmsNotificationsScreen") Screen get()
+        String title = "net/minecraft/client/gui/screens/TitleScreen";
+        ClassNode n = mixin("m/TitleAccess", title);
+        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getRealmsScreenOfMod", "()Lnet/minecraft/client/gui/screens/Screen;", null, null);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "realmsNotificationsScreen"));
+        get.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(get);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        List<String> done = Mixin1201.resignCompatibleAccessors(n, List.of(title), new Mc1201Hierarchy(), st);
+        assertEquals(1, done.size(), done.toString());
+        assertEquals("()Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;", get.desc);
+    }
+
+    @Test
     void anInvokerWithoutAValueThatLostItsTargetGoesAndTheAccessorsStay() {
         // Balm's screen accessor: @Invoker callRenderSlot(PoseStack, Slot) (1.21.1: renderSlot(GuiGraphics, Slot)) beside @Accessor getImageWidth
         String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
@@ -353,6 +370,20 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void accessorNamedAfterA1165SrgIdTakesTheMojangNameWhenTheRefmapKeyWasRenamed() {
+        // a 1.16 accessor setField_238438_l_(float) implies the field field_238438_l_; Mcp1165Names renamed the refmap's key and value to x, so the
+        // implied id finds no entry there and is the reference itself (1.21.1: Font$StringRenderOutput.x)
+        ClassNode n = mixin("m/RenderOutputAccessor", "net/minecraft/client/gui/Font$StringRenderOutput");
+        MethodNode h = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setField_238438_l_", "(F)V", null, null);
+        h.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/RenderOutputAccessor", Map.of("x", "x:F"));
+        Mixin1201.apply(n, Map.of("field_238438_l_", "x"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of("value", "x"), h.visibleAnnotations.get(0).values);
+    }
+
+    @Test
     void explicitMcpNameOfA1165InvokerTakesTheMojangNameFromItsSrgRefmapEntry() {
         // Forge 1.16 mods wrote MCP names (setFireInfo); only the refmap tied them to the SRG name, and MCP names are not Mojang's (setFlammable)
         ClassNode n = mixin("m/FireInvoker", "net/minecraft/world/level/block/FireBlock");
@@ -460,6 +491,40 @@ class Mixin1201RepairTest implements Opcodes {
         String method = String.valueOf(((List<?>) inject.values.get(1)).get(0));
         assertTrue(method.contains("keyPress(JIIII)V"), method);
         assertEquals(1, st.refmapSpellings);
+    }
+
+    @Test
+    void yarnClassesInAnAtTargetWithTheSameMemberNameAreReadThroughTheRefmap() {
+        // Neruina (Architectury, 1.18.2): @At(target = "Lnet/minecraft/block/BlockState;randomTick(...)V") keeps the Mojang member name but Yarn classes
+        ClassNode n = mixin("m/LevelHook", "net/minecraft/server/level/ServerLevel");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "hook", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        String yarn = "Lnet/minecraft/block/BlockState;randomTick(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/random/Random;)V";
+        // the 1.18.2 refmap value still takes java.util.Random: 1.21.1's randomTick takes a RandomSource
+        String srg = "Lnet/minecraft/world/level/block/state/BlockState;m_222972_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;"
+                + "Ljava/util/Random;)V";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", yarn));
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("tickChunk")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inject));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/LevelHook", Map.of(yarn, srg));
+        Mixin1201.apply(n, Map.of("m_222972_", "randomTick"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        String target = String.valueOf(at.values.get(3));
+        assertTrue(target.startsWith("Lnet/minecraft/world/level/block/state/BlockState;randomTick(Lnet/minecraft/server/level/ServerLevel;"), target);
+        assertTrue(target.endsWith("Lnet/minecraft/util/RandomSource;)V"), target);
+        assertEquals(1, st.refmapSpellings);
+    }
+
+    @Test
+    void aYarnStringTargetIsReadThroughTheRefmap() {
+        AnnotationNode mixin = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("targets", new ArrayList<Object>(List.of("net.minecraft.world.chunk.WorldChunk$DirectBlockEntityTickInvoker", "a.b.C"))));
+        assertEquals(1, Mixin1201.refmapStringTargets(mixin, Map.of("net.minecraft.world.chunk.WorldChunk$DirectBlockEntityTickInvoker",
+                "net/minecraft/world/level/chunk/LevelChunk$BoundTickingBlockEntity", "a.b.C", "a/b/C")));
+        assertEquals(List.of("net/minecraft/world/level/chunk/LevelChunk$BoundTickingBlockEntity", "a.b.C"), mixin.values.get(1));
     }
 
     @Test
@@ -1331,5 +1396,85 @@ class Mixin1201RepairTest implements Opcodes {
         java.io.StringWriter log = new java.io.StringWriter();
         org.objectweb.asm.util.CheckClassAdapter.verify(new org.objectweb.asm.ClassReader(cw.toByteArray()), getClass().getClassLoader(), false, new java.io.PrintWriter(log));
         assertEquals("", log.toString(), "the wrapper stays valid");
+    }
+    /** A caller that reads the layout through {@code accessor} into a local and calls {@code owner.name desc} on it (an interface call when {@code itf}). */
+    private static ClassNode layoutCaller(String accessor, String owner, String name, String desc, boolean itf) {
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC;
+        c.name = "m/ScrollableBar";
+        c.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "layout", "()V", null, null);
+        use.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, accessor));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEINTERFACE, accessor, "yacl$getLayout", "()Lnet/minecraft/client/gui/layouts/GridLayout;", true));
+        use.instructions.add(new VarInsnNode(Opcodes.ASTORE, 1));
+        use.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        if (desc.startsWith("(I)")) {   // YACL's setX(getX() + offset): the layout waits on the stack under the arithmetic
+            use.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            use.instructions.add(new InsnNode(Opcodes.ICONST_2));
+            use.instructions.add(new InsnNode(Opcodes.IADD));
+        }
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(itf ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, owner, name, desc, itf));
+        if (!desc.endsWith(")V")) use.instructions.add(new InsnNode(Opcodes.POP));
+        use.instructions.add(new InsnNode(Opcodes.RETURN));
+        use.maxStack = 3;
+        use.maxLocals = 2;
+        c.methods.add(use);
+        return c;
+    }
+
+    private static ClassNode layoutAccessor() {
+        ClassNode n = mixin("m/TabNavigationBarAccessor", "net/minecraft/client/gui/components/tabs/TabNavigationBar");
+        n.access |= Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "yacl$getLayout", "()Lnet/minecraft/client/gui/layouts/GridLayout;", null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "layout"));
+        get.visibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+        return n;
+    }
+
+    @Test
+    void aGetterOfAFieldRetypedToASiblingIsReSignedWhenItsCallersUseOnlyWhatBothTypesAre() {
+        // YACL: @Accessor("layout") GridLayout yacl$getLayout(); 1.21.1's TabNavigationBar.layout is a LinearLayout; the caller only arranges it (Layout)
+        String bar = "net/minecraft/client/gui/components/tabs/TabNavigationBar";
+        ClassNode n = layoutAccessor();
+        Mc1201Hierarchy h = new Mc1201Hierarchy().add(layoutCaller(n.name, "net/minecraft/client/gui/layouts/Layout", "arrangeElements", "()V", true));
+        List<String> done = Mixin1201.resignCompatibleAccessors(n, List.of(bar), h, new Mixin1201.Stats());
+        assertEquals(1, done.size(), done.toString());
+        assertEquals("()Lnet/minecraft/client/gui/layouts/LinearLayout;", n.methods.get(0).desc);
+        ClassNode setX = layoutAccessor();   // the value under other operands (an addition) is not taken by them
+        Mc1201Hierarchy h3 = new Mc1201Hierarchy().add(layoutCaller(setX.name, "net/minecraft/client/gui/layouts/LayoutElement", "setX", "(I)V", true));
+        assertEquals(1, Mixin1201.resignCompatibleAccessors(setX, List.of(bar), h3, new Mixin1201.Stats()).size());
+        // the twin: a caller that uses a GridLayout-only member keeps the accessor as it was (it is then removed as before)
+        ClassNode twin = layoutAccessor();
+        Mc1201Hierarchy h2 = new Mc1201Hierarchy().add(layoutCaller(twin.name, "net/minecraft/client/gui/layouts/GridLayout", "rowSpacing",
+                "(I)Lnet/minecraft/client/gui/layouts/GridLayout;", false));
+        assertEquals(List.of(), Mixin1201.resignCompatibleAccessors(twin, List.of(bar), h2, new Mixin1201.Stats()));
+        assertEquals("()Lnet/minecraft/client/gui/layouts/GridLayout;", twin.methods.get(0).desc);
+    }
+
+    @Test
+    void aDetachedCapabilityProviderMixinGetsTheProvidersConstantAnswers() {
+        // IPN: a mixin into ItemStack that extends Forge's CapabilityProvider and returns this.serializeCaps() (no capabilities are kept on stacks: null)
+        String provider = "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityProvider";
+        ClassNode n = mixin("m/MixinCapabilitiesProvider", "net/minecraft/world/item/ItemStack");
+        n.superName = provider;
+        MethodNode read = new MethodNode(ACC_PUBLIC, "IPN$serializeCaps", "()Lnet/minecraft/nbt/CompoundTag;", null, null);
+        read.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        read.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, "serializeCaps", "()Lnet/minecraft/nbt/CompoundTag;", false));
+        read.instructions.add(new InsnNode(Opcodes.ARETURN));
+        n.methods.add(read);
+        MethodNode caps = new MethodNode(ACC_PUBLIC, "caps", "()Ljava/lang/Object;", null, null);   // the twin: a member with state stays a call
+        caps.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        caps.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, "getCapabilities",
+                "()Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;", false));
+        caps.instructions.add(new InsnNode(Opcodes.ARETURN));
+        n.methods.add(caps);
+        assertEquals(1, Mixin1201.detachCapabilityProviderSuper(n));
+        assertEquals("java/lang/Object", n.superName);
+        assertEquals(List.of(Opcodes.ALOAD, Opcodes.POP, Opcodes.ACONST_NULL, Opcodes.ARETURN), java.util.Arrays.stream(read.instructions.toArray()).map(in -> in.getOpcode()).toList());
+        assertTrue(java.util.Arrays.stream(caps.instructions.toArray()).anyMatch(in -> in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("getCapabilities")));
     }
 }

@@ -402,16 +402,16 @@ public final class Round11Compat {
 
     // ---- chunk holders -----------------------------------------------------------------------------------------------------------------------
 
-    private static final Either<net.minecraft.world.level.chunk.ChunkAccess, Object> UNLOADED = Either.right("unloaded");
+    private static final Either<net.minecraft.world.level.chunk.ChunkAccess, Object> UNLOADED = Either.right(LegacyChunkLoadingFailure.UNLOADED);
 
     private static Either<net.minecraft.world.level.chunk.ChunkAccess, Object> either(net.minecraft.server.level.ChunkResult<net.minecraft.world.level.chunk.ChunkAccess> r) {
         net.minecraft.world.level.chunk.ChunkAccess c = r.orElse(null);
-        return c != null ? Either.left(c) : Either.right(r);
+        return c != null ? Either.left(c) : Either.right(LegacyChunkLoadingFailure.UNLOADED);
     }
 
     /**
      * {@code ChunkHolder.getOrScheduleFuture(status, map)}: 1.21.1 answers a {@code ChunkResult}; the 1.20.1 {@code Either<ChunkAccess, ChunkLoadingFailure>} is
-     * built from it (APPROXIMATION: the failure side is the result object, not a {@code ChunkLoadingFailure}, which no longer exists).
+     * built from it (the failure side is {@link LegacyChunkLoadingFailure#UNLOADED}, as 1.20.1 failed its futures).
      */
     public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.ChunkAccess, Object>> chunkScheduleFuture(
             net.minecraft.server.level.ChunkHolder holder, net.minecraft.world.level.chunk.status.ChunkStatus status, net.minecraft.server.level.ChunkMap map) {
@@ -455,7 +455,7 @@ public final class Round11Compat {
 
     static <T> Either<T, Object> eitherOf(net.minecraft.server.level.ChunkResult<T> result) {
         T value = result == null ? null : result.orElse(null);
-        return value != null ? Either.left(value) : Either.right("unloaded");
+        return value != null ? Either.left(value) : Either.right(LegacyChunkLoadingFailure.UNLOADED);
     }
     // --- END ATM8 client gaps
 
@@ -592,8 +592,13 @@ public final class Round11Compat {
         predicate.checkState(definition).ifPresent(onInvalid);
     }
 
+    /** {@code ChunkHolder.UNLOADED_CHUNK} (an {@code Either<ChunkAccess, ChunkLoadingFailure>} in 1.20.1): the failure side, as the chunk future helpers answer. */
+    public static Either<net.minecraft.world.level.chunk.ChunkAccess, Object> unloadedChunk() {
+        return UNLOADED;
+    }
+
     /** {@code ChunkHolder.UNLOADED_LEVEL_CHUNK} (an {@code Either} in 1.20.1): the failure side, the same object the chunk future helpers answer. */
     public static Either<net.minecraft.world.level.chunk.LevelChunk, Object> unloadedLevelChunk() {
-        return Either.right("unloaded");
+        return Either.right(LegacyChunkLoadingFailure.UNLOADED);
     }
 }

@@ -259,6 +259,8 @@ public final class LegacyJarTransformer {
         public final List<String> softSymbols = new ArrayList<>();
         /** The part of {@link #softSymbols} that mixin handler bodies refer to (same format). */
         public final List<String> softMixinSymbols = new ArrayList<>();
+        /** Per entry of {@link #softSymbols}: the methods ({@code class.name(desc)}) that refer to it (offline gap report only). */
+        public final Map<String, java.util.Set<String>> softSites = new java.util.TreeMap<>();
     }
 
     /** Raw contents of a legacy jar. */

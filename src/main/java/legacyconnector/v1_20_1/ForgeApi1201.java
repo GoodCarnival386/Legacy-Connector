@@ -123,6 +123,7 @@ public final class ForgeApi1201 {
      */
     public static boolean copyDuplicate(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
         if (registry == null || id == null || !registry.containsKey(id)) return false;
+        if (net.neoforged.fml.ModList.get() == null) return false;   // no mods loaded: no copy
         var active = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         if (!isolated(active)) return false;
         String unit = active.getModId();

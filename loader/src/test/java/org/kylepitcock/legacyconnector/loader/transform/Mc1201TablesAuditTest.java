@@ -673,4 +673,47 @@ class Mc1201TablesAuditTest {
         assertTrue(!found.isEmpty(), "no abstract facade event found under " + facade);
         org.junit.jupiter.api.Assertions.assertEquals(found, new java.util.TreeSet<>(Subscribers1201.LAYER_ABSTRACT_EVENTS));
     }
+
+    /**
+     * The in-place chain merges its stages (calls and fields: the earliest stage wins a key; bridges: every stage's are added), and every chain that
+     * holds a stage holds every later one. A row the next stage with the same key repeats, or a bridge a later stage repeats, is a copy to keep in step
+     * by hand: put a row in the newest stage whose source still has the shape (it then applies to that source and every older one);
+     * {@code tools/dev/dedup_forward_tables.py --apply} removes such copies.
+     */
+    @Test
+    void noForwardStageRepeatsARowOfALaterStage() {
+        List<ForwardStage> stages = ForwardStage.ALL;
+        List<Mc1201Tables> loaded = new ArrayList<>();
+        for (ForwardStage s : stages) loaded.add(Mc1201Tables.load(s));
+        List<String> copies = new ArrayList<>();
+        for (int i = 0; i < stages.size(); i++) {
+            Mc1201Tables here = loaded.get(i);
+            for (var e : here.calls.entrySet()) {
+                for (int j = i + 1; j < stages.size(); j++) {
+                    Object later = loaded.get(j).calls.get(e.getKey());
+                    if (later == null) continue;
+                    if (later.equals(e.getValue())) copies.add(stages.get(i).dir() + " mc-calls " + e.getKey() + " (also " + stages.get(j).dir() + ")");
+                    break;
+                }
+            }
+            for (var e : here.fields.entrySet()) {
+                for (int j = i + 1; j < stages.size(); j++) {
+                    Object later = loaded.get(j).fields.get(e.getKey());
+                    if (later == null) continue;
+                    if (later.equals(e.getValue())) copies.add(stages.get(i).dir() + " mc-fields " + e.getKey() + " (also " + stages.get(j).dir() + ")");
+                    break;
+                }
+            }
+            for (Mc1201Tables.Bridge b : here.bridges) {
+                for (int j = i + 1; j < stages.size(); j++) {
+                    if (loaded.get(j).bridges.contains(b)) {
+                        copies.add(stages.get(i).dir() + " mc-bridges " + b.owner() + "." + b.oldName() + b.oldDesc() + " (also " + stages.get(j).dir() + ")");
+                        break;
+                    }
+                }
+            }
+        }
+        assertTrue(copies.isEmpty(), copies.size() + " forward-table rows repeat a later stage's row (put a row in the newest stage whose source still has "
+                + "the shape; tools/dev/dedup_forward_tables.py --apply removes the copies):\n" + String.join("\n", copies));
+    }
 }

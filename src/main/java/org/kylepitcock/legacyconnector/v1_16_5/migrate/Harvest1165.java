@@ -196,6 +196,26 @@ public final class Harvest1165 {
         }
     }
 
+    /** The Forge 36 block set a digger was built from (the mod's own set object), or null for any other item. */
+    public static Set<Block> legacyBlockSet(Item item) {
+        Tool tool = item.components().get(DataComponents.TOOL);
+        if (tool == null) return null;
+        for (Tool.Rule r : tool.rules()) {
+            Optional<TagKey<Block>> tag = r.blocks().unwrapKey();
+            if (tag.isEmpty() || !isDiggerTag(tag.get())) continue;
+            String path = tag.get().location().getPath();
+            try {
+                int n = Integer.parseInt(path.substring(DIGGER_PREFIX.length()));
+                synchronized (DIGGER_SETS) {
+                    if (n >= 0 && n < DIGGER_SETS.size()) return DIGGER_SETS.get(n);
+                }
+            } catch (NumberFormatException ignored) {
+                // another tag with the prefix: not one of the layer's
+            }
+        }
+        return null;
+    }
+
     /** A {@code DiggerItem} built from a Forge 36 block set: its constructor's rules name a {@code forge36_digger_} tag. */
     private static boolean legacyDigger(Item item) {
         if (!(item instanceof net.minecraft.world.item.DiggerItem)) return false;
