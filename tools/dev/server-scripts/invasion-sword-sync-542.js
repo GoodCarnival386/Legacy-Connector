@@ -15,11 +15,10 @@ function drain(label) {
 }
 function desc(p, label) {
   var cn = "" + p.getClass().getSimpleName();
-  if (cn == "ClientboundSetEntityDataPacket" && invZ != null && p.id() == invZ.getId()) {
+  if (cn == "ClientboundSetEntityDataPacket" && invZ != null && p.id() == invZ.getId() && label.indexOf("before") < 0) {
     var vals = []; p.packedItems().forEach(function (d) { vals.push(d.id() + "=" + d.value()); });
     out(label + " SetEntityData id=" + p.id() + " [" + vals.join(", ") + "]");
   } else if (cn == "ClientboundSetEquipmentPacket" && invZ != null && p.getEntity() == invZ.getId()) out(label + " SetEquipment " + p.getSlots());
-  else if ((cn.indexOf("Entity") >= 0 || cn.indexOf("Equip") >= 0) && cn.indexOf("Move") < 0 && cn.indexOf("Rot") < 0 && cn.indexOf("Head") < 0) out(label + " other " + cn);
 }
 if (typeof invPlayer === "undefined") { invPlayer = null; invZ = null; }
 if (tick == 10) {
@@ -36,11 +35,11 @@ if (tick == 40) {
   lv().getAllEntities().forEach(function (e) { if (("" + BI.ENTITY_TYPE.getKey(e.getType())).indexOf("imzombie") >= 0) invZ = e; });
   out("zombie " + (invZ == null ? "none" : invZ.getId() + " hand=" + invZ.getItemBySlot(Java.type("net.minecraft.world.entity.EquipmentSlot").MAINHAND)));
 }
-if (tick == 80 && invZ != null) { drain("before"); }
+if (tick == 80 && invZ != null) { drain("before-ignored"); }
 if (tick == 81 && invZ != null) {
   var src = server.createCommandSourceStack().withSuppressedOutput();
   server.getCommands().performPrefixedCommand(src, "data merge entity " + invZ.getUUID() + " {tier:1,flavour:1,PersistenceRequired:1b}");
   var LE = Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(invZ);
-  out("merged; server legacy getHeldItem=" + LE.func_70694_bm() + " modern mainhand=" + invZ.getItemBySlot(Java.type("net.minecraft.world.entity.EquipmentSlot").MAINHAND));
+  out("merged; server legacy getHeldItem=" + LE.getHeldItem() + " modern mainhand=" + invZ.getItemBySlot(Java.type("net.minecraft.world.entity.EquipmentSlot").MAINHAND));
 }
 if (tick > 81 && tick <= 100 && invZ != null) drain("t+" + (tick - 81));
