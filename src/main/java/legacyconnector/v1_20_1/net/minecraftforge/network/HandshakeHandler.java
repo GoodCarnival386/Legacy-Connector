@@ -9,6 +9,9 @@ import java.util.function.Supplier;
  * ({@link #handleIndexedMessage}): on the server that ends the wait for the client's answer to the payload with that index ({@link LoginExchange}).
  */
 public class HandshakeHandler {
+    /** Forge's handshake log marker and logger (mods that add login messages log with them). */
+    public static final org.apache.logging.log4j.Marker FMLHSMARKER = org.apache.logging.log4j.MarkerManager.getMarker("FMLHANDSHAKE").setParents(NetworkConstants.NETWORK);
+    public static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger(HandshakeHandler.class);
     private static final HandshakeHandler DETACHED = new HandshakeHandler();
 
     private final net.minecraft.network.Connection connection;
