@@ -2419,6 +2419,11 @@ final class Mixin1201 {
                 notes.add("Mixin " + node.name + ": shadow method " + s.name + " now " + gained + " in 1.21.1 (the added trailing parameters get default values at the mixin's calls)");
                 continue;
             }
+            String converted = retargetShadowWithConvertedTypes(node, s, target, h);
+            if (converted != null) {
+                notes.add("Mixin " + node.name + ": shadow method " + s.name + " now " + converted + " in 1.21.1 (the mixin's calls convert the arguments and the result, CallAdapter1201)");
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
             if (classifyUsers(u, users, handlers, stubbed)) {
                 goneMethods.add(s);
@@ -2500,6 +2505,78 @@ final class Mixin1201 {
             }
         }
         return "has the descriptor " + nd;
+    }
+
+    /**
+     * A {@code @Shadow} method whose 1.21.1 counterpart has the same name and parameters of types that convert (a registry value became its {@code Holder}:
+     * {@code Frog.setVariant(FrogVariant)} is {@code setVariant(Holder<FrogVariant>)}; also supertype/subtype, {@code Optional} and widening changes, the
+     * rules of {@link CallAdapter1201}). The shadow takes the new descriptor and each call the mixin makes converts its arguments (a value is wrapped in its
+     * registered holder, a holder unwrapped) and its result the way a call of a mod class is reconnected. Returns the new descriptor, or null when the target
+     * chain has no single cheapest plan.
+     */
+    static String retargetShadowWithConvertedTypes(ClassNode node, MethodNode s, String target, Mc1201Hierarchy h) {
+        if (s.name.startsWith("<")) return null;
+        boolean isStatic = (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(s.name)) return null;
+        CallAdapter1201.Lookup lookup = new CallAdapter1201.Lookup() {
+            @Override public java.util.Collection<String> candidates(String owner, String name) { return java.util.List.of(); }
+            @Override public boolean assignable(String from, String to) {
+                if (from == null || to == null) return false;
+                if (from.equals(to)) return true;
+                if (from.startsWith("[") || to.startsWith("[")) return false;
+                return h.isSubclassOf(from, to);
+            }
+        };
+        CallAdapter1201.Plan best = null;
+        boolean tie = false;
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(java.util.List.of(target));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String o = todo.poll();
+            if (!seen.add(o)) continue;
+            McMembers1201.Members mm = McMembers1201.get(o);
+            if (mm != null) {
+                for (String key : mm.methods()) {
+                    if (!key.startsWith(s.name + "(")) continue;
+                    String d = key.substring(s.name.length());
+                    if (d.equals(s.desc)) continue;
+                    Boolean st = McMembers1201.isStatic(o, key);
+                    if (st == null || st != isStatic) continue;
+                    // an erased generic bridge (VariantHolder.setVariant(Object)) takes anything but casts it to the real type inside: not a counterpart
+                    if (erasedBridgeOf(s.desc, d)) continue;
+                    CallAdapter1201.Plan p = CallAdapter1201.plan(s.desc, d, false, !isStatic, node.name, lookup);
+                    if (p == null) continue;
+                    if (best == null || p.cost() < best.cost()) {
+                        best = p;
+                        tie = false;
+                    } else if (p.cost() == best.cost() && !p.desc().equals(best.desc())) tie = true;
+                }
+            }
+            todo.addAll(h.supers(o));
+        }
+        if (best == null || tie) return null;
+        String oldDesc = s.desc;
+        boolean called = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray())
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(oldDesc)) called = true;
+        // a shadow nothing calls is left to the unused-shadow removal
+        if (!called) return null;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(oldDesc)) CallAdapter1201.apply(m, mi, best);
+            }
+        }
+        s.desc = best.desc();
+        return "has the descriptor " + best.desc() + " (" + best.change() + ")";
+    }
+
+    /** Whether {@code newDesc} takes {@code java.lang.Object} where {@code oldDesc} takes something else (the erased bridge of a generic method). */
+    private static boolean erasedBridgeOf(String oldDesc, String newDesc) {
+        Type[] o = Type.getArgumentTypes(oldDesc), n = Type.getArgumentTypes(newDesc);
+        for (int i = 0; i < n.length && i < o.length; i++) {
+            if (n[i].getDescriptor().equals("Ljava/lang/Object;") && !o[i].getDescriptor().equals("Ljava/lang/Object;")) return true;
+        }
+        return false;
     }
 
     /**
