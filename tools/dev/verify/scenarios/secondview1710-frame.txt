@@ -1,12 +1,12 @@
 # 1.7.10 second world view in a real client (EntityRenderer.renderWorld -> v1_7_10/client/SecondView1710 -> client/SecondWorldView), with a
-# small 1.7.10 mod loaded so the 1.7.10 layer is up. A mod draws the world from another entity into its own framebuffer the 1.7.10 way
+# small 1.7.10 mod loaded so the 1.7.10 layer is up (the repository's own test mod: ./gradlew :testmods:assemble). A mod draws the world from another entity into its own framebuffer the 1.7.10 way
 # (security cameras, portals, mirrors): it sets the view entity, binds a raw framebuffer object with GL calls and sets the viewport, and calls
 # EntityRenderer.renderWorld. An armor stand 20 blocks out, above the floor and facing a chest, is the view entity; the framebuffer is
 # borrowed as it is (client/BoundGlTarget). The target shows the stone floor and the chest from the stand; the main view keeps its state
 # (camera, visible sections, main target, view area) and its screenshot still shows the player's view. The chest is placed where only the
 # stand looks: the first frame queues its section's rebuild, the next one, 40 ticks later, shows the chest at its place.
-#   VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh secondview1710-frame
-mods: 1.7.10 AppleCore-mc1.7.10
+#   SEARCH_EXTRA=testmods/build/libs VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh secondview1710-frame
+mods: 1.7.10 LegacyTest-1.0-1.7.10
 cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
 cmd /time set noon
