@@ -123,7 +123,7 @@ class RecordStandIns1165Test {
         sub.methods.add(read);
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(sub);
-        Mc1201Migration.apply(sub, h, Mc1201Tables.load(ForwardStage.A1_1165));
+        Mc1201Migration.apply(sub, h, Mc1201Tables.loadChain(ForwardStage.chainFrom("1.16.5")));   // the row may sit in any later stage with the shape
         assertEquals("mod/world/$LegacyDimensionType", sub.superName);
         assertEquals(DIM, Mc1201Hierarchy.generatedRecordBase(sub.superName));
         assertTrue(h.minecraftAncestors(sub.name).contains(DIM), h.minecraftAncestors(sub.name).toString());
