@@ -635,6 +635,27 @@ public final class ForgeApiTail1201 {
         return java.util.Collections.unmodifiableMap(out);
     }
 
+    /** The layer's own mod id: its annotated classes (plugins of native mods' APIs) are never a legacy mod's to load. */
+    static final String LAYER_MOD_ID = "legacyconnector";
+
+    /**
+     * {@code ModList.get().getAllScanData()} for a 1.20.1 mod: every mod file's scan data but the layer's own. A legacy library that loads the classes
+     * carrying its annotation (a tooltip library's plugin annotation, say) otherwise finds the layer's plugins for the NATIVE build of that library,
+     * written against its newer API, and fails to load them ("Error loading plugin ... NoClassDefFoundError" for a class the legacy API lacks).
+     */
+    public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> allScanData(net.neoforged.fml.ModList list) {
+        return withoutMod(list.getAllScanData(), LAYER_MOD_ID);
+    }
+
+    static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> withoutMod(
+            java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> all, String modId) {
+        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> out = new java.util.ArrayList<>(all.size());
+        for (net.neoforged.neoforgespi.language.ModFileScanData data : all) {
+            if (!scanDataTargets(data).containsKey(modId)) out.add(data);
+        }
+        return out.size() == all.size() ? all : java.util.Collections.unmodifiableList(out);
+    }
+
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
         if (list != null) {
