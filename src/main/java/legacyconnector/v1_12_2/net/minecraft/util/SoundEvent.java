@@ -15,6 +15,19 @@ public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
         this.soundName = soundName;
     }
 
+    /**
+     * Minecraft 1.9 and 1.10: {@code SoundEvent.registerSound(String)}, a private static method mods reached by reflection to add their sounds. The sound is
+     * registered under the given name (the active mod's namespace when it has none).
+     */
+    public static SoundEvent registerSound(String soundNameIn) {
+        ResourceLocation name = soundNameIn.indexOf(':') >= 0 ? new ResourceLocation(soundNameIn)
+                : new ResourceLocation(IForgeRegistryEntry.Impl.mcc$activeModId(), soundNameIn);
+        SoundEvent event = new SoundEvent(name);
+        event.setRegistryName(name);
+        org.kylepitcock.legacyconnector.v1_11_2.bridge.Redirects1112.register(event);
+        return event;
+    }
+
     public ResourceLocation getSoundName() {
         return soundName;
     }

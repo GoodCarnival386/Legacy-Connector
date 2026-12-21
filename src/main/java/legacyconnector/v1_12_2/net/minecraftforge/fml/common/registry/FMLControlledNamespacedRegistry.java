@@ -10,7 +10,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry
  * 1.11.2's registry view ({@code GameData.getItemRegistry()}, {@code getBlockRegistry()}), removed in 1.12: a read view over the 1.12
  * registry with the old lookup names. Registering through it is not kept (1.11 mods register through {@code GameRegistry.register}).
  */
-public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> implements Iterable<I> {
+public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> implements IForgeRegistry<I> {
     private final IForgeRegistry<I> registry;
 
     public FMLControlledNamespacedRegistry(IForgeRegistry<I> registry) {
@@ -47,6 +47,28 @@ public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> i
 
     public Class<I> getRegistrySuperType() {
         return registry.getRegistrySuperType();
+    }
+
+    /** 1.9 and 1.10 registries were also the forge registry: the calls go to the wrapped one. */
+    @Override
+    public void register(I value) {
+        registry.register(value);
+    }
+
+    @SafeVarargs
+    @Override
+    public final void registerAll(I... values) {
+        registry.registerAll(values);
+    }
+
+    @Override
+    public java.util.List<I> getValues() {
+        return registry.getValues();
+    }
+
+    @Override
+    public java.util.Set<java.util.Map.Entry<ResourceLocation, I>> getEntries() {
+        return registry.getEntries();
     }
 
     @Override

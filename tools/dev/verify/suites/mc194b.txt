@@ -26,3 +26,4 @@
 1.9.4 ToughAsNails
 1.9.4 CodeChickenLib
 1.9.4 CodeChickenCore
+1.9.4 Bookshelf
