@@ -304,7 +304,6 @@ tested and what was not. Contributions from other people are listed under Credit
 ## Credits
 
 - Beta 1.7.3 support: contributed and maintained by Zekken01.
-- Palladium and its addon packs on Forge 1.20.1: contributed by kentvillamor08.
 - The Forestry, colored light, EMI and Fluidlogged bridges, many coremod hooks and the legacy rendering work: contributed by maxgamer134.
 - Thanks to everyone who tests mods and reports what works on the [compatibility site](https://kylebeep.github.io/Legacy-Connector/) and in the issues.
 
