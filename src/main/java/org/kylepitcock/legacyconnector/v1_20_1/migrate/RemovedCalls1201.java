@@ -683,17 +683,44 @@ public final class RemovedCalls1201 {
 
     /**
      * 1.20.1's {@code CommandSourceStack.withCallback(ResultConsumer)}: 1.21.1 reports a command's result through a {@code CommandResultCallback}
-     * (success, result) instead. The consumer gets a context whose source is this stack; the parsed arguments and nodes of the command that ran are no
-     * longer handed to a callback in 1.21.1, so that context has none (a consumer reading them sees an empty context).
+     * (success, result) instead. The consumer gets the context of the command that ran, as in 1.20.1: 1.21.1's {@code ExecuteCommand} still hands it to
+     * {@code ExecutionCommandSource.resultConsumer()}, which calls the callback, and {@link #withCommandContext} keeps it for the call. Where 1.21.1
+     * fires the callback without a parsed command (a fork that failed before it ran, a function's return), the context holds only the source stack.
      */
     public static net.minecraft.commands.CommandSourceStack withCallback(net.minecraft.commands.CommandSourceStack stack,
             com.mojang.brigadier.ResultConsumer<net.minecraft.commands.CommandSourceStack> consumer) {
         if (consumer == null) return stack.withCallback(net.minecraft.commands.CommandResultCallback.EMPTY);
         // the source the consumer sees is the stack it was set on (1.20.1 handed it the context of the command run with this stack)
         java.util.concurrent.atomic.AtomicReference<net.minecraft.commands.CommandSourceStack> self = new java.util.concurrent.atomic.AtomicReference<>(stack);
-        net.minecraft.commands.CommandSourceStack withIt = stack.withCallback((success, result) -> consumer.onCommandComplete(sourceContext(self.get()), success, result));
+        net.minecraft.commands.CommandSourceStack withIt = stack.withCallback((success, result) -> {
+            com.mojang.brigadier.context.CommandContext<?> ran = RUNNING_COMMAND.get();
+            @SuppressWarnings("unchecked")
+            com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> ctx = ran != null && ran.getSource() instanceof net.minecraft.commands.CommandSourceStack
+                    ? (com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack>) ran : sourceContext(self.get());
+            consumer.onCommandComplete(ctx, success, result);
+        });
         self.set(withIt);
         return withIt;
+    }
+
+    /** The context of the command whose result is being reported right now (set only while 1.21.1's result consumer runs). */
+    private static final ThreadLocal<com.mojang.brigadier.context.CommandContext<?>> RUNNING_COMMAND = new ThreadLocal<>();
+
+    /**
+     * Wraps 1.21.1's command result consumer ({@code ExecutionCommandSource.resultConsumer()}, which passes the result on to the source's callback) so
+     * a legacy consumer set through {@link #withCallback} sees the parsed context of the command, as 1.20.1's dispatcher handed it over.
+     */
+    public static <S> com.mojang.brigadier.ResultConsumer<S> withCommandContext(com.mojang.brigadier.ResultConsumer<S> original) {
+        return (ctx, success, result) -> {
+            com.mojang.brigadier.context.CommandContext<?> outer = RUNNING_COMMAND.get();
+            RUNNING_COMMAND.set(ctx);
+            try {
+                original.onCommandComplete(ctx, success, result);
+            } finally {
+                if (outer == null) RUNNING_COMMAND.remove();
+                else RUNNING_COMMAND.set(outer);
+            }
+        };
     }
 
     /** A command context holding only its source (no input, arguments or nodes). */

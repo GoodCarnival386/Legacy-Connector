@@ -60,6 +60,7 @@ public final class SilentFailureChecks {
         check("1.7.10 forge hooks: onLivingAttack is true only when an attack was cancelled", this::livingAttackHook);
         check("1.7.10 entity tracker: an entity removed this tick can still be looked up", this::trackerRemovedEntity);
         check("oredict: an ore name registered for (id, damage) tags only that subtype", this::oreTagsPerSubtype);
+        check("1.20.1 commands: a translated result consumer gets the parsed context of the command that ran", this::commandResultContext);
         LOG.info("SILENT FAILURE CHECKS: {} passed, {} failed", passed, failures.size());
         for (String f : failures) LOG.error("SILENT FAILURE CHECK FAILED: {}", f);
         if (Flags.SELF_TEST_FAIL_FAST.on() && !failures.isEmpty()) {
@@ -126,6 +127,37 @@ public final class SilentFailureChecks {
             if (m.getValue().size() > 1) out.add(BuiltInRegistries.ITEM.getKey(m.getKey()) + " stands for several damages " + m.getValue());
         }
         return out;
+    }
+
+    /** The command the result consumer check runs: read-only, with an argument node, so a parsed context has nodes and input. */
+    static final String CONTEXT_PROBE_COMMAND = "time query gametime";
+
+    /**
+     * 1.20.1's {@code withCallback(ResultConsumer)} hands the consumer the dispatcher's parsed context through CommandResultContext1201Mixin (an
+     * optional injector: a 1.21.1 change to its target makes it skip without an error). Runs a read-only command through the server's own dispatcher
+     * with such a consumer: it must be called once, with the context of that command.
+     */
+    private List<String> commandResultContext() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        java.util.concurrent.atomic.AtomicReference<com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack>> seen =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        int[] calls = {0};
+        net.minecraft.commands.CommandSourceStack source = org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.withCallback(
+                server.createCommandSourceStack().withSuppressedOutput(), (ctx, success, result) -> {
+                    calls[0]++;
+                    seen.set(ctx);
+                });
+        server.getCommands().performPrefixedCommand(source, CONTEXT_PROBE_COMMAND);
+        return contextProblems(calls[0], seen.get());
+    }
+
+    /** What is wrong with what the consumer got (empty: one call with the parsed context of the probe command). */
+    static List<String> contextProblems(int calls, com.mojang.brigadier.context.CommandContext<?> ctx) {
+        if (calls != 1) return List.of("the consumer was called " + calls + " times, expected once");
+        if (ctx == null || ctx.getNodes().isEmpty() || !CONTEXT_PROBE_COMMAND.equals(ctx.getInput()))
+            return List.of("the consumer got no parsed context (input '" + (ctx == null ? null : ctx.getInput()) + "', "
+                    + (ctx == null ? 0 : ctx.getNodes().size()) + " nodes): CommandResultContext1201Mixin did not apply");
+        return List.of();
     }
 
     private void check(String name, Supplier<List<String>> body) {
