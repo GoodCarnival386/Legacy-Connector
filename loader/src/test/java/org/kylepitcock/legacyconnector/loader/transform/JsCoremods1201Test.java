@@ -72,4 +72,18 @@ class JsCoremods1201Test {
         }
         assertTrue(found > 0);
     }
+
+    /** ForgeEndertech (1.16.5): each listed script loads coremods/core_functions.js, whose first line names Forge's ASMAPI; the pack's launch failed on it. */
+    @Test
+    void filesAListedScriptLoadsAreFound() {
+        Map<String, byte[]> files = Map.of(
+                "coremods/hook.js", "function initializeCoreMod() {\n    Java.type('net.minecraftforge.coremod.api.ASMAPI').loadFile('coremods/core_functions.js')\n}".getBytes(),
+                "coremods/core_functions.js", "var ASM = Java.type('net.minecraftforge.coremod.api.ASMAPI'); ASM.loadFile(\"/coremods/more.js\");".getBytes(),
+                "coremods/more.js", "var x = 1;".getBytes());
+        java.util.Set<String> loaded = JsCoremods1201.loadedScripts(java.util.Set.of("coremods/hook.js", "coremods/absent.js"), files::get);
+        assertEquals(java.util.Set.of("coremods/core_functions.js", "coremods/more.js"), loaded, "loaded files, transitively; not the listed ones");
+        String converted = JsCoremods1201.convert(new String(files.get("coremods/core_functions.js")), UnaryOperator.identity(), Map.of());
+        assertTrue(converted.contains("net.neoforged.coremod.api.ASMAPI"));
+        assertFalse(converted.contains("net.minecraftforge.coremod"));
+    }
 }

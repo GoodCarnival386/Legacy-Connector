@@ -336,6 +336,32 @@ final class JsCoremods1201 {
         return out;
     }
 
+    private static final Pattern LOAD_FILE = Pattern.compile("\\bloadFile\\s*\\(\\s*['\"]([^'\"]+)['\"]");
+
+    /**
+     * The scripts a listed script loads itself through {@code ASMAPI.loadFile("path")} (shared helper files that {@code coremods.json} does not list:
+     * ForgeEndertech's {@code coremods/core_functions.js}), and the files those load, that the jar holds. They need the same names converted: their
+     * first line naming Forge's {@code ASMAPI} failed the launcher's main thread, and with it the game. Not the listed scripts themselves.
+     */
+    static Set<String> loadedScripts(Set<String> listed, java.util.function.Function<String, byte[]> files) {
+        Set<String> out = new LinkedHashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(listed);
+        Set<String> seen = new java.util.HashSet<>(listed);
+        while (!todo.isEmpty()) {
+            byte[] data = files.apply(todo.poll());
+            if (data == null) continue;
+            Matcher m = LOAD_FILE.matcher(new String(data, StandardCharsets.UTF_8));
+            while (m.find()) {
+                String path = strip(m.group(1));
+                if (seen.add(path) && files.apply(path) != null) {
+                    out.add(path);
+                    todo.add(path);
+                }
+            }
+        }
+        return out;
+    }
+
     private static String strip(String path) {
         return path.startsWith("/") ? path.substring(1) : path;
     }

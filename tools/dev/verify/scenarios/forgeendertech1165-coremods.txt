@@ -1,0 +1,13 @@
+# ForgeEndertech (1.16.5): each JavaScript coremod listed in its coremods.json loads a shared helper file through ASMAPI.loadFile
+# (coremods/core_functions.js), which coremods.json does not list. The helper's first line named Forge's ASMAPI and failed the launcher's main
+# thread, so the whole ATM6 pack never started; the loader now converts files a listed script loads (JsCoremods1201.loadedScripts).
+# The game must reach the world, the coremod's handler class must link, and no coremod transform may fail.
+# Run quiet and off the system drive, e.g.
+#   SEARCH_EXTRA="<test jars>/test-mods-1165/modrinth <test jars>/test-mods-1165/atm6" VERIFY_CLIENT_DIR=<scratch dir> \
+#     tools/dev/verify-client.sh forgeendertech1165-coremods
+mods: 1.16.5 ForgeEndertech-1.16.5-7.2.2.0-build.0202
+world: minecraft:flat
+wait 40
+expect ^campfire handler links$ :: (function(){ var C=Java.type('java.lang.Class'); try { C.forName('com.endertech.minecraft.forge.events.CampfireSmokeEvent', true, Java.type('net.minecraft.world.level.block.CampfireBlock').class.getClassLoader()); return 'campfire handler links'; } catch(e) { return 'campfire handler missing ' + e; } })()
+logabsent net\.minecraftforge\.coremod\.api\.ASMAPI
+logabsent Error occurred applying transform of coremod
