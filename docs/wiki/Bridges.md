@@ -689,6 +689,10 @@ recorded), so the advancements screen shows what the legacy record says. Earning
 (`AdvancementAnnouncementAchievementMixin`, with a fallback text for clients without the layer). The tab roots unlock silently. Vanilla
 achievements earned by legacy code add nothing: the game's own advancements stand for them.
 
+Earned achievements are kept in the player's persistent data under `PlayerPersisted`, the part the game copies to the respawned player, so
+they survive death as the 1.7.10 to 1.12.2 statistics did. A record from before 2026-12-21 (at the top level, lost at the next death) moves
+there the first time it is read.
+
 1.11.2 mods (hosted on the 1.12.2 shim, which has the 1.11.2 achievement API: `Achievement`, `AchievementList` with its UPPER_CASE tree,
 `AchievementPage`) go through the same generator and player record (`Achievements1112`, one advancement namespace for both versions); see
 [Legacy 1.11.2](Legacy-1.11.2.md).
@@ -1224,9 +1228,22 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 - Recipe transfer (the plus button): a slot-range registration, a legacy `IRecipeTransferInfo` and JEI's `BasicRecipeTransferHandler`
   run on the modern JEI's basic transfer over the legacy menu's slots; a plugin's own `IRecipeTransferHandler` runs against the
   legacy layout rebuilt from the shown recipe (`IRecipeTransferHandlerHelper` errors become the modern ones; the universal handler is recorded only).
+- A plugin's own transfer handler that sends JEI 4's packet (`JustEnoughItems.getProxy().sendPacketToServer(new PacketRecipeTransfer(...))`,
+  after matching the recipe with `Internal.getStackHelper().getMatchingItems` over a `GuiItemStackGroup` it built) gets JEI 4's server side
+  from the layer (`v1_12_2/bridge/RecipeTransfer1122`, over the layer's own payload channel): the grid is cleared into the inventory and filled
+  with one set, or with as many whole sets as the items and stack sizes allow; a partial set only when the plugin allows it; what no slot takes
+  goes back to the player or is dropped. The server checks every slot against the player's open container and takes items only from the slots
+  the packet names and the player may take from.
+- Global GUI handlers (`addGlobalGuiHandlers`: areas JEI keeps clear on every screen, the ingredient under the mouse on a mod's own screen for
+  the show-recipe and show-uses keys) and screen handlers (`addGuiScreenHandler`: where a legacy screen's GUI sits) are modern ones
+  (`compat/jei/Jei1122Screens`); a screen handler for a container screen replaces JEI's own placement for that screen only.
+- The runtime also answers `getBookmarkOverlay().getIngredientUnderMouse()`, `IIngredientFilter.getFilteredIngredients()` (items and fluids
+  the list shows), `IIngredientListOverlay.hasKeyboardFocus()` and `IRecipeRegistry.getRecipeCategory(uid)`; JEI 4's `KeyBindings` fields are
+  the modern JEI's own key mappings of the same names, so a rebinding applies to both.
 - Not bridged: other vanilla categories (fuel, brewing from a wrapper that is not the factory's), tag-style subtype handling (the layer gives every
-  legacy item its own subtype interpreter), universal transfer handlers (recorded), and JEI internals beyond a few tiny ones (`ListMultiMap`, `Translator`,
-  `ErrorUtil`, `Log`, `RecipeClickableArea`, `StackHelper`, `BasicRecipeTransfer*`, the crafting wrappers).
+  legacy item its own subtype interpreter), universal transfer handlers (recorded), adding a bookmark (the modern JEI has no API for it: its
+  `BookmarkList` takes an internal bookmark type with a package-private constructor), and JEI internals beyond the ones above (`ListMultiMap`,
+  `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`, `BasicRecipeTransfer*`, the crafting wrappers).
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.
