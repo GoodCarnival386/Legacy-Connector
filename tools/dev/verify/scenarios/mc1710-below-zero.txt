@@ -1,0 +1,19 @@
+# 1.7.10 shim vanilla code below y 0 of a modern world (KyleBeep/Legacy-Connector#694 follow-up): a legacy falling block (VillageNames' concrete
+# powder extends BlockFalling) set at y -40 over air falls to the superflat ground (top at y -61) instead of hanging there (the shim's
+# BlockFalling stopped at the 1.7.10 bottom, y 0). Then the shim's vanilla generators that mod saplings and bonemeal call grow there too:
+# a mega spruce (WorldGenHugeTrees) and a huge mushroom (WorldGenBigMushroom) at y -60 on the superflat grass, called as a mod's sapling calls
+# them (generate(world, random, x, y, z) on the live world); both refused anything below y 1.
+mods: 1.7.10 VillageNames-1.7.10-5.0
+world: minecraft:flat
+cmd /tp @s 2.5 -55 -3.5
+wait 40
+expect ^PLACED villagenames: :: (function(){var r='PLACED none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var P=Java.type('net.minecraft.core.BlockPos');var it=B.BLOCK.keySet().iterator();var key=null;while(it.hasNext()){var k=it.next();if(k.getNamespace()=='villagenames'&&k.getPath().indexOf('concrete_powder')>=0){key=k;break;}}if(key==null){it=B.BLOCK.keySet().iterator();while(it.hasNext()){var k2=it.next();if(k2.getNamespace()=='villagenames'&&k2.getPath().indexOf('powder')>=0){key=k2;break;}}}if(key==null)return 'PLACED no powder block';var b=B.BLOCK.get(key);r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var lv=server.overworld();lv.setBlock(new P(2,-40,2),b.defaultBlockState(),3);return 'PLACED '+key+' at=-40 below='+lv.getBlockState(new P(2,-41,2)).isAir();}})).get();}catch(x){r='PLACED err '+x;}log.info(r);return r;})()
+wait 80
+expect ^FELL top=-60 high=air :: (function(){var r='FELL none';try{var P=Java.type('net.minecraft.core.BlockPos');r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var lv=server.overworld();var top=null;for(var y=-40;y>=-64;y--){var s=lv.getBlockState(new P(2,y,2));var n=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(s.getBlock()));if(n.indexOf('villagenames:')==0){top=y;break;}}return 'FELL top='+top+' high='+(lv.getBlockState(new P(2,-40,2)).isAir()?'air':'block');}})).get();}catch(x){r='FELL err '+x;}log.info(r);return r;})()
+shot below-zero-fall
+expect ^TREES pine=true trunk=[1-9]\d* mushroom=true stem=[1-9] :: (function(){var r='TREES none';try{var P=Java.type('net.minecraft.core.BlockPos');var W=Java.type('legacyconnector.v1_7_10.net.minecraft.world.World');var Pine=Java.type('legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMegaPineTree');var Mush=Java.type('legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenBigMushroom');r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var lv=server.overworld();var w=W.mcc$wrap(lv);var pine=new Pine(false,true).generate(w,new java.util.Random(7),12,-60,12);var mush=new Mush(0).generate(w,new java.util.Random(7),-12,-60,-12);var t=0,m=0;for(var y=-60;y<-20;y++){if(lv.getBlockState(new P(12,y,12)).is(Java.type('net.minecraft.tags.BlockTags').LOGS))t++;if(!lv.getBlockState(new P(-12,y,-12)).isAir())m++;}return 'TREES pine='+pine+' trunk='+t+' mushroom='+mush+' stem='+m;}})).get();}catch(x){r='TREES err '+x;}log.info(r);return r;})()
+cmd /tp @s 4.5 -50 18.5
+look 180 10
+wait 40
+shot below-zero-trees
+logabsent Exception in server tick loop

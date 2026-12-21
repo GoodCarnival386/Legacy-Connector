@@ -64,6 +64,8 @@ public final class LegacySprites {
         /** The first legacy atlas stitch runs now (Assets1710.firstStitch): listeners registered so far came in preInit. */
         public static void mcc$firstStitch() {
             if (beforeFirstStitch < 0) beforeFirstStitch = LISTENERS.size();
+            // 1.7.10's startGame registered the font renderer after preInit, next to the texture manager
+            legacyconnector.v1_7_10.net.minecraft.client.gui.FontRenderer.mcc$registerGameFont();
         }
 
         /**
