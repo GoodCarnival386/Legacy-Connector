@@ -88,6 +88,15 @@ public final class ClientMembers1182 {
     }
 
     /**
+     * 1.17-1.18 {@code TextureAtlasSprite.getAnimationTicker()}: the sprite's animation (1.18's {@code AnimatedTexture}, a {@code Tickable}), null for a
+     * still sprite. 1.19.3 moved it into the sprite's contents; callers cast it and read its frames and each frame's index, as in 1.18 (widened in
+     * the layer's access transformer).
+     */
+    public static net.minecraft.client.renderer.texture.SpriteContents.AnimatedTexture animationTicker(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        return sprite == null ? null : org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAtlasSprite1192.animatedTexture(sprite);
+    }
+
+    /**
      * 1.17-1.18 {@code BeaconRenderer.renderPart(pose, consumer, r, g, b, a, minY, maxY, x1, z1, ..., x4, z4, minU, maxU, minV, maxV)} (private,
      * widened by mods that draw beams of their own): the four sides of a beam segment, full bright, as 1.18 drew them. 1.21.1's is private and takes a
      * packed colour.
