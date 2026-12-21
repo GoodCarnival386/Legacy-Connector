@@ -1880,3 +1880,6 @@ net/minecraft/client/gui/font/glyphs/BakedGlyph	<init>	(Lnet/minecraft/client/re
 net/minecraft/client/gui/components/AbstractSelectionList	renderItem	(Lcom/mojang/blaze3d/vertex/PoseStack;IIFIIIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4,5,6,7,8	(Lnet/minecraft/client/gui/GuiGraphics;IIFIIIII)V
 # 1.19.x ConnectionProtocol.getPacketId(flow, packet) answered an Integer, null for an unknown packet (1.19.4 made it an int: 1.20.1 stage)
 net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	packetId	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;
+# Transformation.toAffine and Matrix3f.svdDecompose (1.19.3 folded the first into Transformation.ensureDecomposed and moved the second to MatrixUtil)
+com/mojang/math/Transformation	toAffine	(Lorg/joml/Matrix4f;)Lcom/mojang/datafixers/util/Pair;	MathFacade1192	toAffine
+org/joml/Matrix3f	svdDecompose	()Lorg/apache/commons/lang3/tuple/Triple;	MathFacade1192	m3SvdDecompose
