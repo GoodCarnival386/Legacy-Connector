@@ -84,3 +84,7 @@ array-returning `IRecipe.getRemainingItems` overrides (return conversion). CodeC
 Jars in `run-subtest/mods/1.9.4/` (test jars: `test-mods-194/1.9.4/`, gitignored; `python tools/compat/fetch_probe_mods.py 1.9.4 test-mods-194/1.9.4`), suite
 `tools/dev/verify.sh mc194`, offline probe `python tools/compat/probe.py test-mods-194/1.9.4 --mc 1.9.4 --dry-run` (keep the jars in a folder named `1.9.4`, or the probe
 only takes the ones that declare 1.9). The weekly `probe.yml` run includes 1.9.4 with the other alpha versions.
+
+## Coremods of source versions (issue 704)
+
+A coremod of a source version hosted as 1.12.2 (1.8.9 to 1.11.2) is told `runtimeDeobfuscationEnabled = false` (`LegacyCoreModTransformers.obfuscatedNames`), so it writes MCP names. Before, it wrote its own version's notch names (Render Player API 1.9.4: `buh.a(Lbtv;)Z`, RenderPlayer.addLayer) and the loader read them with the 1.12.2 notch table (`buh` is ParticleTotem there): the generated `RenderPlayer.realAddLayer` failed verification when the world loaded. Server run `rpapi194` (Render Player API Core + MrCrayfish Skateboarding): 0 failed mods, no ParticleTotem synthesized any more. Not tried in a client. Limits: the scan of the vanilla classes shows the 1.12.2 classes in SRG names, so hooks such as Render Player API's own hook places into the renderer are not matched or replayed for these versions (only its added methods, which the shim class gets); a coremod that hardcodes notch names regardless of the flag is still not translated.

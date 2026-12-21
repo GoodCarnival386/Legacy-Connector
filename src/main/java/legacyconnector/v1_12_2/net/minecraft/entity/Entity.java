@@ -2355,6 +2355,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         else if (vehicle.mcc$entity != null && m.getVehicle() != vehicle.mcc$entity) m.startRiding(vehicle.mcc$entity, true);
     }
 
+    /** Phantom: 1.8's single rider ({@link #mcc$get$riddenByEntity}; 1.9 made it a passenger list). */
+    @Deprecated
+    public Entity riddenByEntity;
+
+    public static Entity mcc$get$riddenByEntity(Entity e) {
+        var m = e.mcc$entity;
+        if (m == null) return null;
+        var passengers = m.getPassengers();
+        return passengers.isEmpty() ? null : EntityBridge1122.wrap(passengers.get(0));
+    }
+
+    public static void mcc$set$riddenByEntity(Entity e, Entity rider) {
+        var m = e.mcc$entity;
+        if (m == null) return;
+        if (rider == null) m.ejectPassengers();
+        else if (rider.mcc$entity != null && rider.mcc$entity.getVehicle() != m) rider.mcc$entity.startRiding(m, true);
+    }
+
     public Entity getLowestRidingEntity() {
         var m = mcc$entity;
         return m == null ? this : EntityBridge1122.wrap(m.getRootVehicle());
@@ -2444,8 +2462,16 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
+    /** 1.8: places the rider ({@code riddenByEntity}); a vehicle that overrides it is called in place of 1.12's updatePassenger. */
+    public void updateRiderPosition() {
+    }
+
     public void updatePassenger(Entity passenger) {
         if (passenger == null || passenger.mcc$entity == null || mcc$entity == null) return;
+        if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "updateRiderPosition")) {
+            updateRiderPosition(); // 1.8: the vehicle places its rider itself
+            return;
+        }
         if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getMountedYOffset")) {
             passenger.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + passenger.getYOffset(), mcc$entity.getZ());
             return;
@@ -2965,5 +2991,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isOnScoreboardTeam(legacyconnector.v1_12_2.net.minecraft.scoreboard.Team team) {
         var own = getTeam();
         return own != null && own.isSameTeam(team);
+    }
+
+    /** Phantom: the collision box ({@link #getEntityBoundingBox()}); writing it moves the box, not the position, as in 1.12.2. */
+    @Deprecated
+    public AxisAlignedBB boundingBox;
+
+    public static AxisAlignedBB mcc$get$boundingBox(Entity e) {
+        return e.getEntityBoundingBox();
+    }
+
+    public static void mcc$set$boundingBox(Entity e, AxisAlignedBB box) {
+        e.setEntityBoundingBox(box);
     }
 }

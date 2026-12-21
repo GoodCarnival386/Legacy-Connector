@@ -12,7 +12,7 @@
 
 **Run unmodified legacy Forge mods on NeoForge 1.21.1.**
 
-Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.2, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod. It's the same idea as Sinytra Connector, but for old Forge mods instead of Fabric. Your original jars are never modified.
+Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.12.2, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.10, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod. It's the same idea as Sinytra Connector, but for old Forge mods instead of Fabric. Your original jars are never modified.
 
 It's **built for mods that only exist on these old versions** and never got a 1.21.1 port. Maturity differs per version (table below), so back up your worlds before you try a new mod set.
 
@@ -34,25 +34,24 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
 | --- | --- | --- | --- |
-| **1.7.10** | `mods/1.7.10/` | ✅ Beta (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft |
-| **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
-| **1.6.4** | `mods/1.6.4/` | ✅ Beta | Tinkers' Construct, Mo' Creatures, Twilight Forest, Forestry |
-| **1.5.2** | `mods/1.5.2/` | ✅ Beta | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft |
-| **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | **Forge 1.20.1** | `mods/1.20.1/` | 🧪 Alpha (remapped in place) | CoFH Core, Thermal Foundation, Terramity, Palladium, Another Furniture |
-| **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
-| 1.7.2 | `mods/1.7.2/` | 🧪 Alpha | Forge 1.7.2 mods, run on the 1.7.10 layer as they are |
-| 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
-| 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
-| 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
-| 1.9.4 | `mods/1.9.4/` | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
-| 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.1 | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
+| **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
+| 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
+| 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
+| 1.9.4 | `mods/1.9.4/` | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
+| 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
+| **1.7.10** | `mods/1.7.10/` | ✅ Beta (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft |
+| **1.6.4** | `mods/1.6.4/` | ✅ Beta | Tinkers' Construct, Mo' Creatures, Twilight Forest, Forestry |
+| **1.5.2** | `mods/1.5.2/` | ✅ Beta | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft |
+| **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
+| 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
+| **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
-Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), 1.10.2 (started, alpha), 1.9.4 (started, alpha), then 1.8.9. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
+1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. Work has begun on 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 (nothing loads yet, so they have no row), and 1.13.2 is being estimated. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 
 **Forge 1.16.5–1.20.1 mods that cannot load.** A translated mod that throws while it loads is contained and named in `logs/legacyconnector-report.txt`, and the game starts without it (set `quarantine.enabled=true` in `config/legacyconnector.properties` to automatically skip failing jars on the next launch). When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing.
 
@@ -71,7 +70,7 @@ Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, 
 3. If a mod needs a library (CodeChickenLib, CoFH Core, etc.), add that library's jar for the same old version too.
 4. Each version has its own folder inside `mods`:
 
-   `mods/1.7.10/`, `mods/1.12.2/`, `mods/1.6.4/`, `mods/1.5.2/`, `mods/1.4.7/`, `mods/1.20.1/`, `mods/1.19.2/`, `mods/1.18.2/`, `mods/1.17.1/`, `mods/1.16.5/`, `mods/b1.7.3/`, `mods/1.2.5/`, `mods/1.7.2/`, `mods/1.11.2/`, `mods/1.10.2/`, `mods/1.9.4/`
+   `mods/1.20.1/`, `mods/1.19.2/`, `mods/1.18.2/`, `mods/1.17.1/`, `mods/1.16.5/`, `mods/1.12.2/`, `mods/1.11.2/`, `mods/1.10.2/`, `mods/1.9.4/`, `mods/1.8.9/`, `mods/1.7.10/`, `mods/1.6.4/`, `mods/1.5.2/`, `mods/1.4.7/`, `mods/1.2.5/`, `mods/b1.7.3/`
 
    Legacy jars you drop into `mods` itself are moved there for you on launch (`legacy.autoSortMods=false` turns that off).
 5. **Start the game.** The first launch translates each legacy jar, with a progress bar on the loading screen. The result is cached, so later launches are fast.
@@ -223,7 +222,7 @@ Settings are in `config/legacyconnector.properties`. The file is created with co
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
 | `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `theoneprobe1122`, `nei`, `cofhEnergy`, `patchouli`, `mixinbooter`, `crafttweaker1122`, `avaritia1122`, `betterquesting`, `betterquesting1122`, `hqm`, `gtnhmixins`, `minetweaker1710`, `thaumcraft1710`, `tconstruct1710`, `tconstruct1122`, `forestry`) instead of its modern replacement |
-| `versions.minecraft125`, `versions.minecraft172`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.7.2, 1.11.2, 1.10.2, 1.19.2, 1.18.2, 1.17.1, 1.16.5 or Forge 1.20.1 support off |
+| `experimental.forge1201`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft189`, `versions.minecraft125` | `true` | Turn Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9 or 1.2.5 support off |
 | `deepLayer.enabled` | `true` | Spreads legacy ores down to the modern world bottom, with the same amount per chunk as the original mod |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
 | `worldgen.modernDimensionTerrain` | `false` | `eligible`: 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape); `false`: none |
@@ -240,7 +239,7 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 
 ## FAQ
 
-**What does it do?** It runs mods that were built for older Minecraft versions (Forge 1.2.5, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.20.1, and ModLoader-era Beta 1.7.3) on NeoForge 1.21.1, next to modern mods. Legacy jars are translated when the game loads; the original file is never modified.
+**What does it do?** It runs mods that were built for older Minecraft versions (Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.12.2, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.10, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and ModLoader-era Beta 1.7.3) on NeoForge 1.21.1, next to modern mods. Legacy jars are translated when the game loads; the original file is never modified.
 
 **How is it different from Retromod and Retrofit?** They are different tools. These summaries come from their own project pages, so check those for the details.
 - [Retromod](https://modrinth.com/mod/retromod) (MIT) also rewrites old mods' bytecode when the game loads. It supports Forge, NeoForge, Fabric and Quilt, and its pages recommend it for content, quality-of-life and library mods, not for mods that hook deep into the game (Create, Tinkers, Applied Energistics and similar).
@@ -248,6 +247,8 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 - Legacy Connector is for NeoForge 1.21.1 only. For each old version it provides the old game's API itself (the engine, ids, world generation, packets, rendering of the old blocks and items), so mods that use the game's internals can run: Thaumcraft, BuildCraft, Thermal Expansion, RedPower and many more. It bridges outdated libraries to modern equivalents and exposes legacy containers as NeoForge capabilities.
 
 **Where do I put the mods?** Each legacy version has its own folder, see Installation above.
+
+**Can I mix mods from different Minecraft versions in one pack?** Yes, that is what it is for. A 1.7.10 mod, a 1.12.2 mod, a Forge 1.20.1 mod and modern NeoForge 1.21.1 mods can all be installed at once, each legacy jar in the folder of its own version. They share one world, and they meet through the modern game: items, fluids and energy move between them through NeoForge capabilities (pipes, cables and machines of one version connect to those of another), ore dictionary names become tags, and recipes become data-pack recipes that any mod's items can take part in. What does not cross versions is one mod calling another mod's code: an addon needs its parent mod from the same Minecraft version, and a library a mod requires (for example CodeChickenLib or CoFHCore) has to be the build for that mod's version. Install only one version of the same mod.
 
 **Will mod X work?** Check the compatibility site. After a launch, `logs/legacyconnector-report.txt` lists each legacy jar, what was detected, and any references that could not be translated or are only stubbed. Mods that only patch the old engine are skipped on purpose, and coremods that patch Minecraft's own classes are only partly supported (see above).
 

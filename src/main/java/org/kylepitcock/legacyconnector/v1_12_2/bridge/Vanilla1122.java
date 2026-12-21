@@ -274,6 +274,8 @@ public final class Vanilla1122 {
         if (modern instanceof net.minecraft.world.item.ArrowItem) return new legacyconnector.v1_12_2.net.minecraft.item.ItemArrow();
         // a spawn egg is an ItemMonsterPlacer to legacy code (Sync's treadmill tests the held item's class and reads the entity it names)
         if (modern instanceof net.minecraft.world.item.SpawnEggItem egg) return new VanillaSpawnEgg(egg);
+        Item typed = typedVanilla(modern);
+        if (typed != null) return typed;
         var food = modern == null ? null : modern.components().get(net.minecraft.core.component.DataComponents.FOOD);
         if (food != null) {
             // mods cast vanilla food to ItemFood (Project Vibrant Journeys); 1.12 kept the modifier, 1.21 the absolute saturation
@@ -281,6 +283,72 @@ public final class Vanilla1122 {
             return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F));
         }
         return new VanillaItem();
+    }
+
+    /**
+     * 1.8-1.12 declared every {@code Items} constant as {@code Item}, but mods cast the ones they know the class of ({@code (ItemRecord) Items.record_13},
+     * {@code (ItemBow) Items.bow}, {@code (ItemPotion) Items.potionitem}): the wrapper of such an item is an instance of that class.
+     */
+    private static Item typedVanilla(net.minecraft.world.item.Item modern) {
+        if (modern == null) return null;
+        var id = BuiltInRegistries.ITEM.getKey(modern);
+        if (id == null || !"minecraft".equals(id.getNamespace())) return null;
+        String path = id.getPath();
+        try {
+            if (path.startsWith("music_disc_")) {
+                String name = path.substring("music_disc_".length());
+                legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound = null;
+                try {
+                    sound = sound("RECORD_" + name.toUpperCase(java.util.Locale.ROOT));
+                } catch (RuntimeException e) {
+                    // a disc 1.12 did not have: no sound
+                }
+                return new VanillaRecord(name, sound);
+            }
+            return switch (path) {
+                case "bow" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemBow();
+                case "shears" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemShears();
+                case "fishing_rod" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFishingRod();
+                case "carrot_on_a_stick" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemCarrotOnAStick();
+                case "flint_and_steel" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFlintAndSteel();
+                case "lead" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemLead();
+                case "name_tag" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemNameTag();
+                case "snowball" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSnowball();
+                case "written_book" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemWrittenBook();
+                case "writable_book" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemWritableBook();
+                case "potion" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemPotion();
+                case "elytra" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemElytra();
+                case "shield" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemShield();
+                case "compass" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemCompass();
+                case "glass_bottle" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemGlassBottle();
+                case "map" -> new VanillaEmptyMap();
+                case "filled_map" -> new VanillaMap();
+                default -> null;
+            };
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** A vanilla music disc as 1.12's {@code ItemRecord}. */
+    public static final class VanillaRecord extends legacyconnector.v1_12_2.net.minecraft.item.ItemRecord {
+        VanillaRecord(String name, legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound) {
+            super(name, sound);
+        }
+    }
+
+    /** Vanilla's empty map as {@code ItemEmptyMap}. */
+    public static final class VanillaEmptyMap extends legacyconnector.v1_12_2.net.minecraft.item.ItemEmptyMap {
+        VanillaEmptyMap() {
+            super();
+        }
+    }
+
+    /** Vanilla's filled map as {@code ItemMap}. */
+    public static final class VanillaMap extends legacyconnector.v1_12_2.net.minecraft.item.ItemMap {
+        VanillaMap() {
+            super();
+        }
     }
 
     /** The legacy wrapper of a modern vanilla block (made on first use, named after the modern block). */
