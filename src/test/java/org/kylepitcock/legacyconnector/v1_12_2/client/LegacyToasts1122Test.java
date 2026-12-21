@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.AdvancementToast;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -111,5 +112,15 @@ class LegacyToasts1122Test {
         }
         assertSame(GuiToast.mcc$INSTANCE, GuiToast.mcc$current());
         assertFalse(LegacyToasts1122.addToInstalled(null));
+    }
+
+    /** A modern toast larger than 1.12.2's 160x32 slot is scaled into it, against the right edge; one that fits is drawn as it is. */
+    @Test void largeModernToastsFitTheSlot() {
+        assertArrayEquals(new float[] {1.0F, 0.0F, 0.0F}, LegacyToasts1122.fitInSlot(160, 32), 0.0001F);
+        assertArrayEquals(new float[] {1.0F, 0.0F, 0.0F}, LegacyToasts1122.fitInSlot(120, 20), 0.0001F);
+        // a wide system toast: width decides, right edge kept, centred in the height
+        assertArrayEquals(new float[] {0.8F, 0.0F, 3.2F}, LegacyToasts1122.fitInSlot(200, 32), 0.0001F);
+        // a two-slot (multi-line) toast: height decides, so it does not cover the next slot
+        assertArrayEquals(new float[] {0.5F, 80.0F, 0.0F}, LegacyToasts1122.fitInSlot(160, 64), 0.0001F);
     }
 }
