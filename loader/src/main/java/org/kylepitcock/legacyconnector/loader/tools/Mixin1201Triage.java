@@ -69,7 +69,7 @@ public final class Mixin1201Triage {
         final List<String> machine = new ArrayList<>();
         final Map<String, Integer> missingMember = new TreeMap<>();
         final List<String> perJar = new ArrayList<>();
-        /** accessors and invokers whose staticness differs from the 1.21.1 member they reach (Mixin refuses them: "Accessor method is static"): key to count */
+        /** static accessors and invokers of a member that 1.21.1 declares as an instance member (Mixin refuses them: "Accessor method is static but the target is not"; an instance accessor of a static member is accepted): key to count */
         final Map<String, Integer> staticMismatch = new TreeMap<>();
     }
 
@@ -108,7 +108,7 @@ public final class Mixin1201Triage {
         for (String s : st.perJar) out.append("  ").append(s).append('\n');
         out.append("\nmissing target classes:\n");
         st.missingClass.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
-        out.append("\naccessors/invokers whose staticness differs from the 1.21.1 member (Mixin refuses them):\n");
+        out.append("\nstatic accessors/invokers of a 1.21.1 instance member (Mixin refuses them):\n");
         st.staticMismatch.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
         out.append("\nunresolved members (owner.name):\n");
         st.missingMember.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
@@ -494,7 +494,8 @@ public final class Mixin1201Triage {
                     boolean accessorStatic = (access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
                     for (String t : targets) {
                         Boolean targetStatic = declaredStatic(t, MEMBER_RENAMES.getOrDefault(t + "." + mname, mname), fieldCheck);
-                        if (targetStatic != null && targetStatic != accessorStatic) {
+                        // Mixin's AccessorGenerator.checkModifiers refuses only a static accessor of a target that is not static
+                        if (accessorStatic && Boolean.FALSE.equals(targetStatic)) {
                             String k = t + "." + mname + " [" + an + "] " + (accessorStatic ? "static" : "instance") + " accessor of a 1.21.1 " + (targetStatic ? "static" : "instance")
                                     + " " + (fieldCheck ? "field" : "method");
                             st.staticMismatch.merge(k, 1, Integer::sum);
