@@ -2345,6 +2345,11 @@ final class Mixin1201 {
             todo.addAll(h.supers(o));
         }
         if (found.size() != 1) return null;
+        // a shadow nothing calls is left to the unused-shadow removal (the old override a bridge pass kept as a shadow)
+        boolean called = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray())
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(oldDesc)) called = true;
+        if (!called) return null;
         String nd = found.iterator().next();
         Type[] extra = java.util.Arrays.copyOfRange(Type.getArgumentTypes(nd), Type.getArgumentTypes(oldDesc).length, Type.getArgumentTypes(nd).length);
         s.desc = nd;
