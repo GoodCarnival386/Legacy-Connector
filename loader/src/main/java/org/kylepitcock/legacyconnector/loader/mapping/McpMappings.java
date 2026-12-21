@@ -46,7 +46,8 @@ public final class McpMappings {
                     // 1.10.2: ids only 1.10.2 has keep its names, then 1.11.2's, the 1.12.2 name (the shim's) wins
                     : v == LegacyVersion.V1_10_2 ? new String[] {"1.10.2", "1.11.2", "1.12.2"}
                     // 1.9.4: ids only 1.9.4 has take its names, then 1.10.2 and 1.11.2 (a missing table is skipped), the 1.12.2 name wins
-                    : v == LegacyVersion.V1_9_4 ? new String[] {"1.9.4", "1.10.2", "1.11.2", "1.12.2"} : new String[] {v.id()};
+                    : v == LegacyVersion.V1_9_4 ? new String[] {"1.9.4", "1.10.2", "1.11.2", "1.12.2"}
+                    : v == LegacyVersion.V1_8_9 ? new String[] {"1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2"} : new String[] {v.id()};
             Map<String, String> methods = new HashMap<>();
             Map<String, String> fields = new HashMap<>();
             for (String id : chain) {

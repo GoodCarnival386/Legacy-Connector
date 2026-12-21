@@ -293,6 +293,14 @@ public final class LegacyJarInspector {
                     jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
                 }
             }
+            if (jar.version == LegacyVersion.V1_12_2 && jar.sourceVersion == null) {
+                // a Minecraft 1.8.x jar: hosted as 1.12.2 through the chain of forward tables 1.8.9 to 1.12.2 (Mc189Jars)
+                String evidence189 = Mc189Jars.evidence(zip, jar, infoById);
+                if (evidence189 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_8_9;
+                    jar.versionEvidence = "Minecraft 1.8.9, " + evidence189 + " (hosted as 1.12.2 through the 1.8.9 to 1.12.2 forward tables)";
+                }
+            }
             if (jar.version == LegacyVersion.V1_7_10 && refs17 > 0) {
                 // Minecraft 1.7.2 is a 1.7.10 jar that says so: same shim, the source version is only recorded (Mc172Jars)
                 String ev172 = Mc172Jars.evidence(jar, infoById, path);

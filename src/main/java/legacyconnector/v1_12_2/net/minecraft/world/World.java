@@ -399,6 +399,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The live level's entities by chunk as of the last snapshot the server thread built (see mcc$get$loadedEntityList). */
     private volatile java.util.Map<Long, List<net.minecraft.world.entity.Entity>> mcc$liveByChunk = java.util.Map.of();
 
+    /** A generator-spawned entity the level has not added yet: the proto chunk keeps a saved copy of it (same UUID) that joins later. */
+    private record Pending(World world, Entity legacy, net.minecraft.world.entity.Entity modern, long at) {}
+
+    private static final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Pending> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Called when an entity joins a level (server thread). The proto chunk stored a COPY of a generator-spawned entity as saved data (so the
+     * object a mod holds never joins itself): when the copy arrives the pending entry goes, so it is never listed twice, and when a legacy
+     * caller removed the entry meanwhile (setDead on an entity of the list) the copy is refused, else it would reappear.
+     * Returns true when the joining entity must not be added.
+     */
+    public static boolean mcc$joined(java.util.UUID id) {
+        if (PENDING.isEmpty()) return false;
+        Pending p = PENDING.remove(id);
+        if (p == null) return false;
+        p.world.mcc$generated.remove(p.legacy);
+        var list = p.world.mcc$generatedByChunk.get(p.modern.chunkPosition().toLong());
+        if (list != null) list.remove(p.modern);
+        p.world.mcc$generatedAt.remove(p.modern);
+        p.world.mcc$entityListKey = Long.MIN_VALUE;
+        return p.modern.isRemoved();
+    }
+
     /** Server thread: forgets generator-spawned entities that joined the level (they are in the list now) or were removed. */
     private void mcc$pruneGenerated() {
         long now = mcc$liveLevel() instanceof ServerLevel s ? s.getServer().getTickCount() : 0L;
@@ -420,6 +443,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return m == null || gone.test(m);
         });
         mcc$generatedAt.keySet().removeIf(gone::test);
+        long cutoff = System.currentTimeMillis() - 600_000L;
+        PENDING.values().removeIf(p -> p.world == this && p.at < cutoff);
     }
 
     /** The server tick each generator-spawned entity was added at (see mcc$pruneGenerated). */
@@ -1929,6 +1954,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 mcc$generated.add(entity);
                 if (acc() instanceof net.minecraft.server.level.WorldGenRegion gr) mcc$generatedAt.put(modern, (long) gr.getServer().getTickCount());
                 mcc$generatedByChunk.computeIfAbsent(modern.chunkPosition().toLong(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(modern);
+                PENDING.put(modern.getUUID(), new Pending(this, entity, modern, System.currentTimeMillis()));
             }
         }
         return added;

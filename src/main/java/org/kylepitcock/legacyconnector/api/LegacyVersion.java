@@ -43,7 +43,11 @@ public enum LegacyVersion {
     /**
      * Added in API 0.4 (PATCH-compatible): Minecraft 1.9.4 mods (alpha), translated like 1.12.2 mods through the 1.9.4 to 1.12.2 stage chain; objects behave as for {@link #V1_12_2}.
      */
-    V1_9_4("1.9.4");
+    V1_9_4("1.9.4"),
+    /**
+     * Added in API 0.4 (PATCH-compatible): Minecraft 1.8.9 mods (alpha), hosted like 1.12.2 ones; only the version the mod was written for differs. Declared last so the ordinals of the other constants stay.
+     */
+    V1_8_9("1.8.9");
     private final String id;
 
     LegacyVersion(String id) {
@@ -66,7 +70,7 @@ public enum LegacyVersion {
      * version is its own family. Added in API 0.2.
      */
     public LegacyVersion family() {
-        if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4) return V1_12_2;
+        if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9) return V1_12_2;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5 || this == V1_7_2 ? V1_7_10 : this;
     }
 
