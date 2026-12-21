@@ -418,6 +418,20 @@ public final class Misc1165 {
         return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
     }
 
+    /**
+     * Forge 36's {@code RegistryObject.of(name, () -> EntryClass.class)}: the object of that name in the registry of that entry class. Forge asked the
+     * supplier only when the object was resolved, so does the holder ({@link LazyRegistryObject1165}).
+     */
+    @SuppressWarnings("rawtypes")
+    public static net.neoforged.neoforge.registries.DeferredHolder registryObjectOf(net.minecraft.resources.ResourceLocation name, java.util.function.Supplier type) {
+        return new LazyRegistryObject1165<>(name, type);
+    }
+
+    /** Forge 36's {@code ModFile.findResource(path)}: one slash-separated path; Forge 37 takes the path's segments ({@code findResource(String...)}). */
+    public static java.nio.file.Path modFileFindResource(net.neoforged.fml.loading.moddiscovery.ModFile file, String path) {
+        return file.findResource(path.split("/"));
+    }
+
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
     public static Object noFont(Item item, ItemStack stack) {
         return null;

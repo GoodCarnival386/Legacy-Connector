@@ -33,7 +33,7 @@ import org.objectweb.asm.tree.MethodNode;
  * accesses; an insertion into a body that stays is a hook ({@link CoremodHookDiscovery}, replayed at the run time's places), never a swap.
  *
  * <p>Fail closed: a replaced method the shim class does not declare itself, or one whose moved original no other method carries, is left as it is and named
- * once per class in the log. Sites taken by a swap are dropped from the hook list ({@link #dropSwapped}), so a dispatch never runs twice.
+ * once per class in the log. Sites taken by a swap are keyed apart in the hook list ({@link #markSwapped}), so a dispatch never runs twice.
  */
 public final class CoremodInPlaceSwaps {
     /** The run time's one-shot guard between a moved original and the injection of its method. */
@@ -68,7 +68,7 @@ public final class CoremodInPlaceSwaps {
         }
     }
 
-    /** The shim index of this start, for the hook scan's filter ({@link #dropSwapped}); set by the locator before any coremod runs. */
+    /** The shim index of this start, for the hook scan's filter ({@link #markSwapped}); set by the locator before any coremod runs. */
     public static void useShim(ShimIndex index) {
         shim = index;
     }
@@ -320,8 +320,15 @@ public final class CoremodInPlaceSwaps {
         return sites;
     }
 
-    /** The hooks of {@code hooks} whose site is a method a swap takes (the swap's dispatch replaces them); the rest is returned unchanged. */
-    static List<CoremodHookDiscovery.Hook> dropSwapped(List<CoremodHookDiscovery.Hook> hooks, List<CoremodHookScan.Change> changes, String mc) {
+    /**
+     * The key prefix of a hook whose site is a method a swap takes. The swap's dispatch runs it wherever the shim method is called, so the places keyed by
+     * the site do not take it (it would run twice); a place of the modern game that never calls the shim method (a mixin on the modern block class) lists
+     * the prefixed key as well, and has the hook again where the modern game asks.
+     */
+    static final String SWAPPED = "swapped:";
+
+    /** {@code hooks}, those whose site is a method a swap takes keyed {@link #SWAPPED} (their earlier key too); the rest unchanged. */
+    static List<CoremodHookDiscovery.Hook> markSwapped(List<CoremodHookDiscovery.Hook> hooks, List<CoremodHookScan.Change> changes, String mc) {
         if (hooks.isEmpty()) return hooks;
         Set<String> sites = swapped(changes, mc);
         if (sites.isEmpty()) return hooks;
@@ -329,7 +336,8 @@ public final class CoremodInPlaceSwaps {
         for (CoremodHookDiscovery.Hook h : hooks) {
             boolean taken = false;
             for (String s : sites) if (h.site().startsWith(s + "#")) taken = true;
-            if (!taken) out.add(h);
+            out.add(!taken ? h : new CoremodHookDiscovery.Hook(SWAPPED + h.site(), h.owner(), h.name(), h.desc(), h.added(), h.removed(),
+                    h.raw() == null || h.raw().isEmpty() ? h.raw() : SWAPPED + h.raw(), h.via()));
         }
         return out;
     }

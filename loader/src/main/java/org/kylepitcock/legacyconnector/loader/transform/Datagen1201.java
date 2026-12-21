@@ -400,6 +400,8 @@ final class Datagen1201 {
             spared.addAll(sparedFrom(callbacks, byName, keep, datagen));
         }
         VIEW.set(new JarView(byName.keySet(), datagen));
+        // abstract methods removed below (owner.name+desc): the jar's own calls to them are data generation code too
+        Set<String> removedAbstract = new HashSet<>();
         try {
         for (ClassNode n : nodes) {
             if (datagen.contains(n.name)) {
@@ -427,10 +429,18 @@ final class Datagen1201 {
                 int before = n.methods.size();
                 n.methods.removeIf(m -> {
                     boolean gone = (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 && !m.name.equals("<init>") && descriptorUsesDatagen(m.desc);
-                    if (gone) stats.lose(n.name, m.name + " (abstract)");
+                    if (gone) {
+                        stats.lose(n.name, m.name + " (abstract)");
+                        removedAbstract.add(n.name + "." + m.name + m.desc);
+                    }
                     return gone;
                 });
                 stats.methods += before - n.methods.size();
+            }
+        }
+        if (!removedAbstract.isEmpty()) {
+            for (ClassNode n : nodes) {
+                if (!datagen.contains(n.name)) stats.methods += dropRemovedAbstractCalls(n, byName, removedAbstract, stats);
             }
         }
         // a shell's static initializer that builds a shell whose constructor throws (one under another jar's class: a recipe builder
@@ -1018,18 +1028,7 @@ final class Datagen1201 {
                 desc.append(')').append(ret.getDescriptor());
                 // a constructor reference's implementation is named <init>, which no other method may be called (ClassFormatError)
                 String implName = tag == Opcodes.H_NEWINVOKESPECIAL ? "new" : impl.getName();
-                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + implName,
-                        desc.toString(), null, null);
-                switch (ret.getSort()) {
-                    case Type.VOID -> stub.instructions.add(new InsnNode(Opcodes.RETURN));
-                    case Type.LONG -> { stub.instructions.add(new InsnNode(Opcodes.LCONST_0)); stub.instructions.add(new InsnNode(Opcodes.LRETURN)); }
-                    case Type.FLOAT -> { stub.instructions.add(new InsnNode(Opcodes.FCONST_0)); stub.instructions.add(new InsnNode(Opcodes.FRETURN)); }
-                    case Type.DOUBLE -> { stub.instructions.add(new InsnNode(Opcodes.DCONST_0)); stub.instructions.add(new InsnNode(Opcodes.DRETURN)); }
-                    case Type.OBJECT, Type.ARRAY -> { stub.instructions.add(new InsnNode(Opcodes.ACONST_NULL)); stub.instructions.add(new InsnNode(Opcodes.ARETURN)); }
-                    default -> { stub.instructions.add(new InsnNode(Opcodes.ICONST_0)); stub.instructions.add(new InsnNode(Opcodes.IRETURN)); }
-                }
-                stub.maxStack = 2;
-                stub.maxLocals = Type.getArgumentsAndReturnSizes(stub.desc) >> 2;
+                MethodNode stub = defaultStub("mcc$datagen$" + (added.size()) + "$" + implName, desc.toString());
                 added.add(stub);
                 d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, n.name, stub.name, stub.desc, (n.access & Opcodes.ACC_INTERFACE) != 0);
                 stats.lose(n.name, m.name + " (reference to " + impl.getOwner().substring(impl.getOwner().lastIndexOf('/') + 1) + "::" + implName + ")");
@@ -1038,6 +1037,102 @@ final class Datagen1201 {
         }
         n.methods.addAll(added);
         return count;
+    }
+
+    /**
+     * The jar's own calls to an abstract method this pass removed (one whose descriptor names data generation types: valhelsia_core's
+     * {@code DatapackRegistryClass.bootstrap(BootstapContext)}, called from its constructor; a Registrate model callback calling
+     * {@code IFoodType.model(DataGenContext, RegistrateItemModelProvider)}) are taken out like the method: the arguments and the receiver are popped and the
+     * call's result is the default value, as for the other data generation code of the pass; a method reference to it (twilightdelight's
+     * {@code item.model(type::model)}) points at a generated method of the class that returns the default value. Left in place they would not link (each
+     * became a soft link that does nothing or throws, and counted as an unresolved reference to the mod's own class). A call whose owner, or a jar class
+     * between the owner and the declaring class, declares a concrete method of the same name and descriptor still links and stays. Returns the number of
+     * calls and references taken out.
+     */
+    static int dropRemovedAbstractCalls(ClassNode n, Map<String, ClassNode> byName, Set<String> removedAbstract, Stats stats) {
+        int count = 0;
+        List<MethodNode> added = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            if (m.instructions == null || m.instructions.size() == 0) continue;
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                // a method reference to it (Registrate's item.model(type::model)): the lambda points at a generated method that does nothing, as a
+                // reference to a shell's method does
+                if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")
+                        && d.bsmArgs.length >= 3 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl && d.bsmArgs[2] instanceof Type instantiated
+                        && (impl.getTag() == Opcodes.H_INVOKEVIRTUAL || impl.getTag() == Opcodes.H_INVOKEINTERFACE)
+                        && descriptorUsesDatagen(impl.getDesc()) && callsRemovedAbstract(impl.getOwner(), impl.getName() + impl.getDesc(), byName, removedAbstract)) {
+                    StringBuilder desc = new StringBuilder("(");
+                    for (Type t : Type.getArgumentTypes(d.desc)) desc.append(t.getDescriptor());
+                    for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());
+                    desc.append(')').append(instantiated.getReturnType().getDescriptor());
+                    String name = "mcc$datagen$abstract$" + added.size() + "$" + impl.getName();
+                    MethodNode stub = defaultStub(name, desc.toString());
+                    added.add(stub);
+                    d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, n.name, name, stub.desc, (n.access & Opcodes.ACC_INTERFACE) != 0);
+                    stats.lose(n.name, m.name + " (reference to removed " + impl.getOwner().substring(impl.getOwner().lastIndexOf('/') + 1) + "::" + impl.getName() + ")");
+                    count++;
+                    continue;
+                }
+                if (!(insn instanceof MethodInsnNode call) || call.getOpcode() == Opcodes.INVOKESTATIC || call.name.equals("<init>")) continue;
+                if (!descriptorUsesDatagen(call.desc)) continue;
+                if (!callsRemovedAbstract(call.owner, call.name + call.desc, byName, removedAbstract)) continue;
+                org.objectweb.asm.tree.InsnList repl = new org.objectweb.asm.tree.InsnList();
+                Type[] args = Type.getArgumentTypes(call.desc);
+                for (int i = args.length - 1; i >= 0; i--) repl.add(new InsnNode(args[i].getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+                repl.add(new InsnNode(Opcodes.POP));
+                switch (Type.getReturnType(call.desc).getSort()) {
+                    case Type.VOID -> { }
+                    case Type.LONG -> repl.add(new InsnNode(Opcodes.LCONST_0));
+                    case Type.FLOAT -> repl.add(new InsnNode(Opcodes.FCONST_0));
+                    case Type.DOUBLE -> repl.add(new InsnNode(Opcodes.DCONST_0));
+                    case Type.OBJECT, Type.ARRAY -> repl.add(new InsnNode(Opcodes.ACONST_NULL));
+                    default -> repl.add(new InsnNode(Opcodes.ICONST_0));
+                }
+                m.instructions.insert(call, repl);
+                m.instructions.remove(call);
+                m.maxStack = Math.max(m.maxStack, 2);
+                stats.lose(n.name, m.name + " (call to removed " + call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name + ")");
+                count++;
+            }
+        }
+        n.methods.addAll(added);
+        return count;
+    }
+
+    /** Whether {@code owner.nameDesc} resolves to a removed abstract method: walks the jar's super classes and interfaces, a concrete declaration on the way wins. */
+    private static boolean callsRemovedAbstract(String owner, String nameDesc, Map<String, ClassNode> byName, Set<String> removedAbstract) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>();
+        Set<String> seen = new HashSet<>();
+        todo.add(owner);
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            if (removedAbstract.contains(c + "." + nameDesc)) return true;
+            ClassNode cn = byName.get(c);
+            if (cn == null) continue;
+            for (MethodNode mm : cn.methods) {
+                if ((mm.name + mm.desc).equals(nameDesc)) return false; // still declared (concrete, or abstract and kept): the call links
+            }
+            if (cn.superName != null) todo.add(cn.superName);
+            if (cn.interfaces != null) todo.addAll(cn.interfaces);
+        }
+        return false;
+    }
+
+    /** A private static synthetic method that returns the default value of its descriptor's return type. */
+    private static MethodNode defaultStub(String name, String desc) {
+        MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+        switch (Type.getReturnType(desc).getSort()) {
+            case Type.VOID -> stub.instructions.add(new InsnNode(Opcodes.RETURN));
+            case Type.LONG -> { stub.instructions.add(new InsnNode(Opcodes.LCONST_0)); stub.instructions.add(new InsnNode(Opcodes.LRETURN)); }
+            case Type.FLOAT -> { stub.instructions.add(new InsnNode(Opcodes.FCONST_0)); stub.instructions.add(new InsnNode(Opcodes.FRETURN)); }
+            case Type.DOUBLE -> { stub.instructions.add(new InsnNode(Opcodes.DCONST_0)); stub.instructions.add(new InsnNode(Opcodes.DRETURN)); }
+            case Type.OBJECT, Type.ARRAY -> { stub.instructions.add(new InsnNode(Opcodes.ACONST_NULL)); stub.instructions.add(new InsnNode(Opcodes.ARETURN)); }
+            default -> { stub.instructions.add(new InsnNode(Opcodes.ICONST_0)); stub.instructions.add(new InsnNode(Opcodes.IRETURN)); }
+        }
+        stub.maxStack = 2;
+        stub.maxLocals = Type.getArgumentsAndReturnSizes(desc) >> 2;
+        return stub;
     }
 
     private static void throwing(MethodNode m) {

@@ -192,8 +192,45 @@ def format_result(name, status, detail=""):
     return "%-22s %s%s" % (name, status, (" " + detail) if detail else "")
 
 
-def find_jar(fragment, roots=None):
+# Minecraft versions a jar's folder or file name can name. A file name's version is its first whole dotted number that is one of these
+# ("forestry_1.12.2-5.8.2" is 1.12.2, "Baubles-1.12-1.5.2" is 1.12.x, "citadel-1.8.1-1.16.5" is 1.16.5: 1.8.1 is Citadel's own version,
+# and "alexsmobs-1.12.1" names none). A two-part number names the family (1.12 -> 1.12.x), only from 1.12 on, where mods name their family
+# that way; an older two-part number ("1.7", "1.10") is far more often a mod's own version.
+MC_VERSIONS = ("b1.7.3", "1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4", "1.10.2",
+               "1.11.2", "1.12", "1.12.2", "1.16", "1.16.5", "1.17", "1.17.1", "1.18", "1.18.2", "1.19", "1.19.2", "1.20", "1.20.1",
+               "1.21", "1.21.1")
+_FILE_VERSIONS = set(MC_VERSIONS) - {"1.8", "1.9", "1.17"}
+_DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
+
+
+def jar_version(path, root=None):
+    """The Minecraft version a jar is for: the nearest folder named for one (1.2.5, 1_2_5 or 1-2-5; below `root` when given, the root's own name included), else the
+    first version token of the file name; None when neither names one."""
+    rel = os.path.relpath(path, os.path.dirname(root)) if root else path
+    for part in reversed(re.split(r"[\\/]", rel)[:-1]):
+        part = re.sub(r"[_-]", ".", part)  # a folder may spell the version 1_2_5 or 1-2-5
+        if part in MC_VERSIONS:
+            return part
+    for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
+        if m.group(0) in _FILE_VERSIONS:
+            return m.group(0)
+    return None
+
+
+def version_matches(jar_ver, wanted):
+    """Whether a jar marked `jar_ver` is for `wanted`: the same version, or `jar_ver` names its family (1.12 for 1.12.2)."""
+    return jar_ver == wanted or wanted.startswith(jar_ver + ".")
+
+
+def find_jar(fragment, roots=None, version=None):
+    """The jar whose file name contains `fragment` (case ignored), from the first search root that has one. With `version` (a scenario's
+    version column; '.' = a version-independent jar, e.g. a native NeoForge 1.21.1 one) a jar marked for that version (folder or file name,
+    see jar_version) wins over an unmarked one, and a jar marked for another version is never taken: the search goes on to the next root. A
+    tie between different jars of the winning kind is printed (the sorted first is taken), so a run never picks among look-alikes silently;
+    a fragment that only other versions' jars match is printed too and stays missing."""
     frag = fragment.lower()
+    want = None if version in (None, "", ".") else version
+    others = []
     for r in (roots or [os.path.join(JAR_ROOT, s) for s in SEARCH] + [os.path.join(JAR_ROOT, "1.12.2 test mods")]):
         if not os.path.isdir(r):
             continue
@@ -202,8 +239,26 @@ def find_jar(fragment, roots=None):
             for f in fn:
                 if f.lower().endswith(EXT) and frag in f.lower():
                     hits.append(os.path.join(dp, f))
-        if hits:
+        if not hits:
+            continue
+        if version is None:
             return sorted(hits)[0]
+        marked = {h: jar_version(h, r) for h in hits}
+        if want:
+            tiers = ([h for h in hits if marked[h] and version_matches(marked[h], want)], [h for h in hits if marked[h] is None])
+        else:  # '.': a jar for the host (1.21.1) or one that names no version
+            tiers = ([h for h in hits if marked[h] is None or version_matches(marked[h], "1.21.1")],)
+        for tier in tiers:
+            if tier:
+                tier = sorted(tier)
+                names = sorted({os.path.basename(t) for t in tier}, key=str.lower)
+                if len(names) > 1:
+                    print("jar: %s %s matches %d different jars (%s); taking %s" % (version, fragment, len(names), ", ".join(names),
+                          os.path.basename(tier[0])), flush=True)
+                return tier[0]
+        others += ["%s (%s)" % (os.path.basename(h), marked[h]) for h in sorted(hits)]
+    if others:
+        print("jar: %s %s matches only other versions' jars: %s" % (version, fragment, ", ".join(others)), flush=True)
     return None
 
 
@@ -446,6 +501,9 @@ class Server:
             envf = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunchEnv.txt")
             if r.returncode != 0 or not os.path.isfile(launch):
                 raise RuntimeError("writeServerSubTestLaunch failed (see %s)" % glog)
+        err = stale_launch_error(launch, "server")
+        if err:
+            raise RuntimeError(err)
         with open(launch, encoding="utf-8") as f:
             cmd = server_command([l.rstrip("\r\n") for l in f if l.strip()])
         env = dict(os.environ)
@@ -501,11 +559,13 @@ def shot_dir(game_dir):
 def run_scenario(sc, out_root):
     jars, missing = [], []
     for ver, frag in sc.mods:
-        j = find_jar(frag)
+        j = find_jar(frag, version=ver)
+        print("jar: %s %s -> %s" % (ver, frag, j or "(none)"), flush=True)  # what a PASS ran on, checkable afterwards
         (jars.append((ver, j)) if j else missing.append(frag))
     data = []
     for frag in sc.data:
         d = find_jar(frag)
+        print("jar: data %s -> %s" % (frag, d or "(none)"), flush=True)
         (data.append(d) if d else missing.append(frag))
     if missing:
         return "SKIP", "missing: " + ", ".join(missing)
@@ -525,6 +585,14 @@ def run_scenario(sc, out_root):
         except RuntimeError as e:
             server.stop()
             return "FAIL", str(e)
+    launch = os.environ.get("LAUNCH_FILE", "")
+    if launch and os.path.isfile(launch):
+        err = stale_launch_error(launch, "client")
+        if err:
+            print(err, file=sys.stderr, flush=True)
+            if server is not None:
+                server.stop()
+            return "FAIL", err
     cl = Client(game_dir)
     # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
     # layer's own Scala library on the development class path would otherwise clash with)
@@ -728,6 +796,67 @@ def lower_priority(root_pid, wait=180, quiet=False):
         if done:
             return
         time.sleep(3)
+
+
+def _argfile_tokens(path):
+    """The arguments of a java @argfile or written launch (one per line; a quoted line is one argument with its backslashes doubled)."""
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f.read().splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if len(line) >= 2 and line[0] == line[-1] == '"':
+                out.append(line[1:-1].replace("\\\\", "\\"))
+            else:
+                out.append(line)
+    return out
+
+
+def missing_launch_entries(launch):
+    """The class path entries a written java launch names that no longer exist: the -cp list and every line of the file
+    -DlegacyClassPath.file names (also inside @argfiles). Any Gradle call that rebuilds :loader:jar deletes the snapshot loader jar a kept
+    launch names, and the game then starts with no legacy mods at all, without an error."""
+    missing = []
+    seen = set()
+
+    def check(p):
+        p = p.strip()
+        if p and p not in seen:
+            seen.add(p)
+            if not os.path.exists(p):
+                missing.append(p)
+
+    def walk(path, depth):
+        toks = _argfile_tokens(path)
+        for i, a in enumerate(toks):
+            if a.startswith("@") and depth < 2:
+                if os.path.isfile(a[1:]):
+                    walk(a[1:], depth + 1)
+                else:
+                    missing.append(a[1:])
+            elif a in ("-cp", "-classpath", "--class-path") and i + 1 < len(toks):
+                for e in toks[i + 1].split(os.pathsep):
+                    check(e)
+            elif a.startswith("-DlegacyClassPath.file="):
+                f = a.split("=", 1)[1]
+                if not os.path.isfile(f):
+                    missing.append(f)
+                    continue
+                with open(f, encoding="utf-8") as cp:
+                    for e in cp.read().splitlines():
+                        check(e)
+    walk(launch, 0)
+    return missing
+
+
+def stale_launch_error(launch, what):
+    """None, or the error for a written launch that names files a later Gradle call deleted."""
+    missing = missing_launch_entries(launch)
+    if not missing:
+        return None
+    return ("the written %s launch %s is stale: %d class path entr%s no longer exist (first: %s); a Gradle call rebuilt the loader jar "
+            "since it was written. Rerun without REUSE (a fresh launch)" % (what, launch, len(missing), "y" if len(missing) == 1 else "ies", missing[0]))
 
 
 def prepare_launch(out_root, servers=False):

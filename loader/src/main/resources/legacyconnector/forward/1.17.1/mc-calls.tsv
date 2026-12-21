@@ -185,3 +185,8 @@ net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	getType	()I
 net/minecraft/client/renderer/block/BlockRenderDispatcher	renderLiquid	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderLiquid	-
 # 1.17 ChunkMap.noPlayersCloseForSpawning(pos): true when no player is close enough; 1.18 has only the inverse, anyPlayerCloseEnoughForSpawning
 net/minecraft/server/level/ChunkMap	noPlayersCloseForSpawning	(Lnet/minecraft/world/level/ChunkPos;)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171	noPlayersCloseForSpawning	-
+# 1.16/1.17 TitleScreen.copyrightX / copyrightWidth: 1.18 made the copyright text a PlainTextButton that init adds at that place; the fields are its x and width
+net/minecraft/client/gui/screens/TitleScreen	$get$copyrightX	()I	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	copyrightX	-
+net/minecraft/client/gui/screens/TitleScreen	$set$copyrightX	(I)V	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	setCopyrightX	-
+net/minecraft/client/gui/screens/TitleScreen	$get$copyrightWidth	()I	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	copyrightWidth	-
+net/minecraft/client/gui/screens/TitleScreen	$set$copyrightWidth	(I)V	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	setCopyrightWidth	-

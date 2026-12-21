@@ -207,6 +207,7 @@ public final class Entities1165 {
      * with the reason, through any 1.21.1 override above them ({@code LivingEntity}'s). Calling {@code remove(reason)} virtually would run the overrides again.
      */
     static void removeAsGame(Entity entity, Entity.RemovalReason reason) {
+        keepPassengers(entity);
         java.lang.invoke.MethodHandle h = GAME_REMOVE.get(entity.getClass());
         if (h == null) {
             entity.remove(reason);
@@ -303,5 +304,48 @@ public final class Entities1165 {
             return 0;
         }
         return data.get(key);
+    }
+
+    /** 1.16's {@code Entity.getIndirectPassengers()}: a new set of every passenger, theirs included; 1.17 answers the same entities as an {@code Iterable}. */
+    public static java.util.Collection<Entity> indirectPassengers(Entity entity) {
+        java.util.Set<Entity> all = new java.util.HashSet<>();
+        addIndirect(entity, all);
+        return all;
+    }
+
+    private static void addIndirect(Entity vehicle, java.util.Set<Entity> all) {
+        for (Entity e : passengers(vehicle)) {
+            if (all.add(e)) addIndirect(e, all);
+        }
+    }
+
+    // ---- passengers of a vehicle removed by 1.16 code
+
+    /** The direct passengers each vehicle had when 1.16 code removed it (weak keys; only vehicles that had any). */
+    private static final java.util.Map<Entity, List<Entity>> PASSENGERS_AT_REMOVAL = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * 1.16's {@code Entity.remove()} only marked the entity removed: its passengers stayed on it until the world's next tick dismounted them, so a mod
+     * could remove an entity and then walk its riders (Quark's stoneling removes itself, then each of its indirect passengers). 1.21.1's removal
+     * dismounts them at once. The passengers are recorded here before every removal that 1.16 code asks for; {@link #passengers} answers them for the
+     * removed vehicle.
+     */
+    private static void keepPassengers(Entity entity) {
+        if (!entity.isRemoved() && entity.isVehicle()) PASSENGERS_AT_REMOVAL.put(entity, List.copyOf(entity.getPassengers()));
+    }
+
+    /** {@code entity.remove()} (no override in the mod's class): 1.21.1's {@code discard()}, the passengers kept for 1.16 reads. */
+    public static void discard(Entity entity) {
+        keepPassengers(entity);
+        entity.discard();
+    }
+
+    /** {@code entity.getPassengers()}: for a vehicle 1.16 code removed, the passengers it had then (1.16 had not dismounted them yet). */
+    public static List<Entity> passengers(Entity entity) {
+        if (entity.isRemoved()) {
+            List<Entity> kept = PASSENGERS_AT_REMOVAL.get(entity);
+            if (kept != null) return kept;
+        }
+        return entity.getPassengers();
     }
 }

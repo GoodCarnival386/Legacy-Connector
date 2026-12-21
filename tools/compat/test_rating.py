@@ -33,10 +33,14 @@ def javac():
 SOURCES = {
     # stand-ins that are compiled against and then left out of the jar: they are the "unresolved" classes
     "net/minecraftforge/fml/common/Mod.java": "package net.minecraftforge.fml.common; public @interface Mod { String value(); }",
-    "net/minecraft/Missing.java": "package net.minecraft; public class Missing { public static void hard() {} }",
+    "net/minecraft/Missing.java": "package net.minecraft; public class Missing { public static void hard() {} public static void dead() {} public static void alive() {} }",
     "other/mod/api/Thing.java": "package other.mod.api; public class Thing { public static void call() {} public static void optional() {} }",
     # the jar: Main (@Mod) -> Used (hard symbol) and -> compat.JeiPlugin (integration class, optional symbol); Orphan nothing reaches
-    "a/Main.java": "package a; @net.minecraftforge.fml.common.Mod(\"a\") public class Main { public void go() { new Used().run(); new a.compat.JeiPlugin().register(); } }",
+    "a/Main.java": "package a; @net.minecraftforge.fml.common.Mod(\"a\") public class Main { public void go() { new Used().run(); new a.compat.JeiPlugin().register(); Helper.used(); new Marked().go(); } }",
+    # Helper is reached, but its static method unused() is called by nothing in the jar: what only it holds sits in dead code
+    "a/Helper.java": "package a; public class Helper { public static void unused() { net.minecraft.Missing.dead(); } public static void used() { net.minecraft.Missing.alive(); } }",
+    # a translated jar: the layer's stand-in leaves the reference as a marker string ("symbol @ holder") for its runtime
+    "a/Marked.java": "package a; public class Marked { public void go() { note(\"net/minecraft/Missing.marked()V @ a/Marked\"); } static void note(String s) {} }",
     "a/Used.java": "package a; public class Used { public void run() { net.minecraft.Missing.hard(); } }",
     "a/Orphan.java": "package a; public class Orphan { public void run() { other.mod.api.Thing.call(); } }",
     "a/compat/JeiPlugin.java": "package a.compat; public class JeiPlugin { public void register() { other.mod.api.Thing.optional(); } }",
@@ -87,9 +91,57 @@ class Reachability(unittest.TestCase):
         self.assertEqual(e["syms"][0]["reach"], 1)
         self.assertTrue(soft_links.soft_verdict(e)[0])
 
+    def test_symbol_only_in_a_static_method_nothing_calls_is_soft(self):
+        e = self.entry([("method", "net/minecraft/Missing.dead()V")])
+        self.assertEqual(e["syms"][0]["holderClass"], "a/Helper")
+        self.assertEqual(e["syms"][0]["reachnoninteg"], 1)   # the class is reached ...
+        self.assertTrue(e["syms"][0]["dead"])                # ... the method is not
+        self.assertEqual(soft_links.soft_verdict(e)[:2], (True, 0))
+
+    def test_symbol_in_a_static_method_the_jar_calls_is_hard(self):
+        e = self.entry([("method", "net/minecraft/Missing.alive()V")])
+        self.assertFalse(e["syms"][0]["dead"])
+        self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
+
+    def test_a_soft_link_marker_string_is_a_holder(self):
+        e = self.entry([("method", "net/minecraft/Missing.marked()V")])
+        self.assertEqual(e["syms"][0]["holderClass"], "a/Marked")
+        self.assertEqual(e["syms"][0]["reachnoninteg"], 1)
+        self.assertFalse(e["syms"][0]["dead"])
+        self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
+
     def test_one_hard_symbol_makes_the_jar_hard(self):
         e = self.entry([("method", "other/mod/api/Thing.call()V"), ("method", "net/minecraft/Missing.hard()V")])
         self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
+
+
+class FabricOnlyMixins(unittest.TestCase):
+    """A multi-loader jar whose Forge side names no mixin config: the mixins fabric.mod.json's configs list are Fabric's (FallingTree 2.11.7)."""
+
+    def zip_of(self, entries):
+        import io
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for n, data in entries.items():
+                z.writestr(n, data)
+        return zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+
+    BASE = {"fabric.mod.json": '{"schemaVersion": 1, "id": "a", "mixins": ["a.mixins.json"]}',
+            "a.mixins.json": '{"package": "a.fabric.mixin", "mixins": ["WorldMixin"], "client": ["ScreenMixin"]}',
+            "a/forge/Main.class": b"\xca\xfe\xba\xbe forge side"}
+
+    def test_the_fabric_configs_mixins_are_listed(self):
+        z = self.zip_of(self.BASE)
+        self.assertEqual({"a/fabric/mixin/WorldMixin", "a/fabric/mixin/ScreenMixin"}, soft_links.fabric_only_mixin_classes(z))
+        self.assertIsNone(soft_links.forge_mixin_classes(z))
+
+    def test_a_class_that_names_the_config_keeps_them(self):
+        z = self.zip_of(dict(self.BASE, **{"a/forge/Boot.class": b"\xca\xfe\xba\xbe Mixins.addConfiguration a.mixins.json"}))
+        self.assertEqual(set(), soft_links.fabric_only_mixin_classes(z))
+
+    def test_a_forge_only_jar_has_none(self):
+        z = self.zip_of({"a/forge/Main.class": b"\xca\xfe\xba\xbe"})
+        self.assertEqual(set(), soft_links.fabric_only_mixin_classes(z))
 
 
 class Verdict(unittest.TestCase):
@@ -108,6 +160,14 @@ class Verdict(unittest.TestCase):
         self.assertTrue(soft_links.soft_verdict({"syms": [s], "deps": {"jei": False}})[0])
         self.assertFalse(soft_links.soft_verdict({"syms": [s], "deps": {"jei": True}})[0])
         self.assertFalse(soft_links.soft_verdict({"syms": [s], "deps": {}})[0])   # not declared at all: not known to be optional
+
+    def test_a_fabric_name_no_class_of_the_jar_holds_is_soft(self):
+        s = self.sym(area="fabric", dep="Fabric intermediary names", holders=0)
+        self.assertTrue(soft_links.soft_verdict({"syms": [s], "deps": {}})[0])
+        # held by a class that runs: hard as before
+        self.assertFalse(soft_links.soft_verdict({"syms": [self.sym(area="fabric", holders=1, reach=1, reachnoninteg=1)], "deps": {}})[0])
+        # a Minecraft name nothing holds stays hard
+        self.assertFalse(soft_links.soft_verdict({"syms": [self.sym(k="method", holders=0)], "deps": {}})[0])
 
     def test_a_jar_without_symbols_is_not_soft(self):
         self.assertFalse(soft_links.soft_verdict({"syms": [], "deps": {}})[0])

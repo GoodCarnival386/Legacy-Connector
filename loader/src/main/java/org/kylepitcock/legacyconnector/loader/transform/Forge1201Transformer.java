@@ -1340,6 +1340,10 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
+            // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
+            viaCalls += InheritedShadows1201.apply(node, hierarchy);
+            // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
+            viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
@@ -1392,6 +1396,8 @@ public final class Forge1201Transformer {
             viaCalls += GuardedLookups1201.apply(node);
             // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
             viaCalls += ForgeNamespace1201.apply(node);
+            // DFU 4-6 codec.optionalFieldOf read a value that failed to parse as absent; DFU 8's optionalFieldOf fails the decode: the lenient form
+            viaCalls += LenientOptionalFields1201.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
             if (!olderSource()) viaCalls += FrameNames1192Pass.apply1201(node, hierarchy);
@@ -2567,7 +2573,10 @@ public final class Forge1201Transformer {
      * read and set {@code ShovelItem.FLATTENABLES} when loading completed). The mod ran with it in 1.16; on 1.21.1's Mixin a class of a config's package
      * that the config does not list cannot be loaded at all ("Illegal classload request for accessor mixin ... missing from ... which owns package"),
      * and the mod's load-complete work failed the start. An accessor changes no game code: applying it only gives the mod's call the member it names.
-     * Classes another config of the jar lists, or that the layer dropped, are left alone.
+     * Classes another config of the jar lists, or that the layer dropped, are left alone, and so are those the config's plugin names: Mixin asks a
+     * plugin's {@code shouldApplyMixin} only about the mixins the json lists, never about those its {@code getMixins()} returns, so a plugin that
+     * supplies every mixin and answers false to the rest would reject the listed copy, and Mixin then skips the plugin's as a
+     * duplicate name: the accessor is never applied and the first call to it fails as "cannot be referenced directly".
      */
     static String listUnlistedAccessors(String json, Map<String, byte[]> classes, Set<String> dropped, Set<String> listedElsewhere, List<String> listed) {
         try {
@@ -2578,12 +2587,16 @@ public final class Forge1201Transformer {
             for (String section : new String[] {"mixins", "client", "server"}) {
                 if (root.get(section) instanceof JsonArray a) for (var e : a) if (e.isJsonPrimitive()) inConfig.add(pkg + e.getAsString().replace('.', '/'));
             }
+            Set<String> pluginNames = root.get("plugin") instanceof com.google.gson.JsonPrimitive plugin
+                    ? pluginStrings(plugin.getAsString().replace('.', '/'), classes) : Set.of();
             JsonArray common = root.get("mixins") instanceof JsonArray a ? a : new JsonArray();
             for (var e : new java.util.TreeMap<>(classes).entrySet()) {
                 String file = e.getKey();
                 if (!file.startsWith(pkg) || !file.endsWith(".class")) continue;
                 String internal = file.substring(0, file.length() - 6);
                 if (inConfig.contains(internal) || listedElsewhere.contains(internal) || dropped.contains(internal) || internal.contains("$") || !isMixinClass(e.getValue()) || !accessorOnly(e.getValue())) continue;
+                String relative = internal.substring(pkg.length()).replace('/', '.');
+                if (pluginNames.contains(relative) || pluginNames.contains(internal.replace('/', '.'))) continue; // the plugin supplies it
                 common.add(internal.substring(pkg.length()).replace('/', '.'));
                 listed.add(internal.substring(pkg.length()).replace('/', '.'));
             }
@@ -2593,6 +2606,24 @@ public final class Forge1201Transformer {
         } catch (RuntimeException e) {
             return json;
         }
+    }
+
+    /** The string constants of a config plugin class and its nested classes (the mixin names its {@code getMixins()} can return); empty when absent. */
+    static Set<String> pluginStrings(String plugin, Map<String, byte[]> classes) {
+        Set<String> out = new java.util.HashSet<>();
+        for (var e : classes.entrySet()) {
+            String file = e.getKey();
+            if (!file.equals(plugin + ".class") && !file.startsWith(plugin + "$")) continue;
+            ClassNode node = new ClassNode();
+            new org.objectweb.asm.ClassReader(e.getValue()).accept(node, 0);
+            for (var m : node.methods) {
+                for (var insn : m.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof String str) out.add(str);
+                }
+            }
+            for (var f : node.fields) if (f.value instanceof String str) out.add(str);
+        }
+        return out;
     }
 
     /** The mixin classes a config lists (internal names), from its package and sections; empty when it does not parse. */
