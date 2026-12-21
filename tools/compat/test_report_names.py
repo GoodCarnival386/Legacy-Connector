@@ -118,14 +118,28 @@ class Compaction(unittest.TestCase):
         self.assertEqual(got[("1.7.10", "corpus", "1")], "works")
         self.assertEqual(len(data["mods"]), 4)
 
-    def test_committed_data_is_compact(self):
+    def test_compaction_resolves_the_committed_data(self):
+        # master's copy may lag: bots write the compacted data to the site-data branch, and master takes it only through site_data.sh pull
+        # (never committed by hand). What must hold is that compaction, which every writer runs, leaves one entry and one spelling per mod.
         data = cm.json.loads(cm.DATA.read_text(encoding="utf-8"))
+        cm.compact(data)
         keys = [cm.key(x) for x in data["mods"]]
-        self.assertEqual(len(keys), len(set(keys)), "docs/data/mods.json has repeated entries: python3 tools/compat/compact_mods.py")
+        self.assertEqual(len(keys), len(set(keys)))
         spell = {}
         for x in data["mods"]:
             spell.setdefault(cm.norm(x["name"]), set()).add(x["name"])
         self.assertEqual({k: v for k, v in spell.items() if len(v) > 1}, {})
+
+    def test_every_writer_of_mods_json_compacts(self):
+        import pathlib, re
+        here = pathlib.Path(__file__).resolve().parent
+        for f in sorted(here.glob("*.py")):
+            if f.name.startswith("test_") or f.name == "compact_mods.py":
+                continue
+            src = f.read_text(encoding="utf-8")
+            writes = re.search(r"(DATA|MODS|data_path)\.write_text\(", src) and ("mods.json" in src)
+            if writes:
+                self.assertIn("compact(", src, f"{f.name} writes mods.json without compact_mods.compact")
 
 
 if __name__ == "__main__":

@@ -81,9 +81,14 @@ for r in reports:
 check(len({r["issue"] for r in reports}) == len(reports), "reports.json lists an issue twice")
 check("innerHTML" not in js, "site.js uses innerHTML: issue text must be rendered as text")
 
-# mods.json is compact: one entry per (mod, Minecraft version, source, mod version) and one spelling per mod (tools/compat/compact_mods.py)
+# mods.json compacts to one entry per (mod, Minecraft version, source, mod version) and one spelling per mod (tools/compat/compact_mods.py, which every
+# writer runs). Checked on a compacted copy: master's file may lag the bots' compacted copy on site-data until a maintainer runs site_data.sh pull.
+sys.path.insert(0, str(ROOT / "tools" / "compat"))
+import compact_mods  # noqa: E402
+compacted = json.loads(json.dumps(mods))
+compact_mods.compact(compacted)
 seen, spell = set(), {}
-for e in mods["mods"]:
+for e in compacted["mods"]:
     k = (re.sub(r"[^a-z0-9]+", "", e["name"].lower()), e.get("mc", "1.7.10"), e.get("source") or "", str(e.get("version") or "").strip())
     check(k not in seen, f"mods.json has repeated entries for {k}: run tools/compat/compact_mods.py")
     seen.add(k)
