@@ -201,6 +201,18 @@ class ProbeGapRows1201Test {
                 find(d, frs, "discoverPacks").desc);
     }
 
+    /** A FontSet subclass's super.reload(providers) gets filtered providers and the font options; fudgeSpawnLocation goes to the helper. */
+    @Test
+    void fontReloadAndSpawnFudgeReachTheirShapes() {
+        String fs = "net/minecraft/client/gui/font/FontSet";
+        MethodNode m = call(INVOKESPECIAL, fs, "reload", "(Ljava/util/List;)V", 2, RETURN);
+        assertEquals("(Ljava/util/List;Ljava/util/Set;)V", find(m, fs, "reload").desc);
+        assertNotNull(find(m, MIGRATE + "CallGapsClient1201", "unfilteredGlyphProviders"));
+        assertNotNull(find(m, MIGRATE + "CallGapsClient1201", "currentFontOptions"));
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/server/level/ServerPlayer", "fudgeSpawnLocation", "(Lnet/minecraft/server/level/ServerLevel;)V", 2,
+                RETURN), "CallGaps1201", "fudgeSpawnLocation");
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");

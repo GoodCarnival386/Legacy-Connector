@@ -2478,3 +2478,6 @@ net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$get$isSwimmin
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isSwimming	(Ljava/lang/Boolean;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	setBuilderIsSwimming	(Ljava/lang/Object;Ljava/lang/Boolean;)V
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$get$isBaby	()Ljava/lang/Boolean;	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	builderIsBaby	(Ljava/lang/Object;)Ljava/lang/Boolean;
 net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isBaby	(Ljava/lang/Boolean;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	setBuilderIsBaby	(Ljava/lang/Object;Ljava/lang/Boolean;)V
+# FontSet.reload(providers) (1.21.1: filtered providers and the font options); ServerPlayer.fudgeSpawnLocation (1.21.1: adjustSpawnLocation)
+net/minecraft/client/gui/font/FontSet	reload	(Ljava/util/List;)V	=args	CallGapsClient1201.unfilteredGlyphProviders@0,CallGapsClient1201.currentFontOptions@	(Ljava/util/List;Ljava/util/Set;)V
+net/minecraft/server/level/ServerPlayer	fudgeSpawnLocation	(Lnet/minecraft/server/level/ServerLevel;)V	CallGaps1201	fudgeSpawnLocation	-

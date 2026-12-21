@@ -67,4 +67,28 @@ public final class CallGapsClient1201 {
     public static net.minecraft.client.gui.navigation.ScreenRectangle widgetRectangle(net.minecraft.client.gui.components.AbstractWidget widget) {
         return widget.getRectangle();
     }
+
+    /**
+     * 1.20.1's {@code FontSet.reload(providers)}: 1.21.1 takes each provider with its font-option filter. A 1.20.1 provider list had no filters, so
+     * every provider always applies.
+     */
+    public static java.util.List<com.mojang.blaze3d.font.GlyphProvider.Conditional> unfilteredGlyphProviders(java.util.List<?> providers) {
+        java.util.List<com.mojang.blaze3d.font.GlyphProvider.Conditional> out = new java.util.ArrayList<>(providers.size());
+        for (Object p : providers) {
+            out.add(p instanceof com.mojang.blaze3d.font.GlyphProvider.Conditional c ? c
+                    : new com.mojang.blaze3d.font.GlyphProvider.Conditional((com.mojang.blaze3d.font.GlyphProvider) p,
+                            net.minecraft.client.gui.font.FontOption.Filter.ALWAYS_PASS));
+        }
+        return out;
+    }
+
+    /** The font options the game's font manager reloads its fonts with (uniform font, Japanese glyph variants), from the current settings. */
+    public static java.util.Set<net.minecraft.client.gui.font.FontOption> currentFontOptions() {
+        java.util.Set<net.minecraft.client.gui.font.FontOption> set = java.util.EnumSet.noneOf(net.minecraft.client.gui.font.FontOption.class);
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.options == null) return set;
+        if (mc.options.forceUnicodeFont().get()) set.add(net.minecraft.client.gui.font.FontOption.UNIFORM);
+        if (mc.options.japaneseGlyphVariants().get()) set.add(net.minecraft.client.gui.font.FontOption.JAPANESE_VARIANTS);
+        return set;
+    }
 }
