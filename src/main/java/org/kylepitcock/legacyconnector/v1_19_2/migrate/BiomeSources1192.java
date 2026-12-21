@@ -68,7 +68,11 @@ public final class BiomeSources1192 {
         return holder;
     }
 
-    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> resolve(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry,
+    /**
+     * {@code biome} as a holder of {@code registry}: its own entry, else the entry under the id a mod registered the object under in code (the registry
+     * holds the copy read from the data the layer wrote), else direct (which a chunk cannot save: "Unregistered holder").
+     */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> resolve(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry,
             net.minecraft.world.level.biome.Biome biome) {
         var key = registry.getResourceKey(biome);
         if (key.isPresent()) return registry.getHolderOrThrow(key.get());
