@@ -1983,6 +1983,11 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
         public legacyconnector.v1_12_2.mezz.jei.api.gui.ICraftingGridHelper createCraftingGridHelper(int firstInput, int output) {
             return new legacyconnector.v1_12_2.mezz.jei.api.gui.ICraftingGridHelper() {
                 @Override
+                public int mcc$outputSlot() {
+                    return output;
+                }
+
+                @Override
                 public void setInputs(legacyconnector.v1_12_2.mezz.jei.api.gui.IGuiItemStackGroup group, List<List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack>> input) {
                     int size = input == null ? 0 : input.size();
                     int side = size > 4 ? 3 : size > 1 ? 2 : 1;
