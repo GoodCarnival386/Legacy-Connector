@@ -1,0 +1,60 @@
+# #567 looks (Advanced Lightsabers 1.2.2, 1.7.10): the ignited blade (white core, coloured additive glow), the hilt at the belt when the saber
+# is not held, in first and third person, at night so the glow shows. Sabers without focusing crystals (a cracked crystal draws a jagged core on
+# purpose). Then force heal's particles (HEALFX), force lightning's raised arms (ARMS) and the stealth and speed post shaders (FSHADER).
+# Judge the shots against 1.7.10.
+mods: 1.7.10 AdvancedLightsabers-1.7.10
+cmd /fill -6 148 -12 6 148 6 minecraft:stone
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set 18000
+cmd /gamemode creative
+cmd /tp @s 0.5 149 4.5 180 0
+wait 40
+expect ^sabers [1-9][0-9]* red [0-9.]+,[0-9.]+,[0-9.]+ green [0-9.]+,[0-9.]+,[0-9.]+ held true active true$ :: var out='not run';server.executeBlocking(function(){try{var C=Java.type('java.lang.Class');var L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();var item=C.forName('com.fiskmods.lightsabers.common.item.ModItems',true,L).getField('lightsaber').get(null);var LD=C.forName('com.fiskmods.lightsabers.common.lightsaber.LightsaberData',true,L);var IB=C.forName('com.fiskmods.lightsabers.common.item.ItemLightsaberBase',true,L);var list=new java.util.ArrayList();item.getSubItems(item,null,list);var red=null,green=null,rs=-9,gs=-9,rc=null,gc=null;for(var i=0;i<list.size();i++){var s=list.get(i);if(LD.getMethod('getFocusingCrystals',s.getClass()).invoke(null,s).length>0)continue;var c=LD.getMethod('get',s.getClass()).invoke(null,s).getRGB(s);var r=c[0]-c[1]-c[2],g=c[1]-c[0]-c[2];if(r>rs){rs=r;red=s;rc=c;}if(g>gs){gs=g;green=s;gc=c;}}var set=IB.getMethod('setActive',red.getClass(),Java.type('java.lang.Boolean').TYPE);set.invoke(null,red,true);set.invoke(null,green,true);Java.type('java.lang.System').getProperties().put('lc.test.saber.green',green.mcc$modern());var p=server.getPlayerList().getPlayers().get(0);p.setItemInHand(Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,red.mcc$modern());var f=function(c){return c[0].toFixed(2)+','+c[1].toFixed(2)+','+c[2].toFixed(2);};out='sabers '+list.size()+' red '+f(rc)+' green '+f(gc)+' held '+!p.getMainHandItem().isEmpty()+' active '+IB.getMethod('isActive',red.getClass()).invoke(null,Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack').mcc$wrap(p.getMainHandItem()));}catch(e){out='error '+e;}});out
+wait 40
+shot looks-fp-red
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").THIRD_PERSON_FRONT); "tp"
+look 0 10
+wait 20
+shot looks-tp-red
+# the saber in another hotbar slot: 1.7.10 drew it at the belt
+expect ^belt true$ :: var out='not run';server.executeBlocking(function(){try{var p=server.getPlayerList().getPlayers().get(0);var inv=p.getInventory();inv.setItem(3,p.getMainHandItem().copy());p.setItemInHand(Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,Java.type('net.minecraft.world.item.ItemStack').EMPTY);out='belt '+!inv.getItem(3).isEmpty();}catch(e){out='error '+e;}});out
+wait 20
+shot looks-tp-belt
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").THIRD_PERSON_BACK); "tpb"
+wait 20
+shot looks-tpb-belt
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").FIRST_PERSON); "fp"
+# force heal: 16 particles of the mod's own layer 9 (its coremod widens EffectRenderer to 16 layers and binds its sheet for layer 9)
+expect ^FUNLOCK :: (function(){try{var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var D=Java.type("com.fiskmods.lightsabers.common.data.ALData");var P=Java.type("com.fiskmods.lightsabers.common.force.Power");var H=Java.type("com.fiskmods.lightsabers.helper.ALHelper");var sp=server.getPlayerList().getPlayers().get(0);var lp=EB.wrap(sp);var cp=EB.wrap(mc.player);var PM=Java.type("com.fiskmods.lightsabers.common.force.PowerManager");var n=0;var it=P.POWERS.iterator();while(it.hasNext()){var pw=it.next();if(PM.unlockPower(lp,pw))n++;}var it2=P.POWERS.iterator();while(it2.hasNext()){PM.unlockPower(cp,it2.next());}var msg="FUNLOCK n="+n+" of "+P.POWERS.size()+" max="+H.getForcePowerMax(lp)+" base="+D.BASE_POWER.get(lp);log.info(msg);return msg;}catch(e){return "FUNLOCK err "+e;}})()
+wait 10
+expect ^FSEL :: (function(){try{var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var D=Java.type("com.fiskmods.lightsabers.common.data.ALData");var P=Java.type("com.fiskmods.lightsabers.common.force.Power");var H=Java.type("com.fiskmods.lightsabers.helper.ALHelper");var sp=server.getPlayerList().getPlayers().get(0);var lp=EB.wrap(sp);var cp=EB.wrap(mc.player);var pw=P.getPowerFromName("heal1");if(pw==null)return "nopower heal1";var PM=Java.type("com.fiskmods.lightsabers.common.force.PowerManager");var ai=P.POWERS.iterator();while(ai.hasNext()){var q=ai.next();var up=q.parent;var below=false;while(up!=null){if(up==pw)below=true;up=up.parent;}if(below){PM.removePower(lp,q);PM.removePower(cp,q);}}sp.setHealth(20);PM.unlockPower(lp,pw);PM.unlockPower(cp,pw);var L=Java.type("java.util.ArrayList");var l=new L();l.add(pw);D.SELECTED_POWERS.set(lp,l);D.SELECTED_POWER.set(lp,Java.type("java.lang.Byte").valueOf("0"));var l2=new L();l2.add(pw);D.SELECTED_POWERS.set(cp,l2);D.SELECTED_POWER.set(cp,Java.type("java.lang.Byte").valueOf("0"));var max=H.getForcePowerMax(lp);D.FORCE_POWER.set(lp,Java.type("java.lang.Float").valueOf(String(max)));D.USE_POWER_COOLDOWN.set(lp,Java.type("java.lang.Integer").valueOf("0"));var msg="FSEL heal1 cost="+pw.getUseCost(lp)+" type="+pw.powerStats.powerType+" max="+max+" force="+D.FORCE_POWER.get(lp);log.info(msg);return msg;}catch(e){log.info("FSEL err "+e);return "FSEL err "+e;}})()
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").THIRD_PERSON_FRONT); "tp"
+wait 5
+holdkey Use Force Power 3
+wait 2
+expect ^HEALFX layer9=[1-9][0-9]* :: (function(){try{var M=Java.type("legacyconnector.v1_7_10.net.minecraft.client.Minecraft");var er=M.getMinecraft().effectRenderer;var n=er.fxLayers.length>9?er.fxLayers[9].size():-1;var r="HEALFX layer9="+n+" layers="+er.fxLayers.length;log.info(r);return r;}catch(e){return "HEALFX err "+e;}})()
+shot looks-tp-heal
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").FIRST_PERSON); "fp"
+# force lightning: the arm timers raise the casting arm (the same pose hook as push and drain); a held power, shot while held
+expect ^FSEL :: (function(){try{var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var D=Java.type("com.fiskmods.lightsabers.common.data.ALData");var P=Java.type("com.fiskmods.lightsabers.common.force.Power");var H=Java.type("com.fiskmods.lightsabers.helper.ALHelper");var sp=server.getPlayerList().getPlayers().get(0);var lp=EB.wrap(sp);var cp=EB.wrap(mc.player);var pw=P.getPowerFromName("lightning1");if(pw==null)return "nopower lightning1";var PM=Java.type("com.fiskmods.lightsabers.common.force.PowerManager");var ai=P.POWERS.iterator();while(ai.hasNext()){var q=ai.next();var up=q.parent;var below=false;while(up!=null){if(up==pw)below=true;up=up.parent;}if(below){PM.removePower(lp,q);PM.removePower(cp,q);}}sp.setHealth(20);PM.unlockPower(lp,pw);PM.unlockPower(cp,pw);var L=Java.type("java.util.ArrayList");var l=new L();l.add(pw);D.SELECTED_POWERS.set(lp,l);D.SELECTED_POWER.set(lp,Java.type("java.lang.Byte").valueOf("0"));var l2=new L();l2.add(pw);D.SELECTED_POWERS.set(cp,l2);D.SELECTED_POWER.set(cp,Java.type("java.lang.Byte").valueOf("0"));var max=H.getForcePowerMax(lp);D.FORCE_POWER.set(lp,Java.type("java.lang.Float").valueOf(String(max)));D.USE_POWER_COOLDOWN.set(lp,Java.type("java.lang.Integer").valueOf("0"));var msg="FSEL lightning1 cost="+pw.getUseCost(lp)+" type="+pw.powerStats.powerType+" max="+max+" force="+D.FORCE_POWER.get(lp);log.info(msg);return msg;}catch(e){log.info("FSEL err "+e);return "FSEL err "+e;}})()
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").THIRD_PERSON_FRONT); "tp"
+wait 5
+expect ^FKEY down :: (function(){try{var kb=Java.type("com.fiskmods.lightsabers.common.keybinds.ALKeyBinds").ACTIVATE_POWER;var code=kb.getKeyCode();Java.type("legacyconnector.v1_7_10.org.lwjgl.input.Keyboard").mcc$forceKey(code,true);return "FKEY down "+code;}catch(e){return "FKEY err "+e;}})()
+wait 20
+expect ^ARMS right=(0\.[1-9]|1) :: (function(){var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var D=Java.type("com.fiskmods.lightsabers.common.data.ALData");var cp=EB.wrap(mc.player);var m="ARMS right="+D.RIGHT_ARM_TIMER.interpolate(cp)+" left="+D.LEFT_ARM_TIMER.interpolate(cp);log.info(m);return m;})()
+shot looks-tp-lightning
+expect ^FKEY up :: (function(){try{var kb=Java.type("com.fiskmods.lightsabers.common.keybinds.ALKeyBinds").ACTIVATE_POWER;var code=kb.getKeyCode();Java.type("legacyconnector.v1_7_10.org.lwjgl.input.Keyboard").mcc$forceKey(code,false);return "FKEY up "+code;}catch(e){return "FKEY err "+e;}})()
+wait 30
+js mc.options.setCameraType(Java.type("net.minecraft.client.CameraType").FIRST_PERSON); "fp"
+# stealth and speed: the mod's own post shaders (desaturate, mild phosphor) are loaded and drawn every frame (force sight's blue one is in lightsabers-force-held)
+expect ^STEALTH ok :: (function(){try{var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var SE=Java.type("com.fiskmods.lightsabers.common.data.effect.StatusEffect");var E=Java.type("com.fiskmods.lightsabers.common.data.effect.Effect");SE.get(EB.wrap(mc.player)).clear();SE.add(EB.wrap(mc.player),E.STEALTH,600,0);return "STEALTH ok "+SE.has(EB.wrap(mc.player),E.STEALTH);}catch(e){return "STEALTH error "+e;}})()
+wait 10
+expect ^FSHADER name=\S*desaturate.* loaded=true drawnAgo=[0-3]$ :: (function(){var g=Java.type("legacyconnector.v1_7_10.net.minecraft.client.Minecraft").getMinecraft().entityRenderer.getShaderGroup();var m=g==null?"FSHADER none":"FSHADER name="+g.getShaderGroupName()+" loaded="+g.mcc$loaded()+" drawnAgo="+g.mcc$framesSinceDrawn();log.info(m);return m;})()
+shot looks-stealth
+expect ^SPEED ok :: (function(){try{var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");var SE=Java.type("com.fiskmods.lightsabers.common.data.effect.StatusEffect");var E=Java.type("com.fiskmods.lightsabers.common.data.effect.Effect");SE.get(EB.wrap(mc.player)).clear();SE.add(EB.wrap(mc.player),E.SPEED,600,0);return "SPEED ok "+SE.has(EB.wrap(mc.player),E.SPEED);}catch(e){return "SPEED error "+e;}})()
+wait 10
+expect ^FSHADER name=\S*mild_phosphor.* loaded=true drawnAgo=[0-3]$ :: (function(){var g=Java.type("legacyconnector.v1_7_10.net.minecraft.client.Minecraft").getMinecraft().entityRenderer.getShaderGroup();var m=g==null?"FSHADER none":"FSHADER name="+g.getShaderGroupName()+" loaded="+g.mcc$loaded()+" drawnAgo="+g.mcc$framesSinceDrawn();log.info(m);return m;})()
+shot looks-speed
+expect ^CLEARED :: (function(){var EB=Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");Java.type("com.fiskmods.lightsabers.common.data.effect.StatusEffect").get(EB.wrap(mc.player)).clear();return "CLEARED";})()
+logabsent A coremod hook failed
