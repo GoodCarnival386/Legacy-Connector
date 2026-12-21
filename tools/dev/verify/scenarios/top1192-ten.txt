@@ -37,10 +37,15 @@ logabsent (?i)Exception[^\n]*visualworkbench
 # --- carryon: sneaking with an empty hand and using a chest picks it up (the chest leaves the world, the player carries it)
 cmd /setblock ~2 ~ ~2 minecraft:chest
 wait 10
+# the carry key (its own key mapping, left shift by default; sneaking when unbound) is read on the client and sent to the server by the
+# mod's own packet, so the client holds it and sneak
+expect ^SNEAK on carry=true$ :: (function(){var c=false;var ks=mc.options.keyMappings;for(var i=0;i<ks.length;i++){if(ks[i].getName()=='key.carry.desc'){ks[i].setDown(true);c=true;}}mc.options.keyShift.setDown(true);return 'SNEAK on carry='+c;})()
+wait 10
 expect ^CARRY sent$ :: (function(){var sp=server.getPlayerList().getPlayers().get(0);var H=Java.type('net.minecraft.world.InteractionHand');var IS=Java.type('net.minecraft.world.item.ItemStack');var BHR=Java.type('net.minecraft.world.phys.BlockHitResult');var V=Java.type('net.minecraft.world.phys.Vec3');var D=Java.type('net.minecraft.core.Direction');var R=Java.type('java.lang.Runnable');server.execute(new R({run:function(){var p=sp.blockPosition().offset(2,0,2);for(var k=0;k<9;k++){if(sp.getInventory().getItem(k).isEmpty()){sp.getInventory().selected=k;break;}}sp.setShiftKeyDown(true);var res=sp.gameMode.useItemOn(sp,sp.level(),IS.EMPTY,H.MAIN_HAND,new BHR(V.atCenterOf(p),D.UP,p,false));log.info('SCENARIO CARRY result '+res);}}));return 'CARRY sent';})()
 wait 20
 expect ^CARRY gone=true .*$ :: (function(){var sp=server.getPlayerList().getPlayers().get(0);var p=sp.blockPosition().offset(2,0,2);var st=sp.level().getBlockState(p);var r='CARRY gone='+st.isAir()+' '+st.toString();log.info('SCENARIO '+r);return r;})()
 shot carryon-carrying
+expect ^SNEAK off carry=true$ :: (function(){var c=false;var ks=mc.options.keyMappings;for(var i=0;i<ks.length;i++){if(ks[i].getName()=='key.carry.desc'){ks[i].setDown(false);c=true;}}mc.options.keyShift.setDown(false);return 'SNEAK off carry='+c;})()
 logabsent (?i)Exception[^\n]*tschipp
 
 # --- chat_heads: a chat message shows with its sender's head
