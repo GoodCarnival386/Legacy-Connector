@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Log parsing, baseline comparison and report formatting for tools/dev/verify.sh (standard library only).
 
-  verify.py parse <latest.log> [<crash-dir>]                  prints the metrics as JSON
+  verify.py parse <latest.log> [<crash-dir> [<degraded.txt>]] prints the metrics as JSON
   verify.py compare <baseline.json> <suite> <metrics.json>    prints {"status", "regressions"} as JSON
   verify.py report <baseline.json> <results.json> [--update]  prints the table, exit 1 when a suite failed
   verify.py report [<baseline.json>] --run <id> [--dir D] [--update]   same, rebuilt from the per-suite result files of run <id>
@@ -35,6 +35,11 @@ FLOORS = ["entities_alive"]
 LEDGERS = ["swallowed", "stub_hit", "miss_reflection", "miss_class", "miss_name", "event_never_posted", "packet_dropped", "gen_dropped",
            "gen_tile_lost", "gen_entity_rejected", "render_empty", "render_texture", "model_empty", "shader"]
 LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "miss_name")]
+# event_never_posted is taken from the end-of-session logs/legacyconnector-degraded.txt when the run wrote one: the summary line is written when
+# the self test ends, before the session's last events (saves, shutdown, the last chunk loads) are posted, so its key count moves between
+# identical runs (85, 91, 97 on one mod set), while the final file lists the same (mod, event) pairs every time. The summary's own count
+# stays in ledger_event_never_posted_at_selftest, printed and never compared.
+NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "blocks_placed", "blocks_ok", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
            "crash_reports", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
@@ -62,7 +67,7 @@ PATTERNS = [
 ]
 
 
-def parse_log(text, crash_dir=None):
+def parse_log(text, crash_dir=None, degraded_text=None):
     m = {}
     compiled = [(re.compile(p), g) for p, g in PATTERNS]
     for line in text.splitlines():
@@ -97,7 +102,29 @@ def parse_log(text, crash_dir=None):
     if crash_dir and os.path.isdir(crash_dir):
         n = len([f for f in os.listdir(crash_dir) if os.path.isfile(os.path.join(crash_dir, f))])
     m["crash_reports"] = n
+    never = never_posted_pairs(degraded_text, text)
+    if never is not None:
+        if "ledger_event_never_posted" in m:
+            m["ledger_event_never_posted_at_selftest"] = m["ledger_event_never_posted"]
+        m["ledger_event_never_posted"] = never
     return m
+
+
+def never_posted_pairs(degraded_text, log_text=""):
+    """Distinct (mod, event) pairs subscribed and never posted, from the end-of-session degraded file (sum of its per-mod headings); None when
+    there is no file or it was written before this log began (a leftover of an earlier run in the same folder)."""
+    if not degraded_text:
+        return None
+    written = re.search(r"\(written (\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)\)", degraded_text)
+    began = re.search(r"\[(\d\d)([A-Z][a-z]{2})(\d{4}) (\d\d):(\d\d):(\d\d)", log_text or "")
+    if written and began:
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        if began.group(2) in months:
+            w = tuple(int(x) for x in written.groups())
+            b = (int(began.group(3)), months.index(began.group(2)) + 1, int(began.group(1))) + tuple(int(began.group(i)) for i in (4, 5, 6))
+            if w < b:
+                return None
+    return sum(int(h.group(1)) for h in (NEVER_POSTED_HEADING.match(l) for l in degraded_text.splitlines()) if h)
 
 
 def failed_mods_1201(text):
@@ -249,7 +276,11 @@ def main(argv):
     if len(argv) >= 3 and argv[1] == "parse":
         with open(argv[2], encoding="utf-8", errors="replace") as f:
             text = f.read()
-        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None), indent=1, sort_keys=True))
+        degraded = None
+        if len(argv) > 4 and os.path.isfile(argv[4]):
+            with open(argv[4], encoding="utf-8", errors="replace") as f:
+                degraded = f.read()
+        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, degraded), indent=1, sort_keys=True))
         return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
