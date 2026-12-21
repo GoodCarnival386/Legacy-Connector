@@ -282,7 +282,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   the upload (`core/glsl/ClipMesh`: each primitive cut against the planes in eye space, before the projection, so the cut is exact; with no plane on
   the draw path does nothing more and allocates nothing), and a vertex buffer a mod keeps and draws again is read back and clipped with the planes
   current at that draw, as GL did. Seen in a client, scenario `clip1165-draw` (plain, Sodium, Iris with Complementary Reimagined): a wall cut at the
-  screen centre by the plane x >= 0, 0 of 18,867 pixels left on the cut side. Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
+  screen centre by the plane x >= 0, 0 of 18,867 pixels left on the cut side, both drawn directly and kept in a vertex buffer uploaded once and drawn
+  each frame through 1.16's `VertexBuffer.draw` (read back and clipped at that draw). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
   GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
   along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
   (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. The shade

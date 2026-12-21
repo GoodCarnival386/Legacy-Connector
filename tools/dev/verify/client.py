@@ -405,16 +405,21 @@ class Server:
         # VERIFY_SERVER_OPS: player names made operators (default Dev, the development client's name)
         with open(os.path.join(self.dir, "ops.json"), "w") as f:
             f.write(server_ops(os.environ.get("VERIFY_SERVER_OPS", "Dev").split()))
-        glog = os.path.join(out_dir, "server-gradle.log")
-        with open(glog, "w") as g:
-            r = subprocess.run([os.environ.get("BASH_EXE", "bash"), "./gradlew", "writeServerSubTestLaunch", "-q"], cwd=ROOT, stdout=g, stderr=subprocess.STDOUT)
-        launch = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunch.txt")
-        if r.returncode != 0 or not os.path.isfile(launch):
-            raise RuntimeError("writeServerSubTestLaunch failed (see %s)" % glog)
+        # SERVER_LAUNCH_FILE: the server command written by the run's one Gradle call beside the client's (prepare_launch). A Gradle call of its
+        # own here would build a new snapshot loader jar and delete the one the client's written launch names: the client would start
+        # without the loader (no legacy mods) and the join fail on registry entries only the server has
+        launch, envf = os.environ.get("SERVER_LAUNCH_FILE", ""), os.environ.get("SERVER_LAUNCH_ENV", "")
+        if not (launch and os.path.isfile(launch)):
+            glog = os.path.join(out_dir, "server-gradle.log")
+            with open(glog, "w") as g:
+                r = subprocess.run([os.environ.get("BASH_EXE", "bash"), "./gradlew", "writeServerSubTestLaunch", "-q"], cwd=ROOT, stdout=g, stderr=subprocess.STDOUT)
+            launch = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunch.txt")
+            envf = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunchEnv.txt")
+            if r.returncode != 0 or not os.path.isfile(launch):
+                raise RuntimeError("writeServerSubTestLaunch failed (see %s)" % glog)
         with open(launch, encoding="utf-8") as f:
             cmd = server_command([l.rstrip("\r\n") for l in f if l.strip()])
         env = dict(os.environ)
-        envf = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunchEnv.txt")
         if os.path.isfile(envf):
             for kv in open(envf, encoding="utf-8").read().splitlines():
                 if "=" in kv:
@@ -589,10 +594,11 @@ def free_gb():
     return None
 
 
-def prepare_launch(out_root):
+def prepare_launch(out_root, servers=False):
     """One Gradle run for the whole run: builds the game and writes the client's java command (writeScreenshotTestLaunch), copied to
     <out_root>/launch so a Gradle run of another job in this checkout cannot change it underneath. Returns the environment that makes
-    quick-shots.sh start java directly, or {} (then every scenario runs its own Gradle start, as before)."""
+    quick-shots.sh start java directly, or {} (then every scenario runs its own Gradle start, as before). servers: a scenario has a
+    dedicated server; the same Gradle run writes its command too (one snapshot loader jar for both)."""
     if os.environ.get("VERIFY_CLIENT_GRADLE") == "1":
         return {}
     d = os.path.join(out_root, "launch")
@@ -600,7 +606,8 @@ def prepare_launch(out_root):
     props = ["-PshotScenario=control", "-PshotWorldType=minecraft:flat", "-PshotTour=0", "-PshotRenderDistance=4", "-PshotBlocksPerMod=12",
              "-PshotItemsPerMod=12", "-PshotWidth=640", "-PshotHeight=360", "-PshotDir=" + shot_dir(os.path.join(CLIENT_DIR, "_launch"))]
     props += os.environ.get("VERIFY_EXTRA", "").split()
-    cmd = "./gradlew writeScreenshotTestLaunch -q --max-workers=2 " + " ".join(shlex.quote(a) for a in props)
+    tasks = "writeScreenshotTestLaunch writeServerSubTestLaunch" if servers else "writeScreenshotTestLaunch"
+    cmd = "./gradlew " + tasks + " -q --max-workers=2 " + " ".join(shlex.quote(a) for a in props)
     env = dict(os.environ)
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     with open(os.path.join(d, "gradle.log"), "w") as log:
@@ -623,7 +630,15 @@ def prepare_launch(out_root):
     with open(os.path.join(d, "screenshotTestLaunch.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("client launch written once (%s); scenarios start java directly" % d, file=sys.stderr, flush=True)
-    return {"LAUNCH_FILE": os.path.join(d, "screenshotTestLaunch.txt"), "LAUNCH_ENV": os.path.join(d, "screenshotTestLaunchEnv.txt")}
+    env = {"LAUNCH_FILE": os.path.join(d, "screenshotTestLaunch.txt"), "LAUNCH_ENV": os.path.join(d, "screenshotTestLaunchEnv.txt")}
+    if servers:
+        for n in ("serverSubTestLaunch.txt", "serverSubTestLaunchEnv.txt"):
+            if os.path.isfile(os.path.join(moddev, n)):
+                shutil.copy2(os.path.join(moddev, n), os.path.join(d, n))
+        if os.path.isfile(os.path.join(d, "serverSubTestLaunch.txt")):
+            env["SERVER_LAUNCH_FILE"] = os.path.join(d, "serverSubTestLaunch.txt")
+            env["SERVER_LAUNCH_ENV"] = os.path.join(d, "serverSubTestLaunchEnv.txt")
+    return env
 
 
 def run_named(n, out_root):
@@ -658,7 +673,7 @@ def main(argv):
         print("no performance mods folder %s: set PERFMODS=<folder with the perf mod jars> (or JAR_ROOT), or NOPERF=1 to test without them"
               % PERFMODS, file=sys.stderr)
         return 2
-    launch = prepare_launch(out_root)
+    launch = prepare_launch(out_root, any(has_server(n) for n in names))
     os.environ.update(launch)
     jobs = max(1, int(os.environ.get("VERIFY_CLIENT_JOBS", "1") or 1))
     if jobs > 1 and not launch:
