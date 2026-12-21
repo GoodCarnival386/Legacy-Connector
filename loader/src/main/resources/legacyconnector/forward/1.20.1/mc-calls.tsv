@@ -2359,3 +2359,19 @@ net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft
 net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
 # 1.19.2 ChunkGenerator.structureSets (moved out of the generator in 1.19.3): a generator's own read (Twilight Forest's codec getter) answers the stand-in registry
 net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	structureSets	(Ljava/lang/Object;)Lnet/minecraft/core/Registry;
+# Item.Properties fields of 1.20.1 (data components since 1.20.5) read and written by a mod's Properties subclass (a field-by-field copy)
+net/minecraft/world/item/Item$Properties	$get$maxStackSize	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	maxStackSize	(Ljava/lang/Object;)I
+net/minecraft/world/item/Item$Properties	$set$maxStackSize	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setMaxStackSize	(Ljava/lang/Object;I)V
+net/minecraft/world/item/Item$Properties	$get$maxDamage	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	maxDamage	(Ljava/lang/Object;)I
+net/minecraft/world/item/Item$Properties	$set$maxDamage	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setMaxDamage	(Ljava/lang/Object;I)V
+net/minecraft/world/item/Item$Properties	$get$rarity	()Lnet/minecraft/world/item/Rarity;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	rarity	(Ljava/lang/Object;)Lnet/minecraft/world/item/Rarity;
+net/minecraft/world/item/Item$Properties	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setRarity	(Ljava/lang/Object;Lnet/minecraft/world/item/Rarity;)V
+net/minecraft/world/item/Item$Properties	$get$foodProperties	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	food	(Ljava/lang/Object;)Lnet/minecraft/world/food/FoodProperties;
+net/minecraft/world/item/Item$Properties	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setFood	(Ljava/lang/Object;Lnet/minecraft/world/food/FoodProperties;)V
+net/minecraft/world/item/Item$Properties	$get$isFireResistant	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	fireResistant	(Ljava/lang/Object;)Z
+net/minecraft/world/item/Item$Properties	$set$isFireResistant	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setFireResistant	(Ljava/lang/Object;Z)V
+# Item.rarity (a field until 1.20.5): the item's rarity component
+net/minecraft/world/item/Item	$get$rarity	()Lnet/minecraft/world/item/Rarity;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	itemRarity	(Ljava/lang/Object;)Lnet/minecraft/world/item/Rarity;
+# a Gui subclass writing the size before it draws (Create's overlays): reads answer the window's scaled size
+net/minecraft/client/gui/Gui	$set$screenWidth	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	setGuiScreenSize	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/Gui	$set$screenHeight	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	setGuiScreenSize	(Ljava/lang/Object;I)V

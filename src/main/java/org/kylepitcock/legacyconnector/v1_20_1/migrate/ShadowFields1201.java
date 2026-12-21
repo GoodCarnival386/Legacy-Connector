@@ -45,6 +45,12 @@ public final class ShadowFields1201 {
         return 50.0F;
     }
 
+    /**
+     * A write of {@code Gui.screenWidth/screenHeight} (a {@code Gui} subclass setting the size before it draws, Create's overlays): 1.21.1's
+     * {@code Gui} keeps no size, and the reads answer the window's scaled size, which is what the overlay wrote.
+     */
+    public static void setGuiScreenSize(Object gui, int value) {}
+
     /** 1.20.1 {@code Gui.screenWidth}. */
     public static int guiScreenWidth(Object gui) {
         return Minecraft.getInstance().getWindow().getGuiScaledWidth();
