@@ -198,23 +198,46 @@ public final class Render1182 {
 
     /**
      * 1.17-1.18 {@code BufferUploader._end(buffer, mode, format, vertexCount, indexType, indexCount, sequentialIndex)}: draws the vertices at the
-     * buffer's position with the current shader. The vertices are copied into a 1.21.1 mesh. A buffer with its own index list (1.18's sorted
-     * translucent quads) is drawn with the sequential indices of its mode: the same faces, unsorted.
+     * buffer's position with the current shader. The vertices are copied into a 1.21.1 mesh; a buffer with its own index list (1.18's sorted
+     * translucent quads: the indices follow the vertices in the buffer) gives the mesh a copy of that list, so the faces draw in the caller's order.
      */
     public static void end(java.nio.ByteBuffer buffer, com.mojang.blaze3d.vertex.VertexFormat.Mode mode, com.mojang.blaze3d.vertex.VertexFormat format,
             int vertexCount, com.mojang.blaze3d.vertex.VertexFormat.IndexType indexType, int indexCount, boolean sequentialIndex) {
-        if (vertexCount <= 0 || format == null || mode == null) return;
-        int size = format.getVertexSize();
-        int bytes = Math.min(vertexCount * size, buffer.remaining() - buffer.remaining() % size);
-        if (bytes <= 0) return;
-        int vertices = bytes / size;
-        if (com.mojang.blaze3d.systems.RenderSystem.getShader() == null) return; // 1.18 drew nothing without a shader either
-        try (com.mojang.blaze3d.vertex.ByteBufferBuilder memory = new com.mojang.blaze3d.vertex.ByteBufferBuilder(bytes)) {
-            long to = memory.reserve(bytes);
-            org.lwjgl.system.MemoryUtil.memCopy(org.lwjgl.system.MemoryUtil.memAddress(buffer), to, bytes);
-            MeshData mesh = new MeshData(memory.build(), new MeshData.DrawState(format, vertices, mode.indexCount(vertices), mode,
-                    com.mojang.blaze3d.vertex.VertexFormat.IndexType.least(vertices)));
+        Layout l = layout(buffer, mode, format, vertexCount, indexType, indexCount, sequentialIndex);
+        if (l == null || com.mojang.blaze3d.systems.RenderSystem.getShader() == null) return; // 1.18 drew nothing without a shader either
+        long from = org.lwjgl.system.MemoryUtil.memAddress(buffer);
+        try (com.mojang.blaze3d.vertex.ByteBufferBuilder vertices = new com.mojang.blaze3d.vertex.ByteBufferBuilder(l.vertexBytes());
+                com.mojang.blaze3d.vertex.ByteBufferBuilder indices = l.indexBytes() > 0 ? new com.mojang.blaze3d.vertex.ByteBufferBuilder(l.indexBytes()) : null) {
+            org.lwjgl.system.MemoryUtil.memCopy(from, vertices.reserve(l.vertexBytes()), l.vertexBytes());
+            MeshData mesh = new MeshData(vertices.build(), l.state());
+            if (indices != null) {
+                org.lwjgl.system.MemoryUtil.memCopy(from + l.vertexBytes(), indices.reserve(l.indexBytes()), l.indexBytes());
+                ((org.kylepitcock.legacyconnector.mixin.MeshDataIndexAccess) (Object) mesh).legacyconnector$setIndexBuffer(indices.build());
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.markSortedIndices(l.state());
+            }
             com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
         }
+    }
+
+    /** What {@link #end} copies: the mesh's draw state, the vertex bytes, and the bytes of the caller's own index list after them (0: sequential). */
+    public record Layout(MeshData.DrawState state, int vertexBytes, int indexBytes) {}
+
+    /**
+     * The layout of a 1.18 {@code _end} buffer, or null when it holds no whole vertex. The caller's index list is used when {@code sequentialIndex} is
+     * false and the buffer holds all its vertices and all its indices; otherwise the mesh draws with its mode's sequential indices.
+     */
+    public static Layout layout(java.nio.ByteBuffer buffer, com.mojang.blaze3d.vertex.VertexFormat.Mode mode, com.mojang.blaze3d.vertex.VertexFormat format,
+            int vertexCount, com.mojang.blaze3d.vertex.VertexFormat.IndexType indexType, int indexCount, boolean sequentialIndex) {
+        if (vertexCount <= 0 || format == null || mode == null) return null;
+        int size = format.getVertexSize();
+        int vertices = Math.min(vertexCount, buffer.remaining() / size);
+        if (vertices <= 0) return null;
+        int vertexBytes = vertices * size;
+        if (!sequentialIndex && indexType != null && indexCount > 0 && vertices == vertexCount
+                && (long) buffer.remaining() >= vertexBytes + (long) indexCount * indexType.bytes) {
+            return new Layout(new MeshData.DrawState(format, vertices, indexCount, mode, indexType), vertexBytes, indexCount * indexType.bytes);
+        }
+        return new Layout(new MeshData.DrawState(format, vertices, mode.indexCount(vertices), mode,
+                com.mojang.blaze3d.vertex.VertexFormat.IndexType.least(vertices)), vertexBytes, 0);
     }
 }
