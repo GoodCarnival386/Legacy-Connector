@@ -479,7 +479,8 @@ successor). Not tested in a game client.
   which toasts get in) and `GuiToast.ToastInstance`'s slide in and out. That stack replaces the modern one (`ToastComponentLegacyStackMixin`):
   toasts the game adds enter it as their 1.12.2 class (`AdvancementToast`, `RecipeToast`, `SystemToast`, `TutorialToast`; a native mod's
   toast is a modded one), the game's lookups (a system toast updating itself) search it, and the game draws it in place of the modern stack.
-  A modern toast wider or taller than 1.12.2's 160 by 32 is drawn from the same corner and can overlap the next slot.
+  A modern toast wider or taller than 1.12.2's 160 by 32 slot (a long or multi-line system toast) is scaled down to fit the slot, against
+  its right edge (`LegacyToasts1122.fitInSlot`), so it covers neither the next slot nor the screen edge.
 - **Server ping.** `NetworkManager.createNetworkManagerAndConnect` opens a modern client connection; the mod's status handshake
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
