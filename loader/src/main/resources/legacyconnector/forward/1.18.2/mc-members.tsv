@@ -114,3 +114,6 @@ net/minecraft/world/entity/ai/village/poi/PoiType	getMaxTickets	()I	maxTickets	h
 net/minecraft/world/entity/ai/village/poi/PoiType	getValidRange	()I	validRange	hand
 # 1.19 named the router's humidity vegetation
 net/minecraft/world/level/levelgen/NoiseRouter	humidity	()Lnet/minecraft/world/level/levelgen/DensityFunction;	vegetation	hand
+# ChunkAccess/LevelChunk.getEventDispatcher(sectionY) of 1.18.2 is 1.19's getListenerRegistry (Structurize's blueprint chunk overrides it)
+net/minecraft/world/level/chunk/ChunkAccess	getEventDispatcher	(I)Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry;	getListenerRegistry	hand
+net/minecraft/world/level/chunk/LevelChunk	getEventDispatcher	(I)Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry;	getListenerRegistry	hand

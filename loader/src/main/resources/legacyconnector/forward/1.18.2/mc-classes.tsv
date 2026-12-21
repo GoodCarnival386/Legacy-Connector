@@ -202,3 +202,5 @@ net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock
 # RegistryResourceAccess (1.18: one data-pack registry entry at a time; 1.19.3: RegistryDataLoader loads whole registries)
 net/minecraft/resources/RegistryResourceAccess	org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182	hand
 net/minecraft/resources/RegistryResourceAccess$ParsedEntry	org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182$ParsedEntry	hand
+# 1.19 renamed the chunk sections' game event dispatcher (GameEventDispatcher -> GameEventListenerRegistry, NOOP, isEmpty, register, unregister kept)
+net/minecraft/world/level/gameevent/GameEventDispatcher	net/minecraft/world/level/gameevent/GameEventListenerRegistry	hand
