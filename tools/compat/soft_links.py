@@ -6,6 +6,7 @@ sit where nothing runs (a class no @Mod/mixin class reaches by class references,
 classes (mixin classes count as reachable), `scan_entry` turns that into one record per jar and `soft_verdict` into the verdict.
 """
 import collections, json, re, struct, zipfile
+import load_path
 
 # --- other mods' API packages (internal names, longest prefix wins): (dependency label, mod id as in mods.toml) ----------------------------------------
 DEPS = [
@@ -113,6 +114,10 @@ def parse_class(b):
             if o and nat and nat[0] == 12:
                 name, desc = utf(nat[1][0]), utf(nat[1][1])
                 members.add((o, name + desc if desc.startswith("(") else name + ":" + desc))   # "name(desc)" for methods, "name:desc" for fields
+        elif e[0] == 8:   # a soft-link marker string of a translated jar: the reference the layer stood in for
+            r = load_path.marker_ref(utf(e[1]))
+            if r:
+                members.add((r[1], r[2] + r[3] if r[0] == "method" else r[2] + ":" + r[3]))
         elif e[0] == 1:
             if ";" in e[1]:
                 mentions.update(re.findall(r"L([\w/$]+);", e[1]))
@@ -287,6 +292,10 @@ def scan_entry(jar_path, syms):
     """The per-jar record: classes, roots, one dict per unresolved symbol (area, holders, reachable holders, ...) and the mods.toml dependencies."""
     cl, holders, reach, roots = analyse(jar_path, syms)
     own = set(cl)
+    try:   # method level: a symbol held only by static methods nothing in the jar calls sits in dead code
+        dead = load_path.dead_symbols(jar_path, [ks for ks in syms if ks[0] != "class"])
+    except Exception:
+        dead = set()
     per = []
     for k, s in syms:
         owner = s if k == "class" else s.split(".", 1)[0]
@@ -300,6 +309,7 @@ def scan_entry(jar_path, syms):
                     "mixin": sum(1 for c in hs if cl[c]["mixin"]),
                     "super": sum(1 for c in hs if sup(c)), "reachsuper": sum(1 for c in hs if c in reach and sup(c)),
                     "reachnoninteg": sum(1 for c in hs if c in reach and not INTEGRATION.search(c)),
+                    "dead": (k, s) in dead,
                     "holderClass": hs[0] if hs else ""})
     return {"classes": len(cl), "roots": len(roots), "syms": per, "deps": mods_toml_deps(jar_path)}
 
@@ -308,9 +318,12 @@ def sym_is_hard(s, deps):
     """One symbol: hard when a class that runs holds it (reachable from an entry point, not an integration class), or a mixin class does.
     A symbol of another mod's API is soft when that mod is declared in mods.toml as not mandatory (a guarded optional integration), otherwise hard.
     A Minecraft/Forge symbol that no class of the jar holds cannot be shown to sit in dead code (a member of the vanilla class the jar's own class inherits,
-    or one renamed since the scan), so it is hard too."""
+    or one renamed since the scan), so it is hard too. A symbol held only by static methods that nothing in the jar calls (load_path.dead_symbols) is soft.
+    In a translated jar the layer's soft-link marker strings stand for the references they replaced, so holders are found there too."""
     if s["mixin"]:
         return True
+    if s.get("dead"):   # only static methods that nothing in the jar calls hold it
+        return False
     if s["area"] in ("mc", "own"):
         return bool(s["reachnoninteg"]) or (s["holders"] == 0 and s["k"] != "class")
     if s["holders"] == 0:

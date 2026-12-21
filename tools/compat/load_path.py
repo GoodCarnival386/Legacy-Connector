@@ -38,6 +38,19 @@ for _op in range(0xac, 0xb2): _OPLEN[_op] = 0
 for _op in range(0xb2, 0xb9): _OPLEN[_op] = 2
 _OPLEN.update({0xb9: 4, 0xba: 4, 0xbb: 2, 0xbc: 1, 0xbd: 2, 0xbe: 0, 0xbf: 0, 0xc0: 2, 0xc1: 2, 0xc2: 0, 0xc3: 0, 0xc4: -1, 0xc5: 3, 0xc6: 2, 0xc7: 2, 0xc8: 4, 0xc9: 4})
 
+# The layer's SoftLink1201 replaces a reference 1.21.1 cannot link by a call to its runtime with the symbol as a string constant ("owner.name(desc)ret @ holder",
+# "owner.name:desc @ holder", or the bare symbol): in a translated jar that string is all that is left of the reference.
+_MARKER = re.compile(r"^([A-Za-z_$][\w$/]*)\.([^.(:\s]+)(\(.*|:.*)$")
+
+
+def marker_ref(s):
+    """(kind, owner, name, desc) of a soft-link marker string, or None."""
+    m = _MARKER.match(s.split(" @ ", 1)[0])
+    if not m or "/" not in m.group(1):
+        return None
+    owner, name, rest = m.groups()
+    return ("method", owner, name, rest) if rest.startswith("(") else ("field", owner, name, rest[1:])
+
 
 def parse_class(b):
     if b[:4] != b"\xca\xfe\xba\xbe":
@@ -102,9 +115,9 @@ def parse_class(b):
     p += 2
     raw = []
     for _ in range(nmeth):           # methods
-        nm, ds = utf(u16(p + 2)), utf(u16(p + 4))
+        acc, nm, ds = u16(p), utf(u16(p + 2)), utf(u16(p + 4))
         al, p2 = attrs(p + 6)
-        raw.append((nm, ds, al))
+        raw.append((nm, ds, al, acc))
         p = p2
     cattrs, p = attrs(p)
     bootstrap = []
@@ -121,8 +134,8 @@ def parse_class(b):
             mod = True
 
     methods = {}
-    for nm, ds, al in raw:
-        m = {"refs": set(), "handles": set(), "news": set(), "events": [], "subscribe": False}
+    for nm, ds, al, acc in raw:
+        m = {"refs": set(), "handles": set(), "news": set(), "events": [], "subscribe": False, "access": acc}
         methods[(nm, ds)] = m
         for an, st, ln in al:
             if an in ("RuntimeVisibleAnnotations", "RuntimeInvisibleAnnotations"):
@@ -161,6 +174,13 @@ def parse_class(b):
                                     m["news"].add(o)
                 elif op == 0xbb:
                     m["news"].add(cls(u16(q + 1)))
+                elif op in (0x12, 0x13):   # ldc / ldc_w of a soft-link marker: the reference the layer stood in for
+                    k = b[q + 1] if op == 0x12 else u16(q + 1)
+                    e = cp[k] if k < len(cp) else None
+                    if e and e[0] == 8:
+                        r = marker_ref(utf(e[1]))
+                        if r:
+                            m["refs"].add(r)
                 if ol == -1:
                     if op == 0xaa:
                         q0 = q + 1
@@ -287,6 +307,57 @@ def analyse_load_path(jar_path, symbols):
         else:
             verdict[ks] = "runtime"
     return verdict, holders
+
+
+ACC_STATIC = 0x0008
+
+
+def dead_symbols(jar_path, symbols, cl=None):
+    """The symbols that sit only in dead code: every method of the jar holding one is a static method (not a class initializer) that no method of the jar
+    calls or references (invoke, method handle). Nothing in the jar can run it; another jar or reflection still could, so this is a structural verdict
+    like the rest of the rating. A symbol no method holds is not in the result."""
+    cl = cl if cl is not None else load_jar(jar_path)
+    subs = collections.defaultdict(set)
+    for c, d in cl.items():
+        for s in [d["sup"]] + d["ifs"]:
+            if s:
+                subs[s].add(c)
+    called = set()   # (owner, name, desc) of every method reference in the jar
+    for d in cl.values():
+        for m in d["methods"].values():
+            called.update((o, mn, md) for k, o, mn, md in m["refs"] if k == "method")
+            called.update(m["handles"])
+
+    def referenced(c, nm, ds):
+        todo, seen = [c], set()
+        while todo:   # a static method is called through its class or a subclass of it
+            x = todo.pop()
+            if x in seen:
+                continue
+            seen.add(x)
+            if (x, nm, ds) in called:
+                return True
+            todo.extend(subs.get(x, ()))
+        return False
+
+    def dead(c, nm, ds):
+        m = cl[c]["methods"].get((nm, ds))
+        return m is not None and m["access"] & ACC_STATIC and nm != "<clinit>" and not referenced(c, nm, ds)
+    out = set()
+    for kind, sym in symbols:
+        if kind == "class":
+            continue
+        owner, rest = sym.split(".", 1)
+        hs = []
+        for o in alt(owner):
+            for c, d in cl.items():
+                for key, m in d["methods"].items():
+                    for k2, o2, mn, md in m["refs"]:
+                        if o2 == o and ((k2 == "method" and rest == mn + md) or (k2 == "field" and rest.split(":", 1)[0] == mn)):
+                            hs.append((c, key[0], key[1]))
+        if hs and all(dead(*h) for h in hs):
+            out.add((kind, sym))
+    return out
 
 
 def main():
