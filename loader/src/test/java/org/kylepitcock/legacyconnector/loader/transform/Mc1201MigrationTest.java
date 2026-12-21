@@ -4441,6 +4441,8 @@ class Mc1201MigrationTest implements Opcodes {
                 + "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;)I").helperName());
         assertEquals("beaconPart", t.calls.get("net/minecraft/client/renderer/blockentity/BeaconRenderer.renderPart(Lcom/mojang/blaze3d/vertex/PoseStack;"
                 + "Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFIIFFFFFFFFFFFF)V").helperName());
+        assertEquals("animationTicker", t.calls.get("net/minecraft/client/renderer/texture/TextureAtlasSprite.getAnimationTicker()"
+                + "Lnet/minecraft/client/renderer/texture/Tickable;").helperName());
         assertEquals("featuresPerStep", t.calls.get("net/minecraft/world/level/biome/BiomeSource.featuresPerStep()Ljava/util/List;").helperName());
         assertEquals("unbind", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.unbindVertexArray()V").helperName());
         assertEquals("end", t.calls.get("com/mojang/blaze3d/vertex/BufferUploader._end(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;"
