@@ -33,10 +33,14 @@ def javac():
 SOURCES = {
     # stand-ins that are compiled against and then left out of the jar: they are the "unresolved" classes
     "net/minecraftforge/fml/common/Mod.java": "package net.minecraftforge.fml.common; public @interface Mod { String value(); }",
-    "net/minecraft/Missing.java": "package net.minecraft; public class Missing { public static void hard() {} }",
+    "net/minecraft/Missing.java": "package net.minecraft; public class Missing { public static void hard() {} public static void dead() {} public static void alive() {} }",
     "other/mod/api/Thing.java": "package other.mod.api; public class Thing { public static void call() {} public static void optional() {} }",
     # the jar: Main (@Mod) -> Used (hard symbol) and -> compat.JeiPlugin (integration class, optional symbol); Orphan nothing reaches
-    "a/Main.java": "package a; @net.minecraftforge.fml.common.Mod(\"a\") public class Main { public void go() { new Used().run(); new a.compat.JeiPlugin().register(); } }",
+    "a/Main.java": "package a; @net.minecraftforge.fml.common.Mod(\"a\") public class Main { public void go() { new Used().run(); new a.compat.JeiPlugin().register(); Helper.used(); new Marked().go(); } }",
+    # Helper is reached, but its static method unused() is called by nothing in the jar: what only it holds sits in dead code
+    "a/Helper.java": "package a; public class Helper { public static void unused() { net.minecraft.Missing.dead(); } public static void used() { net.minecraft.Missing.alive(); } }",
+    # a translated jar: the layer's stand-in leaves the reference as a marker string ("symbol @ holder") for its runtime
+    "a/Marked.java": "package a; public class Marked { public void go() { note(\"net/minecraft/Missing.marked()V @ a/Marked\"); } static void note(String s) {} }",
     "a/Used.java": "package a; public class Used { public void run() { net.minecraft.Missing.hard(); } }",
     "a/Orphan.java": "package a; public class Orphan { public void run() { other.mod.api.Thing.call(); } }",
     "a/compat/JeiPlugin.java": "package a.compat; public class JeiPlugin { public void register() { other.mod.api.Thing.optional(); } }",
@@ -86,6 +90,25 @@ class Reachability(unittest.TestCase):
         self.assertEqual(e["syms"][0]["holderClass"], "a/compat/JeiPlugin")
         self.assertEqual(e["syms"][0]["reach"], 1)
         self.assertTrue(soft_links.soft_verdict(e)[0])
+
+    def test_symbol_only_in_a_static_method_nothing_calls_is_soft(self):
+        e = self.entry([("method", "net/minecraft/Missing.dead()V")])
+        self.assertEqual(e["syms"][0]["holderClass"], "a/Helper")
+        self.assertEqual(e["syms"][0]["reachnoninteg"], 1)   # the class is reached ...
+        self.assertTrue(e["syms"][0]["dead"])                # ... the method is not
+        self.assertEqual(soft_links.soft_verdict(e)[:2], (True, 0))
+
+    def test_symbol_in_a_static_method_the_jar_calls_is_hard(self):
+        e = self.entry([("method", "net/minecraft/Missing.alive()V")])
+        self.assertFalse(e["syms"][0]["dead"])
+        self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
+
+    def test_a_soft_link_marker_string_is_a_holder(self):
+        e = self.entry([("method", "net/minecraft/Missing.marked()V")])
+        self.assertEqual(e["syms"][0]["holderClass"], "a/Marked")
+        self.assertEqual(e["syms"][0]["reachnoninteg"], 1)
+        self.assertFalse(e["syms"][0]["dead"])
+        self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
 
     def test_one_hard_symbol_makes_the_jar_hard(self):
         e = self.entry([("method", "other/mod/api/Thing.call()V"), ("method", "net/minecraft/Missing.hard()V")])
