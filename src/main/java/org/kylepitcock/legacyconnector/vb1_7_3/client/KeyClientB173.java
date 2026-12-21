@@ -60,7 +60,7 @@ public final class KeyClientB173 {
         if(!minecraft.isWindowActive())return false;
         long window=minecraft.getWindow().getWindow();
         return key.getType()==InputConstants.Type.MOUSE
-                ?org.kylepitcock.legacyconnector.core.input.MouseButtons.valid(key.getValue())&&org.lwjgl.glfw.GLFW.glfwGetMouseButton(window,key.getValue())==org.lwjgl.glfw.GLFW.GLFW_PRESS
+                ?org.kylepitcock.legacyconnector.core.input.MouseButtons.valid(key.getValue())&&org.kylepitcock.legacyconnector.core.input.MouseButtons.down(window,key.getValue())
                 :InputConstants.isKeyDown(window,key.getValue());
     }
     private static void late(KeyBindingsB173.Registration registration){

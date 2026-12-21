@@ -56,6 +56,7 @@ net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilderConfiguration	o
 # SimpleReloadableResourceManager is the class 1.18 made ReloadableResourceManager
 net/minecraft/client/Option	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	hand
 net/minecraft/client/ProgressOption	org/kylepitcock/legacyconnector/v1_16_5/client/ProgressOption1165	hand
+net/minecraft/client/LogaritmicProgressOption	org/kylepitcock/legacyconnector/v1_16_5/client/LogaritmicProgressOption1165	hand
 net/minecraft/client/BooleanOption	org/kylepitcock/legacyconnector/v1_16_5/client/BooleanOption1165	hand
 net/minecraft/client/CycleOption	org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165	hand
 net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand

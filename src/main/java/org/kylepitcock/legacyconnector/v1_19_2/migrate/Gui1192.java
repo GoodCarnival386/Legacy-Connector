@@ -153,7 +153,7 @@ public final class Gui1192 {
     }
 
     /** {@code innerBlit(PoseStack, x1, x2, y1, y2, z, uWidth, vHeight, u, v, textureWidth, textureHeight)} of 1.19.2. */
-    static void innerBlit(PoseStack ps, int x1, int x2, int y1, int y2, int z, int uWidth, int vHeight, float u, float v, int textureWidth, int textureHeight) {
+    public static void innerBlit(PoseStack ps, int x1, int x2, int y1, int y2, int z, int uWidth, int vHeight, float u, float v, int textureWidth, int textureHeight) {
         innerBlit(matrix(ps), x1, x2, y1, y2, z, (u + 0.0F) / textureWidth, (u + uWidth) / textureWidth, (v + 0.0F) / textureHeight,
                 (v + vHeight) / textureHeight);
     }

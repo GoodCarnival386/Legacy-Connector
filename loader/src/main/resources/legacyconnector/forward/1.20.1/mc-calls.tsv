@@ -188,6 +188,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	<init>	(Lnet/minecraft/resources/
 net/minecraft/world/level/block/FlowerBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	MiscCompat.conditions@0	(Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	builderConditions	-
+net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	entryBuilderConditions	-
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	simpleBuilder	(Ljava/util/function/Function;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	MiscCompat	simpleBuilder	-
 net/minecraft/core/dispenser/BlockSource	getPos	()Lnet/minecraft/core/BlockPos;	MiscCompat	sourcePos	-
 net/minecraft/core/dispenser/BlockSource	getLevel	()Lnet/minecraft/server/level/ServerLevel;	MiscCompat	sourceLevel	-
@@ -1259,6 +1260,7 @@ net/minecraft/world/inventory/MenuType	create	(ILnet/minecraft/world/entity/play
 net/neoforged/neoforge/common/extensions/IMenuTypeExtension	create	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	Round11Compat	menuTypeCreateObject	-
 net/minecraft/server/level/ChunkHolder	getOrScheduleFuture	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;Lnet/minecraft/server/level/ChunkMap;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkScheduleFuture	-
 net/minecraft/server/level/ChunkHolder	getFutureIfPresent	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresent	-
+net/minecraft/server/level/ChunkHolder	getFutureIfPresentUnchecked	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresentUnchecked	-
 net/minecraft/server/level/ChunkHolder	getChunkToSave	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkToSave	-
 # ATM8 client gaps: 1.20.1 read these futures as Either<LevelChunk, ChunkLoadingFailure>; 1.21.1 holds ChunkResult (Round11Compat.asEither)
 net/minecraft/server/level/ChunkHolder	getFullChunkFuture	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	fullChunkFuture	-
@@ -2610,3 +2612,4 @@ net/minecraft/world/level/storage/loot/entries/LootPoolEntryType	getSerializer	(
 net/neoforged/neoforge/server/ServerLifecycleHooks	buildPackFinder	(Ljava/util/Map;)Lnet/minecraft/server/packs/repository/RepositorySource;	legacyconnector/v1_20_1/ForgeApi1201	buildPackFinder	-
 # SetContainerContents.setContents(BlockEntityType): 1.21.1 takes the container component the items go into
 net/minecraft/world/level/storage/loot/functions/SetContainerContents	setContents	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/storage/loot/functions/SetContainerContents$Builder;	LootCompat	setContents	-
+net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	chorusPlacement	(Lnet/minecraft/world/level/block/ChorusPlantBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
