@@ -68,7 +68,8 @@ No unresolved layer symbols. Single-jar stubs only: `ItemTool.damageVsEntity` (i
 Forestry versions.
 2026-12-21: `damageVsEntity` (int) already had G/S rows (`Redirects147`); `LivingAttackEvent.ammount` got an int facade
 (`v1_6_4/facade`), `DamageSource.explosion2` a field row (forward/1.4.7), `tryPlaceContainedLiquid(World,DDDIII)` a call rule (forward/1.5.2).
-Left: the 1.4.7 rail shape (`BlockRailBase$Rail` / `RailLogic`). Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
+The rail shape too: 1.4.7 `RailLogic` is renamed onto the shim's inner `BlockRailBase$Rail` (forward/1.4.7/class-renames.tsv, a
+constructor rule passing the rail as the outer instance), its refresh and 1.5.2/1.6.4's `func_94511_a` are `func_150655_a`. Not run in a game. Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
 `Entity.getTexture()` overridden never called (2, 1.4.7 entity texture path), `Block.getBlockBrightness` (2).
 
 ### 1.2.5 (60 files: 31 link, 3 unresolved, 11 skipped server builds, 15 not legacy)
