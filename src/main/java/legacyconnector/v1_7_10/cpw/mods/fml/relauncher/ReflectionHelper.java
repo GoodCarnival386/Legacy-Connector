@@ -78,6 +78,10 @@ public class ReflectionHelper {
         return f;
     }
 
+    /** Kept for the shim member snapshot; the table lives in {@code LegacyFieldOrder}. */
+    @SuppressWarnings("unused")
+    private static volatile java.util.Map<String, String[]> vanillaOrder;
+
     private static java.util.Map<String, String[]> vanillaOrder() {
         return org.kylepitcock.legacyconnector.compat.jdk.LegacyFieldOrder.table("1.7.10");
     }
