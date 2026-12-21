@@ -212,6 +212,21 @@ OPPOSITES = [("get", "set"), ("can", "cannot"), ("add", "remove"), ("enable", "d
              ("unsigned", "reject"), ("accept", "reject")]
 NEGATIONS = {"not", "no"}
 
+# Pairings a hand review found wrong although the names do not say opposite things: (owner in the old name, old member, new member). Each new member
+# means something else; with no row a mod that uses the old one gets an unresolved reference instead of the wrong member.
+NOT_RENAMES = {
+    ("net/minecraft/world/entity/item/PrimedTnt", "life", "DEFAULT_FUSE_TIME"),             # the entity's fuse counter, not the static default
+    ("net/minecraft/client/GuiMessageTag", "chatFiltered", "systemSinglePlayer"),           # a tag for filtered chat, not the single-player system tag
+    ("net/minecraft/world/effect/MobEffectInstance$FactorData", "effectChangedTimestamp", "ticksActive"),  # a timestamp, not a running count
+    ("net/minecraft/world/level/SpawnData", "DEFAULT_TYPE", "ENTITY_TAG"),                  # the default entity id, not the tag key (1.20 inlined it)
+    ("net/minecraft/client/gui/components/ChatComponent", "processPendingMessages", "refreshTrimmedMessage"),  # queue flush, not a re-wrap
+}
+
+
+def wrong_pairing(owner, old, new):
+    """True when the vanished member is never what the new one became: opposite meanings or a pair the hand review found wrong."""
+    return opposite_names(old, new) or (owner, old, new) in NOT_RENAMES
+
 
 def _name_words(name):
     return {w.lower() for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", name.replace("$", " "))}
@@ -248,9 +263,9 @@ def diff_members(a, b, cmap):
                 if same_desc and len([g for g in gone if ren(g[1]) == nd]) == 1 and len(same_desc) == 1:
                     if n.startswith("lambda$") or n in ("<init>", "<clinit>") or same_desc[0][0] in ("<init>", "<clinit>"):
                         continue  # a constructor or static initializer is never renamed (both are ()V: they paired up with each other or a method)
-                    if same_desc[0][0].startswith("lambda$") or opposite_names(n, same_desc[0][0]):
+                    if same_desc[0][0].startswith("lambda$") or wrong_pairing(name, n, same_desc[0][0]):
                         removed.append((kind, name, n, d))
-                        continue  # a lambda is never what a member became; nor is a member of the opposite meaning
+                        continue  # a lambda is never what a member became; nor is a member of another meaning (wrong_pairing)
                     used.add(same_desc[0])
                     sim = difflib.SequenceMatcher(None, n, same_desc[0][0]).ratio()
                     only = len(gone) == 1 and len(added) == 1
