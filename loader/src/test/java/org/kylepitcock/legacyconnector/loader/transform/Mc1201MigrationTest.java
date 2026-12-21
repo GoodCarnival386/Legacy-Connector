@@ -236,6 +236,38 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(findDeclared(model, "getQuads", shaped), "the class inherits the default");
     }
 
+    /**
+     * Forge 37-47 models declare {@code useAmbientOcclusion(state)} (and from Forge 41 {@code useAmbientOcclusion(state, renderType)}); 1.21.1 asks
+     * {@code useAmbientOcclusion(state, data, renderType)}. A 1.18.2 and a 1.20.1 model each get exactly one such bridge, through AmbientOcclusion1201.
+     */
+    @Test
+    void forge37To47AmbientOcclusionOverridesAnswerThe1211Method() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String shaped = "(" + state + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)Lnet/neoforged/neoforge/common/util/TriState;";
+        for (String source : List.of("1.18.2", "1.20.1")) {
+            ClassNode model = cls("mod/CompositeModel", "java/lang/Object");
+            model.interfaces.add("net/minecraft/client/resources/model/BakedModel");
+            MethodNode byState = method(model, ACC_PUBLIC, "useAmbientOcclusion", "(" + state + ")Z");
+            byState.instructions.add(new InsnNode(ICONST_0));
+            byState.instructions.add(new InsnNode(IRETURN));
+            byState.maxStack = 1;
+            byState.maxLocals = 2;
+            MethodNode byType = method(model, ACC_PUBLIC, "useAmbientOcclusion", "(" + state + "Lnet/minecraft/client/renderer/RenderType;)Z");
+            byType.instructions.add(new InsnNode(ICONST_1));
+            byType.instructions.add(new InsnNode(IRETURN));
+            byType.maxStack = 1;
+            byType.maxLocals = 3;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(model);
+            Mc1201Migration.apply(model, h, Mc1201Tables.forSource(source));
+            long bridges = model.methods.stream().filter(m -> m.name.equals("useAmbientOcclusion") && m.desc.equals(shaped)).count();
+            assertEquals(1, bridges, source);
+            MethodNode bridge = findDeclared(model, "useAmbientOcclusion", shaped);
+            assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_20_1/migrate/AmbientOcclusion1201", "useAmbientOcclusion"), source);
+            assertTrue(model.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAmbientOcclusion1201"), source);
+        }
+    }
+
     private static MethodInsnNode specialCall(MethodNode m, String owner) {
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESPECIAL && c.owner.equals(owner)) return c;
