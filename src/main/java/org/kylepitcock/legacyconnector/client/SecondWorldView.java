@@ -156,6 +156,10 @@ public final class SecondWorldView {
         org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.flushPending();
 
         var view = new net.minecraft.client.Camera();
+        // a new camera's eye height starts at 0 and only eases toward the entity's in Camera.tick: the view stands at the entity's eyes,
+        // as 1.12's renderWorld put it (posY + getEyeHeight)
+        view.eyeHeight = camera.getEyeHeight();
+        view.eyeHeightOld = view.eyeHeight;
         view.setup(mc.level, camera, false, false, partialTick);
         double fov = mc.options.fov().get().intValue();
         float far = mc.options.getEffectiveRenderDistance() * 16.0F;
