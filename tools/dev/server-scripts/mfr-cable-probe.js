@@ -27,14 +27,12 @@ function setupWorld() {
 function bs(n) { return T("net.minecraft.core.registries.BuiltInRegistries").BLOCK.get(T("net.minecraft.resources.ResourceLocation").parse(n)); }
 function cap(x, d) { var c = level.getCapability(Caps.EnergyStorage.BLOCK, BlockPosC.containing(x, Y, 5), d); return c ? (c.getEnergyStored() + "/" + c.getMaxEnergyStored() + " r=" + c.canReceive() + " e=" + c.canExtract()) : "none"; }
 function placeCables() {
-  var lb = T("legacyconnector.v1_7_10.net.minecraft.block.Block");
-  var names = ["minefactoryreloaded:tile.mfr.cable.redstone", "minefactoryreloaded:cable.redstone", "minefactoryreloaded:tile.mfr.cable.redstone.name"];
-  for (var i = 0; i < names.length && cableBlock == null; i++) { try { cableBlock = lb.func_149684_b(names[i]); } catch (e) {} if (cableBlock != null && String(cableBlock).indexOf("air") >= 0) cableBlock = null; }
-  q("cable block: " + cableBlock);
-  if (cableBlock == null) return "no cable block";
-  for (var x = 4; x <= 8; x++) lw.func_147465_d(x, Y, 5, cableBlock, 2, 3);
-  var te = lw.func_147438_o(6, Y, 5);
-  return "te=" + te + " cls=" + (te ? te.getClass().getName() : null);
+  var b = bs("minefactoryreloaded:red_net_energy_cable");
+  if (b == null) return "no cable block";
+  for (var x = 4; x <= 8; x++) level.setBlock(BlockPosC.containing(x, Y, 5), b.defaultBlockState(), 3);
+  var be = level.getBlockEntity(BlockPosC.containing(6, Y, 5));
+  var te = lw.getTileEntity(6, Y, 5);
+  return "state=" + level.getBlockState(BlockPosC.containing(6, Y, 5)) + " be=" + be + " legacyTe=" + (te ? te.getClass().getName() : null);
 }
 if (tick == 0) { L("setup", setupWorld); }
 if (tick == 5) L("place", placeCables);
@@ -49,4 +47,43 @@ if (tick == 201) L("pull from x8", function () {
   return c ? "extracted " + c.extractEnergy(5000, false) : "no cap";
 });
 if (tick == 260) L("t260", function () { return "x4:" + cap(4, Dir.UP) + " x6:" + cap(6, Dir.UP) + " x8:" + cap(8, Dir.UP); });
-if (tick == 280) q("DONE");
+
+// ---- Witchery (issue 107): a coven witch must take damage and die; ids of its attack path
+var witch = null, mob = null;
+function spawnLegacy(cls, x, y, z) {
+  var C = T(cls); var e = new C(lw); e.setPosition(x, y, z); lw.spawnEntityInWorld(e); return e;
+}
+if (tick == 30) L("witch spawn", function () { witch = spawnLegacy("com.emoniph.witchery.entity.EntityCovenWitch", 12.5, 200, 8.5); return witch + " hp=" + witch.getHealth() + "/" + witch.getMaxHealth(); });
+if (tick == 40) L("witch hit generic", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); var before = witch.getHealth(); var r = witch.attackEntityFrom(DS.generic, 6.0); return "ret=" + r + " " + before + " -> " + witch.getHealth(); });
+if (tick == 45) L("witch hit player", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); var before = witch.getHealth(); var r = witch.attackEntityFrom(DS.causePlayerDamage(legacy(sp)), 6.0); return "ret=" + r + " " + before + " -> " + witch.getHealth() + " dead=" + witch.isDead; });
+if (tick == 120) L("witch later", function () { return "hp=" + witch.getHealth() + " dead=" + witch.isDead + " alive(modern)=" + level.getEntity(witch.getEntityId()); });
+if (tick == 121) L("witch kill 100", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); witch.attackEntityFrom(DS.causePlayerDamage(legacy(sp)), 100.0); return "hp=" + witch.getHealth() + " dead=" + witch.isDead; });
+
+// ---- Fisk (issue 151): wear a suit, grab a mob with telekinesis
+function suitHero() {
+  var Hero = T("com.fiskmods.heroes.common.hero.Hero");
+  var names = ["fiskheroes:the_monitor", "the_monitor", "fiskheroes:obsidian", "obsidian"];
+  for (var i = 0; i < names.length; i++) { var h = Hero.getHeroFromName(names[i]); if (h != null) return h; }
+  return null;
+}
+var hero = null;
+if (tick == 150) L("fisk suit", function () {
+  hero = suitHero(); if (hero == null) return "no hero";
+  var LS = T("legacyconnector.v1_7_10.net.minecraft.item.ItemStack"), out = [];
+  for (var slot = 0; slot < 4; slot++) { var it = hero.getItem(slot); if (it != null) { lp.setCurrentItemOrArmor(slot + 1, new LS(it)); out.push(slot + ":" + it); } }
+  var Tr = T("com.fiskmods.heroes.common.hero.HeroTracker");
+  mob = spawnLegacy("legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie", 8.5, 200, 17.5);
+  return hero.getName() + " suit " + out.join(",") + " tracked=" + Tr.getHeroFromArmor(lp, 0) + " mods=" + hero.getModifiers();
+});
+if (tick == 160) L("fisk telekinesis on", function () {
+  var Vars = T("com.fiskmods.heroes.common.data.var.Vars");
+  Vars.TELEKINESIS.set(lp, T("java.lang.Boolean").valueOf(true));
+  Vars.GRAB_ID.set(lp, T("java.lang.Integer").valueOf(mob.getEntityId()));
+  return "tele=" + Vars.TELEKINESIS.get(lp) + " grab=" + Vars.GRAB_ID.get(lp) + " mobId=" + mob.getEntityId();
+});
+if (tick == 162 || tick == 200 || tick == 260) L("fisk mob t" + tick, function () {
+  var Vars = T("com.fiskmods.heroes.common.data.var.Vars");
+  var m = level.getEntity(mob.getEntityId());
+  return "tele=" + Vars.TELEKINESIS.get(lp) + " grab=" + Vars.GRAB_ID.get(lp) + " mob=(" + m.getX().toFixed(2) + "," + m.getY().toFixed(2) + "," + m.getZ().toFixed(2) + ") dist=" + m.distanceTo(sp).toFixed(2) + " vel=" + m.getDeltaMovement();
+});
+if (tick == 290) q("DONE");
