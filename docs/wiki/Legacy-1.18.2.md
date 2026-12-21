@@ -213,6 +213,9 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | A mod's `@Shadow` of a method the layer puts back, declared wider than the put-back (Forge's public static `ItemBlockRenderTypes.canRenderInLayer`) | the shadow takes the put-back's access (`Mixin1201.narrowShadowsOfPutBacks`); Mixin no longer tries to widen the put-back and fail with "Meta method ... not located" |
 | An `@Inject` on `PackRepository`'s constructor, named with its descriptor, whose handler takes the 1.16-1.19.2 pack sources | the handler takes 1.21.1's `RepositorySource[]` and sees them in the old shape on entry (`Packs1192.legacySources`; injection repair now also re-signs selectors that carry the exact 1.21.1 descriptor) |
 | A GUI item moved through the model-view stack (JEI 9's ingredient grid: `mulPoseMatrix` onto `RenderSystem.getModelViewStack()`, the item at 0, 0) | the layer's item calls (`Gui1192`) upload the model-view matrix first, as 1.16-1.19.2's item renderer did; before, every grid item drew at the screen's origin |
+| `RealmsServer.ownerUUID` read as a string | the 1.16.5 stage's helpers, now also rows of stage B (a UUID since) |
+| LWJGL 3.2's `MemoryUtil.memFree(PointerBuffer)` | `MiscCompat.memFree`: 3.3's `memFree(CustomBuffer)` (stage D library row) |
+| Java 8's `sun.reflect.Reflection` (`getCallerClass`) | the layer's replacement, as for 1.7.10-1.12.2 jars (stage D library class row); UniLib now links |
 | A load handler that calls a member another installed mod lacks (two mods whose versions do not match: Supplementaries 1.5.18 and Configured 2.0.1) | `LoadGuard1201` contains it and keeps the mod: leaving it out on the next launch would not help, and the original loader also failed only that part |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)

@@ -1769,4 +1769,9 @@ public final class MiscCompat {
             return false;
         }
     }
+
+    /** LWJGL 3.2's {@code MemoryUtil.memFree(PointerBuffer)}: 3.3 frees any {@code CustomBuffer}, which a {@code PointerBuffer} is (lib-calls.tsv). */
+    public static void memFree(org.lwjgl.PointerBuffer buffer) {
+        org.lwjgl.system.MemoryUtil.memFree((org.lwjgl.system.CustomBuffer<?>) buffer);
+    }
 }
