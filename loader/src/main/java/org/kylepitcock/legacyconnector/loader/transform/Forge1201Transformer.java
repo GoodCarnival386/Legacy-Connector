@@ -1382,6 +1382,8 @@ public final class Forge1201Transformer {
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
+            // Java deserialization behind the layer's deny-by-default filter (as on the shim versions)
+            viaCalls += JavaCompatRedirects.guardDeserialization(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
