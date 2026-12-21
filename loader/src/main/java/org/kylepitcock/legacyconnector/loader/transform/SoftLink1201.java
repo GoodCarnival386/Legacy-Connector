@@ -87,11 +87,11 @@ public final class SoftLink1201 implements Opcodes {
             return out;
         }
 
-        /** What a stand-in field does for this mod: its reads give the default value, its writes are dropped (an mc-calls row needs a $set$ form for those). */
+        /** What a stand-in field does for this mod: reads give the default value; a field the mod also writes keeps its values in the side store. */
         private String fieldEffect(String field) {
             boolean written = writtenFields.contains(field), read = readFields.contains(field) || !written;
-            return read && written ? "read and written: reads give the default value (an array: empty), writes are dropped"
-                    : written ? "written only: writes are dropped" : "reads give the default value";
+            return read && written ? "read and written: kept per object in the layer's side store (a read gives what the mod wrote, the default before)"
+                    : written ? "written only: kept in the side store, nothing reads it" : "reads give the default value";
         }
 
         /** {@code class owner}, {@code method owner.name(desc)}, {@code field owner.name:desc} per symbol (the offline gap report keeps them as unresolved). */
@@ -162,9 +162,20 @@ public final class SoftLink1201 implements Opcodes {
         return this;
     }
 
+    /** Every field the mod set ({@code owner.name:desc} as written): a missing one of these keeps its value in the side store when the mod reads it too. */
+    private final Set<String> writtenByMod = new HashSet<>();
+
     SoftLink1201(Iterable<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         this.hierarchy = hierarchy;
         for (ClassNode n : nodes) mod.put(n.name, n);
+        for (ClassNode n : nodes) {
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode in : m.instructions) {
+                    if (in instanceof FieldInsnNode f && (f.getOpcode() == PUTFIELD || f.getOpcode() == PUTSTATIC)) writtenByMod.add(f.owner + "." + f.name + ":" + f.desc);
+                }
+            }
+        }
         for (ClassNode n : nodes) {
             List<String> targets = mixinTargets(n);
             if (targets.isEmpty()) continue;
@@ -1040,7 +1051,7 @@ public final class SoftLink1201 implements Opcodes {
                         stats.missingFields.add(sym);
                         (fi.getOpcode() == PUTFIELD || fi.getOpcode() == PUTSTATIC ? stats.writtenFields : stats.readFields).add(sym);
                     }
-                    repl = field(fi);
+                    repl = !cls && writtenByMod.contains(fi.owner + "." + fi.name + ":" + fi.desc) ? storedField(fi) : field(fi);
                 }
             } else if (in instanceof TypeInsnNode ti && missingClass(Type.getObjectType(ti.desc).getSort() == Type.ARRAY
                     ? element(Type.getObjectType(ti.desc)) : ti.desc)) {
@@ -1310,6 +1321,54 @@ public final class SoftLink1201 implements Opcodes {
         l.add(new LdcInsnNode(symbol));
         l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "unresolved", "(Ljava/lang/String;)Ljava/lang/UnsupportedOperationException;", false));
         l.add(new InsnNode(ATHROW));
+        return l;
+    }
+
+    /**
+     * A missing field the mod writes: kept per receiver in the runtime's side store ({@code SoftLink1201Runtime.fieldGet*}/{@code fieldSet*}), so a
+     * read gives what the mod wrote on that object (a static field: one slot), and before any write the default {@link #field} would give. Another
+     * class's reads of the field are rewritten the same way, so they see the value too.
+     */
+    private static InsnList storedField(FieldInsnNode fi) {
+        InsnList l = new InsnList();
+        Type t = Type.getType(fi.desc);
+        String sym = fi.owner + "." + fi.name + ":" + fi.desc;
+        boolean ref = t.getSort() == Type.OBJECT || t.getSort() == Type.ARRAY;
+        String letter = switch (t.getSort()) {
+            case Type.LONG -> "J";
+            case Type.FLOAT -> "F";
+            case Type.DOUBLE -> "D";
+            case Type.OBJECT, Type.ARRAY -> "L";
+            default -> "I";
+        };
+        String value = ref ? "Ljava/lang/Object;" : letter;
+        switch (fi.getOpcode()) {
+            case GETSTATIC, GETFIELD -> {
+                if (fi.getOpcode() == GETSTATIC) l.add(new InsnNode(ACONST_NULL));
+                l.add(new LdcInsnNode(sym));
+                if (ref) {
+                    readDefault(l, fi, t);
+                    l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "fieldGetL", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;", false));
+                    l.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, t.getSort() == Type.ARRAY ? t.getDescriptor() : t.getInternalName()));
+                } else {
+                    l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "fieldGet" + letter, "(Ljava/lang/Object;Ljava/lang/String;)" + letter, false));
+                }
+            }
+            default -> {
+                if (fi.getOpcode() == PUTSTATIC) {
+                    // the static slot's receiver (null) goes under the value
+                    l.add(new InsnNode(ACONST_NULL));
+                    if (t.getSize() == 2) {
+                        l.add(new InsnNode(DUP_X2));
+                        l.add(new InsnNode(POP));
+                    } else {
+                        l.add(new InsnNode(SWAP));
+                    }
+                }
+                l.add(new LdcInsnNode(sym));
+                l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "fieldSet" + letter, "(Ljava/lang/Object;" + value + "Ljava/lang/String;)V", false));
+            }
+        }
         return l;
     }
 
