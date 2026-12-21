@@ -1,0 +1,5 @@
+# Hand written 1.8.9 -> 1.12.2 member forwards (format: forward/1.6.4/member-manual.tsv; read by ForwardMembers with the other tables of the chain).
+# Owners and descriptors in 1.12.2 class names (class-renames.tsv applies first). Only renames of members whose SRG id changed or that Forge/MCP moved; calls that need more than a rename are in call-redirects.tsv.
+M	net/minecraft/entity/player/EntityPlayer	getCurrentEquippedItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
+M	net/minecraft/entity/player/EntityPlayer	getHeldItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
+M	net/minecraft/world/WorldProvider	getDimensionId	()I	getDimension

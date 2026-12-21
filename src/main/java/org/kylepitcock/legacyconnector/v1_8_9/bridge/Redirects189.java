@@ -1,0 +1,302 @@
+package org.kylepitcock.legacyconnector.v1_8_9.bridge;
+
+import java.lang.reflect.Constructor;
+import java.util.Map;
+import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
+import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemBlock;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumHand;
+import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_12_2.net.minecraft.util.SoundCategory;
+import legacyconnector.v1_12_2.net.minecraft.util.SoundEvent;
+import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
+import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry;
+import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistry;
+import org.kylepitcock.legacyconnector.v1_11_2.bridge.Redirects1112;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * What a Minecraft 1.8.9 mod calls that the 1.12.2 shim does not have, and what the rows of {@code forward/1.8.9/call-redirects.tsv} point at (the
+ * loader's {@code ForwardRedirects} rewrites the mod's bytecode; see docs/wiki/Legacy-1.8.9.md). The 1.11.2 helpers (registration, recipes) are reused.
+ *
+ * <p>1.8.9 registered blocks and items by name in preInit ({@code GameRegistry.registerBlock}), played sounds by their string name and read the held item
+ * through {@code getCurrentEquippedItem}. Here the name goes through the typed registry like a registry event handler would, and the sound name becomes a
+ * {@link SoundEvent}: a vanilla name through the table below, anything else (a mod's {@code modid:name}) as an event of that location.</p>
+ */
+public final class Redirects189 {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.8.9");
+
+    /** 1.8 sound names that 1.9 renamed, for the most common ones; the rest is tried as given. */
+    private static final Map<String, String> SOUNDS = Map.ofEntries(
+            Map.entry("random.click", "ui.button.click"),
+            Map.entry("random.pop", "entity.item.pickup"),
+            Map.entry("random.orb", "entity.experience_orb.pickup"),
+            Map.entry("random.levelup", "entity.player.levelup"),
+            Map.entry("random.explode", "entity.generic.explode"),
+            Map.entry("random.fizz", "block.fire.extinguish"),
+            Map.entry("random.bow", "entity.arrow.shoot"),
+            Map.entry("random.break", "entity.item.break"),
+            Map.entry("random.door_open", "block.wooden_door.open"),
+            Map.entry("random.door_close", "block.wooden_door.close"),
+            Map.entry("random.chestopen", "block.chest.open"),
+            Map.entry("random.chestclosed", "block.chest.close"),
+            Map.entry("random.anvil_use", "block.anvil.use"),
+            Map.entry("random.anvil_land", "block.anvil.land"),
+            Map.entry("random.anvil_break", "block.anvil.destroy"),
+            Map.entry("random.eat", "entity.generic.eat"),
+            Map.entry("random.burp", "entity.player.burp"),
+            Map.entry("random.drink", "entity.generic.drink"),
+            Map.entry("random.fuse", "entity.tnt.primed"),
+            Map.entry("random.splash", "entity.generic.splash"),
+            Map.entry("random.successful_hit", "entity.arrow.hit_player"),
+            Map.entry("random.bowhit", "entity.arrow.hit"),
+            Map.entry("random.hurt", "entity.player.hurt"),
+            Map.entry("random.wood_click", "block.wood_button.click_on"),
+            Map.entry("random.toast", "entity.player.levelup"),
+            Map.entry("fire.fire", "block.fire.ambient"),
+            Map.entry("fire.ignite", "item.flintandsteel.use"),
+            Map.entry("liquid.water", "block.water.ambient"),
+            Map.entry("liquid.lava", "block.lava.ambient"),
+            Map.entry("liquid.lavapop", "block.lava.pop"),
+            Map.entry("step.stone", "block.stone.step"),
+            Map.entry("step.grass", "block.grass.step"),
+            Map.entry("step.gravel", "block.gravel.step"),
+            Map.entry("step.sand", "block.sand.step"),
+            Map.entry("step.wood", "block.wood.step"),
+            Map.entry("step.cloth", "block.cloth.step"),
+            Map.entry("step.snow", "block.snow.step"),
+            Map.entry("dig.stone", "block.stone.break"),
+            Map.entry("dig.grass", "block.grass.break"),
+            Map.entry("dig.gravel", "block.gravel.break"),
+            Map.entry("dig.sand", "block.sand.break"),
+            Map.entry("dig.wood", "block.wood.break"),
+            Map.entry("dig.cloth", "block.cloth.break"),
+            Map.entry("dig.glass", "block.glass.break"),
+            Map.entry("dig.snow", "block.snow.break"),
+            Map.entry("note.harp", "block.note.harp"),
+            Map.entry("note.bd", "block.note.basedrum"),
+            Map.entry("note.snare", "block.note.snare"),
+            Map.entry("note.hat", "block.note.hat"),
+            Map.entry("note.bassattack", "block.note.bass"),
+            Map.entry("portal.portal", "block.portal.ambient"),
+            Map.entry("portal.travel", "block.portal.travel"),
+            Map.entry("portal.trigger", "block.portal.trigger"),
+            Map.entry("mob.zombie.say", "entity.zombie.ambient"),
+            Map.entry("mob.zombie.hurt", "entity.zombie.hurt"),
+            Map.entry("mob.zombie.death", "entity.zombie.death"),
+            Map.entry("mob.skeleton.say", "entity.skeleton.ambient"),
+            Map.entry("mob.skeleton.hurt", "entity.skeleton.hurt"),
+            Map.entry("mob.skeleton.death", "entity.skeleton.death"),
+            Map.entry("mob.creeper.say", "entity.creeper.hurt"),
+            Map.entry("mob.creeper.death", "entity.creeper.death"),
+            Map.entry("mob.spider.say", "entity.spider.ambient"),
+            Map.entry("mob.spider.death", "entity.spider.death"),
+            Map.entry("mob.endermen.portal", "entity.endermen.teleport"),
+            Map.entry("mob.ghast.fireball", "entity.ghast.shoot"),
+            Map.entry("mob.blaze.breathe", "entity.blaze.ambient"),
+            Map.entry("mob.cow.say", "entity.cow.ambient"),
+            Map.entry("mob.cow.hurt", "entity.cow.hurt"),
+            Map.entry("mob.pig.say", "entity.pig.ambient"),
+            Map.entry("mob.pig.death", "entity.pig.death"),
+            Map.entry("mob.sheep.say", "entity.sheep.ambient"),
+            Map.entry("mob.chicken.say", "entity.chicken.ambient"),
+            Map.entry("mob.chicken.plop", "entity.chicken.egg"),
+            Map.entry("mob.wolf.bark", "entity.wolf.ambient"),
+            Map.entry("mob.villager.yes", "entity.villager.yes"),
+            Map.entry("mob.villager.no", "entity.villager.no"),
+            Map.entry("mob.villager.haggle", "entity.villager.trading"),
+            Map.entry("mob.enderdragon.growl", "entity.enderdragon.growl"),
+            Map.entry("mob.wither.spawn", "entity.wither.spawn"),
+            Map.entry("mob.bat.takeoff", "entity.bat.takeoff"),
+            Map.entry("mob.irongolem.throw", "entity.irongolem.attack"),
+            Map.entry("mob.horse.death", "entity.horse.death"),
+            Map.entry("ambient.cave.cave", "ambient.cave"),
+            Map.entry("game.neutral.hurt", "entity.generic.hurt"),
+            Map.entry("game.hostile.hurt", "entity.generic.hurt"),
+            Map.entry("game.player.hurt", "entity.player.hurt"),
+            Map.entry("game.player.die", "entity.player.death"),
+            Map.entry("tile.piston.out", "block.piston.extend"),
+            Map.entry("tile.piston.in", "block.piston.contract"));
+
+    private Redirects189() {}
+
+    // ------------------------------------------------------------------ sounds
+
+    /** The event of a 1.8 sound name ("random.click", "modid:name"). */
+    public static SoundEvent sound(String name) {
+        if (name == null) return null;
+        String mapped = SOUNDS.get(name);
+        ResourceLocation id = new ResourceLocation(mapped != null ? mapped : name);
+        SoundEvent known = SoundEvent.REGISTRY.getObject(id);
+        return known != null ? known : new SoundEvent(id);
+    }
+
+    /** {@code World.playSoundAtEntity(entity, name, volume, pitch)}. */
+    public static void playSoundAtEntity(World world, Entity entity, String name, float volume, float pitch) {
+        SoundEvent event = sound(name);
+        if (event == null || entity == null) return;
+        world.playSound((EntityPlayer) null, entity.posX, entity.posY, entity.posZ, event, SoundCategory.NEUTRAL, volume, pitch);
+    }
+
+    /** {@code World.playSoundEffect(x, y, z, name, volume, pitch)}. */
+    public static void playSoundEffect(World world, double x, double y, double z, String name, float volume, float pitch) {
+        SoundEvent event = sound(name);
+        if (event == null) return;
+        world.playSound((EntityPlayer) null, x, y, z, event, SoundCategory.BLOCKS, volume, pitch);
+    }
+
+    /** {@code EntityPlayer.playSound(name, volume, pitch)} (1.8 took a string). */
+    public static void playSound(Entity entity, String name, float volume, float pitch) {
+        SoundEvent event = sound(name);
+        if (event == null || entity == null || entity.world == null) return;
+        entity.world.playSound((EntityPlayer) null, entity.posX, entity.posY, entity.posZ, event, SoundCategory.NEUTRAL, volume, pitch);
+    }
+
+    // ------------------------------------------------------------------ hands and equipment
+
+    /** {@code EntityPlayer.swingItem()}. */
+    public static void swingItem(EntityLivingBase entity) {
+        entity.swingArm(EnumHand.MAIN_HAND);
+    }
+
+    /** {@code EntityLivingBase.getEquipmentInSlot(i)}: 0 is the held item, 1 to 4 boots to helmet. */
+    public static ItemStack getEquipmentInSlot(EntityLivingBase entity, int slot) {
+        return switch (slot) {
+            case 0 -> entity.getHeldItemMainhand();
+            case 1 -> entity.getItemStackFromSlot(EntityEquipmentSlot.FEET);
+            case 2 -> entity.getItemStackFromSlot(EntityEquipmentSlot.LEGS);
+            case 3 -> entity.getItemStackFromSlot(EntityEquipmentSlot.CHEST);
+            case 4 -> entity.getItemStackFromSlot(EntityEquipmentSlot.HEAD);
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    /** {@code EntityPlayer.getCurrentArmor(i)}: 0 is the boots. */
+    public static ItemStack getCurrentArmor(EntityLivingBase entity, int slot) {
+        return getEquipmentInSlot(entity, slot + 1);
+    }
+
+    /** {@code EntityPlayer.setCurrentItemOrArmor(i, stack)}. */
+    public static void setCurrentItemOrArmor(EntityLivingBase entity, int slot, ItemStack stack) {
+        switch (slot) {
+            case 0 -> entity.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, stack);
+            case 1 -> entity.setItemStackToSlot(EntityEquipmentSlot.FEET, stack);
+            case 2 -> entity.setItemStackToSlot(EntityEquipmentSlot.LEGS, stack);
+            case 3 -> entity.setItemStackToSlot(EntityEquipmentSlot.CHEST, stack);
+            case 4 -> entity.setItemStackToSlot(EntityEquipmentSlot.HEAD, stack);
+            default -> { }
+        }
+    }
+
+    // ------------------------------------------------------------------ world and stacks
+
+    /** {@code ItemStack.loadItemStackFromNBT(nbt)}. */
+    public static ItemStack loadItemStackFromNBT(NBTTagCompound nbt) {
+        return new ItemStack(nbt);
+    }
+
+    /** {@code World.markBlockForUpdate(pos)}. */
+    public static void markBlockForUpdate(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        world.notifyBlockUpdate(pos, state, state, 3);
+    }
+
+    /** {@code AxisAlignedBB.fromBounds(...)}: 1.8 made boxes with a static factory. */
+    public static AxisAlignedBB fromBounds(double x1, double y1, double z1, double x2, double y2, double z2) {
+        return new AxisAlignedBB(x1, y1, z1, x2, y2, z2);
+    }
+
+    // ------------------------------------------------------------------ registration by name
+
+    private static ResourceLocation named(String name) {
+        return name.indexOf(':') >= 0 ? new ResourceLocation(name) : new ResourceLocation(legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId(), name);
+    }
+
+    /** {@code GameRegistry.registerItem(item, name)}. */
+    public static Item registerItem(Item item, String name) {
+        Redirects1112.register(item, named(name));
+        return item;
+    }
+
+    /** {@code GameRegistry.registerBlock(block, name)}. */
+    public static Block registerBlock(Block block, String name) {
+        return registerBlock(block, ItemBlock.class, name, new Object[0]);
+    }
+
+    /** {@code GameRegistry.registerBlock(block, itemClass, name, ctorArgs...)}: also registers the block's item. */
+    public static Block registerBlock(Block block, Class<?> itemClass, String name, Object[] args) {
+        ResourceLocation id = named(name);
+        Redirects1112.register(block, id);
+        if (itemClass != null) {
+            try {
+                Class<?>[] types = new Class<?>[args.length + 1];
+                Object[] values = new Object[args.length + 1];
+                types[0] = Block.class;
+                values[0] = block;
+                for (int i = 0; i < args.length; i++) {
+                    types[i + 1] = args[i].getClass();
+                    values[i + 1] = args[i];
+                }
+                Constructor<?> ctor = null;
+                for (Constructor<?> c : itemClass.getConstructors()) {
+                    if (c.getParameterCount() == types.length && matches(c.getParameterTypes(), values)) ctor = c;
+                }
+                if (ctor != null) Redirects1112.register((Item) ctor.newInstance(values), id);
+                else LOG.warn("No matching constructor of {} for the item of block {}", itemClass.getName(), id);
+            } catch (ReflectiveOperationException e) {
+                LOG.warn("Could not create the item of block {}: {}", id, e.toString());
+            }
+        }
+        return block;
+    }
+
+    private static boolean matches(Class<?>[] params, Object[] values) {
+        for (int i = 0; i < params.length; i++) {
+            Class<?> p = params[i];
+            if (values[i] == null) {
+                if (p.isPrimitive()) return false;
+            } else if (!box(p).isInstance(values[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Class<?> box(Class<?> p) {
+        if (!p.isPrimitive()) return p;
+        if (p == int.class) return Integer.class;
+        if (p == boolean.class) return Boolean.class;
+        if (p == float.class) return Float.class;
+        if (p == double.class) return Double.class;
+        if (p == long.class) return Long.class;
+        if (p == byte.class) return Byte.class;
+        if (p == short.class) return Short.class;
+        return Character.class;
+    }
+
+    /** {@code GameRegistry.findItem(modId, name)}: null when absent, as in 1.8. */
+    @SuppressWarnings("unchecked")
+    public static Item findItem(String modId, String name) {
+        IForgeRegistry<Item> registry = GameRegistry.findRegistry(Item.class);
+        ResourceLocation id = new ResourceLocation(modId, name);
+        return registry != null && registry.containsKey(id) ? registry.getValue(id) : null;
+    }
+
+    /** {@code GameRegistry.findBlock(modId, name)}. */
+    @SuppressWarnings("unchecked")
+    public static Block findBlock(String modId, String name) {
+        IForgeRegistry<Block> registry = GameRegistry.findRegistry(Block.class);
+        ResourceLocation id = new ResourceLocation(modId, name);
+        return registry != null && registry.containsKey(id) ? registry.getValue(id) : null;
+    }
+}

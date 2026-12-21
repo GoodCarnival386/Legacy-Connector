@@ -267,14 +267,15 @@ def main():
                         counts["member"] += 1
                     continue
                 if kind == "R9":
-                    if not any(nm in sfields.get(h, ()) for h in hier):
+                    if not any(nm in sfields.get(h, ()) for h in hier) and not any(re.search(r"\b" + re.escape(nm) + r"\b", shim_text(h)) for h in hier):
                         hits["member"][f"{owner}.{nm}"].add(jname)
                         counts["member"] += 1
                 else:
                     ds = [d for h in hier for (n2, d) in smethods.get(h, ()) if n2 == nm]
                     if nm in ("<init>",):
                         ds = [d for (n2, d) in smethods.get(mapped, ()) if n2 == nm]
-                    if not any(nm == n2 for h in hier for (n2, d) in smethods.get(h, ())):
+                    if not any(nm == n2 for h in hier for (n2, d) in smethods.get(h, ())) and not any(
+                            re.search(r"\b" + re.escape(nm) + r"\s*\(", shim_text(h)) for h in hier):   # Forge's patches of vanilla classes live in the shim source only
                         hits["member"][f"{owner}.{nm}{fix_desc(desc)}"].add(jname)
                         counts["member"] += 1
                     elif fix_desc(desc) not in ds:
