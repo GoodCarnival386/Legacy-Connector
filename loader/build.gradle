@@ -63,6 +63,15 @@ configurations {
     mc125FeatherServer
     mc147Calamus
     mc147Feather
+    // Minecraft 1.1 and 1.0.0 (same sources, resolved only by genMappings11 / genMappings10)
+    mc11CalamusClient
+    mc11FeatherClient
+    mc11CalamusServer
+    mc11FeatherServer
+    mc10CalamusClient
+    mc10FeatherClient
+    mc10CalamusServer
+    mc10FeatherServer
 }
 
 dependencies {
@@ -130,6 +139,14 @@ dependencies {
     mc125FeatherServer 'net.ornithemc:feather:1.2.5-server+build.26:v2@jar'
     mc147Calamus 'net.ornithemc:calamus-intermediary:1.4.7:v2@jar'
     mc147Feather 'net.ornithemc:feather:1.4.7+build.31:v2@jar'
+    mc11CalamusClient 'net.ornithemc:calamus-intermediary:1.1-client:v2@jar'
+    mc11FeatherClient 'net.ornithemc:feather:1.1-client+build.26:v2@jar'
+    mc11CalamusServer 'net.ornithemc:calamus-intermediary:1.1-server:v2@jar'
+    mc11FeatherServer 'net.ornithemc:feather:1.1-server+build.25:v2@jar'
+    mc10CalamusClient 'net.ornithemc:calamus-intermediary:1.0.0-client:v2@jar'
+    mc10FeatherClient 'net.ornithemc:feather:1.0.0-client+build.26:v2@jar'
+    mc10CalamusServer 'net.ornithemc:calamus-intermediary:1.0.0-server:v2@jar'
+    mc10FeatherServer 'net.ornithemc:feather:1.0.0-server+build.26:v2@jar'
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -997,12 +1014,64 @@ tasks.register('genMappings125', JavaExec) {
         if (mc125Lenient && !table.isFile() && !rootProject.ext.mc125Warned) mc125Warn('the join did not produce a table')
     }
 }
+
+// Minecraft 1.1 and 1.0.0 (docs/wiki/Legacy-1.0-1.1-Estimate.md): the same join as genMappings125 with another first input, one table each
+// (legacyconnector/mappings/<version>/notch-to-147.tsv). Same flags as 1.2.5: -Pmappings125 (strict) or bundleJar (lenient) puts them into the jar.
+def mcEarly = [
+        '11': [version: '1.1', inputs: [
+                mc11CalamusClient: '7ec45487e881d4a97997e1bef51ac75184136a679c01a046a61999066226379c',
+                mc11FeatherClient: '2c9131b7e7e8574d982d0c583c586bf4c9ab3f919371e86e2aaab2408f7431e7',
+                mc11CalamusServer: 'a7429b786d5eab90b9e8ccb2424e1384843c7300203a8888c4eca55ffa26ad6c',
+                mc11FeatherServer: 'c198b13a5818d2f81e5697f501f5882fc36af23386d299e4d56f385b2ce1761c']],
+        '10': [version: '1.0.0', inputs: [
+                mc10CalamusClient: 'ae711db352cb1447c675ba361a6bc31eea7fed937a6996b7ca2ef9e9c453d77b',
+                mc10FeatherClient: '0deb9bbc8927bc2dc621a995837cc6c7adabfd28a8d5736ba554cf0bd6a05301',
+                mc10CalamusServer: '83ba10b9bf077cfd74142760f6988fd9675f67276664141f6e0aebacf7ae7de1',
+                mc10FeatherServer: 'ad59e12d5fe689d4dbb23c843c99246e21fea7df1eef755fb57ffb508d899c74']]]
+mcEarly.each { key, cfg ->
+    def taskName = "genMappings${key}"
+    def outDir = layout.buildDirectory.dir("generated/mappings${key}")
+    def table = outDir.get().file("legacyconnector/mappings/${cfg.version}/notch-to-147.tsv").asFile
+    tasks.register(taskName, JavaExec) {
+        group = 'legacy'
+        description = "Joins Ornithe Calamus+Feather ${cfg.version} (client, server) with 1.4.7 into build/generated/mappings${key} (notch-to-147.tsv, join-report.txt)."
+        dependsOn tasks.named('classes')
+        classpath = sourceSets.main.output + configurations.runtimeClasspath
+        mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.Mc125Mappings'
+        outputs.dir(outDir)
+        ignoreExitValue = mc125Lenient
+        if (mc125Lenient) doFirst { table.delete() }
+        argumentProviders.add({
+            try {
+                def files = (cfg.inputs + [mc147Calamus: mc125Inputs.mc147Calamus, mc147Feather: mc125Inputs.mc147Feather]).collect { name, sha ->
+                    def f = configurations.getByName(name).singleFile
+                    def actual = java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString()
+                    if (actual != sha) throw new GradleException("${name}: ${f.name} has SHA-256 ${actual}, expected ${sha}")
+                    f.absolutePath
+                }
+                return ['--source', cfg.version] + files + [outDir.get().asFile.absolutePath]
+            } catch (Throwable t) {
+                if (!mc125Lenient) throw t
+                logger.warn("WARNING: the Minecraft ${cfg.version} name table is NOT in this build (${t.message ?: t.class.simpleName})")
+                return ['--source', cfg.version, '--skip', outDir.get().asFile.absolutePath]
+            }
+        } as CommandLineArgumentProvider)
+    }
+}
 tasks.named('jar') { dependsOn genBetaMappings; from(betaMappingsDir) }
 // -Pmappings125 puts the 1.2.5 to 1.4.7 table into the loader jar (needed to host 1.2.5 jars at run time); a default build has none (1.2.5 jars are then reported as unsupported in that build)
 if (mc125Strict || mc125Lenient) {
     tasks.named('jar') {
         dependsOn tasks.named('genMappings125')
         from(layout.buildDirectory.dir('generated/mappings125')) { include 'legacyconnector/**' }
+    }
+    mcEarly.each { key, cfg ->
+        tasks.named('jar') {
+            dependsOn tasks.named("genMappings${key}")
+            from(layout.buildDirectory.dir("generated/mappings${key}")) { include 'legacyconnector/**' }
+        }
+        sourceSets.test.runtimeClasspath += files(layout.buildDirectory.dir("generated/mappings${key}")).builtBy(tasks.named("genMappings${key}"))
+        sourceSets.main.runtimeClasspath += files(layout.buildDirectory.dir("generated/mappings${key}")).builtBy(tasks.named("genMappings${key}"))
     }
     sourceSets.test.runtimeClasspath += files(layout.buildDirectory.dir('generated/mappings125')).builtBy(tasks.named('genMappings125'))
     // offline tools (checkLegacyMod, probe.py --mc 1.2.5) read the table from the classes directories, not the jar

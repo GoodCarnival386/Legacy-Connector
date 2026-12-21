@@ -41,14 +41,17 @@ public final class Notch125To147 {
     public static final String RESOURCE = "legacyconnector/mappings/1.2.5/notch-to-147.tsv";
 
     /**
-     * Capitalised {@code ModLoader} statics that the 1.4.7 shim's ModLoader has under their lower-case-first names. {@code AddAchievementDesc}, {@code AddAllFuel}
-     * and {@code OpenGUI} are missing from the shim (open gap, see the 1.2.5 note) and stay as they are.
+     * Capitalised {@code ModLoader} statics that the 1.4.7 shim's ModLoader has under their lower-case-first names. (The shim has {@code addAchievementDesc}, {@code addAllFuel}
+     * and {@code openGUI} since the 1.2.5 work; the real 1.0 / 1.1 ModLoader spells all its statics but a few helpers capitalised.)
      */
     public static final Set<String> MODLOADER_STATICS = Set.of("AddName", "AddRecipe", "AddShapelessRecipe", "AddSmelting", "AddSpawn", "RemoveSpawn",
             "RegisterBlock", "RegisterEntityID", "RegisterTileEntity", "RegisterKey", "SetInGameHook", "SetInGUIHook", "AddArmor", "AddLocalization",
             "AddAnimation", "AddOverride", "AddTrade", "AddBiome", "AddCommand", "GetUniqueSpriteIndex", "GetUniqueBlockModelID",
             "GetUniqueEntityId", "GetPrivateValue", "SetPrivateValue", "GetMinecraftInstance", "GetLogger", "IsGUIOpen", "IsModLoaded", "LoadConfig", "SaveConfig",
-            "ThrowException", "TakenFromCrafting", "TakenFromFurnace", "OnItemPickup");
+            "ThrowException", "TakenFromCrafting", "TakenFromFurnace", "OnItemPickup",
+            // the statics of the real ModLoader 1.0.0 and 1.1 (read with javap from the Aether and ModLoaderMP 1.1 distributions) that Beta's list lacks; the shim has them under the lower-case names
+            "OpenGUI", "AddAllFuel", "AddAchievementDesc", "AddAllRenderers", "DispenseEntity", "OnTick", "PopulateChunk", "RegisterAllKeys", "RegisterAllTextureOverrides",
+            "RenderInvBlock", "RenderWorldBlock");
     /** ModLoaderMP's classes, in the default package of a 1.2.5 jar (the shim has them in net/minecraft/src, like BaseMod). */
     static final Set<String> MODLOADER_MP = Set.of("ModLoaderMp", "BaseModMp", "Packet230ModLoader");
     /** Capitalised {@code BaseMod} hooks and their 1.4.7 names. */
@@ -100,7 +103,6 @@ public final class Notch125To147 {
         }
     }
 
-    private static volatile Table[] resource;
 
     private Notch125To147() {}
 
@@ -127,18 +129,34 @@ public final class Notch125To147 {
 
     /** The table of this build ({@code -Pmappings125}), or null when the build was made without it. */
     public static synchronized Table[] fromResource() {
-        if (resource != null) return resource;
-        try (InputStream raw = Notch125To147.class.getClassLoader().getResourceAsStream(RESOURCE)) {
+        return fromResource(org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5);
+    }
+
+    /** The join table of a source version (1.2.5, 1.1 or 1.0: {@code mappings/<version>/notch-to-147.tsv}), or null when this build was made without it. */
+    public static synchronized Table[] fromResource(org.kylepitcock.legacyconnector.loader.LegacyVersion source) {
+        Table[] cached = resources.get(source);
+        if (cached != null) return cached;
+        String path = source == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5 ? RESOURCE : "legacyconnector/mappings/" + source.id() + "/notch-to-147.tsv";
+        try (InputStream raw = Notch125To147.class.getClassLoader().getResourceAsStream(path)) {
             if (raw == null) return null;
-            return resource = parse(new BufferedReader(new InputStreamReader(raw, StandardCharsets.UTF_8)));
+            Table[] t = parse(new BufferedReader(new InputStreamReader(raw, StandardCharsets.UTF_8)));
+            resources.put(source, t);
+            return t;
         } catch (IOException e) {
-            throw new IllegalStateException("Corrupt " + RESOURCE, e);
+            throw new IllegalStateException("Corrupt " + path, e);
         }
     }
+
+    private static final Map<org.kylepitcock.legacyconnector.loader.LegacyVersion, Table[]> resources = new HashMap<>();
 
     /** True when this build carries the join table (so the opt-in can work). */
     public static boolean available() {
         return fromResource() != null;
+    }
+
+    /** True when this build carries the join table of the given source version. */
+    public static boolean available(org.kylepitcock.legacyconnector.loader.LegacyVersion source) {
+        return fromResource(source) != null;
     }
 
     /** Local view of a class of the jar: supertypes. */
@@ -154,7 +172,7 @@ public final class Notch125To147 {
     public static synchronized void registerSet(java.util.Collection<LegacyJar> jars) {
         Map<String, Map<String, Local>> all = new HashMap<>();
         for (LegacyJar jar : jars) {
-            if (jar.sourceVersion == null || jar.sourceVersion != org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5) continue;
+            if (jar.sourceVersion == null || !jar.sourceVersion.isNotchSource()) continue;
             Map<String, Local> mine = new HashMap<>();
             try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.existing().toFile())) {
                 var en = zip.entries();
@@ -196,8 +214,8 @@ public final class Notch125To147 {
 
     /** Renames the classes of {@code jar} in place; returns the report notes. */
     public static List<String> apply(LegacyJar jar, Map<String, byte[]> classes) {
-        Table[] t = fromResource();
-        if (t == null) throw new IllegalStateException("this build has no 1.2.5 table (build with -Pmappings125)");
+        Table[] t = fromResource(jar.sourceVersion != null && jar.sourceVersion.isNotchSource() ? jar.sourceVersion : org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5);
+        if (t == null) throw new IllegalStateException("this build has no " + jar.sourceVersion.id() + " table (build with -Pmappings125)");
         List<String> notes = apply(jar.notchSide == 's' ? t[1] : t[0], NotchNames.get("1.4.7"), classes, jar);
         String dump = LoaderFlags.MC125_UNRESOLVED.get();
         if (dump != null && !dump.isBlank()) {

@@ -117,7 +117,14 @@ public enum LegacyVersion {
      * records it) through the chain of forward tables 1.8.9 to 1.9.4 (its own, {@code legacyconnector/forward/1.8.9/}), then the 1.9.4, 1.10.2 and 1.11.2 stages, with the
      * 1.8.9 MCP names under the 1.12.2 ones ({@link Mc189Jars}). Last, so the other versions keep their ordinals.
      */
-    V1_8_9("1.8.9", "legacyconnector/v1_12_2/", "legacyconnector_synth/v1_12_2/");
+    V1_8_9("1.8.9", "legacyconnector/v1_12_2/", "legacyconnector_synth/v1_12_2/"),
+    /**
+     * Minecraft 1.1 (ModLoader, ModLoaderMP, Forge 1.x/2.x), a SOURCE version only, one release before {@link #V1_2_5} and hosted the same way: renamed to 1.4.7's obfuscation
+     * ({@code transform.Notch125To147} with the table of {@code :loader:genMappings11}) and hosted as {@link #V1_4_7} ({@link McEarlyJars}). Last, so the other versions keep their ordinals.
+     */
+    V1_1("1.1", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/"),
+    /** Minecraft 1.0.0 (and 1.0.1 server builds), a SOURCE version only, hosted like {@link #V1_1} (table of {@code :loader:genMappings10}). Last of the enum. */
+    V1_0("1.0", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/");
 
 
     /**
@@ -177,7 +184,12 @@ public enum LegacyVersion {
     public LegacyVersion forward() {
         if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9) return V1_12_2;
         if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5) return V1_20_1;
-        return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5 || this == V1_7_2 ? V1_7_10 : null;
+        return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || isNotchSource() || this == V1_7_2 ? V1_7_10 : null;
+    }
+
+    /** True for the source versions renamed to 1.4.7's obfuscation by {@code Notch125To147} and hosted as 1.4.7: 1.2.5, 1.1 and 1.0. */
+    public boolean isNotchSource() {
+        return this == V1_2_5 || this == V1_1 || this == V1_0;
     }
 
     /** True for the source versions older than 1.12.2 that are translated as 1.12.2 jars with forward tables on top (1.11.2, 1.10.2). */
@@ -187,12 +199,12 @@ public enum LegacyVersion {
 
     /** True for the versions with numeric block and item ids (1.4.7, 1.5.2 and 1.6.4): they share the id facade and the notch-name handling. */
     public boolean numericIds() {
-        return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5;
+        return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || isNotchSource();
     }
 
     /** True when the version names Minecraft classes {@code net.minecraft.src.<Name>} (1.4.7 and earlier) and needs the {@code flat-names.tsv} relocation. */
     public boolean flatNames() {
-        return this == V1_4_7 || this == V1_2_5;
+        return this == V1_4_7 || isNotchSource();
     }
 
     /**
@@ -202,7 +214,7 @@ public enum LegacyVersion {
     public List<String> forwardTableIds() {
         return switch (this) {
             case V1_4_7 -> List.of(V1_6_4.id, V1_5_2.id, id);
-            case V1_2_5 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
+            case V1_2_5, V1_1, V1_0 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
             case V1_10_2 -> List.of(V1_11_2.id, "1.9-1.10", id); // 1.10.2 mods have every 1.11.2 delta too; "1.9-1.10" holds what 1.9.4 and 1.10.2 share (may be absent)
             case V1_5_2 -> List.of(V1_6_4.id, id);
             // 1.9.4 jars pass the stages 1.9.4 -> 1.10.2 -> 1.11.2 -> 1.12.2: the later stages' tables first, the jar's own last (a missing folder is skipped)

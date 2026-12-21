@@ -53,7 +53,12 @@ public final class Mc125Mappings {
 
     /** Where the table goes below the output folder: the resource path the loader reads it from. */
     static Path tableFile(Path out) {
-        return out.resolve("legacyconnector/mappings/1.2.5/notch-to-147.tsv");
+        return tableFile(out, "1.2.5");
+    }
+
+    /** The table of a source version ({@code 1.2.5}, or {@code 1.1} / {@code 1.0.0} through {@code --source}): same join, other first input. */
+    static Path tableFile(Path out, String source) {
+        return out.resolve("legacyconnector/mappings/" + source + "/notch-to-147.tsv");
     }
 
     /** Parses a tiny v2 file (classes, fields and methods only) into rows grouped by class. */
@@ -157,10 +162,18 @@ public final class Mc125Mappings {
     /**
      * args: calamus1.2.5-client feather1.2.5-client calamus1.2.5-server feather1.2.5-server calamus1.4.7 feather1.4.7 outDir
      */
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] argv) throws IOException {
+        // optional leading "--source <version>": the first input is that version's Calamus/Feather (1.1, 1.0.0) instead of 1.2.5's; the reviewed lists below are keyed by
+        // readable names and shared by every source version
+        String source = "1.2.5";
+        String[] args = argv;
+        if (args.length >= 2 && args[0].equals("--source")) {
+            source = args[1];
+            args = java.util.Arrays.copyOfRange(args, 2, args.length);
+        }
         if (args.length == 2 && args[0].equals("--skip")) {
             // lenient bundle build whose inputs could not be fetched: leave no (possibly stale) table behind
-            Files.deleteIfExists(Path.of(args[1]).resolve("legacyconnector/mappings/1.2.5/notch-to-147.tsv"));
+            Files.deleteIfExists(tableFile(Path.of(args[1]), source));
             return;
         }
         if (args.length != 7) throw new IllegalArgumentException("usage: <calamus125c> <feather125c> <calamus125s> <feather125s> <calamus147> <feather147> <outDir>");
@@ -175,6 +188,11 @@ public final class Mc125Mappings {
         java.util.Set<String> reviewedClasses = new java.util.HashSet<>();
         try (InputStream in = Mc125Mappings.class.getResourceAsStream("/legacyconnector/mappings/1.2.5/reviewed-class-pairs.tsv")) {
             if (in != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("" + LF)) if (!line.startsWith("#") && !line.isBlank()) reviewedClasses.add(line.replace("" + (char) 13, ""));
+        }
+        if (!source.equals("1.2.5")) {
+            try (InputStream in = Mc125Mappings.class.getResourceAsStream("/legacyconnector/mappings/early/reviewed-class-pairs.tsv")) {
+                if (in != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("" + LF)) if (!line.startsWith("#") && !line.isBlank()) reviewedClasses.add(line.replace("" + (char) 13, ""));
+            }
         }
         java.util.Set<String> reviewed = new java.util.HashSet<>();
         try (InputStream in = Mc125Mappings.class.getResourceAsStream("/legacyconnector/mappings/1.2.5/reviewed-name-changes.tsv")) {
@@ -198,9 +216,9 @@ public final class Mc125Mappings {
             by147.computeIfAbsent(m[0] + " " + m[1] + "|" + memberName(m, owner), k -> new ArrayList<>()).add(m);
         }
         Path out = Path.of(args[6]);
-        Files.createDirectories(tableFile(out).getParent());
-        StringBuilder report = new StringBuilder("1.2.5 to 1.4.7 join (class, member name and descriptor in Feather names)\n");
-        try (BufferedWriter table = Files.newBufferedWriter(tableFile(out), StandardCharsets.UTF_8)) {
+        Files.createDirectories(tableFile(out, source).getParent());
+        StringBuilder report = new StringBuilder(source + " to 1.4.7 join (class, member name and descriptor in Feather names)\n");
+        try (BufferedWriter table = Files.newBufferedWriter(tableFile(out, source), StandardCharsets.UTF_8)) {
             String[] sides = {"c", "s"};
             for (int s = 0; s < 2; s++) {
                 Names v125 = load(Path.of(args[s * 2]), Path.of(args[s * 2 + 1]));
@@ -418,7 +436,7 @@ public final class Mc125Mappings {
         Files.writeString(out.resolve("join-class-changes.tsv"), classChanges.toString(), StandardCharsets.UTF_8);
         Files.writeString(out.resolve("join-class-rejected.tsv"), classRejected.toString(), StandardCharsets.UTF_8);
         Files.writeString(out.resolve("join-name-rejected.tsv"), rejectedChanges.toString(), StandardCharsets.UTF_8);
-        System.out.println("1.2.5 to 1.4.7 join written to " + out.toAbsolutePath());
+        System.out.println(source + " to 1.4.7 join written to " + out.toAbsolutePath());
         System.out.print(report.substring(0, Math.min(report.length(), 600)));
     }
 }
