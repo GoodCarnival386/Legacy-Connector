@@ -242,7 +242,9 @@ public class GameSettings {
     public static void mcc$set$fancyGraphics(GameSettings s, boolean v) {
         try {
             var o = mc().options;
-            o.graphicsMode().set(v ? net.minecraft.client.GraphicsStatus.FANCY : net.minecraft.client.GraphicsStatus.FAST);
+            // a save and restore of the field keeps Fabulous (LegacyOptionValues)
+            o.graphicsMode().set(net.minecraft.client.GraphicsStatus.byId(
+                    org.kylepitcock.legacyconnector.v1_12_2.client.LegacyOptionValues.graphicsMode(v, o.graphicsMode().get().getId())));
         } catch (RuntimeException | LinkageError e) {
             // options not available (dedicated server)
         }
@@ -361,7 +363,7 @@ public class GameSettings {
     public static void mcc$set$fovSetting(GameSettings s, float v) {
         try {
             var o = mc().options;
-            o.fov().set((int) v);
+            o.fov().set(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyOptionValues.fov(v)); // out of range: the option logs and resets to 70
         } catch (RuntimeException | LinkageError e) {
             // options not available (dedicated server)
         }
@@ -379,7 +381,7 @@ public class GameSettings {
     public static void mcc$set$gammaSetting(GameSettings s, float v) {
         try {
             var o = mc().options;
-            o.gamma().set((double) v);
+            o.gamma().set(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyOptionValues.gamma(v)); // out of range: the option logs and resets to 0.5
         } catch (RuntimeException | LinkageError e) {
             // options not available (dedicated server)
         }
@@ -1102,8 +1104,8 @@ public class GameSettings {
                 var o = mc().options;
                 switch (option) {
                     case SENSITIVITY -> o.sensitivity().set((double) v);
-                    case FOV -> o.fov().set(Math.round(v));
-                    case GAMMA -> o.gamma().set((double) v);
+                    case FOV -> o.fov().set(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyOptionValues.fov(Math.round(v)));
+                    case GAMMA -> o.gamma().set(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyOptionValues.gamma(v));
                     case RENDER_DISTANCE -> o.renderDistance().set(Math.round(v));
                     case FRAMERATE_LIMIT -> o.framerateLimit().set(Math.round(v));
                     case CHAT_OPACITY -> o.chatOpacity().set((double) v);
