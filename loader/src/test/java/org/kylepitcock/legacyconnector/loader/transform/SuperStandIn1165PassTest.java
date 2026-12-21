@@ -44,4 +44,22 @@ class SuperStandIn1165PassTest {
         assertEquals(0, SuperStandIn1165Pass.apply(fbo));
         assertEquals(TARGET, fbo.superName);
     }
+    /** A library's subclass of Forge 36's scan annotation (a final record now) extends the layer's copy of the old class; its super calls follow. */
+    @Test
+    void aSubclassOfTheScanAnnotationExtendsTheLayersCopy() {
+        String desc = "(Lorg/objectweb/asm/Type;Ljava/lang/annotation/ElementType;Lorg/objectweb/asm/Type;Ljava/lang/String;Ljava/util/Map;)V";
+        ClassNode c = new ClassNode();
+        c.version = Opcodes.V17;
+        c.access = Opcodes.ACC_PUBLIC;
+        c.name = "mod/ModAwareAnnotationData";
+        c.superName = SuperStandIn1165Pass.ANNOTATION_DATA;
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", desc, null, null);
+        init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, SuperStandIn1165Pass.ANNOTATION_DATA, "<init>", desc, false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        c.methods.add(init);
+        assertEquals(2, SuperStandIn1165Pass.apply(c));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165", c.superName);
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165", ((MethodInsnNode) init.instructions.get(1)).owner);
+    }
 }
