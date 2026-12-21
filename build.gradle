@@ -948,6 +948,8 @@ tasks.register('checkLegacyMod', JavaExec) {
     }
         // -Pmc125Unresolved=<file>: append the game members of 1.2.5 jars the join table could not name (diagnostics)
     if (project.findProperty('mc125Unresolved')) systemProperty 'legacyconnector.mc125.unresolved', project.findProperty('mc125Unresolved').toString()
+    // the layer's own classes, indexed with their members by the link check (a member a stand-in lacks is reported, not "unknown")
+    systemProperty 'legacyconnector.check.layerClasses', sourceSets.main.java.classesDirectory.get().asFile.absolutePath
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
 }
 
