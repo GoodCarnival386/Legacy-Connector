@@ -662,6 +662,25 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void injectsCapturingTheOldDoorBehaviorsLocalsStayOnTheLayerCopies_interactWithDoor() {
+        // 1.18.2 InteractWithDoor.start and closeDoorsThatIHaveOpenedOrPassedThrough(level, entity, previous, next), hooked with their locals
+        // (a mod opening its tall doors): 1.19.3 made them lambdas; the layer puts both back with 1.18.2's locals (E rows), so nothing is dropped
+        String lvl = "Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;";
+        String node = "Lnet/minecraft/world/level/pathfinder/Node;";
+        ClassNode n = mixin("m/OpenDoorsTaskMixin", "net/minecraft/world/entity/ai/behavior/InteractWithDoor");
+        handler(n, "p1", "(" + lvl + "J" + CI + "Lnet/minecraft/world/level/pathfinder/Path;" + node + node + "Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/level/block/state/BlockState;)V", "start(" + lvl + "J)V");
+        handler(n, "p2", "(" + lvl + "J" + CI + "Lnet/minecraft/world/level/pathfinder/Path;" + node + node + ")V", "start(" + lvl + "J)V");
+        MethodNode close = handler(n, "toDoor", "(" + lvl + node + node + CI + "Lnet/minecraft/world/entity/ai/Brain;Ljava/util/Iterator;"
+                + "Lnet/minecraft/core/GlobalPos;Lnet/minecraft/core/BlockPos;)V", "closeDoorsThatIHaveOpenedOrPassedThrough(" + lvl + node + node + ")V");
+        close.access |= ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.join("\n", st.repair.notes));
+        assertEquals("start(" + lvl + "J)V", selector(find(n, "p1")));
+        assertEquals("closeDoorsThatIHaveOpenedOrPassedThrough(" + lvl + node + node + ")V", selector(find(n, "toDoor")));
+    }
+
+    @Test
     void injectionsIntoThe1165AtlasPointsStayOnTheLayerCopies_textureAtlasLegacyPoints1165() {
         // 1.16.5's shape of the same points (Fusion 1.16): the per-texture lambda with a ConcurrentLinkedQueue and the per-sprite lambda of getLoadedSprites
         ClassNode n = mixin("m/TextureAtlasMixin", "net/minecraft/client/renderer/texture/TextureAtlas");
