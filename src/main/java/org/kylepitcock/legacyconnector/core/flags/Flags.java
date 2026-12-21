@@ -171,6 +171,8 @@ public enum Flags implements Switch {
     SOFTLINK("legacyconnector.softlink", Type.STRING, "degrade", Category.DEBUG, "1.20.1 soft link: strict makes the no-op and default stand-ins of missing 1.21.1 members throw (our tests); anything else degrades quietly and counts."),
     /** Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. */
     NET_TRACE("legacyconnector.netTrace", Type.STRING, "unset", Category.DEBUG, "Comma-separated 1.20.1 channel namespaces (or *): logs each send, receipt and handling of their messages with the thread."),
+    /** The content summary also logs every legacy item and block by registry name (items with legacy id and metadata), the block self test the names it placed (also LEGACYCONNECTOR_CONTENT_IDS in the environment). */
+    CONTENT_IDS("legacyconnector.contentIds", Type.FLAG, "false", Category.DEBUG, "The content summary also logs every legacy item and block by registry name (items with legacy id and metadata), the block self test the names it placed (also LEGACYCONNECTOR_CONTENT_IDS in the environment)."),
     MEMORY_LOG("legacyconnector.memoryLog", Type.FLAG, "false", Category.DEBUG, "Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log."),
     /** How long a translated pre-1.20.1 Forge mod waits at most, at construction, for each required hosted dependency (milliseconds). */
     CONSTRUCTION_WAIT_MS("legacyconnector.constructionWaitMs", Type.INT, "30000", Category.DEBUG, "How many milliseconds a translated 1.16.5 to 1.19.2 Forge mod waits at most, at construction, for each required hosted dependency to finish its own (Forge constructed dependencies first; FML 4 runs them in parallel)."),

@@ -10,6 +10,9 @@ curl -sfo "$D/mcp_stable-39-1.12.zip" $M/de/oceanlabs/mcp/mcp_stable/39-1.12/mcp
 curl -sfo "$D/forge1710-userdev.jar" $M/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-userdev.jar
 curl -sfo "$D/srg1710.zip" $M/de/oceanlabs/mcp/mcp/1.7.10/mcp-1.7.10-srg.zip
 curl -sfo "$D/srg1122.zip" $M/de/oceanlabs/mcp/mcp_config/1.12.2/mcp_config-1.12.2.zip
+# Forge's binary class patches, for the field order of its patched classes (tools/gen_field_order.py)
+curl -sfo "$D/forge1122-universal.jar" $M/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-universal.jar
+curl -sfo "$D/forge1710-universal.jar" $M/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar
 curl -sfo "$D/forge164-src.zip" $M/net/minecraftforge/forge/1.6.4-9.11.1.1345/forge-1.6.4-9.11.1.1345-src.zip
 curl -sfo "$D/srg164.zip" $M/de/oceanlabs/mcp/mcp/1.6.4/mcp-1.6.4-srg.zip
 curl -sfo "$D/forge152-src.zip" $M/net/minecraftforge/forge/1.5.2-7.8.1.738/forge-1.5.2-7.8.1.738-src.zip

@@ -76,6 +76,8 @@ net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAcce
 net/minecraft/world/level/levelgen/surfacebuilders/NetherCappedSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	hand
 # worldgen round 2 (2026-12-17): a mod carver extending the 1.16 cave carver (ProbabilityFeatureConfiguration codec, 1.16 hooks) gets 1.16's cave carver
 net/minecraft/world/level/levelgen/carver/CaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165	hand
+# the same for a mod carver extending the 1.16 canyon carver (its canReplaceBlock(state, above), 1.16's canyon carving)
+net/minecraft/world/level/levelgen/carver/CanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	hand
 # batch other-mc-members (2026-12-17, round 3): Forge 36's FishBucketItem (1.17's MobBucketItem, with suppliers and no sound): a stand-in over LegacyMobBucketItem
 net/minecraft/world/item/FishBucketItem	org/kylepitcock/legacyconnector/v1_16_5/migrate/FishBucketItem1165	hand
 # level, chunk and server round 3 (2026-12-17): renamed blocks; 1.16's CopyNbtFunction.Source (NBT providers since 1.17)
@@ -188,6 +190,10 @@ net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitc
 net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand
 # r10-other-mc: 1.16's FolderRepositorySource (any folder, the pack constructor handed in; 1.21.1's takes the pack type and makes its packs)
 net/minecraft/server/packs/repository/FolderRepositorySource	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	hand
+# 1.16's client pack finder (MCP DownloadingPackFinder): 1.21.1 split it into the built-in client packs and the server pack download queue; mods
+# made their own and swapped it in (DownloadingPackFinder1165, ClientPackSource1165); its asset index is read from the game's index file system
+net/minecraft/client/resources/ClientPackSource	org/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165	hand
+net/minecraft/client/resources/AssetIndex	org/kylepitcock/legacyconnector/v1_16_5/client/AssetIndex1165	hand
 # r10-other-mc: 1.16 classes 1.17 to 1.19 removed or renamed (stand-ins with 1.16's behaviour; the smelting placer is vanilla's own placer now)
 net/minecraft/world/level/pathfinder/TurtleNodeEvaluator	org/kylepitcock/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	hand
 net/minecraft/world/ShulkerSharedHelper	org/kylepitcock/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	hand

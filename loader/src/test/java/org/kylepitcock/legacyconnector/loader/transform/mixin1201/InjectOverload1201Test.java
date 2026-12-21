@@ -71,4 +71,38 @@ class InjectOverload1201Test {
         InjectionRepair.run(node, List.of(host), idx, java.util.Map.of(inject2, List.of(OLD)), new InjectionRepair.Counts());
         assertEquals(List.of("apply"), inject2.values.get(1));
     }
+
+    /**
+     * A name-only {@code @Inject} into a constructor of a layer class (Forge 36's {@code ModFileResourcePack(ModFile)} is the layer's PathPackResources,
+     * which also has (String, Path) constructors) without a refmap descriptor: the arguments the callback captures pick the constructor.
+     */
+    @Test
+    void aNameOnlyConstructorInjectIntoALayerClassTakesTheCapturedArguments() {
+        String host = "legacyconnector/v1_20_1/net/minecraftforge/resource/PathPackResources";
+        String modFile = "Lnet/neoforged/fml/loading/moddiscovery/ModFile;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return false; }
+            public Lookup methods(String owner, String name) { return null; }
+            public Boolean isStatic(String owner, String name, String d) { return null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        node.name = "mod/ModFileResourcePackMixin";
+        org.objectweb.asm.tree.AnnotationNode at = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new java.util.ArrayList<>(List.of("value", "RETURN"));
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "init", "(" + modFile + CI + ")V", null, null);
+        org.objectweb.asm.tree.AnnotationNode inject = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new java.util.ArrayList<>(List.of("method", new java.util.ArrayList<>(List.of("<init>")), "at", at));
+        h.visibleAnnotations = new java.util.ArrayList<>(List.of(inject));
+        node.methods.add(h);
+        // a callback that captures nothing fits every constructor and stays as written
+        MethodNode bare = new MethodNode(Opcodes.ACC_PRIVATE, "any", "(" + CI + ")V", null, null);
+        org.objectweb.asm.tree.AnnotationNode inject2 = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject2.values = new java.util.ArrayList<>(List.of("method", new java.util.ArrayList<>(List.of("<init>")), "at", at));
+        bare.visibleAnnotations = new java.util.ArrayList<>(List.of(inject2));
+        node.methods.add(bare);
+        InjectionRepair.run(node, List.of(host), idx, java.util.Map.of(), new InjectionRepair.Counts());
+        assertEquals(List.of("<init>(" + modFile + ")V"), inject.values.get(1));
+        assertEquals(List.of("<init>"), inject2.values.get(1));
+    }
 }

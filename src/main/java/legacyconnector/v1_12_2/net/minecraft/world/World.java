@@ -390,14 +390,65 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Entities generators spawned into generation regions that the live level does not hold yet (see mcc$get$loadedEntityList). */
     private final java.util.concurrent.ConcurrentLinkedQueue<Entity> mcc$generated = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
+    /**
+     * The same entities by chunk (the entity's chunk position as a long), for the entity queries of generators running in generation regions
+     * (all generator threads share it: a spawner that caps its groups by what stands around must hear of what the other threads spawned).
+     */
+    private final java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CopyOnWriteArrayList<net.minecraft.world.entity.Entity>> mcc$generatedByChunk =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** The live level's entities by chunk as of the last snapshot the server thread built (see mcc$get$loadedEntityList). */
+    private volatile java.util.Map<Long, List<net.minecraft.world.entity.Entity>> mcc$liveByChunk = java.util.Map.of();
+
+    /** A generator-spawned entity the level has not added yet: the proto chunk keeps a saved copy of it (same UUID) that joins later. */
+    private record Pending(World world, Entity legacy, net.minecraft.world.entity.Entity modern, long at) {}
+
+    private static final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Pending> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Called when an entity joins a level (server thread). The proto chunk stored a COPY of a generator-spawned entity as saved data (so the
+     * object a mod holds never joins itself): when the copy arrives the pending entry goes, so it is never listed twice, and when a legacy
+     * caller removed the entry meanwhile (setDead on an entity of the list) the copy is refused, else it would reappear.
+     * Returns true when the joining entity must not be added.
+     */
+    public static boolean mcc$joined(java.util.UUID id) {
+        if (PENDING.isEmpty()) return false;
+        Pending p = PENDING.remove(id);
+        if (p == null) return false;
+        p.world.mcc$generated.remove(p.legacy);
+        var list = p.world.mcc$generatedByChunk.get(p.modern.chunkPosition().toLong());
+        if (list != null) list.remove(p.modern);
+        p.world.mcc$generatedAt.remove(p.modern);
+        p.world.mcc$entityListKey = Long.MIN_VALUE;
+        return p.modern.isRemoved();
+    }
+
     /** Server thread: forgets generator-spawned entities that joined the level (they are in the list now) or were removed. */
     private void mcc$pruneGenerated() {
-        if (mcc$generated.isEmpty()) return;
+        long now = mcc$liveLevel() instanceof ServerLevel s ? s.getServer().getTickCount() : 0L;
+        // an entity whose chunk never joined the level (the proto chunk was dropped or regenerated: its entities are lost without being removed)
+        // would stand in the list for ever and fill the caps of mods that count by it: forgotten after a minute
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> gone = e -> e.isRemoved() || e.isAddedToLevel() || now - mcc$generatedAt.getOrDefault(e, now) > 1200L;
+        if (!mcc$generatedByChunk.isEmpty()) {
+            mcc$generatedByChunk.values().removeIf(list -> {
+                list.removeIf(gone::test);
+                return list.isEmpty();
+            });
+        }
+        if (mcc$generated.isEmpty()) {
+            mcc$generatedAt.clear();
+            return;
+        }
         mcc$generated.removeIf(e -> {
             var m = e.mcc$modern();
-            return m == null || m.isRemoved() || m.isAddedToLevel();
+            return m == null || gone.test(m);
         });
+        mcc$generatedAt.keySet().removeIf(gone::test);
+        long cutoff = System.currentTimeMillis() - 600_000L;
+        PENDING.values().removeIf(p -> p.world == this && p.at < cutoff);
     }
+
+    /** The server tick each generator-spawned entity was added at (see mcc$pruneGenerated). */
+    private final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.entity.Entity, Long> mcc$generatedAt = new java.util.concurrent.ConcurrentHashMap<>();
     private long mcc$entityListKey = Long.MIN_VALUE;
     private List<TileEntity> mcc$tileList;
     private long mcc$tileListKey = Long.MIN_VALUE;
@@ -467,7 +518,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live instanceof ServerLevel s) {
             // only the server thread may walk the entity storage (a mod's worker or a generation thread on the live view raced its adds and removes)
             if (!s.getServer().isSameThread()) return out;
-            for (var e : s.getAllEntities()) out.add(EntityBridge1122.wrap(e));
+            java.util.Map<Long, List<net.minecraft.world.entity.Entity>> byChunk = new java.util.HashMap<>();
+            for (var e : s.getAllEntities()) {
+                out.add(EntityBridge1122.wrap(e));
+                byChunk.computeIfAbsent(e.chunkPosition().toLong(), k -> new ArrayList<>()).add(e);
+            }
+            w.mcc$liveByChunk = byChunk;
+            // entities generators spawned into chunks the level has not added yet (pruned above: none of these is in the level): 1.12 listed them
+            // at once, and mods count by this list (The Betweenlands' spawner re-counts its mobs from it every tick, so without them its caps
+            // read a fraction of what stands in the generated area and let it spawn several times over)
+            for (Entity pending : w.mcc$generated) out.add(pending);
         } else if (live != null && live.isClientSide()) {
             for (var e : org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.entities(live)) out.add(EntityBridge1122.wrap(e));
         } else {
@@ -1890,7 +1950,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             rememberGenerated(modern);
-            if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) mcc$generated.add(entity);
+            if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) {
+                mcc$generated.add(entity);
+                if (acc() instanceof net.minecraft.server.level.WorldGenRegion gr) mcc$generatedAt.put(modern, (long) gr.getServer().getTickCount());
+                mcc$generatedByChunk.computeIfAbsent(modern.chunkPosition().toLong(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(modern);
+                PENDING.put(modern.getUUID(), new Pending(this, entity, modern, System.currentTimeMillis()));
+            }
         }
         return added;
     }
@@ -1901,6 +1966,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * Per generator thread, the most recent ones.
      */
     private static final ThreadLocal<java.util.ArrayDeque<net.minecraft.world.entity.Entity>> GENERATED = ThreadLocal.withInitial(java.util.ArrayDeque::new);
+
+    /**
+     * The entities a generation-region query sees in a box: those the level held at the last server tick and those any generator thread
+     * spawned since that the level does not hold yet, by chunk (no walk over every entity).
+     */
+    private List<net.minecraft.world.entity.Entity> mcc$near(net.minecraft.world.phys.AABB box) {
+        List<net.minecraft.world.entity.Entity> out = new ArrayList<>();
+        java.util.Set<net.minecraft.world.entity.Entity> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        var live = mcc$liveByChunk;
+        int x0 = net.minecraft.util.Mth.floor(box.minX) >> 4, x1 = net.minecraft.util.Mth.floor(box.maxX) >> 4;
+        int z0 = net.minecraft.util.Mth.floor(box.minZ) >> 4, z1 = net.minecraft.util.Mth.floor(box.maxZ) >> 4;
+        if ((long) (x1 - x0 + 1) * (z1 - z0 + 1) > 4096) return out;
+        for (int cx = x0; cx <= x1; cx++) {
+            for (int cz = z0; cz <= z1; cz++) {
+                long key = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+                var l = live.get(key);
+                if (l != null) for (var e : l) if (!e.isRemoved() && e.getBoundingBox().intersects(box) && seen.add(e)) out.add(e);
+                var g = mcc$generatedByChunk.get(key);
+                if (g != null) for (var e : g) if (!e.isRemoved() && e.getBoundingBox().intersects(box) && seen.add(e)) out.add(e);
+            }
+        }
+        return out;
+    }
 
     private static void rememberGenerated(net.minecraft.world.entity.Entity e) {
         var list = GENERATED.get();
@@ -1998,7 +2086,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (bb != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             var box = bb.mcc$modern();
             List<net.minecraft.world.entity.Entity> found = new ArrayList<>();
-            for (var e : GENERATED.get()) if (e != except && e.getBoundingBox().intersects(box) && visibleToLegacy(e)) found.add(e);
+            for (var e : mcc$near(box)) if (e != except && visibleToLegacy(e)) found.add(e);
             return found;
         }
         Level live = mcc$liveLevel();
@@ -2017,6 +2105,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             com.google.common.base.Predicate filter, boolean withParts) {
         List<Object> out = new ArrayList<>();
         Level live = mcc$liveLevel();
+        if (live == null && bb != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            // a generator on this thread asking for entities (a mob spawner that caps its groups by what stands in the chunk, Betweenlands'): the region
+            // holds none, so it hears of the ones this thread's generators spawned into it, as the live world listed the ones just spawned
+            var box = bb.mcc$modern();
+            for (var e : mcc$near(box)) {
+                if (e == modernExcept || !visibleToLegacy(e)) continue;
+                if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity && !withParts) continue;
+                out.add(e);
+            }
+            int kept = 0;
+            for (int read = 0; read < out.size(); read++) {
+                Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
+                if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) out.set(kept++, legacy);
+            }
+            while (out.size() > kept) out.remove(out.size() - 1);
+            return out;
+        }
         if (live == null || bb == null) return out;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
 

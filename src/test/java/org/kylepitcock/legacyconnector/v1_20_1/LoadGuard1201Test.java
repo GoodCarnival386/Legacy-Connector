@@ -165,6 +165,19 @@ class LoadGuard1201Test {
 
     /** Forge 1.20.1 caught each overlay's failure (Pre handler included): the overlay is skipped for the frame, the client does not crash. */
     @Test
+    void aHandlerThatLosesARaceOnItsOwnCacheDoesNotCrashTheGame() {
+        java.util.Map<String, String> cache = new java.util.HashMap<>();
+        // what the losing thread sees: the other thread's write lands while its computeIfAbsent runs
+        Consumer<Event> racing = event -> cache.computeIfAbsent("set", k -> { cache.put("other" + cache.size(), "x"); return "items"; });
+        LoadGuard1201.gameListener("racemod", racing, true, () -> true).accept(new ListenerEvent());
+        assertTrue(!cache.containsKey("set"), "the failed computation left nothing behind");
+        Consumer<Event> wrapped = event -> { throw new IllegalStateException("tick", new java.util.ConcurrentModificationException()); };
+        LoadGuard1201.gameListener("racemod", wrapped, true, () -> true).accept(new ListenerEvent());
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.ConcurrentModificationException.class,
+                () -> LoadGuard1201.gameListener("racemod", racing, false, () -> true).accept(new ListenerEvent()), "containment off: as the bus would have");
+    }
+
+    @Test
     void aFailingOverlayPreHandlerSkipsTheOverlayAsForgeDid() {
         Consumer<Event> throwing = event -> { throw new java.util.NoSuchElementException("No value present"); };
         var pre = new net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre(null, null, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("m", "hud"), null);

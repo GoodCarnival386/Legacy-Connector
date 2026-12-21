@@ -117,6 +117,8 @@ com/mojang/blaze3d/vertex/VertexConsumer	normal	(Lorg/joml/Matrix3f;FFF)Lcom/moj
 com/mojang/blaze3d/vertex/VertexConsumer	endVertex	()V	VertexCompat	endVertex	-
 com/mojang/blaze3d/vertex/Tesselator	getBuilder	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	CompatBufferBuilder	of	(Lcom/mojang/blaze3d/vertex/Tesselator;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;
 com/mojang/blaze3d/vertex/Tesselator	end	()V	CompatBufferBuilder	end	-
+# static until 1.16, an instance method in 1.21.1: a static invoker of it (a minimap's skin icons) runs it on a texture of its own
+net/minecraft/client/renderer/texture/HttpTexture	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;	ClientCompat	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;
 net/minecraft/client/Minecraft	getFrameTime	()F	ClientCompat	getFrameTime	-
 net/minecraft/world/item/ItemStack	isEdible	()Z	MiscCompat	stackIsEdible
 net/minecraft/client/renderer/MultiBufferSource	immediate	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediate
@@ -879,6 +881,8 @@ net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension	readFluidStac
 # --- ATM 9 round 5 (jars closest to linking): structure chests, jigsaw liquid settings, structure presence, button arrows, particle payloads, selection list bounds (Round5Compat)
 net/minecraft/world/level/levelgen/structure/StructurePiece	createChest	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/util/RandomSource;IIILnet/minecraft/resources/ResourceLocation;)Z	=args	0,1,2,3,4,5,Round5Compat.lootKey@6	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/util/RandomSource;IIILnet/minecraft/resources/ResourceKey;)Z
 net/minecraft/world/level/levelgen/structure/StructurePiece	createChest	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/block/state/BlockState;)Z	=args	0,1,2,3,Round5Compat.lootKey@4,5	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockState;)Z
+# the old StructurePiece.edgesLiquid(level, box) (gone in 1.21.1): mods' pieces (mineshaft corridors, stronghold rooms) skip building where a liquid touches them
+net/minecraft/world/level/levelgen/structure/StructurePiece	edgesLiquid	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z	StructurePieces1201	edgesLiquid	-
 net/minecraft/world/level/levelgen/structure/pools/StructurePoolElement	place	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Rotation;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/util/RandomSource;Z)Z	=args	0,1,2,3,4,5,6,7,8,Round5Compat.liquidSettings@9,9	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Rotation;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;Z)Z
 net/minecraft/world/level/levelgen/structure/pools/SinglePoolElement	getSettings	(Lnet/minecraft/world/level/block/Rotation;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Z)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;	=args	0,1,Round5Compat.liquidSettings@2,2	(Lnet/minecraft/world/level/block/Rotation;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;Z)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;
 net/minecraft/world/level/StructureManager	checkStructurePresence	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/levelgen/structure/Structure;Z)Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	Round5Compat	checkStructurePresence
@@ -1116,6 +1120,8 @@ net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
 # the version the mod declared ("v1.10.1": Forge took it, NeoForge did not; the loader kept it beside the valid one)
 net/neoforged/neoforgespi/language/IModInfo	getVersion	()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	ModInfo1201	modVersion	-
+# Forge's ModVersion.isMandatory(): NeoForge's dependency type (a mixin config plugin asks it of every mod's dependencies, native ones included)
+net/neoforged/neoforgespi/language/IModInfo$ModVersion	isMandatory	()Z	ModInfo1201	isMandatory	-
 # --- gap round 10
 net/minecraft/client/particle/ParticleRenderType	begin	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V	Round10ClientCompat	particleBegin
 net/minecraft/client/particle/ParticleRenderType	end	(Lcom/mojang/blaze3d/vertex/Tesselator;)V	Round10ClientCompat	particleEnd
@@ -2107,6 +2113,8 @@ net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepi
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
 net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
+# 1.19.2 code writes GuiComponent's menu background through a subclass (Gui): the same replacement
+net/minecraft/client/gui/Gui	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$LIGHT_DIRT_BACKGROUND	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	lightDirtBackground	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$HEADER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	headerSeparator	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$FOOTER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	footerSeparator	-
@@ -2305,6 +2313,10 @@ net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/it
 net/minecraft/world/ticks/ContainerSingleItem	getFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	firstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/ticks/ContainerSingleItem	removeFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	removeFirstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/ticks/ContainerSingleItem	setFirstItem	(Lnet/minecraft/world/item/ItemStack;)V	AbstractGaps1201	setFirstItem	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)V
+# 1.19-1.20.1's horse stat rolls on a RandomSource (1.20.5 made them static over a supplier); 1.18.2's no-arg forms are rows of forward/1.18.2 (Horses1182)
+net/minecraft/world/entity/animal/horse/AbstractHorse	generateRandomMaxHealth	(Lnet/minecraft/util/RandomSource;)F	org/kylepitcock/legacyconnector/v1_18_2/migrate/Horses1182	generateRandomMaxHealth	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/util/RandomSource;)F
+net/minecraft/world/entity/animal/horse/AbstractHorse	generateRandomJumpStrength	(Lnet/minecraft/util/RandomSource;)D	org/kylepitcock/legacyconnector/v1_18_2/migrate/Horses1182	generateRandomJumpStrength	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/util/RandomSource;)D
+net/minecraft/world/entity/animal/horse/AbstractHorse	generateRandomSpeed	(Lnet/minecraft/util/RandomSource;)D	org/kylepitcock/legacyconnector/v1_18_2/migrate/Horses1182	generateRandomSpeed	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/util/RandomSource;)D
 # ChatScreen.handleChatInput(message, addToRecentChat) answered a boolean in Forge 1.20.1 (screen still open); 1.21.1's returns nothing. A screen of
 # its own that sends chat through it (JourneyMap's fullscreen map chat) sent nothing.
 net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	ClientCompat	handleChatInput	(Lnet/minecraft/client/gui/screens/ChatScreen;Ljava/lang/String;Z)Z
@@ -2327,8 +2339,6 @@ net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancemen
 # Forge 1.20.1 ForgeHooksClient.drawForgePingInfo: put back private static on ClientHooks (mixin-targets E row); a mod's own call runs it there
 net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	ClientCompat	drawForgePingInfo	-
 # --- 1.20.1 probe (top Modrinth Forge 1.20.1 mods), members 1.21.1 reshaped
-# Forge's getFluidSprites(level, pos, fluidState) lives on NeoForge's FluidSpriteCache now (same answer: still, flowing, overlay sprite)
-net/neoforged/neoforge/client/ClientHooks	getFluidSprites	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	CallGapsClient1201	fluidSprites	-
 # Lighting.setupNetherLevel(Matrix4f): 1.21.1 sets the same nether light directions without a matrix
 com/mojang/blaze3d/platform/Lighting	setupNetherLevel	(Lorg/joml/Matrix4f;)V	=pop	setupNetherLevel	()V
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	storeBee	(Lnet/minecraft/nbt/CompoundTag;IZ)V	CallGaps1201	storeBee	-
@@ -2348,3 +2358,19 @@ net/minecraft/world/entity/Mob	onLeashDistance	(F)V	CallGaps1201	onLeashDistance
 net/minecraft/world/entity/Mob	onLeashDistance	(F)V@special	CallGaps1201	superOnLeashDistance	(Lnet/minecraft/world/entity/Mob;F)V
 # a mod's GameRenderer.blitShader: 1.20.1's blit_screen program (the layer's); Minecraft's own blit keeps the 1.21.1 one
 net/minecraft/client/renderer/GameRenderer	$get$blitShader	()Lnet/minecraft/client/renderer/ShaderInstance;	BlitScreenClient1201	blitShader	-
+# Forge 36-47's ChunkDataEvent.Load.getStatus() is NeoForge's getType() (same chunk type); Pixelmon's spawning heightmap reads it on chunk load
+net/neoforged/neoforge/event/level/ChunkDataEvent$Load	getStatus	()Lnet/minecraft/world/level/chunk/status/ChunkType;	=	getType
+# 1.18.2's public 4-argument InteractWithDoor.closeDoorsThatIHaveOpenedOrPassedThrough, put back private (InteractWithDoorLegacy1182Mixin): mods' calls
+net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyInteractWithDoor1182	closeDoorsThatIHaveOpenedOrPassedThrough
+# Forge client members NeoForge 1.21.1 dropped or reshaped, and the text boxes' tick counter (1.21.1: time of focus in ms) (ATM8 soft-link survey)
+net/neoforged/neoforge/client/settings/KeyMappingLookup	get	(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	keyMappingGet	(Lnet/neoforged/neoforge/client/settings/KeyMappingLookup;Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;
+net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	getTextures	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidTextures	(Lnet/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions;)Ljava/util/stream/Stream;
+net/neoforged/neoforge/client/ClientHooks	getFluidSprites	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidSprites	-
+net/minecraft/client/gui/components/EditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	editBoxFrame	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/EditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/MultiLineEditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	editBoxFrame	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/MultiLineEditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
+# Forge's IForgeItemStack.getAllEnchantments() (a map); NeoForge 1.21.1 takes the enchantment registry and answers ItemEnchantments
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getAllEnchantments	()Ljava/util/Map;	HolderCompat	allEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
+# 1.20.1 ArrowRenderer.vertex took the pose and normal matrices; 1.21.1 the pose entry (custom arrow renderers call it per corner)
+net/minecraft/client/renderer/entity/ArrowRenderer	vertex	(Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	arrowVertex	(Lnet/minecraft/client/renderer/entity/ArrowRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V

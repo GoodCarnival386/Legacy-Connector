@@ -18,13 +18,6 @@ public final class CallGapsClient1201 {
         return server.ownerUUID == null || Util.NIL_UUID.equals(server.ownerUUID) ? "" : UndashedUuid.toString(server.ownerUUID);
     }
 
-    /** Forge 1.20.1 {@code ForgeHooksClient.getFluidSprites(level, pos, fluidState)}: still, flowing and overlay sprite, now on NeoForge's sprite cache. */
-    public static net.minecraft.client.renderer.texture.TextureAtlasSprite[] fluidSprites(net.minecraft.world.level.BlockAndTintGetter level,
-                                                                                         net.minecraft.core.BlockPos pos,
-                                                                                         net.minecraft.world.level.material.FluidState fluid) {
-        return net.neoforged.neoforge.client.textures.FluidSpriteCache.getFluidSprites(level, pos, fluid);
-    }
-
     /** 1.20.1 {@code new ImageWidget(width, height, texture)}: the whole texture drawn at that size (1.21.1's texture widget, texture size = widget size). */
     public static ImageWidget imageWidget(int width, int height, ResourceLocation texture) {
         return ImageWidget.texture(width, height, texture, width, height);

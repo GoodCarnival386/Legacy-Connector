@@ -266,6 +266,7 @@ public final class LegacyJarInspector {
 
             if (unique.isEmpty() && jar.coreModClass != null && !jar.coreModClass.isBlank()) jar.containerModIds.addAll(infoById.keySet());
             if (jar.coreModClass != null && !jar.coreModClass.isBlank()) addCoreModContainerIds(zip, jar);
+            if (unique.isEmpty() && jar.coreModClass != null && !jar.coreModClass.isBlank()) CoreModContainers.read(zip, jar);
             if (mc125Evidence != null) {
                 // Minecraft 1.2.5 (opt-in): hosted as 1.4.7 once Notch125To147 has renamed it
                 jar.version = LegacyVersion.V1_4_7;
@@ -275,9 +276,14 @@ public final class LegacyJarInspector {
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
             if (jar.version == LegacyVersion.V1_12_2) {
+                // a Minecraft 1.10.2 jar: hosted as 1.12.2, with the 1.11.2 and 1.10.2 tables on top (Mc1102Jars; asked before 1.11.2, whose class evidence matches 1.10.2 jars too)
+                String evidence1102 = Mc1102Jars.evidence(zip, jar, infoById);
                 // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
-                String evidence1112 = Mc1112Jars.evidence(zip, jar, infoById);
-                if (evidence1112 != null) {
+                String evidence1112 = evidence1102 != null ? null : Mc1112Jars.evidence(zip, jar, infoById);
+                if (evidence1102 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_10_2;
+                    jar.versionEvidence = "Minecraft 1.10.2, " + evidence1102 + " (hosted as 1.12.2 with the 1.11.2 and 1.10.2 name, signature and ItemStack tables)";
+                } else if (evidence1112 != null) {
                     jar.sourceVersion = LegacyVersion.V1_11_2;
                     jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
                 }

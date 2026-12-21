@@ -52,8 +52,13 @@ public final class Frames1192 {
      * a frame of a mod class, a method 1.19.2 did not have (or one 1.21.1 renamed or split), a name the mod's own constants cannot settle.
      */
     static String srgName(String className, String name, String refs) {
+        return srgName(srgByName(), className, name, refs);
+    }
+
+    /** {@link #srgName(String, String, String)} through another version's table ({@code Frames1201}: 1.20.1's). */
+    public static String srgName(java.util.Map<String, java.util.List<String>> table, String className, String name, String refs) {
         if (className == null || name == null || !(className.startsWith("net.minecraft.") || className.startsWith("com.mojang."))) return name;
-        java.util.List<String> ids = srgByName().get(name);
+        java.util.List<String> ids = table.get(name);
         if (ids == null || ids.isEmpty()) return name;
         if (ids.size() == 1) return ids.get(0);
         java.util.Set<String> named = refs == null || refs.isEmpty() ? java.util.Set.of() : REFS.computeIfAbsent(refs, Frames1192::parseRefs);
@@ -92,11 +97,19 @@ public final class Frames1192 {
         if (m != null) return m;
         synchronized (Frames1192.class) {
             if (srgByName != null) return srgByName;
+            srgByName = loadTable(SRG_TABLE);
+            return srgByName;
+        }
+    }
+
+    /** An SRG table shipped with the loader ({@code legacyconnector/mappings/<version>/srg-mojang.tsv}) by Mojang name; empty when it is missing. */
+    public static java.util.Map<String, java.util.List<String>> loadTable(String resource) {
+        {
             java.util.Map<String, java.util.List<String>> out = new java.util.HashMap<>();
             // the table ships with the loader (the FML service), which the game layer sees through its parent loaders
             for (ClassLoader loader : new ClassLoader[] {Frames1192.class.getClassLoader(), Thread.currentThread().getContextClassLoader(), ClassLoader.getSystemClassLoader()}) {
                 if (loader == null) continue;
-                try (java.io.InputStream in = loader.getResourceAsStream(SRG_TABLE)) {
+                try (java.io.InputStream in = loader.getResourceAsStream(resource)) {
                     if (in == null) continue;
                     readTable(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), out);
                     break;
@@ -104,12 +117,11 @@ public final class Frames1192 {
                     // try the next loader
                 }
             }
-            srgByName = out;
             return out;
         }
     }
 
-    static void readTable(java.io.Reader reader, java.util.Map<String, java.util.List<String>> out) throws java.io.IOException {
+    public static void readTable(java.io.Reader reader, java.util.Map<String, java.util.List<String>> out) throws java.io.IOException {
         java.io.BufferedReader r = new java.io.BufferedReader(reader);
         String line;
         while ((line = r.readLine()) != null) {

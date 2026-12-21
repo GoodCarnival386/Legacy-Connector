@@ -30,7 +30,7 @@ class ProbeGapRows1201Test {
         String desc = "(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)"
                 + "[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;";
         MethodNode m = call(INVOKESTATIC, "net/neoforged/neoforge/client/ClientHooks", "getFluidSprites", desc, 3, ARETURN);
-        MethodInsnNode c = find(m, MIGRATE + "CallGapsClient1201", "fluidSprites");
+        MethodInsnNode c = find(m, MIGRATE + "Members1201ClientCompat", "fluidSprites");
         assertNotNull(c);
         assertEquals(desc, c.desc);
     }

@@ -6,7 +6,6 @@ net/minecraft/advancements/critereon/LocationPredicate	feature	:Lnet/minecraft/r
 net/minecraft/advancements/critereon/LocationPredicate	inFeature	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/advancements/critereon/LocationPredicate;	inStructure	gen
 net/minecraft/advancements/critereon/LocationPredicate$Builder	feature	:Lnet/minecraft/resources/ResourceKey;	structure	gen
 net/minecraft/advancements/critereon/LocationPredicate$Builder	setFeature	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	setStructure	gen
-net/minecraft/client/gui/components/ChatComponent	processPendingMessages	()V	refreshTrimmedMessage	gen
 net/minecraft/client/gui/font/providers/LegacyUnicodeBitmapsProvider	CHARS_PER_SHEET	:I	CODEPOINTS_PER_SHEET	gen
 net/minecraft/client/gui/screens/ConfirmScreen	message	:Lnet/minecraft/client/gui/components/MultiLineLabel;	multilineMessage	gen
 net/minecraft/client/gui/screens/TitleScreen$1	text	:Lnet/minecraft/network/chat/Component;	val$multiplayerDisabledReason	gen

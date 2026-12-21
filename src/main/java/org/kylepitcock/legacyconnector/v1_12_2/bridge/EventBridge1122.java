@@ -210,6 +210,21 @@ public final class EventBridge1122 {
 
     // ------------------------------------------------------------------ Forge living, player and block events
 
+    /** Posts LivingUpdateEvent for a living entity; true when a handler cancelled the update. */
+    static boolean livingUpdate(net.minecraft.world.entity.LivingEntity le) {
+        if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return false;
+        var entity = living(le);
+        if (entity == null) return false;
+        // a hosted entity's host sets prevPos around its own update; a view answers the previous tick's start position during the event
+        boolean view = !entity.mcc$hosted();
+        if (view) entity.mcc$beginEventTick();
+        try {
+            return post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity));
+        } finally {
+            if (view) entity.mcc$endEventTick();
+        }
+    }
+
     private static legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living(net.minecraft.world.entity.Entity e) {
         return EntityBridge1122.wrap(e) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null;
     }
@@ -333,19 +348,14 @@ public final class EventBridge1122 {
         });
         PlayerSwaps1122.register(bus); // a coremod's subclass of the player class: its overrides are forwarded from the modern player
         CoremodSites1122.register(bus); // hooks of 1.12.2 coremods in Minecraft's own classes, replayed generically
+        // 1.12.2 posted LivingUpdateEvent first thing in EntityLivingBase.onUpdate. A player's update ran its own start before that
+        // (noClip = isSpectator(), ...), so a handler's noClip or motion held for that tick's move: players get the event from
+        // Player.tick's super.tick() call (PlayerLivingUpdateMixin), every other living entity before its tick.
+        org.kylepitcock.legacyconnector.core.PlayerLivingUpdate.add(EventBridge1122::livingUpdate);
         bus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
-            if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
-                    || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return;
-            var entity = living(e.getEntity());
-            if (entity == null) return;
-            // a hosted entity's host sets prevPos around its own update; a view answers the previous tick's start position during the event
-            boolean view = !entity.mcc$hosted();
-            if (view) entity.mcc$beginEventTick();
-            try {
-                if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity))) e.setCanceled(true);
-            } finally {
-                if (view) entity.mcc$endEventTick();
-            }
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity le)
+                    || e.getEntity() instanceof net.minecraft.world.entity.player.Player) return;
+            if (livingUpdate(le)) e.setCanceled(true);
         });
         bus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity)
@@ -669,12 +679,20 @@ public final class EventBridge1122 {
     // ------------------------------------------------------------------ area F: FML item pickup
 
     private static void registerAreaF(IEventBus bus) {
+        // a generator-spawned entity's saved copy joins with its chunk: the pending entry goes (listed once), and a removed one stays gone
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide() && legacyconnector.v1_12_2.net.minecraft.world.World.mcc$joined(e.getEntity().getUUID())) e.setCanceled(true);
+        });
         // a player throws an item out: posted before the item entity is spawned, as Forge 1.12 did (mods look for items next to it, e.g. to revive a tamed mob)
         bus.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent.class) || player(e.getPlayer()) == null) return;
+            boolean listeners = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent.class);
+            if (listeners && LOG.isInfoEnabled()) LOG.info("ItemTossEvent for {}: legacy player={}", e.getEntity().getItem(), player(e.getPlayer()) != null);
+            if (!listeners || player(e.getPlayer()) == null) return;
             if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item)) return;
             var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent(item, player(e.getPlayer()));
-            if (post(legacy)) e.setCanceled(true);
+            boolean canceled = post(legacy);
+            if (LOG.isInfoEnabled()) LOG.info("ItemTossEvent: canceled by a legacy handler={}", canceled);
+            if (canceled) e.setCanceled(true);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) -> {
             if (!wants(PlayerEvent.ItemPickupEvent.class) || player(e.getPlayer()) == null) return;

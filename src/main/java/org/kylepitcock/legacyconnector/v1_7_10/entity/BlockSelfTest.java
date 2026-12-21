@@ -68,7 +68,24 @@ public final class BlockSelfTest {
         }
     }
     /**
-     * Places a value {@link #unusedTileMeta} found no tile entity for at the trial spot, tells whether the mod's own tile entity stands there afterwards
+     * 1.12.2's counterpart of {@link #unusedTileMeta}: a state the block says has a tile entity ({@code hasTileEntity(state)}, Forge's default for an
+     * {@code ITileEntityProvider}) whose {@code createTileEntity(world, state)} gives none (an {@code ITileEntityProvider} answering null for that
+     * metadata: Nature's Aura's ancient leaves keep theirs at the metadata values with bit 2 only). 1.12 leaves such a state without a tile entity, so
+     * the host stands empty there the same way.
+     */
+    private static boolean unusedTileState1122(ServerLevel level, org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block block, int meta) {
+        try {
+            var legacy = block.legacy();
+            var state = legacy.getStateFromMeta(meta);
+            if (!legacy.hasTileEntity(state)) return false;
+            return legacy.createTileEntity(org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level), state) == null;
+        } catch (RuntimeException | LinkageError e) {
+            return false; // unknown: test it
+        }
+    }
+
+    /**
+     * Places a value {@link #unusedTileMeta} or {@link #unusedTileState1122} found no tile entity for at the trial spot, tells whether the mod's own tile entity stands there afterwards
      * and takes the block away again. Failures count as none made: the value is then left out as before.
      */
     private static boolean makesOwnTile(ServerLevel level, BlockPos pos, BlockState state, net.minecraft.world.level.block.Block modernBlock) {
@@ -79,7 +96,9 @@ public final class BlockSelfTest {
                 level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
                 level.setBlock(pos, state, 3);
             }
-            made = level.getBlockEntity(pos) instanceof LegacyBlockEntity l && l.legacy() != null;
+            BlockEntity be = level.getBlockEntity(pos);
+            made = be instanceof LegacyBlockEntity l && l.legacy() != null
+                    || be instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity h && h.legacy() != null;
         } catch (RuntimeException | LinkageError e) {
             made = false;
         }
@@ -157,7 +176,9 @@ public final class BlockSelfTest {
                     } else if (modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block m) {
                         state = m.stateForMeta(meta);
                     }
-                    if (modernBlock instanceof LegacyBlockAdapter adapter && unusedTileMeta(level, adapter, meta) && !makesOwnTile(level, trial, state, modernBlock)) {
+                    boolean noTile = modernBlock instanceof LegacyBlockAdapter adapter ? unusedTileMeta(level, adapter, meta)
+                            : modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block b1122 && unusedTileState1122(level, b1122, meta);
+                    if (noTile && !makesOwnTile(level, trial, state, modernBlock)) {
                         unusedMetas++;
                         if (leftOut.size() < 40) leftOut.add(name);
                         continue;
@@ -212,6 +233,7 @@ public final class BlockSelfTest {
         SelfTestClock.begin(server, "block", 60);
         LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area, {} metadata values without the mod's own tile entity left out{})",
                 placed, skipped, unusedMetas, leftOut.isEmpty() ? "" : ": " + String.join(", ", leftOut));
+        if (org.kylepitcock.legacyconnector.core.flags.Flags.CONTENT_IDS.on() || System.getenv("LEGACYCONNECTOR_CONTENT_IDS") != null) LOG.info("Placed block names: {}", new java.util.TreeSet<>(NAMES));
     }
 
     /**

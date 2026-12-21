@@ -51,6 +51,20 @@ class Worldgen1192Test {
         return JsonParser.parseString(new String(out.get(path).get(), StandardCharsets.UTF_8)).getAsJsonObject();
     }
 
+    /** BYG 1.3.5 (1.16.5) writes its biome config from {@code BIOME.getKey(BIOME.getOrThrow(Biomes.BEACH))} at common setup, before a world exists. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aVanillaBiomeReadByKeyBeforeAWorldIsTheGamesOwnAndNamesItsId() {
+        net.minecraft.core.Registry biomes = BuiltinRegistries1192.registry("BIOME");
+        Object beach = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.BEACH);
+        assertTrue(beach instanceof Biome);
+        assertEquals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("beach"), biomes.getKey(beach));
+        assertEquals(java.util.Optional.of(net.minecraft.world.level.biome.Biomes.BEACH), biomes.getResourceKey(beach));
+        assertSame(beach, biomes.get(net.minecraft.world.level.biome.Biomes.BEACH), "the same object each time");
+        assertEquals(null, biomes.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("w1192test", "absent"))), "a mod's key is not the game's");
+    }
+
     @Test
     void featuresRegisteredInCodeBecomeDataPackFilesUnderTheirIds() {
         Holder<ConfiguredFeature<?, ?>> ore = Worldgen1192.registerConfigured("w1192test:tin_ore", Feature.ORE,
