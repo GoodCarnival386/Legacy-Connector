@@ -185,6 +185,7 @@ M	net/minecraft/world/World	func_82739_e	(IIIII)V	playBroadcastSound
 M	net/minecraft/world/World	func_92088_a	(DDDDDDLnet/minecraft/nbt/NBTTagCompound;)V	makeFireworks
 M	net/minecraft/world/World	getLocationTensionFactor	(DDD)F	getTensionFactorForBlock
 M	net/minecraft/block/BlockBaseRailLogic	getNumberOfAdjacentTracks	()I	countAdjacentRails
+M	net/minecraft/block/BlockBaseRailLogic	func_94511_a	(ZZ)V	func_150655_a
 M	net/minecraft/tileentity/TileEntitySkull	func_82119_b	()I	getSkullRotation
 R	net/minecraft/tileentity/TileEntitySkull	setSkullType	(ILjava/lang/String;)V	static	legacyconnector/v1_6_4/forward/Forward164	setSkullType	(Lnet/minecraft/tileentity/TileEntitySkull;ILjava/lang/String;)V
 R	net/minecraft/tileentity/TileEntitySkull	getExtraType	()Ljava/lang/String;	static	legacyconnector/v1_6_4/forward/Forward164	skullExtraType	(Lnet/minecraft/tileentity/TileEntitySkull;)Ljava/lang/String;
