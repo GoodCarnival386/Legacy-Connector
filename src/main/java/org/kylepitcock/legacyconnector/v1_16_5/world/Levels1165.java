@@ -152,6 +152,11 @@ public final class Levels1165 {
      */
     public static net.minecraft.world.level.dimension.end.EndDragonFight endDragonFight(net.minecraft.server.level.ServerLevel level, long seed,
             net.minecraft.nbt.CompoundTag tag) {
+        return new net.minecraft.world.level.dimension.end.EndDragonFight(level, seed, dragonFightData(tag));
+    }
+
+    /** The saved 1.16 fight tag as 1.21.1's fight data ({@code super(level, seed, tag)} of a mod's own subclass of the fight passes this). */
+    public static net.minecraft.world.level.dimension.end.EndDragonFight.Data dragonFightData(net.minecraft.nbt.CompoundTag tag) {
         boolean known = tag != null && tag.contains("DragonKilled", 99);
         boolean killed = !known || tag.getBoolean("DragonKilled");
         boolean previously = !known || tag.getBoolean("PreviouslyKilled");
@@ -168,8 +173,7 @@ public final class Levels1165 {
             for (net.minecraft.nbt.Tag t : tag.getList("Gateways", 3)) list.add(((net.minecraft.nbt.IntTag) t).getAsInt());
             gateways = Optional.of(list);
         }
-        var data = new net.minecraft.world.level.dimension.end.EndDragonFight.Data(true, killed, previously, respawning, dragon, portal, gateways);
-        return new net.minecraft.world.level.dimension.end.EndDragonFight(level, seed, data);
+        return new net.minecraft.world.level.dimension.end.EndDragonFight.Data(true, killed, previously, respawning, dragon, portal, gateways);
     }
 
     /** 1.16's {@code settings.stable(key)}: whether the settings are the built-in ones of that key. */

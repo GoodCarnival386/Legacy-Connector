@@ -15,6 +15,19 @@ public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
         this.soundName = soundName;
     }
 
+    /**
+     * 1.11.2's registration of a sound by name ("modid:name"; Forge 1.11 backed {@link #REGISTRY} with its sound registry, so the sound
+     * was a registered one): registered in the sound registry here, read back through {@link #REGISTRY}.
+     */
+    public static void registerSound(String soundNameIn) {
+        ResourceLocation name = new ResourceLocation(soundNameIn);
+        var registry = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.SOUND_EVENTS;
+        if (registry.containsKey(name)) return;
+        SoundEvent sound = new SoundEvent(name);
+        sound.setRegistryName(name);
+        registry.register(sound);
+    }
+
     public ResourceLocation getSoundName() {
         return soundName;
     }

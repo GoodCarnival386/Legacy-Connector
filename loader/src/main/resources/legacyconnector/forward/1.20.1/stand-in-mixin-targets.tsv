@@ -126,3 +126,16 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType	of(Lnet/
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType	shouldTrackCount()Z
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType	valueOf(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType	values()[Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	<init>(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	<init>(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	check:Lnet/minecraft/network/chat/Component;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	content:Lnet/minecraft/network/chat/Component;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	getLineHeight()I
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	getNarrationMessage()Lnet/minecraft/network/chat/Component;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	init()V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	initButtons(I)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	message:Lnet/minecraft/client/gui/components/MultiLineLabel;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	narration:Lnet/minecraft/network/chat/Component;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	renderTitle(Lnet/minecraft/client/gui/GuiGraphics;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	stopShowing:Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCheckbox;

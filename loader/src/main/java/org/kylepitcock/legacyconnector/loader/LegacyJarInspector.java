@@ -84,6 +84,10 @@ public final class LegacyJarInspector {
                 DERIVATIVES.add(path);
                 return null;
             }
+            // A NeoForge library: it registers NeoForge's own FML services (a language loader, a mod file locator or reader), which no Forge-era jar
+            // can carry (they are NeoForge 20.2+ interfaces). It is loaded as it is, never translated (The Impossible Library ships its NeoForge 1.21
+            // code beside its 1.12 and 1.16 code).
+            if (neoForgeSpiServices(zip)) return null;
             // A ModLauncher transformation service with no mod metadata (Forge 1.17 to 1.20.1 ran it from mods/): a 1.20.1 game library whose service
             // the runtime runs before the game reads its options (LegacyServices1201)
             List<String> services = org.kylepitcock.legacyconnector.loader.transform.LegacyServices1201.services(zip);
@@ -93,6 +97,7 @@ public final class LegacyJarInspector {
                 jar.version = LegacyVersion.V1_20_1;
                 jar.versionEvidence = "ModLauncher transformation service without mod metadata (Forge 1.17 to 1.20.1 loaded it from mods/): " + String.join(", ", services);
                 jar.transformationServices.addAll(services);
+                jar.serviceId = serviceId(zip);
                 return jar;
             }
             // A Forge 1.20.1 mod speaks mods.toml: it is ours (in-place remap), unlike a NeoForge or later Forge mod.
@@ -1413,6 +1418,31 @@ public final class LegacyJarInspector {
         if (manifest == null) return false;
         try (InputStream in = zip.getInputStream(manifest)) {
             return new Manifest(in).getMainAttributes().getValue("FMLCorePlugin") != null;
+        }
+    }
+
+    /** NeoForge's own FML service files: a jar that registers one is a NeoForge library (see {@link #inspect}). */
+    static final List<String> NEOFORGE_SPI_SERVICES = List.of(
+            "META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader",
+            "META-INF/services/net.neoforged.neoforgespi.locating.IModFileCandidateLocator",
+            "META-INF/services/net.neoforged.neoforgespi.locating.IModFileReader");
+
+    static boolean neoForgeSpiServices(ZipFile zip) {
+        for (String s : NEOFORGE_SPI_SERVICES) if (zip.getEntry(s) != null) return true;
+        return false;
+    }
+
+    /** {@code Automatic-Module-Name}, else {@code Implementation-Title}, lower case: the id a service jar without mod metadata goes by. */
+    private static String serviceId(ZipFile zip) {
+        ZipEntry entry = zip.getEntry(JarFile.MANIFEST_NAME);
+        if (entry == null) return null;
+        try (InputStream in = zip.getInputStream(entry)) {
+            Attributes attrs = new Manifest(in).getMainAttributes();
+            String id = attrs.getValue("Automatic-Module-Name");
+            if (id == null || id.isBlank()) id = attrs.getValue("Implementation-Title");
+            return id == null || id.isBlank() ? null : id.strip().toLowerCase(java.util.Locale.ROOT);
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
     }
 
