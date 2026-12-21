@@ -2326,3 +2326,16 @@ net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	
 net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	CallGaps1201	addChild	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementHolder;)V
 # Forge 1.20.1 ForgeHooksClient.drawForgePingInfo: put back private static on ClientHooks (mixin-targets E row); a mod's own call runs it there
 net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	ClientCompat	drawForgePingInfo	-
+# --- 1.20.1 probe (top Modrinth Forge 1.20.1 mods), members 1.21.1 reshaped
+# Forge's getFluidSprites(level, pos, fluidState) lives on NeoForge's FluidSpriteCache now (same answer: still, flowing, overlay sprite)
+net/neoforged/neoforge/client/ClientHooks	getFluidSprites	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	CallGapsClient1201	fluidSprites	-
+# Lighting.setupNetherLevel(Matrix4f): 1.21.1 sets the same nether light directions without a matrix
+com/mojang/blaze3d/platform/Lighting	setupNetherLevel	(Lorg/joml/Matrix4f;)V	=pop	setupNetherLevel	()V
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	storeBee	(Lnet/minecraft/nbt/CompoundTag;IZ)V	CallGaps1201	storeBee	-
+net/minecraft/server/MinecraftServer	getAverageTickTime	()F	CallGaps1201	averageTickTime	-
+net/minecraft/CrashReport	getSaveFile	()Ljava/io/File;	CallGaps1201	crashSaveFile	-
+net/minecraft/CrashReport	saveToFile	(Ljava/io/File;)Z	CallGaps1201	crashSaveToFile	-
+net/minecraft/commands/arguments/selector/EntitySelector	$get$predicate	()Ljava/util/function/Predicate;	CallGaps1201	selectorPredicate	-
+com/mojang/realmsclient/dto/RealmsServer	$get$ownerUUID	()Ljava/lang/String;	CallGapsClient1201	realmsOwnerUuid	-
+net/minecraft/client/gui/components/ImageWidget	<init>	(IILnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	imageWidget	-
+net/minecraft/client/gui/components/ImageWidget	<init>	(IIIILnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	imageWidget	-

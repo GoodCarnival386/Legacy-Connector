@@ -1,0 +1,182 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.objectweb.asm.Opcodes.*;
+
+/**
+ * Rows for members the 1.20.1 link probe (top Modrinth Forge 1.20.1 mods) found missing on 1.21.1: each 1.20.1 reference is rewritten to the
+ * 1.21.1 member or the layer helper that answers it.
+ */
+class ProbeGapRows1201Test {
+    private static final String MIGRATE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+
+    @Test
+    void forgeFluidSpritesComeFromTheSpriteCache() {
+        String desc = "(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)"
+                + "[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;";
+        MethodNode m = call(INVOKESTATIC, "net/neoforged/neoforge/client/ClientHooks", "getFluidSprites", desc, 3, ARETURN);
+        MethodInsnNode c = find(m, MIGRATE + "CallGapsClient1201", "fluidSprites");
+        assertNotNull(c);
+        assertEquals(desc, c.desc);
+    }
+
+    @Test
+    void netherLightingDropsTheMatrix() {
+        MethodNode m = call(INVOKESTATIC, "com/mojang/blaze3d/platform/Lighting", "setupNetherLevel", "(Lorg/joml/Matrix4f;)V", 1, RETURN);
+        MethodInsnNode c = find(m, "com/mojang/blaze3d/platform/Lighting", "setupNetherLevel");
+        assertNotNull(c);
+        assertEquals("()V", c.desc);
+        assertTrue(hasPop(m), "the matrix argument is dropped from the stack");
+    }
+
+    @Test
+    void reshapedServerMembersUseTheHelpers() {
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/world/level/block/entity/BeehiveBlockEntity", "storeBee", "(Lnet/minecraft/nbt/CompoundTag;IZ)V", 4, RETURN),
+                "CallGaps1201", "storeBee");
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/server/MinecraftServer", "getAverageTickTime", "()F", 1, FRETURN), "CallGaps1201", "averageTickTime");
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/CrashReport", "getSaveFile", "()Ljava/io/File;", 1, ARETURN), "CallGaps1201", "crashSaveFile");
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/CrashReport", "saveToFile", "(Ljava/io/File;)Z", 2, IRETURN), "CallGaps1201", "crashSaveToFile");
+    }
+
+    @Test
+    void removedInstanceFieldsAreReadThroughHelpers() {
+        assertHelper(getField("net/minecraft/commands/arguments/selector/EntitySelector", "predicate", "Ljava/util/function/Predicate;"),
+                "CallGaps1201", "selectorPredicate");
+        assertHelper(getField("com/mojang/realmsclient/dto/RealmsServer", "ownerUUID", "Ljava/lang/String;"), "CallGapsClient1201", "realmsOwnerUuid");
+    }
+
+    @Test
+    void styleFormattingCodecIsTheStyleCodec() {
+        ClassNode c = cls();
+        MethodNode m = method(c, "codec", "()Lcom/mojang/serialization/Codec;");
+        m.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/network/chat/Style", "FORMATTING_CODEC", "Lcom/mojang/serialization/Codec;"));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(c, hierarchy(c));
+        assertHelper(m, "CallGaps1201", "styleFormattingCodec");
+        verify(c);
+    }
+
+    @Test
+    void imageWidgetConstructorsBuildTheTextureWidget() {
+        String widget = "net/minecraft/client/gui/components/ImageWidget";
+        for (String desc : new String[]{"(IILnet/minecraft/resources/ResourceLocation;)V", "(IIIILnet/minecraft/resources/ResourceLocation;)V"}) {
+            ClassNode c = cls();
+            MethodNode m = method(c, "make", "()L" + widget + ";");
+            m.instructions.add(new TypeInsnNode(NEW, widget));
+            m.instructions.add(new InsnNode(DUP));
+            int ints = desc.startsWith("(IIII") ? 4 : 2;
+            for (int i = 0; i < ints; i++) m.instructions.add(new InsnNode(ICONST_1));
+            m.instructions.add(new InsnNode(ACONST_NULL));
+            m.instructions.add(new MethodInsnNode(INVOKESPECIAL, widget, "<init>", desc, false));
+            m.instructions.add(new InsnNode(ARETURN));
+            Mc1201Migration.apply(c, hierarchy(c));
+            assertHelper(m, "CallGapsClient1201", "imageWidget");
+            for (AbstractInsnNode in : m.instructions) assertTrue(!(in instanceof TypeInsnNode t && t.getOpcode() == NEW), "no NEW of the abstract widget is left");
+            verify(c);
+        }
+    }
+
+    // --- helpers
+
+    private static MethodNode call(int opcode, String owner, String name, String desc, int locals, int ret) {
+        ClassNode c = cls();
+        boolean instance = opcode != INVOKESTATIC;
+        String mdesc = "(" + (instance ? "L" + owner + ";" : "") + desc.substring(1, desc.indexOf(')')) + ")" + desc.substring(desc.indexOf(')') + 1);
+        MethodNode m = method(c, "run", mdesc);
+        for (int i = 0; i < locals; i++) m.instructions.add(new VarInsnNode(loadOp(mdesc, i), i));
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, false));
+        m.instructions.add(new InsnNode(ret));
+        m.maxLocals = locals;
+        Mc1201Migration.apply(c, hierarchy(c));
+        verify(c);
+        return m;
+    }
+
+    private static MethodNode getField(String owner, String name, String desc) {
+        ClassNode c = cls();
+        MethodNode m = method(c, "read", "(L" + owner + ";)" + desc);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, owner, name, desc));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(c, hierarchy(c));
+        verify(c);
+        return m;
+    }
+
+    /** The load opcode for argument i of a descriptor whose arguments are references, ints or booleans only. */
+    private static int loadOp(String desc, int index) {
+        String args = desc.substring(1, desc.indexOf(')'));
+        int i = 0, n = 0;
+        while (i < args.length()) {
+            char k = args.charAt(i);
+            int end = i + 1;
+            if (k == 'L') end = args.indexOf(';', i) + 1;
+            else if (k == '[') { while (args.charAt(end) == '[') end++; if (args.charAt(end) == 'L') end = args.indexOf(';', end) + 1; else end++; }
+            if (n == index) return k == 'L' || k == '[' ? ALOAD : ILOAD;
+            n++;
+            i = end;
+        }
+        throw new IllegalArgumentException(desc + " has no argument " + index);
+    }
+
+    private static void assertHelper(MethodNode m, String helperClass, String helper) {
+        assertNotNull(find(m, MIGRATE + helperClass, helper), "expected a call of " + helperClass + "." + helper);
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof FieldInsnNode f) assertNull(f.owner.startsWith("net/") || f.owner.startsWith("com/mojang/") ? f.name : null, "field access left: " + f.name);
+        }
+    }
+
+    private static boolean hasPop(MethodNode m) {
+        for (AbstractInsnNode in : m.instructions) if (in.getOpcode() == POP) return true;
+        return false;
+    }
+
+    private static MethodInsnNode find(MethodNode m, String owner, String name) {
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode c && c.owner.equals(owner) && c.name.equals(name)) return c;
+        }
+        return null;
+    }
+
+    private static ClassNode cls() {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "test/ProbeGaps";
+        n.superName = "java/lang/Object";
+        return n;
+    }
+
+    private static MethodNode method(ClassNode n, String name, String desc) {
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, name, desc, null, null);
+        n.methods.add(m);
+        return m;
+    }
+
+    private static Mc1201Hierarchy hierarchy(ClassNode... nodes) {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        for (ClassNode n : nodes) h.add(n);
+        return h;
+    }
+
+    private static void verify(ClassNode c) {
+        ClassWriter w = new ClassWriter(0);
+        c.accept(w);
+        new ClassReader(w.toByteArray()).accept(new ClassNode(), 0);
+    }
+}

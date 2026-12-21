@@ -87,6 +87,47 @@ public final class CallGaps1201 {
         return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? Client.tree() : null;
     }
 
+    /**
+     * 1.20.1 {@code BeehiveBlockEntity.storeBee(CompoundTag, int, boolean)}: a bee's saved data enters the hive with the time it has spent there
+     * and a minimum stay of 2400 ticks with nectar, 600 without (1.20.1's values). 1.21.1 takes that as an {@code Occupant}.
+     */
+    public static void storeBee(net.minecraft.world.level.block.entity.BeehiveBlockEntity hive, net.minecraft.nbt.CompoundTag entityData, int ticksInHive,
+                                boolean hasNectar) {
+        hive.storeBee(new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(
+                net.minecraft.world.item.component.CustomData.of(entityData), ticksInHive, hasNectar ? 2400 : 600));
+    }
+
+    /**
+     * 1.20.1 {@code Style.FORMATTING_CODEC}: the style codec (colour, the format flags, insertion, font). 1.21.1's style codec also carries
+     * click and hover events; a style without them reads and writes the same fields.
+     */
+    public static com.mojang.serialization.Codec<net.minecraft.network.chat.Style> styleFormattingCodec() {
+        return net.minecraft.network.chat.Style.Serializer.CODEC;
+    }
+
+    /** 1.20.1 {@code EntitySelector.predicate}: every condition of the selector that needs no command source, as one predicate (1.21.1 keeps the list). */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> selectorPredicate(
+            net.minecraft.commands.arguments.selector.EntitySelector selector) {
+        return net.minecraft.Util.allOf(selector.contextFreePredicates);
+    }
+
+    /** 1.20.1 {@code MinecraftServer.getAverageTickTime()}: milliseconds per tick (1.21.1 keeps nanoseconds). */
+    public static float averageTickTime(net.minecraft.server.MinecraftServer server) {
+        return server.getAverageTickTimeNanos() / 1_000_000.0F;
+    }
+
+    /** 1.20.1 {@code CrashReport.getSaveFile()} answered a {@code File}; 1.21.1 a {@code Path}. */
+    @Nullable
+    public static java.io.File crashSaveFile(net.minecraft.CrashReport report) {
+        java.nio.file.Path path = report.getSaveFile();
+        return path == null ? null : path.toFile();
+    }
+
+    /** 1.20.1 {@code CrashReport.saveToFile(File)}: written as a crash report (1.21.1 asks for the report type). */
+    public static boolean crashSaveToFile(net.minecraft.CrashReport report, java.io.File file) {
+        return report.saveToFile(file.toPath(), net.minecraft.ReportType.CRASH);
+    }
+
     /** Kept apart so the dedicated server never loads the client classes. */
     private static final class Client {
         @Nullable
