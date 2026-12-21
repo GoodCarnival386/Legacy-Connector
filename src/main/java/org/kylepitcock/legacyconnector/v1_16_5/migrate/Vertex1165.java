@@ -186,6 +186,28 @@ public final class Vertex1165 {
      * built is closed; the copy belongs to the caller as 1.16's slice of the builder's memory did until the next {@code begin}. A mod calls it after
      * {@code end()} (1.16's {@code finishDrawing}, which queued the vertices): what that {@code end()} finished is popped.
      */
+    /**
+     * A read of the builder's {@code vertexCounts}: 1.16's queue of finished draws not yet popped. It holds the draw the last {@code end()}
+     * finished (one with no vertices counts 0, as 1.16 queued it too); a mod reads the last entry's vertex count and format (VoxelMap's mesh).
+     */
+    public static java.util.List<MeshData.DrawState> vertexCounts(CompatBufferBuilder builder) {
+        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
+        java.util.List<MeshData.DrawState> list = new java.util.ArrayList<>(1);
+        if (mesh != null) list.add(mesh.drawState());
+        else if (builder.format != null) list.add(new MeshData.DrawState(builder.format, 0, 0,
+                builder.mode != null ? builder.mode : VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT));
+        return list;
+    }
+
+    /**
+     * A read of the builder's {@code buffer}: the finished vertices of the last {@code end()} from position 0 (1.16's buffer held them there until
+     * popped or cleared), empty when there are none. Valid until the builder's {@code discard()} or {@code popNextBuffer()}.
+     */
+    public static ByteBuffer buffer(CompatBufferBuilder builder) {
+        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
+        return mesh != null ? mesh.vertexBuffer() : ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
+    }
+
     public static Pair<MeshData.DrawState, ByteBuffer> popNextBuffer(CompatBufferBuilder builder) {
         VertexFormat format = builder.format != null ? builder.format : DefaultVertexFormat.POSITION;
         // the vertices 1.16's end() finished (kept by the 1.18.2 row for it), else the ones still being built

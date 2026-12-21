@@ -274,7 +274,9 @@ public final class Render1165 {
 
     /** {@code BufferBuilder.begin(int glMode, VertexFormat)}: the mode as 1.17's enum, and the shader of the format (fixed function needed none). */
     public static void begin(CompatBufferBuilder builder, int glMode, VertexFormat format) {
-        Supplier<ShaderInstance> shader = shaderFor(format);
+        // the 1.16 alpha test where it differs from what the format's core shader discards (AlphaTest1165)
+        ShaderInstance tested = org.kylepitcock.legacyconnector.v1_16_5.client.AlphaTest1165.program(format);
+        Supplier<ShaderInstance> shader = tested != null ? () -> tested : shaderFor(format);
         if (shader != null) RenderSystem.setShader(shader);
         builder.begin(mode(glMode, format), format);
     }

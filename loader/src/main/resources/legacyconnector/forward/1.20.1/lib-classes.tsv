@@ -68,6 +68,8 @@ software/bernie/geckolib/util/RenderUtils	software/bernie/geckolib/util/RenderUt
 mezz/jei/api/forge/ForgeTypes	mezz/jei/api/neoforge/NeoForgeTypes
 # JEI 15's Forge platform fluid helper is JEI 19's NeoForge one (its old getTooltip is put back: JeiFluidHelperTooltipLegacy1201Mixin)
 mezz/jei/forge/platform/FluidHelper	mezz/jei/neoforge/platform/FluidHelper
+# JEI 15's internal ingredient supplier interface: JEI 19 has the API one (its RecipeIngredientSupplier implements it; calls: lib-calls.tsv)
+mezz/jei/library/ingredients/IIngredientSupplier	mezz/jei/api/ingredients/IIngredientSupplier
 # Jade 15: the identifier constants interface was renamed
 snownee/jade/api/Identifiers	snownee/jade/api/JadeIds
 # Jade 11's Accessor.ClientHandler is Jade 15's top-level AccessorClientHandler (same methods; gatherComponents(accessor, provider -> tooltip))
