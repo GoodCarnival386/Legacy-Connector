@@ -40,6 +40,8 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
      * original's contents with their animation; otherwise the written images are uploaded for this sprite's frame.
      */
     public final void adopt(TextureAtlasSprite original) {
+        // a sprite that animates itself from its own images (its class's animation writes them at each tick) keeps its own contents
+        if (animatedTexture instanceof LegacyAnimatedTexture1192) return;
         if (mainImage == null || mainImage == contents().byMipLevel) return;
         if (original != null && mainImage == original.contents().byMipLevel) contents = original.contents();
         else contents().byMipLevel = mainImage;
@@ -50,16 +52,76 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
      * wrote, else the contents' own. A class that copies another sprite (its images and this) takes that sprite's contents in {@link #adopt}, so the copy
      * keeps animating with the original.
      */
+    /** A read of 1.18.2-1.19.2's {@code sprite.mainImage}: the images a legacy sprite class wrote, else the contents' (1.19.3 moved them there). */
+    public static NativeImage[] mainImage(TextureAtlasSprite sprite) {
+        if (sprite instanceof LegacyAtlasSprite1192 legacy && legacy.mainImage != null) return legacy.mainImage;
+        return sprite.contents().byMipLevel;
+    }
+
     public static SpriteContents.AnimatedTexture animatedTexture(TextureAtlasSprite sprite) {
         if (sprite instanceof LegacyAtlasSprite1192 legacy && legacy.animatedTexture != null) return legacy.animatedTexture;
         return sprite.contents().animatedTexture;
     }
 
-    /** 1.19.2's upload of the sprite's images to the atlas: here the contents are uploaded by the atlas. */
-    protected void upload(int x, int y, NativeImage[] images) {}
+    /** Set while the atlas uploads the contents ({@link #uploadImages}): then {@link #upload} only lets the class write the images. */
+    private boolean atlasUploading;
+    private boolean firstFrame;
+
+    /**
+     * 1.19.2's upload of the sprite's images to the atlas: the region at pixel {@code (x, y)} of {@code images} (mip levels) goes to this sprite's place.
+     * When the atlas uploads the contents ({@link #uploadImages}: a class that overrides this to make the image) there is nothing more to write; when the
+     * class calls it itself (its own animation writing the next region) the region is written here.
+     */
+    protected void upload(int x, int y, NativeImage[] images) {
+        if (atlasUploading || images == null) return;
+        int levels = Math.min(images.length, contents().byMipLevel.length);
+        for (int i = 0; i < levels; i++) {
+            if (images[i] == null) continue;
+            images[i].upload(i, getX() >> i, getY() >> i, x >> i, y >> i, contents().width() >> i, contents().height() >> i, levels > 1, false);
+        }
+    }
 
     /** The atlas uploads the contents' images (mip levels): the class's {@code upload} writes them first. */
     public final void uploadImages(int frameX, int frameY, NativeImage[] images) {
-        upload(frameX, frameY, images);
+        atlasUploading = true;
+        try {
+            upload(frameX, frameY, images);
+        } finally {
+            atlasUploading = false;
+        }
+    }
+
+    /** 1.19.2: a sprite with an animation of its class's own uploaded the animation's first frame. */
+    @Override
+    public void uploadFirstFrame() {
+        if (animatedTexture instanceof LegacyAnimatedTexture1192 legacy && !firstFrame) {
+            firstFrame = true;
+            try {
+                legacy.uploadFirstFrame();
+            } finally {
+                firstFrame = false;
+            }
+            return;
+        }
+        super.uploadFirstFrame();
+    }
+
+    /** The atlas ticks an animation of the class's own through its {@code tick()}, the atlas bound. */
+    @Override
+    public TextureAtlasSprite.Ticker createTicker() {
+        if (animatedTexture instanceof LegacyAnimatedTexture1192 legacy) {
+            return new TextureAtlasSprite.Ticker() {
+                @Override
+                public void tickAndUpload() {
+                    legacy.tick();
+                }
+
+                @Override
+                public void close() {
+                    legacy.close();
+                }
+            };
+        }
+        return super.createTicker();
     }
 }
