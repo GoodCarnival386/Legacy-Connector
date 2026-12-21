@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+import shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import client
@@ -75,6 +76,70 @@ class ParseTest(unittest.TestCase):
         for f in os.listdir(d):
             with open(os.path.join(d, f), encoding="utf-8") as fh:
                 client.parse_scenario(f, fh.read())
+
+
+class ServerTest(unittest.TestCase):
+    def test_server_header_and_bare_connect(self):
+        sc = client.parse_scenario("t", "mods: b1.7.3 Rei\nserver: 25799\nconnect\nwait 5\n")
+        self.assertEqual(25799, sc.server)
+        self.assertEqual("connect 127.0.0.1:25799", sc.steps[0].text)
+        self.assertEqual("wait 5", sc.steps[1].text)
+
+    def test_default_port_and_explicit_address_kept(self):
+        sc = client.parse_scenario("t", "server:\nconnect example.test:1\n")
+        self.assertEqual(int(client.os.environ.get("VERIFY_SERVER_PORT", "25760")), sc.server)
+        self.assertEqual("connect example.test:1", sc.steps[0].text)
+
+    def test_bare_connect_without_server_is_an_error(self):
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("t", "connect\n")
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("t", "server: abc\nwait 1\n")
+
+    def test_server_properties(self):
+        props = client.server_properties(25760, "minecraft:flat")
+        self.assertIn("server-port=25760", props)
+        self.assertIn("online-mode=false", props)
+        self.assertIn("level-type=minecraft\\:flat", props)
+        self.assertIn("generator-settings=", props)
+        self.assertNotIn("generator-settings=", client.server_properties(25760, "minecraft:normal"))
+
+    def test_serverlogabsent_reads_the_server_log(self):
+        sc = client.parse_scenario("x", "server:\nserverlogabsent invalid dist\n")
+        self.assertEqual("serverlogabsent", sc.steps[0].kind)
+        self.assertEqual("invalid dist", sc.steps[0].pattern)
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "serverlogabsent invalid dist\n")
+        d = tempfile.mkdtemp()
+        try:
+            srv = client.Server(d, 25799)
+            self.assertIsNone(client.run_step(None, sc.steps[0], srv))  # no log yet
+            os.makedirs(os.path.join(srv.dir, "logs"))
+            with open(os.path.join(srv.dir, "logs", "latest.log"), "w") as f:
+                f.write("ok\n[ERROR]: Attempted to load class x for invalid dist DEDICATED_SERVER\n")
+            self.assertIn("invalid dist", client.run_step(None, sc.steps[0], srv))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+            shutil.rmtree(d + "-server", ignore_errors=True)
+
+    def test_server_command_is_long_lived(self):
+        ov = ["-D%s=%s" % kv for kv in client.SERVER_OVERRIDES.items()]
+        cmd = client.server_command(["java", "-Dlegacyconnector.autostopTicks=700", "-Dlegacytest.autostop=true", "-Xmx3G", "Main", "--nogui"])
+        self.assertEqual(["java"] + ov + ["-Dlegacyconnector.autostopTicks=0", "-Dlegacytest.autostop=false", "-Xmx3G", "Main", "--nogui"], cmd)
+        # properties in an argfile: the overrides follow it (the last -D wins) and come before the main class
+        cmd = client.server_command(["java", "-Xmx3G", "@build/serverSubTestRunVmArgs.txt", "-cp", "x", "Main", "@build/serverSubTestRunProgramArgs.txt"])
+        self.assertEqual(["java", "-Xmx3G", "@build/serverSubTestRunVmArgs.txt"] + ov + ["-cp", "x", "Main", "@build/serverSubTestRunProgramArgs.txt"], cmd)
+        self.assertIn("-Dlegacyconnector.entitySelfTest=false", ov)
+
+    def test_offline_uuid_matches_java(self):
+        # Java: UUID.nameUUIDFromBytes("OfflinePlayer:Notch".getBytes(UTF_8))
+        self.assertEqual("b50ad385-829d-3141-a216-7e7d7539ba7f", client.offline_uuid("Notch"))
+        self.assertIn('"name": "Dev"', client.server_ops(["Dev"]))
+
+    def test_connect_answers(self):
+        self.assertTrue(client.bad_control_answer("connect failed: Connection refused"))
+        self.assertFalse(client.bad_control_answer("connected localhost:25760"))
+        self.assertEqual(240, client.step_timeout(client.Step("control", "connect", 1, text="connect localhost:1")))
 
 
 class MatchTest(unittest.TestCase):
@@ -152,6 +217,80 @@ class CrashTest(unittest.TestCase):
                 f.write("Description: new\n")
             os.utime(path, (1999.99, 1999.99))
             self.assertEqual(path, client.crash_report(d, 2000))
+
+
+class RunTest(unittest.TestCase):
+    """main(): the perf-mods check, the one-time launch and the order of results when clients run at once (no game started)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = (client.PERFMODS, client.run_named, client.prepare_launch, client.has_server, client.free_gb, client.ROOT, client.time.sleep)
+        self.env = dict(os.environ)
+        client.ROOT = self.tmp
+        client.time.sleep = lambda s: None
+        client.prepare_launch = lambda out: {"LAUNCH_FILE": "launch.txt"}
+        client.free_gb = lambda: None
+
+    def tearDown(self):
+        (client.PERFMODS, client.run_named, client.prepare_launch, client.has_server, client.free_gb, client.ROOT, client.time.sleep) = self.saved
+        os.environ.clear()
+        os.environ.update(self.env)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_missing_perfmods_fails_unless_noperf(self):
+        client.PERFMODS = os.path.join(self.tmp, "none")
+        client.run_named = lambda n, out: (n + " PASS", False)
+        os.environ.pop("NOPERF", None)
+        self.assertEqual(client.main(["a"]), 2)
+        os.environ["NOPERF"] = "1"
+        self.assertEqual(client.main(["a"]), 0)
+
+    def test_parallel_keeps_order_and_runs_server_scenarios_alone(self):
+        client.PERFMODS = self.tmp
+        seen = []
+        client.run_named = lambda n, out: (seen.append((n, os.environ.get("LAUNCH_FILE"))), (n + (" FAIL" if n == "b" else " PASS"), n == "b"))[1]
+        client.has_server = lambda n: n == "s"
+        os.environ["VERIFY_CLIENT_JOBS"] = "3"
+        self.assertEqual(client.main(["a", "s", "b", "c"]), 1)
+        self.assertEqual(seen[-1][0], "s")                       # the server scenario after the others
+        self.assertEqual({n for n, _ in seen}, {"a", "s", "b", "c"})
+        self.assertTrue(all(lf == "launch.txt" for _, lf in seen))  # every scenario sees the one launch
+        with open(os.path.join(self.tmp, "build", "devtools", "verify-client", "report.txt")) as f:
+            self.assertEqual(f.read().split("\n")[:4], ["a PASS", "s PASS", "b FAIL", "c PASS"])   # the order asked for
+
+    def test_has_server(self):
+        self.assertFalse(client.has_server("no-such-scenario"))
+
+
+@unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")
+class KillTest(unittest.TestCase):
+    """kill_java.py client: a client that names its game directory is stopped alone, and a game directory is not a prefix match."""
+
+    def run_kill(self, procs, game_dir):
+        import kill_java
+        killed = []
+        saved = (kill_java.processes, kill_java.os.kill)
+        kill_java.processes = lambda: iter(procs)
+        kill_java.os.kill = lambda pid, sig: killed.append(pid)
+        try:
+            kill_java.main(["kill_java.py", "client", "/r", game_dir])
+        finally:
+            kill_java.processes, kill_java.os.kill = saved
+        return killed
+
+    def test_named_client_only(self):
+        procs = [(11, "java -Dx=/r/build @/g/a/.lc-launch/screenshotTestRunProgramArgs.txt"),
+                 (12, "java -Dx=/r/build @/g/a-1122/.lc-launch/screenshotTestRunProgramArgs.txt")]
+        self.assertEqual(self.run_kill(procs, "/g/a"), [11])
+        self.assertEqual(self.run_kill(procs, "/g/a-1122"), [12])
+
+    def test_other_direct_client_survives_when_own_has_exited(self):
+        procs = [(12, "java -Dx=/r/build @/g/a-1122/.lc-launch/screenshotTestRunProgramArgs.txt")]
+        self.assertEqual(self.run_kill(procs, "/g/a"), [])
+
+    def test_gradle_started_client_still_found(self):
+        procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
+        self.assertEqual(self.run_kill(procs, "/g/a"), [21])
 
 
 if __name__ == "__main__":

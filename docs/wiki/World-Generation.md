@@ -183,7 +183,11 @@ field, IC2's explosion rays, which stopped at once below y=0, #324), and a tile 
 with K 0..8 on a local computed from `yCoord` (`WorldFloorClampRewriter`, Thaumcraft's Arcane Lamp), which then counts K from
 the world's bottom, and a `Math.abs` that is the last operation of the y argument of `Entity.setPosition` (or of a store into `posY`) is dropped
 (`EntityHeightAbsRewriter`: Traincraft's slope code did `setPosition(x, Math.abs(y), z)`, which threw a train below y=0 into the sky, #105).
-The legacy `ChunkCache` (renderers, pathfinding) reads the world's real range too. Generation views and 0..256 dimensions answer the 1.7.10 range, so nothing changes there.
+The legacy `ChunkCache` (renderers, pathfinding) reads the world's real range too. So does the shim's own copy of vanilla code that
+mods' blocks and saplings run on a live world (the loader rewrites only mod jars): `BlockFalling` (a legacy falling block below y=0 fell no further),
+`BlockMushroom.canBlockStay`, `BlockLilyPad.canBlockStay`, `WorldGenHugeTrees` and `WorldGenBigMushroom` (mega trees and huge mushrooms a mod's
+sapling or bonemeal grows refused anything below y=1) and `EmptyChunk`'s queued raw writes; scenario `mc1710-below-zero`. Generation views and
+0..256 dimensions answer the 1.7.10 range, so nothing changes there.
 
 ## Structures, fluids and input
 

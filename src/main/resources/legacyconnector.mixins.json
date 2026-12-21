@@ -544,6 +544,7 @@
     "ProgramLegacyGlslMixin",
     "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
+    "VertexBufferPackStateMixin",
     "RenderSystemGameLightsMixin",
     "RenderSystemCurrentColourMixin",
     "BlockRenderDispatcherLiquidMixin",
