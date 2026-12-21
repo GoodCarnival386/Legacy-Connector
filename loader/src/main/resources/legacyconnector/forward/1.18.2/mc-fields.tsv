@@ -103,3 +103,5 @@ net/minecraft/world/level/levelgen/NoiseSettings	FLOATING_ISLANDS_NOISE_SETTINGS
 net/minecraft/client/renderer/DimensionSpecialEffects	EFFECTS	Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/DimensionEffects1165.effects
 # 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
 net/minecraft/world/entity/animal/TropicalFish	COMMON_VARIANTS	[I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.fishCommonVariants
+# 1.16-1.18.2 Direction.BY_NAME (1.19 dropped the map; byName remains): the same map, also for static getter accessors (Mixin1201)
+net/minecraft/core/Direction	BY_NAME	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182.directionsByName

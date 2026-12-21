@@ -246,6 +246,11 @@ public final class ClientCalls1165 {
         return model.root().getChild("right_leg");
     }
 
+    /** 1.16's {@code SquidModel.body}: the body part, since 1.17 the root's child {@code body} (the tentacles are its siblings, as before). */
+    public static ModelPart squidBody(net.minecraft.client.model.SquidModel<?> model) {
+        return model.root().getChild("body");
+    }
+
     /** 1.16's {@code VillagerModel.leg1}: the left leg ({@code left_leg}). */
     public static ModelPart villagerLeg1(VillagerModel<?> model) {
         return model.root().getChild("left_leg");

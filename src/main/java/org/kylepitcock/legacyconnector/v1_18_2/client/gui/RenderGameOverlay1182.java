@@ -107,6 +107,11 @@ public class RenderGameOverlay1182 extends Event {
             this.overlay = overlay;
         }
 
+        /** Forge 40's {@code PreLayer(poseStack, parent, overlay)}: the partial ticks and window of the parent event (a mod posting its own layer events). */
+        public PreLayer(PoseStack poseStack, RenderGameOverlay1182 parent, IIngameOverlay1182 overlay) {
+            this(poseStack, parent.getPartialTicks(), parent.getWindow(), overlay);
+        }
+
         public IIngameOverlay1182 getOverlay() {
             return overlay;
         }
@@ -118,6 +123,11 @@ public class RenderGameOverlay1182 extends Event {
         public PostLayer(PoseStack poseStack, float partialTicks, Window window, IIngameOverlay1182 overlay) {
             super(poseStack, partialTicks, window, ElementType.LAYER);
             this.overlay = overlay;
+        }
+
+        /** Forge 40's {@code PostLayer(poseStack, parent, overlay)}: the partial ticks and window of the parent event (a mod posting its own layer events). */
+        public PostLayer(PoseStack poseStack, RenderGameOverlay1182 parent, IIngameOverlay1182 overlay) {
+            this(poseStack, parent.getPartialTicks(), parent.getWindow(), overlay);
         }
 
         public IIngameOverlay1182 getOverlay() {

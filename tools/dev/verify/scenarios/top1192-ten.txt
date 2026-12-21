@@ -28,9 +28,10 @@ expect ^SHULKER hint=true .*$ :: (function(){var C=Java.type('net.minecraft.worl
 logabsent (?i)Exception[^\n]*shulkerboxtooltip
 
 # --- visualworkbench: a placed crafting table has the mod's block entity (it keeps and shows the grid's items)
+#     (read on the server thread: a server level answers no block entity to another thread)
 cmd /setblock ~3 ~ ~ minecraft:crafting_table
 wait 10
-expect ^VWB be=true .*$ :: (function(){var p=mc.player.blockPosition().offset(3,0,0);var lvl=server.overworld();var be=lvl.getBlockEntity(p);var r='VWB be='+(be!=null)+' '+(be!=null?be.getClass().getName():lvl.getBlockState(p).toString());log.info('SCENARIO '+r);return r;})()
+expect ^VWB be=true .*$ :: (function(){var p=mc.player.blockPosition().offset(3,0,0);var lvl=server.overworld();var Sup=Java.type('java.util.function.Supplier');var r=server.submit(new Sup({get:function(){var be=lvl.getBlockEntity(p);return 'VWB be='+(be!=null)+' '+(be!=null?be.getClass().getName():lvl.getBlockState(p).toString());}})).join();log.info('SCENARIO '+r);return r;})()
 logabsent (?i)Exception[^\n]*visualworkbench
 
 # --- carryon: sneaking with an empty hand and using a chest picks it up (the chest leaves the world, the player carries it)

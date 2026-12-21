@@ -215,22 +215,25 @@ class CoremodInPlaceSwapsTest {
     }
 
     @Test
-    void sitesTakenByASwapLeaveTheHookList() {
+    void sitesTakenByASwapAreKeyedApart() {
         CoremodHookScan.Change change = new CoremodHookScan.Change("t", PLAYER, false, before(), after());
         List<CoremodHookDiscovery.Hook> hooks = List.of(
                 new CoremodHookDiscovery.Hook(PLAYER + "." + TICK + "()V#0", API, "onUpdate", "(Lapi/player/client/IClientPlayerAPI;)V", List.of(), List.of()),
                 new CoremodHookDiscovery.Hook(PLAYER + ".func_70636_d()V#0", "mod/Hooks", "x", "()V", List.of(), List.of()));
         // without a shim index nothing is dropped
         CoremodInPlaceSwaps.useShim(null);
-        assertEquals(2, CoremodInPlaceSwaps.dropSwapped(hooks, List.of(change), "1.7.10").size());
+        assertEquals(hooks, CoremodInPlaceSwaps.markSwapped(hooks, List.of(change), "1.7.10"));
         org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(
                 "legacyconnector/v1_7_10/" + PLAYER, "java/lang/Object", List.of(), Opcodes.ACC_PUBLIC);
         info.methods.put("onUpdate()V", Opcodes.ACC_PUBLIC);
         try {
             CoremodInPlaceSwaps.useShim(new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(info.name, info)));
-            List<CoremodHookDiscovery.Hook> left = CoremodInPlaceSwaps.dropSwapped(hooks, List.of(change), "1.7.10");
-            assertEquals(1, left.size());
-            assertEquals("mod/Hooks", left.get(0).owner());
+            List<CoremodHookDiscovery.Hook> left = CoremodInPlaceSwaps.markSwapped(hooks, List.of(change), "1.7.10");
+            assertEquals(2, left.size());
+            // the swapped site's hook stays listed under its own key, which the places keyed by the site do not ask for
+            assertEquals(CoremodInPlaceSwaps.SWAPPED + PLAYER + "." + TICK + "()V#0", left.get(0).site());
+            assertEquals(API, left.get(0).owner());
+            assertEquals(hooks.get(1), left.get(1));
         } finally {
             CoremodInPlaceSwaps.useShim(null);
         }
