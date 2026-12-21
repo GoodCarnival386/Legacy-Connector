@@ -397,6 +397,44 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         return cb().effect ? cb().effect(stack, modern) : modern;
     }
 
+    /** Reading a stack-dependent maximum converts the stack, which reads its damage: nested reads answer the component's value. */
+    private static final ThreadLocal<Boolean> READING_MAX = new ThreadLocal<>();
+
+    private boolean stackDurability() {
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy);
+    }
+
+    /** A stack-dependent maximum ({@code Item.getMaxDamage(ItemStack)} of the legacy item): Tinkers' tools read theirs from their stats. */
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        if (!stackDurability() || READING_MAX.get() != null) return super.getMaxDamage(stack);
+        READING_MAX.set(Boolean.TRUE);
+        try {
+            return Math.max(0, legacy.getMaxDamage(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack)));
+        } catch (RuntimeException | LinkageError e) {
+            return super.getMaxDamage(stack);
+        } finally {
+            READING_MAX.remove();
+        }
+    }
+
+    /** With a stack-dependent maximum the damage is kept as the legacy item set it: 1.12 stored it as it was, the legacy item clamps it itself. */
+    @Override
+    public int getDamage(ItemStack stack) {
+        if (!stackDurability()) return super.getDamage(stack);
+        return Math.max(0, stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0));
+    }
+
+    @Override
+    public void setDamage(ItemStack stack, int damage) {
+        if (!stackDurability()) {
+            super.setDamage(stack, damage);
+            return;
+        }
+        if (damage > 0) stack.set(net.minecraft.core.component.DataComponents.DAMAGE, damage);
+        else stack.remove(net.minecraft.core.component.DataComponents.DAMAGE);
+    }
+
     @Override
     public boolean isBarVisible(ItemStack stack) {
         Boolean legacyBar = cb().durabilityBar ? cb().durabilityBar(stack) : null;
