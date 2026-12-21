@@ -24,6 +24,7 @@
     "AdvancementVisibilityHook1122Mixin",
     "CriterionListenerHook1122Mixin",
     "PlayerAdvancementsPlayerAccess",
+    "AdvancementProgressAccess",
     "AdvancementReloadHook1122Mixin",
     "FunctionReloadHook1122Mixin",
     "DimensionStorageFolderMixin",

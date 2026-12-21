@@ -107,6 +107,16 @@ public final class LegacyJarInspector {
             // A 1.20.x jar that ships neoforge.mods.toml too (Terralith: both files, the same text, Minecraft pinned to [1.20,1.21)) is no NeoForge 1.21.1 mod:
             // NeoForge would reject it or ignore its data. Decided by the Minecraft range the neoforge file declares.
             if (!templateToml && zip.getEntry("META-INF/neoforge.mods.toml") != null) {
+                // A Forge jar of a multi-loader build that also packs the NeoForge metadata TEMPLATE, its ${...} placeholders never filled (Neruina 2.1.2
+                // for 1.18.2: loaderVersion = "${loader_version}", minecraft "${minecraft_dependency}"): NeoForge cannot read that file, so the Forge one is
+                // the jar's metadata; unless a class has a NeoForge entry point (then the jar does carry NeoForge code).
+                if (zip.getEntry("META-INF/mods.toml") != null && unfilledNeoForgeToml(zip) && !hasNeoForgeEntry(zip)) {
+                    LegacyJar forge = inspectForge1201(zip, path);
+                    if (forge != null) {
+                        forge.versionEvidence = "neoforge.mods.toml is an unfilled template (${...}); " + forge.versionEvidence;
+                        return forge;
+                    }
+                }
                 LegacyJar pinned = inspectPinnedNeoForgeToml(zip, path);
                 if (pinned != null) return pinned;
             }
@@ -418,6 +428,29 @@ public final class LegacyJarInspector {
      * any code (a data pack), it is a 1.20.1 jar for this layer; a NeoForge 1.20.2+ jar with code is left to the game and reported. A range that accepts
      * 1.21.1, or none, is a native mod.
      */
+    /** Whether the jar's neoforge.mods.toml is a build template: its loader version or Minecraft range is still a {@code ${...}} placeholder. */
+    static boolean unfilledNeoForgeToml(ZipFile zip) throws IOException {
+        String neo;
+        try (InputStream in = zip.getInputStream(zip.getEntry("META-INF/neoforge.mods.toml"))) {
+            neo = new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("(?s)'''.*?'''|\"\"\".*?\"\"\"", "\"\"");
+        }
+        var loader = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']([^\"']*)[\"']").matcher(neo);
+        String mc = dependencyRange(neo, "minecraft");
+        return (loader.find() && loader.group(1).contains("${")) || (mc != null && mc.contains("${"));
+    }
+
+    /** Whether a class of the jar (outside META-INF) carries NeoForge's {@code @Mod} entry annotation. */
+    private static boolean hasNeoForgeEntry(ZipFile zip) throws IOException {
+        for (var en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+            try (InputStream in = zip.getInputStream(e)) {
+                if (new String(in.readAllBytes(), StandardCharsets.ISO_8859_1).contains("Lnet/neoforged/fml/common/Mod;")) return true;
+            }
+        }
+        return false;
+    }
+
     private static LegacyJar inspectPinnedNeoForgeToml(ZipFile zip, Path path) throws IOException {
         String neo;
         try (InputStream in = zip.getInputStream(zip.getEntry("META-INF/neoforge.mods.toml"))) {

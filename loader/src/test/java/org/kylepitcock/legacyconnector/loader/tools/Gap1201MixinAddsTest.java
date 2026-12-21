@@ -64,4 +64,27 @@ class Gap1201MixinAddsTest {
         Gap1201.recordMixin(n);
         assertFalse(Gap1201.MIXIN_ADDS.containsKey("dev/example/Plain"));
     }
+
+    /**
+     * A mixin into data generators only (an accessor of vanilla's RecipeProvider, a mixin into the model builders under their NeoForge name) applies only in
+     * data generation: its references are not counted as the game's. One run-time target among them (or a run-time target alone) keeps it counted.
+     */
+    @Test
+    void aMixinIntoDataGeneratorsOnlyIsDataGeneration() {
+        java.util.function.Predicate<String> generator = t -> Gap1201.dataProvider(t, c -> null);
+        ClassNode accessor = mixin("dev/example/mixin/RecipeProviderAccessor", "value", List.of(Type.getObjectType("net/minecraft/data/recipes/RecipeProvider")));
+        assertTrue(Gap1201.datagenMixin(accessor, generator));
+        ClassNode models = mixin("dev/example/mixin/ModelBuilderMixin", "value", List.of(Type.getObjectType("net/neoforged/neoforge/client/model/generators/ModelBuilder")));
+        assertTrue(Gap1201.datagenMixin(models, generator));
+        ClassNode block = mixin("dev/example/mixin/BlockMixin", "value", List.of(Type.getObjectType("net/minecraft/world/level/block/Block")));
+        assertFalse(Gap1201.datagenMixin(block, generator), "a run-time target");
+        ClassNode both = mixin("dev/example/mixin/Both", "value", List.of(Type.getObjectType("net/minecraft/data/recipes/RecipeProvider"),
+                Type.getObjectType("net/minecraft/world/item/crafting/RecipeManager")));
+        assertFalse(Gap1201.datagenMixin(both, generator), "one run-time target among them");
+        ClassNode bootstrap = mixin("dev/example/mixin/Placements", "value", List.of(Type.getObjectType("net/minecraft/data/worldgen/placement/VegetationPlacements")));
+        assertFalse(Gap1201.datagenMixin(bootstrap, generator), "worldgen bootstrap runs in the game");
+        ClassNode plain = new ClassNode();
+        plain.name = "dev/example/Plain";
+        assertFalse(Gap1201.datagenMixin(plain, generator), "no mixin");
+    }
 }

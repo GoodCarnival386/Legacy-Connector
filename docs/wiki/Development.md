@@ -143,7 +143,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   loader build id, runtime and shim index digests, side, 1.2.5 hosting, and the compat/workaround/debug switches set to a non-default value); a
   local translation is published there. An entry is a directory `<key>/` with the translated jar, its `.synth.txt`/`.links.txt`/`.risk.txt` and a manifest of
   sizes and SHA-256 hashes; it is built under a `.tmp-` name and renamed into place atomically, never overwritten, verified on every read (a corrupt entry is
-  logged and ignored) and restored by hard link when the volume allows it, else copy. Processes of several worktrees can share one directory (no lock is held
+  logged and ignored) and restored by hard link when the volume allows it, else copy. A jar whose own legacy coremod runs also carries the mod set's coremod lists of its version
+  (`coremod-hooks-<mc>.txt`, `coremod-structure-`, `coremod-swaps-`, written only while the coremods load during a translation, read by the run time's
+  `CoremodSites` and class swaps) and a `coremods` marker; a fetch puts them back beside the folder's own lists. An entry published before 2026-12-21 lacks the
+  marker, and such a jar is translated locally instead (a hit there would have left the coremod's hooks out). Processes of several worktrees can share one directory (no lock is held
   while translating; the loser of a race discards its copy). Publishing runs on one low-priority background thread, so the game does not wait for the copy (after a loader
   rebuild every jar of a big pack is published again, which took about a minute in line); a launch that ends first leaves only `.tmp-` folders, which readers ignore.
   The log has one line per hit and publish and a summary line (`shared cache ...: N hit(s), M miss(es), K published`, plus the count still publishing)
