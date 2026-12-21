@@ -75,6 +75,54 @@ public final class Round12ClientCompat {
         return WIDGETS;
     }
 
+    private static final ResourceLocation BUNDLE = ResourceLocation.withDefaultNamespace("textures/gui/container/legacy_bundle.png");
+    private static boolean bundleRegistered;
+
+    /**
+     * {@code ClientBundleTooltip.TEXTURE_LOCATION} (1.20.1: {@code textures/gui/container/bundle.png}, a 128x128 sheet; 1.21.1 draws the bundle tooltip from
+     * GUI sprites and has no such file). A mod's own container tooltip that blits slots and borders from the sheet at the 1.20.1 places read null and failed to
+     * draw. The location answered is a sheet the layer composes once from the 1.21.1 sprites at those places: the slot at 0,0 and the blocked slot at 0,40 (18x20
+     * each), the one-pixel border (the background sprite's edge colour) along row 20 and row 60 and down column 0 from row 21 to 37.
+     */
+    public static synchronized ResourceLocation bundleLocation() {
+        if (!bundleRegistered) {
+            bundleRegistered = true;
+            Runnable register = () -> {
+                try {
+                    Minecraft mc = Minecraft.getInstance();
+                    NativeImage image = new NativeImage(128, 128, true);
+                    paste(mc, image, "container/bundle/slot", 0, 0);
+                    paste(mc, image, "container/bundle/blocked_slot", 0, 40);
+                    int border = edgeColour(mc, "container/bundle/background");
+                    if (border != 0) {
+                        for (int i = 0; i < 18; i++) {
+                            image.setPixelRGBA(i, 20, border);
+                            image.setPixelRGBA(i, 60, border);
+                        }
+                        for (int j = 21; j < 38; j++) image.setPixelRGBA(0, j, border);
+                    }
+                    mc.getTextureManager().register(BUNDLE, new DynamicTexture(image));
+                } catch (Exception | LinkageError e) {
+                    LOGGER.warn("could not compose the legacy bundle texture: {}", e.toString());
+                }
+            };
+            if (RenderSystem.isOnRenderThread()) register.run();
+            else RenderSystem.recordRenderCall(register::run);
+        }
+        return BUNDLE;
+    }
+
+    /** The colour (NativeImage ABGR) of a sprite's left edge at half height, or 0 when the sprite cannot be read. */
+    private static int edgeColour(Minecraft mc, String sprite) {
+        ResourceLocation file = ResourceLocation.withDefaultNamespace("textures/gui/sprites/" + sprite + ".png");
+        try (InputStream in = mc.getResourceManager().getResourceOrThrow(file).open(); NativeImage src = NativeImage.read(in)) {
+            return src.getPixelRGBA(0, src.getHeight() / 2);
+        } catch (Exception e) {
+            LOGGER.debug("no sprite {} for the legacy bundle texture: {}", sprite, e.toString());
+            return 0;
+        }
+    }
+
     private static void paste(Minecraft mc, NativeImage target, String sprite, int x, int y) {
         ResourceLocation file = ResourceLocation.withDefaultNamespace("textures/gui/sprites/" + sprite + ".png");
         try (InputStream in = mc.getResourceManager().getResourceOrThrow(file).open(); NativeImage src = NativeImage.read(in)) {

@@ -155,7 +155,8 @@ public abstract class SpriteLoaderLegacy1201Mixin {
             }
             return framesize;
         }
-        return info == null ? null : new FrameSize(info.width, info.height);
+        // a size of -1: pieces a mod queued in the texture's place; the texture itself keeps its own frame size
+        return info == null ? null : info.width <= 0 || info.height <= 0 ? framesize : new FrameSize(info.width, info.height);
     }
 
     /**

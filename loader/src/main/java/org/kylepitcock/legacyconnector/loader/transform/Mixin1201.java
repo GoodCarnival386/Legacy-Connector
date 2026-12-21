@@ -716,7 +716,7 @@ final class Mixin1201 {
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
-        InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
+        InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
         return st.repair.handlersChanged - before;
     }
 
@@ -1946,14 +1946,22 @@ final class Mixin1201 {
      * landed (FTB Library's {@code Item.craftingRemainingItem} setter); 1.21.1's are Java 21 class files, where it throws IllegalAccessError ("Update to
      * non-static final field ... attempted from a different method"). Mixin's own answer is {@code @Mutable}, which takes ACC_FINAL off the target field:
      * the setter or shadow gets it. A field's finality comes from the index of hidden members (private, package-private and protected, finals marked
-     * {@code #f}) and the index of public final fields. Returns how many were marked.
+     * {@code #f}) and the index of public final fields. A target that is one of the layer's own classes (a stand-in the forward tables host a 1.16
+     * class as: BYG's setter of 1.16's {@code FillerBlockType.NETHERRACK} lands on {@code OrePredicates1171.NETHERRACK}) has no index here: every
+     * setter and written shadow gets {@code @Mutable}, which on a field that is not final changes nothing. Returns how many were marked.
      */
     static int markFinalWritesMutable(ClassNode node, List<String> targets) {
-        if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/")) return 0;
-        McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
-        Set<String> finals = new java.util.HashSet<>(McMembers1201.publicFinalFields(targets.get(0)));
-        if (hidden != null) for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
-        if (finals.isEmpty()) return 0;
+        if (targets.size() != 1) return 0;
+        boolean layer = targets.get(0).startsWith("org/kylepitcock/legacyconnector/");
+        if (!layer && !targets.get(0).startsWith("net/minecraft/")) return 0;
+        Set<String> finals = new java.util.HashSet<>();
+        if (!layer) {
+            McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
+            finals.addAll(McMembers1201.publicFinalFields(targets.get(0)));
+            if (hidden != null) for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
+            if (finals.isEmpty()) return 0;
+        }
+        java.util.function.Predicate<String> isFinal = layer ? f -> true : finals::contains;
         int marked = 0;
         for (MethodNode m : node.methods) {
             AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
@@ -1964,7 +1972,7 @@ final class Mixin1201 {
             String name = null;
             if (acc.values != null) for (int i = 0; i + 1 < acc.values.size(); i += 2) if ("value".equals(acc.values.get(i)) && acc.values.get(i + 1) instanceof String v) name = v;
             if (name == null && m.name.startsWith("set") && m.name.length() > 3) name = inflect(m.name.substring(3));
-            if (name == null || !finals.contains(name + ":" + args[0].getDescriptor())) continue;
+            if (name == null || !isFinal.test(name + ":" + args[0].getDescriptor())) continue;
             // Mixin reads @Mutable from the runtime-visible annotations only (ClassInfo: Annotations.getVisible)
             if (m.visibleAnnotations == null) m.visibleAnnotations = new ArrayList<>();
             m.visibleAnnotations.add(new AnnotationNode(MUTABLE));
@@ -1972,7 +1980,7 @@ final class Mixin1201 {
         }
         for (FieldNode f : node.fields) {
             if (!hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, "Lorg/spongepowered/asm/mixin/Shadow;")
-                    || hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, MUTABLE) || !finals.contains(f.name + ":" + f.desc)) continue;
+                    || hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, MUTABLE) || !isFinal.test(f.name + ":" + f.desc)) continue;
             boolean written = false;
             for (MethodNode m : node.methods) {
                 if (m.name.equals("<init>") || m.name.equals("<clinit>") || m.instructions == null) continue;
@@ -3833,15 +3841,22 @@ final class Mixin1201 {
             name = renamed;
             ctx.st.membersRenamed++;
         }
+        // a mixin of a class the layer stands in for whose target the class table already moved to the stand-in (1.16's HillsLayer is the layer's
+        // RegionHillsLayer): the stand-in's code takes and calls stand-ins, so every class of its selectors and points is mapped, stand-ins included
+        boolean standInTarget = !ctx.targets.isEmpty() && ctx.targets.stream().allMatch(c -> c.startsWith("org/kylepitcock/"));
         String newOwner = owner;
-        if (owner != null) {
+        if (owner != null && standInTarget) {
+            String c = ctx.t.classes.get(owner);
+            if (c != null) newOwner = c;
+            else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner);
+        } else if (owner != null) {
             String c = ctx.t.classes.get(owner);
             // a class the layer stands in for keeps its name in strings, unless the stand-in is this mixin's target (1.19.2 LootTables is LegacyLootData):
             // Mixin rejects a selector naming another class than the target, which fails the whole mixin
             if (c != null && (!c.startsWith("org/kylepitcock/") || ctx.targets.contains(c))) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
-        String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
+        String newDesc = desc.isEmpty() ? desc : mapDescriptor(standInTarget ? mapAllClasses(desc, ctx.t) : desc, ctx.t, ctx.forge);
         String emulated = desc.startsWith("(") ? emulatedDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, desc, ctx.t) : null;
         if (emulated != null) newDesc = emulated;
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;

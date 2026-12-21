@@ -49,4 +49,12 @@ class FrameNames1192PassTest {
         }
         assertEquals(List.of("ldc Gui:m_93009_ Gui:m_93030_", FrameNames1192Pass.HELPER + ".methodName(Ljava/lang/StackTraceElement;Ljava/lang/String;)Ljava/lang/String;"), seen);
     }
+
+    @Test
+    void forge1201RefsCarryTheMethodsTheHostRenamed() {
+        // a 1.21.1 frame named renderMenuBackground was 1.20.1's renderDirtBackground (m_280039_): the refs let the runtime go back to it
+        String r = FrameNames1192Pass.renames1201();
+        org.junit.jupiter.api.Assertions.assertTrue((" " + r + " ").contains(" renderMenuBackground>renderDirtBackground "), r);
+        org.junit.jupiter.api.Assertions.assertFalse(r.contains("<"), r);
+    }
 }

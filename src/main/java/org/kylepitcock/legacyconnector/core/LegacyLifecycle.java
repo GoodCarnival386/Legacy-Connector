@@ -97,6 +97,11 @@ public final class LegacyLifecycle {
         if (!failed.isEmpty()) sb.append(failed.size()).append(" legacy mod(s) failed to load and are disabled: ").append(String.join(", ", failed)).append(". ");
         if (!partial.isEmpty()) sb.append(partial.size()).append(" legacy mod(s) partly loaded (their content is in the game, loading stopped in the phase shown): ")
                 .append(String.join(", ", partial)).append(". ");
+        List<String> refused = new ArrayList<>();
+        failures().forEach((m, t) -> {
+            if (LegacyModException.versionRefused(t)) refused.add(m.legacyId);
+        });
+        if (!refused.isEmpty()) sb.append(String.join(", ", refused)).append(": ").append(LegacyModException.VERSION_REFUSED).append(". ");
         return sb.toString().trim();
     }
 

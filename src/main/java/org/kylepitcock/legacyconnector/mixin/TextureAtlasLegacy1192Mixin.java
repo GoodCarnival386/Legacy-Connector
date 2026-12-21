@@ -90,8 +90,24 @@ public abstract class TextureAtlasLegacy1192Mixin implements LegacyAtlasPoints11
         } finally {
             LC$RESOURCE.remove();
         }
-        LegacySpriteInfo1192 info = infos == null || infos.isEmpty() ? null : infos.iterator().next();
+        // what the 1.19.2 step queued: the texture's own info, or what a mod's handler put there instead (a mod's 1.16 infos, a modern SpriteContents)
+        LegacySpriteInfo1192 info = null;
+        List<SpriteInfo1165> foreign = new java.util.ArrayList<>();
+        for (Object each : infos == null ? List.of() : (Collection<?>) infos) {
+            if (each instanceof LegacySpriteInfo1192 own) {
+                if (info == null) info = own;
+            } else if (each instanceof SpriteInfo1165 piece) {
+                foreign.add(piece);
+            } else if (each instanceof net.minecraft.client.renderer.texture.SpriteContents contents) {
+                if (info == null) info = new LegacySpriteInfo1192(name, contents.width(), contents.height(), null);
+            }
+        }
         List<SpriteInfo1165> queued1165 = new java.util.ArrayList<>(queue1165);
+        if (!foreign.isEmpty()) {
+            // 1.16 infos in the 1.19.2 queue: pieces a mod queued in the texture's place, as in the 1.16 step
+            queued1165 = foreign;
+            if (info == null) info = new LegacySpriteInfo1192(name, -1, -1, null);
+        }
         for (SpriteInfo1165 each : queued1165) lc$infos1165.put(each.name(), each);
         if (queued1165.size() != 1 || !queued1165.get(0).name().equals(name)) {
             // a mixin queued its own pieces instead of the texture (or nothing): stitched in its place; the texture itself loads as it is

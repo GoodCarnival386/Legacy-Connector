@@ -188,6 +188,10 @@ net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylepitc
 net/minecraft/world/level/levelgen/carver/NoneCarverConfiguration	org/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165	hand
 # r10-other-mc: 1.16's FolderRepositorySource (any folder, the pack constructor handed in; 1.21.1's takes the pack type and makes its packs)
 net/minecraft/server/packs/repository/FolderRepositorySource	org/kylepitcock/legacyconnector/v1_16_5/migrate/FolderRepositorySource1165	hand
+# 1.16's client pack finder (MCP DownloadingPackFinder): 1.21.1 split it into the built-in client packs and the server pack download queue; mods
+# made their own and swapped it in (DownloadingPackFinder1165, ClientPackSource1165); its asset index is read from the game's index file system
+net/minecraft/client/resources/ClientPackSource	org/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165	hand
+net/minecraft/client/resources/AssetIndex	org/kylepitcock/legacyconnector/v1_16_5/client/AssetIndex1165	hand
 # r10-other-mc: 1.16 classes 1.17 to 1.19 removed or renamed (stand-ins with 1.16's behaviour; the smelting placer is vanilla's own placer now)
 net/minecraft/world/level/pathfinder/TurtleNodeEvaluator	org/kylepitcock/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	hand
 net/minecraft/world/ShulkerSharedHelper	org/kylepitcock/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	hand

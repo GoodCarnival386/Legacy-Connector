@@ -1370,6 +1370,54 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * 1.16.5 VoxelMap's EntityMeshBuilder: fields of 1.16's GenericHeadModel (SkullModel) and a method answering it hand back a DragonHeadModel, which
+     * 1.21.1 derives from SkullModelBase: the verifier rejected the class. As a value type SkullModel becomes SkullModelBase (field, return, the
+     * renderToBuffer call, a cast); new, the constructor call and instanceof keep SkullModel.
+     */
+    @Test
+    void genericHeadModelAsAValueTypeIsSkullModelBase() {
+        String skull = "net/minecraft/client/model/SkullModel";
+        String base = "net/minecraft/client/model/SkullModelBase";
+        String draw = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V";
+        ClassNode c = cls("test/Meshes", "java/lang/Object");
+        c.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "head", "L" + skull + ";", null, null));
+        MethodNode pick = method(c, ACC_PRIVATE, "pick", "(Ljava/lang/Object;)L" + skull + ";");
+        pick.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        pick.instructions.add(new TypeInsnNode(INSTANCEOF, skull));
+        pick.instructions.add(new InsnNode(POP));
+        pick.instructions.add(new TypeInsnNode(NEW, skull));
+        pick.instructions.add(new InsnNode(DUP));
+        pick.instructions.add(new InsnNode(ACONST_NULL));
+        pick.instructions.add(new MethodInsnNode(INVOKESPECIAL, skull, "<init>", "(Lnet/minecraft/client/model/geom/ModelPart;)V", false));
+        pick.instructions.add(new InsnNode(POP));
+        pick.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        pick.instructions.add(new TypeInsnNode(CHECKCAST, skull));
+        pick.instructions.add(new InsnNode(ARETURN));
+        MethodNode use = method(c, ACC_PRIVATE, "use", "()V");
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "test/Meshes", "head", "L" + skull + ";"));
+        for (int i = 0; i < 2; i++) use.instructions.add(new InsnNode(ACONST_NULL));
+        for (int i = 0; i < 3; i++) use.instructions.add(new InsnNode(ICONST_0));
+        use.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, skull, "renderToBuffer", draw, false));
+        use.instructions.add(new InsnNode(RETURN));
+        Mc1201Hierarchy h = hierarchy(c);
+        org.junit.jupiter.api.Assumptions.assumeTrue(McMembers1201.get(base) != null, "mc-members.index.gz not on the test classpath");
+
+        assertTrue(WidenedTypes.apply(c, "1.16.5", h) > 0);
+
+        assertEquals("L" + base + ";", c.fields.get(0).desc);
+        assertEquals("(Ljava/lang/Object;)L" + base + ";", pick.desc);
+        List<String> seen = new java.util.ArrayList<>();
+        for (MethodNode m : List.of(pick, use)) for (var in : m.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add((t.getOpcode() == INSTANCEOF ? "instanceof " : t.getOpcode() == NEW ? "new " : "cast ") + t.desc);
+            if (in instanceof MethodInsnNode m2) seen.add(m2.getOpcode() + " " + m2.owner + "." + m2.name + (m2.itf ? " itf" : ""));
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode f) seen.add("field " + f.desc);
+        }
+        assertEquals(List.of("instanceof " + skull, "new " + skull, INVOKESPECIAL + " " + skull + ".<init>", "cast " + base,
+                "field L" + base + ";", INVOKEVIRTUAL + " " + base + ".renderToBuffer"), seen);
+    }
+
+    /**
      * ATM8 client run 3: a 1.19.2 mod method takes a GuiComponent (Create's texture render, CyclopsCore's progress bar) and is handed a screen; in
      * 1.21.1 a screen is no LegacyGuiComponent, so the verifier rejected the caller. The value type becomes Object, an instance call on it goes to
      * GuiComponentCalls1192 (any receiver), and a mod HUD class still extends the stand-in.
@@ -1675,18 +1723,20 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
-    void directMinecraftCallsUseRenamedMemberTable() {
+    void removedPositionColorTexShaderGetterUsesTheLayerProgram() {
         String gameRenderer = "net/minecraft/client/renderer/GameRenderer";
         String shaderInstance = "net/minecraft/client/renderer/ShaderInstance";
         String desc = "()L" + shaderInstance + ";";
-        ClassNode c = cls("test/PalladiumIcon", "java/lang/Object");
+        ClassNode c = cls("test/ShaderIcon", "java/lang/Object");
         MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "shader", desc);
         m.instructions.add(new MethodInsnNode(INVOKESTATIC, gameRenderer, "getPositionColorTexShader", desc, false));
         m.instructions.add(new InsnNode(ARETURN));
 
         assertEquals(1, apply(c).calls);
-        assertNotNull(find(m, gameRenderer, "getPositionTexColorShader"),
-                "the 1.20.1 shader getter must be renamed to its 1.21.1 equivalent");
+        // not position_tex_color: that program numbers its attributes in another order than 1.20.1's POSITION_COLOR_TEX buffers
+        assertNotNull(find(m, MIGRATE + "PositionColorTexClient1201", "get"),
+                "the removed 1.20.1 shader getter must answer the layer's position_color_tex program");
+        assertNull(find(m, gameRenderer, "getPositionTexColorShader"));
         verify(c);
     }
 

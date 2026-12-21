@@ -509,5 +509,5 @@ is on and `modern` otherwise; switching the pack rebuilds the generated pack wit
 widths (the `ascii.png` column scan and `glyph_sizes.bin`), read whenever resources reload: like 1.7.10's `startGame`, the layer registers it with
 the mods' resource manager after preInit. Mods read these arrays by reflection to lay out text with their own renderers; MalisisCore's
 `MinecraftFont` keeps references to them, and while they were empty it drew every glyph 0 wide, so its screens showed no text (#667, scenario
-`malisis1710-gui-text`).
+`malisis1710`, part 2).
 

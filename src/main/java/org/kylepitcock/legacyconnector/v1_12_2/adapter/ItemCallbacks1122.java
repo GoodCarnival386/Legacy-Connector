@@ -711,7 +711,8 @@ final class ItemCallbacks1122 {
             legacy.addInformation(Stacks1122.fromModern(stack), level == null ? null : world(level), out,
                     legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag.mcc$of(flag != null && flag.isAdvanced()));
             // both versions' getItemToolTip drew every line below the name in grey (a formatting code in the line still wins)
-            for (String s : out) if (s != null && s != name) lines.add(net.minecraft.network.chat.Component.literal(s).withStyle(net.minecraft.ChatFormatting.GRAY));
+            for (String s : out) if (s != null && s != name) lines.add((org.kylepitcock.legacyconnector.core.PrivateUseColors.has(s) ? org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(s).copy()
+                    : net.minecraft.network.chat.Component.literal(s)).withStyle(net.minecraft.ChatFormatting.GRAY));
         } catch (RuntimeException | LinkageError e) {
             failure("addInformation", e);
         }
