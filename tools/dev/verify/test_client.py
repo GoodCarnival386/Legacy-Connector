@@ -201,6 +201,20 @@ class JarTest(unittest.TestCase):
             self.assertEqual(self.find("forestry", [d], "1.4.7"), (old, ""))
             self.assertEqual(self.find("forestry", [d], "1.12.2"), (new, ""))
 
+    def test_underscore_and_hyphen_folder_spellings(self):
+        """A folder named 1_2_5 or 1-4-7 marks its jars like 1.2.5 and 1.4.7 (a 1.4.7 line never takes the 1.2.5 build); a folder name that only
+        contains a version-like run (test-mods-1122) marks nothing."""
+        with tempfile.TemporaryDirectory() as d:
+            old, new, b173 = self.jars(d, "pool/1_2_5/RedPowerCore-2.0pr5b2.zip", "pool/1-4-7/RedPowerCore-2.0pr6.zip",
+                                       "pool/b1_7_3/RedPowerCore-x.zip")
+            self.assertEqual(client.jar_version(old), "1.2.5")
+            self.assertEqual(client.jar_version(new), "1.4.7")
+            self.assertEqual(client.jar_version(b173), "b1.7.3")
+            self.assertEqual(self.find("RedPowerCore", [d], "1.4.7"), (new, ""))
+            self.assertEqual(self.find("RedPowerCore", [d], "1.2.5"), (old, ""))
+            (plain,) = self.jars(d, "test-mods-1122/Some-mod.jar")
+            self.assertIsNone(client.jar_version(plain))
+
     def test_file_name_marks_the_version(self):
         """No version folders: the file name's first Minecraft version token decides; a family token (1.12) serves 1.12.2, and a mod's own
         version later in the name (ecologics 1.18.2-1.7.11) is not read as Minecraft 1.7."""
