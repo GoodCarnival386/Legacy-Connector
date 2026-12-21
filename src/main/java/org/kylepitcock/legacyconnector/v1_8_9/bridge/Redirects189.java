@@ -12,6 +12,8 @@ import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemBlock;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.util.ActionResult;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumHand;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.SoundCategory;
@@ -129,6 +131,36 @@ public final class Redirects189 {
             Map.entry("tile.piston.in", "block.piston.contract"));
 
     private Redirects189() {}
+
+    // ------------------------------------------------------------------ results of bridged hooks (called from the loader's bridge methods)
+
+    /** The answer for the off hand, where the 1.8 hook is not run: kind 0 an {@code ActionResult<ItemStack>} that passes, 1 an {@code EnumActionResult.PASS}. */
+    public static Object handPass(Object player, Object hand, int kind) {
+        if (kind == 1) return EnumActionResult.PASS;
+        EntityPlayer p = (EntityPlayer) player;
+        return new ActionResult<ItemStack>(EnumActionResult.PASS, p.getHeldItem((EnumHand) hand));
+    }
+
+    /** {@code Item.onItemUse}'s boolean: used the item or not. */
+    public static Object actionResult(boolean used) {
+        return used ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
+    }
+
+    /** {@code Item.onItemRightClick}'s stack: the new held stack (null meant nothing held). A different stack replaces the held one and counts as used. */
+    public static Object rightClickResult(Object result, Object player, Object hand) {
+        EntityPlayer p = (EntityPlayer) player;
+        EnumHand h = (EnumHand) hand;
+        ItemStack held = p.getHeldItem(h);
+        ItemStack r = result == null ? ItemStack.EMPTY : (ItemStack) result;
+        if (r == held) return new ActionResult<ItemStack>(EnumActionResult.PASS, r);
+        p.setHeldItem(h, r);
+        return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, r);
+    }
+
+    /** A mob sound hook's name as the event ({@code null} stays {@code null}: no sound). */
+    public static Object soundOf(Object name) {
+        return name == null ? null : sound((String) name);
+    }
 
     // ------------------------------------------------------------------ sounds
 
