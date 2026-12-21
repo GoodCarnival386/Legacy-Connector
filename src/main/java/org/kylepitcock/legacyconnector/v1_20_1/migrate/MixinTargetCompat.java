@@ -478,6 +478,14 @@ public final class MixinTargetCompat {
         return b != null ? b : NO_INDICES.duplicate();
     }
 
+    /**
+     * {@code RenderedBuffer.isEmpty()} of 1.20.1 and older: whether the builder got no vertices. 1.21.1's {@code build()} answers null instead of an
+     * empty mesh, so a null mesh is empty too.
+     */
+    public static boolean meshIsEmpty(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        return mesh == null || mesh.drawState().vertexCount() == 0;
+    }
+
     /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */
     private static final java.util.Set<com.mojang.blaze3d.vertex.MeshData.DrawState> SORTED_DRAW_STATES =
             java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().concurrencyLevel(2).makeMap());
