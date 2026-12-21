@@ -875,3 +875,13 @@ net/minecraft/world/level/chunk/LevelChunkSection	<init>	(ILnet/minecraft/world/
 # super.randomizePose(stand, Random) from a 1.18.2 armor stand item (the restored 1.19.2 base is empty); DigDurabilityEnchantment.shouldIgnoreDurabilityDrop with a Random
 net/minecraft/world/item/ArmorStandItem	randomizePose	(Lnet/minecraft/world/entity/decoration/ArmorStand;Ljava/util/Random;)V@special	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	basePose	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment	shouldIgnoreDurabilityDrop	(Lnet/minecraft/world/item/ItemStack;ILjava/util/Random;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	ignoreDurabilityDrop	-
+# ChatComponent.addMessage(text, id) of 1.18.2 (an @Invoker: Immersive Engineering's replaced chat lines); CompiledChunk.hasLayer / isCompletelyEmpty (accessors)
+net/minecraft/client/gui/components/ChatComponent	addMessage	(Lnet/minecraft/network/chat/Component;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Chat1165	addMessage	-
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection	$get$hasLayer	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	startedLayers	-
+net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection	$set$isCompletelyEmpty	(Z)V	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	setCompletelyEmpty	-
+# CreateWorldScreen.difficultyButton / difficulty (accessors; 1.21.1: the game tab's button, the UI state); entityData set/get, so the
+# DATA_EFFECT_COLOR_ID stand-in key becomes the effect particle list (Entities1165, as the 1.16.5 stage; Client Tweaks hides its own particles so)
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$get$difficultyButton	()Lnet/minecraft/client/gui/components/CycleButton;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	difficultyButton	-
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$set$difficulty	(Lnet/minecraft/world/Difficulty;)V	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	setDifficulty	-
+net/minecraft/network/syncher/SynchedEntityData	set	(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setData	-
+net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getData	-

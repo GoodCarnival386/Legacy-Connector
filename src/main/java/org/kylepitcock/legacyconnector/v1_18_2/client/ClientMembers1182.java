@@ -123,4 +123,48 @@ public final class ClientMembers1182 {
         consumer.addVertex(pose, x, (float) y, z).setColor(r, g, b, a).setUv(u, v)
                 .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
+
+    /**
+     * 1.18.2's {@code CompiledChunk.hasLayer} (the layers a buffer was started for): 1.21.1's compiled section keeps one set, {@code hasBlocks}, of the
+     * layers it draws, and a layer a mod marks started is one it fills.
+     */
+    public static java.util.Set<net.minecraft.client.renderer.RenderType> startedLayers(net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection section) {
+        return section.hasBlocks;
+    }
+
+    /** 1.18.2's {@code CompiledChunk.isCompletelyEmpty} write: 1.21.1 derives that from {@code hasBlocks}, which the mod fills as well. */
+    public static void setCompletelyEmpty(net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection section, boolean empty) {
+    }
+
+    /**
+     * 1.18.2's {@code CreateWorldScreen.difficultyButton}: 1.21.1 builds that cycle button in the game tab, a child of the screen while the tab shows
+     * (the first tab, so at init). A detached button stands in when the tab is not showing, so a mod setting its value or lock changes nothing.
+     */
+    public static net.minecraft.client.gui.components.CycleButton<net.minecraft.world.Difficulty> difficultyButton(
+            net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen) {
+        for (net.minecraft.client.gui.components.events.GuiEventListener child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.CycleButton<?> button && button.getValue() instanceof net.minecraft.world.Difficulty) {
+                @SuppressWarnings("unchecked")
+                net.minecraft.client.gui.components.CycleButton<net.minecraft.world.Difficulty> found = (net.minecraft.client.gui.components.CycleButton<net.minecraft.world.Difficulty>) button;
+                return found;
+            }
+        }
+        return net.minecraft.client.gui.components.CycleButton.builder(net.minecraft.world.Difficulty::getDisplayName)
+                .withValues(net.minecraft.world.Difficulty.values()).withInitialValue(screen.getUiState().getDifficulty())
+                .create(0, 0, 0, 0, net.minecraft.network.chat.Component.translatable("options.difficulty"));
+    }
+
+    /** 1.18.2's {@code CreateWorldScreen.difficulty} write: 1.21.1 keeps the world's settings in the screen's UI state, which updates the button. */
+    public static void setDifficulty(net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen, net.minecraft.world.Difficulty difficulty) {
+        screen.getUiState().setDifficulty(difficulty);
+    }
+
+    /**
+     * 1.16 to 1.18's {@code VideoSettingsScreen.OPTIONS}, the option list the screen laid out: 1.21.1 builds its list from {@code options(Options)} at
+     * each init, so a mod replacing entries (TipTheScales: the GUI scale cycle with a slider, which 1.21.1's own GUI scale already is) gets a list of
+     * its own, empty, and the screen keeps 1.21.1's options.
+     */
+    public static org.kylepitcock.legacyconnector.v1_16_5.client.Option1165[] videoOptions() {
+        return new org.kylepitcock.legacyconnector.v1_16_5.client.Option1165[0];
+    }
 }
