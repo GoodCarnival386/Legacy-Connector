@@ -515,8 +515,14 @@ successor). Not tested in a game client.
   is a 1.12.2 `ViewFrustum` that passes every section the game marks dirty through `markBlocksForUpdate` with the section's block range, so a
   mod that hooks it marks its own chunks (SecurityCraft's `ViewFrustumMixin`); `updateChunkPositions` does nothing, since the game moves its
   sections itself. Sodium replaces the level renderer's dirty-marking methods, so under Sodium the sections come from its
-  `SodiumWorldRenderer.scheduleRebuildForChunk` (`compat/SodiumSectionDirtyMixin`). A hidden client ran the generic path, with and without the performance mods, before the section rebuild, the Sodium
-  lists and the mod-chosen chunks were added; those are not tested in a client yet, and neither is SecurityCraft's own frame block.
+  `SodiumWorldRenderer.scheduleRebuildForChunk` (`compat/SodiumSectionDirtyMixin`). The view stands at the entity's eyes (a new 1.21.1
+  `Camera` starts at eye height 0 until it ticks), and while it draws, the level renderer's rebinds of the main target also set the
+  viewport: `renderLevel` otherwise keeps the window-sized entity outline target's viewport, and entities and block entities land at window
+  scale in a smaller target. `SecondWorldView.lastFrameReport()` (with `-Dlegacyconnector.secondViewProbe=true` or `setProbing(true)`; off by
+  default, since it reads the depth buffer back) says what the last frame drew and where its first block entity landed. A hidden client ran the generic path, with and without the performance mods, before the section rebuild, the Sodium
+  lists and the mod-chosen chunks were added. The client scenario `securitycraft1122-frame` (a stand's view of a chest, then a frame of
+  one mod-chosen chunk) passes with and without the performance mods; the out-of-grid compile and SecurityCraft's own frame block are
+  not tested in a client yet.
 
 Not tested in a game client.
 

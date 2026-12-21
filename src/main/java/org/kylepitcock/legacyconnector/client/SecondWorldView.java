@@ -214,7 +214,8 @@ public final class SecondWorldView {
             lr.yTransparentOld = position.y;
             lr.zTransparentOld = position.z;
             PROBE.setLength(0);
-            probeRotation = rotation;
+            probeFirst = null;
+            probeRotation = probing ? rotation : null;
             probeProjection = projection;
             probeCamera = position;
             try {
@@ -222,7 +223,7 @@ public final class SecondWorldView {
             } finally {
                 probeRotation = null;
             }
-            lastFrame = frameReport(lr, view) + " entry " + entry + " after drawBuffer "
+            if (probing) lastFrame = frameReport(lr, view) + " entry " + entry + " after drawBuffer "
                     + (org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.frameBufferId)
                     + " projection " + RenderSystem.getProjectionMatrix().equals(projection, 1.0E-5F)
                     + " modelViewIdentity " + isIdentity(RenderSystem.getModelViewMatrix())
@@ -268,30 +269,44 @@ public final class SecondWorldView {
         }
     }
 
-    /** Where the first block entity of the frame's sections falls on screen (normalized device coordinates of its center). */
+    /**
+     * Diagnostics of whole second views for client scenarios ({@link #lastFrameReport}): off by default (the report reads the depth buffer back,
+     * which stalls the frame); {@code -Dlegacyconnector.secondViewProbe=true} or {@link #setProbing} turns it on.
+     */
+    private static boolean probing = org.kylepitcock.legacyconnector.core.flags.Flags.SECOND_VIEW_PROBE.on();
+
+    public static void setProbing(boolean on) {
+        probing = on;
+    }
+
+    /** Where the first block entity of the frame's sections (or, under a renderer with its own lists, the first one drawn) falls on screen (normalized device coordinates of its center). */
     private static String firstOnScreen(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.world.phys.Vec3 position, Matrix4f rotation,
             Matrix4f projection, com.mojang.blaze3d.pipeline.RenderTarget target) {
+        net.minecraft.core.BlockPos p = null;
         for (var section : lr.visibleSections) {
-            for (var be : section.getCompiled().getRenderableBlockEntities()) {
-                var p = be.getBlockPos();
-                var v = new org.joml.Vector4f((float) (p.getX() + 0.5 - position.x), (float) (p.getY() + 0.5 - position.y),
-                        (float) (p.getZ() + 0.5 - position.z), 1.0F);
-                new Matrix4f(projection).mul(rotation).transform(v);
-                float nx = v.x / v.w, ny = v.y / v.w, nz = v.z / v.w;
-                double dx = p.getX() + 0.5 - position.x, dy = p.getY() + 0.5 - position.y, dz = p.getZ() + 0.5 - position.z;
-                String depth = " depthAtPixel offscreen";
-                int px = (int) ((nx * 0.5F + 0.5F) * target.width), py = (int) ((ny * 0.5F + 0.5F) * target.height);
-                if (v.w > 0 && px >= 0 && py >= 0 && px < target.width && py < target.height) {
-                    // the target is still bound: the depth buffer at the block entity's pixel against its own depth (window space)
-                    float[] d = new float[1];
-                    org.lwjgl.opengl.GL11.glReadPixels(px, py, 1, 1, org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT, org.lwjgl.opengl.GL11.GL_FLOAT, d);
-                    depth = String.format(java.util.Locale.ROOT, " pixel %d %d depthAtPixel %.6f ownDepth %.6f", px, py, d[0], nz * 0.5F + 0.5F);
-                }
-                return String.format(java.util.Locale.ROOT, " firstNdc %.2f %.2f %.2f w %.2f distance %.2f direction %.2f %.2f %.2f", nx, ny, nz, v.w,
-                        Math.sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz) + depth;
+            var bes = section.getCompiled().getRenderableBlockEntities();
+            if (!bes.isEmpty()) {
+                p = bes.get(0).getBlockPos();
+                break;
             }
         }
-        return " firstNdc none";
+        if (p == null) p = probeFirst; // a renderer with its own section lists (Sodium) leaves the level's visible list empty
+        if (p == null) return " firstNdc none";
+        var v = new org.joml.Vector4f((float) (p.getX() + 0.5 - position.x), (float) (p.getY() + 0.5 - position.y),
+                (float) (p.getZ() + 0.5 - position.z), 1.0F);
+        new Matrix4f(projection).mul(rotation).transform(v);
+        float nx = v.x / v.w, ny = v.y / v.w, nz = v.z / v.w;
+        double dx = p.getX() + 0.5 - position.x, dy = p.getY() + 0.5 - position.y, dz = p.getZ() + 0.5 - position.z;
+        String depth = " depthAtPixel offscreen";
+        int px = (int) ((nx * 0.5F + 0.5F) * target.width), py = (int) ((ny * 0.5F + 0.5F) * target.height);
+        if (v.w > 0 && px >= 0 && py >= 0 && px < target.width && py < target.height) {
+            // the target is still bound: the depth buffer at the block entity's pixel against its own depth (window space)
+            float[] d = new float[1];
+            org.lwjgl.opengl.GL11.glReadPixels(px, py, 1, 1, org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT, org.lwjgl.opengl.GL11.GL_FLOAT, d);
+            depth = String.format(java.util.Locale.ROOT, " pixel %d %d depthAtPixel %.6f ownDepth %.6f", px, py, d[0], nz * 0.5F + 0.5F);
+        }
+        return String.format(java.util.Locale.ROOT, " firstNdc %.2f %.2f %.2f w %.2f distance %.2f direction %.2f %.2f %.2f", nx, ny, nz, v.w,
+                Math.sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz) + depth;
     }
 
     private static boolean isIdentity(Matrix4f m) {
@@ -301,6 +316,7 @@ public final class SecondWorldView {
     // diagnostics of the frame being drawn: the matrices its batches and block entities were drawn with
     private static Matrix4f probeRotation, probeProjection;
     private static net.minecraft.world.phys.Vec3 probeCamera = net.minecraft.world.phys.Vec3.ZERO;
+    private static net.minecraft.core.BlockPos probeFirst;
     private static final StringBuilder PROBE = new StringBuilder();
 
     /** A batch of the frame is being drawn: are RenderSystem's matrices the frame's? (Diagnostics; called only during a whole view.) */
@@ -318,6 +334,7 @@ public final class SecondWorldView {
         if (probeRotation == null || PROBE.length() > 900) return;
         var m = pose.last().pose();
         var p = be.getBlockPos();
+        if (probeFirst == null) probeFirst = p.immutable();
         // renderLevel translated the pose by (pos - camera position): the camera position it used, against this frame's camera
         PROBE.append(String.format(java.util.Locale.ROOT, " be %s translate %.3f %.3f %.3f usedCamera %.3f %.3f %.3f frameCamera %.3f %.3f %.3f rotation %.2f %.2f %.2f / %.2f %.2f %.2f / %.2f %.2f %.2f",
                 p.toShortString(), m.m30(), m.m31(), m.m32(), p.getX() - m.m30(), p.getY() - m.m31(), p.getZ() - m.m32(),
