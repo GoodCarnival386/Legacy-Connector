@@ -331,6 +331,10 @@ public final class Mc1201Hierarchy {
             out.addAll(p.interfaces);
         }
         String standIn = STAND_IN_SUPERS.get(name);
+        // the base class generated beside a 1.16 subclass of a class that is a record now ($LegacyDimensionType, $LegacyItemPredicate): the subclass's
+        // superclass is swapped to it before its bodies are rewritten, so without its host above it the inherited rows (a 1.16 DimensionType
+        // subclass's own read of DEFAULT_END, an override of a renamed method) never reached the subclass
+        if (standIn == null && p == null) standIn = generatedRecordBase(name);
         // a stand-in of a forward stage's helper packages (stand-in-supers.tsv): it is in no index, and a mod class extending it (a 1.16 mod's Forge 36
         // Slider subclass) got none of the rows of the Minecraft class above it (render(PoseStack, ...), blit, drawCenteredString)
         if (standIn == null && p == null && (shim == null || !shim.contains(name))) standIn = standInSupers().get(name);
@@ -347,6 +351,13 @@ public final class Mc1201Hierarchy {
             if (library != null) out.addAll(library.supers());
         }
         return out;
+    }
+
+    /** The record above a base class the translation generates in a mod's package (RecordStandIns1165, ItemPredicateStandIn1201), or null. */
+    static String generatedRecordBase(String name) {
+        if (name.indexOf("/$Legacy") < 0) return null;
+        if (name.endsWith("/$LegacyItemPredicate")) return "net/minecraft/advancements/critereon/ItemPredicate";
+        return RecordStandIns1165.hostOf(name);
     }
 
     /**
@@ -587,7 +598,7 @@ public final class Mc1201Hierarchy {
         // the layer's own classes (shim index) are known: a recipe implementing the layer's IShapedRecipe reaches Recipe through it, and was taken for a class
         // of an absent library, so it got none of the defaults its 1.21.1 interfaces need (CraftingRecipe.category)
         if (!mod.containsKey(name) && !mc().containsKey(name) && !peers.containsKey(name) && !STAND_IN_SUPERS.containsKey(name)
-                && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name))) {
+                && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name)) && generatedRecordBase(name) == null) {
             // the mod loader (FancyModLoader) does not depend on Minecraft: none of its types leads to a game class. A mod's own config spec (Forge's
             // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
             if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/")) return 0;
@@ -706,6 +717,8 @@ public final class Mc1201Hierarchy {
             // a class of the layer (IShapedRecipe): the index says what it implements; its supertypes are walked below
             Integer access = shim.get(name).methods.get(key);
             if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
+        } else if (generatedRecordBase(name) != null) {
+            // a generated record base declares constructors only: what is implemented is decided above it (supers names the record)
         } else {
             var library = NativeClasses1201.info(name);
             if (library == null) return !STAND_IN_SUPERS.containsKey(name);
