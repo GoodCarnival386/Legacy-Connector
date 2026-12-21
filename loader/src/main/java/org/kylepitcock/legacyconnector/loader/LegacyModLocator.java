@@ -888,6 +888,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LoaderFlags.FORGE1201_SERVICES.set(String.join(",", forge1201Services));
             if (!forge1201Services.isEmpty()) LOG.info("Legacy Connector: legacy ModLauncher service(s) run before the game starts: {}", forge1201Services);
             Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
+            for (String line : org.kylepitcock.legacyconnector.loader.transform.SourceCoremodNotes.apply(loading)) LOG.warn("Legacy Connector: {}", line);
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);
                 if (q == null) continue;
