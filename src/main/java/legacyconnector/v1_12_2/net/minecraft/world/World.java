@@ -488,6 +488,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 byChunk.computeIfAbsent(e.chunkPosition().toLong(), k -> new ArrayList<>()).add(e);
             }
             w.mcc$liveByChunk = byChunk;
+            // entities generators spawned into chunks the level has not added yet (pruned above: none of these is in the level): 1.12 listed them
+            // at once, and mods count by this list (The Betweenlands' spawner re-counts its mobs from it every tick, so without them its caps
+            // read a fraction of what stands in the generated area and let it spawn several times over)
+            for (Entity pending : w.mcc$generated) out.add(pending);
         } else if (live != null && live.isClientSide()) {
             for (var e : org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.entities(live)) out.add(EntityBridge1122.wrap(e));
         } else {
