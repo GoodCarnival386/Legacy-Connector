@@ -481,6 +481,9 @@ successor). Not tested in a game client.
   toast is a modded one), the game's lookups (a system toast updating itself) search it, and the game draws it in place of the modern stack.
   A modern toast wider or taller than 1.12.2's 160 by 32 slot (a long or multi-line system toast) is scaled down to fit the slot, against
   its right edge (`LegacyToasts1122.fitInSlot`), so it covers neither the next slot nor the screen edge.
+- **Tutorial toasts.** A mod builds 1.12.2's `TutorialToast(Icons, title, subtitle, progressBar)` (VoxelMap): it is the modern tutorial toast
+  with the icon of the same name, `hide()` and `setProgress()` drive it. 1.12.2's tutorial itself (`Minecraft.getTutorial()`, the steps) is
+  still synthesized.
 - **Server ping.** `NetworkManager.createNetworkManagerAndConnect` opens a modern client connection; the mod's status handshake
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
