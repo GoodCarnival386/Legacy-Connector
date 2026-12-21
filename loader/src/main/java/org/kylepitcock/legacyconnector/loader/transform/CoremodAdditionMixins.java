@@ -72,7 +72,7 @@ public final class CoremodAdditionMixins {
      */
     static int addTo(LegacyJar jar, Map<String, byte[]> classes, ShimIndex shim) {
         List<CoremodHookScan.Change> changes = CHANGES.get(jar.version.id());
-        if (changes == null || !jar.hasMods()) return 0;
+        if (changes == null || !jar.hasMods() && jar.containerMod == null) return 0;
         Map<String, ClassNode> mixins = new LinkedHashMap<>();
         Set<String> done = new HashSet<>();
         McpMappings mappings = McpMappings.forVersion(jar.version);

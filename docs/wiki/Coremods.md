@@ -165,7 +165,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    added field a hook's result is stored into. Methods a jar's own transformer adds without an interface (Inventory Tweaks' `invtweaks$*` container
    methods) go into the same kind of mixin, unless the shim class already declares that name. The linker treats every public instance method of the
    jar's generated mixins as present on the target class and its subclasses (`Hierarchy.addMixinMethod`), so the mod's own calls reach the added method
-   instead of a missing-member stub. Not applied: static members, constructors, and methods another jar's transformer adds without an interface
+   instead of a missing-member stub. A coremod jar without `@Mod` gets these mixins too when it is listed by its plugin's mod container
+   ([Architecture](Architecture.md), `CoreModContainers`): a game library has no `neoforge.mods.toml` to register them in. Not applied: static members, constructors, and methods another jar's transformer adds without an interface
    (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
    **In-place swaps** (`CoremodInPlaceSwaps`, 1.7.10 shim): a transformer that *replaced* a method the shim class declares, rather than inserting a call
    into it, is applied in the same mixin. Player API turns `EntityPlayerSP.onUpdate()` into `ClientPlayerAPI.onUpdate(this)` and keeps the original body

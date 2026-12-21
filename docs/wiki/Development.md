@@ -771,7 +771,8 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 - It runs `./gradlew checkLegacyMod -PlegacyJar=... -PcheckJson=<file>` on all jars as ONE mod set (mods that extend each other link), then
   merges the per-jar records into `docs/data/mods.json` with source `probe`.
 - `links` (every reference resolves; missing legacy API is synthesized) becomes status `loads`, `unresolved` becomes `fails` with the first
-  unresolved references in the note. Library jars without a mod are not listed.
+  unresolved references in the note. Library jars without a mod are not listed; a coremod jar listed by its plugin's mod container
+  (`CoreModContainers`, Player API) counts as a mod: its record's mod has `"source": "coremod container"`, and the site note says so.
 - **Three more kinds, in no percentage or two of them** (since 0.5.2; the site shows `native` and `engine` as non-rating statuses, left out of every
   percentage, every card's mod count and the pie chart's total, but still searchable and filterable):
   - `engine` ("Engine mod: not needed"): a renderer, performance, bug-fix, ID-extender, mixin-loader or profiler mod the layer never hosts, on ANY version. The list is
