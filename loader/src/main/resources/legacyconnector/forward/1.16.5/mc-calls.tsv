@@ -269,12 +269,19 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	createProper	(IIIIII)Ln
 net/minecraft/world/level/levelgen/structure/BoundingBox	expand	(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	expand	(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)V
 net/minecraft/world/level/levelgen/structure/BoundingBox	getUnknownBox	()Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	=	infinite
 net/minecraft/world/level/levelgen/structure/BoundingBox	move	(III)V	=ret	-	(III)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
+net/minecraft/world/level/levelgen/structure/BoundingBox	move	(Lnet/minecraft/core/Vec3i;)V	=ret	-	(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
 net/minecraft/world/level/levelgen/structure/BoundingBox	getCenter	()Lnet/minecraft/core/Vec3i;	=	getCenter	()Lnet/minecraft/core/BlockPos;
 net/minecraft/core/BlockPos	distSqr	(Lnet/minecraft/core/Position;Z)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	distSqrPos	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/core/Position;Z)D
 net/minecraft/core/Vec3i	distSqr	(Lnet/minecraft/core/Position;Z)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	distSqrPos	(Lnet/minecraft/core/Vec3i;Lnet/minecraft/core/Position;Z)D
 net/minecraft/world/level/chunk/ChunkAccess	setBlockEntity	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkSetBlockEntity	(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
 net/minecraft/world/level/chunk/LevelChunk	setBlockEntity	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkSetBlockEntity	(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
 net/minecraft/world/level/chunk/ProtoChunk	setBlockEntity	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkSetBlockEntity	(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+# mineshaft piece planks and fence (1.18 moved them to the mineshaft type; mods' invokers read them): Mineshaft1165
+net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftPiece	getPlanksBlock	()Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mineshaft1165	getPlanksBlock	(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;)Lnet/minecraft/world/level/block/state/BlockState;
+net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftPiece	getFenceBlock	()Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Mineshaft1165	getFenceBlock	(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;)Lnet/minecraft/world/level/block/state/BlockState;
+# direct chunk writes during generation: a chunk still filling its terrain on a background thread is left out (ChunkWrites1165)
+net/minecraft/world/level/chunk/ChunkAccess	setBlockState	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkWrites1165	setBlockState	(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;
+net/minecraft/world/level/chunk/ProtoChunk	setBlockState	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkWrites1165	setBlockState	(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;
 net/minecraft/server/level/ServerChunkCache	$get$generator	()Lnet/minecraft/world/level/chunk/ChunkGenerator;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	generator	(Lnet/minecraft/server/level/ServerChunkCache;)Lnet/minecraft/world/level/chunk/ChunkGenerator;
 net/minecraft/world/level/block/state/BlockState	removedByPlayer	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	=	onDestroyedByPlayer
 net/minecraft/world/item/Item	getItem	()Lnet/minecraft/world/item/Item;	=	asItem
@@ -801,6 +808,12 @@ com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylepitcock/leg
 com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	popNextBuffer	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	popNextBuffer	-
+# a mod's raw texture binds: also the shader texture slot of the active unit (1.16 draws sampled what each GL unit had bound)
+com/mojang/blaze3d/platform/GlStateManager	_bindTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+com/mojang/blaze3d/systems/RenderSystem	bindTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+net/minecraft/client/renderer/texture/AbstractTexture	bind	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bindTexture	-
+org/lwjgl/opengl/GL11	glBindTexture	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glBindTexture	-
+org/lwjgl/opengl/GL11C	glBindTexture	(II)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glBindTexture	-
 # 1.16 BufferBuilder's queue of finished draws and its buffer (AT-widened fields; VoxelMap's MeshData reads the last draw's count and slices the buffer):
 # the draw the last end() kept
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$vertexCounts	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	vertexCounts	-
@@ -835,6 +848,7 @@ net/minecraft/client/gui/screens/Screen	renderToolTip	(Lcom/mojang/blaze3d/verte
 # screen calls (session mc1165-fc-screens, 2026-12-18; helpers v1_16_5/client/ScreenCalls1165): chat sent from a screen (1.19: ChatScreen.handleChatInput),
 # Forge 36's screen factory lookup with the window id and title, and drawing methods that take a GuiGraphics since 1.20
 net/minecraft/client/gui/screens/Screen	sendMessage	(Ljava/lang/String;Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	sendMessage	-
+net/minecraft/client/gui/screens/Screen	sendMessage	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	sendMessage	-
 net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	getScreenFactory	-
 net/minecraft/client/gui/screens/LevelLoadingScreen	renderChunks	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/server/level/progress/StoringChunkProgressListener;IIII)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	renderChunks	-
 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderFloatingItem	(Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	renderFloatingItem	-
@@ -1011,6 +1025,8 @@ net/minecraft/util/valueproviders/UniformInt	of	(II)Lnet/minecraft/util/valuepro
 # worldgen round 2 (2026-12-17): 1.16 single pool elements took the processor list as a Supplier (1.18: a holder; 1.21: plus liquid settings): a mod's own element (PoolElements1165)
 net/minecraft/world/level/levelgen/structure/pools/SinglePoolElement	<init>	(Lcom/mojang/datafixers/util/Either;Ljava/util/function/Supplier;Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.holder@1,2,Round4Compat.defaultLiquid@2	(Lcom/mojang/datafixers/util/Either;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;Ljava/util/Optional;)V
 net/minecraft/world/level/levelgen/structure/pools/LegacySinglePoolElement	<init>	(Lcom/mojang/datafixers/util/Either;Ljava/util/function/Supplier;Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.holder@1,2,Round4Compat.defaultLiquid@2	(Lcom/mojang/datafixers/util/Either;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;Ljava/util/Optional;)V
+# 1.16's processors field (a supplier; 1.18: a holder), read by a mod's own element or its accessor (PoolElements1165.processors)
+net/minecraft/world/level/levelgen/structure/pools/SinglePoolElement	$get$processors	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165	processors	(Lnet/minecraft/world/level/levelgen/structure/pools/SinglePoolElement;)Ljava/util/function/Supplier;
 net/minecraft/world/level/levelgen/structure/pools/StructurePoolElement	processorsCodec	()Lcom/mojang/serialization/codecs/RecordCodecBuilder;	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165	processorsCodec	()Lcom/mojang/serialization/codecs/RecordCodecBuilder;
 net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType;	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165	registerType	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType;
 # worldgen round 2 (2026-12-17): 1.16 template and pool element sizes were block positions (1.17: Vec3i); the call answers a BlockPos again
@@ -1562,7 +1578,8 @@ net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	renderGhostRecipe	(Lcom/mojang/blaze3d/vertex/PoseStack;IIZF)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIZF)V
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIII)V
 net/minecraft/client/gui/screens/options/OptionsSubScreen	tooltipAt	(Lnet/minecraft/client/gui/components/OptionsList;II)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltipAt	-
-net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderBg	-
+# super calls only: a virtual this.renderBg(...) of a jar's widget keeps dispatching to its subclasses' overrides
+net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V@special	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderBg	-
 # 1.16 TooltipAccessor.getTooltip() of the option slider and button (1.21.1 AbstractWidget.getTooltip() has the name); OptionsRowList.Row.big
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
@@ -1906,6 +1923,13 @@ org/lwjgl/opengl/GL11	glPopAttrib	()V	org/kylepitcock/legacyconnector/v1_16_5/cl
 org/lwjgl/opengl/GL11	glTexEnvi	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvi	-
 org/lwjgl/opengl/GL11	glTexEnvf	(IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvf	-
 org/lwjgl/opengl/GL11	glGetTexEnvi	(II)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetTexEnvi	-
+org/lwjgl/opengl/GL11	glTexEnvfv	(IILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvfv	-
+org/lwjgl/opengl/GL11	glTexEnvfv	(II[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvfv	-
+# 1.16's texturing switch of the active unit (1.17 dropped it): kept per unit for the multi-texture program
+com/mojang/blaze3d/systems/RenderSystem	enableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	enableTexture	-
+com/mojang/blaze3d/systems/RenderSystem	disableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	disableTexture	-
+com/mojang/blaze3d/platform/GlStateManager	_enableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	enableTexture	-
+com/mojang/blaze3d/platform/GlStateManager	_disableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	disableTexture	-
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
 org/lwjgl/opengl/GL11	glPushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushMatrix	-
 org/lwjgl/opengl/GL11	glPopMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopMatrix	-
@@ -3147,6 +3171,11 @@ net/minecraft/world/level/levelgen/feature/Feature	isAir	(Lnet/minecraft/world/l
 net/minecraft/world/level/levelgen/feature/TreeFeature	isAir	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Members1182	featureIsAir
 net/minecraft/world/level/levelgen/feature/Feature	isDirt	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isDirt
 net/minecraft/world/level/levelgen/feature/TreeFeature	isDirt	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isDirt
+# 1.16's isStone(Block); a mod ore feature's doPlace and a mod fungus feature's placeStem/placeHat took the level as a LevelAccessor and a Random
+net/minecraft/world/level/levelgen/feature/Feature	isStone	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isStone
+net/minecraft/world/level/levelgen/feature/OreFeature	doPlace	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/world/level/levelgen/feature/configurations/OreConfiguration;DDDDDDIIIII)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	oreDoPlace	-
+net/minecraft/world/level/levelgen/feature/HugeFungusFeature	placeStem	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/world/level/levelgen/feature/HugeFungusConfiguration;Lnet/minecraft/core/BlockPos;IZ)V	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	fungusPlaceStem	-
+net/minecraft/world/level/levelgen/feature/HugeFungusFeature	placeHat	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/world/level/levelgen/feature/HugeFungusConfiguration;Lnet/minecraft/core/BlockPos;IZ)V	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	fungusPlaceHat	-
 net/minecraft/world/level/levelgen/feature/TreeFeature	isGrassOrDirtOrFarmland	(Lnet/minecraft/world/level/LevelSimulatedReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	isGrassOrDirtOrFarmland
 net/minecraft/world/level/levelgen/feature/TwistingVinesFeature	place	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/core/BlockPos;III)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	twistingVinesPlace
 net/minecraft/world/level/levelgen/feature/NetherForestVegetationFeature	place	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/BlockPileConfiguration;II)Z	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	netherVegetationPlace
@@ -3693,6 +3722,11 @@ net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DI
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V@special	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$islandNoise	()Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	islandNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountY	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkHeight	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkWidth	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkWidth	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountX	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountX	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountZ	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountX	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	generateBaseState	(DI)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	generateBaseState	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;DI)Lnet/minecraft/world/level/block/state/BlockState;
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$settings	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	settings	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Ljava/util/function/Supplier;
 # 1.16's WorldRenderer.renderChunks (the sections drawn this frame, as entries) and chunksToCompile (the sections queued for compiling): mods that
 # render another place put their own sections there for their render (RenderChunks1165: the first is a list over 1.21.1's visibleSections, the
@@ -3719,3 +3753,28 @@ net/minecraft/core/WritableRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/
 net/minecraft/core/WritableRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
 net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
 net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
+# a mod's write of 1.16's FlatLevelGeneratorSettings.STRUCTURE_FEATURES (a copy holding its structure): the layer's superflat structure map takes it (reads: mc-fields.tsv)
+net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	$put$STRUCTURE_FEATURES	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	setFlatStructureFeatures	-
+# 1.16's BrainUtil melee reach (twice the attacker's width, squared, plus the target's width); 1.21.1 measures it on Mob
+net/minecraft/world/entity/ai/behavior/BehaviorUtils	isWithinMeleeAttackRange	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	isWithinMeleeAttackRange	-
+# 1.16's MobSpawnSettings.Builder.playerCanSpawn field (Architectury's accessor): the flag setPlayerCanSpawn() records
+net/minecraft/world/level/biome/MobSpawnSettings$Builder	$get$playerCanSpawn	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	builderPlayerCanSpawn	-
+net/minecraft/world/level/biome/MobSpawnSettings$Builder	$set$playerCanSpawn	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	setBuilderPlayerCanSpawn	-
+# 1.16 entity members a mod's own entity class reaches by inheritance: the glowing field, an arrow's fixed colour, the default loot table's id
+net/minecraft/world/entity/Entity	$get$glowing	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	glowingTag	-
+net/minecraft/world/entity/Entity	$set$glowing	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setGlowingTag	-
+net/minecraft/world/entity/projectile/Arrow	setFixedColor	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowSetFixedColor	-
+net/minecraft/world/entity/LivingEntity	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	defaultLootTable	-
+# worldgen tail (2026-12-21): a column bounding box, a structure block's load, registry writes answering the value, a dragon fight subclass,
+# the chunk player provider's stream
+net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	columnBox	(IIII)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
+net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;Z)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	loadStructure	-
+net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerValue	-
+net/minecraft/core/WritableRegistry	registerOrOverride	(Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerOrOverrideValue	-
+net/minecraft/core/MappedRegistry	registerOrOverride	(Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerOrOverrideValue	(Lnet/minecraft/core/WritableRegistry;Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;
+net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V@special	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.dragonFightData@2	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/world/level/dimension/end/EndDragonFight$Data;)V
+net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	providerPlayers	-
+# a spawner entry's tag written (its holder keeps its tag object), a look controller's one-tick flag (1.17: a countdown)
+net/minecraft/world/level/SpawnData	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setSpawnTag	-
+net/minecraft/world/entity/ai/control/LookControl	$get$hasWanted	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	lookHasWanted	-
+net/minecraft/world/entity/ai/control/LookControl	$set$hasWanted	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setLookHasWanted	-

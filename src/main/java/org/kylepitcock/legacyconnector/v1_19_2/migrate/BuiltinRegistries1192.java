@@ -465,6 +465,12 @@ public final class BuiltinRegistries1192 {
                 Object pool = vanillaPoolBeforeWorld(method, args);
                 if (pool != null) return pool;
             }
+            Object named = vanillaKeyOf(method, args);
+            if (named != null) return named;
+            if (target == local && args != null) {
+                Object biome = vanillaBiomeBeforeWorld(method, args);
+                if (biome != null) return biome;
+            }
             Object out = call(method, target, args);
             // template pools only: a mod copies one to extend it (Pools1192.registerOrOverride); other entries handed out would be written into mods'
             // data inline (whole vanilla objects) where 1.19.2 wrote a reference
@@ -504,6 +510,42 @@ public final class BuiltinRegistries1192 {
             }
             LOG.debug("1.19.2 {} {} read by key before it is registered: a reference by id", key.location(), id.location());
             return Holder.Reference.createStandAlone(local.holderOwner(), (ResourceKey) id);
+        }
+
+        /**
+         * {@code BIOME.get(key)}, {@code getOrThrow(key)} or {@code getOptional(key)} of one of the game's own biomes before a world exists: 1.16.5's
+         * {@code WorldGenRegistries.BIOME} (and 1.18.2's/1.19.2's built-in registry) held vanilla's biomes while mods loaded; 1.21.1's biomes are data.
+         * The biome from the game's worldgen bootstrap ({@link #vanillaValue}), whose id {@link #vanillaKeyOf} answers. BYG 1.3.5 writes its biome
+         * config from {@code BIOME.getKey(BIOME.getOrThrow(Biomes.BEACH))} at common setup, and the throw lost every one of its biomes' settings. Biomes
+         * only: an object of another registry handed out could be written into a mod's data whole where the old game wrote its id. Null for anything else.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private Object vanillaBiomeBeforeWorld(Method method, Object[] args) {
+            if (!key.equals(Registries.BIOME) || args.length != 1) return null;
+            String name = method.getName();
+            if (!name.equals("get") && !name.equals("getOrThrow") && !name.equals("getOptional") && !name.equals("getValue")) return null;
+            ResourceLocation id = args[0] instanceof ResourceKey<?> k && k.registry().equals(key.location()) ? k.location()
+                    : args[0] instanceof ResourceLocation rl ? rl : null;
+            if (id == null || !id.getNamespace().equals("minecraft")) return null;
+            synchronized (local) {
+                if (local.containsKey(id)) return null;
+            }
+            Object vanilla = vanillaValue(key, id);
+            if (vanilla == null) return null;
+            if (method.getReturnType() == Optional.class) return Optional.of(vanilla);
+            return method.getReturnType().isInstance(vanilla) ? vanilla : null;
+        }
+
+        /** {@code getKey(value)} or {@code getResourceKey(value)} of one of the game's own objects {@link #vanillaValue} handed out: its id. Null otherwise. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private Object vanillaKeyOf(Method method, Object[] args) {
+            if (args == null || args.length != 1 || args[0] instanceof ResourceKey<?> || args[0] instanceof ResourceLocation) return null;
+            boolean getKey = method.getName().equals("getKey") && method.getReturnType() == ResourceLocation.class;
+            boolean getResourceKey = method.getName().equals("getResourceKey") && method.getReturnType() == Optional.class;
+            if (!getKey && !getResourceKey) return null;
+            ResourceLocation id = vanillaName(args[0]);
+            if (id == null) return null;
+            return getKey ? id : Optional.of(ResourceKey.create((ResourceKey) key, id));
         }
 
         /**

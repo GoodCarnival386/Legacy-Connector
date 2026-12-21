@@ -111,7 +111,7 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   a `DummyModContainer` subclass that stores a constant into `ModMetadata.modId` (Player API's `PlayerAPIContainer`) is listed as that mod, as FML
   1.7.10 listed it (`CoreModContainers`): the translated jar gets a `neoforge.mods.toml` entry whose entrypoint does nothing (the plugin still builds
   and registers its container itself, `registerBus` included), so it is a mod file and NeoForge registers the mixins generated for what its
-  transformers add to Minecraft's classes; other mods' `required-after` on the id is met. A legacy `@Mod` or a modern mod of the pack with the
+  transformers add to Minecraft's classes; other mods' `required-after` on the id is met. Its version is the constant stored into `ModMetadata.version`, or, when the container stores a static String field there, that field's `ConstantValue` or the one constant its static initializer stores (Player API: 1.4); otherwise `0.0.0-legacy`. A legacy `@Mod` or a modern mod of the pack with the
   same id wins (logged: "the coremod container ... is not listed as a mod"); any other coremod jar stays a game library. Their class transformers run over
   the legacy mod classes before translation, in a stand-in LaunchWrapper class loader with the legacy FML API, so
   coremods that patch *mod* classes work: CoFH `@Strippable`, AE2 `@Integration`, OpenMods, Steve's Addons, patcher

@@ -42,6 +42,11 @@ public class ItemDye extends Item {
         return applyBonemeal(stack, worldIn, target);
     }
 
+    /** 1.11's form (1.12 added the hand). */
+    public static boolean applyBonemeal(ItemStack stack, World worldIn, BlockPos target, EntityPlayer player) {
+        return applyBonemeal(stack, worldIn, target, player, null);
+    }
+
     /** The bone meal particles at a position (client side). */
     public static void spawnBonemealParticles(World worldIn, BlockPos pos, int amount) {
         var level = worldIn == null ? null : worldIn.mcc$level();

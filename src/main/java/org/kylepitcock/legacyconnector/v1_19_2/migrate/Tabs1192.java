@@ -139,6 +139,9 @@ public final class Tabs1192 {
     public static void fillItemCategory(Item item, LegacyCreativeModeTab1192 tab, NonNullList<ItemStack> items) {
         if (!dispatchAllowedIn(item, tab)) return;
         if (item instanceof BlockItem blockItem) {
+            // a block item whose block never came (its registration was dropped: a left-out mod, an entry replaced by a stand-in) lists nothing;
+            // 1.19.2 called the block's fill and would have failed the same way, but there such an item could not exist
+            if (blockItem.getBlock() == null) return;
             dispatchBlockFill(blockItem.getBlock(), tab, items);
         } else {
             items.add(new ItemStack(item));

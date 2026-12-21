@@ -26,3 +26,7 @@ virtual	*	setZombieType	(L{S}net/minecraft/entity/monster/ZombieType;)V	org/kyle
 virtual	*	isVillager	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isZombieVillager
 virtual	*	isElder	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isElder
 virtual	*	setElder	(Z)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setElder
+# --- banners
+virtual	*	getPatternID	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	bannerPatternId
+virtual	*	setItemValues	(L{S}net/minecraft/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	bannerSetItemValues
+static	net/minecraft/tileentity/TileEntityBanner	setBaseColorAndPatterns	(L{S}net/minecraft/nbt/NBTTagCompound;IL{S}net/minecraft/nbt/NBTTagList;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setBaseColorAndPatterns

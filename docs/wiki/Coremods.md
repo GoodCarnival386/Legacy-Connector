@@ -102,8 +102,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      the model itself: invisible players). The generated additions mixin never copies a method the shim class declares itself, also beside an added
      interface (`CoremodAdditionMixins`): Mixin would take such an override as an implicit overwrite of the shim's method. Partial: the model drawn again with the hurt or the colour multiplier tint (render calls and colours 4 to 7
      of `doRender`) and the held item's colours have no place; the modern renderer does the same effect in one pass (the overlay texture tints the
-     one draw, the item renderer tints each layer). Client scenarios `cpm1710-model` (the mod's own default model, exported by its editor) and
-     `cpm1710-model-parts` (a part and a walking animation of its own, armour, a cape, the player invisible alone and on a team that sees friendly invisibles, and the
+     one draw, the item renderer tints each layer). Client scenario `cpm1710-model-parts` (the mod's own default model, exported by its editor, with a part and a walking animation of its own, armour, a cape, the player invisible alone and on a team that sees friendly invisibles, and the
      player's head on a block). The shim's `RendererLivingEntity.renderModel` draws an invisible entity the viewer may still see see-through, as 1.7.10 did.
    - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
      `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
@@ -166,18 +165,45 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    methods) go into the same kind of mixin, unless the shim class already declares that name. The linker treats every public instance method of the
    jar's generated mixins as present on the target class and its subclasses (`Hierarchy.addMixinMethod`), so the mod's own calls reach the added method
    instead of a missing-member stub. A coremod jar without `@Mod` gets these mixins too when it is listed by its plugin's mod container
-   ([Architecture](Architecture.md), `CoreModContainers`): a game library has no `neoforge.mods.toml` to register them in. Not applied: static members, constructors, and methods another jar's transformer adds without an interface
+   ([Architecture](Architecture.md), `CoreModContainers`): a game library has no `neoforge.mods.toml` to register them in. Not applied: static members, added constructors, and methods another jar's transformer adds without an interface
    (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
+   **Constructor insertions** (`CoremodConstructorTails`): code a transformer inserted right after the super constructor call and right before the
+   one return of a constructor of a class the shim has runs at the end of every constructor of the shim class (a TAIL injection in the same mixin;
+   the head part first). Shim objects are built through the shim's own constructors (a player view: `EntityPlayerSP(Player)`), so the legacy
+   constructor itself never runs; Player API creates its per-player object (`clientPlayerAPI = ClientPlayerAPI.create(this)`) and calls
+   `before/afterLocalConstructing` there, and every Player API mod hangs on that object. The legacy constructor's arguments come from the shim object
+   (`Entity.mcc$takeLegacyConstructorArgs()`, once per object, so a constructor that delegates to another runs the code once; `EntityPlayerSP`:
+   game, world, session, dimension; `EntityPlayerMP`: server, world, profile, interaction manager; a class that gives none skips it). Fail closed:
+   straight-line code only, reading nothing but `this` and the parameters, one changed constructor per class, and the handler checks the arguments'
+   count and types; anything else is named in the log ("added code at the end of N constructor(s) of ...; left alone: ..."). Unit test:
+   `CoremodConstructorTailsTest`.
+   **ASM4 visitors** (`LegacyAsmVisitorApi`): coremod visitors are raised to the host's ASM9 so they pass newer class features on. A method visitor
+   written for ASM4 that overrides the old 4-argument `visitMethodInsn` would then never see a method call (ASM5+ calls the 5-argument form); it gets
+   a 5-argument override that calls its own, and its `super` calls of the old form go to the new one. Before this, Player API's constructor visitor
+   lost its insertion after the super call without a trace.
    **In-place swaps** (`CoremodInPlaceSwaps`, 1.7.10 shim): a transformer that *replaced* a method the shim class declares, rather than inserting a call
    into it, is applied in the same mixin. Player API turns `EntityPlayerSP.onUpdate()` into `ClientPlayerAPI.onUpdate(this)` and keeps the original body
    as an added `localOnUpdate()`. The shim method gets a HEAD injection that runs the transformer's new body (copied as `mcc$api$<name>`) and returns its
    result. The added method that carries the original body, instruction for instruction, arms a one-shot guard (`CoremodSwapGuard`) and calls the shim
    method, whose injection then lets the shim's own body run. A change counts as a replacement when the original body moved into an added method, or
    when the new body keeps none of the old body's calls and field accesses; an insertion stays a hook. Fail closed: a replaced method the shim class
-   does not declare, or whose moved original differs from the old body, is left alone and named once per class in the log ("swapped in place on the shim
-   class: ...; left alone: ..."). The hook list drops the sites a swap takes, so a dispatch never runs twice. This makes the shim method itself dispatch;
-   which of the game's own calls reach it is up to the player swap slots, and Player API's client slots (Smart Moving) come next. Unit test: `CoremodInPlaceSwapsTest` (synthetic
-   Player-API-style change).
+   neither declares nor inherits, or whose moved original differs from the old body, is left alone and named once per class in the log ("swapped in place
+   on the shim class: ...; left alone: ..."). A replaced method the shim class only inherits (Player API's `moveEntityWithHeading`, `jump`, `isOnLadder`
+   on `EntityPlayerSP`) becomes an override in the mixin with the transformer's body, and its moved original calls the superclass method. The hook list
+   drops the sites a swap takes, so a dispatch never runs twice. The class swap list (`coremod-swaps-<mc>.txt`) gets an `inplace` line per class with
+   the swapped and added overrides a shim superclass declares; at run time the player swap slots dispatch those from the modern player (slots
+   `TRAVEL`, `JUMP`, `LADDER`, `ACTION_STATE` on top of tick, living update, sneaking, eye height...: `LivingEntity.travel`, `jumpFromGround`,
+   `onClimbable`, `serverAiStep` (1.7.10's `updateEntityActionState`, where the local player's input reaches the move fields and the jump flag), each
+   guarded by `SwapGuard` against re-entry), and the start of a game logs which methods are reached from the modern player and which run only when
+   legacy code calls them ("Legacy coremod in-place swap: EntityPlayerSP keeps its shim class..."). A coremod jar without `@Mod` gets its mixin through
+   its plugin's mod container (`CoreModContainers`, see Structural additions above). Unit test: `CoremodInPlaceSwapsTest` (synthetic Player-API-style
+   change, inherited method); client scenario `smartmoving1710` (Player API, Render Player API, Smart Moving, Smart Render: the player API interface,
+   walking, jumping, climbing a ladder, crawling through a one-block tunnel, slot counts). Two 1.7.10 rules such a coremod's movement code relies on
+   hold on players whose `moveEntity` it swapped: a `posY` field write moves nothing and holds for legacy reads until the next move (1.7.10 took `posY`
+   from the box at the end of every move; Smart Moving lowers it after each crawling step), and `width`/`height` read the same in every pose (a
+   legacy write's size, else the standing size), so adding to the height and taking it off again ends the size override. The player's legacy
+   `isJumping` is the game's own jump flag. A hidden test client (`TestWindow`) never grabs the mouse, so `inGameHasFocus` there is true whenever no
+   screen is open, as in a player's focused game.
 4. **Guard.** `CoremodHookGuard` reads a hook's own leading checks (`if (entity == null) return false`, `if (!(entity instanceof X)) return false`) and skips
    the call, and the work of building legacy views for it, when the hook would return at once. It exists for hot places such as collision boxes.
    A hook on `World.getCollidingBoundingBoxes` answers only the collision queries of an entity's movement (`Entity.collide`, marked by

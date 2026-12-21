@@ -33,6 +33,26 @@ import org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192;
 public final class ClientHooks1182 {
     private ClientHooks1182() {}
 
+    /**
+     * Forge 36 to 40 {@code ForgeHooksClient.onScreenPotionSize(screen)}: posted the screen's {@code PotionSizeEvent} and answered its result
+     * ({@code ALLOW} compact, {@code DENY} full, {@code DEFAULT} as the space decides). A mod that lays out the effect list itself (an effect tooltip
+     * over the inventory) asks it every frame. NeoForge's event for it is {@code RenderInventoryMobEffects} (the legacy listeners' class,
+     * forge-classes.tsv); it is posted with the space beside a container screen, and the result the legacy listeners set is answered.
+     */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result onScreenPotionSize(net.minecraft.client.gui.screens.Screen screen) {
+        return onScreenPotionSize(screen, net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+    }
+
+    static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result onScreenPotionSize(net.minecraft.client.gui.screens.Screen screen,
+            net.neoforged.bus.api.IEventBus bus) {
+        int space = screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container
+                ? screen.width - (container.getGuiLeft() + container.getXSize() + 2) : 0;
+        var event = new net.neoforged.neoforge.client.event.ScreenEvent.RenderInventoryMobEffects(screen, space, space < 120, 0);
+        bus.post(event);
+        var result = legacyconnector.v1_20_1.ForgeApi1201.storedResult(event);
+        return result != null ? result : legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT;
+    }
+
     /** Forge 40 {@code ModelBakeEvent.getModelLoader()}: the bakery of this bake, as Forge's {@code ForgeModelBakery}. */
     public static ForgeModelBakery modelLoader(ModelEvent.BakingCompleted event) {
         return ForgeModelBakery.of(event.getModelBakery());

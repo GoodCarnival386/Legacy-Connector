@@ -45,6 +45,12 @@ public final class ShadowFields1201 {
         return 50.0F;
     }
 
+    /**
+     * A write of {@code Gui.screenWidth/screenHeight} (a {@code Gui} subclass setting the size before it draws, Create's overlays): 1.21.1's
+     * {@code Gui} keeps no size, and the reads answer the window's scaled size, which is what the overlay wrote.
+     */
+    public static void setGuiScreenSize(Object gui, int value) {}
+
     /** 1.20.1 {@code Gui.screenWidth}. */
     public static int guiScreenWidth(Object gui) {
         return Minecraft.getInstance().getWindow().getGuiScaledWidth();
@@ -53,5 +59,26 @@ public final class ShadowFields1201 {
     /** 1.20.1 {@code Gui.screenHeight}. */
     public static int guiScreenHeight(Object gui) {
         return Minecraft.getInstance().getWindow().getGuiScaledHeight();
+    }
+
+    private static volatile java.lang.reflect.Field playingJukeboxSongs;
+
+    /**
+     * {@code LevelRenderer.playingRecords} (1.20.1; {@code playingJukeboxSongs} since 1.21, the same map of jukebox position to the sound playing
+     * there): the renderer's map, which mods read to find the music a jukebox plays (Quark's ambient discs).
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<net.minecraft.core.BlockPos, net.minecraft.client.resources.sounds.SoundInstance> playingRecords(Object renderer) {
+        try {
+            java.lang.reflect.Field f = playingJukeboxSongs;
+            if (f == null) {
+                f = net.minecraft.client.renderer.LevelRenderer.class.getDeclaredField("playingJukeboxSongs");
+                f.setAccessible(true);
+                playingJukeboxSongs = f;
+            }
+            return (java.util.Map<net.minecraft.core.BlockPos, net.minecraft.client.resources.sounds.SoundInstance>) f.get(renderer);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return new java.util.HashMap<>();
+        }
     }
 }

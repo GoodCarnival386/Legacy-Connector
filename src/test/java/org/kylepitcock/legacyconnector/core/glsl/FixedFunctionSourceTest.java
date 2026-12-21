@@ -23,7 +23,11 @@ class FixedFunctionSourceTest {
     private static final Pattern UNIFORM = Pattern.compile("(?m)^uniform\\s+\\w+\\s+(\\w+)\\s*;");
 
     private static String fragment() throws Exception {
-        try (InputStream in = FixedFunctionSourceTest.class.getResourceAsStream("/assets/legacyconnector/shaders/core/legacy_ff.fsh")) {
+        return fragment("legacy_ff");
+    }
+
+    private static String fragment(String name) throws Exception {
+        try (InputStream in = FixedFunctionSourceTest.class.getResourceAsStream("/assets/legacyconnector/shaders/core/" + name + ".fsh")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
@@ -114,6 +118,41 @@ class FixedFunctionSourceTest {
             for (JsonElement e : json.getAsJsonArray("samplers")) listed.add(e.getAsJsonObject().get("name").getAsString());
             assertEquals(wanted, listed, "attributes " + attrs);
         }
+    }
+
+    /**
+     * A format whose UV1/UV2 hold float coordinates (Xaero's POSITION_TEX_TEX_TEX) has texture coordinate sets for units 1 and 2: the multi-texture
+     * program reads them as vec2 through the units' texture matrices, samples Sampler0-2 in unit order, and names exactly what its stages read.
+     */
+    @Test
+    void floatCoordinateSetsMakeTheMultiTextureProgram() throws Exception {
+        FixedFunctionSource.Attributes xaero = FixedFunctionSource.Attributes.of(List.of("Position", "UV0", "UV1", "UV2"), true, true);
+        assertTrue(xaero.multi() && xaero.tex1() && xaero.tex2() && !xaero.uv1() && !xaero.uv2(), xaero.toString());
+        String v = FixedFunctionSource.vertex(xaero);
+        assertTrue(v.contains("in vec2 UV1;") && v.contains("in vec2 UV2;") && !v.contains("ivec2"), v);
+        assertTrue(v.contains("texProj1 = LegacyTex1 * vec4(UV1, 0.0, 1.0);") && v.contains("texProj2 = LegacyTex2 * vec4(UV2, 0.0, 1.0);"), v);
+        String fragment = fragment("legacy_ff_multi");
+        String[] names = {"Color", "UV1", "UV2", "Normal"};
+        for (int mask = 0; mask < 16; mask++) {
+            List<String> attrs = new ArrayList<>(List.of("Position", "UV0"));
+            for (int i = 0; i < names.length; i++) if ((mask & (1 << i)) != 0) attrs.add(names[i]);
+            FixedFunctionSource.Attributes a = FixedFunctionSource.Attributes.of(attrs, true, true);
+            if (!a.multi()) continue;
+            Set<String> wanted = declared(FixedFunctionSource.vertex(a));
+            wanted.addAll(declared(fragment));
+            JsonObject json = JsonParser.parseString(FixedFunctionSource.json("legacyconnector:x", a)).getAsJsonObject();
+            assertEquals("legacyconnector:legacy_ff_multi", json.get("fragment").getAsString());
+            List<String> samplers = new ArrayList<>();
+            for (JsonElement e : json.getAsJsonArray("samplers")) samplers.add(e.getAsJsonObject().get("name").getAsString());
+            assertEquals(List.of("Sampler0", "Sampler1", "Sampler2"), samplers, "a sampler's unit is its place in the list");
+            Set<String> listed = new TreeSet<>(samplers);
+            for (JsonElement e : json.getAsJsonArray("uniforms")) listed.add(e.getAsJsonObject().get("name").getAsString());
+            assertEquals(wanted, listed, "attributes " + attrs);
+        }
+        // int UV1/UV2 stay the overlay and the lightmap
+        FixedFunctionSource.Attributes entity = FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal"), false, false);
+        assertFalse(entity.multi());
+        assertEquals(FixedFunctionSource.Attributes.of(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal")), entity);
     }
 
     /** GL's lighting with the game's lights as legacy code left them; the json defaults are the game's own (minecraft_mix_light's 0.6 and 0.4). */

@@ -22,7 +22,62 @@ public class NetworkManager {
         return connection;
     }
 
+    /**
+     * Opens a client connection to a server (1.12.2: the server list ping, a mod's own {@code /ping}): the modern connection, connected
+     * before this returns (it throws when the server cannot be reached, as in 1.12.2). The mod then sets its handler and sends the
+     * handshake, which starts the modern handshake into the state the mod asks for ({@link #sendPacket}).
+     */
+    public static NetworkManager createNetworkManagerAndConnect(java.net.InetAddress address, int serverPort, boolean useNativeTransport) {
+        var connection = net.minecraft.network.Connection.connectToServer(new java.net.InetSocketAddress(address, serverPort), useNativeTransport, null);
+        return new NetworkManager(connection);
+    }
+
+    /** The handshake on a connection a mod opened: the status handshake hands the server's replies to the mod's status handler. */
+    private void mcc$handshake(legacyconnector.v1_12_2.net.minecraft.network.handshake.client.C00Handshake handshake) {
+        if (handshake.getRequestedState() != EnumConnectionState.STATUS) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Network").warn(
+                    "A mod asked for a {} connection of its own; only status (ping) connections are opened for mods", handshake.getRequestedState());
+            return;
+        }
+        String host = handshake.mcc$ip() == null ? "" : handshake.mcc$ip();
+        connection.initiateServerboundStatusConnection(host, handshake.mcc$port(), new StatusListener(this));
+    }
+
+    /** The modern status replies handed to the legacy status handler of a connection (on the network thread, as 1.12.2 did). */
+    private record StatusListener(NetworkManager manager) implements net.minecraft.network.protocol.status.ClientStatusPacketListener {
+        private legacyconnector.v1_12_2.net.minecraft.network.status.INetHandlerStatusClient handler() {
+            return manager.mcc$handler instanceof legacyconnector.v1_12_2.net.minecraft.network.status.INetHandlerStatusClient h ? h : null;
+        }
+
+        @Override
+        public void handleStatusResponse(net.minecraft.network.protocol.status.ClientboundStatusResponsePacket packet) {
+            var h = handler();
+            if (h != null) h.handleServerInfo(legacyconnector.v1_12_2.net.minecraft.network.status.server.SPacketServerInfo.mcc$of(packet.status()));
+        }
+
+        @Override
+        public void handlePongResponse(net.minecraft.network.protocol.ping.ClientboundPongResponsePacket packet) {
+            var h = handler();
+            if (h != null) h.handlePong(new legacyconnector.v1_12_2.net.minecraft.network.status.server.SPacketPong(packet.time()));
+        }
+
+        @Override
+        public void onDisconnect(net.minecraft.network.DisconnectionDetails details) {
+            var h = manager.mcc$handler;
+            if (h != null) h.onDisconnect(new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(details.reason().getString()));
+        }
+
+        @Override
+        public boolean isAcceptingMessages() {
+            return manager.connection.isConnected();
+        }
+    }
+
     public void sendPacket(Packet<?> packetIn) {
+        if (packetIn instanceof legacyconnector.v1_12_2.net.minecraft.network.handshake.client.C00Handshake handshake) {
+            mcc$handshake(handshake);
+            return;
+        }
         var modern = packetIn == null ? null : packetIn.mcc$modern();
         if (modern != null && connection.isConnected()) connection.send(modern);
     }

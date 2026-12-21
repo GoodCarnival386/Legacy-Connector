@@ -104,6 +104,11 @@ public class ForgeEventFactory {
     }
 
     /** -1 when bone meal use was canceled, 1 when another mod applied it, 0 to let the block grow as usual. */
+    /** 1.11's form (1.12 added the hand). */
+    public static int onApplyBonemeal(EntityPlayer player, World world, BlockPos pos, IBlockState state, ItemStack stack) {
+        return onApplyBonemeal(player, world, pos, state, stack, null);
+    }
+
     public static int onApplyBonemeal(EntityPlayer player, World world, BlockPos pos, IBlockState state, ItemStack stack, EnumHand hand) {
         if (world == null) return 0;
         var event = EventHooks.fireBonemealEvent(player(player), world.mcc$level(), pos(pos), state(state), Stacks1122.toModern(stack));

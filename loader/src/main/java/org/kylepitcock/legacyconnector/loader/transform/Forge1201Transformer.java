@@ -31,7 +31,6 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumColor120
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCommandFunction1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCoreLightningBoltMixin1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCoreOverlay1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCorePlayerSkin1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCrossbowApi1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCrossbowItem1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCustomProjectile1201;
@@ -43,8 +42,6 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumGeckoRen
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumKubeJS1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumLootCompat1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumMixinCompat1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumPlayerSkinFetcher1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumPowersScreen1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumProjectileExplosion1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumRenderLayer1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumRendererRotation1201;
@@ -1013,6 +1010,9 @@ public final class Forge1201Transformer {
      * {@link RuntimeProviders1201}). Reads the code of every class: computed once per jar file and kept beside the translation cache by the caller.
      */
     public List<String> runtimeProviderFacts(LegacyJar jar) throws IOException {
+        // the jar's own stage chain, as its translation reads it: a 1.18.2 jar's GatherDataEvent handler (Forge 40's package) is data generation only
+        // once its names are forwarded; read with the 1.20.1 tables it looked like run-time code building the providers, which the mod set then kept
+        useSourceOf(jar);
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
@@ -1273,7 +1273,7 @@ public final class Forge1201Transformer {
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
-        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim) : null;
+        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim).tables(tables()) : null;
         int palladiumKubejsChanges = 0;
         int palladiumKubejsClassesDropped = 0;
         int palladiumAddonPackChanges = 0;
@@ -1285,7 +1285,6 @@ public final class Forge1201Transformer {
         int palladiumAccessoryScreenChanges = 0;
         int palladiumAddonPackCheckboxChanges = 0;
         int palladiumAdvancementWidgetChanges = 0;
-        int palladiumPowersScreenChanges = 0;
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
@@ -1296,8 +1295,6 @@ public final class Forge1201Transformer {
         int palladiumGeckoAnimationChanges = 0;
         int palladiumGeckoModelAnimationChanges = 0;
         int palladiumCommandFunctionChanges = 0;
-        int palladiumPlayerSkinChanges = 0;
-        int palladiumPlayerSkinFetcherChanges = 0;
         int palladiumFlightHandlerChanges = 0;
         int palladiumFlightTakeoffGraceChanges = 0;
         int palladiumFlightStateTraceChanges = 0;
@@ -1360,9 +1357,8 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
-            // IE 1.16.5: the shadow-pass flush Iris calls by name
-            if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165))
-                viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
+            // IE 1.16.5 to 1.20.1: the shadow-pass flush Iris calls by name (the pass only touches IE's holder that lacks it)
+            viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
             int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
@@ -1382,6 +1378,10 @@ public final class Forge1201Transformer {
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
+            // Java deserialization behind the layer's deny-by-default filter (as on the shim versions)
+            viaCalls += JavaCompatRedirects.guardDeserialization(node);
+            // a Forge registry delegate read by reflection is the modern holder: a cast to the delegate type converts it
+            viaCalls += DelegateCasts1182.apply(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
@@ -1394,13 +1394,7 @@ public final class Forge1201Transformer {
             viaCalls += ForgeNamespace1201.apply(node);
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
-            // Replace the removed SkinTextureCallback API before the generic soft-link pass.
-            int palladiumPlayerSkinFetcherChange = compatPasses.run(node, PalladiumPlayerSkinFetcher1201::apply);
-            palladiumPlayerSkinFetcherChanges += palladiumPlayerSkinFetcherChange;
-            // Adapt before Mc1201Migration redirects AddLayers.getSkin(String) to ClientCompat.getSkin.
-            // The PalladiumCore adapter must see and retarget the original lookup before that generic pass.
-            int palladiumPlayerSkinChange = compatPasses.run(node, PalladiumCorePlayerSkin1201::apply);
-            palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
+            if (!olderSource()) viaCalls += FrameNames1192Pass.apply1201(node, hierarchy);
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
             if (olderSource()) {
                 viaCalls += StageInterfaces.apply(node, source);
@@ -1442,6 +1436,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += GlRemoved1165Pass.apply(node);
                 // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
+                // 1.16.5: static Level.isInWorldBounds / isOutsideBuildHeight answer the height of the level the calling method holds
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += LevelHeight1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
@@ -1528,8 +1524,6 @@ public final class Forge1201Transformer {
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
             SlimeDimensions1201.apply(node);
-            int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
-            palladiumPowersScreenChanges += palladiumPowersScreenChange;
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
             palladiumSelectionListChanges += palladiumSelectionListChange;
             int mixinResigned = 0;
@@ -1585,11 +1579,11 @@ public final class Forge1201Transformer {
             migrated.put(node, containedHandlers + vertexBridges + mixinResigned + viaCalls + changed.total() + palladiumChanges + palladiumAddonPackChange
                     + palladiumWidgetButtonChange + palladiumMixinChange + palladiumCrossbowChange + palladiumCrossbowApiChange + palladiumLootChange
                     + palladiumAccessoryScreenChange + palladiumAddonPackCheckboxChange
-                    + palladiumAdvancementWidgetChange + palladiumPowersScreenChange
+                    + palladiumAdvancementWidgetChange
                     + palladiumSelectionListChange + palladiumSuitStandChange
                     + palladiumTailoringScreenChange + palladiumSheepColorChange
-                    + palladiumRendererRotationChange + palladiumRenderLayerChange + palladiumPlayerSkinChange
-                    + palladiumPlayerSkinFetcherChange + palladiumCommandFunctionChange
+                    + palladiumRendererRotationChange + palladiumRenderLayerChange
+                    + palladiumCommandFunctionChange
                     + palladiumFlightHandlerChange + palladiumFlightTakeoffGraceChange + palladiumFlightStateTraceChange
                     + palladiumFlightInputTraceChange + palladiumCustomProjectileChange
                     + palladiumProjectileExplosionChange + palladiumCustomProjectileRendererChange
@@ -1884,6 +1878,7 @@ public final class Forge1201Transformer {
             int storageBoxChanges = StorageBox1201.apply(node);
             if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
+            if (org.kylepitcock.legacyconnector.loader.transform.compat.FlywheelSodiumPredicate1201.apply(node, result.notes) > 0) migrated.merge(node, 1, Integer::sum);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylepitcock.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
@@ -2111,10 +2106,6 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium TreeAbilityWidget tooltip frame lookup migrated from removed AdvancementWidgetType#getIndex() to the preserved 1.21.1 enum order: "
                     + palladiumAdvancementWidgetChanges + " call site(s)");
         }
-        if (palladiumPowersScreenChanges > 0) {
-            result.notes.add("Palladium PowersScreen suppresses the modern Screen background/blur hook while preserving its custom contents: "
-                    + palladiumPowersScreenChanges + " screen class(es)");
-        }
         if (palladiumSelectionListChanges > 0) {
             result.notes.add("Palladium list widgets: " + palladiumSelectionListChanges
                     + " bytecode site(s) migrated (legacy x0 position fields to getX/setX, three legacy render preferences to 1.21.1 hooks, and verified no-op narration overrides)");
@@ -2143,20 +2134,17 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium CommandAbility and EnergyBeamAbility command-function execution migrated to the 1.21.1 queued API: "
                     + palladiumCommandFunctionChanges + " call site(s)");
         }
-        if (palladiumPlayerSkinChanges > 0) {
-            result.notes.add("PalladiumCore player-skin lambda migrated in place from String to NeoForge PlayerSkin.Model; the original AddLayers callback and per-entity exception handling are preserved: "
-                    + palladiumPlayerSkinChanges + " lambda(s)");
-        }
-        if (palladiumPlayerSkinFetcherChanges > 0) {
-            result.notes.add("Palladium PlayerSkinFetcher migrated from the removed SkinTextureCallback to SkinManager.getOrLoad / CompletableFuture.whenComplete: "
-                    + palladiumPlayerSkinFetcherChanges + " fetcher class(es)");
-        }
         if (ownUnit) {
             String suffix = "_l" + VER.id().replaceAll("[^a-z0-9]", "");
             for (var e : other.entrySet()) {
                 String n = e.getKey();
                 if (n.indexOf('/') < 0 && n.endsWith(".json") && looksLikeMixinConfig(e.getValue())) cfgRename.put(n, SideBySide.mixinConfigName(n, suffix));
             }
+        }
+        // every mixin some config of the jar lists (listUnlistedAccessors adds only classes none of them lists)
+        java.util.Set<String> listedMixins = new java.util.HashSet<>();
+        for (var e : other.entrySet()) {
+            if (e.getKey().indexOf('/') < 0 && e.getKey().endsWith(".json") && looksLikeMixinConfig(e.getValue())) listedMixins.addAll(listedMixins(e.getValue()));
         }
         java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
         java.util.Set<String> coremodLibraries = JsCoremods1201.loadedFiles(coremodScripts, other::get);
@@ -2225,7 +2213,11 @@ public final class Forge1201Transformer {
             } else if (name.endsWith(".json") && looksLikeMixinConfig(data)) {
                 String json = new String(data, StandardCharsets.UTF_8);
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
-                data = Mixin1201.config(json, mixinStats.droppedClasses, mixinStats.addedClasses, null).getBytes(StandardCharsets.UTF_8);
+                String config = Mixin1201.config(json, mixinStats.droppedClasses, mixinStats.addedClasses, null);
+                List<String> listed = new ArrayList<>();
+                config = listUnlistedAccessors(config, outClasses, mixinStats.droppedClasses, listedMixins, listed);
+                if (!listed.isEmpty()) result.notes.add("Accessor mixins of " + name + " its config did not list, listed (a call to an unlisted one fails as an illegal classload): " + listed);
+                data = config.getBytes(StandardCharsets.UTF_8);
                 name = cfgRename.getOrDefault(name, name);
             } else if (coremodScripts.contains(name)) {
                 String script = new String(data, StandardCharsets.UTF_8);
@@ -2564,6 +2556,65 @@ public final class Forge1201Transformer {
         if (targets.isEmpty()) return false;
         for (String t : targets) if (!classes.containsKey(t + ".class")) return false;
         return true;
+    }
+
+    /**
+     * Adds to a mixin config the accessor mixins of its package it does not list: interfaces annotated {@code @Mixin} whose every method is an
+     * {@code @Accessor} or {@code @Invoker}, that the mod's own code calls (BYG 1.3.5's {@code ShovelItemAccess}, missing from {@code byg.mixins.json},
+     * read and set {@code ShovelItem.FLATTENABLES} when loading completed). The mod ran with it in 1.16; on 1.21.1's Mixin a class of a config's package
+     * that the config does not list cannot be loaded at all ("Illegal classload request for accessor mixin ... missing from ... which owns package"),
+     * and the mod's load-complete work failed the start. An accessor changes no game code: applying it only gives the mod's call the member it names.
+     * Classes another config of the jar lists, or that the layer dropped, are left alone.
+     */
+    static String listUnlistedAccessors(String json, Map<String, byte[]> classes, Set<String> dropped, Set<String> listedElsewhere, List<String> listed) {
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            if (!(root.get("package") instanceof com.google.gson.JsonPrimitive p)) return json;
+            String pkg = p.getAsString().replace('.', '/') + "/";
+            Set<String> inConfig = new java.util.HashSet<>();
+            for (String section : new String[] {"mixins", "client", "server"}) {
+                if (root.get(section) instanceof JsonArray a) for (var e : a) if (e.isJsonPrimitive()) inConfig.add(pkg + e.getAsString().replace('.', '/'));
+            }
+            JsonArray common = root.get("mixins") instanceof JsonArray a ? a : new JsonArray();
+            for (var e : new java.util.TreeMap<>(classes).entrySet()) {
+                String file = e.getKey();
+                if (!file.startsWith(pkg) || !file.endsWith(".class")) continue;
+                String internal = file.substring(0, file.length() - 6);
+                if (inConfig.contains(internal) || listedElsewhere.contains(internal) || dropped.contains(internal) || internal.contains("$") || !isMixinClass(e.getValue()) || !accessorOnly(e.getValue())) continue;
+                common.add(internal.substring(pkg.length()).replace('/', '.'));
+                listed.add(internal.substring(pkg.length()).replace('/', '.'));
+            }
+            if (listed.isEmpty()) return json;
+            root.add("mixins", common);
+            return root.toString();
+        } catch (RuntimeException e) {
+            return json;
+        }
+    }
+
+    /** The mixin classes a config lists (internal names), from its package and sections; empty when it does not parse. */
+    static Set<String> listedMixins(byte[] config) {
+        Set<String> out = new java.util.HashSet<>();
+        try {
+            JsonObject root = JsonParser.parseString(new String(config, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (!(root.get("package") instanceof com.google.gson.JsonPrimitive p)) return out;
+            String pkg = p.getAsString().replace('.', '/') + "/";
+            for (String section : new String[] {"mixins", "client", "server"}) {
+                if (root.get(section) instanceof JsonArray a) for (var e : a) if (e.isJsonPrimitive()) out.add(pkg + e.getAsString().replace('.', '/'));
+            }
+        } catch (RuntimeException e) {
+            // not a config
+        }
+        return out;
+    }
+
+    private static boolean isMixinClass(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
+            if (list != null) for (org.objectweb.asm.tree.AnnotationNode an : list) if ("Lorg/spongepowered/asm/mixin/Mixin;".equals(an.desc)) return true;
+        }
+        return false;
     }
 
     private static final Set<String> ACCESSOR_ANNOTATIONS = Set.of("Lorg/spongepowered/asm/mixin/gen/Accessor;", "Lorg/spongepowered/asm/mixin/gen/Invoker;");

@@ -66,6 +66,12 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         this(server, (WorldServer) world, new com.mojang.authlib.GameProfile(net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name == null ? "" : name), name), manager);
     }
 
+    /** {@code (MinecraftServer, WorldServer, GameProfile, ItemInWorldManager)}: the server, the player's world, profile and interaction manager. */
+    @Override
+    protected Object[] mcc$legacyConstructorArgs() {
+        return new Object[] {mcServer, mcc$get$worldObj(this), getGameProfile(), mcc$get$theItemInWorldManager(this)};
+    }
+
     public ServerPlayer mcc$serverPlayer() {
         return (ServerPlayer) mcc$entity;
     }

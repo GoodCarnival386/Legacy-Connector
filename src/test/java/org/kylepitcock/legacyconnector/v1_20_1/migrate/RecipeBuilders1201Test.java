@@ -110,4 +110,62 @@ class RecipeBuilders1201Test {
         assertEquals(2, legacy.get("count").getAsInt());
         assertEquals("minecraft:stone", legacy.getAsJsonObject("ingredient").get("item").getAsString());
     }
+
+    /** 1.16.5's {@code ShapedRecipeBuilder.Result} constructor (a mod's subclass calls it): the recipe 1.16.5 wrote, type, pattern, key and result. */
+    @Test
+    void a1165ShapedResultWritesTheRecipe1165Wrote() {
+        LegacyRecipeResult r = new LegacyRecipeResult(null, ResourceLocation.parse("mod:stairs"), Items.OAK_STAIRS, 4, "stairs",
+                List.of("#  ", "## ", "###"), java.util.Map.of('#', Ingredient.of(Items.OAK_PLANKS)), net.minecraft.advancements.Advancement.Builder.advancement(),
+                ResourceLocation.parse("mod:recipes/stairs"));
+
+        JsonObject json = r.serializeRecipe();
+
+        assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), json.toString());
+        assertEquals("stairs", json.get("group").getAsString());
+        assertEquals(3, json.getAsJsonArray("pattern").size());
+        assertTrue(json.getAsJsonObject("key").get("#").toString().contains("minecraft:oak_planks"), json.toString());
+        assertEquals("minecraft:oak_stairs", json.getAsJsonObject("result").get("item").getAsString());
+        assertEquals(4, json.getAsJsonObject("result").get("count").getAsInt());
+        assertEquals(ResourceLocation.parse("mod:stairs"), r.getId());
+        assertEquals(RecipeSerializer.SHAPED_RECIPE, r.getType());
+    }
+
+    /** A 1.16.5 subclass that writes its own fields (an NBT result) has them in the recipe JSON, after the result's own. */
+    @Test
+    void a1165SubclassWritingItsOwnFieldsHasThemInTheRecipe() {
+        LegacyRecipeResult r = new LegacyRecipeResult(ResourceLocation.parse("mod:planks"), Items.OAK_PLANKS, 4, "", List.of(Ingredient.of(Items.OAK_LOG)),
+                net.minecraft.advancements.Advancement.Builder.advancement(), ResourceLocation.parse("mod:recipes/planks")) {
+            @Override
+            public void serializeRecipeData(JsonObject json) {
+                super.serializeRecipeData(json);
+                json.getAsJsonObject("result").addProperty("nbt", "{tier:1}");
+            }
+        };
+
+        JsonObject json = r.serializeRecipe();
+
+        assertEquals("minecraft:crafting_shapeless", json.get("type").getAsString(), json.toString());
+        assertEquals(1, json.getAsJsonArray("ingredients").size());
+        assertEquals("{tier:1}", json.getAsJsonObject("result").get("nbt").getAsString());
+        assertTrue(!json.has("group"), "an empty group is not written");
+    }
+
+    /** 1.16.5's cooking and stonecutting results: the result is the item id, beside experience and time or the count. */
+    @Test
+    void a1165CookingAndStonecuttingResultWriteTheirFields() {
+        JsonObject cooking = new LegacyRecipeResult(ResourceLocation.parse("mod:glass"), "", Ingredient.of(Items.SAND), Items.GLASS, 0.1F, 200,
+                net.minecraft.advancements.Advancement.Builder.advancement(), ResourceLocation.parse("mod:recipes/glass"), RecipeSerializer.SMELTING_RECIPE)
+                .serializeRecipe();
+        JsonObject cutting = new LegacyRecipeResult(ResourceLocation.parse("mod:slab"), RecipeSerializer.STONECUTTER, "", Ingredient.of(Items.STONE),
+                Items.STONE_SLAB, 2, net.minecraft.advancements.Advancement.Builder.advancement(), ResourceLocation.parse("mod:recipes/slab"))
+                .serializeRecipe();
+
+        assertEquals("minecraft:smelting", cooking.get("type").getAsString(), cooking.toString());
+        assertEquals("minecraft:glass", cooking.get("result").getAsString());
+        assertEquals(200, cooking.get("cookingtime").getAsInt());
+        assertEquals(0.1F, cooking.get("experience").getAsFloat());
+        assertEquals("minecraft:stonecutting", cutting.get("type").getAsString(), cutting.toString());
+        assertEquals("minecraft:stone_slab", cutting.get("result").getAsString());
+        assertEquals(2, cutting.get("count").getAsInt());
+    }
 }

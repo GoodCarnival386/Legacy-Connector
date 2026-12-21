@@ -653,4 +653,37 @@ class SoftLink1201Test implements Opcodes {
         assertTrue(has(m, INVOKEVIRTUAL, "serializeNBT"), "the facade's own method links");
         assertTrue(s.stats.missingMethods.contains("mod/Boss.createLootContext()Ljava/lang/Object;"));
     }
+
+    @Test
+    void aMissingMethodWhoseSuperCallsATableRowAnswersGetsThatBodyQuietly() {
+        // JEI's GuiIconButton calls this.renderBg (1.19.2 AbstractWidget's empty hook) without overriding it: the @special row's helper is the body
+        Mc1201Tables t = new Mc1201Tables();
+        t.calls.put(BASE + ".renderBg(I)V@special", new Mc1201Tables.Call(BASE, "renderBg", "(I)V@special", "helpers/Hooks", "renderBg", null));
+        ClassNode alone = button("mod/QuietButton");
+        SoftLink1201 s = link(alone).tables(t);
+        s.apply(alone);
+        MethodNode rb = alone.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
+        MethodInsnNode hook = null;
+        for (AbstractInsnNode in : rb.instructions) if (in instanceof MethodInsnNode mi && mi.owner.equals("helpers/Hooks")) hook = mi;
+        assertTrue(hook != null && hook.getOpcode() == INVOKESTATIC, "the call is the row's body");
+        assertEquals("(L" + BASE + ";I)V", hook.desc);
+        assertTrue(s.stats.missingMethods.isEmpty(), "not reported as a gap: " + s.stats.missingMethods);
+        for (AbstractInsnNode in : rb.instructions) {
+            assertFalse(in instanceof MethodInsnNode mi && mi.owner.equals(SoftLink1201.RUNTIME), "no reporting stand-in");
+        }
+        // with an override in the jar the dispatch is restored and its body is the row's helper as well
+        ClassNode b = button("mod/Button2");
+        ClassNode slider = cls("mod/Slider2", "mod/Button2");
+        MethodNode o = new MethodNode(ACC_PUBLIC, "renderBg", "(I)V", null, null);
+        o.instructions.add(new InsnNode(RETURN));
+        slider.methods.add(o);
+        SoftLink1201 s2 = link(b, slider).tables(t);
+        s2.apply(b);
+        MethodNode restored = b.methods.stream().filter(m -> m.name.equals("renderBg")).findFirst().orElseThrow();
+        boolean viaHook = false;
+        for (AbstractInsnNode in : restored.instructions) if (in instanceof MethodInsnNode mi && mi.owner.equals("helpers/Hooks")) viaHook = true;
+        assertTrue(viaHook, "the restored method's body is the row's helper");
+        MethodNode rb2 = b.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
+        assertTrue(has(rb2, INVOKEVIRTUAL, "renderBg"), "the call stays virtual");
+    }
 }

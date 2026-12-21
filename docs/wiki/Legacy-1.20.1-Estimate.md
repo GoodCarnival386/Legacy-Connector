@@ -22,6 +22,15 @@ Summary of the Alpha as of this date; the numbered status sections below are the
   getter instead (`GetterFieldCompat`), which also returns the value with biome and structure modifiers applied. Mixins whose
   targets changed are repaired or dropped one by one; an accessor interface of a removed field becomes a helper call at its call sites (round 6,
   `WorldGenRegion.structureManager`).
+  Shadows of a method whose 1.21.1 counterpart changed its parameter types are retargeted generically (`Mixin1201.retargetShadowWithConvertedTypes`,
+  the conversion rules of the call adapter): a registry value became its `Holder` (`Frog.setVariant(FrogVariant)`, effects, attributes, instruments,
+  cat and painting variants), the mixin's calls wrap the value in its registered holder (`HolderCompat.holderOf`: the built-in registries, then the
+  data-driven registries of the current world, else a direct holder) and unwrap a holder result; an erased generic bridge (`setVariant(Object)`) is never a
+  counterpart. A mixin into a class the layer hosts with a stand-in (`PotionUtils`, `Checkbox`...) applies to the stand-in when it declares every member the
+  mixin reaches (`stand-in-mixin-targets.tsv`). A mod that adds constants to the enum `MapDecoration.Type` (a `$VALUES` shadow and a constructor invoker)
+  is merged into the stand-in enum `LegacyMapDecorationType` like into the real one: the constant it creates is an extension constant, `MapDecorations1201`
+  registers a 1.21.1 `MapDecorationType` for it (`legacyconnector:extension/<name>`) and a client renderer asks the decoration's `render(int)` (put back by
+  `MapDecoration1201Mixin`, listed as an `E` row so a mod's injection into it applies; the red X is drawn when the mod does not draw).
 - **Data conversion** (`DataConverter1201`): pack folder names, recipes (results and ingredients as item stacks), item NBT to data components with the
   rest in `custom_data`, loot functions (`set_nbt`, `copy_nbt`...), item predicates, state predicates, `forge:` to `neoforge:` ids and Forge tags to
   convention tags. **Create 0.5 recipes** (`create:mixing`, pressing, mechanical crafting, sequenced assembly and the rest of the family) are rewritten to
@@ -1255,3 +1264,9 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   graphical-test set) the 1.20.1 ones connect as well. A 1.20.1 glass mod that only declares connecting models in its overrides folder connects. Not covered: a 1.19.2 pack's overrides folder (the
   library's 1.19.2 pack mixins use 1.19.2's pack API, `getResource(String)`, `hasResource`, `getResources`; no 1.19.2 jar of the checked packs
   declares one) and the variants of those mixins written for a performance mod's atlas code.
+- **Tool dig speed.** 1.20.1's `DiggerItem.speed` (a field mods and scripts read and write; 1.21.1 keeps it in the item's default Tool component) reads
+  the speed of the item's own rule; a write builds a new Tool component (the new speed in the rules that carried the old one) and applies it as the
+  item's default through NeoForge's own `Item.modifyDefaultComponentsFrom`, whose window is opened for that one call, so NeoForge's interning and
+  validation apply (`DiggerSpeed1201`; 1.19.2 rows too). NeoForge's `ModifyDefaultComponentsEvent` cannot carry it: it fires before load complete,
+  when 1.20.1 script mods write the speed. Difference: stacks created before the write keep the old default Tool component (in 1.20.1 the
+  speed was on the item, so every stack saw the write); at load complete such stacks exist only where a mod keeps one in a static field. Client scenario `kubejs1201-digspeed`.

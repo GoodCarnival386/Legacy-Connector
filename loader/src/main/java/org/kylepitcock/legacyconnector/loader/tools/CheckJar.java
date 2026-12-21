@@ -102,6 +102,12 @@ public final class CheckJar {
         try (InputStream in = Files.newInputStream(Path.of(args[0]))) {
             index = ShimIndex.read(in);
         }
+        // the layer's own classes with their members, so the 1.20.1 lane's link check reports a member a stand-in lacks (SoftLink1201.layerIndex)
+        String layerClasses = LoaderFlags.CHECK_LAYER_CLASSES.get();
+        if (layerClasses != null && !layerClasses.isBlank()) {
+            ShimIndex layer = org.kylepitcock.legacyconnector.loader.shim.ShimIndexGenerator.index(Path.of(layerClasses), "org/kylepitcock/legacyconnector/");
+            org.kylepitcock.legacyconnector.loader.transform.SoftLink1201.layerIndex(layer);
+        }
         String jsonPath = LoaderFlags.CHECK_JSON.get();
         JsonArray records = new JsonArray();
         Path out = ToolTemp.createDirectory("legacyconnector-check");

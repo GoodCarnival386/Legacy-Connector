@@ -239,3 +239,4 @@ org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165	net/minecraft/worl
 org/kylepitcock/legacyconnector/v1_16_5/client/AssetIndex1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/DownloadingPackFinder1165	net/minecraft/client/resources/ClientPackSource
 org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165	net/minecraft/world/level/block/CauldronBlock

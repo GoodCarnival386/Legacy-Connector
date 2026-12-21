@@ -51,7 +51,12 @@ public abstract class ChunkStatusTasksLegacyGuardMixin {
             target = "Lnet/minecraft/world/level/chunk/ChunkGenerator;fillFromNoise(Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;"))
     private static CompletableFuture<ChunkAccess> legacyconnector$noise(ChunkGenerator generator, Blender blender, RandomState random,
             StructureManager structures, ChunkAccess chunk, Operation<CompletableFuture<ChunkAccess>> original) {
-        return LegacyGeneratorSteps.future(generator, "fillFromNoise", chunk, () -> original.call(generator, blender, random, structures, chunk));
+        // a 1.16 mod's writes into this chunk before its terrain was there go in now, where the terrain left air (ChunkWrites1165)
+        return LegacyGeneratorSteps.future(generator, "fillFromNoise", chunk, () -> original.call(generator, blender, random, structures, chunk))
+                .thenApply(filled -> {
+                    org.kylepitcock.legacyconnector.v1_16_5.migrate.ChunkWrites1165.terrainFilled(filled);
+                    return filled;
+                });
     }
 
     @WrapOperation(method = "generateSurface", at = @At(value = "INVOKE",

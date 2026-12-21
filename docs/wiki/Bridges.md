@@ -358,6 +358,16 @@ translated in place) meet through that modern object. One copy of a mod serves t
   signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
   member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
   by reflection shows up in the log, and the shim can then get it under its original name.
+- **Fields by position.** Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
+  `getDeclaredFields()[n]` (Speedster Heroes reads `EntityLivingBase` field 49, `isJumping`). The shim declares its fields in another order, so
+  both answer from `legacyconnector/v<version>/field-order.txt` (`LegacyFieldOrder`, written by `tools/gen_field_order.py`). For 1.12.2 and
+  1.7.10 the table holds the order of Forge's patched classes, rebuilt from the vanilla jar and Forge's binary class patches; only names and type
+  kinds are stored. A field of the table the shim lacks keeps its slot as a stand-in of its kind that holds its value per object (the
+  coremod field stand-ins, `CoremodFields.standIn`), so later indices stay right; the shim's own extra fields come last. 1.6.4 and older
+  mods, which run on the 1.7.10 shim, get Forge 1.6.4's order from a 1.6.4 table built the same way (keyed by the 1.7.10 class names
+  through the forward layer's class renames; Thermal Expansion 1.5.2 reads `FurnaceRecipes` field 3, Forge's `metaSmeltingList`); for a
+  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). Methods keep the JVM's
+  order, which never matched the source order.
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
@@ -678,6 +688,10 @@ recorded), so the advancements screen shows what the legacy record says. Earning
 1.7.10's wording: the toast says "Achievement get!" (`AdvancementToastAchievementMixin`) and chat says "%s has just earned the achievement %s"
 (`AdvancementAnnouncementAchievementMixin`, with a fallback text for clients without the layer). The tab roots unlock silently. Vanilla
 achievements earned by legacy code add nothing: the game's own advancements stand for them.
+
+Earned achievements are kept in the player's persistent data under `PlayerPersisted`, the part the game copies to the respawned player, so
+they survive death as the 1.7.10 to 1.12.2 statistics did. A record from before 2026-12-21 (at the top level, lost at the next death) moves
+there the first time it is read.
 
 1.11.2 mods (hosted on the 1.12.2 shim, which has the 1.11.2 achievement API: `Achievement`, `AchievementList` with its UPPER_CASE tree,
 `AchievementPage`) go through the same generator and player record (`Achievements1112`, one advancement namespace for both versions); see
@@ -1214,9 +1228,33 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 - Recipe transfer (the plus button): a slot-range registration, a legacy `IRecipeTransferInfo` and JEI's `BasicRecipeTransferHandler`
   run on the modern JEI's basic transfer over the legacy menu's slots; a plugin's own `IRecipeTransferHandler` runs against the
   legacy layout rebuilt from the shown recipe (`IRecipeTransferHandlerHelper` errors become the modern ones; the universal handler is recorded only).
-- Not bridged: other vanilla categories (fuel, brewing from a wrapper that is not the factory's), tag-style subtype handling (the layer gives every
-  legacy item its own subtype interpreter), universal transfer handlers (recorded), and JEI internals beyond a few tiny ones (`ListMultiMap`, `Translator`,
-  `ErrorUtil`, `Log`, `RecipeClickableArea`, `StackHelper`, `BasicRecipeTransfer*`, the crafting wrappers).
+- A plugin's own transfer handler that sends JEI 4's packet (`JustEnoughItems.getProxy().sendPacketToServer(new PacketRecipeTransfer(...))`,
+  after matching the recipe with `Internal.getStackHelper().getMatchingItems` over a `GuiItemStackGroup` it built) gets JEI 4's server side
+  from the layer (`v1_12_2/bridge/RecipeTransfer1122`, over the layer's own payload channel): the grid is cleared into the inventory and filled
+  with one set, or with as many whole sets as the items and stack sizes allow; a partial set only when the plugin allows it; what no slot takes
+  goes back to the player or is dropped. The server checks every slot against the player's open container and takes items only from the slots
+  the packet names and the player may take from.
+- Global GUI handlers (`addGlobalGuiHandlers`: areas JEI keeps clear on every screen, the ingredient under the mouse on a mod's own screen for
+  the show-recipe and show-uses keys) and screen handlers (`addGuiScreenHandler`: where a legacy screen's GUI sits) are modern ones
+  (`compat/jei/Jei1122Screens`); a screen handler for a container screen replaces JEI's own placement for that screen only.
+- The runtime also answers `getBookmarkOverlay().getIngredientUnderMouse()`, `IIngredientFilter.getFilteredIngredients()` (items and fluids
+  the list shows), `IIngredientListOverlay.hasKeyboardFocus()` and `IRecipeRegistry.getRecipeCategory(uid)`; JEI 4's `KeyBindings` fields are
+  the modern JEI's own key mappings of the same names, so a rebinding applies to both.
+- Adding a bookmark through JEI 4's internals (`Internal.getInputHandler()`'s `bookmarkList.add(ingredient)`, FTB Library's bookmark key on its
+  own screens) runs the modern JEI's own bookmark action: the layer offers the ingredient at the mouse through a one-shot global GUI handler
+  and posts a key press of JEI's bookmark key, so JEI adds it the way its key does (false when the key is unbound or bound to a mouse button).
+  On a container screen a container handler's ingredient under the mouse comes first, as for JEI's own key.
+- Every layout a category gets is JEI 4's `RecipeLayout` (`getPosX`/`getPosY`, the recipe's place on the screen; EnderIO keeps it for its 3D
+  block scenes). A category that read the position is laid out again when the recipe is drawn somewhere else. `IRecipeRegistry.createRecipeLayoutDrawable`
+  (a recipe a mod draws on its own screen) is the modern JEI's layout drawable of the bridged category, with `setPosition`, `draw`,
+  `isMouseOver` and `getIngredientUnderMouse`.
+- JEI 4's vanilla plugin classes plugins build on: `FluidStackRenderer` (handed to a fluid slot it gives the capacity; drawn by a mod, the fluid
+  fills the area from the bottom), `ItemStackRenderer`, `RecipeTransferErrorTooltip`, and `BrewingRecipeWrapper` and `SmeltingRecipe`, which become
+  modern brewing and smelting recipes at registration or through `IRecipeRegistry.addRecipe` (removing one hides it). `Constants.RECIPE_GUI_VANILLA`
+  is the layer's own drawing of JEI 4's sheet pieces at the same places (the furnace flame at 82,114 and the arrow at 82,128); JEI's art is not copied.
+- Not bridged: the fuel category, brewing from a wrapper class of the plugin's own, tag-style subtype handling (the layer gives every legacy item its own subtype interpreter), universal transfer
+  handlers (recorded), and JEI internals beyond the ones above (`ListMultiMap`, `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`,
+  `BasicRecipeTransfer*`, the crafting wrappers).
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.

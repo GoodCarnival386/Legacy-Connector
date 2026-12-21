@@ -137,6 +137,17 @@ public class PlayerList {
         return m != null && m.isOp(profile);
     }
 
+    /** Makes the profile an operator at the server's op level. */
+    public void addOp(GameProfile profile) {
+        var m = modern();
+        if (m != null && profile != null) m.op(profile);
+    }
+
+    public void removeOp(GameProfile profile) {
+        var m = modern();
+        if (m != null && profile != null) m.deop(profile);
+    }
+
     public UserListOps getOppedPlayers() {
         var m = modern();
         return new UserListOps(m == null ? null : m.getOps());

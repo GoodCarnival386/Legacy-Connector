@@ -450,7 +450,9 @@ public final class MiscCompat {
 
     /** The 1.20.1 wire form of a stack: present flag, item registry id, count, NBT. Independent of the registry access, so it works on any buffer. */
     public static FriendlyByteBuf writeItem(FriendlyByteBuf buf, ItemStack stack) {
-        if (stack.isEmpty()) {
+        // an item that was never registered (an entry of a mod left out, a stand-in): 1.16/1.20.1 wrote its id -1, which reads as air on the other
+        // side; 1.21.1's encoder throws on its unbound holder ("Trying to access unbound value") and stopped the server sending PneumaticCraft's trades
+        if (stack.isEmpty() || !ItemStackNbt.registered(stack.getItem())) {
             buf.writeBoolean(false);
         } else {
             buf.writeBoolean(true);
@@ -1039,7 +1041,8 @@ public final class MiscCompat {
     }
 
     /**
-     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older): 8 builds a result and optimises only the type
+     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older; Datafixer Upper 4 of 1.18.2 named it
+     * {@code build(Executor)}): 8 builds a result and optimises only the type
      * references named. The fixer works unoptimised (its rules are built on first use), so it is returned as built.
      */
     public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder, java.util.concurrent.Executor executor) {

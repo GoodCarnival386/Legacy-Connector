@@ -283,7 +283,7 @@ final class SplitPackageResolver {
 
         // Content-address everything so repeated launches reuse the same files.
         MessageDigest digest = sha256();
-        digest.update("services-v1,resources-v1,richest-v1,stamp-v1,entries-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; the richest copy wins; inputs are stamped
+        digest.update("services-v1,resources-v1,richest-v1,stamp-v1,entries-v1,author-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; the richest copy wins; an API author's copy wins over shaded ones; inputs are stamped
         for (Path jar : jars) {
             digest.update(jar.getFileName().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             if (contentHashed.contains(jar)) updateDigest(digest, jar);
@@ -511,6 +511,8 @@ final class SplitPackageResolver {
 
     /** The copy whose classes of the package declare the most fields and methods; {@link #bestCopy} among equals. */
     private static Path richestCopy(String pkg, List<Path> candidates, Map<Path, Map<String, Integer>> packageSizes, Map<Path, Integer> richness) {
+        Path author = apiAuthor(pkg, candidates, packageSizes);
+        if (author != null) return author;
         Path fallback = bestCopy(pkg, candidates, packageSizes);
         if (richness == null) return fallback;
         int most = richness.getOrDefault(fallback, 0);
@@ -523,6 +525,41 @@ final class SplitPackageResolver {
             }
         }
         return best;
+    }
+
+    /** First folders too generic to say which mod an API belongs to ({@code com/}, {@code net/}...). */
+    private static final Set<String> GENERIC_ROOTS = Set.of("com", "net", "org", "io", "de", "me", "dev", "uk", "fr", "ru", "cn", "jp", "it", "nl",
+            "info", "xyz", "team", "ca", "au", "eu", "pl", "br", "tk", "cz", "se", "fi", "es", "at", "ch", "be", "us", "co");
+
+    /**
+     * The jar of the mod an API package belongs to: for {@code <root>/api/...} the one candidate with its own code under {@code <root>/} outside the
+     * API (Mekanism ships {@code mekanism/api} next to {@code mekanism/common}); null when the root is generic, no candidate or more than one has such
+     * code. Its copy is the API the mod's own code was compiled against: an older copy another mod shaded (Pipez 1.16 carries Mekanism's 10.0 API,
+     * where ChemicalInfuserRecipe had another super class) may declare more members and must not replace it (VerifyError in Mekanism's machines).
+     */
+    static Path apiAuthor(String pkg, List<Path> candidates, Map<Path, Map<String, Integer>> packageSizes) {
+        int api = pkg.indexOf("/api");
+        if (api <= 0 || !(pkg.length() == api + 4 || pkg.charAt(api + 4) == '/')) return null;
+        String root = pkg.substring(0, api);
+        if (root.indexOf('/') < 0 && GENERIC_ROOTS.contains(root)) return null;
+        String prefix = root + "/";
+        String apiPrefix = root + "/api";
+        Path author = null;
+        for (Path jar : candidates) {
+            Map<String, Integer> sizes = packageSizes.get(jar);
+            if (sizes == null) continue;
+            boolean own = false;
+            for (String p : sizes.keySet()) {
+                if (p.startsWith(prefix) && !(p.equals(apiPrefix) || p.startsWith(apiPrefix + "/"))) {
+                    own = true;
+                    break;
+                }
+            }
+            if (!own) continue;
+            if (author != null) return null;
+            author = jar;
+        }
+        return author;
     }
 
     /** Declared fields plus methods of a class file (0 when it cannot be read). */
