@@ -416,18 +416,37 @@ public class GameSettings {
     }
 
     public static int mcc$get$guiScale(GameSettings s) {
+        return mcc$legacyGuiScale();
+    }
+
+    /** The GUI scale legacy code sees: its own last write of the field until that reaches the game's option, else the option (see LegacyGuiScale). */
+    public static int mcc$legacyGuiScale() {
+        return org.kylepitcock.legacyconnector.v1_12_2.client.LegacyGuiScale.read(GameSettings::mcc$modernGuiScale);
+    }
+
+    private static int mcc$modernGuiScale() {
         try {
-            var o = mc().options;
-            return o.guiScale().get();
+            return mc().options.guiScale().get();
         } catch (RuntimeException | LinkageError e) {
             return 0;
         }
     }
 
-    /** The option only, as 1.12's field: the scale applies when the window is next resized (mods set it around their own rendering and restore it). */
+    /**
+     * 1.12's field was plain data (the scale applied at the next resize; mods set it around their own computation and restore it). The modern option
+     * resizes and rebuilds the open screen at once, which re-entered the writing screen's initGui (Botania's Lexica Botania, #470): the write is
+     * visible to legacy reads now and reaches the option once, on the next render-thread task, only if it still differs then.
+     */
     public static void mcc$set$guiScale(GameSettings s, int v) {
         try {
-            mc().options.guiScale().set(Math.max(0, v));
+            var mc = mc();
+            org.kylepitcock.legacyconnector.v1_12_2.client.LegacyGuiScale.write(v, mc::tell, GameSettings::mcc$modernGuiScale, value -> {
+                try {
+                    mc.options.guiScale().set(value);
+                } catch (RuntimeException | LinkageError e) {
+                    // an option the game refuses stays as it was
+                }
+            });
         } catch (RuntimeException | LinkageError e) {
             // no client options (a server)
         }
