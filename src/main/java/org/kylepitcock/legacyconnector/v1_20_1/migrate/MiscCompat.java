@@ -1028,13 +1028,6 @@ public final class MiscCompat {
         return registerLate((net.minecraft.core.Registry) net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE, name, type);
     }
 
-    /** {@code StructurePoolElementType.register(name, codec)} (a mod's own jigsaw piece type): 1.21.1 takes a map codec; registered late like structure types. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType registerPoolElementType(String name, com.mojang.serialization.Codec codec) {
-        net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType type = () -> EntityCompat.toMapCodec(codec);
-        return registerLate((net.minecraft.core.Registry) net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_POOL_ELEMENT, name, type);
-    }
-
     /** {@code new DimensionDataStorage(folder, fixer)}: 1.21.1's storage also wants the registries its saved data is read with. */
     public static net.minecraft.world.level.storage.DimensionDataStorage dimensionDataStorage(java.io.File folder, com.mojang.datafixers.DataFixer fixer) {
         return new net.minecraft.world.level.storage.DimensionDataStorage(folder, fixer, legacyconnector.v1_20_1.ForgeApi1201.registries());
