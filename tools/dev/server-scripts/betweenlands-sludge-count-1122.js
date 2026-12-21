@@ -85,3 +85,15 @@ function blCounts() {
     + " all(dim)=" + total + " top=[" + top.join(", ") + "]\n    spawner counts: " + spawner);
 }
 if (tick > 60 && tick % 300 == 0 && blPlayer != null) blRun("count", blCounts);
+// The first ticks after the teleport (chunks generate, the mod's chunk-time spawner runs): the mod's per-type count for the swamp hag next to the
+// real number of hags in the level, every 5 ticks, to show whether the map the spawner's limit check reads lags behind.
+if (tick > 40 && tick <= 160 && tick % 5 == 0 && blPlayer != null) blRun("lag", function () {
+  var AMS = Java.type("thebetweenlands.common.world.biome.spawning.AreaMobSpawner");
+  var f = AMS.class.getDeclaredField("entityCounts"); f.setAccessible(true);
+  var WMS = Java.type("thebetweenlands.common.world.biome.spawning.WorldMobSpawner");
+  var ec = f.get(WMS.INSTANCE);
+  var Hag = Java.type("thebetweenlands.common.entity.mobs.EntitySwampHag");
+  var real = 0, all = 0;
+  blLevel().getAllEntities().forEach(function (e) { all++; if ("" + BL_BIR.ENTITY_TYPE.getKey(e.getType()) == "thebetweenlands:swamp_hag") real++; });
+  blOut("lag tick " + tick + ": mod count for hag=" + ec.get(Hag.class) + " real hags in level=" + real + " entities in level=" + all);
+});

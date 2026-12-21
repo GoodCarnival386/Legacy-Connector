@@ -11,7 +11,7 @@ if (tick == 400) {
   try {
     var sp = realPlayer("tc6tester");
     var level = server.overworld();
-    var names = ["arcane_workbench", "pedestal_arcane", "focal_manipulator", "research_table", "focus_manipulator", "pedestal_stone", "crucible", "infusion_matrix"];
+    var names = ["arcane_workbench", "pedestal_arcane", "wand_workbench", "research_table", "pedestal_stone", "crucible", "infusion_matrix"];
     var x = 2;
     names.forEach(function (n) {
       try {
