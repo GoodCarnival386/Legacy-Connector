@@ -71,13 +71,15 @@ final class PackPaths1201 {
             i.add(new VarInsnNode(Opcodes.ALOAD, 1));
             i.add(new VarInsnNode(Opcodes.ALOAD, 3));
             i.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "path", "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;)Ljava/lang/String;", false));
+            // the listing in the spelling the caller asked for: a legacy caller asking "recipes" strips that prefix from what it gets
             i.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            i.add(new VarInsnNode(Opcodes.ALOAD, 3));
             i.add(new VarInsnNode(Opcodes.ALOAD, 4));
             i.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "output",
-                    "(Lnet/minecraft/server/packs/PackType;" + OUT + ")" + OUT, false));
+                    "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;" + OUT + ")" + OUT, false));
             i.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.name, "mcc$listResources0", LIST_DESC, false));
             i.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
-            b.maxStack = 6;
+            b.maxStack = 7;
             b.maxLocals = 5;
             node.methods.add(b);
             n++;

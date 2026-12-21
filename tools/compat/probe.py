@@ -219,6 +219,35 @@ def language_provider(jar):
         return False
 
 
+MOD_DEFECTS = ROOT / "tools" / "compat" / "mod-defects.tsv"
+
+
+def mod_defects():
+    """{(mc, mod id): {symbol: proof}} of tools/compat/mod-defects.tsv: unresolved references proven to fail on real Forge too (the mod's own defect)."""
+    out = {}
+    if not MOD_DEFECTS.exists():
+        return out
+    for line in MOD_DEFECTS.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if len(f) >= 4:
+            out.setdefault((f[0], f[1].lower()), {})[f[2]] = f[3]
+    return out
+
+
+def annotate_mod_defects(rec, table=None):
+    """The proven mod-own defects among a record's unresolved references, as rec["modDefects"] (symbol: proof). The rating is not changed."""
+    table = mod_defects() if table is None else table
+    found = {}
+    for m in rec.get("mods") or []:
+        rows = table.get((rec.get("mc", ""), m["id"].lower()), {})
+        found.update({s: p for s, p in rows.items() if s in (rec.get("missing") or [])})
+    if found:
+        rec["modDefects"] = found
+    return rec
+
+
 def dotted(kind, sym):
     """A gap report symbol (internal names, descriptors) as the dotted name probe.py classifies by prefix."""
     if kind != "class":
@@ -288,6 +317,7 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             if "\t" in line:
                 jar, why = line.split("\t", 1)
                 suspects[jar] = why
+    defects = mod_defects()
     for j in jars:
         with zipfile.ZipFile(j) as z:
             classes = sum(1 for n in z.namelist() if n.endswith(".class"))
@@ -331,6 +361,8 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
                 print(f"  soft scan of {j.name} failed: {e}", flush=True)
         else:
             rec["result"] = "links"
+        if rec.get("result") == "unresolved":
+            annotate_mod_defects(rec, defects)
         audit_file = pathlib.Path(translated) / (j.name + ".audit.json") if translated else None
         if audit_file and audit_file.exists() and rec.get("result") != "obsolete":   # the translation audit gap1201 wrote beside the translated jar (not for jars the layer skips)
             try:
@@ -483,6 +515,8 @@ def note_links(rec, layer):
     text = f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
     if rec.get("loadPath"):   # 1.20.1: unresolved references that run while the game loads (static initializers, constructors, registration, setup events)
         text += f" {rec['loadPath']} of them sit on the load path and stop the mod from loading: {', '.join(rec.get('loadPathSymbols', []))}."
+    for sym, proof in (rec.get("modDefects") or {}).items():   # tools/compat/mod-defects.tsv
+        text += f" Not a layer gap ({sym.rsplit('.', 1)[-1]}, the mod's own defect): {proof}."
     return text
 
 

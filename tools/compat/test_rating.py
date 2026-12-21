@@ -208,6 +208,16 @@ class Kinds(unittest.TestCase):
             self.assertFalse(probe.language_provider(jar("lib.jar", {"META-INF/MANIFEST.MF": "FMLModType: LIBRARY\r\n"})))
             self.assertFalse(probe.language_provider(jar("neo.jar", {"META-INF/MANIFEST.MF": provider, "META-INF/neoforge.mods.toml": ""})))
 
+    def test_a_proven_mod_defect_keeps_the_rating_and_explains_it(self):
+        table = {("1.20.1", "a"): {"x.Api.call": "the interface has no such method on Forge either"}}
+        rec = probe.annotate_mod_defects(self.rec(result="unresolved", missing=["x.Api.call", "net.minecraft.Y"]), table)
+        self.assertEqual(rec["modDefects"], {"x.Api.call": "the interface has no such method on Forge either"})
+        self.assertEqual(probe.kind(rec), probe.kind(self.rec(result="unresolved", missing=["x.Api.call", "net.minecraft.Y"])))
+        self.assertIn("Not a layer gap (call, the mod's own defect): the interface has no such method on Forge either.", probe.note_links(rec, ""))
+        other = probe.annotate_mod_defects(self.rec(result="unresolved", missing=["x.Other.call"]), table)
+        self.assertNotIn("modDefects", other)
+        self.assertTrue(probe.mod_defects().get(("1.20.1", "betteradvancements")), "the shipped table parses")
+
     def test_engine_annotation_uses_the_loader_table_per_version(self):
         recs = [self.rec(mc="1.20.1", mods=[{"id": "embeddium", "name": "Embeddium", "version": "1"}]),
                 self.rec(mc="1.7.10", mods=[{"id": "embeddium", "name": "x", "version": "1"}]),
