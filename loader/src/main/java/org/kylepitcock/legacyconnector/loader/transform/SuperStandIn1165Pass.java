@@ -12,11 +12,17 @@ import org.objectweb.asm.tree.MethodNode;
  * {@code new X(...)} into a factory call, but a subclass's {@code super(...)} needs a super class that still has the constructor, so such a class
  * extends the class below that has it (the game's own concrete class, or a layer stand-in): {@code Framebuffer(w, h, useDepth, onMac)} is
  * {@code TextureTarget}'s (1.17 split the concrete framebuffer off the abstract {@code RenderTarget}); {@code RenderState.TextureState()} (a shard
- * binding no texture) is the layer's {@code TextureStateShard1165}. The super calls (constructor and methods) follow. Only a class whose own
+ * binding no texture) is the layer's {@code TextureStateShard1165}. A class that became final is handled the same way: Forge 36's
+ * {@code ModFileScanData.AnnotationData} is a final record now, so a subclass extends the layer's {@code AnnotationData1165}. The super calls (constructor and methods) follow. Only a class whose own
  * constructor calls the removed one moves; other uses of the type stay the game's. Names are the host's.
  */
 final class SuperStandIn1165Pass {
-    /** A game class, the 1.16 constructor descriptor 1.17 removed, and the class below it that declares that constructor. */
+    static final String ANNOTATION_DATA = "net/neoforged/neoforgespi/language/ModFileScanData$AnnotationData";
+
+    /**
+     * A game class, the 1.16 constructor descriptor 1.17 removed (or that of a class that cannot be extended any more), and the class below it that
+     * declares that constructor.
+     */
     record Rebase(String from, String ctorDesc, String to) {}
 
     static final Map<String, Rebase> REBASES = Map.of(
@@ -27,7 +33,12 @@ final class SuperStandIn1165Pass {
                     "org/kylepitcock/legacyconnector/v1_16_5/client/TextureStateShard1165"),
             // MutableBoundingBox(minX, minZ, maxX, maxZ): a column box of every 1.16 height (a mod's own box class, a chunk region's)
             "net/minecraft/world/level/levelgen/structure/BoundingBox",
-            new Rebase("net/minecraft/world/level/levelgen/structure/BoundingBox", "(IIII)V", "org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165"));
+            new Rebase("net/minecraft/world/level/levelgen/structure/BoundingBox", "(IIII)V", "org/kylepitcock/legacyconnector/v1_16_5/world/BoundingBox1165"),
+            // Forge 36's ModFileScanData.AnnotationData, a plain class: a record since Forge 37, final in NeoForge (the constructor is the same, the class
+            // cannot be extended any more), so a mod's subclass extends the layer's copy of the old class
+            ANNOTATION_DATA,
+            new Rebase(ANNOTATION_DATA, "(Lorg/objectweb/asm/Type;Ljava/lang/annotation/ElementType;Lorg/objectweb/asm/Type;Ljava/lang/String;Ljava/util/Map;)V",
+                    "org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165"));
 
     private SuperStandIn1165Pass() {}
 

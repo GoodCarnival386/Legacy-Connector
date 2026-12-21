@@ -165,6 +165,9 @@ public final class Registry1182 {
     private static final List<ResourceKey<? extends Registry<?>>> HELD_FOR_ITEMS = new ArrayList<>();
     private static boolean itemsPosted;
 
+    /** Whether block item caches were checked after the item event (BlockItems1182). */
+    private static boolean blockItemsRefreshed;
+
     private static void post(RegisterEvent e, Collection<String> modIds) {
         // stairs whose base block and liquid blocks whose fluid was a supplier: written once what they wait for is registered
         if (!e.getRegistryKey().equals(Registries.BLOCK)) {
@@ -175,6 +178,7 @@ public final class Registry1182 {
         if (typeOf(key) == null) return;
         List<ResourceKey<? extends Registry<?>>> release = null;
         List<ResourceKey<? extends Registry<?>>> releaseAfterItems = null;
+        boolean refreshBlockItems = false;
         synchronized (HELD) {
             if (!blocksPosted && AFTER_BLOCKS_IN_FORGE_40.contains(key)) {
                 HELD.add(key);
@@ -184,12 +188,20 @@ public final class Registry1182 {
                 HELD_FOR_ITEMS.add(key);
                 return;
             }
+            if (itemsPosted && !key.equals(Registries.ITEM) && !blockItemsRefreshed) {
+                blockItemsRefreshed = true;
+                refreshBlockItems = true;
+            }
             if (itemsPosted && !key.equals(Registries.ITEM) && !HELD_FOR_ITEMS.isEmpty()) {
                 releaseAfterItems = new ArrayList<>(HELD_FOR_ITEMS);
                 HELD_FOR_ITEMS.clear();
             }
         }
         // the next event after the item event: every mod bus (deferred registers included) has had its items
+        if (refreshBlockItems) {
+            int fixed = org.kylepitcock.legacyconnector.v1_18_2.migrate.BlockItems1182.refresh();
+            if (fixed > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector").info("{} block(s) asked for their item before it was registered: item found again", fixed);
+        }
         if (releaseAfterItems != null) for (ResourceKey<? extends Registry<?>> held : releaseAfterItems) postLegacy(held, modIds);
         // Forge 36/40 sorted the events after blocks and items by registry name: minecraft:worldgen/biome came before every other worldgen registry
         // (carvers, features, structure features, tree decorators...), whose handlers may read the mod's biomes (a structure's biome set)

@@ -235,6 +235,33 @@ public final class ChunkStatuses1165 {
                 net.minecraft.server.level.GenerationChunkHolder.UNLOADED_CHUNK);
     }
 
+    /**
+     * 1.16's {@code status.generate(level, generator, templates, light, toFull, chunks)} (MCP {@code doGenerationWork}), which a mod calls to run one
+     * status over a square of chunks it holds (Just Enough Resources' profiler): the status's task on the list's centre chunk. A mod's own status runs
+     * its 1.16 task; {@code full} hands the chunk to {@code toFull}, as 1.16's full task did; any other status runs 1.21.1's step to it over the given
+     * chunks (a cache of them around the centre, {@link Regions1165#cache}), with the level's generation context and the generator, templates and
+     * light engine passed in. The future holds 1.16's {@code Either.left(chunk)}; a step that throws completes it exceptionally, as 1.16's did.
+     */
+    public static CompletableFuture<?> generate(ChunkStatus status, ServerLevel level, ChunkGenerator generator, StructureTemplateManager templates,
+            ThreadedLevelLightEngine light, Function<ChunkAccess, CompletableFuture<?>> toFull, List<ChunkAccess> chunks) {
+        ChunkAccess center = Regions1165.center(chunks);
+        if (status instanceof LegacyChunkStatus legacy && legacy.generationTask() != null) {
+            return legacy.generationTask().doWork(legacy, level, generator, templates, light, toFull, chunks, center);
+        }
+        if (status == ChunkStatus.FULL) return toFull.apply(center);
+        try {
+            net.minecraft.world.level.chunk.status.ChunkStep step = net.minecraft.world.level.chunk.status.ChunkPyramid.GENERATION_PYRAMID.getStepTo(status);
+            net.minecraft.world.level.chunk.status.WorldGenContext base =
+                    ((org.kylepitcock.legacyconnector.mixin.ChunkMapWorldGenContextAccess) level.getChunkSource().chunkMap).legacyconnector$worldGenContext();
+            net.minecraft.world.level.chunk.status.WorldGenContext context = new net.minecraft.world.level.chunk.status.WorldGenContext(level,
+                    generator != null ? generator : base.generator(), templates != null ? templates : base.structureManager(),
+                    light != null ? light : base.lightEngine(), base.mainThreadMailBox());
+            return step.apply(context, Regions1165.cache(chunks), center).thenApply(com.mojang.datafixers.util.Either::left);
+        } catch (RuntimeException | LinkageError e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
     /** 1.16's neighbour list: the chunks within the status's range, rows of x for each z, at the parent status (what the cache holds). */
     private static List<ChunkAccess> neighbours(net.minecraft.util.StaticCache2D<net.minecraft.server.level.GenerationChunkHolder> cache, int cx, int cz,
             ChunkStatus parent, int range) {

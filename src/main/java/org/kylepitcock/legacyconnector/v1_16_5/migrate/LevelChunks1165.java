@@ -209,6 +209,57 @@ public final class LevelChunks1165 {
     }
 
     /**
+     * 1.16's long {@code new LevelChunk(level, pos, biomes, upgradeData, blockTicks, fluidTicks, inhabitedTime, sections, postLoad)} (a chunk a mod
+     * builds whole: its sections, its post-load step). 1.21.1's long constructor takes tick containers of its own and as many sections as the level
+     * has: the chunk is made with empty tick containers (1.16's tick lists of a chunk being built held no ticks the game kept) and its sections and
+     * biomes are put in afterwards ({@link #afterLongChunk}).
+     */
+    public static net.minecraft.world.level.chunk.LevelChunk newChunk(Level level, net.minecraft.world.level.ChunkPos pos,
+            org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes, net.minecraft.world.level.chunk.UpgradeData upgradeData,
+            org.kylepitcock.legacyconnector.v1_17_1.migrate.TickList1171<?> blockTicks, org.kylepitcock.legacyconnector.v1_17_1.migrate.TickList1171<?> fluidTicks,
+            long inhabitedTime, LevelChunkSection[] sections, java.util.function.Consumer<net.minecraft.world.level.chunk.LevelChunk> postLoad) {
+        net.minecraft.world.level.chunk.LevelChunk chunk = new net.minecraft.world.level.chunk.LevelChunk(chunkLevel(level), pos, upgradeData(upgradeData),
+                blockTicks(), fluidTicks(), inhabitedTime, null, postLoad(postLoad), null);
+        afterLongChunk(chunk, biomes, sections);
+        return chunk;
+    }
+
+    /** A 1.16 chunk's upgrade data (a chunk built in code passed none). */
+    public static net.minecraft.world.level.chunk.UpgradeData upgradeData(net.minecraft.world.level.chunk.UpgradeData data) {
+        return data != null ? data : net.minecraft.world.level.chunk.UpgradeData.EMPTY;
+    }
+
+    public static net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block> blockTicks() {
+        return new net.minecraft.world.ticks.LevelChunkTicks<>();
+    }
+
+    public static net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.material.Fluid> fluidTicks() {
+        return new net.minecraft.world.ticks.LevelChunkTicks<>();
+    }
+
+    /** 1.16's post-load step ({@code Consumer<LevelChunk>}) as 1.21.1's processor. */
+    public static net.minecraft.world.level.chunk.LevelChunk.PostLoadProcessor postLoad(java.util.function.Consumer<net.minecraft.world.level.chunk.LevelChunk> postLoad) {
+        return postLoad == null ? null : postLoad::accept;
+    }
+
+    /**
+     * After the long constructor (also a 1.16 subclass's {@code super(...)}): the 1.16 sections at their heights (1.16's array index is the section's
+     * y from 0; sections the level has below 0 or above 255 stay empty) and the biomes of the 1.16 container.
+     */
+    public static void afterLongChunk(Object chunkObject, Object container, Object sectionsObject) {
+        if (!(chunkObject instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
+        if (sectionsObject instanceof LevelChunkSection[] old) {
+            LevelChunkSection[] now = chunk.getSections();
+            for (int y = 0; y < old.length; y++) {
+                if (old[y] == null) continue;
+                int index = chunk.getSectionIndexFromSectionY(y);
+                if (index >= 0 && index < now.length) now[index] = old[y];
+            }
+        }
+        fillBiomes(chunk, container);
+    }
+
+    /**
      * The level a 1.16 chunk is built with. 1.16's chunk took a null world (empty placeholder chunks of a mod's fake world); 1.21.1's needs one for its
      * height and biome registry, so a chunk built without one gets the world being played: the server's overworld, on a client without a server the
      * client's level. The chunk is never added to it.
@@ -279,6 +330,21 @@ public final class LevelChunks1165 {
             net.minecraft.nbt.CompoundTag tag, int sectionMask) {
         chunk.replaceWithPacketData(buf, tag, packetBlockEntities(chunk.getPos()));
         fillBiomes(chunk, biomes);
+    }
+
+    /** 1.16's chunk packet carried a biome container; 1.21.1's carries the biomes in the sections' data (an injection into 1.16's client chunk read gets none). */
+    public static org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 noBiomes() {
+        return null;
+    }
+
+    /** 1.16's section mask of a chunk packet: 1.21.1's packet holds every section. */
+    public static int allSections() {
+        return 0xFFFF;
+    }
+
+    /** 1.16's "full chunk" flag of a chunk packet: 1.21.1 sends only whole chunks. */
+    public static boolean fullChunk() {
+        return true;
     }
 
     /**

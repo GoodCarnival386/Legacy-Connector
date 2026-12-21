@@ -2159,6 +2159,7 @@ public final class Forge1201Transformer {
             }
         }
         java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
+        java.util.Set<String> coremodLibraries = JsCoremods1201.loadedFiles(coremodScripts, other::get);
         int coremodsConverted = 0;
         List<String> coremodTexts = new ArrayList<>();
         java.util.Set<String> languageProviders = new java.util.HashSet<>();
@@ -2232,6 +2233,13 @@ public final class Forge1201Transformer {
                 if (!converted.equals(script)) coremodsConverted++;
                 coremodTexts.add(converted);
                 data = JsCoremods1201.guarded(converted).getBytes(StandardCharsets.UTF_8);
+            } else if (coremodLibraries.contains(name)) {
+                // a file a coremod script runs through ASMAPI.loadFile: the same names, no guard (JsCoremods1201.loadedFiles)
+                String script = new String(data, StandardCharsets.UTF_8);
+                String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg, tables().classes);
+                if (!converted.equals(script)) coremodsConverted++;
+                coremodTexts.add(converted);
+                data = converted.getBytes(StandardCharsets.UTF_8);
             }
             outResources.put(name, data);
         }
@@ -3411,7 +3419,9 @@ public final class Forge1201Transformer {
     /**
      * An access transformer line of an older source (1.18.2, 1.19.2) in 1.21.1 names: the class and member renames of the forward stages, as the jar's
      * bytecode gets them. Without them a line opening 1.18.2's {@code WorldGenRegion.structureFeatureManager} (1.19: {@code structureManager}) named
-     * nothing, was dropped, and the mod's direct read of the field, private again, had to be removed (ATM7 run 103). A method keeps its descriptor.
+     * nothing, was dropped, and the mod's direct read of the field, private again, had to be removed (ATM7 run 103). A method keeps its descriptor,
+     * unless an in-place call row ({@code mc-calls.tsv}, helper {@code =}) renamed it with a new one: the line opens the method the mod's calls now go to
+     * (1.16's {@code Screen.addButton(AbstractWidget)} is {@code addRenderableWidget(GuiEventListener)}; Pixelmon's title screen buttons).
      */
     String renamedAtMember(String line) {
         Matcher m = AT_RENAMABLE.matcher(line);
@@ -3420,6 +3430,13 @@ public final class Forge1201Transformer {
         String name = m.group(4);
         String desc = m.group(5);
         String renamed = tables().renamedMember(owner, name, desc == null ? ":*" : desc);
+        if (desc != null && renamed.equals(name)) {
+            Mc1201Tables.Call call = tables().calls.get(owner + "." + name + desc);
+            if (call != null && "=".equals(call.helper()) && call.helperName() != null && !call.helperName().equals("-")) {
+                renamed = call.helperName();
+                if (call.helperDesc() != null) desc = call.helperDesc();
+            }
+        }
         return m.group(1) + owner.replace('/', '.') + m.group(3) + renamed + (desc == null ? "" : desc) + m.group(6);
     }
 

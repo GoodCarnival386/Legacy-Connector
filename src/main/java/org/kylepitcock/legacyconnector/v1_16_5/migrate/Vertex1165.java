@@ -119,6 +119,7 @@ public final class Vertex1165 {
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrix);
         buffer.bind();
         VertexFormat drawn = buffer.getFormat();
+        if (drawn != null && buffer.mode != null && org.kylepitcock.legacyconnector.core.glsl.ClipMesh.on() && drawClipped(buffer, drawn, modelView, shader)) return;
         int[] pointed = VertexAttributes1165.needed(shader.getVertexFormat(), drawn) ? VertexAttributes1165.bind(shader, drawn, buffer.vertexBufferId) : null;
         try {
             buffer.drawWithShader(modelView, new Matrix4f(RenderSystem.getProjectionMatrix()), shader);
@@ -128,6 +129,56 @@ public final class Vertex1165 {
         VertexBuffer.unbind();
     }
 
+    /** Draws the clipped copy of a kept buffer instead of the buffer (ClipMesh), or the buffer is drawn as it is. */
+    private static VertexBuffer clippedCopy;
+
+    /**
+     * The legacy clip planes that are on now cut the mod's kept buffer as GL cut it at each draw: its vertices (and its own indices, if any) are read
+     * back from GL only then, cut ({@link org.kylepitcock.legacyconnector.core.glsl.ClipMesh#clipKept}) and the copy drawn in its place. Answers
+     * whether the copy was drawn. The buffer's vertex array is bound.
+     */
+    private static boolean drawClipped(VertexBuffer buffer, VertexFormat format, Matrix4f modelView, ShaderInstance shader) {
+        ByteBuffer[] read = new ByteBuffer[2];
+        try {
+            MeshData cut = org.kylepitcock.legacyconnector.core.glsl.ClipMesh.clipKept(format, buffer.mode, () -> read[0] = readBack(GL15.GL_ARRAY_BUFFER, buffer.vertexBufferId),
+                    () -> {
+                        if (buffer.sequentialIndices != null) return null;
+                        read[1] = readBack(GL15.GL_ELEMENT_ARRAY_BUFFER, -1);
+                        if (read[1] == null) return null;
+                        boolean shorts = buffer.indexType == VertexFormat.IndexType.SHORT;
+                        int n = Math.min(buffer.indexCount, read[1].remaining() / (shorts ? 2 : 4));
+                        int[] out = new int[n];
+                        for (int i = 0; i < n; i++) out[i] = shorts ? read[1].getShort(i * 2) & 0xFFFF : read[1].getInt(i * 4);
+                        return out;
+                    }, modelView, shader);
+            if (cut == null) return false;
+            if (clippedCopy == null) clippedCopy = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+            clippedCopy.bind();
+            clippedCopy.upload(cut);
+            int[] pointed = VertexAttributes1165.needed(shader.getVertexFormat(), format) ? VertexAttributes1165.bind(shader, format, clippedCopy.vertexBufferId) : null;
+            try {
+                clippedCopy.drawWithShader(modelView, new Matrix4f(RenderSystem.getProjectionMatrix()), shader);
+            } finally {
+                if (pointed != null) VertexAttributes1165.restore(pointed, format, clippedCopy.vertexBufferId);
+            }
+            VertexBuffer.unbind();
+            return true;
+        } finally {
+            if (read[0] != null) org.lwjgl.system.MemoryUtil.memFree(read[0]);
+            if (read[1] != null) org.lwjgl.system.MemoryUtil.memFree(read[1]);
+        }
+    }
+
+    /** The whole buffer bound to {@code target} ({@code id} bound first unless -1: the element buffer of the bound vertex array), or null. */
+    private static ByteBuffer readBack(int target, int id) {
+        if (id >= 0) GlStateManager._glBindBuffer(target, id);
+        int size = GL15.glGetBufferParameteri(target, GL15.GL_BUFFER_SIZE);
+        if (size <= 0) return null;
+        ByteBuffer out = org.lwjgl.system.MemoryUtil.memAlloc(size).order(ByteOrder.nativeOrder());
+        GL15.glGetBufferSubData(target, 0L, out);
+        return out;
+    }
+
     // ------------------------------------------------------------------ the 1.16 BufferBuilder members
 
     /**
@@ -135,6 +186,28 @@ public final class Vertex1165 {
      * built is closed; the copy belongs to the caller as 1.16's slice of the builder's memory did until the next {@code begin}. A mod calls it after
      * {@code end()} (1.16's {@code finishDrawing}, which queued the vertices): what that {@code end()} finished is popped.
      */
+    /**
+     * A read of the builder's {@code vertexCounts}: 1.16's queue of finished draws not yet popped. It holds the draw the last {@code end()}
+     * finished (one with no vertices counts 0, as 1.16 queued it too); a mod reads the last entry's vertex count and format (VoxelMap's mesh).
+     */
+    public static java.util.List<MeshData.DrawState> vertexCounts(CompatBufferBuilder builder) {
+        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
+        java.util.List<MeshData.DrawState> list = new java.util.ArrayList<>(1);
+        if (mesh != null) list.add(mesh.drawState());
+        else if (builder.format != null) list.add(new MeshData.DrawState(builder.format, 0, 0,
+                builder.mode != null ? builder.mode : VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT));
+        return list;
+    }
+
+    /**
+     * A read of the builder's {@code buffer}: the finished vertices of the last {@code end()} from position 0 (1.16's buffer held them there until
+     * popped or cleared), empty when there are none. Valid until the builder's {@code discard()} or {@code popNextBuffer()}.
+     */
+    public static ByteBuffer buffer(CompatBufferBuilder builder) {
+        MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
+        return mesh != null ? mesh.vertexBuffer() : ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
+    }
+
     public static Pair<MeshData.DrawState, ByteBuffer> popNextBuffer(CompatBufferBuilder builder) {
         VertexFormat format = builder.format != null ? builder.format : DefaultVertexFormat.POSITION;
         // the vertices 1.16's end() finished (kept by the 1.18.2 row for it), else the ones still being built

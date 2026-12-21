@@ -205,6 +205,21 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void returnTypeBecameVoid_liquidBlockRendererTesselate() {
+        // 1.18.2 tesselate(...)Z answered whether it drew; 1.21.1 returns nothing. A TAIL hook (fluid particles) takes a returnable
+        String v = "Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;";
+        ClassNode n = mixin("m/LiquidMixin", "net/minecraft/client/renderer/block/LiquidBlockRenderer");
+        handler(n, "renderFluid", "(" + v + CIR + ")V", "tesselate(" + v + ")Z");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "renderFluid$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + v + CI + ")V", w.desc);
+        assertEquals("tesselate(" + v + ")V", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
     void droppedAndLeadingParameters_dropCustomDeathLootAndFinalizeSpawn() {
         ClassNode n = mixin("m/SkeletonMixin", "net/minecraft/world/entity/monster/Skeleton");
         handler(n, "onLoot", "(Lnet/minecraft/world/damagesource/DamageSource;IZ" + CI + ")V", "dropCustomDeathLoot(Lnet/minecraft/world/damagesource/DamageSource;IZ)V");
@@ -561,6 +576,21 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void aFenceGateConstructorTailFollowsToTheConstructorEveryGateIsBuiltIn_fenceGate() {
+        // 1.18.2 FenceGateBlock(Properties); 1.21.1 builds every gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>).
+        // A mod that adds a property (waterlogged) sets its default there: dropped, the default state took the property's first value (true)
+        ClassNode n = mixin("m/FenceGateBlockMixin", "net/minecraft/world/level/block/FenceGateBlock");
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        handler(n, "enhance", "(" + props + CI + ")V", "<init>(" + props + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = find(n, "enhance$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Ljava/util/Optional;" + props + "Ljava/util/Optional;Ljava/util/Optional;" + CI + ")V", w.desc);
+        assertEquals("<init>(Ljava/util/Optional;" + props + "Ljava/util/Optional;Ljava/util/Optional;)V", selector(w));
+    }
+
+    @Test
     void forge1192PackConstructorHookFollowsToo_pack() {
         ClassNode n = mixin("m/PackMixin", "net/minecraft/server/packs/repository/Pack");
         String old = "Ljava/lang/String;ZLjava/util/function/Supplier;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;"
@@ -604,6 +634,50 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertNotNull(find(n, "loaded"));
         assertNotNull(find(n, "info"));
+    }
+
+    @Test
+    void theAtlasLoopAndFileLookupAreLayerCopies_textureAtlasModernFixVariant() {
+        // a library's variant for a performance mod's atlas code (Fusion's for ModernFix): at RETURN of 1.19.2's getBasicSpriteInfos it reads each
+        // texture's metadata through the shadowed getResourceLocation; both are put back (E rows), so the handler is not dropped
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode n = mixin("m/TextureAtlasMixinModernFix", "net/minecraft/client/renderer/texture/TextureAtlas");
+        MethodNode shadow = new MethodNode(ACC_PRIVATE, "getResourceLocation", "(" + rl + ")" + rl, null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        shadow.instructions.add(new InsnNode(ACONST_NULL));
+        shadow.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(shadow);
+        handler(n, "gather", "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;" + CIR + ")V",
+                "getBasicSpriteInfos(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;");
+        MethodNode gather = find(n, "gather");
+        gather.instructions.clear();
+        gather.instructions.add(new VarInsnNode(ALOAD, 0));
+        gather.instructions.add(new InsnNode(ACONST_NULL));
+        gather.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "m/TextureAtlasMixinModernFix", "getResourceLocation", "(" + rl + ")" + rl, false));
+        gather.instructions.add(new InsnNode(POP));
+        gather.instructions.add(new InsnNode(RETURN));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.join("\n", st.repair.notes));
+        assertNotNull(find(n, "gather"));
+    }
+
+    @Test
+    void injectsCapturingTheOldDoorBehaviorsLocalsStayOnTheLayerCopies_interactWithDoor() {
+        // 1.18.2 InteractWithDoor.start and closeDoorsThatIHaveOpenedOrPassedThrough(level, entity, previous, next), hooked with their locals
+        // (a mod opening its tall doors): 1.19.3 made them lambdas; the layer puts both back with 1.18.2's locals (E rows), so nothing is dropped
+        String lvl = "Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;";
+        String node = "Lnet/minecraft/world/level/pathfinder/Node;";
+        ClassNode n = mixin("m/OpenDoorsTaskMixin", "net/minecraft/world/entity/ai/behavior/InteractWithDoor");
+        handler(n, "p1", "(" + lvl + "J" + CI + "Lnet/minecraft/world/level/pathfinder/Path;" + node + node + "Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/level/block/state/BlockState;)V", "start(" + lvl + "J)V");
+        handler(n, "p2", "(" + lvl + "J" + CI + "Lnet/minecraft/world/level/pathfinder/Path;" + node + node + ")V", "start(" + lvl + "J)V");
+        MethodNode close = handler(n, "toDoor", "(" + lvl + node + node + CI + "Lnet/minecraft/world/entity/ai/Brain;Ljava/util/Iterator;"
+                + "Lnet/minecraft/core/GlobalPos;Lnet/minecraft/core/BlockPos;)V", "closeDoorsThatIHaveOpenedOrPassedThrough(" + lvl + node + node + ")V");
+        close.access |= ACC_STATIC;
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.join("\n", st.repair.notes));
+        assertEquals("start(" + lvl + "J)V", selector(find(n, "p1")));
+        assertEquals("closeDoorsThatIHaveOpenedOrPassedThrough(" + lvl + node + node + ")V", selector(find(n, "toDoor")));
     }
 
     @Test

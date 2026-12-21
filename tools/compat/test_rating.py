@@ -123,9 +123,9 @@ class Kinds(unittest.TestCase):
         self.assertEqual(probe.kind(self.rec()), "links")
         self.assertEqual(probe.kind(self.rec(result="unresolved", missing=["net.minecraft.X"])), "gap_shim")
         self.assertEqual(probe.kind(self.rec(result="unresolved", missing=["net.minecraft.X"], soft=True)), "soft")
-        self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True)), "native")
+        self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True)), "soft")   # a native build no longer takes the mod out of the rating
         self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True, engine="x")), "engine")
-        self.assertEqual(probe.kind(self.rec(result="obsolete", hasNative=True, nativeLibrary=True)), "native")
+        self.assertEqual(probe.kind(self.rec(result="obsolete", hasNative=True, nativeLibrary=True)), "native")   # skipped by the layer itself, nothing to rate
         self.assertEqual(probe.kind(self.rec(result="obsolete", notTranslated="Fabric")), "obsolete")
 
     def test_engine_annotation_uses_the_loader_table_per_version(self):
@@ -168,14 +168,26 @@ class Merge(unittest.TestCase):
         recs = [self.rec("Soft", result="unresolved", unresolved=1, missing=["x.Y"], soft=True, softOff=["JEI"]),
                 self.rec("Hard", result="unresolved", unresolved=1, missing=["net.minecraft.Z"], soft=False),
                 self.rec("Nat", hasNative=True, nativeUrl="https://modrinth.com/mod/nat"),
+                self.rec("NatBad", result="unresolved", unresolved=1, missing=["net.minecraft.Z"], soft=False, hasNative=True, nativeUrl="https://modrinth.com/mod/natbad"),
                 self.rec("Eng", engine="e", engineReplacement="Sodium", engineReason="renderer")]
         data, added, _, _ = probe.merge(recs, "1.20.1", "2026-11-23", "t")
         st = self.statuses(data)
         self.assertEqual(st["Soft"][0], "loads")
         self.assertEqual(st["Hard"][0], "fails")
-        self.assertEqual(st["Nat"], ("native", "probe", "https://modrinth.com/mod/nat"))
+        self.assertEqual(st["Nat"], ("loads", "probe", "https://modrinth.com/mod/nat"))   # rated like the rest, with the native hint (2026-12-21)
+        self.assertEqual(st["NatBad"], ("fails", "probe", "https://modrinth.com/mod/natbad"))
         self.assertEqual(st["Eng"][0], "engine")
         self.assertIn("JEI", [e for e in data["mods"] if e["name"] == "Soft"][0]["notes"])
+
+    def test_a_coremod_container_counts_as_a_mod_and_says_so(self):
+        self.data([])
+        r = self.rec("Core", mc="1.7.10")
+        r["mods"][0]["source"] = "coremod container"
+        data, added, _, _ = probe.merge([r], "1.7.10", "2026-12-20", "t")
+        self.assertEqual(added, 1)
+        e = data["mods"][0]
+        self.assertEqual(e["status"], "loads")
+        self.assertIn("mod container", e["notes"])
 
     def test_a_better_source_is_never_overwritten_but_gets_the_native_hint(self):
         self.data([{"name": "Nat", "version": "1", "mc": "1.20.1", "source": "client", "date": "2026-11-01", "status": "works", "notes": "played"}])

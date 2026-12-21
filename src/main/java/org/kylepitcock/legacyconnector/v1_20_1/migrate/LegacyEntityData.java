@@ -41,19 +41,28 @@ public final class LegacyEntityData {
         return accessor;
     }
 
-    /** Called at the start of {@code Builder.build()}: defines the recorded ids of vanilla classes the builder's entity belongs to and that nobody defined. */
+    /**
+     * Called at the start of {@code Builder.build()}: defines the recorded ids of vanilla classes the builder's entity belongs to and that nobody defined.
+     * {@code ownCount} is the entity class's own id count: ids past it come from an array grown for a legacy id, and the builder mixin gives the ones
+     * nobody defined a placeholder, so only a hole below it (which {@code build()} refuses) is reported.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void fillHoles(Object entity, Object[] itemsById, SynchedEntityData.Builder builder) {
+    public static void fillHoles(Object entity, Object[] itemsById, SynchedEntityData.Builder builder, int ownCount) {
         if (RESERVED.isEmpty() || entity == null) return;
         if (DIAG && entity != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/EntityData").info("build {} ids {} on {}", entity.getClass().getName(), itemsById.length, Thread.currentThread().getName());
         for (Reserved r : RESERVED) {
             int id = r.accessor().id();
             if (id < 0 || id >= itemsById.length || itemsById[id] != null || !r.owner().isInstance(entity)) continue;
             Object value = defaultOf(r.accessor().serializer());
-            if (value == null) continue;
+            if (value == null) {
+                // a mod's own serializer (a fluid stack) has no default here. 1.20.1 kept entity data in a map, so a class that never defined an id its
+                // ancestor reserved simply had no entry; the id gets the fixed placeholder the grown range gets, never set, never sent
+                builder.define(new EntityDataAccessor<>(id, EntityDataSerializers.BYTE), (byte) 0);
+                continue;
+            }
             builder.define((EntityDataAccessor) r.accessor(), value);
         }
-        for (int i = 0; i < itemsById.length; i++) {
+        for (int i = 0; i < Math.min(ownCount, itemsById.length); i++) {
             if (itemsById[i] == null && REPORTED.add(entity.getClass().getName() + "#" + i)) {
                 StringBuilder known = new StringBuilder();
                 for (Reserved r : RESERVED) known.append(r.owner().getSimpleName()).append('#').append(r.accessor().id()).append(' ');

@@ -275,6 +275,31 @@ public final class Tabs1192 {
         }
     }
 
+    /**
+     * Adds what the 1.21.1 tab {@code key} shows (the search tab: everything) that no 1.19.2 mod placed in a tab, so not listed by the legacy tab's own
+     * items: vanilla's and native mods' items. The tab's contents are built first when nothing has built them yet (vanilla builds them when the creative
+     * screen opens; a mod may walk the tabs earlier, as a recipe viewer does when the player joins).
+     */
+    static void addModernItems(ResourceKey<CreativeModeTab> key, NonNullList<ItemStack> items) {
+        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(key);
+        if (tab == null) return;
+        boolean search = key.equals(CreativeModeTabs.SEARCH);
+        java.util.Collection<ItemStack> shown = search ? tab.getSearchTabDisplayItems() : tab.getDisplayItems();
+        if (shown.isEmpty()) {
+            try {
+                CreativeModeTabs.tryRebuildTabContents(AbstractGaps1192.enabledFeatures(null), false,
+                        org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+            } catch (RuntimeException e) {
+                LOG.debug("1.19.2 creative tab {}: 1.21.1 contents not built ({})", key.location(), e.toString());
+                return;
+            }
+            shown = search ? tab.getSearchTabDisplayItems() : tab.getDisplayItems();
+        }
+        for (ItemStack s : shown) {
+            if (!s.isEmpty() && getItemCategory(s.getItem()) == null) items.add(s.copy());
+        }
+    }
+
     /** The id a mod's tab is registered with: {@code <mod>:<label in lower case>}, made unique. */
     static ResourceLocation tabId(@Nullable String owner, String label, Set<ResourceLocation> taken) {
         String ns = owner == null || !ResourceLocation.isValidNamespace(owner) ? "legacyconnector" : owner;

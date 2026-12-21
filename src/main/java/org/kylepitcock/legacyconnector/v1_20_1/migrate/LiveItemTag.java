@@ -20,7 +20,7 @@ import net.minecraft.world.item.component.Unbreakable;
  *
  * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. A tag
  * {@code getTag} hands out for a stack that also has the compound or list keys that are components now ({@code display}, {@code Enchantments},
- * {@code StoredEnchantments}, {@code BlockEntityTag}) shows them: reading them works, putting or removing one writes its component, and so does a write into
+ * {@code StoredEnchantments}, {@code BlockEntityTag}, {@code EntityTag}) shows them: reading them works, putting or removing one writes its component, and so does a write into
  * the nested tag {@code getCompound} hands out (and a list inside it changed in place: Lore). A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next
  * write or merge.</p>
  */
@@ -33,7 +33,7 @@ final class LiveItemTag extends CompoundTag {
     private static final String MAP = "map";
     private static final String[] ROUTED = {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA, MAP};
 
-    private static final Set<String> SHOWN_KEYS = Set.of("display", "Enchantments", "StoredEnchantments", "BlockEntityTag");
+    private static final Set<String> SHOWN_KEYS = Set.of("display", "Enchantments", "StoredEnchantments", "BlockEntityTag", "EntityTag");
 
     private final ItemStack stack;
     /** The compound keys that are components now, as the 1.20.1 tag held them; null for a tag that does not show them ({@code getOrCreateTag}). */

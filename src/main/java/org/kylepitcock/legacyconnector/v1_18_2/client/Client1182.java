@@ -70,6 +70,8 @@ public final class Client1182 {
             for (var key : ClientRegistry.drain()) e.register(key);
         });
         layerBus.addListener(Client1182::onTooltipFactories);
+        // stacks mods added to the creative search trees (1.16-1.18 handed out trees that took them): search-only entries of the tabs
+        layerBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacySearchRegistry::addSearchEntries);
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182::registerExtensions);
         // HUD overlays and RenderGameOverlayEvent
         org.kylepitcock.legacyconnector.v1_18_2.client.gui.GuiEvents1182.install(layerBus);

@@ -90,7 +90,8 @@ class StructureSpacing1165Test {
                 + "\"minecraft:fortress\":{\"spacing\":20,\"separation\":4},\"m:tower\":{\"spacing\":3,\"separation\":1}}"));
         assertEquals(10, bySet.get("minecraft:ocean_monuments").get("spacing").getAsInt());
         assertEquals(20, bySet.get("minecraft:nether_complexes").get("spacing").getAsInt());
-        assertEquals(2, bySet.size(), "a mod structure is not a vanilla set");
+        assertEquals(3, bySet.get("m:tower").get("spacing").getAsInt(), "a mod structure's set has its id");
+        assertEquals(3, bySet.size());
 
         MappedRegistry<StructureSet> registry = new MappedRegistry<>(Registries.STRUCTURE_SET, Lifecycle.stable());
         StructureSpacing1165.Parts parts = new StructureSpacing1165.Parts(Vec3i.ZERO, StructurePlacement.FrequencyReductionMethod.DEFAULT, 1F,

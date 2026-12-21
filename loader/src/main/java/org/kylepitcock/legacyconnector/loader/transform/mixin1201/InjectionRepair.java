@@ -175,10 +175,14 @@ public final class InjectionRepair {
      * name-only {@code @Inject} takes Mixin's first overload and fails "Invalid descriptor". The refmap's descriptor, when the arguments the handler
      * captures before its callback are exactly its parameters, is the overload meant: the selector takes it. (The stand-in is outside the 1.21.1 index,
      * so the descriptor is not proven: a translated injector applies where it exists.)
+     *
+     * <p>A name-only {@code @Inject} into a constructor has no refmap descriptor (refmaps list obfuscated names only): Forge 36's
+     * {@code ModFileResourcePack(ModFile)} is the layer's {@code PathPackResources}, which also has {@code (String, Path)} constructors. A callback
+     * captures all target arguments or none, so the arguments it captures name the constructor meant; one that captures none fits every constructor.
      */
     private static boolean standInSelectors(ClassNode node, List<String> targets, Map<AnnotationNode, List<String>> hints, Counts counts) {
         boolean layer = false;
-        for (String t : targets) layer |= t.startsWith("org/kylepitcock/legacyconnector/");
+        for (String t : targets) layer |= t.startsWith("org/kylepitcock/legacyconnector/") || t.startsWith("legacyconnector/");
         if (!layer) return false;
         boolean changed = false;
         for (MethodNode handler : node.methods) {
@@ -189,8 +193,16 @@ public final class InjectionRepair {
                 if (methods == null) continue;
                 List<Object> out = new ArrayList<>(methods);
                 boolean pinned = false;
-                for (int i = 0; i < methods.size() && i < hs.size(); i++) {
-                    String hint = hs.get(i);
+                for (int i = 0; i < methods.size(); i++) {
+                    if ("<init>".equals(methods.get(i))) {
+                        String captured = capturedVoidDesc(handler);
+                        if (captured == null || captured.startsWith("()")) continue;
+                        out.set(i, "<init>" + captured);
+                        pinned = true;
+                        counts.notes.add("Mixin " + node.name + "." + handler.name + ": @Inject <init> pinned to the constructor it captures <init>" + captured);
+                        continue;
+                    }
+                    String hint = i < hs.size() ? hs.get(i) : null;
                     if (!(methods.get(i) instanceof String sel) || hint == null || !SIMPLE_NAME.matcher(sel).matches()) continue;
                     if (overloadOfCallback(handler, List.of(hint)) == null) continue;
                     out.set(i, sel + hint);
@@ -1736,7 +1748,8 @@ public final class InjectionRepair {
             TargetRemap.Entry re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
-            if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld)))
+            // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
+            if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
@@ -1882,7 +1895,16 @@ public final class InjectionRepair {
         if (at0 == null || !at0.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         String selector = prefix + (re.newName() != null ? re.newName() : name) + re.newDesc();
-        if (MODIFY_VARIABLE.equals(injector)) return headParameter(a, handler, desc, re) ? Outcome.repair(selector, List.of()) : null;
+        if (MODIFY_VARIABLE.equals(injector)) {
+            if (headParameter(a, handler, desc, re)) return Outcome.repair(selector, List.of());
+            // a @ModifyVariable of a value selected by type and ordinal only (no index, name or argsOnly; the handler takes the value alone) where the
+            // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
+            if (ha.length != 1 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
+            AnnotationNode mvAt = singleAt(a);
+            String mvGone = callGone(idx, mvAt);
+            if (mvGone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + mvGone + " the injector hooks is not made there");
+            return Outcome.repair(selector, List.of());
+        }
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
         AnnotationNode at = singleAt(a);
         String gone = callGone(idx, at);
@@ -2181,6 +2203,16 @@ public final class InjectionRepair {
 
     private static boolean callbackFits(boolean voidCallback, String targetDesc) {
         return voidCallback == (Type.getReturnType(targetDesc).getSort() == Type.VOID);
+    }
+
+    /** {@code args} with every class the host maps to a stand-in replaced by it ({@link HostIndex#classOf}). */
+    private static List<Type> standIns(Type[] args, HostIndex idx) {
+        List<Type> out = new ArrayList<>(args.length);
+        for (Type t : args) {
+            String s = t.getSort() == Type.OBJECT ? idx.classOf(t.getInternalName()) : null;
+            out.add(s != null ? Type.getObjectType(s) : t);
+        }
+        return out;
     }
 
     private static boolean isPrefix(List<Type> captured, List<Type> args) {

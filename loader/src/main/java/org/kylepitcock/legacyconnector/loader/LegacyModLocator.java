@@ -471,6 +471,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             ShimIndex index = loadShimIndex(runtimeJar);
+            org.kylepitcock.legacyconnector.loader.transform.CoremodInPlaceSwaps.useShim(index);
             org.kylepitcock.legacyconnector.loader.audit.LivenessSource liveness = org.kylepitcock.legacyconnector.loader.audit.LivenessSource.load(
                     runtimeJar, LoaderFlags.SHIM_INDEX.get());
             AUDIT_SIDECARS.clear();
@@ -975,11 +976,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     return patched;
                 }
             });
+            // a coremod's mod container listed as a mod (CoreModContainers): a legacy @Mod or a modern mod of the same id wins
+            CoreModContainers.resolve(legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(),
+                    LibraryBridges.installedModernIds());
             LegacyModDecl.setFmlIds(fmlIdRenames(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"))));
             if (!LegacyModDecl.fmlIds().isEmpty()) LOG.info("Legacy Connector: mod ids a modern mod also uses; the legacy mods load as {}", LegacyModDecl.fmlIds());
             org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.setLoadedMods(legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null)
-                    .flatMap(j -> j.mods.stream()).map(LegacyModDecl::fmlId).toList());
+                    .flatMap(j -> j.containerMod != null ? java.util.stream.Stream.of(j.containerMod) : j.mods.stream()).map(LegacyModDecl::fmlId).toList());
             // which era's build of a library is hosted (a Patchouli book goes where the Patchouli that reads it looks: DataConverter1201)
             Map<String, String> hostedVersions = new java.util.HashMap<>();
             for (LegacyJar j : legacy) {
@@ -2962,11 +2966,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     private static com.google.gson.JsonArray modsJson(LegacyJar jar) {
         com.google.gson.JsonArray a = new com.google.gson.JsonArray();
-        for (LegacyModDecl m : jar.mods) {
+        for (LegacyModDecl m : jar.listedMods()) {
             com.google.gson.JsonObject o = new com.google.gson.JsonObject();
             o.addProperty("id", m.legacyId);
             o.addProperty("name", m.name);
             o.addProperty("version", m.version);
+            if (m.containerOnly) o.addProperty("source", "coremod container");
             a.add(o);
         }
         return a;

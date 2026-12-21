@@ -120,6 +120,9 @@ class ClientModsB173Test {
             assertSame(clientWorld, Minecraft.mcc$get$world(shared), "the client thread never sees the server thread's world");
             assertSame(clientWorld, org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.get(field, shared));
             assertFalse(shared.isWorldRemote());
+            // unset on the client side: still never the server thread's world (the client's own level answers there, none in a unit test)
+            Minecraft.mcc$set$world(shared, null);
+            assertNotSame(serverWorld, Minecraft.mcc$get$world(shared));
         } finally {
             Minecraft.mcc$set$world(shared, null);
             Minecraft.mcc$clientThreadCheck(null);

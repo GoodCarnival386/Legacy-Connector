@@ -336,6 +336,34 @@ final class JsCoremods1201 {
         return out;
     }
 
+    /** {@code ASMAPI.loadFile('coremods/core_functions.js')}: a file of the jar a coremod script loads and runs in its own scope. */
+    private static final Pattern LOAD_FILE = Pattern.compile("\\bloadFile\\s*\\(\\s*['\"]([^'\"]+)['\"]");
+
+    /**
+     * The files the listed scripts load with {@code ASMAPI.loadFile}, and the files those load, that the jar holds and {@code coremods.json} does not
+     * list. They run inside the script that loads them and name the same Forge classes (ForgeEndertech's shared {@code core_functions.js} opens with
+     * the old ASMAPI: its ClassNotFoundException stopped the coremod scan of the whole pack), so they take the same conversion; they get no guard,
+     * which wraps a script's own {@code initializeCoreMod}.
+     */
+    static Set<String> loadedFiles(Set<String> scripts, java.util.function.Function<String, byte[]> read) {
+        Set<String> out = new LinkedHashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(scripts);
+        Set<String> seen = new java.util.HashSet<>(scripts);
+        while (!todo.isEmpty()) {
+            byte[] data = read.apply(todo.poll());
+            if (data == null) continue;
+            Matcher m = LOAD_FILE.matcher(new String(data, StandardCharsets.UTF_8));
+            while (m.find()) {
+                String file = strip(m.group(1));
+                if (seen.add(file) && read.apply(file) != null) {
+                    out.add(file);
+                    todo.add(file);
+                }
+            }
+        }
+        return out;
+    }
+
     private static String strip(String path) {
         return path.startsWith("/") ? path.substring(1) : path;
     }

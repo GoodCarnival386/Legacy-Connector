@@ -72,6 +72,7 @@ public final class RawGl1165 {
         }
         if (!fixedFunctionCap(cap)) return false;
         if (cap == GL_LINE_STIPPLE) LineStipple.enable(on);
+        if (cap == 0x0BC0) AlphaTest1165.cap(on); // GL_ALPHA_TEST
         if (on) ENABLED.add(cap);
         else ENABLED.remove(cap);
         return true;

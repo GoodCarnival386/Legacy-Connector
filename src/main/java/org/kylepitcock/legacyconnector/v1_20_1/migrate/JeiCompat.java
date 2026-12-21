@@ -112,13 +112,42 @@ public final class JeiCompat {
     }
 
     private static java.util.Map<Object, net.minecraft.resources.ResourceLocation> managerIds() {
-        java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids = new java.util.IdentityHashMap<>();
-        net.minecraft.world.item.crafting.RecipeManager manager = null;
+        return ids(manager());
+    }
+
+    private static net.minecraft.world.item.crafting.RecipeManager manager() {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) manager = server.getRecipeManager();
-        else if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) manager = ClientRecipes.manager();
+        if (server != null) return server.getRecipeManager();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return ClientRecipes.manager();
+        return null;
+    }
+
+    private static java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids(net.minecraft.world.item.crafting.RecipeManager manager) {
+        java.util.Map<Object, net.minecraft.resources.ResourceLocation> ids = new java.util.IdentityHashMap<>();
         if (manager != null) for (var h : manager.getRecipes()) ids.put(h.value(), h.id());
         return ids;
+    }
+
+    /** The recipe ids of one recipe manager (a reload makes a new one), for wrapping recipes one at a time. */
+    private static volatile Object[] cachedIds = {null, java.util.Map.of()};
+
+    /**
+     * One recipe as {@link #holders} answers it for a list: the holder of its id when the type holds {@code RecipeHolder}s (a 1.20.1 mod handing JEI 19 a
+     * recipe it got from {@link #lookupStream}), else the object unchanged. The id map is kept per recipe manager, so a caller going through every recipe
+     * does not rebuild it each time.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static Object holder(mezz.jei.api.recipe.RecipeType<?> type, Object recipe) {
+        if (type == null || type.getRecipeClass() != net.minecraft.world.item.crafting.RecipeHolder.class
+                || recipe instanceof net.minecraft.world.item.crafting.RecipeHolder<?> || !(recipe instanceof net.minecraft.world.item.crafting.Recipe<?> r)) {
+            return recipe;
+        }
+        net.minecraft.world.item.crafting.RecipeManager manager = manager();
+        Object[] cached = cachedIds;
+        if (cached[0] != manager) cachedIds = cached = new Object[]{manager, ids(manager)};
+        net.minecraft.resources.ResourceLocation id = ((java.util.Map<Object, net.minecraft.resources.ResourceLocation>) cached[1]).get(r);
+        if (id == null) return holders(type, java.util.List.of(recipe)).get(0);
+        return new net.minecraft.world.item.crafting.RecipeHolder(id, r);
     }
 
     /** Client side only: the connection's recipe manager. */
@@ -302,5 +331,46 @@ public final class JeiCompat {
             }
         };
         return java.lang.reflect.Proxy.newProxyInstance(JeiCompat.class.getClassLoader(), new Class<?>[]{mezz.jei.api.gui.builder.ITooltipBuilder.class}, h);
+    }
+
+    private static volatile java.lang.reflect.Method supplierHelper;
+    private static final java.util.Map<Class<?>, java.lang.reflect.Method> SUPPLIER_INGREDIENTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * JEI 15's {@code IngredientSupplierHelper.getIngredientSupplier(recipe, category, ingredientManager)}, which answered its
+     * {@code IIngredientSupplier} (an interface JEI 19 removed): JEI 19's helper answers a {@code RecipeIngredientSupplier}, read with
+     * {@link #supplierIngredients}; a recipe of a vanilla type goes in as its holder ({@link #holder}), as JEI 19's categories take it. The helper is a
+     * JEI internal (not its API), reached by name; {@code null} when it is missing or fails, which callers
+     * treat as "no supplier", as JEI 15's helper answered when a category could not build the recipe.
+     */
+    public static Object ingredientSupplier(Object recipe, mezz.jei.api.recipe.category.IRecipeCategory<?> category,
+            mezz.jei.api.runtime.IIngredientManager ingredientManager) {
+        try {
+            java.lang.reflect.Method m = supplierHelper;
+            if (m == null) {
+                Class<?> helper = Class.forName("mezz.jei.library.util.IngredientSupplierHelper", true, category.getClass().getClassLoader());
+                supplierHelper = m = helper.getMethod("getIngredientSupplier", Object.class, mezz.jei.api.recipe.category.IRecipeCategory.class,
+                        mezz.jei.api.runtime.IIngredientManager.class);
+            }
+            return m.invoke(null, holder(category.getRecipeType(), recipe), category, ingredientManager);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** JEI 15's {@code IIngredientSupplier.getIngredients(role)} on what {@link #ingredientSupplier} answered: the recipe's typed ingredients in that role. */
+    public static java.util.Collection<?> supplierIngredients(Object supplier, mezz.jei.api.recipe.RecipeIngredientRole role) {
+        try {
+            java.lang.reflect.Method m = SUPPLIER_INGREDIENTS.get(supplier.getClass());
+            if (m == null) {
+                m = supplier.getClass().getMethod("getIngredients", mezz.jei.api.recipe.RecipeIngredientRole.class);
+                SUPPLIER_INGREDIENTS.put(supplier.getClass(), m);
+            }
+            return (java.util.Collection<?>) m.invoke(supplier, role);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("JEI's ingredient supplier has no getIngredients(RecipeIngredientRole)", e);
+        }
     }
 }
