@@ -233,6 +233,7 @@ public final class BlockSelfTest {
         SelfTestClock.begin(server, "block", 60);
         LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area, {} metadata values without the mod's own tile entity left out{})",
                 placed, skipped, unusedMetas, leftOut.isEmpty() ? "" : ": " + String.join(", ", leftOut));
+        if (Boolean.getBoolean("legacyconnector.contentIds") || System.getenv("LEGACYCONNECTOR_CONTENT_IDS") != null) LOG.info("Placed block names: {}", new java.util.TreeSet<>(NAMES));
     }
 
     /**
