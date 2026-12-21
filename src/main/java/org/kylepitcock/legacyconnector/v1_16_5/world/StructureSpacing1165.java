@@ -138,6 +138,7 @@ public final class StructureSpacing1165 {
             int spacing = Math.max(1, intOf(grid, "spacing", r.spacing()));
             int separation = Math.max(0, Math.min(intOf(grid, "separation", r.separation()), spacing - 1));
             if (spacing == r.spacing() && separation == r.separation() && salt == a.salt()) return null;
+            if (r instanceof org.kylepitcock.legacyconnector.v1_17_1.world.structure.FeatureGridPlacement1171 own) return own.withGrid(spacing, separation, salt);
             return new RandomSpreadStructurePlacement(a.locateOffset(), a.reduction(),
                     a.frequency(), salt, a.exclusionZone(), spacing, separation, r.spreadType());
         }

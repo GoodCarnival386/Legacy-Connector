@@ -422,6 +422,7 @@ final class JsCoremods1201 {
             s = out.toString();
         }
         s = packedColour(s);
+        s = callDescriptors(s);
         s = MAP_CALL.matcher(s).replaceAll(Matcher.quoteReplacement("(function (n) { return n; })("));
         return typeGuarded(s);
     }
@@ -448,6 +449,44 @@ final class JsCoremods1201 {
             from = at + RENDER_FLOATS.length();
         }
         return out.append(s.substring(from)).toString();
+    }
+
+    /**
+     * Vanilla calls whose descriptor changed in 1.21.1 while the value on top of the stack at the call stayed: owner, name, old descriptor (1.16.5
+     * to 1.20.1), new descriptor. A patch placed before or after such a call keeps its stack effect.
+     *
+     * <ul>
+     *   <li>{@code GameRenderer.render(float, long, boolean)} is {@code render(DeltaTracker, boolean)}: {@code Minecraft.runTick} still calls it
+     *       once per frame with {@code renderLevel} on top, the value a hook placed before it takes and gives back.</li>
+     * </ul>
+     */
+    static final String[][] CALL_DESCRIPTORS = {
+        {"net/minecraft/client/renderer/GameRenderer", "render", "(FJZ)V", "(Lnet/minecraft/client/DeltaTracker;Z)V"},
+    };
+
+    /**
+     * A patch that finds a call by owner, name and descriptor ({@code insertOnInvoke(node, list, true, 'net/minecraft/client/renderer/GameRenderer',
+     * 'render', 'func_195458_a', '(FJZ)V')}) looks for the 1.21.1 descriptor of the calls in {@link #CALL_DESCRIPTORS}: the old descriptor is
+     * replaced on a line that names the owner and the method as strings, never in a target's {@code methodDesc} (the method itself is patched there,
+     * with the old parameters' slots). Without it the patch silently found no call and its hook never ran.
+     */
+    static String callDescriptors(String s) {
+        String[] lines = s.split("\n", -1);
+        boolean changed = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (TARGET_DESC.matcher(line).find()) continue;
+            for (String[] row : CALL_DESCRIPTORS) {
+                if (!line.contains(row[2]) || !line.contains(row[0]) || !(line.contains("'" + row[1] + "'") || line.contains("\"" + row[1] + "\"")))
+                    continue;
+                line = line.replace("'" + row[2] + "'", "'" + row[3] + "'").replace("\"" + row[2] + "\"", "\"" + row[3] + "\"");
+            }
+            if (!line.equals(lines[i])) {
+                lines[i] = line;
+                changed = true;
+            }
+        }
+        return changed ? String.join("\n", lines) : s;
     }
 
     private static final Pattern GAME_DESC = Pattern.compile("L((?:net/minecraft|com/mojang)/[A-Za-z0-9_$/]+);");
