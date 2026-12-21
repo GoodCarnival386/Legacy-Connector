@@ -72,6 +72,15 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         return new Object[] {mcServer, mcc$get$worldObj(this), getGameProfile(), mcc$get$theItemInWorldManager(this)};
     }
 
+    /** 1.6.4 and older: {@code (MinecraftServer, World, String name, ItemInWorldManager)} (Player API 1.6.4 creates its server player state there). */
+    @Override
+    protected Object[] mcc$legacyConstructorArgs(String desc) {
+        Object[] args = mcc$legacyConstructorArgs();
+        // 1.7.10's constructor takes a GameProfile there and no String at all
+        if (desc != null && desc.contains("Ljava/lang/String;")) args[2] = getGameProfile().getName();
+        return args;
+    }
+
     public ServerPlayer mcc$serverPlayer() {
         return (ServerPlayer) mcc$entity;
     }
@@ -182,7 +191,9 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     /** Counts the distance moved into the walking, swimming, climbing and flying statistics. */
     public void addMovementStat(double dx, double dy, double dz) {
-        mcc$serverPlayer().checkMovementStatistics(dx, dy, dz);
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$serverPlayer(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOVEMENT_STAT)) {
+            mcc$serverPlayer().checkMovementStatistics(dx, dy, dz);
+        }
     }
 
     /** The time (milliseconds, game clock) of the player's last action, which the idle kick counts from. */

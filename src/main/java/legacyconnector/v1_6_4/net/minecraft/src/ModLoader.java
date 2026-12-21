@@ -241,8 +241,14 @@ public class ModLoader {
         CHANNEL_MODS.put(channel, mod);
         org.kylepitcock.legacyconnector.v1_6_4.bridge.Network164.registerChannel(
                 (manager, packet, player) -> {
-                    if (player instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mp) mod.receiveCustomPacket(packet, mp);
-                    else mod.receiveCustomPacket(packet);
+                    // FML's ModLoader: the server half gets serverCustomPayload with the sender's connection handler, the client half clientCustomPayload;
+                    // the base class sends both on to receiveCustomPacket (a universal mod's receiveCustomPacket is client code, never run on the server
+                    // when the mod overrides serverCustomPayload)
+                    if (player instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mp) {
+                        mod.serverCustomPayload(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$get$playerNetServerHandler(mp), packet);
+                    } else {
+                        mod.clientCustomPayload(legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE, packet);
+                    }
                 }, channel, null);
     }
 

@@ -380,6 +380,19 @@ translated in place) meet through that modern object. One copy of a mod serves t
   that subclass overrides `handleFlying` or `handlePlace`, the host's movement and use / place packets go to the override as 1.6.4 packets, and
   its `super` call runs the host's own handling of the same packet (`HandlerOverrides164`): Smart Moving 14.6 turns its movement hunger
   batch on and off around it and lifts the eye height of an item used while crawling. Other packet methods are not dispatched yet.
+- **Coremods of 1.6.4 and older on the 1.7.10 shim.** Their mods run on the 1.7.10 shim classes, so a coremod's changes to Minecraft's classes
+  are changes to those: the loader finds the shim class under the host's prefix when the version has none of its own (`CoremodInPlaceSwaps.shimClass`),
+  and the run time reads the version's swap list as 1.7.10's (`ClassSwaps.host`), so Player API 1.6.4's in-place swaps reach the modern player.
+  Code a coremod added at the end of a constructor runs with the arguments in that constructor's own shape (the tail passes its descriptor to
+  `mcc$takeLegacyConstructorArgs`; 1.6.4's `EntityPlayerMP` takes the player's name where 1.7.10 takes a profile). A public method a coremod added
+  to a Minecraft class together with an interface links from every jar of the set, not only from the jar whose mixin adds it
+  (`CoremodAdditionMixins.addedThroughInterface`: Smart Moving 1.6.4 calls Player API's `getMcField` on the player class itself).
+- **ModLoader custom payloads (1.6.4 and older).** A channel registered with `ModLoader.registerPacketChannel` reaches
+  `serverCustomPayload(handler, packet)` on the server (the sender's own connection handler) and `clientCustomPayload(handler, packet)` on the
+  client, as FML's ModLoader did; the base class passes both on to `receiveCustomPacket`, so mods that only override that keep working.
+- **Food exhaustion and movement statistics** are player swap slots (`EXHAUSTION`, `MOVEMENT_STAT`): a player class that overrides
+  `addExhaustion`/`addMovementStat` (a swapped class, or Player API's in-place swap) gets the modern player's `causeFoodExhaustion` and
+  `checkMovementStatistics`.
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
