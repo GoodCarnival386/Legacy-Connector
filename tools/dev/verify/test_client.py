@@ -235,6 +235,38 @@ class JarTest(unittest.TestCase):
             self.assertEqual(self.find("citadel", [d], "1.16.5"), (citadel, ""))
             self.assertEqual(self.find("alexsmobs", [d], "1.16.5"), (mobs, ""))
 
+    def test_a_version_range_in_the_name_or_the_metadata_serves_the_versions_inside(self):
+        """A file name with a Minecraft range (CrashAssistant-forge-1.19-1.20.1, packetfixer-3.3.0-1.18-1.20.4) serves the versions in it; a jar
+        whose name holds the mod's own version (EuphoriaPatcher-1.7.2-r5.6.1, Towns-and-Towers-1.12) serves what its mods.toml declares; a jar
+        in a version folder keeps that folder's version whatever it declares."""
+        import zipfile
+
+        def toml_jar(path, rng):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("META-INF/mods.toml", '[[dependencies.x]]\n    modId = "forge"\n[[dependencies.x]]\n    modId = "minecraft"\n'
+                                                 '    versionRange = "%s"\n' % rng)
+            return path
+
+        with tempfile.TemporaryDirectory() as d:
+            crash, fixer = self.jars(d, "CrashAssistant-forge-1.19-1.20.1-1.10.10.jar", "packetfixer-3.3.0-1.18-1.20.4-merged.jar")
+            self.assertEqual(self.find("CrashAssistant", [d], "1.20.1"), (crash, ""))
+            self.assertEqual(self.find("packetfixer", [d], "1.20.1"), (fixer, ""))
+            self.assertIsNone(self.find("CrashAssistant", [d], "1.21.1")[0])
+            self.assertIsNone(self.find("packetfixer", [d], "1.16.5")[0])
+            euph = toml_jar(os.path.join(d, "EuphoriaPatcher-1.7.2-r5.6.1-forge.jar"), "[1.13,)")
+            towns = toml_jar(os.path.join(d, "Towns-and-Towers-1.12-Fabric+Forge.jar"), "[1.19.3, )")
+            self.assertEqual(self.find("EuphoriaPatcher", [d], "1.20.1"), (euph, ""))
+            self.assertEqual(self.find("Towns-and-Towers", [d], "1.20.1"), (towns, ""))
+            self.assertIsNone(self.find("Towns-and-Towers", [d], "1.18.2")[0])
+            held = toml_jar(os.path.join(d, "pool", "1.18.2", "Wide-1.0.jar"), "[1.18,)")
+            self.assertIsNone(self.find("Wide", [d], "1.20.1")[0])
+            self.assertEqual(self.find("Wide", [d], "1.18.2"), (held, ""))
+        self.assertTrue(client._in_maven_range("[1.19, 1.20.1]", "1.20.1"))
+        self.assertFalse(client._in_maven_range("[1.20,1.20.1)", "1.20.1"))
+        self.assertTrue(client._in_maven_range("[1.20.1]", "1.20.1"))
+        self.assertFalse(client._in_maven_range("1.20", "1.20.1"))
+
     def test_only_other_versions_stays_missing_and_says_so(self):
         with tempfile.TemporaryDirectory() as d:
             self.jars(d, "thermal_expansion-1.18.2-9.2.2.24.jar")
