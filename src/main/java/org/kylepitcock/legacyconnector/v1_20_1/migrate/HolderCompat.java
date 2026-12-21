@@ -658,4 +658,12 @@ public final class HolderCompat {
         for (var e : all.entrySet()) out.put(LegacyEnchantments.legacy(e.getKey()), e.getIntValue());
         return out;
     }
+
+    /**
+     * Forge 1.20.1's {@code new AnyHolderSet(registry)}: NeoForge 1.21.1 builds it from the registry's lookup ({@code registry.asLookup()}), which
+     * answers the same holders.
+     */
+    public static <T> net.minecraft.core.HolderLookup.RegistryLookup<T> registryLookup(net.minecraft.core.Registry<T> registry) {
+        return registry.asLookup();
+    }
 }

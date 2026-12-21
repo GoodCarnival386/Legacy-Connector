@@ -152,6 +152,11 @@ while kill -0 $jpid 2>/dev/null; do
   fi
   if [ $((SECONDS - start)) -ge "${MAXRUN:-7200}" ]; then echo "running for ${MAXRUN:-7200} s: stopped"; status=3; break; fi
 done
+# a stall or overrun: every thread of the game (the layer's own stall dumps leave out the server thread), beside the log
+if [ "$status" = 3 ] && [ -n "$gpid" ]; then
+  js="$(dirname "${cmd[0]}")/jstack"
+  if "$js" -l "$gpid" > "$GAME/logs/stall-threads.txt" 2>&1; then echo "threads: $GAME/logs/stall-threads.txt"; fi
+fi
 if kill -0 $jpid 2>/dev/null; then
   # only the process this run started (its logged process id), never one found by name
   if [ -n "$gpid" ]; then if [ "$WINHOST" = 1 ]; then powershell -NoProfile -Command "Stop-Process -Id $gpid -Force -ErrorAction SilentlyContinue" >/dev/null 2>&1; else kill -9 "$gpid" 2>/dev/null; fi; fi

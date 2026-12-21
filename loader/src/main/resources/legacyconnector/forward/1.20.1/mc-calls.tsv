@@ -991,6 +991,7 @@ net/minecraft/world/entity/SpawnPlacementType	valueOf	(Ljava/lang/String;)Lnet/m
 net/minecraft/world/level/levelgen/structure/StructureType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/StructureType;	MiscCompat	registerStructureType	-
 com/mojang/datafixers/DataFixerBuilder	buildUnoptimized	()Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildUnoptimized	-
 com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
+com/mojang/datafixers/DataFixerBuilder	build	(Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
 com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
 # getSchema(Integer.MAX_VALUE - 1) and the like ask for the newest schema; a 1.20.1 mod can know 1.20.1's at most (a guard refusing newer games)
 com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Schema;	MiscCompat	dataFixerSchema	(Lcom/mojang/datafixers/DataFixer;I)Lcom/mojang/datafixers/schemas/Schema;
@@ -2009,6 +2010,7 @@ net/minecraft/world/item/ItemStack	sameItem	(Lnet/minecraft/world/item/ItemStack
 net/minecraft/world/item/CompassItem	getLodestoneDimension	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	RemovedCalls1201	getLodestoneDimension
 net/minecraft/world/level/block/entity/DecoratedPotPatterns	getResourceKey	(Lnet/minecraft/world/item/Item;)Lnet/minecraft/resources/ResourceKey;	RemovedCalls1201	potPattern
 net/minecraft/world/entity/Entity	canUpdate	()Z	RemovedCalls1201	canUpdate
+net/minecraft/world/entity/Entity	canUpdate	(Z)V	RemovedCalls1201	canUpdate
 net/minecraft/server/players/PlayerList	getPlayerForLogin	(Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/server/level/ServerPlayer;	RemovedCalls1201	getPlayerForLogin
 net/minecraft/world/level/storage/loot/functions/CopyNameFunction$NameSource	getByName	(Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/functions/CopyNameFunction$NameSource;	RemovedCalls1201	nameSourceByName
 net/minecraft/world/inventory/CraftingMenu	slotChangedCraftingGrid	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;)V	=args	0,1,2,3,4,RemovedCalls1201.noRecipeHint@	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;Lnet/minecraft/world/item/crafting/RecipeHolder;)V
@@ -2362,6 +2364,8 @@ net/minecraft/client/renderer/GameRenderer	$get$blitShader	()Lnet/minecraft/clie
 net/neoforged/neoforge/event/level/ChunkDataEvent$Load	getStatus	()Lnet/minecraft/world/level/chunk/status/ChunkType;	=	getType
 # 1.18.2's public 4-argument InteractWithDoor.closeDoorsThatIHaveOpenedOrPassedThrough, put back private (InteractWithDoorLegacy1182Mixin): mods' calls
 net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyInteractWithDoor1182	closeDoorsThatIHaveOpenedOrPassedThrough
+# 1.16-1.18 NarratorChatListener.narrator (the text-to-speech, read by mods that speak their own text): the game narrator's
+org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	$get$narrator	()Lcom/mojang/text2speech/Narrator;	org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	narrator	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165;)Lcom/mojang/text2speech/Narrator;
 # Forge client members NeoForge 1.21.1 dropped or reshaped, and the text boxes' tick counter (1.21.1: time of focus in ms) (ATM8 soft-link survey)
 net/neoforged/neoforge/client/settings/KeyMappingLookup	get	(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	keyMappingGet	(Lnet/neoforged/neoforge/client/settings/KeyMappingLookup;Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;
 net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	getTextures	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidTextures	(Lnet/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions;)Ljava/util/stream/Stream;
@@ -2374,3 +2378,9 @@ net/minecraft/client/gui/components/MultiLineEditBox	$set$frame	(I)V	org/kylepit
 net/neoforged/neoforge/common/extensions/IItemStackExtension	getAllEnchantments	()Ljava/util/Map;	HolderCompat	allEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
 # 1.20.1 ArrowRenderer.vertex took the pose and normal matrices; 1.21.1 the pose entry (custom arrow renderers call it per corner)
 net/minecraft/client/renderer/entity/ArrowRenderer	vertex	(Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	arrowVertex	(Lnet/minecraft/client/renderer/entity/ArrowRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V
+# Forge 1.20.1 AnyHolderSet(Registry): NeoForge 1.21.1 takes the registry's lookup (a holder set of every entry; Thermal's ingredient sets)
+net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft/core/Registry;)V	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat.registryLookup@0	(Lnet/minecraft/core/HolderLookup$RegistryLookup;)V
+# ServerPlaceRecipe.clearGrid(boolean) lost its flag (1.21.1 clearGrid()): a placer that overrides it calls the vanilla one (Botania's assembly halo)
+net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
+# 1.19.2 ChunkGenerator.structureSets (moved out of the generator in 1.19.3): a generator's own read (Twilight Forest's codec getter) answers the stand-in registry
+net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	structureSets	(Ljava/lang/Object;)Lnet/minecraft/core/Registry;

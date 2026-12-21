@@ -809,3 +809,5 @@ mezz/jei/api/gui/handlers/IGuiProperties	getGuiXSize	()I	=	guiXSize
 mezz/jei/api/gui/handlers/IGuiProperties	getGuiYSize	()I	=	guiYSize
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenWidth	()I	=	screenWidth
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenHeight	()I	=	screenHeight
+# LWJGL 3.2's MemoryUtil.memFree(PointerBuffer): 3.3 frees any CustomBuffer (PointerBuffer is one)
+org/lwjgl/system/MemoryUtil	memFree	(Lorg/lwjgl/PointerBuffer;)V	LwjglCompat	memFree	-
