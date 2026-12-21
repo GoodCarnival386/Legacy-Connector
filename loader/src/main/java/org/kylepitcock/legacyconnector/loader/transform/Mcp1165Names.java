@@ -432,6 +432,22 @@ public final class Mcp1165Names {
         return null;
     }
 
+    /**
+     * The name of a conflicting id for the class {@code owner} (an MCP name): the row {@code id@owner}, else the first superclass that has one ({@link #superOf}); null
+     * when the id has no owner rows or the owner cannot decide (the caller falls back to the bare id's first name).
+     */
+    String byOwner(String owner, String id) {
+        for (int depth = 0; owner != null && depth < 32; depth++) {
+            String m = members.get(id + org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.OWNER_KEY + owner);
+            if (m != null) return m;
+            owner = superOf == null ? null : superOf.apply(owner);
+        }
+        return null;
+    }
+
+    /** Superclass lookup (MCP names) for {@link #byOwner}; null: the owner must match the declaring class exactly. */
+    volatile java.util.function.Function<String, String> superOf;
+
     private final class Names extends Remapper {
         @Override
         public String map(String internalName) {
@@ -441,12 +457,12 @@ public final class Mcp1165Names {
 
         @Override
         public String mapMethodName(String owner, String name, String descriptor) {
-            return member(name);
+            return member(owner, name);
         }
 
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
-            return member(name);
+            return member(owner, name);
         }
 
         @Override
@@ -461,8 +477,14 @@ public final class Mcp1165Names {
         }
 
         private String member(String name) {
+            return member(null, name);
+        }
+
+        /** The Mojang name of an id; a conflicting id (one id, different names per declaring class, MCPConfig 1.14.4 and 1.15.2) by the call's owner and its superclasses. */
+        private String member(String owner, String name) {
             if (name.length() > 6 && (name.startsWith("func_") || name.startsWith("field_"))) {
-                String m = members.get(name);
+                String m = owner == null ? null : byOwner(owner, name);
+                if (m == null) m = members.get(name);
                 if (m != null) return m;
             }
             return name;
