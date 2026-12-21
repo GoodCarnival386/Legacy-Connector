@@ -113,7 +113,9 @@ net/minecraft/world/item/ItemStack	getHarvestLevel	(Lorg/kylepitcock/legacyconne
 
 # small 1.17 changes: Mth.sqrt(double) gone, the carried stack moved to the menu, isAir lost its world, Slot.onTake returns nothing,
 # hasTileEntity is hasBlockEntity, Entity.remove() is discard() (a legacy override of remove() or remove(keepData) answers 1.17's remove(reason): mc-bridges.tsv;
-# their super calls run Forge 36's default, remove(false), then 1.21.1's own remove(reason) above the legacy overrides)
+# their super calls run Forge 36's default, remove(false), then 1.21.1's own remove(reason) above the legacy overrides). 1.16 left a removed entity's
+# passengers on it until the next tick; 1.21.1's removal dismounts them at once, so these removals record them and 1.16 reads of getPassengers /
+# getIndirectPassengers on the removed vehicle still see them (Entities1165.passengers: a mod that removes an entity and then its riders)
 net/minecraft/util/Mth	sqrt	(D)F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	sqrt
 net/minecraft/world/entity/player/Inventory	getCarried	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getCarried
 net/minecraft/world/entity/player/Inventory	setCarried	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setCarried
@@ -123,7 +125,7 @@ net/minecraft/world/inventory/Slot	onTake	(Lnet/minecraft/world/entity/player/Pl
 net/minecraft/world/level/block/state/BlockState	hasTileEntity	()Z	=	hasBlockEntity	()Z
 net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	baseHasTileEntity
 net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	hasTileEntity
-net/minecraft/world/entity/Entity	remove	()V	=	discard	()V
+net/minecraft/world/entity/Entity	remove	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	discard
 net/minecraft/world/entity/Entity	remove	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	remove
 net/minecraft/world/entity/Entity	remove	()V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	removeDefault
 net/minecraft/world/entity/Entity	remove	(Z)V@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	removeKeepDefault
@@ -3451,6 +3453,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$ge
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$settings	(Lnet/minecraft/world/level/levelgen/WorldGenSettings;)V	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setSettings	-
 # 1.16 Entity.getIndirectPassengers() answered a new Collection (a HashSet); 1.17 an Iterable of the same entities
 net/minecraft/world/entity/Entity	getIndirectPassengers	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	indirectPassengers	-
+net/minecraft/world/entity/Entity	getPassengers	()Ljava/util/List;@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	passengers
 # Forge 36 IForgeWorldServer (extended by IServerWorld, i.e. ServerLevelAccessor): getWorldServer() is vanilla's getLevel() since 1.17
 net/minecraft/world/level/ServerLevelAccessor	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	=	getLevel	()Lnet/minecraft/server/level/ServerLevel;
 # 1.16 AbstractSoundInstance.priority / SoundInstance.hasPriority() (removed in 1.17 with the flag): kept per instance (SoundPriority1165)

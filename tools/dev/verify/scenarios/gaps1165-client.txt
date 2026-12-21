@@ -7,7 +7,8 @@
 #   2. touhoulittlemaid: BaubleManager keys its map by the DeferredRegister's RegistryObjects and the tooltip event looks up with
 #      RegistryObject.of(name, item::getRegistryType) (LazyRegistryObject1165): the bauble tooltip shows.
 #   3. alexsmobs: SoundLaCucaracha / SoundWormBoss set 1.16's AbstractSoundInstance.priority in their constructors (SoundPriority1165).
-#   4. Quark: a stoneling's RunAndPoofGoal.stop() removes its indirect passengers (Entity.getIndirectPassengers as a Collection, Entities1165).
+#   4. Quark: a stoneling's RunAndPoofGoal.stop() removes its indirect passengers (Entity.getIndirectPassengers as a Collection, Entities1165), and
+#      under peaceful its tick removes itself and then its riders, which a 1.16 remove() leaves readable (Entities1165.passengers).
 #   5. JourneyMap: mob icons of pufferfish, tropical fish A/B and squid (re-signed renderer-field getters, SquidModel.body) and the theme preload
 #      (Guava Files.fileTreeTraverser, the shim TreeTraverser).
 #   6. xaerolib: DropDownWidget.selectId queues its narration (Widget.queueNarration, ScreenFields1165).
@@ -62,6 +63,13 @@ expect ^wormboss priority true$ :: (function(){ var T=Java.type('net.minecraft.c
 cmd /kill @e[type=alexsmobs:cockroach]
 # --- 4. Quark: a startled stoneling's RunAndPoofGoal.stop() removes its indirect passengers (a chicken and the chicken riding it), then itself
 expect ^poof stoneling true chicken true baby true$ :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var lvl=server.overworld(); var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE; var RL=Java.type('net.minecraft.resources.ResourceLocation'); var s=R.get(RL.parse('quark:stoneling')).create(lvl); s.moveTo(-3.5, 149, 0.5, 0, 0); lvl.addFreshEntity(s); var c=R.get(RL.parse('minecraft:chicken')).create(lvl); c.moveTo(-3.5, 149, 0.5, 0, 0); lvl.addFreshEntity(c); var b=R.get(RL.parse('minecraft:chicken')).create(lvl); b.moveTo(-3.5, 149, 0.5, 0, 0); lvl.addFreshEntity(b); c.startRiding(s, true); b.startRiding(c, true); var it=s.goalSelector.getAvailableGoals().iterator(); var g=null; while (it.hasNext()){ var w=it.next().getGoal(); if (w.getClass().getSimpleName()=='RunAndPoofGoal') g=w; } if (g==null) return 'no goal'; g.stop(); return 'poof stoneling '+s.isRemoved()+' chicken '+c.isRemoved()+' baby '+b.isRemoved(); } })).get(); })()
+# under peaceful a wild stoneling's tick removes itself, then its indirect passengers: they are still on it for that read (1.16 kept them until the next
+# tick; 1.21.1's removal dismounts them, Entities1165.passengers answers them). Chickens are not hostile: peaceful itself removes neither rider.
+expect ^mounted 2$ :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var lvl=server.overworld(); var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE; var RL=Java.type('net.minecraft.resources.ResourceLocation'); var s=R.get(RL.parse('quark:stoneling')).create(lvl); s.moveTo(-6.5, 149, 0.5, 0, 0); lvl.addFreshEntity(s); var c=R.get(RL.parse('minecraft:chicken')).create(lvl); c.moveTo(-6.5, 149, 0.5, 0, 0); c.addTag('lc_rider'); lvl.addFreshEntity(c); var b=R.get(RL.parse('minecraft:chicken')).create(lvl); b.moveTo(-6.5, 149, 0.5, 0, 0); b.addTag('lc_rider'); lvl.addFreshEntity(b); c.startRiding(s, true); b.startRiding(c, true); var n=0; s.getIndirectPassengers().forEach(function(e){ n++; }); return 'mounted '+n; } })).get(); })()
+cmd /difficulty peaceful
+wait 20
+expect ^riders 0 stonelings 0$ :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var r=0, s=0; server.overworld().getAllEntities().forEach(function(e){ if (e.getTags().contains('lc_rider')) r++; if (String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType()))=='quark:stoneling') s++; }); return 'riders '+r+' stonelings '+s; } })).get(); })()
+cmd /difficulty easy
 # --- 5. JourneyMap: mob icons built from the renderers' fish models and the squid body (each icon redone; pixels drawn), theme preload
 cmd /fill -4 149 4 4 151 9 minecraft:water
 cmd /summon pufferfish 0 150 6 {NoAI:1b,PersistenceRequired:1b}
