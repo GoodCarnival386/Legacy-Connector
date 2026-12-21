@@ -62,4 +62,24 @@ class ReshapedCalls1201Test {
         assertEquals(0, got[0]);
         assertTrue(RemovedCalls1201.withCallback(source, null).callback() == net.minecraft.commands.CommandResultCallback.EMPTY, "no consumer: no callback");
     }
+    @Test
+    void theConsumerGetsTheParsedContextOfTheCommandThatRan() throws Exception {
+        CommandSourceStack source = new CommandSourceStack(CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, 4, "test", Component.literal("test"), null, null);
+        AtomicReference<CommandContext<CommandSourceStack>> seen = new AtomicReference<>();
+        CommandSourceStack with = RemovedCalls1201.withCallback(source, (ctx, success, result) -> seen.set(ctx));
+        com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher = new com.mojang.brigadier.CommandDispatcher<>();
+        dispatcher.register(net.minecraft.commands.Commands.literal("give").then(net.minecraft.commands.Commands
+                .argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer()).executes(c -> 3)));
+        CommandContext<CommandSourceStack> parsed = dispatcher.parse("give 5", with).getContext().build("give 5");
+        // what 1.21.1's ExecuteCommand does: run the command with the wrapped result consumer, which calls the source's callback
+        int r = com.mojang.brigadier.context.ContextChain.runExecutable(parsed, with,
+                RemovedCalls1201.<CommandSourceStack>withCommandContext(net.minecraft.commands.ExecutionCommandSource.<CommandSourceStack>resultConsumer()), false);
+        assertEquals(3, r);
+        assertSame(parsed, seen.get(), "the consumer sees the dispatcher's context");
+        assertEquals(5, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(seen.get(), "n"));
+        // twin: a callback fired outside a command run gets the source-only context
+        with.callback().onResult(true, 1);
+        assertSame(with, seen.get().getSource());
+        assertTrue(seen.get().getNodes().isEmpty());
+    }
 }
