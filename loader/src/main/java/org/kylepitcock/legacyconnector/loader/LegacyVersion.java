@@ -98,7 +98,13 @@ public enum LegacyVersion {
      * ({@code legacyconnector/forward/1.16.5/}: 1.16.5 to 1.17.1) in front of stages A2, B, C and D ({@link Mc1165Jars}). Last, so the other versions keep
      * their ordinals.
      */
-    V1_16_5("1.16.5", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/");
+    V1_16_5("1.16.5", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/"),
+    /**
+     * Minecraft 1.8.9 (Forge 11.15.x; 1.8 and 1.8.8 jars too), a SOURCE version only, like {@link #V1_11_2}: translated as {@link #V1_12_2} ({@link LegacyJar#sourceVersion}
+     * records it) through the chain of forward tables 1.8.9 to 1.9.4 (its own, {@code legacyconnector/forward/1.8.9/}), then the 1.9.4, 1.10.2 and 1.11.2 stages, with the
+     * 1.8.9 MCP names under the 1.12.2 ones ({@link Mc189Jars}). Last, so the other versions keep their ordinals.
+     */
+    V1_8_9("1.8.9", "legacyconnector/v1_12_2/", "legacyconnector_synth/v1_12_2/");
 
     /**
      * Package roots (internal names) that are owned by Minecraft/Forge in legacy versions and must be
@@ -155,7 +161,7 @@ public enum LegacyVersion {
 
     /** The family whose shim this version's jars link against (1.5.2 and 1.6.4 use the 1.7.10 one), or null when it has its own shim. */
     public LegacyVersion forward() {
-        if (this == V1_11_2) return V1_12_2;
+        if (this == V1_11_2 || this == V1_8_9) return V1_12_2;
         if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5) return V1_20_1;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5 || this == V1_7_2 ? V1_7_10 : null;
     }
@@ -179,8 +185,15 @@ public enum LegacyVersion {
             case V1_4_7 -> List.of(V1_6_4.id, V1_5_2.id, id);
             case V1_2_5 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
             case V1_5_2 -> List.of(V1_6_4.id, id);
+            // 1.8.9 to 1.12.2: every stage after its own, oldest last (a folder that does not exist is skipped); rows are keyed by the names the jar has when it reaches the stage
+            case V1_8_9 -> List.of(V1_11_2.id, "1.10.2", "1.9.4", id);
             default -> List.of(id);
         };
+    }
+
+    /** True for the source versions that are hosted as 1.12.2 through the forward tables of {@link #forwardTableIds()} (1.11.2, 1.8.9; null: false). */
+    public static boolean hostedOn1122Chain(LegacyVersion source) {
+        return source == V1_11_2 || source == V1_8_9;
     }
 
     /** The family of the runtime platform and hand-written shim that runs this version's mods. */
