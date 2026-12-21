@@ -76,6 +76,8 @@ net/minecraft/core/RegistryAccess$RegistryHolder	net/minecraft/core/RegistryAcce
 net/minecraft/world/level/levelgen/surfacebuilders/NetherCappedSurfaceBuilder	org/kylepitcock/legacyconnector/v1_16_5/migrate/NetherCappedSurfaceBuilder1165	hand
 # worldgen round 2 (2026-12-17): a mod carver extending the 1.16 cave carver (ProbabilityFeatureConfiguration codec, 1.16 hooks) gets 1.16's cave carver
 net/minecraft/world/level/levelgen/carver/CaveWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/CaveWorldCarver1165	hand
+# the same for a mod carver extending the 1.16 canyon carver (its canReplaceBlock(state, above), 1.16's canyon carving)
+net/minecraft/world/level/levelgen/carver/CanyonWorldCarver	org/kylepitcock/legacyconnector/v1_16_5/world/CanyonWorldCarver1165	hand
 # batch other-mc-members (2026-12-17, round 3): Forge 36's FishBucketItem (1.17's MobBucketItem, with suppliers and no sound): a stand-in over LegacyMobBucketItem
 net/minecraft/world/item/FishBucketItem	org/kylepitcock/legacyconnector/v1_16_5/migrate/FishBucketItem1165	hand
 # level, chunk and server round 3 (2026-12-17): renamed blocks; 1.16's CopyNbtFunction.Source (NBT providers since 1.17)

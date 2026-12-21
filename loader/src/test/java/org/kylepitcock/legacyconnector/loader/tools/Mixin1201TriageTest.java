@@ -128,6 +128,7 @@ class Mixin1201TriageTest {
         host.superName = "java/lang/Object";
         host.methods.add(new MethodNode(Opcodes.ACC_PRIVATE, "processLegacySkin", "(I)I", null, null));
         host.methods.add(new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "setNoAlpha", "(I)V", null, null));
+        host.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "LEGACY_SIZE", "I", null, null));
         Path index = tmp.resolve("classes/net/minecraft/client/renderer/texture");
         Files.createDirectories(index);
         try (OutputStream o = Files.newOutputStream(index.resolve("HttpTexture.class"))) {
@@ -149,6 +150,12 @@ class Mixin1201TriageTest {
             mn.visibleAnnotations = new ArrayList<>(List.of(a));
             n.methods.add(mn);
         }
+        // an instance accessor of a static field: Mixin accepts that shape (it refuses only static accessors of instance members), so it is not listed
+        MethodNode field = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getLegacySize", "()I", null, null);
+        AnnotationNode fa = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        fa.values = new ArrayList<>(List.of("value", "LEGACY_SIZE"));
+        field.visibleAnnotations = new ArrayList<>(List.of(fa));
+        n.methods.add(field);
         Path j = tmp.resolve("skins.jar");
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(j))) {
             put(z, "dev/example/mixin/HttpTextureAccess.class", bytes(n));

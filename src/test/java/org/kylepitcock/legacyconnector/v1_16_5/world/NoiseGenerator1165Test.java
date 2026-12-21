@@ -127,6 +127,23 @@ class NoiseGenerator1165Test {
         assertSame(built, WorldTypeGenerator1165.withMarker(TYPE, built, 1L, true));
     }
 
+    /** 1.16's cell sizes and base state that a mod's own copy of the noise fill reads (a city mod's heightmap of a chunk not generated yet). */
+    @Test
+    void theOldCellFieldsAndBaseStateAnswerAsIn1165() {
+        NoiseBasedChunkGenerator built = new NoiseBasedChunkGenerator(overworldSource(12345L, false), overworldSettings());
+        assertEquals(0, NoiseGenerator1165.chunkWidth(built), "a generator without 1.16 terrain has no cells");
+        assertEquals(0, NoiseGenerator1165.chunkCountX(built));
+        NoiseGenerator1165 noise = (NoiseGenerator1165) NoiseGenerator1165.forWorldType(built, 12345L);
+        NoiseBasedChunkGenerator mod = (NoiseBasedChunkGenerator) noise.mod();
+        assertEquals(4, NoiseGenerator1165.chunkWidth(mod));
+        assertEquals(8, NoiseGenerator1165.chunkHeight(mod));
+        assertEquals(4, NoiseGenerator1165.chunkCountX(mod));
+        assertEquals(32, NoiseGenerator1165.chunkCountY(mod));
+        assertSame(Blocks.STONE.defaultBlockState(), NoiseGenerator1165.generateBaseState(built, 0.5, 100));
+        assertSame(Blocks.WATER.defaultBlockState(), NoiseGenerator1165.generateBaseState(built, -0.5, 40));
+        assertSame(Blocks.AIR.defaultBlockState(), NoiseGenerator1165.generateBaseState(built, -0.5, 100));
+    }
+
     @Test
     void theFilledChunkHas1165sHeights() {
         OverworldBiomeSource1165 source = overworldSource(12345L, false);

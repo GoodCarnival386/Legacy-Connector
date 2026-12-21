@@ -711,6 +711,8 @@ final class Mixin1201 {
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
+        int shadows = narrowShadowsOfPutBacks(node, targets);
+        if (shadows > 0) st.repair.notes.add("Mixin " + node.name + ": " + shadows + " @Shadow(s) of a method the layer puts back given the put-back's access");
         // a redirect of the Abilities.mayfly read (survival flight toggle): 1.21.1 players call mayFly() instead
         int mayFly = MayflyRedirect1201.apply(node, targets);
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
@@ -765,6 +767,49 @@ final class Mixin1201 {
             widened++;
         }
         return widened;
+    }
+
+    /**
+     * A {@code @Shadow} of a method the layer's own mixin puts back ({@code E} row) wider than the put-back (a 1.16-1.18 mod shadows Forge's public
+     * static {@code ItemBlockRenderTypes.canRenderInLayer}, which the layer can only put back private): Mixin would upgrade the put-back's visibility,
+     * which it looks up among the class's original members and does not find ("Meta method ... not located", a startup crash). The shadow takes the
+     * put-back's access; its calls are merged into the target with it, where that access is enough. Returns the number narrowed.
+     */
+    static int narrowShadowsOfPutBacks(ClassNode node, List<String> targets) {
+        if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
+        final int visibility = org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+        int narrowed = 0;
+        for (MethodNode m : node.methods) {
+            if (!hasAnnotation(m, SHADOW)) continue;
+            String name = m.name.startsWith("shadow$") ? m.name.substring("shadow$".length()) : m.name;
+            if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), name).contains(m.desc)) continue;
+            String access = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess(targets.get(0), name, m.desc);
+            int flag = access == null ? org.objectweb.asm.Opcodes.ACC_PRIVATE : switch (access) {
+                case "public" -> org.objectweb.asm.Opcodes.ACC_PUBLIC;
+                case "protected" -> org.objectweb.asm.Opcodes.ACC_PROTECTED;
+                case "package" -> 0;
+                default -> org.objectweb.asm.Opcodes.ACC_PRIVATE;
+            };
+            if (rank(m.access & visibility) <= rank(flag)) continue;
+            m.access = (m.access & ~visibility) | flag;
+            narrowed++;
+        }
+        return narrowed;
+    }
+
+    /** private 0, package 1, protected 2, public 3. */
+    private static int rank(int access) {
+        if ((access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0) return 3;
+        if ((access & org.objectweb.asm.Opcodes.ACC_PROTECTED) != 0) return 2;
+        return (access & org.objectweb.asm.Opcodes.ACC_PRIVATE) != 0 ? 0 : 1;
+    }
+
+    private static boolean hasAnnotation(MethodNode m, String desc) {
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list == null) continue;
+            for (AnnotationNode a : list) if (a.desc.equals(desc)) return true;
+        }
+        return false;
     }
 
     /**
@@ -2369,6 +2414,11 @@ final class Mixin1201 {
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            String gained = retargetShadowWithAddedParameters(node, s, target, h);
+            if (gained != null) {
+                notes.add("Mixin " + node.name + ": shadow method " + s.name + " now " + gained + " in 1.21.1 (the added trailing parameters get default values at the mixin's calls)");
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
             if (classifyUsers(u, users, handlers, stubbed)) {
                 goneMethods.add(s);
@@ -2394,6 +2444,62 @@ final class Mixin1201 {
         for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
                 + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
+    }
+
+
+    /**
+     * A {@code @Shadow} method whose 1.21.1 overload is the old one with parameters appended at the end (EntityRenderer.renderNameTag gained the partial
+     * tick): the shadow takes the new descriptor and each call the mixin makes pushes a default (0, false, null) for the appended parameters. Returns the
+     * new descriptor, or null when the target chain has no single such overload.
+     */
+    private static String retargetShadowWithAddedParameters(ClassNode node, MethodNode s, String target, Mc1201Hierarchy h) {
+        if (s.name.startsWith("<") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) return null;
+        // a compiler-made bridge or overload of the mixin itself with the same name is the bridge-chain case (stubbed below), not this one
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(s.name)) return null;
+        String oldDesc = s.desc, inner = oldDesc.substring(1, oldDesc.indexOf(')')), ret = oldDesc.substring(oldDesc.indexOf(')') + 1);
+        java.util.Set<String> found = new java.util.TreeSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(java.util.List.of(target));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String o = todo.poll();
+            if (!seen.add(o)) continue;
+            McMembers1201.Members mm = McMembers1201.get(o);
+            if (mm != null) {
+                for (String key : mm.methods()) {
+                    if (!key.startsWith(s.name + "(")) continue;
+                    String d = key.substring(s.name.length());
+                    if (d.startsWith("(" + inner) && d.endsWith(")" + ret) && d.indexOf(')') > inner.length() + 1) found.add(d);
+                }
+            }
+            todo.addAll(h.supers(o));
+        }
+        if (found.size() != 1) return null;
+        // a shadow nothing calls is left to the unused-shadow removal (the old override a bridge pass kept as a shadow)
+        boolean called = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray())
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(oldDesc)) called = true;
+        if (!called) return null;
+        String nd = found.iterator().next();
+        Type[] extra = java.util.Arrays.copyOfRange(Type.getArgumentTypes(nd), Type.getArgumentTypes(oldDesc).length, Type.getArgumentTypes(nd).length);
+        s.desc = nd;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.owner.equals(node.name) || !mi.name.equals(s.name) || !mi.desc.equals(oldDesc)) continue;
+                for (Type t : extra) {
+                    org.objectweb.asm.tree.AbstractInsnNode push = switch (t.getSort()) {
+                        case Type.LONG -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0);
+                        case Type.FLOAT -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0);
+                        case Type.DOUBLE -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DCONST_0);
+                        case Type.OBJECT, Type.ARRAY -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL);
+                        default -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0);
+                    };
+                    m.instructions.insertBefore(mi, push);
+                    m.maxStack += 2;
+                }
+                mi.desc = nd;
+            }
+        }
+        return "has the descriptor " + nd;
     }
 
     /**

@@ -1,11 +1,13 @@
 # ATM7 (1.18.2) client UI mods in a real window: toasts through ToastControl and AdvancementPlaques (the layer's 1.18.2 toast component instances,
 # Toasts1192), item tooltips framed by Legendary Tooltips on Iceberg, and hosted JEI's ingredient list beside the survival inventory (JEI starts at
-# login: the client's tags update comes again after it, ClientTagsAfterLogin1201). The jars are the user's (gitignored); run quiet, off the system drive:
+# login: the client's tags update comes again after it, ClientTagsAfterLogin1201), and JEED's effect entries in that list while effects are active
+# (with the vanilla effect icons beside the inventory). The jars are the user's (gitignored); run quiet, off the system drive:
 #   JAR_ROOT=<folder with run-perfmods> SEARCH_EXTRA="<ATM7 jar folder>" VERIFY_CLIENT_DIR=<data drive>/verify-client tools/dev/verify-client.sh atm7ui1182
 mods: 1.18.2 jei-1.18.2-9.7.2.1001
 mods: 1.18.2 Iceberg-1.18.2-forge-1.0.49
 mods: 1.18.2 LegendaryTooltips-1.18.2-1.3.1
 mods: 1.18.2 Prism-1.18.2-1.0.1
+mods: 1.18.2 jeed-1.18.2-1.11
 mods: 1.18.2 Placebo-1.18.2-6.6.7
 mods: 1.18.2 ToastControl-1.18.2-6.0.3
 mods: 1.18.2 AdvancementPlaques-1.18.2-1.4.5.1
@@ -16,7 +18,7 @@ mods: 1.18.2 Mantle-1.18.2-1.9.50
 mods: 1.18.2 TConstruct-1.18.2-3.6.4.113
 world: minecraft:flat
 wait 100
-expect ^jei iceberg legendarytooltips prism toastcontrol advancementplaques botania$ :: ['jei','iceberg','legendarytooltips','prism','toastcontrol','advancementplaques','botania'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
+expect ^jei iceberg legendarytooltips prism toastcontrol advancementplaques botania jeed$ :: ['jei','iceberg','legendarytooltips','prism','toastcontrol','advancementplaques','botania','jeed'].filter(function(m){ return Java.type('net.neoforged.fml.ModList').get().isLoaded(m); }).join(' ')
 # down to the ground before survival (the harness leaves the player in the air)
 cmd /tp @s 0.5 -60 0.5
 wait 40
@@ -50,6 +52,9 @@ js (function(){ mc.options.guiScale().set(1); mc.resizeDisplay(); return 'gui sc
 cmd /clear @s
 cmd /give @s minecraft:enchanted_golden_apple
 cmd /give @s botania:manasteel_ingot
+# JEED: two effects, so the inventory draws their icons and JEI lists JEED's effect entries
+cmd /effect give @s minecraft:speed 600 1
+cmd /effect give @s minecraft:regeneration 600 0
 wait 20
 inv
 wait 100
@@ -63,6 +68,10 @@ shot atm7ui-epic-tooltip-jei
 js (function(){ var s=mc.screen; var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var slot=null; s.getMenu().slots.forEach(function(x){ if (slot == null && String(R.ITEM.getKey(x.getItem().getItem())) == 'botania:manasteel_ingot') slot=x; }); if (slot == null) return 'no ingot slot'; var w=mc.getWindow(); var gx=(s.getGuiLeft() + slot.x + 8) * w.getGuiScale(); var gy=(s.getGuiTop() + slot.y + 8) * w.getGuiScale(); var L=Java.type('java.lang.Long').TYPE, D=Java.type('java.lang.Double').TYPE; var mv=Java.type('net.minecraft.client.MouseHandler').class.getDeclaredMethod('onMove', L, D, D); mv.setAccessible(true); mv.invoke(mc.mouseHandler, w.getWindow(), gx, gy); return 'hover ' + gx + ' ' + gy; })()
 wait 40
 shot atm7ui-ingot-tooltip
+# JEED's effect entries: the ingredient types JEI knows (JEED adds one for effects), reported; the inventory shot shows the effect icons
+js (function(){ try { var rt=Java.type('mezz.jei.Internal').getRuntime(); if (rt != null && rt.isPresent) rt = rt.isPresent() ? rt.get() : null; if (rt == null) return 'no jei runtime'; var m=rt.getIngredientManager(); var out=[]; m.getRegisteredIngredientTypes().forEach(function(t){ out.push(String(t.getUid()) + '=' + m.getAllIngredients(t).size()); }); return 'jei ingredient types ' + out.join(' '); } catch (e) { return 'jei types: ' + e; } })()
+expect ^effects 2$ :: 'effects ' + mc.player.getActiveEffects().size()
+shot atm7ui-effects-jeed
 js mc.setScreen(null); "closed"
 wait 10
 logabsent A Screen is opening but JEI hasn't started yet

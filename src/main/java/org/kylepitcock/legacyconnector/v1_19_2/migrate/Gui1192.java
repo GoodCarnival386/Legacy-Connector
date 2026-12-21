@@ -483,6 +483,10 @@ public final class Gui1192 {
 
     /** Runs {@code draw} on the current graphics with the item blit offset applied as a z translation (1.19.2 put items at 100 + blitOffset). */
     private static void items(java.util.function.Consumer<GuiGraphics> draw) {
+        // 1.16-1.19.2 drew GUI items with the model-view matrix, uploaded by the item renderer itself; a mod that moved the item there (JEI 9's
+        // ingredient grid: mulPoseMatrix onto RenderSystem.getModelViewStack(), then the item at 0, 0) relied on that upload. 1.21.1's
+        // GuiGraphics.renderItem does not upload, so every such item drew at the origin. GuiGraphics flushes the item before it returns.
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         GuiGraphics g = graphics();
         boolean handed = g == current;
         float z = itemBlitOffset;
