@@ -56,7 +56,8 @@ def area(owner):
 
 # --- class file reader -----------------------------------------------------------------------------------------------------------------------------
 def parse_class(b):
-    """(name, super, interfaces, class refs, method/field refs {(owner, desc)}, is_mod, is_mixin) of a class file, or None."""
+    """(name, super, interfaces, class refs, method/field refs {(owner, desc)}, is_mod, is_mixin, mentions) of a class file, or None. mentions: the
+    classes named only inside descriptors and signatures (a field or parameter type), which hold a missing class without a class constant."""
     if b[:4] != b"\xca\xfe\xba\xbe":
         return None
     n = struct.unpack(">H", b[8:10])[0]
@@ -95,7 +96,7 @@ def parse_class(b):
     sup = cls(struct.unpack(">H", b[p + 2:p + 4])[0])
     ni = struct.unpack(">H", b[p + 4:p + 6])[0]
     ifs = [cls(struct.unpack(">H", b[p + 6 + 2 * k:p + 8 + 2 * k])[0]) for k in range(ni)]
-    refs, members, mod, mixin = set(), set(), False, False
+    refs, members, mod, mixin, mentions = set(), set(), False, False, set()
     for e in cp:
         if not e:
             continue
@@ -113,11 +114,13 @@ def parse_class(b):
                 name, desc = utf(nat[1][0]), utf(nat[1][1])
                 members.add((o, name + desc if desc.startswith("(") else name + ":" + desc))   # "name(desc)" for methods, "name:desc" for fields
         elif e[0] == 1:
+            if ";" in e[1]:
+                mentions.update(re.findall(r"L([\w/$]+);", e[1]))
             if e[1] in ("Lnet/minecraftforge/fml/common/Mod;", "Lnet/neoforged/fml/common/Mod;") or e[1].endswith("Mod$EventBusSubscriber;"):
                 mod = True   # an entry point: the @Mod class, or an event subscriber class FML registers on its own
             elif e[1] == "Lorg/spongepowered/asm/mixin/Mixin;":
                 mixin = True
-    return this, sup, [x for x in ifs if x], refs, members, mod, mixin
+    return this, sup, [x for x in ifs if x], refs, members, mod, mixin, mentions
 
 
 def scan_jar(path):
@@ -131,12 +134,16 @@ def scan_jar(path):
                 except Exception:
                     r = None
                 if r:
-                    out[r[0]] = {"sup": r[1], "ifs": r[2], "refs": sorted(r[3]), "members": sorted(r[4]), "mod": r[5], "mixin": r[6]}
+                    out[r[0]] = {"sup": r[1], "ifs": r[2], "refs": sorted(r[3]), "members": sorted(r[4]), "mod": r[5], "mixin": r[6], "mentions": sorted(r[7] - r[3])}
         listed = forge_mixin_classes(z)
         if listed is not None:   # mixin classes no Forge mixin config lists (another loader's) never apply: no entry points
             for c, d in out.items():
                 if d["mixin"] and c not in listed:
                     d["mixin"] = False
+        else:   # no Forge config at all: the mixins a multi-loader jar's fabric.mod.json lists are the Fabric side's, which Forge never applies
+            for c in fabric_only_mixin_classes(z):
+                if c in out:
+                    out[c]["mixin"] = False
         for n in z.namelist():   # service providers are loaded by name: entry points too
             if n.startswith("META-INF/services/") and not n.endswith("/"):
                 for line in z.read(n).decode("utf-8", "replace").splitlines():
@@ -203,6 +210,37 @@ def mods_toml_deps(path):
 
 
 # --- analysis --------------------------------------------------------------------------------------------------------------------------------------
+def fabric_only_mixin_classes(z):
+    """Mixin classes of the configs fabric.mod.json lists, when no class of the jar names such a config (a Forge side that registers it in code,
+    Mixins.addConfiguration): Forge applies them only through a MANIFEST or mods.toml entry, which forge_mixin_classes found none of."""
+    names = set(z.namelist())
+    if "fabric.mod.json" not in names:
+        return set()
+    try:
+        fmj = json.loads(z.read("fabric.mod.json").decode("utf-8", "replace"))
+    except Exception:
+        return set()
+    cfgs = [m if isinstance(m, str) else (m or {}).get("config") for m in fmj.get("mixins") or []]
+    cfgs = [c for c in cfgs if c and c in names]
+    if not cfgs:
+        return set()
+    needles = [c.encode("utf-8") for c in cfgs]
+    for n in names:
+        if n.endswith(".class") and any(x in z.read(n) for x in needles):
+            return set()
+    out = set()
+    for c in cfgs:
+        try:
+            j = json.loads(z.read(c).decode("utf-8", "replace"))
+        except Exception:
+            return set()
+        pkg = (j.get("package") or "").replace(".", "/")
+        for key in ("mixins", "client", "server"):
+            for m in j.get(key) or []:
+                out.add((pkg + "/" if pkg else "") + m.replace(".", "/"))
+    return out
+
+
 def analyse(jar_path, symbols):
     """For one jar: which classes hold the unresolved symbols and which of those a class reference walk from @Mod / mixin classes reaches."""
     cl = scan_jar(jar_path)
@@ -218,7 +256,7 @@ def analyse(jar_path, symbols):
         if kind == "class":
             names = alt(sym)
             for c, d in cl.items():
-                if names & set(d["refs"]):
+                if names & set(d["refs"]) or names & set(d.get("mentions", ())):
                     holders[(kind, sym)].add(c)
         else:
             owner, rest = sym.split(".", 1)
@@ -276,6 +314,8 @@ def sym_is_hard(s, deps):
     if s["area"] in ("mc", "own"):
         return bool(s["reachnoninteg"]) or (s["holders"] == 0 and s["k"] != "class")
     if s["holders"] == 0:
+        if s["area"] == "fabric":   # a Fabric intermediary name no class of the jar holds: it sits in a nested Fabric jar (META-INF/jars, which FML
+            return False            # never loads; NeoForge reads only META-INF/jarjar) or nowhere, so nothing that runs can reach it
         return s["depid"] is None or deps.get(s["depid"]) is not False
     return bool(s["reachnoninteg"]) and (s["depid"] is None or deps.get(s["depid"]) is not False)
 
