@@ -26,6 +26,7 @@ Estimates, corpus measurements and planning pages per legacy version and host ve
 | [Legacy 1.6.4 corpus](Legacy-1.6.4-Corpus.md) | Measured API usage of 43 real 1.6.4 mods (numeric ids, old packets, renamed classes) |
 | [Legacy b1.7.3](Legacy-b1.7.3.md) | Beta 1.7.3 ModLoader / Forge 1.0 mods: status, how jars are deobfuscated and linked, plan |
 | [Legacy 1.11.2 estimate](Legacy-1.11.2-Estimate.md) | Mapping and API delta of 1.11.2 against the 1.12.2 shim, jar recognition, effort and risks |
+| [Legacy 1.10.2](Legacy-1.10.2.md) | 1.10.2 mods (alpha): the empty-stack rule, the held-stack hooks, the tables on top of 1.11.2, results, limits |
 | [Legacy 1.11.2](Legacy-1.11.2.md) | 1.11.2 mods (alpha): how they are hosted, what the forward layer translates, test results, limits, what 1.10.2 adds |
 | [Legacy 1.2.5](Legacy-1.2.5.md) | 1.2.5 ModLoader / early Forge mods (alpha): mappings (Calamus + Feather), host layer decision, stages, server test results |
 | [Legacy 1.2.5 corpus](Legacy-1.2.5-Corpus.md) | Measured API usage of 91 real 1.2.5 archives (obfuscated names, ModLoader, ModLoaderMP, Forge 3.x) |
