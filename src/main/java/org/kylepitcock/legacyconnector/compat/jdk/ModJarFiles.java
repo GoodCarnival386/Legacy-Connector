@@ -100,12 +100,15 @@ public final class ModJarFiles {
 
     // new JarFile(...)
 
+    // new JarFile(String) is new JarFile(new File(name)): java.io.File takes what Path.of refuses, such as a URL's path on Windows
+    // ("/C:/..." from getResource(...).getPath(), how mods find their own jar)
+
     public static JarFile jarFile(String name) throws IOException {
-        return TranslatedJars.openJar(Path.of(name), true);
+        return TranslatedJars.openJar(new File(name).toPath(), true);
     }
 
     public static JarFile jarFile(String name, boolean verify) throws IOException {
-        return TranslatedJars.openJar(Path.of(name), verify);
+        return TranslatedJars.openJar(new File(name).toPath(), verify);
     }
 
     public static JarFile jarFile(File file) throws IOException {
