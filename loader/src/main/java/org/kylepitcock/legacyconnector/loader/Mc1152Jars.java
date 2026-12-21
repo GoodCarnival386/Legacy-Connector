@@ -42,7 +42,7 @@ public final class Mc1152Jars {
      * {@code forgeMajor} the lower bound of the Forge (or loader) range (-1: none).
      * <ol>
      *   <li>a {@code minecraft} range that contains a 1.15 version and no 1.16 or later one ({@code [1.15.2,1.16)}, {@code 1.15.2});</li>
-     *   <li>no range (or a wide one) and Forge 29 to 31 (the Forge of 1.15 to 1.15.2), unless the classes use MCP names only 1.16 has or Mojang-named packages;</li>
+     *   <li>no range (or a wide one), Forge 31 or older, and classes that use an MCP class 1.16 removed ({@link #MCP_ONLY_115}) and none only 1.16 has: a lax Forge range alone is no evidence;</li>
      *   <li>no other evidence and the file sitting in {@code mods/1.15.2/}.</li>
      * </ol>
      * A range that holds 1.16 as well ({@code [1.15.2,)}) is left to {@link Mc1165Jars}, which tells the two apart by the classes.
@@ -58,12 +58,26 @@ public final class Mc1152Jars {
             if (Mc1165Jars.only116(zip) != null || Mc1165Jars.mojangApi(zip) != null) return null;
             return "mods.toml depends on minecraft " + mc.strip();
         }
-        if (forgeMajor >= 29 && forgeMajor <= 31) {
-            if (Mc1165Jars.only116(zip) != null || Mc1165Jars.mojangApi(zip) != null) return null;
-            return "needs Forge " + forgeMajor + " (Minecraft 1.15)";
+        // a lax Forge range alone proves nothing ([28,) and [31,) are also 1.16 builds): only classes that exist in 1.15 and not in 1.16 do
+        if (forgeMajor <= 31 && Mc1165Jars.only116(zip) == null && Mc1165Jars.mojangApi(zip) == null) {
+            String marker = only115(zip);
+            if (marker != null) return "classes use " + marker.replace('/', '.') + " (a Minecraft 1.15 MCP class 1.16 removed)";
         }
         if (forgeMajor < 0 && path != null && path.getParent() != null && path.getParent().getFileName() != null
                 && path.getParent().getFileName().toString().equals(FOLDER) && Mc1165Jars.mojangApi(zip) == null) return "the file is in mods/" + FOLDER + "/";
+        return null;
+    }
+
+    /** MCP classes of 1.15 (and older) that 1.16 renamed or removed: {@code Vec3d} became {@code Vector3d}, {@code Block.Properties} {@code AbstractBlock.Properties}. */
+    static final String[] MCP_ONLY_115 = {"net/minecraft/util/math/Vec3d", "net/minecraft/block/Block$Properties", "net/minecraft/entity/SharedMonsterAttributes"};
+
+    /** The first class of {@link #MCP_ONLY_115} the jar's classes reference, or null. */
+    static String only115(ZipFile zip) throws IOException {
+        for (java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs == null) continue;
+            for (String marker : MCP_ONLY_115) if (refs.contains(marker)) return marker;
+        }
         return null;
     }
 

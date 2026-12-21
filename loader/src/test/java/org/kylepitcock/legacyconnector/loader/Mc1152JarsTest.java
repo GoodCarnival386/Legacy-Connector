@@ -88,10 +88,12 @@ class Mc1152JarsTest {
     }
 
     @Test
-    void forge31WithoutMinecraftRangeIsA1152Jar() throws IOException {
-        LegacyJar j = inspect(jar("b.jar", toml("[31,)", null, null), "net/minecraft/item/Item"));
+    void classesOf115SpeakWhenNothingIsDeclared() throws IOException {
+        LegacyJar j = inspect(jar("b.jar", toml("[31,)", null, null), "net/minecraft/util/math/Vec3d"));
         assertEquals(LegacyVersion.V1_15_2, j.sourceVersion);
-        assertTrue(j.versionEvidence.contains("Forge 31"), j.versionEvidence);
+        assertTrue(j.versionEvidence.contains("net.minecraft.util.math.Vec3d"), j.versionEvidence);
+        // a lax Forge range alone is a 1.16 build as often as a 1.15 one
+        assertNotEquals(LegacyVersion.V1_15_2, inspect(jar("c.jar", toml("[31,)", null, null), "net/minecraft/item/Item")).sourceVersion);
     }
 
     @Test
