@@ -3028,7 +3028,7 @@ final class Mixin1201 {
         return all.stream().anyMatch(a -> InjectionRepair.isInjector(a.desc));
     }
 
-    private static boolean plainShadow(List<AnnotationNode> invisible, List<AnnotationNode> visible) {
+    static boolean plainShadow(List<AnnotationNode> invisible, List<AnnotationNode> visible) {
         return (hasShadow(invisible) || hasShadow(visible)) && !shadowHasPrefix(invisible) && !shadowHasPrefix(visible);
     }
 
@@ -3284,6 +3284,11 @@ final class Mixin1201 {
         } catch (LinkageError | SecurityException e) {
             return null;
         }
+    }
+
+    /** {@link #hasMember(String, String, boolean, Mc1201Hierarchy, java.util.Set)} from {@code owner} up: true/false when known, null when unknown. */
+    static Boolean targetChainHas(String owner, String key, boolean method, Mc1201Hierarchy h) {
+        return hasMember(owner, key, method, h, new java.util.HashSet<>());
     }
 
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
