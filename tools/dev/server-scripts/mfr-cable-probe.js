@@ -19,7 +19,7 @@ function setupWorld() {
   sp.setGameMode(T("net.minecraft.world.level.GameType").CREATIVE);
   server.getConnection().getConnections().add(sp.connection.getConnection());
   sp.teleportTo(level, 8.5, 200, 14.5, 0, 0);
-  lw = lworld(level);
+  lw = lworld(level); lp = legacy(sp);
   var it = T("net.minecraft.core.registries.BuiltInRegistries").BLOCK.keySet().iterator(), names = [];
   while (it.hasNext()) { var k = String(it.next()); if (k.indexOf("minefactory") >= 0 && (k.indexOf("cable") >= 0 || k.indexOf("rednet") >= 0 || k.indexOf("harvester") >= 0)) names.push(k); }
   return names.join(",");
@@ -55,7 +55,7 @@ function spawnLegacy(cls, x, y, z) {
 }
 if (tick == 30) L("witch spawn", function () { witch = spawnLegacy("com.emoniph.witchery.entity.EntityCovenWitch", 12.5, 200, 8.5); return witch + " hp=" + witch.getHealth() + "/" + witch.getMaxHealth(); });
 if (tick == 40) L("witch hit generic", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); var before = witch.getHealth(); var r = witch.attackEntityFrom(DS.generic, 6.0); return "ret=" + r + " " + before + " -> " + witch.getHealth(); });
-if (tick == 45) L("witch hit player", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); var before = witch.getHealth(); var r = witch.attackEntityFrom(DS.causePlayerDamage(legacy(sp)), 6.0); return "ret=" + r + " " + before + " -> " + witch.getHealth() + " dead=" + witch.isDead; });
+if (tick == 70) L("witch hit player", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); var before = witch.getHealth(); var r = witch.attackEntityFrom(DS.causePlayerDamage(legacy(sp)), 6.0); return "ret=" + r + " " + before + " -> " + witch.getHealth() + " dead=" + witch.isDead; });
 if (tick == 120) L("witch later", function () { return "hp=" + witch.getHealth() + " dead=" + witch.isDead + " alive(modern)=" + level.getEntity(witch.getEntityId()); });
 if (tick == 121) L("witch kill 100", function () { var DS = T("legacyconnector.v1_7_10.net.minecraft.util.DamageSource"); witch.attackEntityFrom(DS.causePlayerDamage(legacy(sp)), 100.0); return "hp=" + witch.getHealth() + " dead=" + witch.isDead; });
 
