@@ -28,6 +28,16 @@ class ConventionTags1201Test {
     }
 
     @Test
+    void theRemovedVanillaDiscTagIsTheConventionTag() {
+        var items = net.minecraft.core.registries.Registries.ITEM;
+        assertEquals(rl("c:music_discs"), ConventionTags1201.removedVanilla(items, rl("minecraft:music_discs")), "1.21 has no minecraft:music_discs");
+        assertEquals(rl("c:music_discs"), ConventionTags1201.mapKey(net.minecraft.tags.TagKey.create(items, rl("minecraft:music_discs"))).location());
+        assertEquals(rl("minecraft:creeper_drop_music_discs"), ConventionTags1201.removedVanilla(items, rl("minecraft:creeper_drop_music_discs")), "a tag 1.21 kept");
+        var blocks = net.minecraft.core.registries.Registries.BLOCK;
+        assertEquals(rl("minecraft:music_discs"), ConventionTags1201.removedVanilla(blocks, rl("minecraft:music_discs")), "only the item tag");
+    }
+
+    @Test
     void otherNamespacesStay() {
         ResourceLocation own = rl("mymod:ingots/steel");
         assertSame(own, ConventionTags1201.map(own));
