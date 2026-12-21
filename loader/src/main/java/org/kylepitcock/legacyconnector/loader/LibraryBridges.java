@@ -308,10 +308,7 @@ public final class LibraryBridges {
         // only a legacy CodeChickenLib counts: packs like ATM10 ship the modern one (CodeChickenLib-1.21.1-...), which legacy code cannot
         // use. A 1.12.2 one counts too (CodeChickenLib-1.12.2-3.2.3.358-universal.jar): without it, mods built on the real library
         // (a BakingVertexBuffer passed where a BufferBuilder is expected) linked against the synthesized stand-in and failed to verify
-        boolean realCcl = hasLegacyJarNamed(modsDir, "codechickenlib") || hasJarNamed(modsDir.resolve("1.7.10"), "codechickenlib")
-                || hasJarNamed(modsDir.resolve("1.12.2"), "codechickenlib")
-                // 1.6.4 / 1.5.2: CodeChickenCore's DepLoader downloaded CodeChickenLib into mods/<minecraft version>/
-                || hasJarNamed(modsDir.resolve("1.6.4"), "codechickenlib") || hasJarNamed(modsDir.resolve("1.5.2"), "codechickenlib");
+        boolean realCcl = realCodeChickenLib(modsDir);
         for (Bridge b : KNOWN) {
             if (!enabled(config, b)) continue;
             if ("codechicken/lib/".equals(b.apiRoot) && realCcl) continue;
@@ -327,12 +324,51 @@ public final class LibraryBridges {
         return out;
     }
 
+    /**
+     * A real legacy CodeChickenLib is installed: in mods/ (named for a legacy version) or in a legacy version's folder, including the source versions hosted
+     * as 1.12.2 (mods/1.11.2/, 1.10.2, 1.9.4, 1.8.9; CodeChickenLib-1.11.2 stood in for by the NEI bridge's synthesized API made BrandonsCore fail verification).
+     */
+    static boolean realCodeChickenLib(Path modsDir) {
+        if (hasLegacyJarNamed(modsDir, "codechickenlib")) return true;
+        for (String folder : List.of("1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.6.4", "1.5.2")) {
+            // 1.6.4 / 1.5.2: CodeChickenCore's DepLoader downloaded CodeChickenLib into mods/<minecraft version>/
+            if (hasJarNamed(modsDir.resolve(folder), "codechickenlib")) return true;
+        }
+        // by content, so a renamed jar counts: a legacy CodeChickenLib holds its mod class and has no NeoForge/Forge 1.13+ mod metadata
+        if (!Files.isDirectory(modsDir)) return false;
+        try (Stream<Path> top = Files.list(modsDir)) {
+            for (Path entry : (Iterable<Path>) top::iterator) {
+                if (Files.isDirectory(entry)) {
+                    if (!entry.getFileName().toString().matches("1\\.\\d+(\\.\\d+)?")) continue;
+                    try (Stream<Path> inner = Files.list(entry)) {
+                        for (Path jar : (Iterable<Path>) inner::iterator) if (isLegacyCodeChickenLib(jar)) return true;
+                    }
+                } else if (isLegacyCodeChickenLib(entry)) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean isLegacyCodeChickenLib(Path jar) {
+        if (!jar.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar") || !Files.isRegularFile(jar)) return false;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
+            return zip.getEntry("codechicken/lib/CodeChickenLib.class") != null
+                    && zip.getEntry("META-INF/neoforge.mods.toml") == null && zip.getEntry("META-INF/mods.toml") == null;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     /** True if a jar in the mods folder starts with {@code prefix} and names a legacy Minecraft version (case-insensitive). */
     private static boolean hasLegacyJarNamed(Path modsDir, String prefix) {
         if (!Files.isDirectory(modsDir)) return false;
         try (Stream<Path> files = Files.list(modsDir)) {
             return files.map(f -> f.getFileName().toString().toLowerCase(Locale.ROOT))
-                    .anyMatch(n -> n.startsWith(prefix) && (n.contains("1.7.10") || n.contains("1.12.2") || n.contains("1.6.4")
+                    .anyMatch(n -> n.startsWith(prefix) && (n.contains("1.7.10") || n.contains("1.12.2") || n.contains("1.11.2") || n.contains("1.10.2") || n.contains("1.9.4") || n.contains("1.8.9") || n.contains("1.6.4")
                             || n.contains("1.5.2") || n.contains("1.4.7")) && n.endsWith(".jar"));
         } catch (IOException e) {
             return false;
