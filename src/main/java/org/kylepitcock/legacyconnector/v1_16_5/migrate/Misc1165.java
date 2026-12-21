@@ -1089,4 +1089,22 @@ public final class Misc1165 {
     public static Stream<ServerPlayer> providerPlayers(net.minecraft.server.level.ChunkHolder.PlayerProvider provider, ChunkPos pos, boolean boundaryOnly) {
         return provider.getPlayers(pos, boundaryOnly).stream();
     }
+
+    /**
+     * 1.16's {@code ProtocolType.createPacket(direction, id)}: an empty packet of that id, built with its no-argument constructor, or null for an id
+     * without one. 1.17 made packets read their contents in the constructor and 1.20.5 builds them only from stream codecs, so no packet can be made
+     * empty by id: null, as 1.16 answered past the last id. Callers are packet-id listings (a mod's debug dump stops at the first null).
+     */
+    public static net.minecraft.network.protocol.Packet<?> createPacket(net.minecraft.network.ConnectionProtocol protocol,
+            net.minecraft.network.protocol.PacketFlow flow, int id) {
+        return null;
+    }
+
+    /**
+     * 1.16's {@code Entity.yChunk}: the chunk section (y) the entity was filed in, which followed it as it moved (1.17 files entities in section
+     * storage by position): the section of its position now.
+     */
+    public static int yChunk(net.minecraft.world.entity.Entity entity) {
+        return net.minecraft.core.SectionPos.blockToSectionCoord(entity.getBlockY());
+    }
 }

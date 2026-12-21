@@ -611,4 +611,10 @@ public final class Round11Compat {
     public static Either<net.minecraft.world.level.chunk.LevelChunk, Object> unloadedLevelChunk() {
         return Either.right(LegacyChunkLoadingFailure.UNLOADED);
     }
+
+    /** {@code ChorusPlantBlock.getStateForPlacement(level, pos)} (1.20.5: the static {@code getStateWithConnections}): the plant's state with its connections. */
+    public static net.minecraft.world.level.block.state.BlockState chorusPlacement(net.minecraft.world.level.block.ChorusPlantBlock block,
+            net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, pos, block.defaultBlockState());
+    }
 }

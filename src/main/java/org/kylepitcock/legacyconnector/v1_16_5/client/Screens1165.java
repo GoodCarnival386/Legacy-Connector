@@ -76,10 +76,39 @@ public final class Screens1165 {
      * (the output goes back itself). The output given to 1.21.1 does both.
      */
     public static Consumer<PackRepository> packOutput(Screen parent, Consumer<PackRepository> output) {
+        pendingPackParent = parent;
         return repository -> {
             if (output != null) output.accept(repository);
             Minecraft.getInstance().setScreen(parent);
         };
+    }
+
+    // ------------------------------------------------------------------ PackSelectionScreen fields (1.16 lastScreen, packDir)
+
+    /** The screen each open pack screen returns to: 1.16's {@code lastScreen}; 1.21.1 hands the return to the screen's output callback instead. */
+    private static final java.util.Map<net.minecraft.client.gui.screens.packs.PackSelectionScreen, Screen> PACK_PARENTS = new java.util.WeakHashMap<>();
+    /** The parent a mod named when it built a pack screen with the 1.16 constructor ({@link #packOutput}), taken by the next pack screen opened. */
+    private static Screen pendingPackParent;
+
+    /** Records each pack screen's parent as it opens: the one its mod named, else the screen it opened from (vanilla opens it from its parent). */
+    public static void install() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Opening.class, e -> {
+            if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.packs.PackSelectionScreen pack && !PACK_PARENTS.containsKey(pack)) {
+                PACK_PARENTS.put(pack, pendingPackParent != null ? pendingPackParent : e.getCurrentScreen());
+            }
+            pendingPackParent = null;
+        });
+    }
+
+    /** {@code PackScreen.lastScreen}: the screen the pack screen returns to (a mod's accessor of the field reads it here). */
+    public static Screen packParent(net.minecraft.client.gui.screens.packs.PackSelectionScreen screen) {
+        return PACK_PARENTS.get(screen);
+    }
+
+    /** {@code PackScreen.packDir}: a {@code File} in 1.16, a {@code Path} since 1.19. */
+    public static File packDirectory(net.minecraft.client.gui.screens.packs.PackSelectionScreen screen) {
+        Path dir = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.gui.screens.packs.PackSelectionScreen.class, screen, "packDir");
+        return dir == null ? null : dir.toFile();
     }
 
     /** The pack folder: a {@code Path} since 1.19. */

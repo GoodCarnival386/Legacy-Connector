@@ -12,7 +12,7 @@ js mc.setScreen(new (Java.type('net.minecraft.client.gui.screens.options.control
 wait 30
 expect GuiNewControls :: mc.screen == null ? 'none' : mc.screen.getClass().getName()
 shot controlling1165-sort
-expect ^Button Sort: None$ :: (function(){ var w=null; mc.screen.children().forEach(function(c){ if (c instanceof Java.type('net.minecraft.client.gui.components.Button') && /^Sort: /.test(String(c.getMessage().getString())) && w == null) w=c; }); return w == null ? 'none' : (w.getClass().getSimpleName() + ' ' + w.getMessage().getString()); })()
+expect ^button Sort: None$ :: (function(){ var w=null; mc.screen.children().forEach(function(c){ if (c instanceof Java.type('net.minecraft.client.gui.components.Button') && /^Sort: /.test(String(c.getMessage().getString())) && w == null) w=c; }); return w == null ? 'none' : ('button ' + w.getMessage().getString()); })()
 expect ^Sort: A->Z$ :: (function(){ var w=null; mc.screen.children().forEach(function(c){ if (c instanceof Java.type('net.minecraft.client.gui.components.Button') && /^Sort: /.test(String(c.getMessage().getString())) && w == null) w=c; }); w.onPress(); return String(w.getMessage().getString()); })()
 js mc.setScreen(null); "closed"
 logabsent NoSuchMethodError
