@@ -315,9 +315,11 @@ public final class MixinTargetCompat {
 
     /**
      * 1.20.1's {@code RenderType.end(BufferBuilder, int, int, int)} drew the builder's contents; 1.21.1's {@code draw(MeshData)} gets the finished mesh,
-     * and no builder exists at that point: none.
+     * and no builder exists at that point: none. Typed as the layer's {@link CompatBufferBuilder}: a translated mod's handler takes 1.20.1's
+     * {@code BufferBuilder} as that class (forward/1.20.1/mc-classes.tsv), so the call put before the handler asks for it (typed as the game's
+     * class, Hostile Neural Networks' RenderType handler threw NoSuchMethodError on the first GUI draw of the ATM6 pack).
      */
-    public static com.mojang.blaze3d.vertex.BufferBuilder noBuffer() {
+    public static CompatBufferBuilder noBuffer() {
         return null;
     }
 
@@ -480,9 +482,13 @@ public final class MixinTargetCompat {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.draw(mesh);
     }
 
-    /** 1.20.1 passed an {@code Enchantment}, 1.21.1 passes its holder ({@code ItemStack.enchant}, {@code EnchantRandomlyFunction.enchantItem}). */
-    public static net.minecraft.world.item.enchantment.Enchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
-        return enchantment.value();
+    /**
+     * 1.20.1 passed an {@code Enchantment}, 1.21.1 passes its holder ({@code ItemStack.enchant}, {@code EnchantRandomlyFunction.enchantItem}). A
+     * translated handler takes 1.20.1's {@code Enchantment} as the layer's {@link LegacyEnchantment} (forward/1.20.1/mc-classes.tsv), so that is what
+     * this answers: the legacy object of the holder (typed as the game's class, the call put before the handler threw NoSuchMethodError).
+     */
+    public static LegacyEnchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        return enchantment == null ? null : LegacyEnchantment.of(enchantment);
     }
 
     /** 1.20.1 passed a {@code GameEvent}, 1.21.1 passes its holder ({@code ServerLevel.gameEvent}, the vibration users' {@code canReceiveVibration}). */

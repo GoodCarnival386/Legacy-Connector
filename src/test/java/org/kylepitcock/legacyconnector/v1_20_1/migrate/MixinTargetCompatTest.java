@@ -32,8 +32,10 @@ class MixinTargetCompatTest {
                         : "(" + newArgsOf(newArgs, arg) + ")" + oldArgs[p].getDescriptor();
                 // a selector keeps an old class the layer replaces by a stand-in; the wrapper then calls the helper with the stand-in
                 String standIn = desc.substring(0, desc.indexOf(')') + 1) + standIn(standIns, oldArgs[p]);
-                assertTrue(exists(helperClass(tokens[p]), method, desc) || exists(helperClass(tokens[p]), method, standIn),
-                        "helper " + method + desc + " of row " + f[2] + f[3]);
+                // a translated handler sees the old class as its stand-in, so the call is typed with the stand-in (a helper typed with the game's class
+                // threw NoSuchMethodError: noBuffer, Hostile Neural Networks in the ATM6 pack)
+                String want = standIn.equals(desc) ? desc : standIn;
+                assertTrue(exists(helperClass(tokens[p]), method, want), "helper " + method + want + " of row " + f[2] + f[3]);
                 helpers++;
             }
             if (f.length > 7) {
