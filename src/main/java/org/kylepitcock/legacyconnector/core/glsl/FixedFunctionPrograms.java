@@ -85,6 +85,14 @@ public final class FixedFunctionPrograms {
         return ENABLED && format != null && FixedFunctionSource.Attributes.of(format.getElementAttributeNames()) != null;
     }
 
+    /** Whether {@code shader} is one of these programs (they clip, test alpha and fog by the legacy state themselves). */
+    public static boolean isProgram(ShaderInstance shader) {
+        if (shader == null) return false;
+        synchronized (PROGRAMS) {
+            return PROGRAMS.containsValue(shader);
+        }
+    }
+
     /** The program for {@code format}, made now if needed (render thread only), or null when there is none (unsupported, failed, off). */
     public static ShaderInstance get(VertexFormat format) {
         if (!ENABLED || format == null) return null;

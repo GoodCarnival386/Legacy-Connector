@@ -297,6 +297,17 @@ public final class GlFixed1165 {
         return (clipMask & 1 << index) != 0;
     }
 
+    /** The planes that are on, written to {@code out} (a, b, c, d each); answers how many (0: none). No allocation ({@code ClipMesh}). */
+    public static int planes(float[][] out) {
+        if (clipMask == 0) return 0;
+        int n = 0;
+        for (int i = 0; i < 6; i++) {
+            if ((clipMask & 1 << i) == 0) continue;
+            System.arraycopy(CLIP[i], 0, out[n++], 0, 4);
+        }
+        return n;
+    }
+
     /** The planes that are on as the programs' columns (four in the first matrix, two in the second, an off plane (0, 0, 0, 1)); null: none on. */
     public static Matrix4f[] clip() {
         if (clipMask == 0) return null;
