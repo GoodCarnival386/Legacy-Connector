@@ -847,6 +847,20 @@ public final class MathFacade1192 {
         return new Matrix3f(m);
     }
 
+    /**
+     * 1.19.2's {@code Transformation.toAffine(Matrix4f)}: divides the matrix by its {@code m33} in place (as 1.19.2 did) and answers its upper left
+     * 3x3 and its translation column. 1.19.3 folded this into {@code Transformation.ensureDecomposed}.
+     */
+    public static com.mojang.datafixers.util.Pair<Matrix3f, org.joml.Vector3f> toAffine(Matrix4f m) {
+        m4Multiply(m, 1.0F / m.m33());
+        return com.mojang.datafixers.util.Pair.of(new Matrix3f(m), new org.joml.Vector3f(m.m30(), m.m31(), m.m32()));
+    }
+
+    /** 1.19.2's {@code Matrix3f.svdDecompose()}: left rotation, scale, right rotation; moved to {@code MatrixUtil.svdDecompose(Matrix3f)} in 1.19.3. */
+    public static org.apache.commons.lang3.tuple.Triple<Quaternionf, org.joml.Vector3f, Quaternionf> m3SvdDecompose(Matrix3f m) {
+        return com.mojang.math.MatrixUtil.svdDecompose(m);
+    }
+
     public static Matrix3f createScaleMatrix3(float x, float y, float z) {
         Matrix3f m = new Matrix3f().zero();
         m.m00 = x;
