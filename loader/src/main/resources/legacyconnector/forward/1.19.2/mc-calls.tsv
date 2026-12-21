@@ -250,6 +250,13 @@ net/minecraft/CrashReport	saveToFile	(Ljava/io/File;)Z	org/kylepitcock/legacycon
 net/minecraft/CrashReport	getSaveFile	()Ljava/io/File;	org/kylepitcock/legacyconnector/v1_16_5/migrate/CrashReports1165	getSaveFile	-
 net/minecraft/world/level/lighting/LevelLightEngine	runUpdates	(IZZ)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkStatuses1165	runUpdates	-
 net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165	endDragonFight
+# client members the 1.16.5 stage already answers (copies of its rows)
+net/minecraft/client/multiplayer/ServerStatusPinger	pingServer	(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	pingServer	-
+com/mojang/blaze3d/platform/NativeImage	fromBase64	(Ljava/lang/String;)Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	fromBase64	-
+com/mojang/blaze3d/platform/Window	setIcon	(Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	setIcon	-
+net/minecraft/client/multiplayer/MultiPlayerGameMode	hasFarPickRange	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hasFarPickRange	-
+com/mojang/realmsclient/dto/RealmsServer	$get$ownerUUID	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	realmsOwnerUuid	-
+com/mojang/realmsclient/dto/RealmsServer	$set$ownerUUID	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setRealmsOwnerUuid	-
 net/minecraft/client/Minecraft	getGame	()Lorg/kylepitcock/legacyconnector/v1_19_2/client/Game1192;	org/kylepitcock/legacyconnector/v1_19_2/client/Game1192	of	-
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
@@ -1134,21 +1141,15 @@ net/minecraft/server/packs/resources/ResourceManager	listResourceStacks	(Ljava/l
 
 
 
-# --- 1.19.2 offline probe, client members (helpers ProbeClientGaps1192; rows that reuse a 1.16.5 helper are copies of that stage's rows)
-net/minecraft/client/multiplayer/ServerData	$get$pinged	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	pinged	-
-net/minecraft/client/multiplayer/ServerData	$set$pinged	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setPinged	-
-net/minecraft/client/multiplayer/ServerData	getIconB64	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	iconB64	-
-net/minecraft/client/multiplayer/ServerData	setIconB64	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setIconB64	-
-net/minecraft/client/multiplayer/ServerStatusPinger	pingServer	(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	pingServer	-
-com/mojang/blaze3d/platform/NativeImage	fromBase64	(Ljava/lang/String;)Lcom/mojang/blaze3d/platform/NativeImage;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	fromBase64	-
-com/mojang/blaze3d/platform/Window	setIcon	(Ljava/io/InputStream;Ljava/io/InputStream;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	setIcon	-
-net/minecraft/client/multiplayer/MultiPlayerGameMode	hasFarPickRange	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hasFarPickRange	-
-com/mojang/realmsclient/dto/RealmsServer	$get$ownerUUID	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	realmsOwnerUuid	-
-com/mojang/realmsclient/dto/RealmsServer	$set$ownerUUID	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setRealmsOwnerUuid	-
-net/minecraft/client/gui/components/CycleButton	getTooltip	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	cycleTooltip	-
-net/minecraft/client/player/AbstractClientPlayer	isSkinLoaded	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	skinLoaded	-
-com/mojang/blaze3d/platform/Lighting	setupNetherLevel	(Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setupNetherLevel	-
-net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getPlayerChatMessage	()Lnet/minecraft/network/chat/PlayerChatMessage;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	playerChatMessage	-
+# --- 1.19.2 offline probe, client members (helpers ProbeClientGaps1192; the client rows that reuse 1.16.5 helpers are in the stage 1 block of the probe)
+net/minecraft/client/multiplayer/ServerData	$get$pinged	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	pinged	(Lnet/minecraft/client/multiplayer/ServerData;)Z
+net/minecraft/client/multiplayer/ServerData	$set$pinged	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setPinged	(Lnet/minecraft/client/multiplayer/ServerData;Z)V
+net/minecraft/client/multiplayer/ServerData	getIconB64	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	iconB64	(Lnet/minecraft/client/multiplayer/ServerData;)Ljava/lang/String;
+net/minecraft/client/multiplayer/ServerData	setIconB64	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setIconB64	(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/String;)V
+net/minecraft/client/gui/components/CycleButton	getTooltip	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	cycleTooltip	(Lnet/minecraft/client/gui/components/CycleButton;)Ljava/util/List;
+net/minecraft/client/player/AbstractClientPlayer	isSkinLoaded	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	skinLoaded	(Lnet/minecraft/client/player/AbstractClientPlayer;)Z
+com/mojang/blaze3d/platform/Lighting	setupNetherLevel	(Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setupNetherLevel	(Lorg/joml/Matrix4f;)V
+net/neoforged/neoforge/client/event/ClientChatReceivedEvent	getPlayerChatMessage	()Lnet/minecraft/network/chat/PlayerChatMessage;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	playerChatMessage	(Lnet/neoforged/neoforge/client/event/ClientChatReceivedEvent;)Lnet/minecraft/network/chat/PlayerChatMessage;
 # ====================================================================================================
 # stage 4: data and worldgen (smithing, recipes, worldgen rows, datagen stripping, atlas listing)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
