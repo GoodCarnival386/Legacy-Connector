@@ -4422,6 +4422,19 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("=args:removeRegionTicket", t.calls.get("net/minecraft/server/level/ServerChunkCache.releaseTickingTicket" + ticket).helper());
         assertEquals("null,0,1", t.calls.get("net/minecraft/world/level/block/entity/CampfireBlockEntity.placeFood(Lnet/minecraft/world/item/ItemStack;I)Z").helperName());
         assertTrue(Mc1201Tables.forSource("1.19.2").calls.containsKey(disk + ".targets()Ljava/util/List;"), "1.19.2 jars still had the record");
+        String material = "(Lnet/minecraft/world/level/block/entity/BannerPattern;)Lnet/minecraft/client/resources/model/Material;";
+        assertEquals("bannerMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material).helperName());
+        assertEquals("shieldMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createShieldMaterial" + material).helperName());
+        assertTrue(!Mc1201Tables.forSource("1.19.2").calls.containsKey("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material),
+                "1.19 takes a pattern key");
+        String level = "net/minecraft/server/level/ServerLevel.<init>(Lnet/minecraft/server/MinecraftServer;Ljava/util/concurrent/Executor;"
+                + "Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/world/level/storage/ServerLevelData;"
+                + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;Lnet/minecraft/server/level/progress/ChunkProgressListener;"
+                + "Lnet/minecraft/world/level/chunk/ChunkGenerator;ZJLjava/util/List;Z)V";
+        assertTrue(t.calls.get(level).helperName().contains("Levels1182.levelStem@5+7"), t.calls.get(level).helperName());
+        assertTrue(t.calls.get(level).helperDesc().endsWith("Lnet/minecraft/world/RandomSequences;)V"), t.calls.get(level).helperDesc());
+        assertEquals("portalForcerInfo", t.calls.get("net/minecraft/world/level/portal/PortalForcer.getPortalInfo(Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;").helperName());
 
         ClassNode node = new ClassNode();
         node.version = Opcodes.V17;
