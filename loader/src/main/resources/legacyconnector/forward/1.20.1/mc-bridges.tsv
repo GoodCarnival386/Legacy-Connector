@@ -279,3 +279,8 @@ net/minecraft/world/entity/Entity	findDimensionEntryPoint	(Lnet/minecraft/server
 net/minecraft/world/entity/projectile/ThrownPotion	applySplash	(Ljava/util/List;Lnet/minecraft/world/entity/Entity;)V	applySplash	(Ljava/util/List;Lnet/minecraft/world/entity/Entity;)V	-	mark:LegacyPotionSplash	-
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	evaluateBlockPathType	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	evaluateBlockPathType	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	-	mark:LegacyBlockPathEvaluator	-
 net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	-	mark:LegacyTooltipPositioning	-
+# LivingEntity's soul speed methods (G-96/98/99): 1.21.1 runs soul speed as the enchantment's location and tick effects; an entity class that
+# overrides them stands for those effects (LegacySoulSpeed)
+net/minecraft/world/entity/LivingEntity	tryAddSoulSpeed	()V	tryAddSoulSpeed	()V	-	mark:LegacySoulSpeedAdd	-
+net/minecraft/world/entity/LivingEntity	removeSoulSpeed	()V	removeSoulSpeed	()V	-	mark:LegacySoulSpeedRemove	-
+net/minecraft/world/entity/LivingEntity	canSpawnSoulSpeedParticle	()Z	canSpawnSoulSpeedParticle	()Z	-	mark:LegacySoulSpeedParticles	-

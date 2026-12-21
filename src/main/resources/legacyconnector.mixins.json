@@ -482,7 +482,7 @@
     "FoodDataEatHook1710Mixin",
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
-    "BlockGetterClipHookMixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin",
+    "BlockGetterClipHookMixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin", "EnchantmentLegacySoulSpeed1201Mixin", "LivingEntityLegacySoulSpeed1201Mixin",
     "ButtonPressHookMixin",
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
