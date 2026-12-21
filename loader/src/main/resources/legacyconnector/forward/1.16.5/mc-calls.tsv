@@ -935,7 +935,6 @@ net/minecraft/client/model/SkullModel	<init>	()V	=args	org/kylepitcock/legacycon
 net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.leaveVineProbability@	(F)V
 net/minecraft/client/model/SkullModel	<init>	(IIII)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.skullRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/geom/ModelPart	createShallowCopy	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	createShallowCopy	-
-net/minecraft/client/gui/components/ChatComponent	addMessage	(Lnet/minecraft/network/chat/Component;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Chat1165	addMessage	-
 net/neoforged/neoforge/client/ClientHooks	renderMainMenu	(Lnet/minecraft/client/gui/screens/TitleScreen;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/Font;II)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@1,2,3,4,org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.opaqueText@	(Lnet/minecraft/client/gui/screens/TitleScreen;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;III)V
 net/minecraft/client/model/SpiderModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.spiderRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/PigModel	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.pigRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
@@ -1081,11 +1080,9 @@ net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)
 net/minecraft/world/level/block/entity/BannerPattern	getHashname	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hashname
 
 # batch tempt-and-effect-colour (2026-12-18, round 4, wide rows): TemptGoal.shouldFollowItem (a mod goal's override is asked by shouldFollow);
-# entityData set/get in 1.16 code, so the DATA_EFFECT_COLOR_ID stand-in key becomes the effect particle list (Entities1165)
+# (entityData set/get and DATA_EFFECT_COLOR_ID: rows in the 1.18.2 stage, which 1.16.5 jars pass too)
 net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	shouldFollowItem
 net/minecraft/world/entity/ai/goal/TemptGoal	shouldFollowItem	(Lnet/minecraft/world/item/ItemStack;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Hooks1165	temptDefault
-net/minecraft/network/syncher/SynchedEntityData	set	(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setData
-net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getData
 net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	newChunk
 # a 1.16 subclass of the chunk (a fake world's empty chunk): its super(world, pos, biomes) may pass no world; the chunk gets the world being played
 net/minecraft/world/level/chunk/LevelChunk	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lorg/kylepitcock/legacyconnector/v1_16_5/world/ChunkBiomeContainer1165;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.chunkLevel@0,1;org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.fillBiomes@2	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)V

@@ -1486,8 +1486,11 @@ net/minecraft/client/gui/components/CommandSuggestions$SuggestionsList	render	(L
 # a selection list drawing an entry's selection box itself (1.19.2: PoseStack)
 net/minecraft/client/gui/components/AbstractSelectionList	renderSelection	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4,5	(Lnet/minecraft/client/gui/GuiGraphics;IIIII)V
 # 1.19.2 AbstractWidget.renderBg(pose, minecraft, x, y): an empty hook (overrides are called by the RenderBg mixins); a super call does nothing.
-# Super calls only: a virtual this.renderBg(...) (a jar's widget calling its own subclasses' overrides) keeps its dispatch through the soft link.
+# Super calls: nothing. A virtual this.renderBg(...) on a widget class that does not declare it (a checkbox's renderButton drawing its box, then
+# calling the hook for subclasses) ran the empty hook or a subclass's override: the helper calls the receiver's override, else does nothing (the soft
+# link threw there each time the widget drew).
 net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V@special	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderBg	-
+net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V@virtual	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	renderBg	-
 net/minecraft/client/gui/components/AbstractSelectionList	renderDecorations	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2	(Lnet/minecraft/client/gui/GuiGraphics;II)V
 # --- ATM8 client gaps: 1.19.2 isValidInRegistry(Registry) became canSerializeIn(HolderOwner) in 1.19.3 (calls; mods' own overrides are bridged in mc-bridges.tsv)
 net/minecraft/core/HolderSet	isValidInRegistry	(Lnet/minecraft/core/Registry;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	isValidInRegistry	-
@@ -1885,3 +1888,7 @@ net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/pro
 # Transformation.toAffine and Matrix3f.svdDecompose (1.19.3 folded the first into Transformation.ensureDecomposed and moved the second to MatrixUtil)
 com/mojang/math/Transformation	toAffine	(Lorg/joml/Matrix4f;)Lcom/mojang/datafixers/util/Pair;	MathFacade1192	toAffine
 org/joml/Matrix3f	svdDecompose	()Lorg/apache/commons/lang3/tuple/Triple;	MathFacade1192	m3SvdDecompose
+# AdvancementTab.drawContents(poseStack) of 1.18-1.19 (1.20: drawContents(graphics, x, y), drawn at the inside's corner instead of a moved stack)
+net/minecraft/client/gui/screens/advancements/AdvancementTab	drawContents	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	drawAdvancementContents	-
+# animatedTexture.close() (Fusion closes a sprite it replaced): 1.21.1's animation frees nothing of its own
+net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	close	()V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	closeAnimation	(Ljava/lang/Object;)V

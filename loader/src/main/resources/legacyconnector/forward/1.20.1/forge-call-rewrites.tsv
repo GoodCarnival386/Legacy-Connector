@@ -223,6 +223,8 @@ net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	Tail.modListIsLoaded
 net/neoforged/fml/ModList.getModContainerById(Ljava/lang/String;)Ljava/util/Optional;	Tail.modContainerById
 net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neoforgespi/language/IModFileInfo;	Tail.modListFileById
 net/neoforged/neoforgespi/language/ModFileScanData.getTargets()Ljava/util/Map;	Tail.scanDataTargets
+# a legacy mod's annotation scan never sees the layer's own classes (plugins written for the native builds of the same libraries)
+net/neoforged/fml/ModList.getAllScanData()Ljava/util/List;	Tail.allScanData
 net/neoforged/fml/ModList.getModContainerByObject(Ljava/lang/Object;)Ljava/util/Optional;	Tail.modContainerByObject
 net/neoforged/fml/loading/FMLLoader.getLaunchHandler()Lnet/neoforged/fml/loading/targets/CommonLaunchHandler;	Early.launchHandler
 # a translated jar is a released build: FMLLoader.isProduction() is true for it, also in a development run of the layer

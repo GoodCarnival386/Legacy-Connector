@@ -192,6 +192,25 @@ public final class ClientGaps1192 {
         }
     };
 
+    /**
+     * 1.19.2's virtual {@code widget.renderBg(pose, minecraft, mouseX, mouseY)} on a widget class that does not declare it: the receiver's own
+     * override (a subclass of the calling class), else the empty hook of 1.19.2's {@code AbstractWidget}.
+     */
+    public static void renderBg(AbstractWidget widget, PoseStack pose, Minecraft minecraft, int mouseX, int mouseY) {
+        Method bg = RENDER_BG.get(widget.getClass());
+        if (bg == null) return;
+        try {
+            bg.invoke(widget, pose, minecraft, mouseX, mouseY);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable c = e.getCause();
+            if (c instanceof RuntimeException r) throw r;
+            if (c instanceof Error err) throw err;
+            throw new RuntimeException(c);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private static final ClassValue<Method> RENDER_BUTTON = new ClassValue<>() {
         @Override
         protected Method computeValue(Class<?> type) {
@@ -363,5 +382,12 @@ public final class ClientGaps1192 {
         } catch (IllegalStateException notStitched) {
             return null;
         }
+    }
+
+    /**
+     * {@code animatedTexture.close()} (1.17-1.19.2 freed the frame interpolation image there): 1.21.1's animation owns no image of its own (its
+     * ticker's buffers go with the ticker, the frames with {@code SpriteContents.close()}), so there is nothing to free.
+     */
+    public static void closeAnimation(Object animation) {
     }
 }

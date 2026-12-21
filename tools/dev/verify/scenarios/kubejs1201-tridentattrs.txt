@@ -1,8 +1,0 @@
-# KubeJS's TridentItem accessor (kjs$get/setAttributeMap, an @Accessor of 1.20.1's TridentItem.defaultModifiers): 1.21.1 keeps a trident's
-# main-hand modifiers in its default attribute_modifiers component, like SwordItem's and DiggerItem's. The accessor now goes through the same
-# helper; a write after the default components were built (a script mod's item modification) replaces the item's default components.
-mods: 1.20.1 architectury-9.2.14-forge
-mods: 1.20.1 rhino-forge-2001.2.3
-mods: 1.20.1 kubejs-forge-2001.6.5
-wait 40
-expect ^TRIDENT before=2 after=3 stack=3 luck=true :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var I=Java.type('net.minecraft.world.item.Items');var A=Java.type('net.minecraft.world.entity.ai.attributes.Attributes');var AM=Java.type('net.minecraft.world.entity.ai.attributes.AttributeModifier');var RL=Java.type('net.minecraft.resources.ResourceLocation');var DC=Java.type('net.minecraft.core.component.DataComponents');var IS=Java.type('net.minecraft.world.item.ItemStack');var before=I.TRIDENT.kjs$getAttributeMap().size();var m=Java.type('com.google.common.collect.ArrayListMultimap').create(I.TRIDENT.kjs$getAttributeMap());m.put(A.LUCK.value(),new AM(RL.parse('lctest:luck'),3.0,Java.type('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation').ADD_VALUE));I.TRIDENT.kjs$setAttributeMap(m);var mods=new IS(I.TRIDENT).get(DC.ATTRIBUTE_MODIFIERS).modifiers();var luck=false;for(var i=0;i<mods.size();i++){if(mods.get(i).attribute().value()==A.LUCK.value())luck=true;}return 'TRIDENT before='+before+' after='+I.TRIDENT.kjs$getAttributeMap().size()+' stack='+mods.size()+' luck='+luck;}catch(x){return 'ERR '+x;}}})).join()

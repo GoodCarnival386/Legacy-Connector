@@ -159,8 +159,7 @@ net/minecraft/world/level/levelgen/NoiseSamplingSettings	org/kylepitcock/legacyc
 net/minecraft/world/level/levelgen/NoiseSlideSettings	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSlideSettings1165	hand
 # rendering round 10 level (session mc1165-render): 1.16's area effect cloud renderer drew nothing but the name tag, as 1.17's NoopRenderer
 net/minecraft/client/renderer/entity/AreaEffectCloudRenderer	net/minecraft/client/renderer/entity/NoopRenderer	hand
-# rendering round 10 blaze3d (vertex): 1.16's IVertexConsumer (Mojang BufferVertexConsumer), the element-by-element vertex writer 1.21 dropped
-com/mojang/blaze3d/vertex/BufferVertexConsumer	org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165	hand
+# rendering round 10 blaze3d (vertex): 1.16's IVertexConsumer is Mojang's BufferVertexConsumer, mapped in forward/1.20.1 (every chain passes it)
 # rendering round 10 blaze3d (GL state): 1.16 GlStateManager.TexGen and FogState (GlFixed1165)
 com/mojang/blaze3d/platform/GlStateManager$TexGen	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165	hand
 com/mojang/blaze3d/platform/GlStateManager$FogState	org/kylepitcock/legacyconnector/v1_16_5/migrate/FogState1165	hand
@@ -219,8 +218,7 @@ net/minecraft/util/RewindableStream	org/kylepitcock/legacyconnector/v1_16_5/migr
 # boss bar packet (round 10, wide rows): 1.17 made the operation enum private and builds the packet per operation (BossEvent1165)
 net/minecraft/network/protocol/game/ClientboundBossEventPacket$Operation	org/kylepitcock/legacyconnector/v1_16_5/migrate/BossEvent1165$Operation	hand
 
-# loot (round 10, fork C): 1.16's gson serializers of the match tool condition and of loot pools, which 1.20.5 reads through codecs
-net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
+# loot (round 10, fork C): 1.16's gson serializers of loot pools (the match tool condition: forward/1.18.2, which 1.16.5 jars pass too), which 1.20.5 reads through codecs
 net/minecraft/world/level/storage/loot/LootPool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	hand
 
 # packets (round 10, fork B): 1.17 dropped the container click confirmation (an empty bundle stands in, Packets1165) and made the interact action private

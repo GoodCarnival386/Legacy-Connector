@@ -4496,6 +4496,36 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(t.fields.containsKey("net/minecraft/world/level/block/PowderSnowCauldronBlock.LEVEL:Lnet/minecraft/world/level/block/state/properties/IntegerProperty;"));
         assertEquals("newSection", t.calls.get("net/minecraft/world/level/chunk/LevelChunkSection.<init>(I"
                 + "Lnet/minecraft/world/level/chunk/PalettedContainer;Lnet/minecraft/world/level/chunk/PalettedContainer;)V").helperName());
+        assertEquals("entryBuilderConditions", t.calls.get("net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder.getConditions("
+                + ")[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;").helperName());
+        assertEquals("vanillaPack", t.calls.get("net/minecraft/server/packs/VanillaPackResources.<init>("
+                + "Lnet/minecraft/server/packs/metadata/pack/PackMetadataSection;[Ljava/lang/String;)V").helperName());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182$Entry",
+                t.classes.get("net/minecraft/commands/synchronization/ArgumentTypes$Entry"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165", t.classes.get("com/mojang/blaze3d/vertex/BufferVertexConsumer"));
+        assertTrue(t.coremodTargets.containsKey("net/minecraft/world/level/levelgen/WorldGenSettings.<init>(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;)V"));
+        assertEquals("flatFromString", t.calls.get("net/minecraft/client/gui/screens/PresetFlatWorldScreen.fromString(Lnet/minecraft/core/Registry;"
+                + "Lnet/minecraft/core/Registry;Ljava/lang/String;Lnet/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings;)"
+                + "Lnet/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings;").helperName());
+        assertEquals("worldGenSettings", t.calls.get("net/minecraft/world/level/levelgen/WorldGenSettings.<init>(JZZLnet/minecraft/core/Registry;)V").helperName());
+        assertEquals("handleChat", t.calls.get("net/minecraft/client/multiplayer/ClientPacketListener.handleChat("
+                + "Lnet/minecraft/network/protocol/game/ClientboundChatPacket;)V").helperName());
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165",
+                t.classes.get("net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyTooltipAccessor1192", t.classes.get("net/minecraft/client/gui/components/TooltipAccessor"));
+        assertEquals("enchantSpawnedArmor", t.calls.get("net/minecraft/world/entity/Mob.enchantSpawnedArmor(FLnet/minecraft/world/entity/EquipmentSlot;)V").helperName());
+        assertEquals("toTransformation", t.calls.get("net/neoforged/neoforge/common/util/TransformationHelper.toTransformation("
+                + "Lnet/minecraft/client/renderer/block/model/ItemTransform;)Lcom/mojang/math/Transformation;").helperName());
+        assertEquals("addMessage", t.calls.get("net/minecraft/client/gui/components/ChatComponent.addMessage(Lnet/minecraft/network/chat/Component;I)V").helperName());
+        assertEquals("startedLayers", t.calls.get("net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection.$get$hasLayer()Ljava/util/Set;").helperName());
+        assertEquals("difficultyButton", t.calls.get("net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.$get$difficultyButton()"
+                + "Lnet/minecraft/client/gui/components/CycleButton;").helperName());
+        assertEquals("setData", t.calls.get("net/minecraft/network/syncher/SynchedEntityData.set(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V").helperName());
+        assertEquals("basePose", t.calls.get("net/minecraft/world/item/ArmorStandItem.randomizePose(Lnet/minecraft/world/entity/decoration/ArmorStand;"
+                + "Ljava/util/Random;)V@special").helperName());
+        assertEquals("ignoreDurabilityDrop", t.calls.get("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop("
+                + "Lnet/minecraft/world/item/ItemStack;ILjava/util/Random;)Z").helperName());
+        assertEquals("net/minecraft/world/level/gameevent/GameEventListenerRegistry", t.classes.get("net/minecraft/world/level/gameevent/GameEventDispatcher"));
         assertEquals("featuresPerStep", t.calls.get("net/minecraft/world/level/biome/BiomeSource.featuresPerStep()Ljava/util/List;").helperName());
         assertEquals("unbind", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.unbindVertexArray()V").helperName());
         assertEquals("end", t.calls.get("com/mojang/blaze3d/vertex/BufferUploader._end(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;"

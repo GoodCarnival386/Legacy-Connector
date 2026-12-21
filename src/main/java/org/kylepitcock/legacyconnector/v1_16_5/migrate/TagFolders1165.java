@@ -60,9 +60,13 @@ public final class TagFolders1165 {
         return false;
     }
 
-    /** 1.21 made the vanilla tag folders singular ({@code tags/item}); 1.16 named them in the plural. */
+    /**
+     * 1.21 made the vanilla tag folders singular ({@code tags/item}); 1.16 named them in the plural, and Forge 36 gave potions, enchantments and
+     * tile entity types folders of its own ({@code GameData.init}: {@code tagFolder("potions")}, {@code "enchantments"}, {@code "tile_entity_types"}).
+     */
     private static final Map<String, String> VANILLA_1_16 = Map.of(
-            "tags/block", "tags/blocks", "tags/item", "tags/items", "tags/fluid", "tags/fluids", "tags/entity_type", "tags/entity_types");
+            "tags/block", "tags/blocks", "tags/item", "tags/items", "tags/fluid", "tags/fluids", "tags/entity_type", "tags/entity_types",
+            "tags/block_entity_type", "tags/tile_entity_types", "tags/potion", "tags/potions", "tags/enchantment", "tags/enchantments");
 
     private static volatile java.lang.reflect.Field directoryField;
 

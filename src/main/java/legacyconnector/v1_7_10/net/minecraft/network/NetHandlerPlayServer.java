@@ -31,6 +31,19 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
         this.netManager = manager;
     }
 
+    /**
+     * 1.6.4 {@code NetServerHandler.handleFlying}: what a mod's handler subclass reaches with {@code super.handleFlying(packet)}; the host's own
+     * handling of the movement packet being passed to the override (HandlerOverrides164).
+     */
+    public void handleFlying(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet10Flying packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handlePlace}: as {@link #handleFlying}, for the use / place packet. */
+    public void handlePlace(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet15Place packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
     /** Phantom field: read and written through {@link #mcc$get$floatingTickCount} (reflection by name too: Smart Moving resets it while climbing). */
     @Deprecated
     public int floatingTickCount;

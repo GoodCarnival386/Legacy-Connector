@@ -135,8 +135,6 @@ net/minecraft/world/level/levelgen/feature/ConfiguredFeature	DIRECT_CODEC	Lcom/m
 # batch data-maps (2026-12-18, round 4, wide rows): 1.16 GiveGiftToHero.gifts (profession to loot table location); NeoForge gives the gifts
 # from its raid_hero_gifts data map, which the generated pack fills with what mods put here (DataMaps1165)
 net/minecraft/world/entity/ai/behavior/GiveGiftToHero	gifts	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/DataMaps1165.gifts
-# 1.16 LivingEntity.DATA_EFFECT_COLOR_ID (1.20.5: a particle list); a stand-in key set/get translate (Entities1165)
-net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.effectColorAccessor
 # world generation round 5 (2026-12-18): 1.16's registry file codecs decoded Suppliers (RegistrySuppliers1165)
 net/minecraft/world/level/levelgen/NoiseGeneratorSettings	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.noiseSettingsCodec
 net/minecraft/world/level/dimension/DimensionType	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionTypeCodec

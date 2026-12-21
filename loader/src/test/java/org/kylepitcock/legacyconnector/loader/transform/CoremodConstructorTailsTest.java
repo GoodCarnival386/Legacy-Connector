@@ -66,7 +66,8 @@ class CoremodConstructorTailsTest {
         assertTrue(handler.visibleAnnotations.get(0).values.toString().contains("<init>"));
         boolean takes = false, calls = false;
         for (var i : handler.instructions) {
-            if (i instanceof MethodInsnNode m && m.name.equals(CoremodConstructorTails.TAKE) && m.owner.equals(OWNER)) takes = true;
+            if (i instanceof MethodInsnNode m && m.name.equals(CoremodConstructorTails.TAKE) && m.owner.equals(OWNER)
+                    && m.desc.equals("(Ljava/lang/String;)[Ljava/lang/Object;") && m.getPrevious() instanceof org.objectweb.asm.tree.LdcInsnNode ldc && DESC.equals(ldc.cst)) takes = true;
             if (i instanceof MethodInsnNode m && m.name.equals("mcc$ctorTail$0") && m.owner.equals(mixin.name)) calls = true;
         }
         assertTrue(takes && calls, "the handler takes the legacy arguments from the shim object and runs the tail");

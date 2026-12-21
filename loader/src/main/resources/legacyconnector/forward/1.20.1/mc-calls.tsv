@@ -188,6 +188,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	<init>	(Lnet/minecraft/resources/
 net/minecraft/world/level/block/FlowerBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	MiscCompat.conditions@0	(Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	builderConditions	-
+net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	entryBuilderConditions	-
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	simpleBuilder	(Ljava/util/function/Function;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	MiscCompat	simpleBuilder	-
 net/minecraft/core/dispenser/BlockSource	getPos	()Lnet/minecraft/core/BlockPos;	MiscCompat	sourcePos	-
 net/minecraft/core/dispenser/BlockSource	getLevel	()Lnet/minecraft/server/level/ServerLevel;	MiscCompat	sourceLevel	-
@@ -1391,6 +1392,10 @@ com/mojang/blaze3d/vertex/MeshData$DrawState	sequentialIndex	()Z	MixinTargetComp
 # --- round 15 client: gui/blaze3d members that changed shape (helpers in Round15ClientCompat)
 net/minecraft/client/gui/Gui$HeartType	getX	(ZZ)I	Round15ClientCompat	heartTypeX	-
 net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$fixedBuffers	()Ljava/util/Map;	Round15ClientCompat	bufferSourceFixed	-
+# BufferSource.lastState / startedBuffers (a subclass's endBatch override reads them): 1.21.1's lastSharedType and startedBuilders (BufferSourceState1201)
+net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$lastState	()Ljava/util/Optional;	BufferSourceState1201	lastState	-
+net/minecraft/client/renderer/MultiBufferSource$BufferSource	$set$lastState	(Ljava/util/Optional;)V	BufferSourceState1201	setLastState	-
+net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$startedBuffers	()Ljava/util/Set;	BufferSourceState1201	startedBuffers	-
 com/mojang/blaze3d/vertex/VertexFormat	getElementAttributeNames	()Lcom/google/common/collect/ImmutableList;	Round15ClientCompat	vertexFormatNames	-
 com/mojang/blaze3d/vertex/VertexFormat	$get$offsets	()Lit/unimi/dsi/fastutil/ints/IntList;	Round15ClientCompat	vertexFormatOffsets	-
 net/minecraft/client/renderer/Sheets	getBannerMaterial	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/client/resources/model/Material;	Round15ClientCompat	bannerMaterial	-
@@ -2605,4 +2610,6 @@ net/minecraft/world/level/storage/loot/predicates/LootItemConditionType	getSeria
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryType	getSerializer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;	LootCompat	typeSerializer	-
 # Forge 1.20.1's ServerLifecycleHooks.buildPackFinder (gone in NeoForge 1.21.1; ResourcePackLoader.buildPackFinder takes resources suppliers and a pack type)
 net/neoforged/neoforge/server/ServerLifecycleHooks	buildPackFinder	(Ljava/util/Map;)Lnet/minecraft/server/packs/repository/RepositorySource;	legacyconnector/v1_20_1/ForgeApi1201	buildPackFinder	-
+# SetContainerContents.setContents(BlockEntityType): 1.21.1 takes the container component the items go into
+net/minecraft/world/level/storage/loot/functions/SetContainerContents	setContents	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/storage/loot/functions/SetContainerContents$Builder;	LootCompat	setContents	-
 net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	chorusPlacement	(Lnet/minecraft/world/level/block/ChorusPlantBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;

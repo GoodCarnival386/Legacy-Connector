@@ -250,6 +250,8 @@ class GlslTranslatorTest {
                     // a mod's own template (Flywheel 0.2's #flwbeginbody / #FLWPrefixFields): GLSL only once the mod expands it at runtime, and that
                     // expanded source is what reaches the translator (its glShaderSource / nglShaderSource); the file itself is not a shader
                     if (TEMPLATE_DIRECTIVE.matcher(src).find()) continue;
+                    // a mod's encrypted or packed asset under a shader name (decoded by the mod at runtime) is not GLSL source
+                    if (!looksLikeText(src)) continue;
                     GlslTranslator.Linked l;
                     try {
                         l = vertex ? GlslTranslator.link(src, null) : GlslTranslator.link(null, src);
@@ -279,6 +281,15 @@ class GlslTranslatorTest {
             if (f.isDirectory()) collect(f, out);
             else if (f.getName().endsWith(".jar")) out.add(f);
         }
+    }
+
+    private static boolean looksLikeText(String s) {
+        int bad = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\uFFFD' || (c < 0x20 && c != '\n' && c != '\r' && c != '\t' && c != '\f')) bad++;
+        }
+        return bad * 100 <= s.length();
     }
 
     private static String read(ZipFile z, String name) throws Exception {

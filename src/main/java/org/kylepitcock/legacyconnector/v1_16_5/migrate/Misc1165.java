@@ -52,8 +52,8 @@ public final class Misc1165 {
         return BLOCK_RANDOMS.computeIfAbsent(block, b -> new java.util.Random());
     }
 
-    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.entity.Entity.class);
-    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.level.block.Block.class);
+    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger("net.minecraft.world.entity.Entity");
+    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger("net.minecraft.world.level.block.Block");
 
     /** 1.16's {@code Entity.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
     public static org.apache.logging.log4j.Logger entityLogger() {
@@ -688,24 +688,27 @@ public final class Misc1165 {
         if (tag != null) held.merge(tag);
     }
 
-    private static final java.lang.invoke.VarHandle LOOK_AT_COOLDOWN;
-    static {
-        try {
-            LOOK_AT_COOLDOWN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.ai.control.LookControl.class,
-                    java.lang.invoke.MethodHandles.lookup()).findVarHandle(net.minecraft.world.entity.ai.control.LookControl.class, "lookAtCooldown", int.class);
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class LookCooldown {
+        static final java.lang.invoke.VarHandle LOOK_AT_COOLDOWN;
+        static {
+            try {
+                LOOK_AT_COOLDOWN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.ai.control.LookControl.class,
+                        java.lang.invoke.MethodHandles.lookup()).findVarHandle(net.minecraft.world.entity.ai.control.LookControl.class, "lookAtCooldown", int.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
         }
     }
 
     /** 1.16's {@code LookController.hasWanted} (a look target set for the next tick): 1.17 made it a countdown, set to 2 by {@code setLookAt}. */
     public static boolean lookHasWanted(net.minecraft.world.entity.ai.control.LookControl control) {
-        return (int) LOOK_AT_COOLDOWN.get(control) > 0;
+        return (int) LookCooldown.LOOK_AT_COOLDOWN.get(control) > 0;
     }
 
     /** A write of {@code hasWanted}: true as {@code setLookAt} sets the countdown, false clears it. */
     public static void setLookHasWanted(net.minecraft.world.entity.ai.control.LookControl control, boolean wanted) {
-        LOOK_AT_COOLDOWN.set(control, wanted ? 2 : 0);
+        LookCooldown.LOOK_AT_COOLDOWN.set(control, wanted ? 2 : 0);
     }
 
     /** {@code LootPool.Builder.bonusRolls(min, max)}. */
