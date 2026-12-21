@@ -12,6 +12,8 @@ M	net/minecraft/client/renderer/GameRenderer	render	(FJZ)V	(Lnet/minecraft/clien
 M	net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	(Lnet/minecraft/client/DeltaTracker;)V	MixinTargetCompat.partialTick@0,MixinTargetCompat.noTime@,MixinTargetCompat.freshPoseStack@		expr0=INVOKE@Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaPartialTick(Z)F@0,expr2=NEW@com/mojang/blaze3d/vertex/PoseStack@0
 M	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V	(Lnet/minecraft/client/Camera;FLorg/joml/Matrix4f;)V	MixinTargetCompat.freshPoseStack@,0,1
 M	net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	(Ljava/lang/String;Z)V	0,1	Z
+# 1.18.2-1.19.2 LiquidBlockRenderer.tesselate answered whether it drew; 1.21.1 returns nothing (same arguments). Hooks at its end (fluid particles) follow
+M	net/minecraft/client/renderer/block/LiquidBlockRenderer	tesselate	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)V	0,1,2,3,4	Z
 M	net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
 M	net/minecraft/client/model/geom/ModelPart	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
 # every model's renderToBuffer (EntityModel, ListModel, HierarchicalModel... override it; the row applies to subclasses): colour floats -> one ARGB int
@@ -229,6 +231,11 @@ E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I	public
 E	net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	static	private source=public
 # 1.18.2 SetWalkTargetFromBlockMemory.start(level, villager, time) (a mod cancels it to keep a villager in place): put back, run before 1.21.1's behavior
 E	net/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory	start	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;J)V	protected
+# 1.18.2 InteractWithDoor.start, rememberDoorToClose and the 4-argument closeDoorsThatIHaveOpenedOrPassedThrough (1.19.3 made the behavior lambdas): put back
+# with 1.18.2's bodies and locals by InteractWithDoorLegacy1182Mixin; with a legacy mixin on the class, create() gives out the 1.18.2 behavior that runs them
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	start	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)V	protected
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	rememberDoorToClose	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/core/BlockPos;)V	private
+E	net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	static	private source=public
 # 1.18.2 BufferUploader._end drew every immediate buffer (an @Inject at its setupShaderLights call, capturing the byte count, GL index type and shader,
 # sets a mod's uniforms); BufferUploaderLegacy1182Mixin puts back lc$legacyEnd with those locals, run at the head of each immediate draw
 E	com/mojang/blaze3d/vertex/BufferUploader	lc$legacyEnd	(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V	static	layer
@@ -348,6 +355,9 @@ K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/Comp
 K	net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 # offer costs are ItemCosts (the stack of each is what 1.20.1 passed)
 M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Merchant1201.costStack@0,Merchant1201.optionalCostStack@1,2,3,4,5,6,7
+# 1.18.2-1.19.2 FenceGateBlock(Properties): 1.21.1 builds every fence gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>),
+# which the other constructors call. A mod that adds a property to fence gates sets its default at the old constructor's TAIL
+M	net/minecraft/world/level/block/FenceGateBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	(Ljava/util/Optional;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/Optional;Ljava/util/Optional;)V	1
 # recipe lookups take a RecipeInput and answer a RecipeHolder (1.20.2)
 M	net/minecraft/world/item/crafting/RecipeManager	getRecipeFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	0,BridgeHelpers.container@1,2	Ljava/util/Optional;	retOld=RecipeResults1201.recipeOptional,retNew=RecipeResults1201.holderOptional
 # Forge's static ModelDataManager.requestModelDataRefresh(BlockEntity) is NeoForge's instance requestRefresh(BlockEntity) of the level's manager
@@ -639,6 +649,11 @@ E	net/minecraft/client/renderer/texture/TextureAtlas	getLoadedSprites	(Lnet/mine
 # for a performance mod's atlas code injects at the loop's return and shadows the file lookup; the loader reaches the step through the loop
 E	net/minecraft/client/renderer/texture/TextureAtlas	getBasicSpriteInfos	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;	private
 E	net/minecraft/client/renderer/texture/TextureAtlas	getResourceLocation	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	private
+# 1.16-1.19.2 zip pack read points (FilePackResourcesLegacy1182Mixin; a library serves a pack's overrides folder by injecting into them): with a
+# legacy mixin on the class, 1.21.1's reads go through them (LegacyMixinPlugin.LEGACY_FILE_PACK)
+E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
+E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.19.2 ItemRenderer.fillRect (the durability bar quads), for mods' invokers (BufferBuilder is the layer's CompatBufferBuilder): ItemRendererFillRectLegacy1192Mixin
 E	net/minecraft/client/renderer/entity/ItemRenderer	fillRect	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIIII)V	private
 # the per-texture step built its TextureAtlasSprite.Info there (1.19.3 folded it into SpriteContents); the layer's copy builds the stand-in
