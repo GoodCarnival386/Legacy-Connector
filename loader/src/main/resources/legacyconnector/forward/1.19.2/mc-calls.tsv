@@ -1119,7 +1119,6 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite	getHeight	()I	org/kylep
 net/minecraft/client/renderer/texture/TextureAtlasSprite	getFrameCount	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getFrameCount	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)I
 net/minecraft/client/renderer/texture/TextureAtlasSprite	atlas	()Lnet/minecraft/client/renderer/texture/TextureAtlas;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	atlas	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)Lnet/minecraft/client/renderer/texture/TextureAtlas;
 net/minecraft/client/renderer/texture/TextureAtlasSprite	close	()V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	close	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V
-net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	close	()V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	close	(Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;)V
 com/mojang/blaze3d/platform/NativeImage	getA	(I)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getA	(I)I
 com/mojang/blaze3d/platform/NativeImage	getR	(I)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getR	(I)I
 com/mojang/blaze3d/platform/NativeImage	getG	(I)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getG	(I)I
