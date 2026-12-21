@@ -107,6 +107,15 @@ public final class ClientChat1192 {
         return refreshDepth > 0;
     }
 
+    /**
+     * The {@code addedTime} argument of 1.19.2's {@code ChatComponent.addMessage(content, signature, addedTime, tag, refresh)} for a new message: the GUI
+     * ticks, which 1.21.1's {@code addMessage(content, signature, tag)} reads for the message it makes (mixin argument tables).
+     */
+    public static int guiTicks() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc == null || mc.gui == null ? 0 : mc.gui.getGuiTicks();
+    }
+
     // the arguments 1.19.2's ChatComponent.addMessage(content, signature, addedTime, tag, refresh) had, from the message 1.21.1's
     // addMessageToDisplayQueue(message) gets (mixin argument tables)
 
