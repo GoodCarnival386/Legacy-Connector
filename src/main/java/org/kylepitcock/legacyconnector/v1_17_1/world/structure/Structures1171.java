@@ -68,6 +68,13 @@ public final class Structures1171 {
         GeneratedPack.addContributor((type, out) -> {
             if (type == PackType.SERVER_DATA) structureSets(out);
         });
+        // after the mods' own world load handlers (which add their structures to a superflat world's 1.16 settings)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                net.neoforged.neoforge.event.level.LevelEvent.Load.class, e -> {
+                    if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+                        org.kylepitcock.legacyconnector.v1_16_5.world.FlatStructures1165.onLevelLoad(level);
+                    }
+                });
     }
 
     // ------------------------------------------------------------------ placement
@@ -170,9 +177,9 @@ public final class Structures1171 {
         return s;
     }
 
-    /** {@code flatSettings.structureSettings()} (1.16's superflat generator answered them as its settings): the same shared instance. */
+    /** {@code flatSettings.structureSettings()}: that superflat world's own 1.16 structure list ({@code FlatStructures1165}). */
     public static StructureSettings1171 settings(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings settings) {
-        return settings((ChunkGenerator) null);
+        return org.kylepitcock.legacyconnector.v1_16_5.world.FlatStructures1165.settings(settings);
     }
 
     /** {@code noiseSettings.structureSettings()}: the same shared instance. */

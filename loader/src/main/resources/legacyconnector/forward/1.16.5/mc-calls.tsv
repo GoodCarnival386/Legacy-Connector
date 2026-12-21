@@ -3732,3 +3732,5 @@ net/minecraft/core/WritableRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/
 net/minecraft/core/WritableRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
 net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
 net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
+# a mod's write of 1.16's FlatLevelGeneratorSettings.STRUCTURE_FEATURES (a copy holding its structure): the layer's superflat structure map takes it (reads: mc-fields.tsv)
+net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	$put$STRUCTURE_FEATURES	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	setFlatStructureFeatures	-
