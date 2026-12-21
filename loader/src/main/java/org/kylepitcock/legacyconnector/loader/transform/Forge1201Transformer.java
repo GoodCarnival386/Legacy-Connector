@@ -1360,9 +1360,8 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
-            // IE 1.16.5: the shadow-pass flush Iris calls by name
-            if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165))
-                viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
+            // IE 1.16.5 to 1.20.1: the shadow-pass flush Iris calls by name (the pass only touches IE's holder that lacks it)
+            viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
             int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
