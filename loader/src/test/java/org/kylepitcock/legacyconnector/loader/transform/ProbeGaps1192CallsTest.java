@@ -151,4 +151,57 @@ class ProbeGaps1192CallsTest implements Opcodes {
         assertEquals("setLastApplied", calls.get(1).name);
         assertTrue(calls.get(1).owner.endsWith("/Blend1201"), calls.get(1).owner);
     }
+
+    @Test
+    void goatHornSoundListReadsAsSoundEvents() {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/SoundList";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "read", "()V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "net/minecraft/sounds/SoundEvents", "GOAT_HORN_SOUND_VARIANTS",
+                "Lcom/google/common/collect/ImmutableList;"));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, CHAIN);
+        MethodInsnNode call = null;
+        for (AbstractInsnNode in : m.instructions) {
+            assertTrue(!(in instanceof org.objectweb.asm.tree.FieldInsnNode), "no field read is left");
+            if (in instanceof MethodInsnNode c) call = c;
+        }
+        assertNotNull(call);
+        assertEquals(M + "ProbeGaps1192", call.owner);
+        assertEquals("goatHornSounds", call.name);
+    }
+
+    @Test
+    void chatSerializerSubclassBecomesAGsonAdapter() {
+        String layer = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer";
+        String[][] cases = {{"net/minecraft/network/chat/Component$Serializer", layer}, {"net/minecraft/network/chat/Style$Serializer", layer + "$StyleAdapter"}};
+        for (String[] c : cases) {
+            ClassNode n = new ClassNode();
+            n.version = V17;
+            n.access = ACC_PUBLIC;
+            n.name = "mod/TextAdapter";
+            n.superName = c[0];
+            MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+            init.instructions.add(new VarInsnNode(ALOAD, 0));
+            init.instructions.add(new MethodInsnNode(INVOKESPECIAL, c[0], "<init>", "()V", false));
+            init.instructions.add(new InsnNode(RETURN));
+            n.methods.add(init);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(n);
+            Mc1201Migration.apply(n, h, CHAIN);
+            assertEquals(c[1], n.superName);
+            MethodInsnNode sup = null;
+            for (AbstractInsnNode in : init.instructions) if (in instanceof MethodInsnNode mi) sup = mi;
+            assertNotNull(sup);
+            assertEquals(c[1], sup.owner);
+            assertEquals("()V", sup.desc);
+        }
+    }
 }

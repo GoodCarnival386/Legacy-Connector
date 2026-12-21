@@ -24,6 +24,7 @@ public final class LegacyToasts1122 {
      */
     static Toast modernOf(IToast legacy) {
         if (!drawnByLayer(legacy.getClass())) return null;
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.TutorialToast t && t.mcc$wrapped() instanceof Toast m) return m;
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast s) return (Toast) s.mcc$modern();
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.AdvancementToast a) return a.mcc$modern();
         return null;
@@ -161,6 +162,35 @@ public final class LegacyToasts1122 {
         float scale = Math.min((float) SLOT_WIDTH / Math.max(1, width), (float) SLOT_HEIGHT / Math.max(1, height));
         scale = Math.min(1.0F, scale);
         return new float[] {scale, SLOT_WIDTH - width * scale, (SLOT_HEIGHT - height * scale) / 2.0F};
+    }
+
+    // ------------------------------------------------------------------ 1.12.2's TutorialToast built by a mod
+
+    /** The modern tutorial toast of 1.12.2's constructor (icon by its 1.12.2 name; every 1.12.2 icon is a modern one). */
+    public static Object tutorial(String icon, net.minecraft.network.chat.Component title, net.minecraft.network.chat.Component subtitle, boolean progress) {
+        return new net.minecraft.client.gui.components.toasts.TutorialToast(tutorialIcon(icon), title, subtitle, progress);
+    }
+
+    static net.minecraft.client.gui.components.toasts.TutorialToast.Icons tutorialIcon(String icon) {
+        try {
+            return icon == null ? net.minecraft.client.gui.components.toasts.TutorialToast.Icons.MOVEMENT_KEYS
+                    : net.minecraft.client.gui.components.toasts.TutorialToast.Icons.valueOf(icon);
+        } catch (IllegalArgumentException e) {
+            return net.minecraft.client.gui.components.toasts.TutorialToast.Icons.MOVEMENT_KEYS;
+        }
+    }
+
+    public static void hideTutorial(Object modern) {
+        if (modern instanceof net.minecraft.client.gui.components.toasts.TutorialToast t) t.hide();
+    }
+
+    public static void tutorialProgress(Object modern, float progress) {
+        if (modern instanceof net.minecraft.client.gui.components.toasts.TutorialToast t) t.updateProgress(progress);
+    }
+
+    public static void drawTutorialIcon(String icon, int x, int y) {
+        var gui = RenderContext.gui();
+        if (gui != null) tutorialIcon(icon).render(gui, x, y);
     }
 
     /** A modern toast of another mod in a mod's own stack (a modded toast to that stack's rules). */
