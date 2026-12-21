@@ -2355,3 +2355,5 @@ net/minecraft/client/renderer/entity/ArrowRenderer	vertex	(Lorg/joml/Matrix4f;Lo
 net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft/core/Registry;)V	=args	org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat.registryLookup@0	(Lnet/minecraft/core/HolderLookup$RegistryLookup;)V
 # ServerPlaceRecipe.clearGrid(boolean) lost its flag (1.21.1 clearGrid()): a placer that overrides it calls the vanilla one (Botania's assembly halo)
 net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
+# 1.19.2 ChunkGenerator.structureSets (moved out of the generator in 1.19.3): a generator's own read (Twilight Forest's codec getter) answers the stand-in registry
+net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	structureSets	(Ljava/lang/Object;)Lnet/minecraft/core/Registry;
