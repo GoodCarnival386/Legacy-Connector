@@ -138,7 +138,7 @@ public final class Round5Compat {
     /**
      * {@code WalkNodeEvaluator.getBlockPathTypeStatic(getter, pos)} (1.16-1.20.1): 1.21.1's {@code getPathTypeStatic(context, pos)} step for step on the
      * getter (that one needs a mob for its context): the block's own type; open air over the block below takes that block's type (walkable over a
-     * solid block, a damage type over fire, honey, powder snow, ...); walkable ground gets the neighbours' dangers ({@link #checkNeighbourBlocks}).
+     * solid block, a damage type over fire, honey, powder snow, ...); walkable ground gets the neighbours' dangers ({@link PathfinderCompat1201#checkNeighbourBlocks}).
      * The position is left where the checks put it, as 1.16's was.
      */
     public static net.minecraft.world.level.pathfinder.PathType blockPathTypeStatic(net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos.MutableBlockPos pos) {
@@ -155,41 +155,8 @@ public final class Round5Compat {
             case POWDER_SNOW -> net.minecraft.world.level.pathfinder.PathType.DANGER_POWDER_SNOW;
             case DAMAGE_CAUTIOUS -> net.minecraft.world.level.pathfinder.PathType.DAMAGE_CAUTIOUS;
             case TRAPDOOR -> net.minecraft.world.level.pathfinder.PathType.DANGER_TRAPDOOR;
-            default -> checkNeighbourBlocks(getter, pos, net.minecraft.world.level.pathfinder.PathType.WALKABLE);
+            default -> PathfinderCompat1201.checkNeighbourBlocks(getter, pos, net.minecraft.world.level.pathfinder.PathType.WALKABLE);
         };
-    }
-
-    /**
-     * {@code WalkNodeEvaluator.checkNeighbourBlocks(getter, pos, type)} (1.16-1.20.1; 1.21.1 takes a context, which needs a mob): 1.21.1's scan on the
-     * getter. The blocks around {@code pos} (not straight above or below) make walkable ground dangerous: a block or fluid's own adjacent type
-     * (NeoForge), damaging blocks, fire and lava, water's border, cautious blocks; else {@code type}. {@code pos} ends on the last block looked at, as
-     * 1.16's did.
-     */
-    public static net.minecraft.world.level.pathfinder.PathType checkNeighbourBlocks(net.minecraft.world.level.BlockGetter getter,
-            net.minecraft.core.BlockPos.MutableBlockPos pos, net.minecraft.world.level.pathfinder.PathType type) {
-        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                for (int k = -1; k <= 1; k++) {
-                    if (i == 0 && k == 0) continue;
-                    pos.set(x + i, y + j, z + k);
-                    net.minecraft.world.level.pathfinder.PathType near = net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeFromState(getter, pos);
-                    net.minecraft.world.level.block.state.BlockState state = getter.getBlockState(pos);
-                    net.minecraft.world.level.pathfinder.PathType adjacent = state.getAdjacentBlockPathType(getter, pos, null, near);
-                    if (adjacent != null) return adjacent;
-                    adjacent = state.getFluidState().getAdjacentBlockPathType(getter, pos, null, near);
-                    if (adjacent != null) return adjacent;
-                    switch (near) {
-                        case DAMAGE_OTHER: return net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER;
-                        case DAMAGE_FIRE, LAVA: return net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE;
-                        case WATER: return net.minecraft.world.level.pathfinder.PathType.WATER_BORDER;
-                        case DAMAGE_CAUTIOUS: return net.minecraft.world.level.pathfinder.PathType.DAMAGE_CAUTIOUS;
-                        default: break;
-                    }
-                }
-            }
-        }
-        return type;
     }
 
     /** {@code TheEndGatewayBlockEntity.canEntityTeleport(entity)}. */
