@@ -104,7 +104,8 @@ public class LegacySearchRegistry {
     /**
      * A creative search tree as 1.16 to 1.18.2 gave it out: a {@code ReloadableIdSearchTree} (mods cast it to that and add stacks to it; Pixelmon 9 adds
      * its poke balls and cards). A search answers the connection's own tree first, then the stacks mods added (found by id once refreshed). The added
-     * stacks are not shown by the creative screen, which searches the connection's tree itself.
+     * stacks reach the creative screen's own search through {@link #addSearchEntries}: search-only entries of the tab that lists their item, from the
+     * next build of the tabs on (joining a world, a change of the operator permission or feature flags).
      */
     static final class CreativeTree extends org.kylepitcock.legacyconnector.v1_18_2.client.ReloadableIdSearchTree1182<ItemStack> {
         private final boolean byTag;
@@ -124,6 +125,36 @@ public class LegacySearchRegistry {
             all.addAll(added);
             return all;
         }
+    }
+
+    /**
+     * {@code BuildCreativeModeTabContentsEvent}: the stacks mods added to the creative stand-in trees become search-only entries of each tab that lists
+     * their item (NeoForge's way to add to the creative search), so the creative screen finds them as 1.16 to 1.18's did. A stack whose item no tab
+     * lists has no tab to go with and is searched only through the stand-in.
+     */
+    public static void addSearchEntries(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) {
+        List<ItemStack> added = INSTANCE.addedStacks();
+        if (added.isEmpty()) return;
+        java.util.Set<net.minecraft.world.item.Item> listed = new java.util.HashSet<>();
+        for (ItemStack stack : event.getParentEntries()) listed.add(stack.getItem());
+        for (ItemStack stack : added) {
+            if (stack.isEmpty() || !listed.contains(stack.getItem())) continue;
+            ItemStack one = stack.copyWithCount(1);
+            if (event.getSearchEntries().contains(one)) continue;
+            event.accept(one, net.minecraft.world.item.CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+        }
+    }
+
+    /** The stacks mods added to the two creative stand-in trees, in the order added. */
+    List<ItemStack> addedStacks() {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        for (CreativeTree tree : new CreativeTree[] {names, tags}) {
+            if (tree == null) continue;
+            synchronized (tree) {
+                out.addAll(tree.contents);
+            }
+        }
+        return out;
     }
 
     /** 1.20.1's resource reload of the registry: the trees of the mods' keys are built again from their last lists by the next populate. */
