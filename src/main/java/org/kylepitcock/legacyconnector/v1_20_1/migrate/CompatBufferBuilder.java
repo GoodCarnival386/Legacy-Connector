@@ -203,7 +203,7 @@ public class CompatBufferBuilder implements VertexConsumer {
      */
     public void restoreSortState(SortState state) {
         if (state == null || state.vertices == null || own == null) return;
-        if (real != null) discard();
+        if (real != null) dropBuilding();
         restored = state;
         mode = state.drawState.mode();
         format = state.drawState.format();
@@ -557,7 +557,7 @@ public class CompatBufferBuilder implements VertexConsumer {
 
     /** A builder that holds ready vertex data for one draw: quads of the format, as if written (a mixin that set 1.20.1's buffer fields directly). */
     public void beginWith(java.nio.ByteBuffer data, VertexFormat format, int vertices) {
-        if (real != null) discard();
+        if (real != null) dropBuilding();
         begin(VertexFormat.Mode.QUADS, format);
         java.nio.ByteBuffer slice = data.duplicate();
         slice.limit(Math.min(slice.limit(), slice.position() + vertices * format.getVertexSize()));
@@ -573,7 +573,14 @@ public class CompatBufferBuilder implements VertexConsumer {
         }
     }
 
+    /** {@code discard()} (a mod's): what is being written and the draw a 1.16/1.18 {@code end()} kept for later are dropped. */
     public void discard() {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.dropEnded(this);
+        dropBuilding();
+    }
+
+    /** Drops what is being written; a finished draw still queued stays. */
+    private void dropBuilding() {
         real = null;
         restored = null;
         sorting = null;
