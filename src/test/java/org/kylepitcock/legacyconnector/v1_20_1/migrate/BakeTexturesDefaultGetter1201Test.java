@@ -56,4 +56,23 @@ class BakeTexturesDefaultGetter1201Test {
         BakeTextures.atlasSprite(atlasId, name, installed);
         assertSame(name, installedAsked.get(), "outside a bake the atlas answers");
     }
+
+    /** 1.16's {@code AtlasTexture.getSprite(null)} was the missing sprite (xaerolib compares a quad's sprite with it); 1.21.1's map throws on null. */
+    @Test
+    void aNullSpriteNameIsTheMissingSprite() {
+        var atlasId = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png");
+        AtomicReference<Object> installedAsked = new AtomicReference<>();
+        BakeTextures.atlasSprite(atlasId, null, n -> {
+            installedAsked.set(n);
+            return null;
+        });
+        assertSame(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation(), installedAsked.get());
+        AtomicReference<Material> asked = new AtomicReference<>();
+        var event = new ModelEvent.ModifyBakingResult(new HashMap<>(), material -> {
+            asked.set(material);
+            return null;
+        }, null);
+        BakeTextures.during(event, () -> BakeTextures.atlasSprite(atlasId, null, n -> null));
+        assertSame(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation(), asked.get().texture());
+    }
 }
