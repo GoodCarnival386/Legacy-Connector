@@ -336,6 +336,12 @@ translated in place) meet through that modern object. One copy of a mod serves t
   (the local corpus, December 2026), only two extend a class that a 1.7.10 jar also has (OpenBlocks on OpenModsLib's `OpenBlock`, EnderIO
   on EnderCore's `BlockEnder`), and both add-ons require their library's 1.12.2 release (see "A dependency installed only for another
   version" above), so neither becomes a hybrid.
+  Such a block registers under its add-on's name when the add-on's registry event takes it. One that no registry takes (an add-on that
+  swaps a parent mod's `ModBlocks` field in preInit, as Botania Tweaks does for the terra plate, crate, pylon and fluxfield) registers
+  after the 1.12.2 block event under the name its parent asked for, in the place of the block registered there, when a static field of the
+  class that made that block (Botania's `ModBlocks`) holds it now. 1.12.2 Botania registered whatever those fields held in its own registry
+  event; 1.7.10 Botania registered its blocks in preInit, before the add-on swapped them (`Hybrid.Host.registerUnclaimed`). A hybrid only
+  its add-on holds (ExtraBotany's creative-tab flower) stays unregistered, as in 1.12.2.
 - **One ore dictionary.** Each version keeps its own lists, but `getOres`, `getOreIDs`, `getOreNames` and `doesOreNameExist` also answer
   with what the other versions registered (`core.crossversion.CrossOreDict`), converted, from the first registration on. The modern tags
   that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.
@@ -1210,7 +1216,26 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
   lacks is dropped or filled in.
 - **Fills** (`src/main/resources/legacyconnector/cross-fills.tsv`): classes and members the newer API added, written on top of the older one under a
   `compat/` package. The table applies only when the pack holds the older build.
+- **Assets** of the newer build that the add-on's models name: textures the older build has under another name are listed in
+  `cross-textures.tsv` (camel-case renames are derived; an optional `crop=x0,y0,x1,y1` column, fractions of the old image, cuts a texture the
+  newer build took out of an older model sheet: 1.12.2 Botania's 32x32 `model/tiny_potato` is the box corner of 1.7.10's 128x64 `model/tinyPotato`,
+  which BotaniaTweaks' compressed potatoes draw), and shared parent models the older build lacks (1.7.10 mods have no json models) are
+  stand-ins of the same shape under `src/main/resources/legacyconnector/cross-models/<namespace>/` (Botania 1.12.2's `block/shapes/three_high_bottom_top`,
+  the parent of two Incorporeal blocks). They are used only when no hosted jar has the model.
+  The other way round, an add-on's object hosted by the older parent registers its 1.7.10 icon the parent's way (1.7.10 Botania names a
+  flower's icon after the subtile, `botania:sunbless`); when no file backs that icon and the add-on's jar has a blockstate of that name
+  (`assets/botania/blockstates/sunbless.json`), the block atlas uses the texture it names (`botania:blocks/flower_gen_sunbless`,
+  `LegacySprites.otherVersionSprite`). 1.7.10 jars ship no blockstates, so this only answers across versions.
 - **Type checks and casts** see through the views; an object of the other version handed to this version's game types is converted on its way in.
+- **Super constructors** of the other version's class whose shape the older class lacks: with a fill's `superInit`, its no-argument constructor
+  runs, then the fill. Without one, the only constructor of as many parameters is used if each parameter that differs is a game type of both
+  versions, converted at run time. 1.12.2's `RelicLexiconEntry(name, category, advancement id)`, which ExtraBotany's dream entries extend, is
+  1.7.10's `RLexiconEntry(name, category, achievement)`. The kind `achievement` (`CrossVersion1710`, `Achievements1710.ofAdvancement`)
+  makes an advancement id an unregistered achievement that counts as unlocked when the player has that advancement, so the entry shows when
+  1.12.2 showed it. Its icon is the advancement's.
+- **Dispenser behaviours**: 1.7.10's `dispenseBehaviorRegistry` answers the modern dispenser's behaviour for an item no 1.7.10 code
+  registered (vanilla's bucket, a 1.12.2 add-on's item), as 1.7.10 answered its own, so 1.7.10 code that wraps the existing behaviour wraps
+  the real one (`DispenserBridge.modernOf`).
 - **Reflection** (`Class.forName("...")` with a constant name): constructors and methods are also found under the caller's parameter types. A lookup
   the check cannot prove keeps the mod absent for that version.
 

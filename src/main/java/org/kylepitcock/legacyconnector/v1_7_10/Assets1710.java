@@ -232,6 +232,18 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * Post fired while the pack is generated, above, runs before any atlas exists.)
      */
     public static void postStitched() {
+        for (var atlas : new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap[] {blockAtlas}) {
+            if (atlas == null) continue;
+            for (var sprite : atlas.mcc$sprites().values()) {
+                // sprites of a mod's own class (MalisisIcon) compute their UVs from initSprite, which only the 1.7.10 stitcher called
+                if (sprite.getClass() == legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureAtlasSprite.class) continue;
+                try {
+                    sprite.mcc$initFromAtlas();
+                } catch (RuntimeException | LinkageError e) {
+                    LOG.debug("initSprite of {} failed: {}", sprite, e.toString());
+                }
+            }
+        }
         if (blockAtlas != null) postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post(blockAtlas));
         if (itemAtlas != null) postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post(itemAtlas));
     }
@@ -611,8 +623,9 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 String name = nameOf(icon);
                 if (!name.contains("missing_icon_block_") && !name.contains("missing_icon_item_")) return name;
             }
+            // no report yet: the fallbacks below may still find one of its icons (the final choice is reported where it is made)
             if (meta == 0 && ICON_FAILURES.add(b.getClass().getName())) {
-                LOG.warn("getIcon({}, 0) of {} returned null; its model uses the missing texture", side, b.getClass().getName());
+                LOG.debug("getIcon({}, 0) of {} returned null; trying its other icons", side, b.getClass().getName());
             }
         } catch (RuntimeException e) {
             // invalid metadata for this block (array index etc.): fall back to metadata 0
@@ -640,10 +653,15 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             String name = nameOf(registered);
             if (!placeholder(name)) return name;
         }
+        String neutral = neutralTexture(b);
         if (ICON_FAILURES.add(b.getClass().getName() + "#none")) {
-            LOG.warn("{} has no icon for side {} in any metadata; its model uses a neutral texture if something else draws it", b.getClass().getName(), side);
+            if (placeholder(neutral)) {
+                LOG.warn("{} has no icon for side {} in any metadata and nothing else draws it; its model uses the missing texture", b.getClass().getName(), side);
+            } else {
+                LOG.info("{} has no icon for side {} in any metadata; its own renderer draws it, and its model (breaking particles) uses {}", b.getClass().getName(), side, neutral);
+            }
         }
-        return neutralTexture(b);
+        return neutral;
     }
 
     /**
@@ -928,7 +946,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 model.addProperty("parent", "minecraft:builtin/entity");
                 // a block drawn by its rendering handler is a cube in hands and as a drop (Thaumcraft's double slabs were 3 times too large)
                 model.add("display", builtinDisplay(item instanceof ItemBlock ib0 && isbrhIn3d(ib0.mcc$block()),
-                        legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item), full3d(item)));
+                        drawsHeld(item, meta), full3d(item)));
                 // flat sprites are lit from the front in slots, as item/generated is (side lighting left them dim)
                 // (an item renderer that draws a 3D block in slots keeps the side lighting; the icon it falls back to is flat)
                 if (!inventoryBlockRenderer(item, meta)) model.addProperty("gui_light", "front");
@@ -1047,6 +1065,27 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         if (isbrhCube) return BLOCK_DISPLAY.deepCopy();
         if (full3d && !itemRenderer) return HANDHELD_DISPLAY.deepCopy();
         return GENERATED_DISPLAY.deepCopy();
+    }
+
+    /**
+     * Whether the item's IItemRenderer draws the item in hands or as a drop (EQUIPPED, EQUIPPED_FIRST_PERSON, ENTITY). A renderer for the slot
+     * only (Caveworld's tools add their base tool and level to the icon) leaves the held item to the plain icon, which 1.7.10 posed by
+     * isFull3D like any tool: such an item must get item/handheld's transforms, not the flat ones of an item posing itself.
+     */
+    private static boolean drawsHeld(Item item, int meta) {
+        if (!legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item)) return false;
+        try {
+            var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta);
+            for (var type : new legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType[] {
+                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED,
+                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON,
+                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.ENTITY}) {
+                if (legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type) != null) return true;
+            }
+            return false;
+        } catch (RuntimeException | LinkageError e) {
+            return true;
+        }
     }
 
     private static boolean full3d(Item item) {

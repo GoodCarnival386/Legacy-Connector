@@ -1935,6 +1935,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean isInvisibleToPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
         if (mcc$entity == null || player == null || !(player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)) return isInvisible();
+        // 1.12: asks the entity's own getTeam() (mods override it for mobs that name a team without joining the scoreboard one)
+        var team = getTeam();
+        if (team != null) {
+            var other = player.getTeam();
+            if (other != null && other.getName().equals(team.getName()) && team.getSeeFriendlyInvisiblesEnabled()) return false;
+            return isInvisible();
+        }
         return mcc$entity.isInvisibleTo(p);
     }
 

@@ -76,7 +76,25 @@ public final class VanillaOreRecipes1710 {
 
     /** Writes the vanilla crafting recipes that take a legacy ore item into {@code out}, on top of what is already there for them. */
     public static void generate(Map<String, Supplier<byte[]>> out) {
-        Map<String, List<JsonElement>> extra = legacyAlternatives();
+        generate(out, legacyAlternatives());
+    }
+
+    /**
+     * The same for the 1.12.2 ore dictionary (Forge 1.12 made the vanilla recipes ore recipes as well, so a mod's {@code dyeRed} item dyed wool and
+     * glass there too). Ore names and the vanilla item ids stay the ones of {@link #ORE_OF}.
+     */
+    public static void generate1122(Map<String, Supplier<byte[]>> out) {
+        Map<String, List<JsonElement>> extra;
+        try {
+            extra = alternatives(legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.mcc$registrations(),
+                    stack -> org.kylepitcock.legacyconnector.v1_12_2.bridge.RecipeBridge1122.ingredientOfStack((legacyconnector.v1_12_2.net.minecraft.item.ItemStack) stack));
+        } catch (RuntimeException | LinkageError e) {
+            return;
+        }
+        generate(out, extra);
+    }
+
+    private static void generate(Map<String, Supplier<byte[]>> out, Map<String, List<JsonElement>> extra) {
         if (extra.isEmpty()) return;
         Gson gson = new Gson();
         List<String> changed = new ArrayList<>();
@@ -107,22 +125,25 @@ public final class VanillaOreRecipes1710 {
 
     /** Per vanilla item id: the ingredients of the non-vanilla items legacy mods registered under its ore name. */
     static Map<String, List<JsonElement>> legacyAlternatives() {
-        Map<String, List<ItemStack>> registered;
         try {
-            registered = OreDictionary.mcc$registrations();
+            return alternatives(OreDictionary.mcc$registrations(), stack -> RecipeBridge.ingredient((ItemStack) stack));
         } catch (RuntimeException | LinkageError e) {
             return Map.of();
         }
+    }
+
+    private static Map<String, List<JsonElement>> alternatives(Map<String, ? extends List<?>> registered,
+            java.util.function.Function<Object, JsonElement> toIngredient) {
         Map<String, List<JsonElement>> out = new LinkedHashMap<>();
         for (var e : ORE_OF.entrySet()) {
-            List<ItemStack> stacks = registered.get(e.getValue());
+            List<?> stacks = registered.get(e.getValue());
             if (stacks == null || stacks.isEmpty()) continue;
             List<JsonElement> alternatives = new ArrayList<>();
             Set<String> seen = new LinkedHashSet<>();
-            for (ItemStack stack : new ArrayList<>(stacks)) {
+            for (Object stack : new ArrayList<>(stacks)) {
                 JsonElement j;
                 try {
-                    j = RecipeBridge.ingredient(stack);
+                    j = toIngredient.apply(stack);
                 } catch (RuntimeException | LinkageError ex) {
                     continue;
                 }

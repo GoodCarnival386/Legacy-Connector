@@ -107,6 +107,11 @@ class LoadGuard1201Test {
         LoadGuard1201.gameListener("gamemod", throwing, true, () -> false).accept(new ListenerEvent());
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> LoadGuard1201.gameListener("gamemod", throwing, false, () -> true).accept(loot), "containment off: as the bus would have");
+        // a missing API (soft link) in a handler of an unrelated event does not crash the game after loading either
+        Consumer<Event> soft = event -> { throw new org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLinkException("m", "a.B.c()", "unavailable"); };
+        LoadGuard1201.gameListener("gamemod", soft, true, () -> true).accept(new ListenerEvent());
+        org.junit.jupiter.api.Assertions.assertThrows(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLinkException.class,
+                () -> LoadGuard1201.gameListener("gamemod", soft, false, () -> true).accept(new ListenerEvent()), "containment off: as the bus would have");
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.RegisterCommandsEvent.class));
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.level.LevelEvent.Load.class));
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.event.level.LevelEvent.Unload.class));

@@ -1220,12 +1220,12 @@ final class Datagen1201 {
         else if (in instanceof FieldInsnNode fi) owner = fi.owner;
         else if (in instanceof TypeInsnNode ti) owner = ti.desc;
         else if (in instanceof MultiANewArrayInsnNode) return null;
-        // an array type (a checkcast to it, a call on it: an enum's values() clones its array) is judged by its element class, as that class would be:
-        // a jar class's array is not a class outside the jar matched by its name (a run-time enum in a package called datagen kept its values())
+        // an array type names the array ("[Lm/datagen/types/Wood;": a cast, ANEWARRAY, or the owner of the clone() an enum's values() calls on its $VALUES): the
+        // class is its element, judged as the class (read by its package name, it emptied every datagen-package enum's values() to null)
         if (owner != null && owner.startsWith("[")) {
-            Type element = Type.getType(owner).getElementType();
-            if (element.getSort() != Type.OBJECT) return null;
-            owner = element.getInternalName();
+            Type el = Type.getType(owner).getElementType();
+            if (el.getSort() != Type.OBJECT) return null;
+            owner = el.getInternalName();
         }
         // a static member of the jar's own class in a package called datagen is a plain utility the shell keeps (a mod's tag-key factory used at run time)
         // a static constant of a provider class of the jar (Ars Nouveau BlockTagProvider.FLOURISHING_LOGS): the shell keeps its static fields

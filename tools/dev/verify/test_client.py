@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+import shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import client
@@ -75,6 +76,70 @@ class ParseTest(unittest.TestCase):
         for f in os.listdir(d):
             with open(os.path.join(d, f), encoding="utf-8") as fh:
                 client.parse_scenario(f, fh.read())
+
+
+class ServerTest(unittest.TestCase):
+    def test_server_header_and_bare_connect(self):
+        sc = client.parse_scenario("t", "mods: b1.7.3 Rei\nserver: 25799\nconnect\nwait 5\n")
+        self.assertEqual(25799, sc.server)
+        self.assertEqual("connect 127.0.0.1:25799", sc.steps[0].text)
+        self.assertEqual("wait 5", sc.steps[1].text)
+
+    def test_default_port_and_explicit_address_kept(self):
+        sc = client.parse_scenario("t", "server:\nconnect example.test:1\n")
+        self.assertEqual(int(client.os.environ.get("VERIFY_SERVER_PORT", "25760")), sc.server)
+        self.assertEqual("connect example.test:1", sc.steps[0].text)
+
+    def test_bare_connect_without_server_is_an_error(self):
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("t", "connect\n")
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("t", "server: abc\nwait 1\n")
+
+    def test_server_properties(self):
+        props = client.server_properties(25760, "minecraft:flat")
+        self.assertIn("server-port=25760", props)
+        self.assertIn("online-mode=false", props)
+        self.assertIn("level-type=minecraft\\:flat", props)
+        self.assertIn("generator-settings=", props)
+        self.assertNotIn("generator-settings=", client.server_properties(25760, "minecraft:normal"))
+
+    def test_serverlogabsent_reads_the_server_log(self):
+        sc = client.parse_scenario("x", "server:\nserverlogabsent invalid dist\n")
+        self.assertEqual("serverlogabsent", sc.steps[0].kind)
+        self.assertEqual("invalid dist", sc.steps[0].pattern)
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "serverlogabsent invalid dist\n")
+        d = tempfile.mkdtemp()
+        try:
+            srv = client.Server(d, 25799)
+            self.assertIsNone(client.run_step(None, sc.steps[0], srv))  # no log yet
+            os.makedirs(os.path.join(srv.dir, "logs"))
+            with open(os.path.join(srv.dir, "logs", "latest.log"), "w") as f:
+                f.write("ok\n[ERROR]: Attempted to load class x for invalid dist DEDICATED_SERVER\n")
+            self.assertIn("invalid dist", client.run_step(None, sc.steps[0], srv))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+            shutil.rmtree(d + "-server", ignore_errors=True)
+
+    def test_server_command_is_long_lived(self):
+        ov = ["-D%s=%s" % kv for kv in client.SERVER_OVERRIDES.items()]
+        cmd = client.server_command(["java", "-Dlegacyconnector.autostopTicks=700", "-Dlegacytest.autostop=true", "-Xmx3G", "Main", "--nogui"])
+        self.assertEqual(["java"] + ov + ["-Dlegacyconnector.autostopTicks=0", "-Dlegacytest.autostop=false", "-Xmx3G", "Main", "--nogui"], cmd)
+        # properties in an argfile: the overrides follow it (the last -D wins) and come before the main class
+        cmd = client.server_command(["java", "-Xmx3G", "@build/serverSubTestRunVmArgs.txt", "-cp", "x", "Main", "@build/serverSubTestRunProgramArgs.txt"])
+        self.assertEqual(["java", "-Xmx3G", "@build/serverSubTestRunVmArgs.txt"] + ov + ["-cp", "x", "Main", "@build/serverSubTestRunProgramArgs.txt"], cmd)
+        self.assertIn("-Dlegacyconnector.entitySelfTest=false", ov)
+
+    def test_offline_uuid_matches_java(self):
+        # Java: UUID.nameUUIDFromBytes("OfflinePlayer:Notch".getBytes(UTF_8))
+        self.assertEqual("b50ad385-829d-3141-a216-7e7d7539ba7f", client.offline_uuid("Notch"))
+        self.assertIn('"name": "Dev"', client.server_ops(["Dev"]))
+
+    def test_connect_answers(self):
+        self.assertTrue(client.bad_control_answer("connect failed: Connection refused"))
+        self.assertFalse(client.bad_control_answer("connected localhost:25760"))
+        self.assertEqual(240, client.step_timeout(client.Step("control", "connect", 1, text="connect localhost:1")))
 
 
 class MatchTest(unittest.TestCase):

@@ -255,11 +255,14 @@ public final class MiscCompat {
                 builder.define(accessor, value);
                 return;
             }
-            // after the entity exists (a mixin at the end of Entity.<init>): the id was defined with its default by LegacyEntityData; this sets the value wanted
-            try {
-                data.set(accessor, value);
-            } catch (RuntimeException e) {
-                // undefined id: nothing to set
+            // after the entity exists (a mixin at the end of Entity.<init>): the id was defined with its default by LegacyEntityData; this sets the value
+            // wanted. An id reserved only now (the handler's class reserved it in its static initializer) is added to this entity's data, as 1.16 did.
+            if (!LegacyEntityData.defineLate(data, accessor, value)) {
+                try {
+                    data.set(accessor, value);
+                } catch (RuntimeException e) {
+                    // undefined id: nothing to set
+                }
             }
             return;
         }
@@ -1316,6 +1319,18 @@ public final class MiscCompat {
         static final java.lang.reflect.Field FIELD = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
                 net.minecraft.world.entity.ai.goal.TemptGoal.class, "items");
     }
+
+    /**
+     * 1.19.2/1.20.1 {@code goal.items = ingredient}: what tempts the mob from then on (the field holds a {@code Predicate<ItemStack>} in 1.21.1; the
+     * ingredient is one). Remembered, so a later read answers the same ingredient.
+     */
+    public static void setTemptItems(net.minecraft.world.entity.ai.goal.TemptGoal goal, Ingredient ingredient) {
+        try {
+            TemptItems.FIELD.set(goal, ingredient);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("TemptGoal.items", e);
+        }
+    }
     private static final java.util.Map<java.util.function.Predicate<?>, Ingredient> TEMPT_INGREDIENTS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
@@ -1448,6 +1463,9 @@ public final class MiscCompat {
         com.mojang.serialization.Codec<Object> legacy = new com.mojang.serialization.Codec<>() {
             @Override
             public <U> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<Object, U>> decode(com.mojang.serialization.DynamicOps<U> ops, U input) {
+                // the mod's predicate reads (ItemPredicate.fromJson, ...) use the ops of this decode, whose registries know the tags being loaded
+                com.mojang.serialization.DynamicOps<?> before = CritCompat.CURRENT.get();
+                CritCompat.CURRENT.set(ops);
                 try {
                     com.google.gson.JsonObject json = CritCompat.asObject(ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input));
                     net.minecraft.advancements.critereon.ContextAwarePredicate player = json.has("player")
@@ -1458,6 +1476,9 @@ public final class MiscCompat {
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
                     return com.mojang.serialization.DataResult.error(() -> "Cannot read the conditions of replaced trigger " + trigger.getClass().getName() + ": " + cause);
+                } finally {
+                    CritCompat.CURRENT.set(before);
+                    if (before == null) CritCompat.CURRENT.remove();
                 }
             }
 

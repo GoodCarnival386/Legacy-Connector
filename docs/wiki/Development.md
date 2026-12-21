@@ -481,11 +481,14 @@ mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fr
 world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
-cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, ...)
+server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
+connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
+cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, forcekey/forcebutton n on|off, ...)
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
 logabsent StackOverflowError          fails when logs/latest.log contains the pattern
+serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/latest.log (needs server:)
 ```
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
@@ -503,6 +506,16 @@ block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA
 `/create util chunk unload` keeps a chunk from loading until `/create util chunk clear`). Scenario JavaScript that reads block entities or calls legacy block code
 runs it on the server thread (`server.submit`): `Level.getBlockEntity` answers null on any other thread. The player spawns in
 the air at y=150: scenarios that need ground fill a stone floor at y=148 and `tp @s 0.5 150 0.5` first.
+
+**Multiplayer.** With `server:` the runner starts a dedicated server before the client: folder `run-verify-client/<scenario>-server`, the scenario's jars in
+`mods/<version>/`, offline mode, the scenario's world type (flat layers for `minecraft:flat`), survival, ops.json for the dev client's offline name
+(`VERIFY_SERVER_OPS`, default `Dev`). The java command comes from `./gradlew writeServerSubTestLaunch` (no Gradle for the server's lifetime), with the
+self tests and the autostop turned off (`legacyconnector.entitySelfTest`, `assetsSelfTest`, `autostopTicks`, `legacytest.autostop` set after the JVM
+argfile: the last `-D` wins; the self tests register test content the client does not have, which the client refuses at login). The client starts in its
+singleplayer world as usual and `connect` (RemoteControl verb `connect [host:port]`, default `127.0.0.1`: `localhost` may resolve to `::1`, where the
+server is not bound) leaves it and joins; a disconnect on the way shows the title screen, not the end of the run. `stop` on the server's stdin ends it
+after the scenario; the logs land as `server.log` and `server-latest.log` beside the client's. Shipped: `b173-join-server` (Rei's Minimap and
+TooManyItems on a dedicated server; generator `tools/dev/verify/gen_b173_join_server.py`).
 
 The window stays hidden (`legacyconnector.testWindow`) and the client is silent: `runClientTest` and `runScreenshotTest` start the game with OpenAL Soft's
 null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's

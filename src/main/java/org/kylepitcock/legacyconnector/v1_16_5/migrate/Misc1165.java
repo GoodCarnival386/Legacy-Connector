@@ -290,10 +290,13 @@ public final class Misc1165 {
     }
 
     /**
-     * {@code DeferredWorkQueue.runLater(work)} (Forge 36, from a parallel setup event): Forge 37 made the queue per event ({@code enqueueWork}). The work
-     * runs now, on the caller's thread; the future reports how it ended.
+     * {@code DeferredWorkQueue.runLater(work)} (Forge 36, from a parallel setup event): the work joined the stage's queue, which ran on the main thread
+     * after the parallel handlers (a map mod makes its framebuffers there). Forge 37 made the queue per event ({@code enqueueWork}), so the
+     * work goes to the event the handler runs in; called outside one, it runs now. The future reports how it ended.
      */
     public static CompletableFuture<Void> runLater(Runnable work) {
+        net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.currentParallelEvent();
+        if (event != null) return event.enqueueWork(work);
         try {
             work.run();
             return CompletableFuture.completedFuture(null);
@@ -399,6 +402,15 @@ public final class Misc1165 {
         if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return ItemStack.EMPTY;
         Item bucket = fluid.getBucket();
         return bucket == null || bucket == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(bucket);
+    }
+
+    /**
+     * {@code ModList.isLoaded(id)} for a 1.16.5 mod: an installed library whose 1.20.1 API lacks what the 1.16.5 one had reads as absent, so the mod takes its
+     * own path without it ({@link org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe}).
+     */
+    public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
+        return org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe.compatible(list, modId)
+                && legacyconnector.v1_20_1.ForgeApiTail1201.modListIsLoaded(list, modId);
     }
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
@@ -864,5 +876,63 @@ public final class Misc1165 {
      */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, boolean hasPatternItem) {
         return BannerData1165.create(enumName, fileName, hashName, hasPatternItem);
+    }
+
+    /** {@code IForgePacketBuffer.getBuffer()} (Forge 36): the buffer itself. */
+    public static net.minecraft.network.FriendlyByteBuf packetBuffer(net.neoforged.neoforge.common.extensions.IFriendlyByteBufExtension self) {
+        return (net.minecraft.network.FriendlyByteBuf) self;
+    }
+
+    private static final java.util.Map<Object, Integer> EFFECT_INDEX = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code GameRenderer.effectIndex} (1.16-1.20 cycled post effects by it; 1.21.1 has no such field): the value a mod last stored, else the old "none" slot. */
+    public static int effectIndex(net.minecraft.client.renderer.GameRenderer renderer) {
+        return EFFECT_INDEX.getOrDefault(renderer, 0);
+    }
+
+    public static void setEffectIndex(net.minecraft.client.renderer.GameRenderer renderer, int index) {
+        EFFECT_INDEX.put(renderer, index);
+    }
+
+    private static final java.util.Map<Object, Boolean> CAMERA_MIRROR = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code Camera.mirror} (1.16's "looking back" flag, only set by the setup call; 1.21.1 has no such field): the value a mod last stored, else false. */
+    public static boolean cameraMirror(net.minecraft.client.Camera camera) {
+        return CAMERA_MIRROR.getOrDefault(camera, Boolean.FALSE);
+    }
+
+    public static void setCameraMirror(net.minecraft.client.Camera camera, boolean mirror) {
+        CAMERA_MIRROR.put(camera, mirror);
+    }
+
+    // 1.16.5 members of other mods' calls that 1.21.1 dropped or reshaped (top-80 survey, 2026-12-20)
+
+    /** {@code Mth.intFloorDiv}: Java's own floor division. */
+    public static int intFloorDiv(int a, int b) {
+        return Math.floorDiv(a, b);
+    }
+
+    /** {@code FriendlyByteBuf.getVarIntSize(int)} was static; the size helper moved to {@code VarInt}. */
+    public static int getVarIntSize(int value) {
+        return net.minecraft.network.VarInt.getByteSize(value);
+    }
+
+    /** {@code ClientboundRemoveEntitiesPacket.getEntityIds()} gave an {@code int[]}; 1.21 gives an {@code IntList}. */
+    public static int[] removedEntityIds(net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket packet) {
+        return packet.getEntityIds().toIntArray();
+    }
+
+    /** {@code listener.onDisconnect(reason)}: 1.21 passes the reason inside {@code DisconnectionDetails}. */
+    public static void onDisconnect(net.minecraft.server.network.ServerGamePacketListenerImpl listener, net.minecraft.network.chat.Component reason) {
+        listener.onDisconnect(new net.minecraft.network.DisconnectionDetails(reason));
+    }
+
+    /** {@code block.newBlockEntity(world)} (Forge 36's {@code ITileEntityProvider}): the block's own block entity at the origin, as {@link #createTileEntity}. */
+    public static net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(EntityBlock block, BlockGetter world) {
+        return block instanceof Block b ? block.newBlockEntity(BlockPos.ZERO, b.defaultBlockState()) : null;
+    }
+
+    /** {@code chunk.removeEntity(entity)}: chunks hold no entity lists any more (the level's entity sections do), so there is nothing to remove. */
+    public static void chunkRemoveEntity(net.minecraft.world.level.chunk.LevelChunk chunk, Entity entity) {
     }
 }

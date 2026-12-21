@@ -26,7 +26,8 @@ public final class Mc1201Hierarchy {
     /** Result of walking up from a class looking for a method. */
     public enum Origin { MOD, MINECRAFT, UNKNOWN }
 
-    private record McClass(String superName, String[] interfaces) {}
+    /** {@code isInterface}: the class file's own kind, null where the tree does not record it (an older table, a test tree). */
+    private record McClass(String superName, String[] interfaces, Boolean isInterface) {}
 
     private static volatile Map<String, McClass> mc;
 
@@ -75,6 +76,9 @@ public final class Mc1201Hierarchy {
 
     /** Adds the classes of the jar being translated. */
     public Mc1201Hierarchy add(ClassNode node) {
+        // a copy of a library the game ships (JOML, Guava...) bundled in a jar is dropped and served by the game's own: it is not a class of the mod, so
+        // the call rows of the host's version of that library apply (one bundled JOML in a set kept every other jar's JOML rows from matching)
+        if (LegacyJarTransformer.isProvidedLibrary(node.name)) return this;
         mod.put(node.name, node);
         return this;
     }
@@ -91,7 +95,7 @@ public final class Mc1201Hierarchy {
                     for (String l = r.readLine(); l != null; l = r.readLine()) {
                         String[] f = l.split("\t", -1);
                         if (f.length < 3) continue;
-                        map.put(f[0], new McClass(f[1].isEmpty() ? null : f[1], f[2].isEmpty() ? new String[0] : f[2].split(",")));
+                        map.put(f[0], new McClass(f[1].isEmpty() ? null : f[1], f[2].isEmpty() ? new String[0] : f[2].split(","), f.length > 3 ? Boolean.valueOf(f[3].equals("i")) : null));
                     }
                 }
             } catch (IOException e) {
@@ -140,7 +144,7 @@ public final class Mc1201Hierarchy {
             mc = null;
         } else {
             Map<String, McClass> map = new HashMap<>();
-            classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length))));
+            classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length), null)));
             mc = map;
         }
         children = null;
@@ -437,8 +441,8 @@ public final class Mc1201Hierarchy {
 
     /**
      * Whether {@code name} is an interface, only where that is known exactly: the jar's and the other legacy jars' own classes, the native libraries
-     * of the mods folder, and the host types whose kind changed since 1.20.1 ({@code kind-changes.tsv}: authlib's {@code Environment} became a record).
-     * Null for everything else, Minecraft and NeoForge included: their tree has no access flags.
+     * of the mods folder, the host types whose kind changed since 1.20.1 ({@code kind-changes.tsv}: authlib's {@code Environment} became a record), and
+     * Minecraft's and NeoForge's classes (their tree records each class's kind). Null for everything else.
      */
     public Boolean exactInterface(String name) {
         ClassNode n = mod.get(name);
@@ -447,7 +451,10 @@ public final class Mc1201Hierarchy {
         if (p != null && !mc().containsKey(name)) return (p.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
         Boolean changed = kindChanges().get(name);
         if (changed != null) return changed;
-        if (mc().containsKey(name)) return null;
+        // a game or NeoForge class: its own kind (a type that became an interface, Forge 36's class BusBuilder is NeoForge's interface, takes
+        // interface calls; a legacy invokestatic without the flag threw IncompatibleClassChangeError)
+        McClass host = mc().get(name);
+        if (host != null) return host.isInterface();
         NativeClasses1201.Info info = NativeClasses1201.info(name);
         return info == null ? null : info.isInterface();
     }
@@ -898,7 +905,7 @@ public final class Mc1201Hierarchy {
 
     private void collect(String name, List<String> out, Set<String> seen) {
         if (name == null || !seen.add(name)) return;
-        if (!mod.containsKey(name) && !peers.containsKey(name)) out.add(name);
+        if (!mod.containsKey(name) && (!peers.containsKey(name) || LegacyJarTransformer.isProvidedLibrary(name))) out.add(name); // a peer's bundled JOML is the game's JOML
         for (String s : supers(name)) collect(s, out, seen);
     }
 }

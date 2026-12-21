@@ -34,11 +34,12 @@ public final class CrossVersion1710 {
         CrossVersion.register(F, "itemstack", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, net.minecraft.world.item.ItemStack.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.item.ItemStack) o).mcc$modern(),
                 o -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(modernStack(o)));
-        // 1.7.10 behaviours reach other versions' dispenser registries (a 1.12.2 add-on's behaviour extending 1.7.10 Botania's); the other way
-        // has no 1.7.10 registry that takes one
+        // 1.7.10 behaviours reach other versions' dispenser registries (a 1.12.2 add-on's behaviour extending 1.7.10 Botania's), and another
+        // version's behaviour reaches 1.7.10 code as a 1.7.10 one running the modern behaviour
         CrossVersion.register(F, "dispenser", legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem.class,
                 net.minecraft.core.dispenser.DispenseItemBehavior.class,
-                o -> DispenserBridge.toModern((legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem) o), o -> null);
+                o -> DispenserBridge.toModern((legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem) o),
+                o -> DispenserBridge.fromModern((net.minecraft.core.dispenser.DispenseItemBehavior) o));
         CrossVersion.registerHybridHost(F, new Hybrids1710());
         CrossVersion.registerNames(F, (namespace, path, damage) -> {
             var item = ItemBridge.byLooseName(namespace, path);
@@ -141,6 +142,11 @@ public final class CrossVersion1710 {
                     var r = (net.minecraft.resources.ResourceLocation) o;
                     return new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(r.getNamespace(), r.getPath());
                 });
+        // 1.12 replaced achievements with advancements: an advancement id handed to a 1.7.10 API that takes an achievement (1.12.2 Botania's
+        // RelicLexiconEntry over 1.7.10's RLexiconEntry) is an achievement unlocked with that advancement
+        CrossVersion.register(F, "achievement", legacyconnector.v1_7_10.net.minecraft.stats.Achievement.class, net.minecraft.resources.ResourceLocation.class,
+                o -> ((legacyconnector.v1_7_10.net.minecraft.stats.Achievement) o).mcc$advancement,
+                o -> Achievements1710.ofAdvancement((net.minecraft.resources.ResourceLocation) o));
         CrossVersion.register(F, "potioneffect", legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.class, net.minecraft.world.effect.MobEffectInstance.class,
                 o -> ((legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect) o).mcc$modern(),
                 o -> legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrapAny((net.minecraft.world.effect.MobEffectInstance) o));

@@ -171,6 +171,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Recipe book calls (2026-12-18) | `RecipeBookComponent.initVisuals(boolean)` is `initVisuals()`, `removed()` does nothing (it only turned key repeat off), and `renderGhostRecipe`/`renderTooltip` with a `PoseStack` draw through the matching `GuiGraphics`. |
 | Lists that draw their own rows (2026-12-18) | A mod's override of 1.16's `renderList(pose, x, y, mouseX, mouseY, partialTick)` is reached from 1.21.1's `renderListItems` through a bridge (x: the rows' left edge, y: the scrolled top, as 1.16 passed them). A call of `renderList` on a class that does not declare it (a `super.renderList(...)`, or a mod's own `render`) draws Minecraft's rows as a super call from the mod's topmost class, never back through the bridge (`GuiLists1165Test`). A mod widget's `renderBg(pose, minecraft, mouseX, mouseY)` override is called where 1.16 called it, after the background and before the label of buttons, sliders and checkboxes (mixins `ButtonRenderBg1165Mixin`, `SliderRenderBg1165Mixin`, `CheckboxRenderBg1165Mixin`); a call of it on a class without an override is 1.16's empty hook, a no-op. |
 | Loss fixes: data, registries, client, network, mixins (2026-12-18) | Optional tags (`ForgeTagHandler.createOptionalTag(registry, name, defaults)`): the defaults fill the tag when no data pack defines it, as in Forge 36 (`OptionalTagDefaults1165`). `RegistryBuilder.tagFolder`: the mod's old folder (`tags/<folder>`) is read together with NeoForge's folder for the registry (`TagFolders1165`, mixin `TagLoaderLegacyTags1165Mixin`). `forge:` tags looked up by string at runtime (`NamedTag`, `TagCollection.getTag`) find their `c:` tag. `RegistryObject.of(name, Class, modid)` before `makeRegistry` names the class's registry gives a holder that takes the real key. Command argument types registered in common setup: the loader records each constant id and class (`ArgumentTypes1182`, `META-INF/legacyconnector/argument-types-1182.tsv`) and the type is registered at the registry event, so the mod's late call fills it. Adds to `level.blockEntityList` place the block entity. `VISIBLE_LIVING_ENTITIES` reads and writes through the brain see a list (`Memories1165`). `ServerTickList`'s `tickNextTickSet`/`tickNextTickList` (`ServerTickList1171.Scheduled`). Tooltips: `setMaxWidth` of `RenderTooltipEvent.Pre` re-wraps the lines in the same frame (mixin `GuiGraphicsTooltipStyle1165Mixin`); `drawHoveringText`'s maximum width and colours apply, and `getOriginalBackground/BorderStart/BorderEnd` answer the call's colours (`TooltipStyle1165`). Login payloads: `GatherLoginPayloadsEvent` and a `SimpleChannel`'s login messages go out from one configuration task, each with its index (Forge's login wrapper, `LoginExchange`); they arrive as `LoginPayloadEvent` (or the message's consumer) with a working `getPacketDispatcher`, answers go back under the same index, and the task ends once every payload that needs an answer was acknowledged (`indexFirst`, or `C2SAcknowledge` on `fml:handshake`; `noResponse()` and `needsResponse=false` are not waited for). During that dispatch `Connection.getPacketListener()` answers the login listener (`LoginListener1165`, mixin `ClientHandshakeLoginListener1165Mixin`). Mixins: `expr` flags of `mixin-targets.tsv` M rows turn a `@ModifyVariable` of a removed parameter into a `@ModifyExpressionValue`, `rewrap` flags into a `@ModifyVariable` of the new parameter that carries the value; a `@Redirect` that captures old target parameters gets a wrapper that rebuilds them. None checked in a game client. | `OptionalTagDefaults1165`, `TagFolders1165`, `Registries1182`, `Arguments1182`, `Level1165`, `Memories1165`, `ServerTickList1171`, `TooltipStyle1165`, `EventNetworkChannel`, `InjectionRepair`, `TargetRemap` |
+| Menus without a title (2026-12-20) | Forge 36-47 wrote an open-screen title through Gson, which carried a null one as `null`; 1.21.1's component codec threw while encoding and the player was disconnected (Trash Cans' providers answer null). `NetworkHooks.openScreen` (every hosted version's `openGui`/`openScreen`) sends an empty title then; the mods' screens pass their own, as before (unit test `NetworkHooksTitleTest`). |
+| Smithing recipe queries (2026-12-20) | 1.16-1.19.2 smithing held only upgrade recipes: `byType(SMITHING)`, `getRecipesFor` and `getRecipeFor` from 1.19.2-and-older code (stage C rows, `Common1192`) answer the transform recipes only, as `getAllRecipesFor` already did; JEI 1.16's smithing category cast each to the upgrade recipe and a trim recipe stopped JEI's start (unit test `SmithingAsIn1192Test`). |
+| Item drawn without an entity (2026-12-20) | `renderAndDecorateItem(entity, stack, x, y)` took a null entity until 1.19.4 (JEI 1.16's ingredient list); 1.21.1's public overload reads the entity's level, so a null entity draws as `renderFakeItem` (no entity, the client level). |
+| Raw `glLineWidth` (2026-12-20) | The core profile accepts only 1 for lines GL draws (JEI 1.16's ghost drag set 2: a GL error each frame); a raw call is the line width 1.21.1's line shaders read (`RenderSystem.lineWidth`, as `GlStateManager._lineWidth` maps), recorded by a list being compiled. A 1.16 mod's own tesselator line draw (`GL_LINES`/`GL_LINE_STRIP` with colours) wider than a pixel is redrawn as 1.21.1 draws lines: quads of that width through the line shader (`WideLines`, segment direction as the normal), as the compatibility profile drew it. |
+| Sprites a mod adds to an atlas (2026-12-20) | 1.16's `TextureAtlas` loaded sprites from a queue of `TextureAtlasSprite.Info` the mod could add to (Fusion's connected textures queue one sprite per piece) and built each sprite through a method a mod could inject into (`getLoadedSprites`' loader lambda): the 1.16 copies of both run on 1.21.1's stitch, every queued piece becomes a sprite of its own, and a sprite class a mod returns (also one extending `InterpolationData`, 1.16's frame blending) replaces the plain one. A mixin selector of a method the layer adds keeps the stand-in class in its descriptor (`Mixin1201`). `TextureAtlasSprite.Info`'s size and metadata are public fields, as mods' access transformers opened them. |
+| Forge 36 sprite loaders (2026-12-20) | `MinecraftForgeClient.registerTextureAtlasSpriteLoader(name, loader)` and 1.16's `ITextureAtlasSpriteLoader.load(atlas, resources, info, resource, atlasWidth, atlasHeight, x, y, mip, image)` (ZYCraft's animated cloud). NeoForge runs client setup while the first stitch already reads sprites, so a sprite whose metadata names a loader not yet registered waits for client setup (2 minutes at most) and is built by that loader then. |
+| Building the clouds (2026-12-20) | `WorldRenderer.buildClouds(BufferBuilder, x, y, z, colour)` (Pixelmon draws its own sky) is 1.21.1's private `LevelRenderer.buildClouds`, opened by the access transformer; its finished mesh is what the mod's builder ends with (`Clouds1165`). Checked offline only. |
+| Container screens that draw their panel first (2026-12-20) | 1.20.1's `AbstractContainerScreen.render` drew the container's `renderBg` and no screen background; 1.21.1's starts with `renderBackground` (gradient, then `renderBg`), which a mod that draws its panel and then calls `super.render` (SuperMartijn642's core library) got over its panel. A mod class right below a Minecraft container screen gets a gate (`Mc1201Migration.addContainerBackgroundGate`, like the plain screens' one): the gradient where the screen asks for it, `renderBg` where `render` asks (unit test `ScreenBackgroundGate1201Test`). |
 
 ## Known limits
 
@@ -203,8 +211,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - `MinecraftForgeClient.getRenderLayer()` answers the layer being drawn on the calling thread, set where Forge 36 set it: per chunk layer while a
   section is meshed (blocks and fluids), per layer for a falling block and for blocks a piston moves, and per layer pair of a layered item model
   (`RenderLayer1165*Mixin`); null elsewhere. A multi-layer block model picks its quads by it again, and the 1.16 draw calls a mod makes inside a
-  section (`renderModel`, `renderModelSmooth/Flat`) draw that layer's quads only. Sodium meshes sections itself, so under Sodium only the
-  falling-block, piston and item sites set it. Not checked in a client.
+  section (`renderModel`, `renderModelSmooth/Flat`) draw that layer's quads only. A mod model's own 1.16 `getQuads(state, side, rand, data)`
+  is answered through the 1.21.1 `getQuads(..., renderType)` the game and Sodium ask once per render type (`Render1182.getQuads`, through
+  `LegacyQuads1182`): the render type is the current layer while the mod's method runs and the one before is back after, so under Sodium too a
+  multi-layer model hands each layer its own quads (unit test `RenderLayer1165Test`; a multi-layer 1.16 model under Sodium not checked in a client).
 - Model parts: a mod class extending 1.16's `ModelRenderer` is a subclass of the 1.21.1 part (the loader opens the final class). `cubes`/`children`
   reads are live views of the part's own list and map; a baked vanilla part gets mutable copies the first time a 1.16 call reaches it, so its boxes and
   children can be changed and children inserted anywhere (`Parts1165.own`). Vanilla models built in code get vanilla's layer mesh rebuilt with the 1.16
@@ -257,9 +267,28 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   directions restored). Immediate mode (`glBegin`/`glVertex*`/`glTexCoord2*`/`glNormal3f`/`glEnd`) is collected with GL's current colour, texture
   coordinate and normal per vertex and drawn as client arrays (`Immediate1165`); display lists (`glGenLists`/`glNewList`/`glEndList`/`glCallList`/
   `glDeleteLists`) record the immediate batches and tesselator draws made while compiling and draw them again when called, under the caller's
-  matrices and state (`DisplayLists1165`; state changes made while compiling are not recorded). Raw `glClipPlane` with `glEnable(GL_CLIP_PLANEn)`
+  matrices and state (`DisplayLists1165`). The raw state calls GL put in a list are recorded too and run, in order, when it is called (with
+  `GL_COMPILE` not while compiling): `glColor` outside `glBegin`, the matrix calls (a loaded or multiplied matrix with its values at the call),
+  `glEnable`/`glDisable`, `glShadeModel`, `glLineStipple`, `glTexEnv`, `glPushAttrib`/`glPopAttrib`, `glActiveTexture`; a batch's vertices given
+  before its first `glColor` take the colour current when the list is drawn (`RenderSystem` calls are not recorded: 1.16's `GlStateManager`
+  skipped calls matching its cache). GL's current colour is kept apart from the shader colour (`core/glsl/GlCurrentColour`): a raw `glColor` and
+  the colour a batch ends with colour the mod's own later draws without colours per vertex (batches, tesselator draws, display lists, client
+  arrays with the colour array off, legacy blits), as GL did, and no longer tint the game's draws (Light Overlay's crosses left the held item
+  tinted); setting the shader colour (the game, a legacy `RenderSystem.color4f`) sets both. Seen in a client, scenario `gl1165-raw-callers`: a
+  compiled list's translate and colour apply when it is called and not while compiling, the shader colour is white after Light Overlay's
+  crosses, a raw `glColor` colours a legacy blit (1500 of 1500 pixels each). Raw `glClipPlane` with `glEnable(GL_CLIP_PLANEn)`
   is kept in eye space and clips in the fixed-function programs of 1.16 render types (`GlFixed1165.clip`; a draw a core shader makes, as under an
-  Iris shader pack, is not clipped). `glShadeModel` and `glLineStipple` are remembered only: the shaders draw smooth, solid lines. Callers in the
+  Iris shader pack, is not clipped). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
+  GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
+  along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
+  (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. The shade
+  model is kept as 1.16.5 left it (`ShadeModel1165`): its `ShadeModelState` cleared to `GL_FLAT` (javap), so GL was flat after any render type
+  until code asked for smooth (`RenderSystem.shadeModel`, `GlStateManager._shadeModel`, raw `glShadeModel`; a 1.16 render type's setup sets its
+  own, its clear, each frame's start and the end of the level set flat). A mod's own tesselator draw, immediate-mode batch or display list drawn
+  while it is flat gives each primitive its provoking vertex's colour (`FlatShading`; immediate batches by GL's provoking-vertex table, strips,
+  fans, loops and quad strips as independent primitives). Seen in a client, scenario `gl1165-raw-callers`: a quad with a magenta provoking vertex
+  is all magenta while flat (1500 of 1500 pixels), a gradient after `shadeModel(GL_SMOOTH)`. Raw client-array draws and a mod's own
+  `VertexBuffer` draws stay smooth. Callers in the
   ATM 6 jars (2026-12-20): JEI's ghost-ingredient drag, Building Gadgets' radial menu, Just Enough Resources, Mana and Artifice, Nature's Aura,
   HammerLib, Endertech, mcjtylib's TrueType font, Light Overlay, Psi (immediate mode); Applied Energistics' spatial sky, HammerLib, Light Overlay
   (lists); Mahou Tsukai (clip plane); PneumaticCraft (stipple). Scenarios `gl1165-immediate` (JER's arrow drawn, AE2's sky list compiled and
@@ -319,8 +348,14 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   own draw (its parent dispatcher, a `super` call) is left out there, since the mesher drew those models. Sections the vanilla compile builds get no
   such renderer (`SectionTask1165Mixin` marks its gathering), so nothing is drawn twice and empty sections still skip their region. The pass calls
   the mod's dispatcher once per MODEL block and layer, as 1.16's chunk rebuild did. Client run (2026-12-20, scenario `cbmultipart1165-draw`): a
-  stone cover and a red alloy wire are drawn in the chunk with and without Sodium (before: only their outline under Sodium). Fluids a mod's
-  dispatcher draws itself (its `renderFluid` override) are still drawn only without Sodium.
+  stone cover and a red alloy wire are drawn in the chunk with and without Sodium (before: only their outline under Sodium). Fluids: a mesher
+  that draws fluids itself (Sodium) asks NeoForge's per-fluid client hook `renderFluid(fluidState, level, pos, consumer, blockState)` and leaves its
+  own draw out when that answers true; Minecraft's `renderLiquid` asks it first too. While a dispatcher with its own 1.16 `renderFluid` is
+  installed, each fluid type's client extension is wrapped (`DispatcherFluids1165`; every other method answered by the original): asked from outside
+  Minecraft's `renderLiquid`, the hook calls the dispatcher with the fluid's layer set; when the override hands the fluid to Minecraft's draw (its
+  parent dispatcher, a `super` call) that draw is left out and the hook answers false, so the mesher draws it as before. Same scenario: CodeChicken
+  Lib's dispatcher is reached, a fluid renderer registered with it takes its water (true) and other water goes to the parent (false), with and
+  without Sodium; water still drawn under Sodium. A fluid a mod's renderer actually draws under Sodium was not seen in a client.
 - `forge:multi-layer` block models become NeoForge composites whose children carry the layer as `render_type` (the shared 1.20.1 data
   conversion, `DataConverter1201`). Forge 36 read only the chunk layer names under `layers`; other keys (a `base` layer, stray `textures`) were
   never drawn and are left out. Not checked in a client.
@@ -368,6 +403,42 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `/locate` and maps use vanilla's search), `hasStronghold` (1.21.1 places strongholds by structure placement), `withSeed` (1.21.1 never re-seeds a
   generator), and the noise column internals a `NoiseChunkGenerator` subclass overrides (`fillNoiseColumn`, Quark's realistic generator: 1.21.1's noise is
   a density function router). Unit tests only; not yet run on a server or in a client.
+- Caves of a generator without its own carving step. 1.16's base generator carved: for each chunk within 8, the carvers the biome at its corner
+  lists, seeded per carver, carve where they start. 1.21.1's carving step is abstract and needs a noise generator's context, so a generator that
+  extends `ChunkGenerator` itself (RFTools Dimensions, DivineRPG's Arcana and Vethea, AoA3's Deeplands and Lunalus, Pixelmon's Ultra Space and
+  Drowned World, the Bumblezone, KubeJS's flat generator) carved nothing. `GeneratorBridge1165.defaultCarvers` now runs 1.16's loop with a
+  stand-in noise generator over the generator's own height and sea level: no aquifer (a carved cell is air, lava below the carver's lava level,
+  as 1.16 carved) and 1.16's surface repair (dirt a cave opens below the surface takes the biome's 1.16 top material). Biomes that list no
+  carver (the mod biomes of all but RFTools in the test sets) still carve nothing, as in 1.16. Checked in a hidden client (scenario
+  `rftoolsdim1165-carvers`): RFTools Dimensions' normal terrain over a desert has caves and canyons below y 40 (6357 air blocks of 123000).
+- Pixelmon 9.1.13 (2026-12-20). Causes found and fixed generically on the way to a world:
+  - A static call to a host class that became an interface (NeoForge's `BusBuilder.builder()`) needs the interface flag on the call, or the JVM
+    throws `IncompatibleClassChangeError`. The 1.20.1 pipeline took a host class's kind from its name tables and knew none; `mc-hierarchy.tsv.gz`
+    now has a kind column (`tools/dev/gen_mc_hierarchy.py`) and `Mc1201Hierarchy.exactInterface` answers from it.
+  - Forge's private `NetworkRegistry.createInstance(...)` (called reflectively by mods that ship their own copy of `SimpleChannel`) and the raw
+    listener members of `NetworkInstance` (`addListener`, `addGatherListener`, `registerObject`, `isRemotePresent`); `NetworkEvent.ChannelRegistrationChangeEvent`
+    exists for listeners that test for it (nothing posts it: NeoForge negotiates channels in the configuration phase).
+  - Template pool elements of weight 0 (1.16 never picked them; 1.18+ rejects the whole pool) are left out by the loader, weights over 150 are capped.
+  - 1.16's `VillageConfig(Supplier<JigsawPattern>, int)` constructor, the super constructor of mods' own jigsaw configurations, on
+    `JigsawConfiguration1182` (the supplier is read on first use, as 1.16 read it at placement).
+  - Entity data a mod defines on an existing entity (`define` in an `EntityConstructing` handler whose class reserves the ids in its static
+    initializer, so the first player is built before the ids exist): `LegacyEntityData.defineLate` adds the entry, as 1.16's `define` did.
+    Before, the first player who joined was refused ("Invalid player data").
+  - 1.18.2's horse stat rolls (`generateRandomJumpStrength()` and the others; 1.19 gave them a `RandomSource`, 1.20.5 made them static) are
+    `forward/1.18.2/mc-calls.tsv` rows on `Horses1182`, rolling as 1.18.2 did.
+  - `RegistryManager.getRegistry` answers biomes again (a Forge registry up to 1.20.1, data-driven now), so a config reload that resolves biome names
+    at server start works.
+  - The creative search trees are 1.16's `ReloadableIdSearchTree` again for mods that cast them and add stacks (the added stacks are found through
+    that tree; the creative screen itself searches the game's tree and does not show them). The stand-in's members are public, as mods' access
+    transformers made them.
+  - `Heightmap.getFirstAvailable(x, z)` read 0 for an empty column in 1.16 (the world's floor) and reads the minimum height (-64) since 1.17; mods
+    that test for 0 ("not computed yet": Pixelmon's spawning heightmap caches one per chunk) never computed a column. A `forward/1.16.5/mc-calls.tsv`
+    row on `Heightmaps1165` answers 0 for a column at the minimum height again; every other height is as 1.21.1 answers it.
+  Checked in a hidden client (scenario `pixelmon1165-worldgen`): the world is created, the player joins, 195 Pixelmon template pools are bound, and its spawning heightmap matches a scan of each column. The
+  Drowned World's 1.16 settings give vanilla ocean structures 10/5 grids, but its biomes never held those structures (Pixelmon adds only its own to
+  biomes), so they are placed there neither in 1.16 nor now. Not fixed (Pixelmon's own code paths that need more): TCG's client setup
+  (`UnsupportedOperationException` in its renderer registration), the bundled `clientresetpacket` and `serverredirect` (Forge handshake internals),
+  Pixelmon's mixins into Forge's handshake, and the main menu's Realms button (absent in 1.21.1).
 - A generator that extends `ChunkGenerator` itself inherited three answers from 1.16's base class, which 1.18 made abstract: `spawnOriginalMobs`
   (nothing), `getGenDepth` (256) and `getSeaLevel` (63). They are `mc-defaults.tsv` rows now. Before, such a dimension hung its server on the first
   chunk that reached the spawn step (an `AbstractMethodError` on a chunk worker; the chunk never finished, so the player's teleport waited forever).
@@ -381,6 +452,23 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   spawner left in the old shape (`StructureTemplateSpawnersMixin`, around `readStructure`'s fixer call). 1.16 jars of the test sets with such
   templates: about 25, among them Repurposed Structures (143 templates), When Dungeons Arise (99), AoA3 (57), IDAS, Dungeons Enhanced, Quark,
   Better Dungeons, Ice and Fire, DivineRPG. Checked in a hidden client with DivineRPG's Arcana maze (no "Invalid SpawnData" left in the log).
+- Chunk steps never hang the server. An exception that escapes a chunk step (structure starts and references, biomes, noise, surface,
+  carvers, features, first mobs) leaves that chunk's future unfinished, and 1.21.1 waits for the chunk for ever (every worker idle, the
+  teleport or walk that needs it frozen). When the generator belongs to a hosted legacy mod, or the exception comes from a hosted legacy mod's
+  code, the step now ends with what it produced and the chunk goes on; the error is logged with its stack once per generator and step, then
+  counted, and recorded for the mod (`LegacyGeneratorSteps`, mixin `ChunkStatusTasksLegacyGuardMixin`; every in-place version). Any other
+  exception stays as the game has it. Unit test only.
+- A dimension's own grids for vanilla structures. 1.16 spaced each structure by the grid its dimension's settings gave it (Pixelmon's drowned
+  world: ocean ruins, monuments and shipwrecks every 10 chunks); 1.21 spaces a vanilla structure set alike in every dimension. The loader writes
+  the grids that differ from 1.16's own beside the dimension (`data/<namespace>/legacyconnector/structure_spacing_1165/<path>.json`, keyed by the
+  1.16 structure feature; stronghold rings too), and when that dimension's chunk map makes its structure state, its copy of each such set gets the
+  grid, the rest of 1.21's placement kept (frequency, exclusion zone, spread type; `StructureSpacing1165`, mixin
+  `ChunkMapStructureSpacing1165Mixin`). Grids equal to 1.16's own keep 1.21's, as the overworld does. Settings that only code registers are not
+  covered. Unit and loader tests; not seen in a client (Pixelmon 9.1.13, the one such dimension in the test sets, does not construct here yet).
+- Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
+  after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
+  there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario
+  `maps1165-palettes` (Xaero's World Map starts, and JourneyMap's own 1.16 chunk reader reads a palette section block for block).
 - Structure starts: a 1.16 feature's starts are found through the structures of the world made with it; `settings.structures()` of a biome lists the
   structures whose biomes hold it (since 1.18 structures name their biomes); the superflat structure map is kept but not read.
   A start a mod stores (`setStartForFeature`) is kept under the 1.21.1 structure it was generated as (else the feature's first structure);
@@ -425,7 +513,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - Block and item members (2026-12-17), not checked in a game client: a call of `state.getExpDrop` or `block.getExpDrop` with the 1.16 enchantment levels asks with a tool carrying those levels (on a server level the tool's experience effects apply, as when a block is broken). `getOffsetType` tells `XYZ` from `XZ` by whether the offset function moves blocks up or down. `onPlantGrow` turns grass, farmland, mycelium and podzol into dirt as Forge 36 did; 1.21.1 never calls a 1.16 override of it. A block's `canCreatureSpawn` override is asked where Forge 36 asked it, in the on-ground spawn check about the block under the mob (mixin `LegacyBlockSpawnRuleMixin`); a call of it without an override, and its super call, answer the state's spawn predicate. `getSmeltingExperience` was never called by Forge 36 either. `BaseSpawner` calls find their level and place through the spawner's owner; a mod's own `BaseSpawner` subclass answers with its own `getLevel()`/`getPos()` (1.16 made subclasses implement them; the class is marked, `mark:` rows of `forward/1.16.5/mc-bridges.tsv`); `setNextSpawnData` sets the field and asks for a block update instead of 1.21.1's protected method. Not adapted: `ItemStack.deserializeNBT`, `Item.category` (creative tabs).
 - Other Minecraft members (2026-12-17, round 3), not checked in a game client: a legacy `setItem(slot, stack)` keeps the menu's current state id (a packet's new id is not taken over); `isSynched` is always true. A 1.16 fish bucket plays the fish bucket sound. A pattern made with `BannerPattern.create` is offered on a loom through its `pattern_item/` tag (round 4). `ProcessorLists` constants answer the game's processor lists from the built-in registries, with no server needed (`WorldgenData1165.processorList`). `TagsProvider.TagAppender.add(values...)` looks each value up in the built-in registries (data generation only).
 - Members and hooks (2026-12-18, round 4, wide rows), not checked in a game client:
-  - Forge 36 overrides NeoForge never calls: `Item.isShield` (a mixin around `canPerformAction(SHIELD_BLOCK)` in `isBlocking` and the shield damage, so a mod shield that does not extend `ShieldItem` blocks again), `Block.canBeReplacedByLeaves`/`canBeReplacedByLogs` (vanilla's tree feature and trunk placers ask them), `addHitEffects`/`addDestroyEffects`/`getFogColor` (client block extensions registered for blocks that override them), `MobEffect.shouldRender`/`shouldRenderHUD`/`shouldRenderInvText` (client mob effect extensions), `Item.onUsingTick` (bridged to `onUseTick`), `LivingEntity.canStandOnFluid(Fluid)` (bridged to the `FluidState` form). Their super calls answer Forge 36's defaults.
+  - Forge 36 overrides NeoForge never calls: `Item.isShield` (a mixin around `canPerformAction(SHIELD_BLOCK)` in `isBlocking` and the shield damage, so a mod shield that does not extend `ShieldItem` blocks again), `Block.canBeReplacedByLeaves`/`canBeReplacedByLogs` (vanilla's tree feature and trunk placers ask them), `addHitEffects`/`addDestroyEffects`/`getFogColor` (client block extensions registered for blocks that override them), `MobEffect.shouldRender`/`shouldRenderHUD`/`shouldRenderInvText` and the effect's own drawing, `renderInventoryEffect` (in the inventory's text pass, before the text is asked for, as Forge 36 did) and `renderHUDEffect` (where the HUD queues the vanilla icon, handed the in-game GUI; seen in a client with Eidolon, scenario `effect1165-render-hooks`) (client mob effect extensions), `Item.onUsingTick` (bridged to `onUseTick`), `LivingEntity.canStandOnFluid(Fluid)` (bridged to the `FluidState` form). Their super calls answer Forge 36's defaults.
   - Removed or retyped members, which mods' mixin accessors and invokers reach through the same rows: `BaseSpawner.isNearPlayer()`/`delay()`/`spawnPotentials` (a live list view; written back as a weighted list, each entry with the weight it was made or read with) and a mod spawner's `broadcastEvent(int)`, `getLevel()`, `getPos()`; `AbstractFurnaceBlockEntity.canBurn(Recipe)` (1.16's rule); `Mob.lootTable` (as a `ResourceLocation`); `LevelRenderer.skyFormat` (`POSITION`); `LivingEntity.flyingSpeed` (a written value is kept on the entity and answers `getFlyingSpeed()`; on a player, whose `getFlyingSpeed()` is its own, it answers for that tick's movement unless the player flies by abilities, and `aiStep` clears it at its end, as 1.19.2 reset the field); a write of `Item.category` (the creative tab); `ItemTags`/`BlockTags`/`FluidTags`/`EntityTypeTags.getWrappers()` (the host's named tags plus those mods bound); `Entity.killed` (`killedEntity`, an override answers true); `forceAddEffect(effect)` (no source); `ItemStack.deserializeNBT` (the saved stack's components, same item only); `AbstractFish.checkFishSpawnRules` (1.16's rule: water at the position and above it).
   - Banner patterns made with `BannerPattern.create` become data of the generated pack (`data/minecraft/banner_pattern/<file>.json`, its `pattern_item/<file>` tag, and `no_item_required` for a pattern without an item); `BannerPattern.byHash` and `getHashname` know a mod's code. A saved 1.16 banner that names a mod pattern by its code gets that pattern's id in the world upgrade (mixin `LegacyBannerUpgrade1165Mixin`; not checked in a game client).
   - Vanilla maps NeoForge reads from data maps (every in-place version): what hosted legacy mods put in `GiveGiftToHero.gifts`, `ComposterBlock.COMPOSTABLES` and `AxeItem.STRIPPABLES` is written to NeoForge's `raid_hero_gifts`, `compostables` and `strippables` data maps in the generated pack.
@@ -602,7 +690,7 @@ Round 6 of the same area (2026-12-18, offline survey and unit tests, not a clien
 - **Noise settings:** `NoiseSamplingSettings` and `NoiseSlideSettings` stand in; 1.16's `new NoiseSettings(height, sampling, slides, sizes, densityFactor, densityOffset, ...)` makes 1.21.1's record (heights and cell sizes) and keeps the rest beside it, so a generator that reads `densityFactor`, `densityOffset`, `randomDensityOffset`, `useSimplexSurfaceNoise`, `islandNoiseOverride`, `isAmplified`, the sampling or the slides back gets its own values; the game's settings answer 1.16 vanilla's (nether and end by their sizes, else the overworld; checked against the 1.16.5 game). `getBedrockRoofPosition`/`getBedrockFloorPosition` answer 1.16's for the kind of world, `NoiseGeneratorSettings.BUILTIN_OVERWORLD` is the game's overworld settings. Not adapted: 1.16's `NoiseGeneratorSettings` constructor and its `overworld`/`nether`/`end` factories (they need a 1.18 noise router built from 1.16 values).
 - **Block placers:** `BlockPlacerType` (1.16 and 1.17) stands in; mods register theirs through `ForgeRegistries.BLOCK_PLACER_TYPES` (a registry of the layer, not synced), and a mod placer's `type()` names its codec when a random patch configuration is written or read as data.
 - **Chunk sections:** 1.16 sections knew their bottom y and a chunk had sixteen of them (section y 0 to 15). `getSections()` answers that view of the chunk (null outside the chunk's height, 1.16's empty section), `getOrCreateSection(sectionY)` the section at that section y (stage A2 had passed 1.16's section y on as 1.17's index from the chunk's bottom: 64 blocks too low in the overworld), `getHighestSection()` the highest with blocks, `new ChunkSection(y)` an empty section; each is noted in a weak side table that `bottomBlockY()` reads (0, with one warning, for a section no 1.16 call handed out).
-- **A mod's own chunks and sections:** a 1.16 subclass of the chunk section (`super(bottomY)`, Create's `WrappedChunkSection`) builds 1.21.1's section with the biome registry and records its bottom y; 1.16's `(bottomY, nonEmpty, ticking, fluids)` constructor makes an empty section. A 1.16 subclass of the chunk may pass no world (`super(null, pos, biomes)`, Create's `EmptierChunk` for its simulated contraption world): 1.21.1's chunk needs one for its height and biome registry, so it gets the world being played (the server's overworld, on a client without a server the client's level) without being added to it. `chunk.replaceWithPacketData(biomes, buf, tag, mask)` reads the packet as 1.21.1 does (every section) and fills the biomes from the 1.16 container; the packet's block entities are not added (1.21.1 hands them to a consumer the 1.16 call has no access to). `heightmap.setRawData(longs)` (Pixelmon's spawning heightmap) copies the longs into the heightmap's own storage. Client scenario `create1165-sections`.
+- **A mod's own chunks and sections:** a 1.16 subclass of the chunk section (`super(bottomY)`, Create's `WrappedChunkSection`) builds 1.21.1's section with the biome registry and records its bottom y; 1.16's `(bottomY, nonEmpty, ticking, fluids)` constructor makes an empty section. A 1.16 subclass of the chunk may pass no world (`super(null, pos, biomes)`, Create's `EmptierChunk` for its simulated contraption world): 1.21.1's chunk needs one for its height and biome registry, so it gets the world being played (the server's overworld, on a client without a server the client's level) without being added to it. `chunk.replaceWithPacketData(biomes, buf, tag, mask)` reads the packet as 1.21.1 does (every section) and fills the biomes from the 1.16 container; 1.16's network handler added the packet's block entities after the client cache's call, 1.21.1 hands them only to that call's consumer: when a mod's own cache replaces the chunk inside that call (SecurityCraft's camera chunks), the same consumer adds them (`ClientChunkCachePacketBlockEntitiesMixin`; a chunk a mod fills from data of its own, Structurize's blueprint chunk, gets none, as in 1.16). Unit test only. `heightmap.setRawData(longs)` (Pixelmon's spawning heightmap) copies the longs into the heightmap's own storage. Client scenario `create1165-sections`.
 - **Palettes from NBT:** `palette.read(list)` through 1.16's palette interface (Xaero's World Map reading its region files) reads a hash palette made with its NBT functions; `container.read(paletteList, longs)` (JourneyMap reading chunk NBT) decodes 1.16's `{palette, data}` layout with 1.21.1's section codec (the same packing) and copies the 4096 states into the container (`PaletteRead1165Test`).
 
 Link numbers (strict, the same jars measured on `637d6c665` and after): ATM 6 169 -> **170 of 343** (Waystones), Modrinth top 400 244 -> **251 of 441** (Butcher's Delight, Dynamic Trees Plus, Waystones, Better Village, End Remastered, Spooky Trees, and one jar that waited only on another mod); no jar lost. Fewer gaps in jars still blocked, among them Twilight Forest (13 lines fewer), Bumblezone, Repurposed Structures, MTR and IDAS.
@@ -645,6 +733,39 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
   element, position, ground level, rotation, box and junctions, so a mod's own pool piece class places and saves them.
 - **Mansions and monuments of a mod:** a mod's own mansion fills its cobblestone foundation in 1.21.1's post-placement step; a mod's own monument read
   back from a chunk gets its rooms built again, as 1.21.1 does for its own (`StructureStartMonument1171Mixin`).
+
+1.16 terrain for world types (row 94, 2026-12-20; unit tests against 1.16.5's numbers, offline check and a hidden client with Quark):
+
+- **What changed.** A 1.16 world type builds `new NoiseChunkGenerator(source, seed, settings)` or a subclass of it (Quark's realistic type
+  overrides `fillNoiseColumn`). That became 1.21.1's noise generator, whose density router never calls 1.16's column method, so such worlds had
+  1.21 terrain. A world made now runs 1.16's own steps in front of the mod's generator (`v1_16_5/world/NoiseGenerator1165`,
+  `NoiseTerrain1165`):
+  - noise: 1.16's noises seeded from the world seed in 1.16's order, the mod's `fillNoiseColumn` override per noise column (else 1.16's 5x5
+    depth and scale blend), 1.16's trilinear interpolation, stone and water to the sea level; structures adapt the terrain through 1.21.1's
+    beardifier (the same kernel 1.16 used);
+  - surface: each column's 1.16 surface builder with 1.16's surface noise and chunk random, then 1.16's bedrock floor at y 0;
+  - carvers: 1.16's carver loop (`GeneratorBridge1165.defaultCarvers`, no aquifers, as 1.16 had none);
+  - heights for structures and spawn: 1.16's column, y 0 to 256 inside the level's -64 to 320 (below y 0 stays empty: 1.21 features that ask for
+    y < 0 find no stone and place nothing);
+  - biomes: 1.16's overworld biome source answers 1.16's biome layers (`Layers.getDefaultLayer`, hash-tested against 1.16.5). Terrain depth and
+    scale are read by the 1.16 biome number (1.16.5's own table), because 1.18 folded several 1.16 biomes into one (mountain_edge and mountains
+    are both windswept_hills now); a mod's biome uses its recorded or inferred depth and scale.
+  A mod's calls of 1.16's noise generator members (`sampleAndClampNoise`, `getRandomDensity`, `fillNoiseColumn`, `islandNoise`, `chunkCountY`,
+  `settings`, `BIOME_WEIGHTS`) answer from that terrain (rows in `forward/1.16.5/mc-calls.tsv` and `mc-fields.tsv`); Quark's realistic generator
+  links with none of them soft any more.
+- **Old worlds keep their terrain.** The world type's saved generator carries `terrain_1165: true` (the presets write it) and the overworld
+  biome source `layers_1165: true`. A world saved without them, made under the layer before this change, keeps the 1.21 terrain and biomes it
+  was generated with, so its new chunks meet its old ones without seams. Only new worlds get 1.16 terrain.
+- **Not covered.** A generator with its own `fillFromNoise` (Lost Cities) keeps its own steps (its calls of the members above do answer from 1.16
+  terrain); a generator over 1.21.1's climate biome source keeps 1.21 terrain (its biomes follow it); dimensions made in code
+  (`legacyconnector:code_dimension`) and data-driven 1.16 dimensions are unchanged (`Terrain1165`). The Architectury world types stay a partial
+  loss: the default overworld has no depth and scale.
+- **Checked.** `NoiseTerrain1165Test` compares density columns and a 182-column height hash with 1.16.5's own noise classes and layer stack
+  (two seeds, normal and large biomes: exact); `NoiseGenerator1165Test` (old and new saves, the filled chunk's heights, bedrock, nothing below
+  y 0), `DefaultCarvers1165Test`. Client scenario `quark1165-realistic` (hidden, muted, with the performance mods including C2ME): the hosted
+  generator runs Quark's columns, 49 of 49 sampled biomes are the layers', 49 of 49 surface columns stand where the generator says, no block
+  below y 0, a full bedrock floor, no linkage error. Chunk rate (`quark1165-normal-rate`, same mods and measure, 144 chunks to full status):
+  1.16 terrain 5.4 s, the game's 1.21 overworld 7.1 s, so no cache was needed. Not played by hand.
 
 World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and server runs, not a client):
 

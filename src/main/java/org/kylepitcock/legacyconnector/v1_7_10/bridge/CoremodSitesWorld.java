@@ -1109,7 +1109,12 @@ public final class CoremodSitesWorld {
         var ref = LAST_VIEW.get();
         var last = ref == null ? null : ref.get();
         if (last != null && last.mcc$modern() == chunk && last.worldObj == world) return last;
+        // kept with the chunk while a collision coremod is listed (see ChunkViewAnchor): the same object World.getChunkFromChunkCoords hands out
+        boolean anchor = chunk instanceof org.kylepitcock.legacyconnector.core.ChunkViewAnchor && CoremodSitesCollision.CHANGE_ALLOWED.listed();
+        if (anchor && ((org.kylepitcock.legacyconnector.core.ChunkViewAnchor) chunk).mcc$anchoredView() instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk kept
+                && kept.worldObj == world) return kept;
         var c = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(world, chunk);
+        if (anchor) ((org.kylepitcock.legacyconnector.core.ChunkViewAnchor) chunk).mcc$anchorView(c);
         LAST_VIEW.set(new java.lang.ref.WeakReference<>(c));
         return c;
     }

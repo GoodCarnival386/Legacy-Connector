@@ -35,25 +35,6 @@ class Datagen1201Test implements Opcodes {
         return m;
     }
 
-    /** A run-time enum in a package called datagen keeps values(): its array type is the enum's, judged as the enum, not by the package name. */
-    @Test
-    void enumInADatagenPackageKeepsItsValues() {
-        String e = "mod/datagen/types/WoodKinds";
-        ClassNode kinds = cls(e, "java/lang/Enum");
-        kinds.access |= ACC_ENUM | ACC_FINAL;
-        kinds.fields.add(new FieldNode(ACC_PRIVATE | ACC_STATIC | ACC_FINAL | ACC_SYNTHETIC, "$VALUES", "[L" + e + ";", null, null));
-        MethodNode values = new MethodNode(ACC_PUBLIC | ACC_STATIC, "values", "()[L" + e + ";", null, null);
-        values.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, e, "$VALUES", "[L" + e + ";"));
-        values.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "[L" + e + ";", "clone", "()Ljava/lang/Object;", false));
-        values.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "[L" + e + ";"));
-        values.instructions.add(new InsnNode(ARETURN));
-        values.maxStack = 1;
-        kinds.methods.add(values);
-        Datagen1201.Stats stats = Datagen1201.apply(List.of(kinds));
-        assertEquals(4, values.instructions.size(), stats.emptied.toString());
-        assertFalse(stats.emptied.contains(e + ".values()[L" + e + ";"), stats.emptied.toString());
-    }
-
     /** A subclass of another jar's builder-nested parameter class is run-time code; one of its builder's result class is data generation. */
     @Test
     void subclassOfAnotherJarsBuilderParamsIsKept() {
@@ -229,6 +210,21 @@ class Datagen1201Test implements Opcodes {
 
         assertEquals(2, stats.classes);
         assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
+    }
+
+    /** An enum in a package called datagen is a type of the mod used at run time (Supplementaries' wood types): its values() casts an array of the enum and stays. */
+    @Test
+    void enumValuesInDatagenPackageIsKept() {
+        ClassNode wood = cls("m/datagen/types/WoodTypes", "java/lang/Enum");
+        wood.access |= ACC_ENUM | ACC_FINAL;
+        MethodNode values = method(wood, ACC_PUBLIC | ACC_STATIC, "values", "()[Lm/datagen/types/WoodTypes;", null, null);
+        values.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, "[Lm/datagen/types/WoodTypes;", "clone", "()Ljava/lang/Object;", false));
+        ClassNode provider = cls("m/datagen/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
+        int before = values.instructions.size();
+
+        Datagen1201.apply(List.of(wood, provider));
+
+        assertEquals(before, values.instructions.size());
     }
 
     @Test
