@@ -208,4 +208,16 @@ public final class WorldMembers1182 {
         org.kylepitcock.legacyconnector.v1_16_5.migrate.LevelChunks1165.noteBottom(section, net.minecraft.core.SectionPos.sectionToBlockCoord(sectionY));
         return section;
     }
+
+    /**
+     * {@code super.randomizePose(stand, random)} from a 1.18.2 armor stand item's override: the base the layer restores for 1.19.2
+     * ({@code ArmorStandItemRandomizePose1192Mixin}) is empty, as 1.21.1's own stands get no tilt either.
+     */
+    public static void basePose(net.minecraft.world.item.ArmorStandItem item, net.minecraft.world.entity.decoration.ArmorStand stand, java.util.Random random) {
+    }
+
+    /** 1.18.2's static {@code DigDurabilityEnchantment.shouldIgnoreDurabilityDrop(stack, level, Random)}: the 1.20.1 rule, with the random as a source. */
+    public static boolean ignoreDurabilityDrop(net.minecraft.world.item.ItemStack stack, int level, java.util.Random random) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop(stack, level, Random1182.source(random));
+    }
 }
