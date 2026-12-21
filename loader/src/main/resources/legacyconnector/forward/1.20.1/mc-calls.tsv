@@ -987,6 +987,7 @@ net/minecraft/world/entity/SpawnPlacementType	valueOf	(Ljava/lang/String;)Lnet/m
 net/minecraft/world/level/levelgen/structure/StructureType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/StructureType;	MiscCompat	registerStructureType	-
 com/mojang/datafixers/DataFixerBuilder	buildUnoptimized	()Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildUnoptimized	-
 com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
+com/mojang/datafixers/DataFixerBuilder	build	(Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
 com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
 # getSchema(Integer.MAX_VALUE - 1) and the like ask for the newest schema; a 1.20.1 mod can know 1.20.1's at most (a guard refusing newer games)
 com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Schema;	MiscCompat	dataFixerSchema	(Lcom/mojang/datafixers/DataFixer;I)Lcom/mojang/datafixers/schemas/Schema;
@@ -2328,3 +2329,5 @@ net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancemen
 net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	ClientCompat	drawForgePingInfo	-
 # 1.18.2's public 4-argument InteractWithDoor.closeDoorsThatIHaveOpenedOrPassedThrough, put back private (InteractWithDoorLegacy1182Mixin): mods' calls
 net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyInteractWithDoor1182	closeDoorsThatIHaveOpenedOrPassedThrough
+# 1.16-1.18 NarratorChatListener.narrator (the text-to-speech, read by mods that speak their own text): the game narrator's
+org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	$get$narrator	()Lcom/mojang/text2speech/Narrator;	org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	narrator	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165;)Lcom/mojang/text2speech/Narrator;

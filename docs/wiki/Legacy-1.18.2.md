@@ -203,6 +203,13 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | Recipes and loot tables a mod's own pack serves (a pack filled at run time, a script mod's `kubejs/data` folder written in the pack's version) | `PackPaths1201.content` converts them as the loader converts a jar's files (`DataConverter1201`): a loot table's nested `name`, `set_nbt` and the like |
 | `Sheets` read before the registries are loaded (a mod's client class): decorated pot materials of patterns registered later were missing | `Sheets1201.flush` adds the missing pattern materials at client setup |
 | Item stack strings with a legacy potion tag in Patchouli books | rewritten to the 1.21.1 component form only when the native Patchouli reads the books; a hosted 1.18.2 Patchouli parses the tag form it was written for |
+| Forge 36-40 `ForgeHooksClient.onScreenPotionSize(screen)` (a mod laying out the inventory's effect list asks it every frame: JEED's effect tooltips over the inventory crashed the screen) | `ClientHooks1182.onScreenPotionSize`: posts NeoForge's `RenderInventoryMobEffects` (the legacy listeners' class) and answers the result they set (stage B row) |
+| `ConfiguredStructureFeature.spawnOverrides`, widened and replaced by a mod to add its mobs to a structure | a field of the same name on `ConfiguredStructureFeature1182`, read by its `spawnOverrides()` |
+| `ModelBakery.resourceManager` of the bakery `ModelBakeEvent` hands out (widened by mods that list model files) | a field of `ForgeModelBakery`: the game's resource manager |
+| FML's `AdvancedLogMessageAdapter` (NeoForge removed it) | a stand-in log4j message in the shim |
+| 1.18.2's `Pack.PackConstructor.create` without the `hidden` flag | a default method of `PackConstructor1192` (the pack is shown) |
+| Datafixer Upper 4's `DataFixerBuilder.build(Executor)` | the stage D row of DFU 5's `buildOptimized(Executor)` (`MiscCompat`) |
+| 1.16-1.18 `NarratorChatListener.narrator` (the text-to-speech, read by mods that speak their own text) | `$get$narrator` row: the game narrator's text-to-speech |
 | A load handler that calls a member another installed mod lacks (two mods whose versions do not match: Supplementaries 1.5.18 and Configured 2.0.1) | `LoadGuard1201` contains it and keeps the mod: leaving it out on the next launch would not help, and the original loader also failed only that part |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)

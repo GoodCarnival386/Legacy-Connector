@@ -472,7 +472,7 @@ public final class ReflectionCompat {
 
     private static volatile Field[] movedRegistryFields;
 
-    static Field[] withMovedRegistryFields(Class<?> owner, Field[] own) {
+    public static Field[] withMovedRegistryFields(Class<?> owner, Field[] own) {
         if (!owner.isInterface() || !owner.getName().equals("net.minecraft.core.Registry")) return own;
         Field[] moved = movedRegistryFields;
         if (moved == null) {

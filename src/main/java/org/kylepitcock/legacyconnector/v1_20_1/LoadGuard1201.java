@@ -663,7 +663,7 @@ public final class LoadGuard1201 {
      * NeoForge's, the layer's, nor a class of {@code modId} itself), else null. Such a link failure is a mismatch between two mods' versions: the class is
      * there and lacks the member, as it did on the original loader.
      */
-    static String otherModsMember(String modId, Throwable root) {
+    public static String otherModsMember(String modId, Throwable root) {
         if (!(root instanceof NoSuchMethodError || root instanceof NoSuchFieldError)) return null;
         String owner = memberOwner(root.getMessage());
         if (owner == null || hostOwned(owner)) return null;
