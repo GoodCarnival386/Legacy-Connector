@@ -12,3 +12,5 @@ net/minecraft/item/ItemStack	attemptDamageItem	(ILjava/util/Random;)Z	attemptDam
 net/minecraft/item/Item	getHarvestLevel	(Lnet/minecraft/item/ItemStack;Ljava/lang/String;)I	getHarvestLevel	(Lnet/minecraft/item/ItemStack;Ljava/lang/String;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/block/state/IBlockState;)I	0,1
 # 1.12's getCollisionBoxes names the entity that asks (null: none)
 net/minecraft/world/World	getCollisionBoxes	(Lnet/minecraft/util/math/AxisAlignedBB;)Ljava/util/List;	getCollisionBoxes	(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;)Ljava/util/List;	1
+# 1.11 made IRecipe.getRemainingItems answer a NonNullList: a mod's own override that answers an array gets the 1.12 bridge (the array is converted; calls have their own redirect)
+net/minecraft/item/crafting/IRecipe	getRemainingItems	(Lnet/minecraft/inventory/InventoryCrafting;)[Lnet/minecraft/item/ItemStack;	getRemainingItems	(Lnet/minecraft/inventory/InventoryCrafting;)Lnet/minecraft/util/NonNullList;	0	declarations

@@ -36,7 +36,9 @@ public class RenderPlayer extends RendererLivingEntity {
      * the modern model does not have those parts.
      */
     public static boolean mcc$partsReplaced(ModelBiped model) {
-        return model != null && (mcc$replaced(model.bipedHead) || mcc$replaced(model.bipedHeadwear) || mcc$replaced(model.bipedBody)
+        // The hat layer alone does not count: a mod that swaps only it (a suit mod's own overlay layer, FiskHeroes' ModelRendererHatLayer) keeps the
+        // stock body, and drawing such a player through the legacy renderer lost the suits (torso and arms only, wrong texture, #151)
+        return model != null && (mcc$replaced(model.bipedHead) || mcc$replaced(model.bipedBody)
                 || mcc$replaced(model.bipedRightArm) || mcc$replaced(model.bipedLeftArm) || mcc$replaced(model.bipedRightLeg) || mcc$replaced(model.bipedLeftLeg));
     }
 

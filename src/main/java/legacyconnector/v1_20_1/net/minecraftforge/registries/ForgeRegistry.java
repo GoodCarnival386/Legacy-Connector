@@ -352,6 +352,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             if (legacyconnector.v1_20_1.ForgeApi1201.vanillaOverride(w, k, value)) return;
             // a side-by-side copy registering an id its native build holds: the native entry stays
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(w, k)) return;
+            // another object under a name already taken: Forge 1.16 to 1.20.1 let it override, NeoForge throws ("Adding duplicate key"), which ended the
+            // mod's whole register handler (Immersive Engineering registers the items its add-ons' blocks build through its classes, Immersive Petroleum
+            // registers its own item for the same block: IE lost every item). The entry already there stays, which is the one Forge kept when the
+            // owner of the name loaded after the mod that registered it too; the caller goes on with the rest of its entries
+            if (w.containsKey(k)) {
+                duplicate(k);
+                return;
+            }
             try {
                 Registry.register(w, k, value);
             } catch (IllegalStateException frozen) {
@@ -362,6 +370,15 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
                 }
             }
         } else throw new UnsupportedOperationException("The registry " + mcc$key().location() + " cannot be written directly");
+    }
+
+    private static final java.util.Set<String> DUPLICATES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private void duplicate(ResourceLocation k) {
+        if (DUPLICATES_LOGGED.add(mcc$key().location() + " " + k))
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").warn(
+                    "Registry {}: a legacy mod registered another object under {}, which is taken; the first entry stays (Forge overrode it, NeoForge has no overrides)",
+                    mcc$key().location(), k);
     }
 
     /** Entries registered directly while their registry was frozen, per registry; {@link ForgeRegistryWrapper#flushDeferred} writes them. */

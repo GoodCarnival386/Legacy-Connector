@@ -30,8 +30,12 @@ Forge's `AchievementPage`) lives on the 1.12.2 shim, and the mods' achievements 
 one tab per achievement page, parent chains kept, the advancement awarded when the mod's code calls `EntityPlayer.addStat(achievement)` (`v1_11_2/bridge/Achievements1112`),
 the game's toast and chat line in place of the old banner. `StatisticsManager(Server).hasAchievementUnlocked` / `canUnlockAchievement` read the player's record; a vanilla
 achievement counts as earned when its modern advancement is (a mod achievement below "Getting Wood" can be earned). Not translated: the old achievement screen
-(`GuiAchievements`: the advancements screen shows them), `StatisticsManagerServer.getProgress`/`setProgress` (progress objects), and on a client
-`hasAchievementUnlocked` answers false (the record is on the server).
+(`GuiAchievements`: the advancements screen shows them) and on a client `hasAchievementUnlocked` answers false (the record is on the server).
+Statistic progress (`StatisticsManager.getProgress`/`setProgress`, `StatBase.setSerializableClazz`, `IJsonSerializable`, `JsonSerializableSet`) is kept
+per player as 1.11.2 kept it: one value object the mod changes in place, saved as JSON in the player's persisted data when the player is saved
+(`v1_11_2/bridge/StatProgress1112`), so Biomes O' Plenty's "explore all biomes" achievement counts the biomes visited across restarts and deaths.
+`Biome.EXPLORATION_BIOMES_LIST` holds the 36 biomes of 1.11.2's Adventuring Time (read from 1.11.2's `Biome` class; the 1.12.2 adventuring_time
+advancement lists the same ones).
 
 ## Results (offline probe, 2026-12-18)
 
@@ -55,6 +59,18 @@ achievement counts as earned when its modern advancement is (a mod achievement b
   does, and super calls reach 1.11's empty base method. Also `RenderLiving.setLightmap(entity, partialTicks)` (1.12 dropped the unused partial ticks),
   `NetHandlerPlayServer.disconnect(String)`, `BlockEvent.PlaceEvent.getItemInHand()`, `ClientRegistry.registerTileEntity(class, id, renderer)` and
   `GameRegistry.registerTileEntityWithAlternatives` (only the id is registered: the alternative ids only loaded worlds of older mod versions).
+- Since fixed as well (2026-12-21, the stubs of the most used mods): the 1.11 forms of `ItemDye.applyBonemeal`, `ForgeEventFactory.onApplyBonemeal`
+  and `BonemealEvent` (no hand, 1.12 added it), `FluidUtil.interactWithFluidHandler(stack, handler, player)` (fill the held container, else empty it,
+  the result stowed in the player's inventory), `PlayerList.addOp`/`removeOp`, `SoundEvent.registerSound(String)` (registered in the sound registry, as
+  Forge 1.11 backed that registry), `ModelDynBucket.LOCATION`, `EntityAnimal.getPlayerInLove()` (1.12 `getLoveCause`), the statistic progress above;
+  bridge rows for `EntityLivingBase.moveEntityWithHeading(strafe, forward)` (1.12 `travel(strafe, vertical, forward)`), `GuiListExtended$IGuiListEntry`'s
+  `drawEntry` (1.12 added the partial ticks) and `setSelected` (1.12 `updatePosition`); class renames `BossInfoLerping` -> `BossInfoClient` and
+  `tileentity.RenderItemFrame` -> `entity.RenderItemFrame`; JEI 4.0-4.2 names on the JEI 4 API (`registerNbtInterpreter`, the `Class` form of
+  `IModIngredientRegistration.register`, `ICraftingGridHelper.setInputStacks`/`setOutput`). The stubs of the 1.11.2 set went from 137 to 104 (Biomes
+  O' Plenty, Blood Magic, Botania, Mekanism, Mystical Agriculture, Quark, Ice and Fire). Left on purpose: Ice and Fire 1.2.1's dragon dens
+  (`MapGenDragonDens`) call `MathHelper.floor_double`, `World.getBiomeGenForCoords` and `MapGenBase.worldObj` by their 1.10 MCP names, so they fail
+  on real Forge 1.11.2 too; Botania's `GuiAchievements` button (no achievement screen); Mekanism's OBJ model calls with Guava's `Optional` (1.12 Forge
+  switched to `java.util.Optional`), still open. Not tested in a game client.
 - With the missing dependencies fetched (AutoRegLib, LLibrary, Tesla Core Lib): 54 of 61 link. Left: ReplayMod (Mixin launcher internals,
   `GlobalProperties`, `MixinPlatformManager.addContainer`), Clumps (needs a 1.11 library build not in the set).
 

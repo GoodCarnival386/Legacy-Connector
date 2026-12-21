@@ -1513,6 +1513,11 @@ public final class InjectionRepair {
             return new MethodInsnNode(Opcodes.INVOKESTATIC, PACKS_1192, "legacySource", "(" + MODERN_SOURCE + ")" + LEGACY_SOURCE, false);
         }
         if (now.getSort() != Type.OBJECT) return null;
+        if (now.getInternalName().equals("net/minecraft/core/HolderLookup$Provider") && was.getDescriptor().equals("Lnet/minecraft/core/RegistryAccess;")) {
+            // 1.21.1 recipes take the lookup provider where 1.20.1 took the registry access (the provider is the access in a running game)
+            return new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/RetypedCaptures1201", "registryAccess",
+                    "(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/core/RegistryAccess;", false);
+        }
         if (now.getInternalName().equals("net/minecraft/world/level/saveddata/maps/MapId") && was.getSort() == Type.INT) {
             return new MethodInsnNode(Opcodes.INVOKEVIRTUAL, now.getInternalName(), "id", "()I", false);
         }
@@ -1581,8 +1586,9 @@ public final class InjectionRepair {
         String name = m.group(2);
         String desc = m.group(3);
         if (desc != null && desc.indexOf(')') < 0) return Outcome.KEEP;
-        if (unmappedOrSynthetic(name) && !movedIntoHost) return Outcome.KEEP;
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
+        // a compiler-named method (lambda$new$5) keeps its selector, unless a table row names its 1.21.1 counterpart for the handler's arguments
+        if (unmappedOrSynthetic(name) && !movedIntoHost && !syntheticRow(owners, name, desc != null ? desc : hint != null ? hint : capturedVoidDesc(handler), idx)) return Outcome.KEEP;
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
             HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, TargetRemap.renamed(owner, name, idx.allSupers(owner))) : null;
@@ -1599,6 +1605,12 @@ public final class InjectionRepair {
     private static final Pattern UNMAPPED = Pattern.compile("^(m|f)_\\d+_$|^(method|field)_\\d+$|^func_\\d+_\\w+$");
 
     /** Names the proof does not judge: synthetic members of vanilla, and SRG or intermediary names that no table moved (a name that is not Mojang's proves nothing). */
+    private static boolean syntheticRow(List<String> owners, String name, String oldDesc, HostIndex idx) {
+        if (oldDesc == null || !name.startsWith("lambda$")) return false;
+        for (String owner : owners) if (idx.hasClass(owner) && TargetRemap.method(owner, name, oldDesc, idx.allSupers(owner)) != null) return true;
+        return false;
+    }
+
     private static boolean unmappedOrSynthetic(String name) {
         return name.startsWith("lambda$") || name.startsWith("access$") || UNMAPPED.matcher(name).matches();
     }
@@ -1732,6 +1744,8 @@ public final class InjectionRepair {
                 // matches(CraftingInput, Level))
                 String kept = keptPrefixOverload(injector, handler, a, desc, decl, idx::allSupers);
                 if (kept != null) return Outcome.repair(prefix + name + kept, List.of());
+                String widened = widenedOverload(injector, handler, desc, decl, idx::allSupers);
+                if (widened != null) return Outcome.repair(prefix + name + widened, List.of());
                 return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
             }
             List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions(desc, c.get(0));
@@ -1914,6 +1928,8 @@ public final class InjectionRepair {
         String selector = prefix + (re.newName() != null ? re.newName() : name) + re.newDesc();
         if (MODIFY_VARIABLE.equals(injector)) {
             if (headParameter(a, handler, desc, re)) return Outcome.repair(selector, List.of());
+            Outcome followed = paramLocalsVariable(idx, handler, a, name, desc, re, selector);
+            if (followed != null) return followed;
             // a @ModifyVariable of a value selected by type and ordinal only (no index, name or argsOnly; the handler takes the value alone) where the
             // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
             if (ha.length != 1 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
@@ -1947,6 +1963,92 @@ public final class InjectionRepair {
         if (!REDIRECT.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
         for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
         return Outcome.remap(selector, re.capturing(natural));
+    }
+
+    /**
+     * A {@code @ModifyVariable} selecting a value by type and ordinal (no index, name or argsOnly, no sugar) in a target whose row maps that type's
+     * variables through the argmap ({@link TargetRemap.Entry#paramLocals}): the ordinal is recounted for the new method (an old parameter the row passes on
+     * keeps its variable, the body's own variables keep their order after the parameters), and one that selected a parameter 1.21.1 no longer takes is
+     * dead (there is no such value to replace). The handler may also capture the target's old parameters after the value: Mixin accepts any prefix of the
+     * target's parameters, so the ones the new method still passes in place stay and trailing ones the new method lacks are cut from the handler when its
+     * body never reads them. Null when the row or the handler does not fit.
+     */
+    private static Outcome paramLocalsVariable(HostIndex idx, MethodNode handler, AnnotationNode a, String name, String desc, TargetRemap.Entry re,
+            String selector) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length == 0 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.paramLocals(ha[0])) return null;
+        if (!(value(a, "ordinal") instanceof Integer ordinal) || ordinal < 0) return null;
+        if (handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
+        Type t = ha[0];
+        Type[] oldArgs = Type.getArgumentTypes(desc);
+        Type[] newArgs = Type.getArgumentTypes(re.newDesc());
+        List<Integer> oldOfType = new ArrayList<>();
+        List<Integer> newOfType = new ArrayList<>();
+        for (int i = 0; i < oldArgs.length; i++) if (oldArgs[i].equals(t)) oldOfType.add(i);
+        for (int i = 0; i < newArgs.length; i++) if (newArgs[i].equals(t)) newOfType.add(i);
+        int newOrdinal;
+        if (ordinal < oldOfType.size()) {
+            int p = oldOfType.get(ordinal);
+            int j = re.passedAs(p);
+            if (j < 0 || j >= newArgs.length || !newArgs[j].equals(t))
+                return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the variable the injector replaces is its parameter " + p
+                        + ", which the new method no longer takes");
+            newOrdinal = newOfType.indexOf(j);
+        } else {
+            newOrdinal = ordinal - oldOfType.size() + newOfType.size();
+        }
+        int captured = ha.length - 1;
+        if (captured > oldArgs.length) return null;
+        int keep = 0;
+        while (keep < captured && keep < newArgs.length && ha[1 + keep].equals(oldArgs[keep]) && re.passedAs(keep) == keep && newArgs[keep].equals(oldArgs[keep])) keep++;
+        for (int k = keep; k < captured; k++) if (!ha[1 + k].equals(oldArgs[k])) return null;
+        if (keep < captured && !unreadTrailingParameters(handler, 1 + keep)) return null;
+        String gone = callGone(idx, singleAt(a));
+        if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
+        if (keep < captured) dropTrailingParameters(handler, 1 + keep);
+        setValue(a, "ordinal", newOrdinal);
+        return Outcome.repair(selector, List.of());
+    }
+
+    /** True when the handler's parameters from index {@code from} on are never read or written in its body (and carry no local annotations). */
+    private static boolean unreadTrailingParameters(MethodNode handler, int from) {
+        if (handler.instructions == null || handler.visibleLocalVariableAnnotations != null || handler.invisibleLocalVariableAnnotations != null) return false;
+        int[] range = trailingSlots(handler, from);
+        for (AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+            int v = in instanceof VarInsnNode var ? var.var : in instanceof org.objectweb.asm.tree.IincInsnNode inc ? inc.var : -1;
+            if (v >= range[0] && v < range[1]) return false;
+        }
+        return true;
+    }
+
+    /** First slot of parameter {@code from} and the first slot after the last parameter. */
+    private static int[] trailingSlots(MethodNode handler, int from) {
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        int slot = (handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        int first = -1;
+        for (int i = 0; i < args.length; i++) {
+            if (i == from) first = slot;
+            slot += args[i].getSize();
+        }
+        return new int[] {first < 0 ? slot : first, slot};
+    }
+
+    /** Cuts the handler's parameters from index {@code from} on (unread, see {@link #unreadTrailingParameters}); its later locals move down. */
+    private static void dropTrailingParameters(MethodNode handler, int from) {
+        int[] range = trailingSlots(handler, from);
+        int width = range[1] - range[0];
+        for (AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof VarInsnNode var && var.var >= range[1]) var.var -= width;
+            else if (in instanceof org.objectweb.asm.tree.IincInsnNode inc && inc.var >= range[1]) inc.var -= width;
+        }
+        if (handler.localVariables != null) {
+            handler.localVariables.removeIf(lv -> lv.index >= range[0] && lv.index < range[1]);
+            for (var lv : handler.localVariables) if (lv.index >= range[1]) lv.index -= width;
+        }
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        if (handler.parameters != null && handler.parameters.size() > from) handler.parameters.subList(from, handler.parameters.size()).clear();
+        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(args, from));
+        handler.signature = null;
     }
 
     /**
@@ -2101,6 +2203,30 @@ public final class InjectionRepair {
         // a generic bridge (matches(RecipeInput, Level) next to matches(CraftingInput, Level)) takes supertypes of the real method's parameters
         if (found.size() > 1) found.removeIf(d -> found.stream().anyMatch(e -> !e.equals(d) && widens(d, e, supers)));
         return found.size() == 1 ? found.get(0) : null;
+    }
+
+    /** Injectors whose handler sees the arguments or the result of an inner call, never the target method's own parameters (unless a {@code @Local} says so). */
+    private static final Set<String> INNER_CALL_INJECTORS = Set.of(REDIRECT, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", MODIFY_RETURN, "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;",
+            "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;", "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;",
+            "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+
+    /**
+     * The one overload that is {@code oldDesc} with parameters widened to a supertype ({@code applySplash(List, Entity)} became {@code (Iterable, Entity)}),
+     * same return type, for an injector whose handler never sees the target's parameters (it works on an inner call, no {@code @Local} capture), so the
+     * wider type changes nothing it reads. Null when not exactly one.
+     */
+    static String widenedOverload(String injector, MethodNode handler, String oldDesc, List<String> decl, java.util.function.Function<String, List<String>> supers) {
+        if (!INNER_CALL_INJECTORS.contains(injector)) return null;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (hasParamAnnotations(handler, 0, ha.length)) return null;
+        String found = null;
+        for (String d : decl) {
+            if (d.equals(oldDesc) || !Type.getReturnType(d).equals(Type.getReturnType(oldDesc)) || !widens(d, oldDesc, supers)) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
     }
 
     /** Whether every parameter of {@code bridge} is the one of {@code real} or a supertype of it (and one differs). */

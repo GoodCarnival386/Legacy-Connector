@@ -30,6 +30,11 @@ public final class LegacyJar {
     public final List<LegacyModDecl> mods = new ArrayList<>();
     /** ModLauncher transformation service classes of a 1.20.1 service jar without mod metadata ({@code transform.LegacyServices1201}); run by the runtime. */
     public final List<String> transformationServices = new ArrayList<>();
+    /**
+     * The id of a service jar without mod metadata (its manifest's {@code Automatic-Module-Name}, else {@code Implementation-Title}, lower case),
+     * so that the engine list can name it (MixinBootstrap, SerializationIsBad); null for other jars.
+     */
+    public String serviceId;
     /** Value of the FMLCorePlugin manifest attribute, if the jar ships a coremod. */
     public String coreModClass;
     public boolean coreModContainsMod;

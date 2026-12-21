@@ -782,6 +782,25 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void injectIntoTheSplitBlockUseFollowsUseItemOn() {
+        // 1.20.1 BlockStateBase.use(level, player, hand, hit) -> 1.21.1 useItemOn(stack, level, player, hand, hit): the call made at the same point of a
+        // click; the handler keeps its CallbackInfoReturnable<InteractionResult>, the wrapper converts the result both ways
+        String args = "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;"
+                + "Lnet/minecraft/world/phys/BlockHitResult;";
+        ClassNode n = mixin("m/UseMixin", "net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase");
+        handler(n, "onUse", "(" + args + CIR + ")V", "use(" + args + ")Lnet/minecraft/world/InteractionResult;");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = find(n, "onUse$mcc1201");
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        assertEquals("(Lnet/minecraft/world/item/ItemStack;" + args + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "itemResultToResult"));
+        assertEquals(1, calls(w, "resultToItemResult"));
+        String selector = String.valueOf(w.invisibleAnnotations.get(0).values);
+        assertTrue(selector.contains("useItemOn(Lnet/minecraft/world/item/ItemStack;"), selector);
+    }
+
+    @Test
     void modifyReturnValueOfReturnTypeThatChangedIsWrapped_boatMountedHeight() {
         ClassNode n = mixin("m/BoatMrv", "net/minecraft/world/entity/vehicle/Boat");
         MethodNode m = new MethodNode(ACC_PRIVATE, "scale", "(D)D", null, null);

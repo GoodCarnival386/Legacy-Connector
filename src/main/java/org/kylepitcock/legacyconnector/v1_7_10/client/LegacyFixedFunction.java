@@ -121,7 +121,7 @@ final class LegacyFixedFunction {
 
     /** Whether projective texture coordinates are divided per fragment here (else RenderContext divides them per vertex). */
     static boolean projectiveAvailable(boolean world) {
-        return ENABLED && program(Kind.LIT) != null && program(Kind.TEX) != null && !(world && IrisState.compatPack());
+        return ENABLED && program(Kind.LIT) != null && program(Kind.TEX) != null && !(world && IrisState.overridingShaders());
     }
 
     /**
@@ -162,7 +162,7 @@ final class LegacyFixedFunction {
     /** ... and the legacy user clip planes {@code clip} (null: none enabled). */
     static RenderType apply(RenderType type, Kind kind, boolean world, boolean alphaTest, int alphaFunc, float alphaRef, boolean fog, TexProj tex, Clip clip) {
         if (!kind.textured) tex = null;
-        boolean pack = world && IrisState.compatPack();
+        boolean pack = world && IrisState.overridingShaders();
         if (!ENABLED || program(kind) == null) return type;
         int func = alphaTest && alphaFunc >= 512 && alphaFunc <= 519 ? alphaFunc : 519;
         float ref = Math.max(0.0F, Math.min(1.0F, alphaRef));
@@ -212,7 +212,7 @@ final class LegacyFixedFunction {
     }
 
     static RenderType applySky(RenderType type, boolean alphaTest, int alphaFunc, float alphaRef, boolean fog, TexProj tex, Clip clip) {
-        if (!ENABLED || program(Kind.TEX) == null || IrisState.compatPack()) return type;
+        if (!ENABLED || program(Kind.TEX) == null || IrisState.overridingShaders()) return type;
         LegacyFog.WorldFog own = fog ? LegacyFog.worldFog() : null;
         if (own != null && Float.isNaN(own.start()) && Float.isNaN(own.end()) && Float.isNaN(own.density())) own = null;
         if (own == null && tex == null && clip == null) return type;

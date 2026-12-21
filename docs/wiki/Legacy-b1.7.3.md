@@ -863,6 +863,8 @@ their original award callbacks. Existing achievement IDs and custom parent chain
 appear alongside Forge pages before a player earns the first Beta achievement. The
 [advancement visibility validation](../data/b173-advancement-visibility-validation-2026-11-08.json) records the actual
 Beta Aether/Aether II screen, unchanged Forge progress, one explicit legacy award and save/reopen persistence.
+Counters of mod stats (`legacyconnector_beta_stats`) sit under the player's `PlayerPersisted` data, which the game copies to the respawned
+player, so they survive death like Beta's stat file did. Counters saved before 2026-12-21 at the top level move there on the next count.
 
 Fresh separate actual-mod runs pass all **28 Mo' Creatures registrations**, including original geometry, tracking packet
 round-trips, movement callbacks, interaction, damage, persistence and bounded death/drop checks. Twenty-one focused gameplay

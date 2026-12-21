@@ -16,11 +16,30 @@ import net.neoforged.neoforge.common.NeoForge;
  * ({@link FogDensity1165}). Its listeners' fog calls go into NeoForge's event ({@link GlState1165}). Not cancelable; its result (Forge 36's
  * {@code @HasResult}) was never read, but listeners set it ({@code setResult}, from {@code LegacyForgeEvent}). Getters carry the Forge 36 and the later names.
  */
-public class RenderFogEvent1165 extends org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyForgeEvent {
+/* Forge 36's EntityViewRenderEvent.RenderFogEvent extended EntityViewRenderEvent, a 1.16 jar's NeoForge ViewportEvent: so does this (abstract,
+ * native mods cannot listen to it). Forge's result methods are declared here, as LegacyForgeEvent declared them. */
+public class RenderFogEvent1165 extends net.neoforged.neoforge.client.event.ViewportEvent {
+    public void setResult(legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result result) {
+        legacyconnector.v1_20_1.ForgeApi1201.eventSetResult(this, result);
+    }
+
+    public legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result getResult() {
+        return legacyconnector.v1_20_1.ForgeApi1201.eventGetResult(this);
+    }
+
+    public boolean hasResult() {
+        return legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(this);
+    }
+
+    public net.neoforged.bus.api.EventPriority getPhase() {
+        return legacyconnector.v1_20_1.ForgeApi1201.eventGetPhase(this);
+    }
+
     private final ViewportEvent.RenderFog fog;
     private final float farPlaneDistance;
 
     public RenderFogEvent1165(ViewportEvent.RenderFog fog, float farPlaneDistance) {
+        super(fog == null ? null : fog.getRenderer(), fog == null ? null : fog.getCamera(), fog == null ? 0 : fog.getPartialTick());
         this.fog = fog;
         this.farPlaneDistance = farPlaneDistance;
     }

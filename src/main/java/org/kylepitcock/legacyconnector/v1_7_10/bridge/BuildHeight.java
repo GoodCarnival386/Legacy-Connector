@@ -45,6 +45,25 @@ public final class BuildHeight {
         return (int) Math.floor(y);
     }
 
+    /**
+     * {@code world.getBlock(x, y, z)} counted from the world's bottom: the loader's WorldFloorReadRewriter makes a read of 1.7.10's bedrock
+     * layer by its literal height ({@code getBlock(x, 0, z)}, "is there ground under this column", Too Much TNT's house TNTs) read the
+     * real bottom layer of a world that starts below y=0. The same read in worlds that keep 1.7.10's range.
+     */
+    public static legacyconnector.v1_7_10.net.minecraft.block.Block floorBlock(IBlockAccess world, int x, int y, int z) {
+        return world.getBlock(x, bottom(world) + y, z);
+    }
+
+    /** {@code world.isAirBlock(x, y, z)} counted from the world's bottom, as {@link #floorBlock} ("void world" checks). */
+    public static boolean floorAir(IBlockAccess world, int x, int y, int z) {
+        return world.isAirBlock(x, bottom(world) + y, z);
+    }
+
+    /** {@code world.getBlockMetadata(x, y, z)} counted from the world's bottom, as {@link #floorBlock}. */
+    public static int floorMeta(IBlockAccess world, int x, int y, int z) {
+        return world.getBlockMetadata(x, bottom(world) + y, z);
+    }
+
     /** The highest y (255 in 1.7.10). */
     public static int lastY(IBlockAccess world) {
         return top(world) - 1;

@@ -37,4 +37,9 @@ public final class ClientMembers1182 {
             boolean readExistingColor) {
         consumer.putBulkData(pose, quad, red, green, blue, 1.0F, light, overlay, readExistingColor);
     }
+
+    /** A read of 1.18.2's {@code ItemFrameRenderer.minecraft} (1.19 dropped the field): the client. */
+    public static net.minecraft.client.Minecraft itemFrameMinecraft(net.minecraft.client.renderer.entity.ItemFrameRenderer<?> renderer) {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
 }

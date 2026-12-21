@@ -354,9 +354,6 @@ class SoftLink1201Test implements Opcodes {
         m.visitVarInsn(ALOAD, 0);
         m.visitFieldInsn(GETFIELD, SUB, "gone", "J");
         m.visitInsn(POP2);
-        m.visitVarInsn(ALOAD, 0);
-        m.visitInsn(LCONST_1);
-        m.visitFieldInsn(PUTFIELD, SUB, "gone", "J");
         m.visitInsn(RETURN);
         SoftLink1201 s = link(c);
         assertEquals(1, s.apply(c));
@@ -368,6 +365,38 @@ class SoftLink1201Test implements Opcodes {
         }
         assertTrue(lconst);
         assertFalse(has(m, ATHROW, null));
+        assertFalse(has(m, INVOKESTATIC, "fieldGetJ"), "a field the mod never writes reads the plain default");
+    }
+
+    @Test
+    void missingFieldTheModWritesKeepsItsValueInTheSideStore() {
+        // a screen's layout field 1.21.1 dropped (TitleScreen.copyrightX): set in init(), read in render(); the read gave 0 before
+        ClassNode c = cls("mod/W", "java/lang/Object");
+        MethodNode m = method(c);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitInsn(LCONST_1);
+        m.visitFieldInsn(PUTFIELD, SUB, "gone", "J");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, SUB, "gone", "J");
+        m.visitInsn(POP2);
+        m.visitLdcInsn("x");
+        m.visitFieldInsn(PUTSTATIC, SUB, "label", "Ljava/lang/String;");
+        m.visitFieldInsn(GETSTATIC, SUB, "label", "Ljava/lang/String;");
+        m.visitInsn(POP);
+        m.visitInsn(DCONST_1);
+        m.visitFieldInsn(PUTSTATIC, SUB, "scale", "D");
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        assertTrue(s.apply(c) > 0);
+        assertEquals(Set.of(SUB + ".gone:J", SUB + ".label:Ljava/lang/String;", SUB + ".scale:D"), s.stats.missingFields);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof FieldInsnNode);
+        for (String call : new String[] {"fieldSetJ", "fieldGetJ", "fieldSetL", "fieldGetL", "fieldSetD"}) assertTrue(has(m, INVOKESTATIC, call), call);
+        assertTrue(s.stats.lines().stream().anyMatch(l -> l.contains("gone") && l.contains("side store")), String.valueOf(s.stats.lines()));
+        // the operand stack still adds up (wide values, the static slot's receiver under the value)
+        m.maxStack = 8;
+        m.maxLocals = Math.max(m.maxLocals, 1);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier())
+                .analyze(c.name, m));
     }
 
     @Test
@@ -652,5 +681,38 @@ class SoftLink1201Test implements Opcodes {
         assertFalse(has(m, INVOKEVIRTUAL, "createLootContext"), "the missing inherited method is stubbed");
         assertTrue(has(m, INVOKEVIRTUAL, "serializeNBT"), "the facade's own method links");
         assertTrue(s.stats.missingMethods.contains("mod/Boss.createLootContext()Ljava/lang/Object;"));
+    }
+
+    @Test
+    void aMissingMethodWhoseSuperCallsATableRowAnswersGetsThatBodyQuietly() {
+        // JEI's GuiIconButton calls this.renderBg (1.19.2 AbstractWidget's empty hook) without overriding it: the @special row's helper is the body
+        Mc1201Tables t = new Mc1201Tables();
+        t.calls.put(BASE + ".renderBg(I)V@special", new Mc1201Tables.Call(BASE, "renderBg", "(I)V@special", "helpers/Hooks", "renderBg", null));
+        ClassNode alone = button("mod/QuietButton");
+        SoftLink1201 s = link(alone).tables(t);
+        s.apply(alone);
+        MethodNode rb = alone.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
+        MethodInsnNode hook = null;
+        for (AbstractInsnNode in : rb.instructions) if (in instanceof MethodInsnNode mi && mi.owner.equals("helpers/Hooks")) hook = mi;
+        assertTrue(hook != null && hook.getOpcode() == INVOKESTATIC, "the call is the row's body");
+        assertEquals("(L" + BASE + ";I)V", hook.desc);
+        assertTrue(s.stats.missingMethods.isEmpty(), "not reported as a gap: " + s.stats.missingMethods);
+        for (AbstractInsnNode in : rb.instructions) {
+            assertFalse(in instanceof MethodInsnNode mi && mi.owner.equals(SoftLink1201.RUNTIME), "no reporting stand-in");
+        }
+        // with an override in the jar the dispatch is restored and its body is the row's helper as well
+        ClassNode b = button("mod/Button2");
+        ClassNode slider = cls("mod/Slider2", "mod/Button2");
+        MethodNode o = new MethodNode(ACC_PUBLIC, "renderBg", "(I)V", null, null);
+        o.instructions.add(new InsnNode(RETURN));
+        slider.methods.add(o);
+        SoftLink1201 s2 = link(b, slider).tables(t);
+        s2.apply(b);
+        MethodNode restored = b.methods.stream().filter(m -> m.name.equals("renderBg")).findFirst().orElseThrow();
+        boolean viaHook = false;
+        for (AbstractInsnNode in : restored.instructions) if (in instanceof MethodInsnNode mi && mi.owner.equals("helpers/Hooks")) viaHook = true;
+        assertTrue(viaHook, "the restored method's body is the row's helper");
+        MethodNode rb2 = b.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
+        assertTrue(has(rb2, INVOKEVIRTUAL, "renderBg"), "the call stays virtual");
     }
 }

@@ -27,6 +27,7 @@ public final class BlockCalls1201 {
     private static final MethodHandle OCCLUSION = handle("getOcclusionShape", VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class);
     private static final MethodHandle MENU = handle("getMenuProvider", MenuProvider.class, BlockState.class, Level.class, BlockPos.class);
     private static final MethodHandle RENDER = handle("getRenderShape", RenderShape.class, BlockState.class);
+    private static final MethodHandle PATHFINDABLE = handle("isPathfindable", boolean.class, BlockState.class, net.minecraft.world.level.pathfinder.PathComputationType.class);
 
     private BlockCalls1201() {}
 
@@ -103,6 +104,15 @@ public final class BlockCalls1201 {
     public static RenderShape getRenderShape(BlockBehaviour self, BlockState state) {
         try {
             return (RenderShape) RENDER.invokeExact(self, state);
+        } catch (Throwable t) {
+            throw rethrow(t);
+        }
+    }
+
+    /** {@code block.isPathfindable(state, level, pos, type)}: 1.20.5 dropped the level and position (the bridge of a mod's own override drops them too). */
+    public static boolean isPathfindable(BlockBehaviour self, BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        try {
+            return (boolean) PATHFINDABLE.invokeExact(self, state, type);
         } catch (Throwable t) {
             throw rethrow(t);
         }

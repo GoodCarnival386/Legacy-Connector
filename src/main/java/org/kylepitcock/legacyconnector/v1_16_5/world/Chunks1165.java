@@ -131,7 +131,7 @@ public final class Chunks1165 {
     }
 
     static Holder<Biome> holder(Registry<Biome> registry, Biome biome) {
-        var key = registry.getResourceKey(biome);
-        return key.isPresent() ? registry.getHolderOrThrow(key.get()) : Holder.direct(biome);
+        // a biome a mod built in code is found by the id it registered it under: a direct holder in a chunk fails its save ("Unregistered holder")
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.resolve(registry, biome);
     }
 }

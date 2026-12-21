@@ -84,6 +84,10 @@ public final class LegacyJarInspector {
                 DERIVATIVES.add(path);
                 return null;
             }
+            // A NeoForge library: it registers NeoForge's own FML services (a language loader, a mod file locator or reader), which no Forge-era jar
+            // can carry (they are NeoForge 20.2+ interfaces). It is loaded as it is, never translated (The Impossible Library ships its NeoForge 1.21
+            // code beside its 1.12 and 1.16 code).
+            if (neoForgeSpiServices(zip)) return null;
             // A ModLauncher transformation service with no mod metadata (Forge 1.17 to 1.20.1 ran it from mods/): a 1.20.1 game library whose service
             // the runtime runs before the game reads its options (LegacyServices1201)
             List<String> services = org.kylepitcock.legacyconnector.loader.transform.LegacyServices1201.services(zip);
@@ -93,6 +97,7 @@ public final class LegacyJarInspector {
                 jar.version = LegacyVersion.V1_20_1;
                 jar.versionEvidence = "ModLauncher transformation service without mod metadata (Forge 1.17 to 1.20.1 loaded it from mods/): " + String.join(", ", services);
                 jar.transformationServices.addAll(services);
+                jar.serviceId = serviceId(zip);
                 return jar;
             }
             // A Forge 1.20.1 mod speaks mods.toml: it is ours (in-place remap), unlike a NeoForge or later Forge mod.
@@ -102,6 +107,16 @@ public final class LegacyJarInspector {
             // A 1.20.x jar that ships neoforge.mods.toml too (Terralith: both files, the same text, Minecraft pinned to [1.20,1.21)) is no NeoForge 1.21.1 mod:
             // NeoForge would reject it or ignore its data. Decided by the Minecraft range the neoforge file declares.
             if (!templateToml && zip.getEntry("META-INF/neoforge.mods.toml") != null) {
+                // A Forge jar of a multi-loader build that also packs the NeoForge metadata TEMPLATE, its ${...} placeholders never filled (Neruina 2.1.2
+                // for 1.18.2: loaderVersion = "${loader_version}", minecraft "${minecraft_dependency}"): NeoForge cannot read that file, so the Forge one is
+                // the jar's metadata; unless a class has a NeoForge entry point (then the jar does carry NeoForge code).
+                if (zip.getEntry("META-INF/mods.toml") != null && unfilledNeoForgeToml(zip) && !hasNeoForgeEntry(zip)) {
+                    LegacyJar forge = inspectForge1201(zip, path);
+                    if (forge != null) {
+                        forge.versionEvidence = "neoforge.mods.toml is an unfilled template (${...}); " + forge.versionEvidence;
+                        return forge;
+                    }
+                }
                 LegacyJar pinned = inspectPinnedNeoForgeToml(zip, path);
                 if (pinned != null) return pinned;
             }
@@ -413,6 +428,29 @@ public final class LegacyJarInspector {
      * any code (a data pack), it is a 1.20.1 jar for this layer; a NeoForge 1.20.2+ jar with code is left to the game and reported. A range that accepts
      * 1.21.1, or none, is a native mod.
      */
+    /** Whether the jar's neoforge.mods.toml is a build template: its loader version or Minecraft range is still a {@code ${...}} placeholder. */
+    static boolean unfilledNeoForgeToml(ZipFile zip) throws IOException {
+        String neo;
+        try (InputStream in = zip.getInputStream(zip.getEntry("META-INF/neoforge.mods.toml"))) {
+            neo = new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("(?s)'''.*?'''|\"\"\".*?\"\"\"", "\"\"");
+        }
+        var loader = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']([^\"']*)[\"']").matcher(neo);
+        String mc = dependencyRange(neo, "minecraft");
+        return (loader.find() && loader.group(1).contains("${")) || (mc != null && mc.contains("${"));
+    }
+
+    /** Whether a class of the jar (outside META-INF) carries NeoForge's {@code @Mod} entry annotation. */
+    private static boolean hasNeoForgeEntry(ZipFile zip) throws IOException {
+        for (var en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+            try (InputStream in = zip.getInputStream(e)) {
+                if (new String(in.readAllBytes(), StandardCharsets.ISO_8859_1).contains("Lnet/neoforged/fml/common/Mod;")) return true;
+            }
+        }
+        return false;
+    }
+
     private static LegacyJar inspectPinnedNeoForgeToml(ZipFile zip, Path path) throws IOException {
         String neo;
         try (InputStream in = zip.getInputStream(zip.getEntry("META-INF/neoforge.mods.toml"))) {
@@ -1413,6 +1451,31 @@ public final class LegacyJarInspector {
         if (manifest == null) return false;
         try (InputStream in = zip.getInputStream(manifest)) {
             return new Manifest(in).getMainAttributes().getValue("FMLCorePlugin") != null;
+        }
+    }
+
+    /** NeoForge's own FML service files: a jar that registers one is a NeoForge library (see {@link #inspect}). */
+    static final List<String> NEOFORGE_SPI_SERVICES = List.of(
+            "META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader",
+            "META-INF/services/net.neoforged.neoforgespi.locating.IModFileCandidateLocator",
+            "META-INF/services/net.neoforged.neoforgespi.locating.IModFileReader");
+
+    static boolean neoForgeSpiServices(ZipFile zip) {
+        for (String s : NEOFORGE_SPI_SERVICES) if (zip.getEntry(s) != null) return true;
+        return false;
+    }
+
+    /** {@code Automatic-Module-Name}, else {@code Implementation-Title}, lower case: the id a service jar without mod metadata goes by. */
+    private static String serviceId(ZipFile zip) {
+        ZipEntry entry = zip.getEntry(JarFile.MANIFEST_NAME);
+        if (entry == null) return null;
+        try (InputStream in = zip.getInputStream(entry)) {
+            Attributes attrs = new Manifest(in).getMainAttributes();
+            String id = attrs.getValue("Automatic-Module-Name");
+            if (id == null || id.isBlank()) id = attrs.getValue("Implementation-Title");
+            return id == null || id.isBlank() ? null : id.strip().toLowerCase(java.util.Locale.ROOT);
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
     }
 

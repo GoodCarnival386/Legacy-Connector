@@ -106,6 +106,22 @@ class Mc1182JarsTest {
     }
 
     @Test
+    void anOpenRangeFrom118WithATemplateForgeBoundIsA1182Jar() throws IOException {
+        // FindMe 3.0.6: minecraft [1.18,), loaderVersion and forge [37,) (the 1.17 template's bound), no 1.18-only class or SRG id
+        LegacyJar j = inspect(jar("open.jar", toml("[37,)", "[37,)", "[1.18,)"), null));
+        assertEquals(LegacyVersion.V1_18_2, j.sourceVersion);
+        assertEquals("1.18.0", j.sourceVersionDetail);
+        assertTrue(j.versionEvidence.contains("[1.18,)"), j.versionEvidence);
+        // the same range on a jar whose classes use 1.19+ API is not a 1.18 jar
+        assertTrue(inspect(jar("open2.jar", toml("[37,)", "[37,)", "[1.18,)"), "net/minecraft/util/RandomSource")).sourceVersion != LegacyVersion.V1_18_2);
+        // a multi-version jar's closed range over later versions stays with the later rules
+        assertTrue(inspect(jar("multi.jar", toml("[37,)", null, "[1.18,1.21)"), null)).sourceVersion != LegacyVersion.V1_18_2);
+        // a range open from 1.17 stays a 1.17.1 jar (its own lower bound)
+        // a range open from 1.17 stays a 1.17.1 jar (its own lower bound)
+        assertEquals(LegacyVersion.V1_17_1, inspect(jar("from117.jar", toml("[37,)", null, "[1.17,)"), null)).sourceVersion);
+    }
+
+    @Test
     void classEvidenceNeedsAMojangNamedJar() throws IOException {
         // no Forge bound, a range over every version: the classes speak
         LegacyJar j = inspect(jar("h.jar", toml("[1,)", null, null), "net/minecraft/network/chat/TextComponent net/minecraft/world/item/Item"));

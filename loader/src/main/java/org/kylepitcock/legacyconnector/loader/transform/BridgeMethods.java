@@ -265,6 +265,12 @@ public final class BridgeMethods {
             il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
             return true;
         }
+        if (from.getSort() == Type.ARRAY && to.getSort() == Type.OBJECT && from.getInternalName().startsWith("[L" + h.relocate("net/minecraft/item/ItemStack") + ";")
+                && to.getInternalName().equals(h.relocate("net/minecraft/util/NonNullList"))) {   // 1.9/1.10 IRecipe.getRemainingItems answered an array (null for an empty slot)
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS194, "remainingToList", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         if (from.getSort() == Type.INT && to.getSort() == Type.FLOAT) {   // 1.5.2 health and damage were ints
             il.add(new InsnNode(Opcodes.I2F));
             return true;
@@ -470,6 +476,7 @@ public final class BridgeMethods {
     }
 
     private static final String HELPERS = "org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112";
+    private static final String HELPERS194 = "org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194";
     private static final String HELPERS189 = "org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189";
 
     private static List<String[]> load(LegacyVersion v) {

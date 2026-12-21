@@ -51,6 +51,112 @@ public final class LegacyToasts1122 {
         return a != null && cls.isInstance(a.legacy) ? (T) a.legacy : null;
     }
 
+    // ------------------------------------------------------------------ a mod's own toast stack in place of the modern one
+
+    private static boolean warnedDraw;
+
+    /**
+     * A modern toast entering a mod's own stack ({@code GuiToast.mcc$install}): it joins that stack's queue as the 1.12.2 class it is
+     * (advancement, recipe, system, tutorial; any other toast is a modded one), so the stack's own rules see it. False without such a stack.
+     */
+    public static boolean addToInstalled(Toast modern) {
+        GuiToast stack = GuiToast.mcc$installed();
+        if (stack == null || modern == null) return false;
+        if (modern instanceof Adapter a) {
+            stack.add(a.legacy);
+            return true;
+        }
+        stack.add(legacyOf(modern));
+        return true;
+    }
+
+    /** The 1.12.2 toast a modern toast is in a mod's own stack. */
+    static IToast legacyOf(Toast modern) {
+        var owner = legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast.mcc$owner(modern);
+        if (owner != null) return owner;
+        if (modern instanceof net.minecraft.client.gui.components.toasts.AdvancementToast a)
+            return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.AdvancementToast.mcc$of(a);
+        if (modern instanceof net.minecraft.client.gui.components.toasts.RecipeToast)
+            return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.RecipeToast.mcc$wrap(modern);
+        if (modern instanceof net.minecraft.client.gui.components.toasts.TutorialToast)
+            return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.TutorialToast.mcc$wrap(modern);
+        if (modern instanceof net.minecraft.client.gui.components.toasts.SystemToast)
+            return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast.mcc$wrap(modern);
+        return new Modern(modern);
+    }
+
+    /** The modern toast a 1.12.2 toast in a mod's own stack stands for, or null (a mod's own toast). */
+    static Toast modernIn(IToast legacy) {
+        Object m = null;
+        if (legacy instanceof Modern w) m = w.modern;
+        else if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.RecipeToast r) m = r.mcc$wrapped();
+        else if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.TutorialToast t) m = t.mcc$wrapped();
+        else if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast s)
+            m = s.mcc$wrapped() != null ? s.mcc$wrapped() : s.mcc$modern();
+        else if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.AdvancementToast a) m = a.mcc$modern();
+        return m instanceof Toast t ? t : null;
+    }
+
+    /** The modern manager's {@code getToast} over a mod's own stack (the game updates a showing toast through it). */
+    @SuppressWarnings("unchecked")
+    public static <T extends Toast> T findInInstalled(GuiToast stack, Class<? extends T> cls, Object token) {
+        for (var instance : stack.visible) {
+            if (instance == null) continue;
+            Toast m = modernIn(instance.getToast());
+            if (cls.isInstance(m) && java.util.Objects.equals(m.getToken(), token)) return (T) m;
+        }
+        for (IToast legacy : stack.toastsQueue) {
+            Toast m = modernIn(legacy);
+            if (cls.isInstance(m) && java.util.Objects.equals(m.getToken(), token)) return (T) m;
+        }
+        return null;
+    }
+
+    /** Draws a mod's own stack in place of the modern one, once per frame. */
+    public static void renderInstalled(GuiToast stack, GuiGraphics graphics) {
+        RenderContext.beginGui(graphics);
+        try {
+            stack.drawToast(new legacyconnector.v1_12_2.net.minecraft.client.gui.ScaledResolution(
+                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft()));
+        } catch (RuntimeException | LinkageError e) {
+            if (!warnedDraw) {
+                warnedDraw = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("A mod's toast stack {} failed to draw: {}", stack.getClass().getName(), e.toString());
+            }
+        } finally {
+            RenderContext.end();
+        }
+    }
+
+    /** Draws a modern toast at the legacy toast's origin (the legacy stack placed it). */
+    public static IToast.Visibility drawModern(Object modern, long delta) {
+        if (!(modern instanceof Toast toast)) return IToast.Visibility.HIDE;
+        var gui = RenderContext.gui();
+        if (gui == null) return delta >= 5000L ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
+        return toast.render(gui, net.minecraft.client.Minecraft.getInstance().getToasts(), delta) == Toast.Visibility.HIDE
+                ? IToast.Visibility.HIDE : IToast.Visibility.SHOW;
+    }
+
+    /** A modern toast of another mod in a mod's own stack (a modded toast to that stack's rules). */
+    private static final class Modern implements IToast {
+        private final Toast modern;
+
+        Modern(Toast modern) {
+            this.modern = modern;
+        }
+
+        @Override
+        public Visibility draw(GuiToast toastGui, long delta) {
+            return drawModern(modern, delta);
+        }
+
+        @Override
+        public Object getType() {
+            Object t = modern.getToken();
+            return t == null ? NO_TOKEN : t;
+        }
+    }
+
     private static final class Adapter implements Toast {
         private final GuiToast gui;
         private final IToast legacy;

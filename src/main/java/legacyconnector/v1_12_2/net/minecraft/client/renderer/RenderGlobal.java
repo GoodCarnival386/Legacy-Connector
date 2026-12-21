@@ -22,7 +22,8 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122;
  * dirty, and the box helpers mods use for outlines draw lines through the emulated GL. Sky and chunk internals (display lists, VBOs)
  * have no modern counterpart and stay empty.
  */
-public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener {
+public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener,
+        legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener {
     private static RenderGlobal instance;
     private final Minecraft mc;
     public int starGLCallList = -1;
@@ -151,6 +152,79 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
 
     public void spawnParticle(EnumParticleTypes particleIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, int... parameters) {
         if (particleIn != null) Minecraft.getMinecraft().effectRenderer.spawnEffectParticle(particleIn.getParticleID(), x, y, z, xSpeed, ySpeed, zSpeed, parameters);
+    }
+
+    // ------------------------------------------------------------------ 1.12's IWorldEventListener side of the renderer
+    // The world plays its events on the modern level itself; the modern renderer is not in the legacy listener list. A mod listener that
+    // passes an event on to this renderer (a wrapper put in its place) must not play it twice: World.mcc$dispatching() tells. Called
+    // directly by a mod (outside a world's event), these play the event on the client as 1.12's renderer did.
+
+    /** 1.12's renderer played no sound here: the client world plays sounds itself. */
+    @Override
+    public void playSoundToAllNearExcept(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory category,
+            double x, double y, double z, float volume, float pitch) {
+    }
+
+    /** Starts the record at the position (null stops it): no world plays it otherwise, so this acts inside a world's event too. */
+    @Override
+    public void playRecord(legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, BlockPos pos) {
+        if (pos != null) Records.play(mcc$records, sound, pos);
+    }
+
+    /** The records this renderer started, by position (a new one or null stops the old one, as 1.12's mapSoundPositions did). */
+    private final java.util.Map<net.minecraft.core.BlockPos, Object> mcc$records = new java.util.HashMap<>();
+
+    /** Client-only sound types, out of the renderer's own signature (a dedicated server verifies this class). */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private static final class Records {
+        static void play(java.util.Map<net.minecraft.core.BlockPos, Object> records, legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, BlockPos pos) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var at = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            if (records.remove(at) instanceof net.minecraft.client.resources.sounds.SoundInstance playing) mc.getSoundManager().stop(playing);
+            var modern = sound == null ? null : sound.mcc$event();
+            if (modern == null) return;
+            var instance = net.minecraft.client.resources.sounds.SimpleSoundInstance.forJukeboxSong(modern, net.minecraft.world.phys.Vec3.atCenterOf(at));
+            records.put(at, instance);
+            mc.getSoundManager().play(instance);
+        }
+    }
+
+    @Override
+    public void spawnParticle(int particleID, boolean ignoreRange, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed,
+            int... parameters) {
+        if (World.mcc$dispatching()) return;
+        spawnParticle(EnumParticleTypes.getParticleFromId(particleID), x, y, z, xSpeed, ySpeed, zSpeed, parameters);
+    }
+
+    @Override
+    public void spawnParticle(int id, boolean ignoreRange, boolean minimiseParticleLevel, double x, double y, double z, double xSpeed,
+            double ySpeed, double zSpeed, int... parameters) {
+        spawnParticle(id, ignoreRange, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
+    }
+
+    /** Empty in 1.12's renderer too. */
+    @Override
+    public void onEntityAdded(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
+    }
+
+    /** Empty in 1.12's renderer too. */
+    @Override
+    public void onEntityRemoved(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
+    }
+
+    @Override
+    public void broadcastSound(int soundID, BlockPos pos, int data) {
+        if (World.mcc$dispatching()) return;
+        var world = Minecraft.mcc$get$world(Minecraft.getMinecraft());
+        if (world != null) world.playBroadcastSound(soundID, pos, data);
+    }
+
+    @Override
+    public void playEvent(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, int type, BlockPos pos, int data) {
+        if (World.mcc$dispatching()) return;
+        var world = Minecraft.mcc$get$world(Minecraft.getMinecraft());
+        if (world != null) world.playEvent(player, type, pos, data);
     }
 
     public String getDebugInfoRenders() {

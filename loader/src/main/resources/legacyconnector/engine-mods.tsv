@@ -42,19 +42,15 @@ mixinextras	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2			1.7.10 mixin loader componen
 opis	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Opis	Spark	1.7.10 profiler; use Spark
 cubicchunks	1.12.2	CubicChunks		1.12.2 world-height mod that replaces vanilla chunk storage, world generation and lighting with 3D cubes; cannot be translated onto 1.21.1 (use a native height/datapack approach)
 betterfps	1.12.2	BetterFps	Sodium / Embeddium + ModernFix	1.12.2 performance patches; not applicable to 1.21.1
-foamfix	1.12.2	FoamFix	ModernFix + FerriteCore	1.12.2 performance/memory patches; not applicable to 1.21.1
 phosphor-lighting	1.12.2		built into Minecraft 1.21.1	1.12.2 lighting engine rewrite; 1.21.1 has its own
 vanillafix	1.12.2	VanillaFix		1.12.2 bug-fix patches; not applicable to 1.21.1
 randompatches	1.12.2	RandomPatches		1.12.2 bug-fix patches; not applicable to 1.21.1
 aireducer	1.12.2			1.12.2 AI performance patch; not applicable to 1.21.1
 mixinbooter	1.12.2	MixinBooter		1.12.2 mixin loader; NeoForge 1.21.1 ships its own Mixin
 mixincompat	1.12.2	Mixin Compatibility		1.12.2 mixin loader shim bundling its own Mixin; NeoForge 1.21.1 ships its own Mixin
-loliasm	1.12.2	LoliASM		1.12.2 performance patches; not applicable to 1.21.1
 ifpatcher	1.12.2			1.12.2 class patcher; not applicable to 1.21.1
 oldjavawarning	1.12.2	Old Java Warning		warns about old Java versions; not applicable
-serializationisbad	1.12.2			1.12.2 deserialization security patch; not applicable to 1.21.1
-normalasm	1.12.2	FermiumASM|NormalASM	ModernFix + FerriteCore	Patches LaunchWrapper, the 1.12 model pipeline, and Forge internals for performance and memory use
-vintagefix	1.12.2	VintageFix	FerriteCore + ModernFix	Backports memory optimizations and rewrites model and resource loading for the 1.12 engine
+serializationisbad	1.12.2,1.20.1	SerializationIsBad		deserialization security patch (a launch-time class transformer for its own Minecraft versions); not applicable to 1.21.1. A Forge 1.16-1.20.1 build is a ModLauncher service without mod metadata (version 1.20.1 there), so it is listed for 1.20.1 too
 tidychunk	1.12.2			1.12.2 chunk unloading tweak; not applicable to 1.21.1
 reauth	1.12.2			1.12.2 login helper; not needed
 laggoggles	1.12.2	LagGoggles	Spark	1.12.2 profiler; use Spark
@@ -128,3 +124,4 @@ stellar_core	1.12.2	Stellar Core	ModernFix	1.12 performance patches to the 1.12 
 observable	1.16.5,1.18.2,1.19.2,1.20.1	Observable	Spark	profiler (mixins into the world's entity and block entity ticking); use Spark
 irisflw	1.18.2	Oculus Flywheel Compat	Iris Flywheel Compat	shader-pack add-on for Oculus and Flywheel's renderer; install the native 1.21.1 version
 packetfixer	1.18.2,1.19.2,1.20.1	PacketFixer	PacketFixer (native 1.21.1)	raises network packet and NBT size limits of its own Minecraft version; engine-only fix with no content
+mixinbootstrap	1.20.1	MixinBootstrap		brought Mixin to Forge 1.15 and 1.16 before Forge shipped it (a LaunchWrapper tweaker and ModLauncher service without mod metadata, version 1.20.1 there); NeoForge 1.21.1 ships its own Mixin
