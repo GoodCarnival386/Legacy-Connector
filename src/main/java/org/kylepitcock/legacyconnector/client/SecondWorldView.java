@@ -213,13 +213,20 @@ public final class SecondWorldView {
             lr.xTransparentOld = position.x;
             lr.yTransparentOld = position.y;
             lr.zTransparentOld = position.z;
-            lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
+            PROBE.setLength(0);
+            probeRotation = rotation;
+            probeProjection = projection;
+            try {
+                lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
+            } finally {
+                probeRotation = null;
+            }
             lastFrame = frameReport(lr, view) + " entry " + entry + " after drawBuffer "
                     + (org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.frameBufferId)
                     + " projection " + RenderSystem.getProjectionMatrix().equals(projection, 1.0E-5F)
                     + " modelViewIdentity " + isIdentity(RenderSystem.getModelViewMatrix())
                     + " camera " + position + " yaw " + view.getYRot() + " pitch " + view.getXRot()
-                    + " entity " + camera.position() + " eye " + camera.getEyeHeight() + firstOnScreen(lr, position, rotation, projection, target);
+                    + " entity " + camera.position() + " eye " + camera.getEyeHeight() + firstOnScreen(lr, position, rotation, projection, target) + " probe" + PROBE;
             if (!own.isEmpty()) {
                 var frustum = lr.cullingFrustum;
                 DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
@@ -288,6 +295,28 @@ public final class SecondWorldView {
 
     private static boolean isIdentity(Matrix4f m) {
         return (m.properties() & Matrix4f.PROPERTY_IDENTITY) != 0 || m.equals(new Matrix4f(), 1.0E-6F);
+    }
+
+    // diagnostics of the frame being drawn: the matrices its batches and block entities were drawn with
+    private static Matrix4f probeRotation, probeProjection;
+    private static final StringBuilder PROBE = new StringBuilder();
+
+    /** A batch of the frame is being drawn: are RenderSystem's matrices the frame's? (Diagnostics; called only during a whole view.) */
+    public static void probeFlush(RenderType type) {
+        if (probeRotation == null || PROBE.length() > 900) return;
+        boolean mv = RenderSystem.getModelViewMatrix().equals(probeRotation, 1.0E-4F);
+        boolean pr = RenderSystem.getProjectionMatrix().equals(probeProjection, 1.0E-4F);
+        if (mv && pr) return;
+        PROBE.append(" flush ").append(type).append(" modelView ").append(mv ? "frame" : RenderSystem.getModelViewMatrix().toString(new java.text.DecimalFormat("0.##")))
+                .append(" projection ").append(pr ? "frame" : "other");
+    }
+
+    /** A block entity of the frame is drawn with this pose (before its translation): diagnostics. */
+    public static void probeBlockEntity(net.minecraft.world.level.block.entity.BlockEntity be, com.mojang.blaze3d.vertex.PoseStack pose) {
+        if (probeRotation == null || PROBE.length() > 900) return;
+        var m = pose.last().pose();
+        PROBE.append(" be ").append(be.getBlockPos().toShortString()).append(" poseIdentity ").append(isIdentity(m))
+                .append(" modelView ").append(RenderSystem.getModelViewMatrix().equals(probeRotation, 1.0E-4F) ? "frame" : "other");
     }
 
     /** What the last whole second view drew (diagnostics for client scenarios). */
