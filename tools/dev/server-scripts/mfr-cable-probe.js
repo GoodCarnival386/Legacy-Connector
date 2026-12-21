@@ -70,10 +70,10 @@ function suitHero() {
 if (tick == 150) L("fisk suit", function () {
   hero = suitHero(); if (hero == null) return "no hero";
   var LS = T("legacyconnector.v1_7_10.net.minecraft.item.ItemStack"), out = [];
-  for (var slot = 0; slot < 4; slot++) { var it = hero.getItem(slot); if (it != null) { lp.setCurrentItemOrArmor(slot + 1, new LS(it)); out.push(slot + ":" + it); } }
+  for (var slot = 0; slot < 4; slot++) { var it = hero.getItem(slot); if (it != null) { lp.setCurrentItemOrArmor(4 - slot, new LS(it)); out.push(slot + ":" + it); } }
   var Tr = T("com.fiskmods.heroes.common.hero.HeroTracker");
   mob = spawnLegacy("legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie", 8.5, 200, 17.5);
-  return hero.getName() + " suit " + out.join(",") + " tracked=" + Tr.getHeroFromArmor(lp, 0) + " mods=" + hero.getModifiers();
+  return hero.getName() + " suit " + out.join(",") + " tracked=" + Tr.getHeroFromArmor(lp, 3) + " core=" + Tr.getHeroCore(lp) + " mods=" + hero.getModifiers();
 });
 if (tick == 160) L("fisk telekinesis on", function () {
   var Vars = T("com.fiskmods.heroes.common.data.var.Vars");
