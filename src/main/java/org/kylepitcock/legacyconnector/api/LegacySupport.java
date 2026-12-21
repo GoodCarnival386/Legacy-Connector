@@ -94,7 +94,7 @@ public final class LegacySupport {
     }
 
     private static final LegacyVersion[] ORDER = {LegacyVersion.V1_4_7, LegacyVersion.V1_5_2, LegacyVersion.V1_6_4, LegacyVersion.V1_7_10,
-            LegacyVersion.V1_12_2, LegacyVersion.VB1_7_3, LegacyVersion.V1_20_1, LegacyVersion.V1_2_5, LegacyVersion.V1_7_2, LegacyVersion.V1_11_2, LegacyVersion.V1_8_9};
+            LegacyVersion.V1_12_2, LegacyVersion.VB1_7_3, LegacyVersion.V1_20_1, LegacyVersion.V1_2_5, LegacyVersion.V1_7_2, LegacyVersion.V1_11_2, LegacyVersion.V1_10_2, LegacyVersion.V1_8_9};
 
     private static final Map<Feature, Support[]> MATRIX = new EnumMap<>(Feature.class);
 

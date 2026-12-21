@@ -21,7 +21,7 @@ public final class ToolViews {
                             m.getEnchantability(), repair1710(m)));
                 }
             }
-            case V1_12_2, V1_11_2, V1_8_9 -> {
+            case V1_12_2, V1_11_2, V1_10_2, V1_8_9 -> {
                 for (var m : legacyconnector.v1_12_2.net.minecraft.item.Item.ToolMaterial.values()) {
                     ItemStack repair = ItemStack.EMPTY;
                     try {

@@ -43,7 +43,8 @@ public final class McpMappings {
             String[] chain = v == LegacyVersion.V1_4_7 ? new String[] {"1.7.10", "1.6.4", "1.5.2", v.id()}
                     // 1.11.2: the SRG ids of 1.11.2 and 1.12.2 are the same ids; the 1.12.2 name (the shim's) wins, ids only 1.11.2 has keep their 1.11.2 name
                     : v == LegacyVersion.V1_11_2 ? new String[] {"1.11.2", "1.12.2"}
-                    // 1.8.9: names of 1.8.9 only for the ids no newer version has (the folders of versions not extracted are skipped)
+                    // 1.10.2: ids only 1.10.2 has keep its names, then 1.11.2's, the 1.12.2 name (the shim's) wins
+                    : v == LegacyVersion.V1_10_2 ? new String[] {"1.10.2", "1.11.2", "1.12.2"}
                     : v == LegacyVersion.V1_8_9 ? new String[] {"1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2"} : new String[] {v.id()};
             Map<String, String> methods = new HashMap<>();
             Map<String, String> fields = new HashMap<>();

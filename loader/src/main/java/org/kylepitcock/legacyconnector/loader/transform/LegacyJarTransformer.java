@@ -150,7 +150,7 @@ public final class LegacyJarTransformer {
 
     /** {@code source} is the jar's {@link LegacyJar#sourceVersion} (null for the jars hosted as what they are); 1.11.2 adds its MCP names and class renames. */
     private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
-        boolean from1112 = LegacyVersion.isSourceOn1122(source) && version == LegacyVersion.V1_12_2;
+        boolean from1112 = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2;
         LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(from1112 ? source : version), shim, demand);
         if (from1112) {
             remapper.sourceRenames(org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
@@ -597,7 +597,7 @@ public final class LegacyJarTransformer {
      * of the mod set stopped (every 1.11.2 jar with an old-signature override).
      */
     static String bridgeNote(int count, LegacyVersion version, LegacyVersion source) {
-        LegacyVersion from = LegacyVersion.isSourceOn1122(source) && version == LegacyVersion.V1_12_2 ? source : version;
+        LegacyVersion from = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? source : version;
         return count + " bridge method(s)/call(s) from " + from.id() + " method signatures to their " + forwardId(from) + " shape";
     }
 
@@ -908,6 +908,7 @@ public final class LegacyJarTransformer {
         int floorClamps = 0;
         int forwardCalls = 0;
         int bridgeMethods = 0;
+        int emptyStackConversions = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
             if (LegacyAsmVisitorApi.upgrade(node)) result.compatRedirects++;
@@ -916,7 +917,7 @@ public final class LegacyJarTransformer {
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
             if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
-            LegacyVersion tables = LegacyVersion.isSourceOn1122(jar.sourceVersion) && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
+            LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables);
             InterfaceFlags.apply(node, hierarchy);
@@ -926,6 +927,7 @@ public final class LegacyJarTransformer {
                 bridgeMethods += bridged;
             }
             forwardCalls += ForwardCalls.apply(node, hierarchy, tables);
+            emptyStackConversions += Forward1102.apply(node, hierarchy, tables);
             livingCasts += LivingCasts152.apply(node, hierarchy, version);
             ClassLoaderCasts.apply(node, hierarchy, version);
             intPools += IntArrayPools.apply(node);
@@ -960,6 +962,7 @@ public final class LegacyJarTransformer {
         }
 
         if (bridgeMethods > 0) result.notes.add(bridgeNote(bridgeMethods, version, jar.sourceVersion));
+        if (emptyStackConversions > 0) result.notes.add(emptyStackConversions + " null/EMPTY conversion(s) of item stacks at the boundary to the 1.12.2 API (1.10.2: an empty stack is null)");
         if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + forwardId(version) + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");
         if (intPools > 0) result.notes.add(intPools + " shared int array pool(s) (copies of IntCache) hand out new arrays, as world generation uses several threads");
