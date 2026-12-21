@@ -152,6 +152,8 @@ public final class SrgMojangTable {
                     if (name != null) merged.put(id, name);
                 }
             }
+            // a 1.15.2 jar's ids are all 1.15.2's: its table wins over 1.16.5's wherever MCPConfig re-used an id (1.16.5's func_ ids are not renumbered later)
+            if (chain.get(0).source().equals("1.15.2")) merged.putAll(loadVersion("1.15.2"));
             return Collections.unmodifiableMap(merged);
         });
     }

@@ -57,6 +57,7 @@ public enum LoaderFlags {
     MC194("legacyconnector.mc194", Type.STRING, "unset", Category.COMPAT, "true or false: 1.9.4 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key."),
     /** true or false: 1.19.2 source-version handling on or off, wins over the config key. */
     MC1165("legacyconnector.mc1165", Type.STRING, "unset", Category.COMPAT, "true or false: 1.16.5 source-version handling on or off (off: Forge 1.16.5 jars are not taken), wins over the config key."),
+    MC1152("legacyconnector.mc1152", Type.STRING, "unset", Category.COMPAT, "true or false: 1.15.2 source-version handling on or off (off: Forge 1.15.2 jars are not taken as 1.15.2; those with MCP names fall to 1.16.5), wins over the config key."),
     MC1171("legacyconnector.mc1171", Type.STRING, "unset", Category.COMPAT, "true or false: 1.17.1 source-version handling on or off (off: such jars are translated as if they were 1.18.2 jars), wins over the config key."),
     MC1182("legacyconnector.mc1182", Type.STRING, "unset", Category.COMPAT, "true or false: 1.18.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 or 1.19.2 jars), wins over the config key."),
     MC1192("legacyconnector.mc1192", Type.STRING, "unset", Category.COMPAT, "true or false: 1.19.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 jars), wins over the config key."),
