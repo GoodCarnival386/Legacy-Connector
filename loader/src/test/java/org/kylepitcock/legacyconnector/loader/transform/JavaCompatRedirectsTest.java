@@ -320,6 +320,28 @@ class JavaCompatRedirectsTest implements Opcodes {
         m.visitInsn(IRETURN);
         assertEquals(1, JavaCompatRedirects.apply(n));
         assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "UnsafeCompat.fieldOffset(Lsun/misc/Unsafe;Ljava/lang/reflect/Field;)I")), insns(m).toString());
+        // defineClass (Java 11) and defineAnonymousClass (Java 17) too: a mod's bundled Objenesis or cglib
+        MethodNode d = method(n, "d", "(Lsun/misc/Unsafe;[B)V");
+        d.visitVarInsn(ALOAD, 0);
+        d.visitInsn(ACONST_NULL);
+        d.visitVarInsn(ALOAD, 1);
+        d.visitInsn(ICONST_0);
+        d.visitInsn(ICONST_0);
+        d.visitInsn(ACONST_NULL);
+        d.visitInsn(ACONST_NULL);
+        d.visitMethodInsn(INVOKEVIRTUAL, "sun/misc/Unsafe", "defineClass",
+                "(Ljava/lang/String;[BIILjava/lang/ClassLoader;Ljava/security/ProtectionDomain;)Ljava/lang/Class;", false);
+        d.visitInsn(POP);
+        d.visitVarInsn(ALOAD, 0);
+        d.visitInsn(ACONST_NULL);
+        d.visitVarInsn(ALOAD, 1);
+        d.visitInsn(ACONST_NULL);
+        d.visitMethodInsn(INVOKEVIRTUAL, "sun/misc/Unsafe", "defineAnonymousClass", "(Ljava/lang/Class;[B[Ljava/lang/Object;)Ljava/lang/Class;", false);
+        d.visitInsn(POP);
+        d.visitInsn(RETURN);
+        assertEquals(2, JavaCompatRedirects.apply(n));
+        assertTrue(insns(d).contains(op(INVOKESTATIC, COMPAT + "UnsafeCompat.defineClass(Lsun/misc/Unsafe;Ljava/lang/String;[BIILjava/lang/ClassLoader;Ljava/security/ProtectionDomain;)Ljava/lang/Class;")), insns(d).toString());
+        assertTrue(insns(d).contains(op(INVOKESTATIC, COMPAT + "UnsafeCompat.defineAnonymousClass(Lsun/misc/Unsafe;Ljava/lang/Class;[B[Ljava/lang/Object;)Ljava/lang/Class;")), insns(d).toString());
     }
 
     @Test

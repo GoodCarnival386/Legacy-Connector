@@ -1063,7 +1063,74 @@ final class Mixin1201 {
             m.visibleParameterAnnotations = null;
             return true;
         }
-        return false;
+        // no row: a GUI method that drew with a PoseStack and takes a GuiGraphics in 1.21.1, or one that drew without either and gained a
+        // GuiGraphics in front (EditBox.renderHighlight(int, int, int, int), 1.21.1 renderHighlight(GuiGraphics, int, int, int, int))
+        Reshaped g = graphicsInvoker(target, name, m.desc, h);
+        if (g == null) return false;
+        st.reshapedInvokers.put(mixinClass + "." + m.name + m.desc, g);
+        m.desc = g.newDesc();
+        m.signature = null;
+        m.parameters = null;
+        m.invisibleParameterAnnotations = null;
+        m.visibleParameterAnnotations = null;
+        return true;
+    }
+
+    private static final String GUI_GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
+    /** The runtime's GUI graphics helpers: {@code graphics(PoseStack)} (the graphics drawing with that stack), {@code frameGraphics()} (the frame's). */
+    private static final String GUI_HELPERS = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192";
+
+    /**
+     * The 1.21.1 shape of an invoked method whose old descriptor the host lacks, when the only change is the GUI drawing context: its
+     * {@code PoseStack} parameters are {@code GuiGraphics} now (the call passes {@code Gui1192.graphics(poseStack)}), or it gained a
+     * {@code GuiGraphics} as first parameter (the call passes {@code Gui1192.frameGraphics()}); null when not exactly one overload is so.
+     * The injector side of the same change is {@code InjectionRepair.graphicsOverload}.
+     */
+    static Reshaped graphicsInvoker(String target, String name, String oldDesc, Mc1201Hierarchy h) {
+        if (h == null || !Boolean.FALSE.equals(hasMember(target, name + oldDesc, true, h, new java.util.HashSet<>()))) return null;
+        List<String> cands = new ArrayList<>();
+        collectOverloads(target, name, h, cands, new java.util.HashSet<>());
+        if (cands.isEmpty()) return null;
+        Type[] o = Type.getArgumentTypes(oldDesc);
+        Type ret = Type.getReturnType(oldDesc);
+        String swapped = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair.graphicsOverload(oldDesc, cands, ret.getSort() == Type.VOID);
+        if (swapped != null) {
+            Type[] n = Type.getArgumentTypes(swapped);
+            int[] from = new int[n.length];
+            String[] supply = new String[n.length];
+            for (int i = 0; i < n.length; i++) {
+                if (n[i].equals(o[i])) from[i] = i;
+                else {
+                    from[i] = -1;
+                    supply[i] = GUI_HELPERS + ".graphics@" + i;
+                }
+            }
+            return new Reshaped(swapped, from, supply);
+        }
+        String added = null;
+        for (String d : cands) {
+            Type[] n = Type.getArgumentTypes(d);
+            if (n.length != o.length + 1 || !Type.getReturnType(d).equals(ret)) continue;
+            if (n[0].getSort() != Type.OBJECT || !n[0].getInternalName().equals(GUI_GRAPHICS)) continue;
+            if (!java.util.Arrays.asList(n).subList(1, n.length).equals(java.util.Arrays.asList(o))) continue;
+            if (added != null) return null;
+            added = d;
+        }
+        if (added == null) return null;
+        int[] from = new int[o.length + 1];
+        String[] supply = new String[o.length + 1];
+        from[0] = -1;
+        supply[0] = GUI_HELPERS + ".frameGraphics";
+        for (int i = 0; i < o.length; i++) from[i + 1] = i;
+        return new Reshaped(added, from, supply);
+    }
+
+    /** The descriptors of the methods named {@code name} that {@code owner} and its Minecraft supers declare. */
+    private static void collectOverloads(String owner, String name, Mc1201Hierarchy h, List<String> out, java.util.Set<String> seen) {
+        if (!seen.add(owner) || owner.startsWith("java/")) return;
+        McMembers1201.Members mm = McMembers1201.get(owner);
+        if (mm != null) for (String key : mm.methods()) if (key.startsWith(name + "(") && !out.contains(key.substring(name.length()))) out.add(key.substring(name.length()));
+        for (String s : h.supers(owner)) collectOverloads(s, name, h, out, seen);
     }
 
     /**
@@ -2238,6 +2305,9 @@ final class Mixin1201 {
             // an EntityModel, always a new PufferfishBigModel): re-signed the same way, and the call sites cast the value back, which always succeeds
             String holds = setter || compatible ? null : FIELD_VALUES.get(target + "." + name);
             boolean narrowed = holds != null && h.isSubclassOf(mine.getInternalName(), field) && h.isSubclassOf(holds, mine.getInternalName());
+            // a getter of a field retyped to a sibling (TabNavigationBar.layout: GridLayout, now LinearLayout) whose callers use the value only as a type both
+            // share (YACL calls Layout's arrangeElements, setX, getWidth on it): those calls stay valid on the new type
+            if (!compatible && !narrowed && !setter) compatible = usedOnlyAs(node.name, m, field, h);
             if (!compatible && !narrowed) continue;
             String now = setter ? "(" + other + ")V" : "()" + other;
             st.resignedAccessors.put(node.name + "." + m.name + m.desc, now);
@@ -2247,6 +2317,87 @@ final class Mixin1201 {
             m.signature = null;
         }
         return out;
+    }
+
+    /**
+     * Whether every call of the getter {@code iface.m} in the jar's classes uses its result only as a type that {@code type} also is: the receiver or an
+     * argument of a call whose declared type is a super type of {@code type} (directly, or through a local that holds nothing else), a null test, or popped.
+     * A value stored anywhere else, returned, cast or compared otherwise fails it. False when a calling method cannot be analysed.
+     */
+    static boolean usedOnlyAs(String iface, MethodNode m, String type, Mc1201Hierarchy h) {
+        for (ClassNode c : h.modClasses()) {
+            for (MethodNode mm : c.methods) {
+                Set<org.objectweb.asm.tree.AbstractInsnNode> from = new HashSet<>();
+                for (org.objectweb.asm.tree.AbstractInsnNode in : mm.instructions.toArray())
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(iface) && mi.name.equals(m.name) && mi.desc.equals(m.desc)) from.add(in);
+                if (from.isEmpty()) continue;
+                org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.SourceValue>[] frames;
+                try {
+                    frames = new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.SourceInterpreter()).analyze(c.name, mm);
+                } catch (org.objectweb.asm.tree.analysis.AnalyzerException | RuntimeException e) {
+                    return false;
+                }
+                if (!usesOnlyAs(mm, frames, from, type, h)) return false;
+            }
+        }
+        return true;
+    }
+
+    /** {@link #usedOnlyAs} for one method: {@code from} holds the calls, then the stores, loads and copies of their results. */
+    static boolean usesOnlyAs(MethodNode mm, org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.SourceValue>[] frames,
+            Set<org.objectweb.asm.tree.AbstractInsnNode> from, String type, Mc1201Hierarchy h) {
+        org.objectweb.asm.tree.AbstractInsnNode[] insns = mm.instructions.toArray();
+        for (boolean grew = true; grew; ) {   // the values that are the result: through astore/aload of a local only it fills, and dup
+            grew = false;
+            for (int k = 0; k < insns.length; k++) {
+                var f = frames[k];
+                org.objectweb.asm.tree.AbstractInsnNode in = insns[k];
+                if (f == null || from.contains(in)) continue;
+                int op = in.getOpcode();
+                Set<org.objectweb.asm.tree.AbstractInsnNode> src = null;
+                if (op == org.objectweb.asm.Opcodes.ASTORE || op == org.objectweb.asm.Opcodes.DUP) src = f.getStack(f.getStackSize() - 1).insns;
+                else if (op == org.objectweb.asm.Opcodes.ALOAD) src = f.getLocal(((org.objectweb.asm.tree.VarInsnNode) in).var).insns;
+                if (src == null || src.isEmpty() || java.util.Collections.disjoint(src, from)) continue;
+                if (!from.containsAll(src)) return false;   // a local or copy that holds the result and something else
+                from.add(in);
+                grew = true;
+            }
+        }
+        for (int k = 0; k < insns.length; k++) {
+            var f = frames[k];
+            org.objectweb.asm.tree.AbstractInsnNode in = insns[k];
+            if (f == null || in.getOpcode() < 0) continue;
+            int size = f.getStackSize();
+            int op = in.getOpcode();
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                Type[] args = Type.getArgumentTypes(mi.desc);
+                boolean receiver = op != org.objectweb.asm.Opcodes.INVOKESTATIC;
+                int n = args.length + (receiver ? 1 : 0);
+                for (int i = 0; i < n; i++) {
+                    if (java.util.Collections.disjoint(f.getStack(size - n + i).insns, from)) continue;
+                    String as = receiver && i == 0 ? mi.owner : args[i - (receiver ? 1 : 0)].getSort() == Type.OBJECT ? args[i - (receiver ? 1 : 0)].getInternalName() : null;
+                    if (as == null || mi.name.equals("<init>") && receiver && i == 0) return false;
+                    if (!as.equals(type) && !as.equals("java/lang/Object") && !h.isSubclassOf(type, as)) return false;
+                }
+                continue;
+            }
+            if (op == org.objectweb.asm.Opcodes.ASTORE || op == org.objectweb.asm.Opcodes.ALOAD || op == org.objectweb.asm.Opcodes.DUP
+                    || op == org.objectweb.asm.Opcodes.POP || op == org.objectweb.asm.Opcodes.IFNULL || op == org.objectweb.asm.Opcodes.IFNONNULL) continue;
+            // anything else that takes the result (a return, a field, an array, a cast, a comparison): it may need the old type. The slots it takes are the
+            // ones the next frame no longer holds as they were; after a jump, return or throw (no next frame to compare) the top three count
+            int taken = Math.min(3, size);
+            var next = k + 1 < frames.length ? frames[k + 1] : null;
+            boolean falls = !(in instanceof org.objectweb.asm.tree.JumpInsnNode) && !(in instanceof org.objectweb.asm.tree.TableSwitchInsnNode)
+                    && !(in instanceof org.objectweb.asm.tree.LookupSwitchInsnNode) && !(op >= org.objectweb.asm.Opcodes.IRETURN && op <= org.objectweb.asm.Opcodes.RETURN)
+                    && op != org.objectweb.asm.Opcodes.ATHROW;
+            if (falls && next != null) {
+                int kept = 0;
+                while (kept < size && kept < next.getStackSize() && next.getStack(kept) == f.getStack(kept)) kept++;
+                taken = size - kept;
+            }
+            for (int i = size - taken; i < size; i++) if (!java.util.Collections.disjoint(f.getStack(i).insns, from)) return false;
+        }
+        return true;
     }
 
     static List<String> removeUnresolvableAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
@@ -2824,7 +2975,9 @@ final class Mixin1201 {
      * A 1.20.1 mixin into Entity / BlockEntity / ItemStack / Level declares {@code extends CapabilityProvider<Target>}, the superclass those classes have in Forge, so
      * that its code compiles against them. In 1.21.1 none of them has it, and Mixin refuses a mixin whose superclass is not in the target's hierarchy (the whole mixin
      * is lost, with the interfaces it makes the target implement). A mixin class is never instantiated: its superclass becomes Object and its constructor calls
-     * Object's. Returns 1 when it changed the class.
+     * Object's. The mixin's own calls of the provider's members that answer a constant in the layer's {@code CapabilityProvider} (no capabilities are kept on
+     * those objects: {@code serializeCaps()} is null, {@code deserializeCaps} does nothing, {@code areCapsCompatible} is true; IPN reads a stack's
+     * {@code serializeCaps()}) get that answer in place: after the detach the mixin has no such member. Returns 1 when it changed the class.
      */
     static int detachCapabilityProviderSuper(ClassNode node) {
         if (!CAPABILITY_PROVIDER.equals(node.superName) || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
@@ -2841,8 +2994,30 @@ final class Mixin1201 {
                 }
             }
         }
+        Set<String> own = new HashSet<>();
+        for (MethodNode m : node.methods) own.add(m.name + m.desc);
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC
+                        || !(mi.owner.equals(node.name) || mi.owner.equals(CAPABILITY_PROVIDER)) || own.contains(mi.name + mi.desc)) continue;
+                Integer answer = CAPABILITY_PROVIDER_CONSTANTS.get(mi.name + mi.desc);
+                if (answer == null) continue;
+                org.objectweb.asm.tree.InsnList with = new org.objectweb.asm.tree.InsnList();
+                for (int i = Type.getArgumentTypes(mi.desc).length; i >= 0; i--) with.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP)); // arguments, then the receiver
+                if (answer != org.objectweb.asm.Opcodes.NOP) with.add(new org.objectweb.asm.tree.InsnNode(answer));
+                m.instructions.insertBefore(mi, with);
+                m.instructions.remove(mi);
+            }
+        }
         return 1;
     }
+
+    /** Members of the layer's CapabilityProvider whose answer is a constant: name+descriptor to the instruction that pushes it (NOP: void). */
+    static final Map<String, Integer> CAPABILITY_PROVIDER_CONSTANTS = Map.of(
+            "serializeCaps()Lnet/minecraft/nbt/CompoundTag;", org.objectweb.asm.Opcodes.ACONST_NULL,
+            "deserializeCaps(Lnet/minecraft/nbt/CompoundTag;)V", org.objectweb.asm.Opcodes.NOP,
+            "areCapsCompatible(L" + CAPABILITY_PROVIDER + ";)Z", org.objectweb.asm.Opcodes.ICONST_1,
+            "areCapsCompatible(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;)Z", org.objectweb.asm.Opcodes.ICONST_1);
 
     /**
      * Sorts the methods that use a gone {@code @Shadow} member: injector handlers nobody else calls are dropped; a plain or {@code @Unique} helper that only such

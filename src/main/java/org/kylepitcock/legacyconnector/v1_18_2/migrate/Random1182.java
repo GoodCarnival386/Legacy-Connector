@@ -30,6 +30,21 @@ public final class Random1182 {
         return new AsSource(random);
     }
 
+    /*
+     * java.util.Random's methods that 1.18.2's WorldgenRandom (a Random then) inherited and 1.21.1's (a RandomSource) lacks: the bounded draws of
+     * Java 17's RandomGenerator, nextBytes and nextExponential. They draw through the Random view, which shares the source's state, so a value is
+     * what the method gives on a Random.
+     */
+    public static double nextDouble(RandomSource source, double bound) { return random(source).nextDouble(bound); }
+    public static double nextDouble(RandomSource source, double origin, double bound) { return random(source).nextDouble(origin, bound); }
+    public static float nextFloat(RandomSource source, float bound) { return random(source).nextFloat(bound); }
+    public static float nextFloat(RandomSource source, float origin, float bound) { return random(source).nextFloat(origin, bound); }
+    public static long nextLong(RandomSource source, long bound) { return random(source).nextLong(bound); }
+    public static long nextLong(RandomSource source, long origin, long bound) { return random(source).nextLong(origin, bound); }
+    public static double nextGaussian(RandomSource source, double mean, double stddev) { return random(source).nextGaussian(mean, stddev); }
+    public static double nextExponential(RandomSource source) { return random(source).nextExponential(); }
+    public static void nextBytes(RandomSource source, byte[] bytes) { random(source).nextBytes(bytes); }
+
     /** A Minecraft {@code RandomSource} as the {@code Random} 1.18.2 code expects. */
     public static Random random(RandomSource source) {
         if (source == null) return null;

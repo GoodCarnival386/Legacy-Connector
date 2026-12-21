@@ -68,6 +68,22 @@ class Mc1182JarsTest {
         assertEquals(LegacyVersion.V1_18_2, inspect(jar("c.jar", toml("[39,)", null, "[1.18,1.19)"), null)).sourceVersion);
     }
 
+    /**
+     * A small mod with a template's metadata (only loaderVersion [36,): no forge or minecraft dependency) and one SRG id 1.19 dropped among ids all in 1.18.2's table
+     * (the SRG ids of XNetGases 3.0.1): built against 1.18.2. An id 1.18.2's table lacks (a 1.19.2 one) takes that evidence away.
+     */
+    @Test
+    void oneSrgIdOnly1182HasAmongIdsAll1182IsEnough() throws IOException {
+        String ids = "f_41583_ m_128344_ m_128365_ m_128379_ m_128405_ m_128441_ m_128445_ m_128451_ m_128469_ m_128471_ m_142300_ m_150930_ "
+                + "m_41619_ m_41656_ m_41712_ m_41739_ m_5456_ m_7702_ net/minecraft/world/item/ItemStack";   // Mojang names: not a 1.16 jar
+        LegacyJar j = inspect(jar("gases.jar", toml("[36,)", null, null), ids));
+        assertEquals(LegacyVersion.V1_18_2, j.sourceVersion, j.versionEvidence);
+        assertTrue(j.versionEvidence.contains("m_142300_"), j.versionEvidence);
+        assertNotNull(j);
+        LegacyJar mixed = inspect(jar("mixed.jar", toml("[36,)", null, null), ids + " m_108943_"));
+        assertTrue(mixed == null || mixed.sourceVersion != LegacyVersion.V1_18_2, mixed == null ? "" : mixed.versionEvidence);
+    }
+
     @Test
     void preservesExact118SourcePatchWhenDeclared() throws IOException {
         assertEquals("1.18.1", Mc1182Jars.sourceVersionDetail("[1.18.1,1.18.2)"));
