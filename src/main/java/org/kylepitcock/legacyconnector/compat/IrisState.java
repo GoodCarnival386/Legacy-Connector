@@ -13,6 +13,9 @@ import java.lang.invoke.MethodType;
 public final class IrisState {
     private static volatile boolean resolved;
     private static MethodHandle inUse, shadowPass, currentPack;
+    /** {@code Iris.getPipelineManager()}, {@code getPipelineNullable()}, {@code ShaderRenderingPipeline.shouldOverrideShaders()}; null when unreachable. */
+    private static MethodHandle pipelineManager, pipelineNullable, overridesShaders;
+    private static Class<?> shaderPipeline;
     private static ThreadLocal<Boolean> skipExtension;
     private static Class<?> blendingHolder;
     private static MethodHandle getTransparency, setTransparency, transparencyValueOf;
@@ -77,6 +80,23 @@ public final class IrisState {
         if (!COMPAT) return false;
         Boolean b = shaderPackInUse();
         return b != null && b;
+    }
+
+    /**
+     * A shader pack is in use, Iris replaces the core shaders right now and legacy rendering adapts to it ({@code render.irisCompat}): Iris's
+     * {@code ShaderRenderingPipeline.shouldOverrideShaders()}, true while it renders the level into its own targets. Outside that (a screen, the HUD)
+     * Iris draws with the game's core shaders, and any other program draws as without a pack. When that answer cannot be read, {@link #compatPack}.
+     */
+    public static boolean overridingShaders() {
+        if (!compatPack()) return false;
+        MethodHandle manager = pipelineManager, nullable = pipelineNullable, overrides = overridesShaders;
+        if (manager == null || nullable == null || overrides == null) return true;
+        try {
+            Object pipeline = nullable.invoke(manager.invoke());
+            return shaderPipeline.isInstance(pipeline) && (boolean) overrides.invoke(pipeline);
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /**
@@ -180,6 +200,23 @@ public final class IrisState {
                 currentPack = lookup.findStatic(Class.forName("net.irisshaders.iris.Iris"), "getCurrentPack", MethodType.methodType(java.util.Optional.class));
             } catch (Throwable e) {
                 currentPack = null;
+            }
+            try {
+                Class<?> managerClass = Class.forName("net.irisshaders.iris.pipeline.PipelineManager");
+                Class<?> pipeline = Class.forName("net.irisshaders.iris.pipeline.ShaderRenderingPipeline");
+                MethodHandle manager = lookup.findStatic(Class.forName("net.irisshaders.iris.Iris"), "getPipelineManager", MethodType.methodType(managerClass))
+                        .asType(MethodType.methodType(Object.class));
+                MethodHandle nullable = lookup.findVirtual(managerClass, "getPipelineNullable",
+                        MethodType.methodType(Class.forName("net.irisshaders.iris.pipeline.WorldRenderingPipeline")))
+                        .asType(MethodType.methodType(Object.class, Object.class));
+                MethodHandle overrides = lookup.findVirtual(pipeline, "shouldOverrideShaders", MethodType.methodType(boolean.class))
+                        .asType(MethodType.methodType(boolean.class, Object.class));
+                shaderPipeline = pipeline;
+                pipelineManager = manager;
+                pipelineNullable = nullable;
+                overridesShaders = overrides;
+            } catch (Throwable e) {
+                pipelineManager = null; // another Iris: overridingShaders() answers as compatPack()
             }
         } catch (Throwable t) {
             inUse = null; // no Iris
