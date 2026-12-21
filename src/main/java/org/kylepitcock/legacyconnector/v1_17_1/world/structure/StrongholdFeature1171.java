@@ -83,9 +83,19 @@ public class StrongholdFeature1171 extends VanillaStructureFeature1171 {
             this.seed = seed;
         }
 
+        /**
+         * 1.16 declared this start's piece generation with {@code NoneFeatureConfiguration} (javac bridged the general form to it), so a mod calls or
+         * overrides that form; the general form 1.21.1's layer calls hands on to it.
+         */
         @Override
         public void generatePieces(RegistryAccess registries, ChunkGenerator generator, StructureTemplateManager templates, int chunkX, int chunkZ, Biome biome,
                 FeatureConfiguration config) {
+            generatePieces(registries, generator, templates, chunkX, chunkZ, biome,
+                    config instanceof NoneFeatureConfiguration none ? none : NoneFeatureConfiguration.INSTANCE);
+        }
+
+        public void generatePieces(RegistryAccess registries, ChunkGenerator generator, StructureTemplateManager templates, int chunkX, int chunkZ, Biome biome,
+                NoneFeatureConfiguration config) {
             int attempt = 0;
             StrongholdPieces.StartPiece start;
             do {
