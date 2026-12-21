@@ -732,4 +732,17 @@ class Forge1201ApiTest {
         assertEquals(descriptor, rewritten.desc);
     }
 
+    /** A mod event's {@code @Cancelable} is read after the class remap, which gives the annotation the event bus package's NeoForge name. */
+    @Test
+    void cancelableEventIsMarkedAlsoAfterTheRemap() {
+        for (String desc : List.of("Lnet/minecraftforge/eventbus/api/Cancelable;", "Lnet/neoforged/bus/api/Cancelable;")) {
+            org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+            node.name = "lib/api/RenderCapeEvent";
+            node.superName = "net/neoforged/neoforge/event/entity/player/PlayerEvent";
+            node.visibleAnnotations = new java.util.ArrayList<>(List.of(new org.objectweb.asm.tree.AnnotationNode(desc)));
+            assertTrue(ForgeApiRewrites1201.markCancelable(node), desc);
+            assertEquals(List.of("net/neoforged/bus/api/ICancellableEvent"), node.interfaces, desc);
+            assertFalse(ForgeApiRewrites1201.markCancelable(node), "only once");
+        }
+    }
 }

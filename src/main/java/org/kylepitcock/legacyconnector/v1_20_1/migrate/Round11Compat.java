@@ -592,6 +592,11 @@ public final class Round11Compat {
         predicate.checkState(definition).ifPresent(onInvalid);
     }
 
+    /** {@code ChunkHolder.UNLOADED_CHUNK} (an {@code Either<ChunkAccess, ChunkLoadingFailure>} in 1.20.1): the failure side, as the chunk future helpers answer. */
+    public static Either<net.minecraft.world.level.chunk.ChunkAccess, Object> unloadedChunk() {
+        return UNLOADED;
+    }
+
     /** {@code ChunkHolder.UNLOADED_LEVEL_CHUNK} (an {@code Either} in 1.20.1): the failure side, the same object the chunk future helpers answer. */
     public static Either<net.minecraft.world.level.chunk.LevelChunk, Object> unloadedLevelChunk() {
         return Either.right(LegacyChunkLoadingFailure.UNLOADED);
