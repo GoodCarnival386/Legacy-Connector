@@ -1368,7 +1368,7 @@ public final class WorldScreenshotTest {
         // (an interactive control session opens the pause screen on purpose)
         if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen && !"control".equals(Flags.SHOT_SCENARIO.get())) mc.setScreen(null);
         confirmWarnings(mc);
-        if (mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen && !RemoteControl.switchingServer()) {
             LOG.error("The game disconnected during the screenshot test");
             shotNow(mc, "disconnected");
             mc.stop();

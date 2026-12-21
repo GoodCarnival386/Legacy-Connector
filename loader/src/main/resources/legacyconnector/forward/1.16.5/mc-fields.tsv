@@ -263,3 +263,4 @@ net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType
 net/minecraft/world/entity/Entity	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.entityLogger
 net/minecraft/world/level/block/Block	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.blockLogger
 net/minecraft/world/item/AxeItem	STRIPABLES	Ljava/util/Map;	STRIPPABLES	Ljava/util/Map;	-
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	BIOME_WEIGHTS	[F	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165.biomeWeights

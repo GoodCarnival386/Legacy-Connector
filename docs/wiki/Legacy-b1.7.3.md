@@ -1717,3 +1717,15 @@ Its `theWorld` is now a virtual field (`mcc$get$world`/`mcc$set$world`, reflecti
 What the server thread sets for a block callback never shows through to a client screen, and the reverse. A per-call instance (a hook's, a
 screen's) keeps one world, and inside a scope the shared instance answers for the scoped one, as it already did for the player. The camera
 entity a mod sets (`renderViewEntity`) is kept per side the same way. The player already was: the shared instance keeps it per thread.
+
+On the client side, until a hook sets one, `theWorld` is the client's current level (Beta's `theWorld` was always the client's world there); the
+lookup sits in a client-only class, so the shim `Minecraft` class still loads on a dedicated server.
+
+**Client mods on a dedicated server.** Checked in a hidden client joined to a dedicated server (`b173-join-server`, `connect` verb of the client
+scenarios): the client mods' hooks run on the server for the player and the client replays their frame (Rei's Minimap draws its map), the Beta world
+they see is remote, and TooManyItems takes its multiplayer path. A client player's `sendChatMessage` goes to the server: a line starting with `/` as a
+command, anything else as chat (Beta's EntityClientPlayerMP sent a chat packet; before, it went nowhere on a client). A Beta `/give <player> <id>
+[count [damage]]` with a numeric id, as TooManyItems formats it, is sent in the modern syntax for the item the id and damage are hosted as
+(`ChatClientB173`, damage and metadata as components); other commands go unchanged. TooManyItems is off in multiplayer until the player turns it on,
+as in Beta. The LWJGL `Mouse` shim answers "no input" outside a client, so mods polling it in those server-side hooks no longer load the client's
+classes on a dedicated server (the loader logged every attempt: 20 errors a second per player).

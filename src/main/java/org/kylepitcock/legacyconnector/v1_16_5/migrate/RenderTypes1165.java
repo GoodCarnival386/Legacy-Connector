@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import org.kylepitcock.legacyconnector.compat.IrisFixedState;
 import org.kylepitcock.legacyconnector.compat.IrisState;
 import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
 import org.kylepitcock.legacyconnector.core.glsl.FlatShading;
@@ -89,6 +90,26 @@ public final class RenderTypes1165 {
             return GlFixed1165.texProj(new Matrix4f(RenderSystem.getModelViewMatrix()));
         };
 
+        /**
+         * Under a shader pack: the state's alpha test ({@code GL_GREATER cutoff}) and fog, read at the draw, for the pack's program
+         * ({@link IrisFixedState}); armed from the setup to the clear of the state.
+         */
+        final IrisFixedState.Source packState = s -> {
+            s.alphaFunc = cutoff > 0.0F ? IrisFixedState.GL_GREATER : IrisFixedState.GL_ALWAYS;
+            s.alphaRef = Math.max(0.0F, cutoff);
+            float start = RenderSystem.getShaderFogStart();
+            int mode = fogMode(fog, start, GlState1165.fogEquation());
+            s.fogMode = mode == FixedFunctionPrograms.FOG_NONE ? IrisFixedState.FOG_NONE : mode == FixedFunctionPrograms.FOG_EXP ? IrisFixedState.GL_EXP
+                    : mode == FixedFunctionPrograms.FOG_EXP2 ? IrisFixedState.GL_EXP2 : IrisFixedState.GL_LINEAR;
+            s.fogStart = start;
+            s.fogEnd = RenderSystem.getShaderFogEnd();
+            s.fogDensity = GlState1165.fogDensityValue();
+            float[] c = RenderSystem.getShaderFogColor();
+            s.fogR = c[0];
+            s.fogG = c[1];
+            s.fogB = c[2];
+        };
+
         /** Armed from the setup to the clear of the state ({@link LegacyDrawHook}). */
         final java.util.function.Consumer<VertexFormat> drawHook = this::atDraw;
 
@@ -159,6 +180,7 @@ public final class RenderTypes1165 {
                     RenderSystem.setShaderFogStart(Float.MAX_VALUE);
                 }
             }
+            if (program == null && IrisState.compatPack()) IrisFixedState.arm(holder.packState);
             FlatShading.arm(holder.flat);
             org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.shadeModel(holder.flat
                     ? org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_FLAT : org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_SMOOTH);
@@ -169,6 +191,7 @@ public final class RenderTypes1165 {
 
         @Override
         public void clearRenderState() {
+            IrisFixedState.disarm(holder.packState);
             LegacyDrawHook.disarm(holder.drawHook);
             LightTint.disarm(CORE_SHADER_DRAWS);
             TexGenMesh.disarm(holder.texGen);

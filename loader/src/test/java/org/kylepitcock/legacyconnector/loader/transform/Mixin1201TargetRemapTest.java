@@ -607,6 +607,31 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void theAtlasLoopAndFileLookupAreLayerCopies_textureAtlasModernFixVariant() {
+        // a library's variant for a performance mod's atlas code (Fusion's for ModernFix): at RETURN of 1.19.2's getBasicSpriteInfos it reads each
+        // texture's metadata through the shadowed getResourceLocation; both are put back (E rows), so the handler is not dropped
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode n = mixin("m/TextureAtlasMixinModernFix", "net/minecraft/client/renderer/texture/TextureAtlas");
+        MethodNode shadow = new MethodNode(ACC_PRIVATE, "getResourceLocation", "(" + rl + ")" + rl, null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        shadow.instructions.add(new InsnNode(ACONST_NULL));
+        shadow.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(shadow);
+        handler(n, "gather", "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;" + CIR + ")V",
+                "getBasicSpriteInfos(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;");
+        MethodNode gather = find(n, "gather");
+        gather.instructions.clear();
+        gather.instructions.add(new VarInsnNode(ALOAD, 0));
+        gather.instructions.add(new InsnNode(ACONST_NULL));
+        gather.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "m/TextureAtlasMixinModernFix", "getResourceLocation", "(" + rl + ")" + rl, false));
+        gather.instructions.add(new InsnNode(POP));
+        gather.instructions.add(new InsnNode(RETURN));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.join("\n", st.repair.notes));
+        assertNotNull(find(n, "gather"));
+    }
+
+    @Test
     void injectionsIntoThe1165AtlasPointsStayOnTheLayerCopies_textureAtlasLegacyPoints1165() {
         // 1.16.5's shape of the same points (Fusion 1.16): the per-texture lambda with a ConcurrentLinkedQueue and the per-sprite lambda of getLoadedSprites
         ClassNode n = mixin("m/TextureAtlasMixin", "net/minecraft/client/renderer/texture/TextureAtlas");
