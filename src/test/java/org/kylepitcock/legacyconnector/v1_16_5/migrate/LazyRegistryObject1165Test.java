@@ -57,4 +57,20 @@ class LazyRegistryObject1165Test {
         h.isBound();
         assertEquals(after, asked.get(), "asked again after it answered");
     }
+
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void aMapKeyedByObjectsIsFoundWithAFreshOneBeforeAndAfterResolving() {
+        java.util.Map<Object, String> map = new java.util.HashMap<>();
+        Supplier<Class<?>> type = () -> Block.class;
+        DeferredHolder stored = Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:dirt"), type);
+        map.put(stored, "bauble");
+        assertEquals("bauble", map.get(Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:dirt"), type)));
+        assertTrue(stored.isBound()); // the stored key resolves (its registry key changes) ...
+        assertEquals("bauble", map.get(Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:dirt"), type))); // ... and is still found
+        DeferredHolder fresh = Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:dirt"), type);
+        fresh.isBound();
+        assertEquals("bauble", map.get(fresh));
+        assertEquals(null, map.get(Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:stone"), type)));
+    }
 }
