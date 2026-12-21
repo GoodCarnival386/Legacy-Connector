@@ -96,7 +96,7 @@ public class CompatBufferBuilder implements VertexConsumer {
         CompatBufferBuilder b = of(tesselator);
         if (AFTER_ENGINE_DRAW.get() != null && b.real == null && b.finished == null && b.restored == null) return;
         MeshData mesh = b.end();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        if (mesh != null) LightmapColorDraws1201.drawWithShader(mesh);
     }
 
     /** The 1.21.1 builder a mod's 1.20.1 {@code ParticleRenderType.begin(builder, textureManager)} started on the tesselator's builder (null when it started none). */
