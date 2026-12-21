@@ -402,7 +402,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `HillsLayerMixin`, which hands out the hill variants mods register through its `BiomeUtil.addHillBiome`) applies to the stand-in: the class table
   moves its target there, and its selectors and injection points name the stand-in's own types (`Context`, `Area`; loss row 103). Layer values are
   1.16 biome numbers: as in 1.16, a biome's raw id in the biome registry (`getId`/`byId`) and `Biomes.byId` (Forge 36's `getKeyFromID`) answer
-  them for mods' biomes too (`LegacyBiomeIds1165`). Hill variants in the vanilla overworld (no layer stack there) are not placed yet.
+  them for mods' biomes too (`LegacyBiomeIds1165`). In the vanilla overworld (no layer stack there) each placed biome's hill variant is asked from
+  the layer once and takes the biome's points on hilly terrain ([World generation](World-Generation.md), "Hill variants").
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` or `NoiseChunkGenerator` subclass; 20 jars of the ATM 6 and Modrinth sets) runs inside
   1.21.1's chunk pipeline: its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`, `applyCarvers`, `applyBiomeDecoration`, `createBiomes`,
   `createStructures`, `getBaseHeight`, `getBaseColumn`, `getSpawnHeight`, `getMobsAt`) get 1.21.1-shaped bridges (`GeneratorBridge1165`, rows in
