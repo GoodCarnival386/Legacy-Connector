@@ -425,6 +425,16 @@ public final class Round11Compat {
         return java.util.concurrent.CompletableFuture.completedFuture(c != null ? Either.left(c) : UNLOADED);
     }
 
+    /**
+     * {@code ChunkHolder.getFutureIfPresentUnchecked(status)}: the same without the holder's ticket level check (a chunk pregenerator asking whether a
+     * chunk already reached a status: {@code getNow(UNLOADED_CHUNK).left().isPresent()}).
+     */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.ChunkAccess, Object>> chunkFutureIfPresentUnchecked(
+            net.minecraft.server.level.ChunkHolder holder, net.minecraft.world.level.chunk.status.ChunkStatus status) {
+        net.minecraft.world.level.chunk.ChunkAccess c = holder.getChunkIfPresentUnchecked(status);
+        return java.util.concurrent.CompletableFuture.completedFuture(c != null ? Either.left(c) : UNLOADED);
+    }
+
     // --- ATM8 client gaps
     /**
      * {@code ChunkHolder.getFullChunkFuture()} / {@code getTickingChunkFuture()} / {@code getEntityTickingChunkFuture()}: 1.20.1 code reads the result as an

@@ -1259,6 +1259,7 @@ net/minecraft/world/inventory/MenuType	create	(ILnet/minecraft/world/entity/play
 net/neoforged/neoforge/common/extensions/IMenuTypeExtension	create	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	Round11Compat	menuTypeCreateObject	-
 net/minecraft/server/level/ChunkHolder	getOrScheduleFuture	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;Lnet/minecraft/server/level/ChunkMap;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkScheduleFuture	-
 net/minecraft/server/level/ChunkHolder	getFutureIfPresent	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresent	-
+net/minecraft/server/level/ChunkHolder	getFutureIfPresentUnchecked	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresentUnchecked	-
 net/minecraft/server/level/ChunkHolder	getChunkToSave	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkToSave	-
 # ATM8 client gaps: 1.20.1 read these futures as Either<LevelChunk, ChunkLoadingFailure>; 1.21.1 holds ChunkResult (Round11Compat.asEither)
 net/minecraft/server/level/ChunkHolder	getFullChunkFuture	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	fullChunkFuture	-

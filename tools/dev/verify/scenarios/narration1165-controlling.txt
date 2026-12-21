@@ -4,7 +4,9 @@
 # Run quiet and off the system drive, e.g.
 #   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/atm6 VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh narration1165-controlling
-mods: 1.16.5 Controlling-7.0.0
+# Controlling 7.0.0.12-7.0.0.28 have that button (GuiNewControls$3 extends Button, overrides render and calls narrate/nextNarration). 7.0.0.29 makes
+# its sort button a plain Button (its $3 is a switch map; no class of the jar calls narrate), so the jar is pinned; controlling1165-sort covers 7.0.0.29.
+mods: 1.16.5 Controlling-7.0.0.28
 cmd /fill -6 148 -6 6 148 6 minecraft:stone
 cmd /tp @s 0.5 149 0.5
 wait 20
