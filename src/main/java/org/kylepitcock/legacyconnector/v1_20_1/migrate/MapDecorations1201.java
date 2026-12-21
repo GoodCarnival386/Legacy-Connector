@@ -39,9 +39,41 @@ public final class MapDecorations1201 {
 
     // ------------------------------------------------------------------ registration
 
+    /** Extension constants (added by a mod's enum-extension mixin) to the key of the type registered for them. */
+    private static final Map<LegacyMapDecorationType, ResourceKey<MapDecorationType>> EXTENSION_KEYS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, LegacyMapDecorationType> EXTENSIONS = new ConcurrentHashMap<>();
+
+    /** The id of the type of an extension constant: {@code legacyconnector:extension/<constant name>}. */
+    static ResourceLocation extensionId(LegacyMapDecorationType t) {
+        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "extension/" + t.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_"));
+    }
+
+    /** The registered holder of an extension constant's type, or null before the registration pass (or when the registry was already closed). */
+    static Holder<MapDecorationType> extensionHolder(LegacyMapDecorationType t) {
+        ResourceKey<MapDecorationType> key = EXTENSION_KEYS.get(t);
+        if (key == null) return null;
+        return BuiltInRegistries.MAP_DECORATION_TYPE.getHolder(key).map(h -> (Holder<MapDecorationType>) h).orElse(null);
+    }
+
+    /** The extension constant a type was registered for (the client's renderer registration), or null. */
+    static LegacyMapDecorationType extensionOf(ResourceLocation id) {
+        return EXTENSIONS.get(id);
+    }
+
+    static Map<ResourceLocation, LegacyMapDecorationType> extensions() {
+        return EXTENSIONS;
+    }
+
     @SuppressWarnings("unchecked")
     public static void register(net.neoforged.neoforge.registries.RegisterEvent e) {
         if (!e.getRegistryKey().equals(Registries.MAP_DECORATION_TYPE)) return;
+        // the constants a mod added to the enum: loading the class runs the mod's mixin that grows it; each gets a type of its own
+        for (LegacyMapDecorationType t : LegacyMapDecorationType.extensions()) {
+            ResourceLocation id = extensionId(t);
+            e.register(Registries.MAP_DECORATION_TYPE, helper -> helper.register(id, t.extensionType(id)));
+            EXTENSION_KEYS.put(t, ResourceKey.create(Registries.MAP_DECORATION_TYPE, id));
+            EXTENSIONS.put(id, t);
+        }
         for (String className : listed()) {
             Class<?> c = load(className);
             if (c == null || !MapDecoration.class.isAssignableFrom(c) || c == MapDecoration.class) continue;
@@ -119,7 +151,10 @@ public final class MapDecorations1201 {
         if (type == null) return null;
         Object[] own = type.unwrapKey().map(k -> OWN.get(k.location())).orElse(null);
         if (own != null) return (LegacyMapDecorationType) own[1];
+        LegacyMapDecorationType added = type.unwrapKey().map(k -> EXTENSIONS.get(k.location())).orElse(null);
+        if (added != null) return added;
         for (LegacyMapDecorationType t : LegacyMapDecorationType.values()) {
+            if (t.isExtension()) continue;
             try {
                 Holder<MapDecorationType> h = t.holder();
                 if (h == type || h.equals(type) || h.unwrapKey().equals(type.unwrapKey())) return t;
