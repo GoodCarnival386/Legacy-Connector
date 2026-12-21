@@ -8,6 +8,7 @@ import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.TexGen1165;
+import org.kylepitcock.legacyconnector.v1_16_5.migrate.TexEnv1165;
 
 /**
  * The GL 1.x matrix, colour and texture unit calls 1.16 mods make through the raw LWJGL classes ({@code GL11.glMatrixMode}, {@code glLoadMatrixf},
@@ -42,11 +43,12 @@ public final class RawGl1165 {
         if (cap >= 0x3000 && cap <= 0x3005) return GlFixed1165.clipEnabled(cap - 0x3000);
         if (cap == GL_FOG) return !Render1165.fogOff();
         if (cap >= GL_TEXTURE_GEN_S && cap <= GL_TEXTURE_GEN_Q) return GlFixed1165.texGenEnabled(TexGen1165.values()[cap - GL_TEXTURE_GEN_S]);
+        if (cap == GL_TEXTURE_2D) return TexEnv1165.texture2D();
         if (fixedFunctionCap(cap)) return ENABLED.contains(cap);
         return org.lwjgl.opengl.GL11.glIsEnabled(cap);
     }
 
-    static final int GL_LINE_STIPPLE = 0x0B24;
+    static final int GL_LINE_STIPPLE = 0x0B24, GL_TEXTURE_2D = 0x0DE1;
     static final int GL_FOG = 0x0B60, GL_TEXTURE_GEN_S = 0x0C60, GL_TEXTURE_GEN_Q = 0x0C63;
 
     /** The fixed-function capabilities a 1.16 mod switched with raw calls, as {@code glIsEnabled} answers them (GL's initial state: all off). */
@@ -73,6 +75,7 @@ public final class RawGl1165 {
         if (!fixedFunctionCap(cap)) return false;
         if (cap == GL_LINE_STIPPLE) LineStipple.enable(on);
         if (cap == 0x0BC0) AlphaTest1165.cap(on); // GL_ALPHA_TEST
+        if (cap == GL_TEXTURE_2D) TexEnv1165.texture2D(on); // per unit, for the multi-texture program
         if (on) ENABLED.add(cap);
         else ENABLED.remove(cap);
         return true;
@@ -130,36 +133,36 @@ public final class RawGl1165 {
         GlAttributes1165.pop();
     }
 
-    /** {@code GL_TEXTURE_ENV_MODE} values set with {@code glTexEnv}, per texture unit; GL's initial mode is {@code GL_MODULATE}. */
-    private static final int GL_TEXTURE_ENV = 0x2300, GL_TEXTURE_ENV_MODE = 0x2200, GL_MODULATE = 0x2100;
-    private static final int[] TEX_ENV_MODE = new int[GlAttributes1165.UNITS];
-
-    static {
-        java.util.Arrays.fill(TEX_ENV_MODE, GL_MODULATE);
-    }
-
     /**
-     * Raw {@code glTexEnvi}/{@code glTexEnvf}: the texture environment is gone from the core profile. The shaders combine texture and colour as
-     * {@code GL_MODULATE} did, the mode every caller sets (an ImGui GL2 backend, a TrueType font loader); the mode is remembered for
-     * {@link #glGetTexEnvi}. Other modes draw as modulate.
+     * Raw {@code glTexEnvi}/{@code glTexEnvf}/{@code glTexEnvfv}: the texture environment is gone from the core profile. Each unit's is kept
+     * ({@link TexEnv1165}) and drawn by the multi-texture program (a format with texture coordinates for units 1 and 2); single-texture draws
+     * modulate as before. {@code glGetTexEnvi} answers what was set.
      */
     public static void glTexEnvi(int target, int pname, int param) {
         if (DisplayLists1165.recordState(() -> glTexEnvi(target, pname, param))) return;
-        if (target == GL_TEXTURE_ENV && pname == GL_TEXTURE_ENV_MODE) {
-            int unit = com.mojang.blaze3d.platform.GlStateManager._getActiveTexture() - org.lwjgl.opengl.GL13.GL_TEXTURE0;
-            if (unit >= 0 && unit < TEX_ENV_MODE.length) TEX_ENV_MODE[unit] = param;
-        }
+        TexEnv1165.set(target, pname, (float) param);
     }
 
     public static void glTexEnvf(int target, int pname, float param) {
-        glTexEnvi(target, pname, (int) param);
+        if (DisplayLists1165.recordState(() -> glTexEnvf(target, pname, param))) return;
+        TexEnv1165.set(target, pname, param);
     }
 
-    /** Raw {@code glGetTexEnvi}: the mode set last on the active unit ({@code GL_MODULATE} at first); other parameters answer 0. */
+    public static void glTexEnvfv(int target, int pname, FloatBuffer params) {
+        float[] v = new float[Math.min(4, params.remaining())];
+        for (int i = 0; i < v.length; i++) v[i] = params.get(params.position() + i);
+        glTexEnvfv(target, pname, v);
+    }
+
+    public static void glTexEnvfv(int target, int pname, float[] params) {
+        float[] v = params.clone();
+        if (DisplayLists1165.recordState(() -> glTexEnvfv(target, pname, v))) return;
+        TexEnv1165.set(target, pname, v);
+    }
+
+    /** Raw {@code glGetTexEnvi}: what the active unit was set to ({@code GL_MODULATE} at first). */
     public static int glGetTexEnvi(int target, int pname) {
-        if (target != GL_TEXTURE_ENV || pname != GL_TEXTURE_ENV_MODE) return 0;
-        int unit = com.mojang.blaze3d.platform.GlStateManager._getActiveTexture() - org.lwjgl.opengl.GL13.GL_TEXTURE0;
-        return unit >= 0 && unit < TEX_ENV_MODE.length ? TEX_ENV_MODE[unit] : GL_MODULATE;
+        return TexEnv1165.get(target, pname);
     }
 
     public static void glMatrixMode(int mode) {

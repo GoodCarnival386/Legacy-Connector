@@ -1908,6 +1908,13 @@ org/lwjgl/opengl/GL11	glPopAttrib	()V	org/kylepitcock/legacyconnector/v1_16_5/cl
 org/lwjgl/opengl/GL11	glTexEnvi	(III)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvi	-
 org/lwjgl/opengl/GL11	glTexEnvf	(IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvf	-
 org/lwjgl/opengl/GL11	glGetTexEnvi	(II)I	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glGetTexEnvi	-
+org/lwjgl/opengl/GL11	glTexEnvfv	(IILjava/nio/FloatBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvfv	-
+org/lwjgl/opengl/GL11	glTexEnvfv	(II[F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glTexEnvfv	-
+# 1.16's texturing switch of the active unit (1.17 dropped it): kept per unit for the multi-texture program
+com/mojang/blaze3d/systems/RenderSystem	enableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	enableTexture	-
+com/mojang/blaze3d/systems/RenderSystem	disableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	disableTexture	-
+com/mojang/blaze3d/platform/GlStateManager	_enableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	enableTexture	-
+com/mojang/blaze3d/platform/GlStateManager	_disableTexture	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TexEnv1165	disableTexture	-
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glMatrixMode	-
 org/lwjgl/opengl/GL11	glPushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPushMatrix	-
 org/lwjgl/opengl/GL11	glPopMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glPopMatrix	-
