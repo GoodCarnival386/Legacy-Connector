@@ -2339,3 +2339,12 @@ net/minecraft/commands/arguments/selector/EntitySelector	$get$predicate	()Ljava/
 com/mojang/realmsclient/dto/RealmsServer	$get$ownerUUID	()Ljava/lang/String;	CallGapsClient1201	realmsOwnerUuid	-
 net/minecraft/client/gui/components/ImageWidget	<init>	(IILnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	imageWidget	-
 net/minecraft/client/gui/components/ImageWidget	<init>	(IIIILnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	imageWidget	-
+# super.tickLeash() of a mod mob (the mark row above in mc-bridges): 1.21.1's leash tick
+net/minecraft/world/entity/Mob	tickLeash	()V@special	CallGaps1201	superTickLeash	(Lnet/minecraft/world/entity/Mob;)V
+net/minecraft/world/entity/Mob	$get$leashHolder	()Lnet/minecraft/world/entity/Entity;	CallGaps1201	leashHolder	-
+net/minecraft/world/entity/Mob	$get$leashInfoTag	()Lnet/minecraft/nbt/CompoundTag;	CallGaps1201	leashInfoTag	-
+net/minecraft/world/entity/Mob	restoreLeashFromSave	()V	CallGaps1201	restoreLeashFromSave	(Lnet/minecraft/world/entity/Mob;)V
+net/minecraft/world/entity/Mob	onLeashDistance	(F)V	CallGaps1201	onLeashDistance	(Lnet/minecraft/world/entity/Mob;F)V
+net/minecraft/world/entity/Mob	onLeashDistance	(F)V@special	CallGaps1201	superOnLeashDistance	(Lnet/minecraft/world/entity/Mob;F)V
+# a mod's GameRenderer.blitShader: 1.20.1's blit_screen program (the layer's); Minecraft's own blit keeps the 1.21.1 one
+net/minecraft/client/renderer/GameRenderer	$get$blitShader	()Lnet/minecraft/client/renderer/ShaderInstance;	BlitScreenClient1201	blitShader	-

@@ -60,6 +60,60 @@ class ProbeGapRows1201Test {
         assertHelper(getField("com/mojang/realmsclient/dto/RealmsServer", "ownerUUID", "Ljava/lang/String;"), "CallGapsClient1201", "realmsOwnerUuid");
     }
 
+    /** A mod's GameRenderer.blitShader is 1.20.1's blit_screen program (position, uv, colour), not the 1.21.1 one that takes a position only. */
+    @Test
+    void aModsBlitShaderIsTheLegacyProgram() {
+        assertHelper(getField("net/minecraft/client/renderer/GameRenderer", "blitShader", "Lnet/minecraft/client/renderer/ShaderInstance;"),
+                "BlitScreenClient1201", "blitShader");
+    }
+
+    @Test
+    void removedMobLeashMembersUseTheHelpers() {
+        assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");
+        assertHelper(getField("net/minecraft/world/entity/Mob", "leashInfoTag", "Lnet/minecraft/nbt/CompoundTag;"), "CallGaps1201", "leashInfoTag");
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/world/entity/Mob", "restoreLeashFromSave", "()V", 1, RETURN), "CallGaps1201", "restoreLeashFromSave");
+        assertHelper(call(INVOKEVIRTUAL, "net/minecraft/world/entity/Mob", "onLeashDistance", "(F)V", 2, RETURN), "CallGaps1201", "onLeashDistance");
+    }
+
+    /** A mod mob overriding 1.20.1's onLeashDistance(float): the layer calls it through LegacyLeashDistance. */
+    @Test
+    void aModLeashDistanceOverrideIsCalledThroughTheMarker() {
+        ClassNode c = cls();
+        c.name = "test/LeashAwareMob";
+        c.superName = "net/minecraft/world/entity/PathfinderMob";
+        MethodNode m = new MethodNode(ACC_PROTECTED, "onLeashDistance", "(F)V", null, null);
+        c.methods.add(m);
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 2;
+        m.maxStack = 0;
+        Mc1201Migration.apply(c, hierarchy(c));
+        assertTrue(c.interfaces.contains(MIGRATE + "LegacyLeashDistance"), "the class implements the marker");
+        assertTrue((m.access & ACC_PUBLIC) != 0, "the override is public for the interface call");
+        verify(c);
+    }
+
+    /** A mod mob overriding 1.20.1's tickLeash(): 1.21.1 calls it through LegacyLeashTicker, and its super call runs 1.21.1's leash tick. */
+    @Test
+    void aModLeashTickOverrideIsCalledThroughTheMarker() {
+        ClassNode c = cls();
+        c.name = "test/LongLeashMob";
+        c.superName = "net/minecraft/world/entity/animal/Animal";
+        MethodNode m = new MethodNode(ACC_PROTECTED, "tickLeash", "()V", null, null);
+        c.methods.add(m);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "net/minecraft/world/entity/animal/Animal", "tickLeash", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 1;
+        m.maxStack = 1;
+        Mc1201Migration.apply(c, hierarchy(c));
+        assertTrue(c.interfaces.contains(MIGRATE + "LegacyLeashTicker"), "the class implements the marker");
+        assertTrue((m.access & ACC_PUBLIC) != 0, "the override is public for the interface call");
+        MethodInsnNode sup = find(m, MIGRATE + "CallGaps1201", "superTickLeash");
+        assertNotNull(sup, "super.tickLeash() runs 1.21.1's leash tick");
+        assertNull(find(m, "net/minecraft/world/entity/animal/Animal", "tickLeash"));
+        verify(c);
+    }
+
     @Test
     void styleFormattingCodecIsTheStyleCodec() {
         ClassNode c = cls();

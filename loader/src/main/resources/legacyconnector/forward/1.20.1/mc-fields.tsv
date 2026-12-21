@@ -538,3 +538,5 @@ net/minecraft/client/gui/screens/TitleScreen	MINECRAFT_LOGO	Lnet/minecraft/resou
 net/minecraft/client/gui/screens/TitleScreen	MINECRAFT_EDITION	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/client/gui/components/LogoRenderer.MINECRAFT_EDITION	-	-
 # Style.FORMATTING_CODEC (1.20.1 probe): 1.21.1's style codec (adds the optional click/hover events)
 net/minecraft/network/chat/Style	FORMATTING_CODEC	Lcom/mojang/serialization/Codec;	-	none	CallGaps1201.styleFormattingCodec
+# DefaultVertexFormat.BLIT_SCREEN: 1.20.1 had position, uv, colour; 1.21.1's is position only. The layer's format in 1.20.1's order (BlitScreenClient1201)
+com/mojang/blaze3d/vertex/DefaultVertexFormat	BLIT_SCREEN	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	BlitScreenClient1201.format

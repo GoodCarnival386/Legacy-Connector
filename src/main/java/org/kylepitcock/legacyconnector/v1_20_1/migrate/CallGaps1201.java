@@ -128,6 +128,72 @@ public final class CallGaps1201 {
         return report.saveToFile(file.toPath(), net.minecraft.ReportType.CRASH);
     }
 
+    /**
+     * A mod's {@code super.tickLeash()} (1.20.1 {@code Mob}/{@code PathfinderMob.tickLeash}: restore a saved lead, drop it when either end died, then
+     * the distance behaviour): 1.21.1's leash tick, which does the same through the mob's {@code Leashable} methods.
+     */
+    public static void superTickLeash(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.tickLeash(mob);
+    }
+
+    /** 1.20.1's {@code Mob.leashHolder} field, read as it was (no lookup of a holder that is only known by id yet). */
+    @Nullable
+    public static net.minecraft.world.entity.Entity leashHolder(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.LeashData data = mob.getLeashData();
+        return data == null ? null : data.leashHolder;
+    }
+
+    /**
+     * 1.20.1's {@code Mob.leashInfoTag}: the saved lead not yet tied again ({@code {UUID}} of the holder or {@code {X,Y,Z}} of the fence knot), null when
+     * there is none. 1.21.1 keeps it as the leash data's delayed info.
+     */
+    @Nullable
+    public static net.minecraft.nbt.CompoundTag leashInfoTag(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.LeashData data = mob.getLeashData();
+        if (data == null || data.delayedLeashInfo == null) return null;
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        data.delayedLeashInfo.ifLeft(uuid -> tag.putUUID("UUID", uuid)).ifRight(pos -> {
+            tag.putInt("X", pos.getX());
+            tag.putInt("Y", pos.getY());
+            tag.putInt("Z", pos.getZ());
+        });
+        return tag;
+    }
+
+    /**
+     * 1.20.1's {@code Mob.restoreLeashFromSave()} (1.21.1: private in {@code Leashable}): tie the saved lead to its holder or fence knot once it is
+     * loaded; after 100 ticks without it the lead drops as an item.
+     */
+    public static void restoreLeashFromSave(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.LeashData data = mob.getLeashData();
+        if (data == null || data.delayedLeashInfo == null || !(mob.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        java.util.Optional<java.util.UUID> uuid = data.delayedLeashInfo.left();
+        java.util.Optional<net.minecraft.core.BlockPos> pos = data.delayedLeashInfo.right();
+        if (uuid.isPresent()) {
+            net.minecraft.world.entity.Entity holder = level.getEntity(uuid.get());
+            if (holder != null) {
+                mob.setLeashedTo(holder, true);
+                return;
+            }
+        } else if (pos.isPresent()) {
+            mob.setLeashedTo(net.minecraft.world.entity.decoration.LeashFenceKnotEntity.getOrCreateKnot(level, pos.get()), true);
+            return;
+        }
+        if (mob.tickCount > 100) {
+            mob.spawnAtLocation(net.minecraft.world.item.Items.LEAD);
+            mob.setLeashData(null);
+        }
+    }
+
+    /** A call of 1.20.1's {@code Mob.onLeashDistance(float)}: the mob's own override, else nothing (1.20.1's was empty). */
+    public static void onLeashDistance(net.minecraft.world.entity.Mob mob, float distance) {
+        if (mob instanceof LegacyLeashDistance legacy) legacy.onLeashDistance(distance);
+    }
+
+    /** {@code super.onLeashDistance(f)} reaching Minecraft's empty 1.20.1 method. */
+    public static void superOnLeashDistance(net.minecraft.world.entity.Mob mob, float distance) {
+    }
+
     /** Kept apart so the dedicated server never loads the client classes. */
     private static final class Client {
         @Nullable

@@ -151,6 +151,8 @@
     "ServerGamePacketListenerHookModern1122Mixin",
     "ServerPacketListenerPayload1201Mixin",
     "EntityLeashingPlayer1201Mixin",
+    "EntityLegacyLeashTick1201Mixin",
+    "PathfinderMobLegacyLeashDistance1201Mixin",
     "EntityHook1122Mixin",
     "EntityCollisionBoxes1122Mixin",
     "ItemEntityHook1122Mixin",
