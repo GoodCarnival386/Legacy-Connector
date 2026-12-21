@@ -245,3 +245,4 @@ net/minecraft/world/pathfinder/NodeProcessor	net/minecraft/pathfinding/NodeProce
 net/minecraft/world/pathfinder/SwimNodeProcessor	net/minecraft/pathfinding/SwimNodeProcessor
 net/minecraft/world/pathfinder/WalkNodeProcessor	net/minecraft/pathfinding/WalkNodeProcessor
 net/minecraft/world/storage/SaveFormatComparator	net/minecraft/world/storage/WorldSummary
+net/minecraft/block/Block$SoundType	net/minecraft/block/SoundType

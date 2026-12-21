@@ -1268,6 +1268,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     // explosion resistance; see Legacy1122Block); the rest are what mods call on their own and on vanilla blocks.
 
     /** Forge: whether the state counts as air (material AIR). */
+    /** 1.8's {@code isAir(world, pos)}. */
+    public boolean isAir(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return isAir(world.getBlockState(pos), world, pos);
+    }
+
     public boolean isAir(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         return state.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR;

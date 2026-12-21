@@ -45,6 +45,7 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
+| 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.1 | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |

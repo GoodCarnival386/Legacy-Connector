@@ -13,14 +13,14 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Biome> REGISTRY =
             org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES, null);
 
-    private final String biomeName;
-    private final float baseHeight;
-    private final float heightVariation;
-    private final float temperature;
-    private final float rainfall;
+    private String biomeName;
+    private float baseHeight;
+    private float heightVariation;
+    private float temperature;
+    private float rainfall;
     private final int waterColor;
-    private final boolean enableSnow;
-    private final boolean enableRain;
+    private boolean enableSnow;
+    private boolean enableRain;
     public IBlockState topBlock;
     public IBlockState fillerBlock;
     public BiomeDecorator decorator;
@@ -60,6 +60,47 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
+    }
+
+    /** 1.8's {@code BiomeGenBase(int id)}: the biome starts unnamed and the mod's setters fill it in (the numeric id is not kept: registration is by name). */
+    public Biome(int id) {
+        this(new BiomeProperties("Unnamed"));
+    }
+
+    public Biome(int id, boolean register) {
+        this(id);
+    }
+
+    /** 1.8's setters, chained by the mod's constructor. */
+    public Biome setBiomeName(String name) {
+        this.biomeName = name;
+        return this;
+    }
+
+    public Biome setHeight(BiomeProperties height) {
+        this.baseHeight = height.baseHeight;
+        this.heightVariation = height.heightVariation;
+        return this;
+    }
+
+    public Biome setTemperatureRainfall(float temperature, float rainfall) {
+        this.temperature = temperature;
+        this.rainfall = rainfall;
+        return this;
+    }
+
+    public Biome setColor(int color) {
+        return this;
+    }
+
+    public Biome setEnableSnow() {
+        this.enableSnow = true;
+        return this;
+    }
+
+    public Biome setDisableRain() {
+        this.enableRain = false;
+        return this;
     }
 
     public Biome(BiomeProperties properties) {
@@ -445,6 +486,13 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         private boolean enableSnow;
         private boolean enableRain = true;
         private String baseBiome;
+
+        /** 1.8's {@code BiomeGenBase.Height(rootHeight, variation)}. */
+        public BiomeProperties(float rootHeight, float variation) {
+            this.biomeName = "Unnamed";
+            this.baseHeight = rootHeight;
+            this.heightVariation = variation;
+        }
 
         public BiomeProperties(String name) {
             this.biomeName = name;
