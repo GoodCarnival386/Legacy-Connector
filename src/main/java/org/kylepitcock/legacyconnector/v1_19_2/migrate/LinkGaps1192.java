@@ -586,6 +586,41 @@ public final class LinkGaps1192 {
         return true;
     }
 
+    /**
+     * 1.19.2's {@code new ClientPacketListener(minecraft, screen, connection, profile, telemetry)} called by a mod's own listener subclass (a stand-in
+     * listener for a detached camera player that drops what it would send): 1.21.1 takes a {@code CommonListenerCookie}. The cookie copies the
+     * game's current listener (registries, features, brand, server, telemetry, links) with the given profile; the 1.19.2 screen and telemetry
+     * arguments have no 1.21.1 use there.
+     */
+    public static net.minecraft.client.multiplayer.CommonListenerCookie listenerCookie(com.mojang.authlib.GameProfile profile) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.client.multiplayer.ClientPacketListener current = mc.getConnection();
+        net.minecraft.core.RegistryAccess.Frozen registries = current != null ? current.registryAccess()
+                : mc.level != null ? (net.minecraft.core.RegistryAccess.Frozen) mc.level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
+        net.minecraft.world.flag.FeatureFlagSet features = current != null ? current.enabledFeatures() : net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
+        net.minecraft.client.telemetry.WorldSessionTelemetryManager telemetry = current == null ? null
+                : (net.minecraft.client.telemetry.WorldSessionTelemetryManager) commonField(current, net.minecraft.client.telemetry.WorldSessionTelemetryManager.class);
+        net.minecraft.server.ServerLinks links = current != null ? current.serverLinks() : net.minecraft.server.ServerLinks.EMPTY;
+        return new net.minecraft.client.multiplayer.CommonListenerCookie(profile, telemetry, registries, features, current == null ? null : current.serverBrand(),
+                current == null ? null : current.getServerData(), null, java.util.Map.of(), null, false, java.util.Map.of(), links);
+    }
+
+    private static Object commonField(Object listener, Class<?> type) {
+        for (Class<?> c = listener.getClass(); c != null; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (f.getType() == type && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    try {
+                        f.setAccessible(true);
+                        return f.get(listener);
+                    } catch (ReflectiveOperationException | RuntimeException e) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     /** 1.19.2 {@code optionsList.addBig(option)} answered the index of the new row; 1.21.1's is void. */
     public static int addBig(net.minecraft.client.gui.components.OptionsList list, net.minecraft.client.OptionInstance<?> option) {
         list.addBig(option);
