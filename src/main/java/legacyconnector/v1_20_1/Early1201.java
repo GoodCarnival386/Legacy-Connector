@@ -61,7 +61,13 @@ public final class Early1201 {
         }
         // a stand-in for a game object (Forge 40's model bakery): the field is read of the object behind it
         if (target != null && !field.getDeclaringClass().isInstance(target)) target = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveFields1201.receiver(target);
-        Object value = field.get(target);
+        Object value;
+        try {
+            value = field.get(target);
+        } catch (IllegalAccessException e) {
+            if (!CallerAccess1201.openFor(field, target)) throw e;   // the mod's own member: Java allowed its code, the routed call is the layer's
+            value = field.get(target);
+        }
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);
         }
@@ -131,7 +137,9 @@ public final class Early1201 {
             field.set(target, value);
         } catch (IllegalAccessException e) {
             // a static final the mod made writable the Java 8 way (FinalFields1201)
-            if (!FinalFields1201.put(field, target, value)) throw e;
+            if (FinalFields1201.put(field, target, value)) return;
+            if (!CallerAccess1201.openFor(field, target)) throw e;
+            field.set(target, value);
         }
     }
 
@@ -146,7 +154,12 @@ public final class Early1201 {
             if (value instanceof Character c) return c;
             throw new IllegalArgumentException("Legacy Connector: the field is not an int (" + (value == null ? "null" : value.getClass().getName()) + ")");
         }
-        return field.getInt(target);
+        try {
+            return field.getInt(target);
+        } catch (IllegalAccessException e) {
+            if (!CallerAccess1201.openFor(field, target)) throw e;
+            return field.getInt(target);
+        }
     }
 
     /** {@code Field.setInt} in mod code: a stand-in of an item field that became a data component writes the component. */
@@ -166,7 +179,9 @@ public final class Early1201 {
         try {
             field.setInt(target, value);
         } catch (IllegalAccessException e) {
-            if (!FinalFields1201.put(field, target, value)) throw e;
+            if (FinalFields1201.put(field, target, value)) return;
+            if (!CallerAccess1201.openFor(field, target)) throw e;
+            field.setInt(target, value);
         }
     }
 
@@ -191,7 +206,12 @@ public final class Early1201 {
                 && method.getDeclaringClass().getName().equals("net.minecraft.world.item.Item")) {
             return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.itemNameOf(target);
         }
-        return method.invoke(target, args);
+        try {
+            return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            if (!CallerAccess1201.openFor(method, target)) throw e;
+            return method.invoke(target, args);
+        }
     }
 
     /**
