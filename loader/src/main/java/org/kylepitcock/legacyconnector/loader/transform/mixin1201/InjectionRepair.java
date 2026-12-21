@@ -1811,6 +1811,24 @@ public final class InjectionRepair {
                 cands.add(d);
                 ins = i;
             }
+            if (cands.isEmpty() && !localsCapture) {
+                // a name-only selector into a 1.19.2 GUI method that now takes a GuiGraphics where the handler captures a PoseStack (AbstractWidget.renderButton,
+                // ChatComponent.render, which also gained parameters): as with a full descriptor, the handler gets the graphics object's pose stack
+                String graphics = null;
+                List<String> args = null;
+                for (String d : decl) {
+                    if (!callbackFits(voidCb, d)) continue;
+                    List<String> aligned = graphicsAlignment(captured, Type.getArgumentTypes(d));
+                    if (aligned == null) continue;
+                    if (graphics != null) {
+                        graphics = null;
+                        break;
+                    }
+                    graphics = d;
+                    args = aligned;
+                }
+                if (graphics != null) return Outcome.remap(prefix + name + graphics, new TargetRemap.Entry(graphics, args, "", List.of("graphics")));
+            }
             if (cands.size() != 1) return localsCapture ? Outcome.KEEP : Outcome.dead("no overload of " + name + " takes the handler's parameters " + paramText(captured) + " (the 1.21.1 signature differs and the change is not an added parameter)");
             return finish(original, decl.size() > 1 ? prefix + name + cands.get(0) : original, leading(ins, captured.size()));
         }
@@ -2223,8 +2241,34 @@ public final class InjectionRepair {
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
 
+    /**
+     * The handler's captured parameters matched in order onto {@code na}: each is the same type or a {@code PoseStack} where {@code na} has a
+     * {@code GuiGraphics} (at least one), and the parameters of {@code na} none matches are added ones (at most {@link ParamAlignment#MAX_INSERTED}).
+     * Per captured parameter its new index, or {@link #POSE_OF}{@code @index} for a pose stack; null when they do not align so.
+     */
+    static List<String> graphicsAlignment(List<Type> captured, Type[] na) {
+        if (captured.isEmpty() || na.length < captured.size() || na.length - captured.size() > ParamAlignment.MAX_INSERTED) return null;
+        List<String> out = new ArrayList<>();
+        boolean swapped = false;
+        int j = 0;
+        for (Type c : captured) {
+            boolean matched = false;
+            for (; j < na.length && !matched; j++) {
+                boolean same = na[j].equals(c);
+                boolean graphics = c.getSort() == Type.OBJECT && c.getInternalName().equals(POSE_STACK) && na[j].getSort() == Type.OBJECT
+                        && na[j].getInternalName().equals(GUI_GRAPHICS);
+                if (!same && !graphics) continue;
+                out.add(same ? Integer.toString(j) : POSE_OF + "@" + j);
+                swapped |= graphics;
+                matched = true;
+            }
+            if (!matched) return null;
+        }
+        return swapped ? out : null;
+    }
+
     /** The one overload that is {@code oldDesc} with some {@code PoseStack} parameters now {@code GuiGraphics}, or null. */
-    static String graphicsOverload(String oldDesc, List<String> candidates, boolean voidCb) {
+    public static String graphicsOverload(String oldDesc, List<String> candidates, boolean voidCb) {
         Type[] o = Type.getArgumentTypes(oldDesc);
         String found = null;
         for (String d : candidates) {

@@ -1061,7 +1061,74 @@ final class Mixin1201 {
             m.visibleParameterAnnotations = null;
             return true;
         }
-        return false;
+        // no row: a GUI method that drew with a PoseStack and takes a GuiGraphics in 1.21.1, or one that drew without either and gained a
+        // GuiGraphics in front (EditBox.renderHighlight(int, int, int, int), 1.21.1 renderHighlight(GuiGraphics, int, int, int, int))
+        Reshaped g = graphicsInvoker(target, name, m.desc, h);
+        if (g == null) return false;
+        st.reshapedInvokers.put(mixinClass + "." + m.name + m.desc, g);
+        m.desc = g.newDesc();
+        m.signature = null;
+        m.parameters = null;
+        m.invisibleParameterAnnotations = null;
+        m.visibleParameterAnnotations = null;
+        return true;
+    }
+
+    private static final String GUI_GRAPHICS = "net/minecraft/client/gui/GuiGraphics";
+    /** The runtime's GUI graphics helpers: {@code graphics(PoseStack)} (the graphics drawing with that stack), {@code frameGraphics()} (the frame's). */
+    private static final String GUI_HELPERS = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192";
+
+    /**
+     * The 1.21.1 shape of an invoked method whose old descriptor the host lacks, when the only change is the GUI drawing context: its
+     * {@code PoseStack} parameters are {@code GuiGraphics} now (the call passes {@code Gui1192.graphics(poseStack)}), or it gained a
+     * {@code GuiGraphics} as first parameter (the call passes {@code Gui1192.frameGraphics()}); null when not exactly one overload is so.
+     * The injector side of the same change is {@code InjectionRepair.graphicsOverload}.
+     */
+    static Reshaped graphicsInvoker(String target, String name, String oldDesc, Mc1201Hierarchy h) {
+        if (h == null || !Boolean.FALSE.equals(hasMember(target, name + oldDesc, true, h, new java.util.HashSet<>()))) return null;
+        List<String> cands = new ArrayList<>();
+        collectOverloads(target, name, h, cands, new java.util.HashSet<>());
+        if (cands.isEmpty()) return null;
+        Type[] o = Type.getArgumentTypes(oldDesc);
+        Type ret = Type.getReturnType(oldDesc);
+        String swapped = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair.graphicsOverload(oldDesc, cands, ret.getSort() == Type.VOID);
+        if (swapped != null) {
+            Type[] n = Type.getArgumentTypes(swapped);
+            int[] from = new int[n.length];
+            String[] supply = new String[n.length];
+            for (int i = 0; i < n.length; i++) {
+                if (n[i].equals(o[i])) from[i] = i;
+                else {
+                    from[i] = -1;
+                    supply[i] = GUI_HELPERS + ".graphics@" + i;
+                }
+            }
+            return new Reshaped(swapped, from, supply);
+        }
+        String added = null;
+        for (String d : cands) {
+            Type[] n = Type.getArgumentTypes(d);
+            if (n.length != o.length + 1 || !Type.getReturnType(d).equals(ret)) continue;
+            if (n[0].getSort() != Type.OBJECT || !n[0].getInternalName().equals(GUI_GRAPHICS)) continue;
+            if (!java.util.Arrays.asList(n).subList(1, n.length).equals(java.util.Arrays.asList(o))) continue;
+            if (added != null) return null;
+            added = d;
+        }
+        if (added == null) return null;
+        int[] from = new int[o.length + 1];
+        String[] supply = new String[o.length + 1];
+        from[0] = -1;
+        supply[0] = GUI_HELPERS + ".frameGraphics";
+        for (int i = 0; i < o.length; i++) from[i + 1] = i;
+        return new Reshaped(added, from, supply);
+    }
+
+    /** The descriptors of the methods named {@code name} that {@code owner} and its Minecraft supers declare. */
+    private static void collectOverloads(String owner, String name, Mc1201Hierarchy h, List<String> out, java.util.Set<String> seen) {
+        if (!seen.add(owner) || owner.startsWith("java/")) return;
+        McMembers1201.Members mm = McMembers1201.get(owner);
+        if (mm != null) for (String key : mm.methods()) if (key.startsWith(name + "(") && !out.contains(key.substring(name.length()))) out.add(key.substring(name.length()));
+        for (String s : h.supers(owner)) collectOverloads(s, name, h, out, seen);
     }
 
     /**

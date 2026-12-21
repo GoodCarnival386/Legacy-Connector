@@ -277,4 +277,36 @@ class Mixin1201InvokerTypeMapTest {
         for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
         assertEquals(java.util.List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201.createAndStoreSavedData" + desc), calls);
     }
+
+    /**
+     * A 1.16.5 invoker of {@code EditBox.renderHighlight(int, int, int, int)} (drew without a matrix argument); 1.21.1 declares
+     * {@code renderHighlight(GuiGraphics, int, int, int, int)}. No row: the invoker is re-declared for it and the call passes the frame's graphics.
+     */
+    @Test
+    void anInvokerOfAMethodThatGainedGraphicsGetsTheFramesGraphics() {
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "invokeRenderHighlight", "(IIII)V", "renderHighlight");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.reshapeBridgedInvoker(m, "net/minecraft/client/gui/components/EditBox", "m/EditBoxAccessor", st,
+                Mc1201Tables.get(), new Mc1201Hierarchy()));
+        assertEquals("(Lnet/minecraft/client/gui/GuiGraphics;IIII)V", m.desc);
+        Mixin1201.Reshaped r = st.reshapedInvokers.get("m/EditBoxAccessor.invokeRenderHighlight(IIII)V");
+        assertArrayEquals(new int[] {-1, 0, 1, 2, 3}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.frameGraphics", r.supply()[0]);
+    }
+
+    /** The PoseStack form: {@code EditBox.renderWidget(PoseStack, int, int, float)} (1.19.4) is {@code renderWidget(GuiGraphics, int, int, float)}. */
+    @Test
+    void anInvokerOfAPoseStackMethodPassesTheGraphicsOfThatStack() {
+        Mixin1201.Reshaped r = Mixin1201.graphicsInvoker("net/minecraft/client/gui/components/EditBox", "renderWidget",
+                "(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V", new Mc1201Hierarchy());
+        assertEquals("(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", r.newDesc());
+        assertArrayEquals(new int[] {-1, 1, 2, 3}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0", r.supply()[0]);
+        // another change as well (a missing float): no match
+        assertNull(Mixin1201.graphicsInvoker("net/minecraft/client/gui/components/EditBox", "renderWidget", "(Lcom/mojang/blaze3d/vertex/PoseStack;II)V",
+                new Mc1201Hierarchy()));
+        // the method is there as it is: nothing to do
+        assertNull(Mixin1201.graphicsInvoker("net/minecraft/client/gui/components/EditBox", "renderWidget", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
+                new Mc1201Hierarchy()));
+    }
 }
