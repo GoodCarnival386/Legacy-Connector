@@ -67,6 +67,8 @@ MEMBERS = [
     ("blit", f"({P}IIFFIIII)V", True),
     # private static in 1.16-1.19.2, opened by mods' access transformers (screens and widgets call it through their own class)
     ("innerBlit", "(Lorg/joml/Matrix4f;IIIIIFFFF)V", True),
+    # the matrix-and-buffer gradient (protected static; a screen fills its own position-colour buffer with it)
+    ("fillGradient", "(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V", True),  # class renames apply first
     ("getBlitOffset", "()I", False),
     ("setBlitOffset", "(I)V", False),
 ]

@@ -117,6 +117,8 @@ com/mojang/blaze3d/vertex/VertexConsumer	normal	(Lorg/joml/Matrix3f;FFF)Lcom/moj
 com/mojang/blaze3d/vertex/VertexConsumer	endVertex	()V	VertexCompat	endVertex	-
 com/mojang/blaze3d/vertex/Tesselator	getBuilder	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	CompatBufferBuilder	of	(Lcom/mojang/blaze3d/vertex/Tesselator;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;
 com/mojang/blaze3d/vertex/Tesselator	end	()V	CompatBufferBuilder	end	-
+# static until 1.16, an instance method in 1.21.1: a static invoker of it (a minimap's skin icons) runs it on a texture of its own
+net/minecraft/client/renderer/texture/HttpTexture	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;	ClientCompat	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;
 net/minecraft/client/Minecraft	getFrameTime	()F	ClientCompat	getFrameTime	-
 net/minecraft/world/item/ItemStack	isEdible	()Z	MiscCompat	stackIsEdible
 net/minecraft/client/renderer/MultiBufferSource	immediate	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediate
@@ -2110,6 +2112,8 @@ net/minecraft/advancements/CriterionTriggerInstance	serializeToJson	(Lorg/kylepi
 net/minecraft/client/gui/screens/TitleScreen	$put$CUBE_MAP	(Lnet/minecraft/client/renderer/CubeMap;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanorama	-
 net/minecraft/client/gui/screens/TitleScreen	$put$PANORAMA_OVERLAY	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setPanoramaOverlay	-
 net/minecraft/client/gui/screens/Screen	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
+# 1.19.2 code writes GuiComponent's menu background through a subclass (Gui): the same replacement
+net/minecraft/client/gui/Gui	$put$BACKGROUND_LOCATION	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	setMenuBackground	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$LIGHT_DIRT_BACKGROUND	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	lightDirtBackground	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$HEADER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	headerSeparator	-
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$put$FOOTER_SEPERATOR	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201	footerSeparator	-
@@ -2339,3 +2343,15 @@ net/neoforged/neoforge/event/level/ChunkDataEvent$Load	getStatus	()Lnet/minecraf
 net/minecraft/world/entity/ai/behavior/InteractWithDoor	closeDoorsThatIHaveOpenedOrPassedThrough	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyInteractWithDoor1182	closeDoorsThatIHaveOpenedOrPassedThrough
 # 1.16-1.18 NarratorChatListener.narrator (the text-to-speech, read by mods that speak their own text): the game narrator's
 org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	$get$narrator	()Lcom/mojang/text2speech/Narrator;	org/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165	narrator	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/NarratorChatListener1165;)Lcom/mojang/text2speech/Narrator;
+# Forge client members NeoForge 1.21.1 dropped or reshaped, and the text boxes' tick counter (1.21.1: time of focus in ms) (ATM8 soft-link survey)
+net/neoforged/neoforge/client/settings/KeyMappingLookup	get	(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	keyMappingGet	(Lnet/neoforged/neoforge/client/settings/KeyMappingLookup;Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;
+net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	getTextures	()Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidTextures	(Lnet/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions;)Ljava/util/stream/Stream;
+net/neoforged/neoforge/client/ClientHooks	getFluidSprites	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	fluidSprites	-
+net/minecraft/client/gui/components/EditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	editBoxFrame	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/EditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/MultiLineEditBox	$get$frame	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	editBoxFrame	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/MultiLineEditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
+# Forge's IForgeItemStack.getAllEnchantments() (a map); NeoForge 1.21.1 takes the enchantment registry and answers ItemEnchantments
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getAllEnchantments	()Ljava/util/Map;	HolderCompat	allEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
+# 1.20.1 ArrowRenderer.vertex took the pose and normal matrices; 1.21.1 the pose entry (custom arrow renderers call it per corner)
+net/minecraft/client/renderer/entity/ArrowRenderer	vertex	(Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	arrowVertex	(Lnet/minecraft/client/renderer/entity/ArrowRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V

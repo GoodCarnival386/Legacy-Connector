@@ -121,6 +121,34 @@ class CoreModContainersTest {
     }
 
     @Test
+    void theVersionIsReadFromTheStaticFieldThePluginSetsFromAConstant() throws IOException {
+        ClassNode plugin = new ClassNode();
+        new ClassReader(plugin(CONTAINER.replace('/', '.'))).accept(plugin, 0);
+        plugin.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "Version", "Ljava/lang/String;", null, null).visitEnd();
+        MethodVisitor clinit = plugin.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitCode();
+        clinit.visitLdcInsn("1.4");
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, PLUGIN, "Version", "Ljava/lang/String;");
+        clinit.visitInsn(Opcodes.RETURN);
+        clinit.visitMaxs(0, 0);
+        clinit.visitEnd();
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        plugin.accept(cw);
+        LegacyJar jar = read("v.jar", Map.of(PLUGIN, cw.toByteArray(), CONTAINER, container("cpw/mods/fml/common/DummyModContainer", "TestCore")));
+        assertEquals("1.4", jar.containerMod.version);
+
+        // a field the initializer sets twice is no constant
+        ClassNode twice = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(twice, 0);
+        var insns = twice.methods.stream().filter(m -> m.name.equals("<clinit>")).findFirst().orElseThrow().instructions;
+        insns.insertBefore(insns.getLast(), new org.objectweb.asm.tree.LdcInsnNode("2.0"));
+        insns.insertBefore(insns.getLast(), new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTSTATIC, PLUGIN, "Version", "Ljava/lang/String;"));
+        ClassWriter cw2 = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        twice.accept(cw2);
+        assertNull(CoreModContainers.staticConstant(cw2.toByteArray(), "Version"));
+    }
+
+    @Test
     void anythingElseStaysALibrary() throws IOException {
         // the plugin does not name its container by a constant
         assertNull(read("a.jar", Map.of(PLUGIN, plugin(null), CONTAINER, container("cpw/mods/fml/common/DummyModContainer", "TestCore"))).containerMod);

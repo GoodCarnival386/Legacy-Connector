@@ -203,6 +203,16 @@ public final class Gui1192 {
         innerFill(matrix(ps), minX, minY, maxX, maxY, color);
     }
 
+    /**
+     * The static {@code fillGradient(matrix, builder, x1, y1, x2, y2, blitOffset, colorFrom, colorTo)}: the gradient's four vertices written into the
+     * caller's own position-colour buffer, which it draws ({@link LegacyGuiComponent#fillGradient(org.joml.Matrix4f,
+     * org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder, int, int, int, int, int, int, int)}).
+     */
+    public static void fillGradient(Matrix4f m, org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder b, int x1, int y1, int x2, int y2, int z,
+            int colorFrom, int colorTo) {
+        LegacyGuiComponent.fillGradient(m, b, x1, y1, x2, y2, z, colorFrom, colorTo);
+    }
+
     /** The static {@code fillGradient(PoseStack, x1, y1, x2, y2, colorFrom, colorTo, blitOffset)}. */
     public static void fillGradient(PoseStack ps, int x1, int y1, int x2, int y2, int colorFrom, int colorTo, int blitOffset) {
         gradient(matrix(ps), x1, y1, x2, y2, blitOffset, colorFrom, colorTo);

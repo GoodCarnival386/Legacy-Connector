@@ -1312,4 +1312,31 @@ class DataConverter1201Test {
         assertTrue(out.contains("\"blocks\":\"#m:rock_candies\""), out);
         assertFalse(out.contains("\"tag\""), out);
     }
+
+    /** Lithostitched modifiers: the whole mod predicate (any_of, not, nested all_of) is the file's NeoForge condition (ATM9: ctov's byg and croptopia add-ons). */
+    @Test
+    void lithostitchedPredicatesBecomeConditions() {
+        String path = "data/ctov/lithostitched/worldgen_modifier/byg/beach.json";
+        JsonObject o = one(path, "{\"type\":\"lithostitched:add_structure_set_entries\",\"predicate\":{\"type\":\"lithostitched:all_of\",\"predicates\":["
+                + "{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"ctov\"},{\"type\":\"lithostitched:any_of\",\"predicates\":["
+                + "{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"byg\"},{\"type\":\"lithostitched:not\",\"predicate\":"
+                + "{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"terralith\"}}]}]}}", path).getAsJsonObject();
+        same("[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"ctov\"},{\"type\":\"neoforge:or\",\"values\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"byg\"},"
+                + "{\"type\":\"neoforge:not\",\"value\":{\"type\":\"neoforge:mod_loaded\",\"modid\":\"terralith\"}}]}]", o.get("neoforge:conditions"));
+        assertTrue(o.has("predicate"), "the mod's own predicate stays");
+    }
+
+    /** An unknown predicate kind: dropped inside all_of (the rest stays required), no condition when it is an alternative or the only predicate. */
+    @Test
+    void lithostitchedUnknownPredicateKinds() {
+        String path = "data/m/lithostitched/worldgen_modifier/x.json";
+        JsonObject a = one(path, "{\"predicate\":{\"type\":\"lithostitched:all_of\",\"predicates\":[{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"a\"},"
+                + "{\"type\":\"other:kind\"}]}}", path).getAsJsonObject();
+        same("[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"a\"}]", a.get("neoforge:conditions"));
+        JsonObject b = one(path, "{\"predicate\":{\"type\":\"lithostitched:any_of\",\"predicates\":[{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"a\"},"
+                + "{\"type\":\"other:kind\"}]}}", path).getAsJsonObject();
+        assertTrue(!b.has("neoforge:conditions"));
+        JsonObject c = one(path, "{\"predicate\":{\"type\":\"lithostitched:true\"}}", path).getAsJsonObject();
+        assertTrue(!c.has("neoforge:conditions"));
+    }
 }
