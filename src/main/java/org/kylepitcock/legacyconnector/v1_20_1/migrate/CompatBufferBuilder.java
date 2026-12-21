@@ -212,6 +212,11 @@ public class CompatBufferBuilder implements VertexConsumer {
         sortState = null;
     }
 
+    /** 1.19.2 {@code setQuadSortOrigin(x, y, z)}: the quads of this batch are sorted back to front from that point (1.20's distance sorting). */
+    public void setQuadSortOrigin(float x, float y, float z) {
+        setQuadSorting(VertexSorting.byDistance(x, y, z));
+    }
+
     /** 1.20.1 {@code setQuadSorting(sorting)}: the quads of this batch are sorted when it ends (QUADS batches only, as in 1.20.1). */
     public void setQuadSorting(VertexSorting sorting) {
         if (mode == VertexFormat.Mode.QUADS) this.sorting = sorting;
@@ -515,6 +520,11 @@ public class CompatBufferBuilder implements VertexConsumer {
     /** {@code BufferBuilder.endOrDiscardIfEmpty()}: the mesh, or null when nothing was written (1.21.1's {@code build()} answers null for an empty mesh, and frees it). */
     public MeshData endOrDiscardIfEmpty() {
         return real == null && finished == null && restored == null ? null : end();
+    }
+
+    /** A read of 1.20.1's {@code BufferBuilder.building} field (mods widen it): whether a batch is open (stage D row). */
+    public static boolean buildingField(CompatBufferBuilder builder) {
+        return builder.isBuilding();
     }
 
     /** {@code BufferBuilder.building()} (the 1.20.1 spelling of {@link #isBuilding}). */
