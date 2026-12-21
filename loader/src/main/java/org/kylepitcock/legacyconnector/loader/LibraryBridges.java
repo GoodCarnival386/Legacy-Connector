@@ -81,7 +81,17 @@ public final class LibraryBridges {
             org.kylepitcock.legacyconnector.loader.compat.CompatLibraryBridges.BRIDGES.stream()).toList();
 
     /** One row of {@code engine-mods.tsv}: a mod that only makes sense on its own engine (see {@link #engineMods()}). */
-    public record EngineMod(String id, Set<String> versions, List<String> names, String replacement, String reason) {}
+    public record EngineMod(String id, Set<String> versions, List<String> names, String replacement, String reason, List<ConfigCarry> carry) {
+        public EngineMod(String id, Set<String> versions, List<String> names, String replacement, String reason) {
+            this(id, versions, names, replacement, reason, List.of());
+        }
+    }
+
+    /**
+     * A config file of a skipped engine mod that its native replacement reads under another name ({@code engine-mods.tsv}, 6th column
+     * {@code <native mod id>:<file>><file>}, paths relative to config/): Oculus keeps the shader pack choice in oculus.properties, Iris in iris.properties.
+     */
+    public record ConfigCarry(String nativeModId, String from, String to) {}
 
     /**
      * Mods that only make sense on their own engine or launcher (performance/bug-fix patches, ID extenders, mixin loaders, profilers, renderer
@@ -101,7 +111,17 @@ public final class LibraryBridges {
                 if (c.length < 5) continue;
                 String id = c[0].trim().toLowerCase(Locale.ROOT);
                 List<String> names = c[2].isBlank() ? List.of() : List.of(c[2].split("\\|"));
-                out.put(id, new EngineMod(id, Set.of(c[1].trim().split(",")), names, c[3].trim(), c[4].trim()));
+                List<ConfigCarry> carry = new ArrayList<>();
+                if (c.length > 5) {
+                    for (String item : c[5].split(",")) {
+                        item = item.trim();
+                        int colon = item.indexOf(':'), arrow = item.indexOf('>');
+                        if (colon <= 0 || arrow <= colon + 1 || arrow == item.length() - 1) continue;
+                        carry.add(new ConfigCarry(item.substring(0, colon).trim().toLowerCase(Locale.ROOT), item.substring(colon + 1, arrow).trim(),
+                                item.substring(arrow + 1).trim()));
+                    }
+                }
+                out.put(id, new EngineMod(id, Set.of(c[1].trim().split(",")), names, c[3].trim(), c[4].trim(), List.copyOf(carry)));
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -284,6 +304,42 @@ public final class LibraryBridges {
         if (HOSTED_ENGINE_LIBRARIES.contains(jar)) return null;
         if (userSkipped(jar)) return "switched off with mods.skip in config/legacyconnector.properties";
         return engineReason(jar);
+    }
+
+    /**
+     * Copies the config files of the engine mods that are skipped to the name their installed native replacement reads (6th column of
+     * engine-mods.tsv), so the pack's settings carry over (Oculus' shader pack choice to Iris). Only when the replacement is installed, the
+     * old file exists and the new one does not: the player's own settings for the replacement are never overwritten. Returns one line per copy.
+     */
+    public static List<String> carryEngineConfigs(List<LegacyJar> legacy, Path configDir) {
+        return carryEngineConfigs(legacy, configDir, lastModern);
+    }
+
+    static List<String> carryEngineConfigs(List<LegacyJar> legacy, Path configDir, Set<String> modern) {
+        List<String> out = new ArrayList<>();
+        Set<String> done = new java.util.HashSet<>();
+        for (LegacyJar j : legacy) {
+            if (HOSTED_ENGINE_LIBRARIES.contains(j) || userSkipped(j) || engineReason(j) == null) continue;
+            for (String id : modIds(j)) {
+                EngineMod e = engineMod(id, j);
+                if (e == null) continue;
+                for (ConfigCarry c : e.carry()) {
+                    if (!modern.contains(c.nativeModId()) || !done.add(c.from() + ">" + c.to())) continue;
+                    Path from = configDir.resolve(c.from()).normalize(), to = configDir.resolve(c.to()).normalize();
+                    if (!from.startsWith(configDir.normalize()) || !to.startsWith(configDir.normalize())) continue;
+                    if (!Files.isRegularFile(from) || Files.exists(to)) continue;
+                    try {
+                        if (to.getParent() != null) Files.createDirectories(to.getParent());
+                        Files.copy(from, to);
+                        out.add((e.names().isEmpty() ? e.id() : e.names().get(0)) + " is not loaded; its config/" + c.from() + " was copied to config/" + c.to()
+                                + " for the installed " + c.nativeModId());
+                    } catch (java.io.IOException ex) {
+                        out.add("could not copy config/" + c.from() + " to config/" + c.to() + ": " + ex);
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     private LibraryBridges() {}
