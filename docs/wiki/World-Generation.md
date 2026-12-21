@@ -156,6 +156,10 @@ legacy block (and metadata) with deepslate textures. Variants (1.12.2 `TwinOres1
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy
 code sees the ore's own item, but the two do not stack. The game's own deepslate ores are read the same way, as the stone ore. Only newly generated
 chunks have mod variants. Subtypes that sit in sand, gravel, netherrack or end stone (told by their names and harvest tool, `OreHost`) get none.
+A mod that registers a world generator also gets twins for its full rock blocks of ore hardness that no name marks as ore (a "hidden" ore,
+Forestry's resources block), unless the name says a storage block ("block" or "storage" as a word: `blockQuartz`, `fluixSlabBlock`); those are
+logged once ("No deepslate twin for ..."). In the local 1.7.10 to 1.4.7 test jars every block this keeps from a twin is decorative or storage
+(certus and fluix quartz blocks and slabs, Thaumcraft's stone slabs, construction foam walls, brownstone); none is generated as an ore.
 Item tags (`c:ores`, `c:ores/<metal>`, `c:ores_in_ground/*`) are exact per subtype. Block tags name whole blocks: on 1.7.10 and older every subtype
 (stone and deepslate) is a block of its own, so its block tags are exact too; a 1.12.2 legacy block is one modern block for all metadata, so an
 ore block whose subtypes need different tags is split into one block per group of equal tags (Thermal Foundation's `ore` becomes `ore`, `ore_1`, ...

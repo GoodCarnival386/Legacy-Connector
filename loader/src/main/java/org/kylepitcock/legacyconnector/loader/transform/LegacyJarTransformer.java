@@ -914,7 +914,11 @@ public final class LegacyJarTransformer {
         int emptyStackConversions = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
-            if (LegacyAsmVisitorApi.upgrade(node)) result.compatRedirects++;
+            if (LegacyAsmVisitorApi.upgrade(node)) {
+                result.compatRedirects++;
+                // an ASM4 method visitor may have gained methods (its super helper and the 5-argument override): the link check must see them
+                hierarchy.addLocal(ClassInfo.of(node));
+            }
             result.compatRedirects += JavaCompatRedirects.apply(node);
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");

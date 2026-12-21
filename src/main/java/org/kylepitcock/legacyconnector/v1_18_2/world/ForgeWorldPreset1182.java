@@ -10,8 +10,8 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
  * driven and Forge dropped the class; Forge 40 still posted a {@code RegistryEvent.Register<ForgeWorldPreset>}, as the last registry event, and libraries
  * compare the event's type with this class to run work after every registry had its event (Architectury's vanilla registry post step).
  * {@link org.kylepitcock.legacyconnector.v1_18_2.Registry1182#afterRegisterEvents} posts that event with an empty registry of its own: a world type a mod
- * registers there is reported and not offered (1.21.1 world presets are data pack entries). A mod builds its type from a chunk generator factory (Forge
- * 40's constructors below); the factory still answers {@link #createChunkGenerator}.
+ * registers there becomes a data world preset on the create-world screen ({@link WorldPresets1182}), whose generator the type's factory builds per
+ * world seed ({@link WorldPresetGenerator1182}). A mod builds its type from a chunk generator factory (Forge 40's constructors below).
  */
 public class ForgeWorldPreset1182 {
     /** Forge 40's {@code IChunkGeneratorFactory}: the overworld generator of a world of this type. */

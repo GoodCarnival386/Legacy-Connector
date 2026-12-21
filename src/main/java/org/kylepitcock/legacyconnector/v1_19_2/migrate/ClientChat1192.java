@@ -1,12 +1,18 @@
 package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
+import com.mojang.authlib.GameProfile;
 import java.lang.reflect.Field;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.LastSeenMessages;
 import net.minecraft.network.chat.LastSeenMessagesTracker;
 import net.minecraft.network.chat.MessageSignature;
+import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.chat.SignedMessageBody;
 import net.minecraft.network.chat.SignedMessageChain;
 
@@ -61,5 +67,71 @@ public final class ClientChat1192 {
     public static LegacyLastSeenUpdate1192 generateMessageAcknowledgements(ClientPacketListener connection) {
         LastSeenMessagesTracker.Update update = ((LastSeenMessagesTracker) read(TRACKER, connection, "lastSeenMessages")).generateAndApplyUpdate();
         return new LegacyLastSeenUpdate1192(update.lastSeen(), update.update());
+    }
+
+    /**
+     * The sender's entry in the player list, which 1.19.2's {@code ChatListener.showMessageToPlayer} took where 1.19.3+ take the sender's profile (mixin
+     * argument map): the listed player of that profile's id, null when the sender is not listed or there is no connection (1.19.2 passed null then too).
+     */
+    public static PlayerInfo playerInfoOf(GameProfile profile) {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        return profile == null || connection == null ? null : connection.getPlayerInfo(profile.getId());
+    }
+
+    /**
+     * The message 1.19.2's {@code ChatListener.processNonPlayerChatMessage} received with a chat message no player sent (the server's own {@code /say},
+     * {@code /me}, {@code /msg}): an unsigned message of the system sender with that text. 1.19.3 sends such messages as disguised chat, which carries
+     * the decorated text only (mixin argument map of {@code handleDisguisedChatMessage}).
+     */
+    public static PlayerChatMessage systemMessage(Component decorated) {
+        return PlayerChatMessage.system(decorated == null ? "" : decorated.getString());
+    }
+
+    /** Depth of the chat window's line rebuild on the render thread ({@code ChatRefreshLegacyFlagMixin}); re-entrant. */
+    private static int refreshDepth;
+
+    public static void refreshStart() {
+        refreshDepth++;
+    }
+
+    public static void refreshDone() {
+        refreshDepth--;
+    }
+
+    /**
+     * The {@code refresh} argument of 1.19.2's {@code ChatComponent.addMessage(content, signature, addedTime, tag, refresh)} at the point 1.21.1 adds a
+     * message's lines ({@code addMessageToDisplayQueue}): true while the window rebuilds its lines from its messages, false for a new message (mixin
+     * argument tables).
+     */
+    public static boolean refreshing() {
+        return refreshDepth > 0;
+    }
+
+    /**
+     * The {@code addedTime} argument of 1.19.2's {@code ChatComponent.addMessage(content, signature, addedTime, tag, refresh)} for a new message: the GUI
+     * ticks, which 1.21.1's {@code addMessage(content, signature, tag)} reads for the message it makes (mixin argument tables).
+     */
+    public static int guiTicks() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc == null || mc.gui == null ? 0 : mc.gui.getGuiTicks();
+    }
+
+    // the arguments 1.19.2's ChatComponent.addMessage(content, signature, addedTime, tag, refresh) had, from the message 1.21.1's
+    // addMessageToDisplayQueue(message) gets (mixin argument tables)
+
+    public static Component messageContent(GuiMessage message) {
+        return message.content();
+    }
+
+    public static MessageSignature messageSignature(GuiMessage message) {
+        return message.signature();
+    }
+
+    public static int messageAddedTime(GuiMessage message) {
+        return message.addedTime();
+    }
+
+    public static GuiMessageTag messageTag(GuiMessage message) {
+        return message.tag();
     }
 }

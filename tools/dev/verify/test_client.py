@@ -1,7 +1,10 @@
+import contextlib
+import io
 import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -175,6 +178,96 @@ class JarTest(unittest.TestCase):
             open(os.path.join(d, "readme.txt"), "w").close()
             self.assertEqual(client.find_jar("thaumcraft-1.7.10", [d]), p)
             self.assertIsNone(client.find_jar("nothing", [d]))
+
+    @staticmethod
+    def jars(root, *paths):
+        out = []
+        for rel in paths:
+            p = os.path.join(root, *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w").close()
+            out.append(p)
+        return out
+
+    def find(self, fragment, roots, version):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            got = client.find_jar(fragment, roots, version)
+        return got, buf.getvalue()
+
+    def test_same_fragment_in_two_version_folders(self):
+        """A short fragment ("forestry") names a jar in two version folders: each scenario version gets its own, whatever the sort order."""
+        with tempfile.TemporaryDirectory() as d:
+            old, new = self.jars(d, "1.4.7/forestry-A-2.0.0.11.jar", "1.12.2/forestry_1.12.2-5.8.2.427.jar")
+            self.assertEqual(self.find("forestry", [d], "1.4.7"), (old, ""))
+            self.assertEqual(self.find("forestry", [d], "1.12.2"), (new, ""))
+
+    def test_underscore_and_hyphen_folder_spellings(self):
+        """A folder named 1_2_5 or 1-4-7 marks its jars like 1.2.5 and 1.4.7 (a 1.4.7 line never takes the 1.2.5 build); a folder name that only
+        contains a version-like run (test-mods-1122) marks nothing."""
+        with tempfile.TemporaryDirectory() as d:
+            old, new, b173 = self.jars(d, "pool/1_2_5/RedPowerCore-2.0pr5b2.zip", "pool/1-4-7/RedPowerCore-2.0pr6.zip",
+                                       "pool/b1_7_3/RedPowerCore-x.zip")
+            self.assertEqual(client.jar_version(old), "1.2.5")
+            self.assertEqual(client.jar_version(new), "1.4.7")
+            self.assertEqual(client.jar_version(b173), "b1.7.3")
+            self.assertEqual(self.find("RedPowerCore", [d], "1.4.7"), (new, ""))
+            self.assertEqual(self.find("RedPowerCore", [d], "1.2.5"), (old, ""))
+            (plain,) = self.jars(d, "test-mods-1122/Some-mod.jar")
+            self.assertIsNone(client.jar_version(plain))
+
+    def test_file_name_marks_the_version(self):
+        """No version folders: the file name's first Minecraft version token decides; a family token (1.12) serves 1.12.2, and a mod's own
+        version later in the name (ecologics 1.18.2-1.7.11) is not read as Minecraft 1.7."""
+        with tempfile.TemporaryDirectory() as d:
+            b1710, b112, eco = self.jars(d, "Baubles-1.7.10-1.0.1.10.jar", "Baubles-1.12-1.5.2.jar", "ecologics-forge-1.18.2-1.7.11.jar")
+            self.assertEqual(self.find("baubles", [d], "1.7.10")[0], b1710)
+            self.assertEqual(self.find("baubles", [d], "1.12.2")[0], b112)
+            self.assertEqual(self.find("ecologics", [d], "1.18.2")[0], eco)
+            self.assertEqual(client.jar_version(eco), "1.18.2")
+
+    def test_a_mods_own_version_is_not_minecrafts(self):
+        """Only a whole dotted number that is a Minecraft version marks a jar: Citadel's 1.8.1 and Alex's Mobs' 1.12.1 are their own."""
+        with tempfile.TemporaryDirectory() as d:
+            citadel, mobs = self.jars(d, "citadel-1.8.1-1.16.5.jar", "alexsmobs-1.12.1.jar")
+            self.assertEqual(client.jar_version(citadel), "1.16.5")
+            self.assertIsNone(client.jar_version(mobs))
+            self.assertEqual(self.find("citadel", [d], "1.16.5"), (citadel, ""))
+            self.assertEqual(self.find("alexsmobs", [d], "1.16.5"), (mobs, ""))
+
+    def test_only_other_versions_stays_missing_and_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.jars(d, "thermal_expansion-1.18.2-9.2.2.24.jar")
+            got, out = self.find("thermal_expansion", [d], "1.20.1")
+            self.assertIsNone(got)
+            self.assertIn("matches only other versions' jars: thermal_expansion-1.18.2-9.2.2.24.jar (1.18.2)", out)
+
+    def test_next_root_when_the_first_has_only_other_versions(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.jars(d, "a/1.12.2/forestry_1.12.2-5.8.2.427.jar")
+            (right,) = self.jars(d, "b/1.4.7/forestry-A-2.0.0.11.jar")
+            self.assertEqual(self.find("forestry", [os.path.join(d, "a"), os.path.join(d, "b")], "1.4.7"), (right, ""))
+
+    def test_marked_version_wins_over_unmarked(self):
+        with tempfile.TemporaryDirectory() as d:
+            unmarked, marked = self.jars(d, "mixed/coremod-x.jar", "mixed/coremod-1.7.10-x.jar")
+            self.assertEqual(self.find("coremod", [d], "1.7.10")[0], marked)
+            self.assertEqual(self.find("coremod", [d], "1.12.2")[0], unmarked)
+
+    def test_look_alikes_without_a_version_hint_are_printed(self):
+        """A mixed folder where nothing names a version: the run takes the sorted first, but never silently."""
+        with tempfile.TemporaryDirectory() as d:
+            a, b = self.jars(d, "mixed/somelib-a.jar", "mixed/somelib-b.jar")
+            got, out = self.find("somelib", [d], "1.7.10")
+            self.assertEqual(got, a)
+            self.assertIn("matches 2 different jars (somelib-a.jar, somelib-b.jar); taking somelib-a.jar", out)
+
+    def test_dot_takes_the_host_build(self):
+        """'.' (a version-independent jar such as Kotlin for Forge): a jar naming 1.21.1 or nothing, never an older Forge build's."""
+        with tempfile.TemporaryDirectory() as d:
+            self.jars(d, "1.18.2/kotlinforforge-3.12.0-all.jar")
+            (native,) = self.jars(d, "kotlinforforge-5.13.0-all.jar")
+            self.assertEqual(self.find("kotlinforforge", [d], ".")[0], native)
 
 
 class CrashTest(unittest.TestCase):
@@ -454,6 +547,39 @@ class KillTest(unittest.TestCase):
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
+class MemoryTest(unittest.TestCase):
+    """The free-memory guard reads physical free memory on Windows too, and a client start waits for it."""
+
+    def test_windows_reads_free_physical_memory(self):
+        calls = []
+
+        class Done:
+            stdout = "6291456\r\n"   # KB
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return Done()
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertEqual(client.free_gb(), 6.0)
+        self.assertIn("FreePhysicalMemory", calls[0][-1])
+
+    def test_unreadable_memory_does_not_block(self):
+        def run(cmd, **kw):
+            raise OSError("no powershell")
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertIsNone(client.free_gb())
+
+    def test_start_waits_until_enough_is_free(self):
+        readings = iter([4.0, 5.9, 7.5])
+        sleeps = []
+        with unittest.mock.patch.object(client, "free_gb", lambda: next(readings)), \
+                unittest.mock.patch.object(client.time, "sleep", sleeps.append), contextlib.redirect_stderr(io.StringIO()):
+            client.wait_for_memory(6)
+        self.assertEqual(sleeps, [60, 60])
 
 
 if __name__ == "__main__":

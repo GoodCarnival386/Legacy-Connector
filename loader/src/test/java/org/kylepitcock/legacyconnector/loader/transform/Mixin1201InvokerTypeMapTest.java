@@ -235,6 +235,21 @@ class Mixin1201InvokerTypeMapTest {
     }
 
     /**
+     * Ars Nouveau's (1.18.2) {@code ExpInvokerMixin.an_getExperienceReward(Player)} on {@code LivingEntity} (1.18.2 found it by its descriptor; 1.21.1
+     * has no such method): the call table has rows only for virtual and super calls; an invoker call is virtual, so it takes the virtual row.
+     */
+    @Test
+    void experienceRewardInvokerTakesTheVirtualRow() {
+        String desc = "(Lnet/minecraft/world/entity/player/Player;)I";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "an_getExperienceReward", desc, "getExperienceReward");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m, "net/minecraft/world/entity/LivingEntity", "m/ExpInvokerMixin", st,
+                Mc1201Tables.forSource("1.18.2"), new Mc1201Hierarchy()));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165|experienceReward|(Lnet/minecraft/world/entity/LivingEntity;"
+                + "Lnet/minecraft/world/entity/player/Player;)I", st.instanceStandIns.get("m/ExpInvokerMixin.an_getExperienceReward" + desc));
+    }
+
+    /**
      * Supplementaries' (1.16.5) {@code MineshaftAccessor.callGetPlanksBlock()} on the package-private {@code MineshaftPieces.MineShaftPiece}: 1.18 moved
      * the planks to the mineshaft type. The helper takes the public super class {@code StructurePiece}; the invoker calls it with that descriptor (the
      * world generation of the ATM6 run stopped at the first mineshaft on a soft link).

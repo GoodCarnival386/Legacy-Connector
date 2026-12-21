@@ -4427,6 +4427,40 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("shieldMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createShieldMaterial" + material).helperName());
         assertTrue(!Mc1201Tables.forSource("1.19.2").calls.containsKey("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material),
                 "1.19 takes a pattern key");
+        assertEquals("renderSlot", t.calls.get("net/minecraft/client/gui/Gui.renderSlot(IIFLnet/minecraft/world/entity/player/Player;"
+                + "Lnet/minecraft/world/item/ItemStack;I)V").helperName());
+        assertEquals("drawChunkLayer", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.drawChunkLayer()V").helperName());
+        assertEquals("meleeAttackRangeSqr", t.calls.get("net/minecraft/world/entity/Mob.getMeleeAttackRangeSqr(Lnet/minecraft/world/entity/LivingEntity;)D").helperName());
+        assertEquals("isWithinMeleeAttackRange", t.calls.get("net/minecraft/world/entity/ai/behavior/BehaviorUtils.isWithinMeleeAttackRange("
+                + "Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/entity/LivingEntity;)Z").helperName());
+        assertEquals("blockPathType", t.calls.get("net/minecraft/world/level/block/state/BlockState.getBlockPathType(Lnet/minecraft/world/level/BlockGetter;"
+                + "Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;").helperName());
+        assertEquals("readChunk", t.calls.get("net/minecraft/server/level/ChunkMap.readChunk(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;")
+                .helperName());
+        assertEquals("totalCookTime", t.calls.get("net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.getTotalCookTime("
+                + "Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;)I").helperName());
+        assertEquals("beaconPart", t.calls.get("net/minecraft/client/renderer/blockentity/BeaconRenderer.renderPart(Lcom/mojang/blaze3d/vertex/PoseStack;"
+                + "Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFIIFFFFFFFFFFFF)V").helperName());
+        assertEquals("animationTicker", t.calls.get("net/minecraft/client/renderer/texture/TextureAtlasSprite.getAnimationTicker()"
+                + "Lnet/minecraft/client/renderer/texture/Tickable;").helperName());
+        assertEquals("noteInstrument", t.calls.get("net/minecraft/world/level/block/state/properties/NoteBlockInstrument.byState("
+                + "Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;").helperName());
+        assertEquals("rebuildCache", t.calls.get("net/minecraft/client/renderer/block/BlockModelShaper.rebuildCache()V").helperName());
+        assertEquals("canBeControlledByRider", t.calls.get("net/minecraft/world/entity/Mob.canBeControlledByRider()Z@virtual").helperName());
+        assertEquals("canBeControlledByRiderSuper", t.calls.get("net/minecraft/world/entity/Mob.canBeControlledByRider()Z@special").helperName());
+        assertEquals("treeDoPlace", t.calls.get("net/minecraft/world/level/levelgen/feature/TreeFeature.doPlace(Lnet/minecraft/world/level/WorldGenLevel;"
+                + "Ljava/util/Random;Lnet/minecraft/core/BlockPos;Ljava/util/function/BiConsumer;Ljava/util/function/BiConsumer;"
+                + "Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;)Z").helperName());
+        assertEquals("checkConsistencyWithBlocks", t.calls.get("net/minecraft/world/entity/ai/village/poi/PoiManager.checkConsistencyWithBlocks("
+                + "Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/chunk/LevelChunkSection;)V").helperName());
+        assertEquals("randomSlot", t.calls.get("net/minecraft/world/level/block/entity/DispenserBlockEntity.getRandomSlot()I").helperName());
+        assertTrue(t.fields.containsKey("net/minecraft/world/level/block/PowderSnowCauldronBlock.LEVEL:Lnet/minecraft/world/level/block/state/properties/IntegerProperty;"));
+        assertEquals("newSection", t.calls.get("net/minecraft/world/level/chunk/LevelChunkSection.<init>(I"
+                + "Lnet/minecraft/world/level/chunk/PalettedContainer;Lnet/minecraft/world/level/chunk/PalettedContainer;)V").helperName());
+        assertEquals("featuresPerStep", t.calls.get("net/minecraft/world/level/biome/BiomeSource.featuresPerStep()Ljava/util/List;").helperName());
+        assertEquals("unbind", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.unbindVertexArray()V").helperName());
+        assertEquals("end", t.calls.get("com/mojang/blaze3d/vertex/BufferUploader._end(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;"
+                + "Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V").helperName());
         String level = "net/minecraft/server/level/ServerLevel.<init>(Lnet/minecraft/server/MinecraftServer;Ljava/util/concurrent/Executor;"
                 + "Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/world/level/storage/ServerLevelData;"
                 + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;Lnet/minecraft/server/level/progress/ChunkProgressListener;"
