@@ -821,7 +821,7 @@ public final class RoundCompat {
     public static net.minecraft.world.level.pathfinder.PathType createPathType(String name, float malus) {
         // NeoForge 1.21.1 does not let PathType be extended (no enum extension, no other hook for a new path type): the vanilla type that stands for
         // "some other block" with the same default malus, so a mob without its own malus for it paths around it as the mod's type made it do
-        net.minecraft.world.level.pathfinder.PathType standIn = PATH_STAND_INS.get(malus);
+        net.minecraft.world.level.pathfinder.PathType standIn = PathStandIns.PATH_STAND_INS.get(malus);
         if (standIn == null) {
             standIn = net.minecraft.world.level.pathfinder.PathType.OPEN;
             for (var t : net.minecraft.world.level.pathfinder.PathType.values()) {
@@ -835,13 +835,16 @@ public final class RoundCompat {
         return standIn;
     }
 
-    /** The vanilla path types that mean "another kind of block" for each default malus (BREACH, DAMAGE_FIRE: the only ones with theirs). */
-    private static final java.util.Map<Float, net.minecraft.world.level.pathfinder.PathType> PATH_STAND_INS = java.util.Map.of(
-            -1.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER,
-            0.0F, net.minecraft.world.level.pathfinder.PathType.OPEN,
-            4.0F, net.minecraft.world.level.pathfinder.PathType.BREACH,
-            8.0F, net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER,
-            16.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE);
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class PathStandIns {
+        /** The vanilla path types that mean "another kind of block" for each default malus (BREACH, DAMAGE_FIRE: the only ones with theirs). */
+        static final java.util.Map<Float, net.minecraft.world.level.pathfinder.PathType> PATH_STAND_INS = java.util.Map.of(
+                -1.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER,
+                0.0F, net.minecraft.world.level.pathfinder.PathType.OPEN,
+                4.0F, net.minecraft.world.level.pathfinder.PathType.BREACH,
+                8.0F, net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER,
+                16.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE);
+    }
     private static final java.util.Set<String> PATH_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
