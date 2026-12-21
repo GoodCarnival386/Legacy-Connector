@@ -639,10 +639,13 @@ E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$Rebu
 # 1.20.1 FilePackResources.getOrCreateZipFile() opened the pack's zip; 1.21.1 keeps it in the shared zip access. Put back by
 # FilePackResourcesLegacy1201Mixin (legacy mixins shadow it to read entries of the pack)
 E	net/minecraft/server/packs/FilePackResources	getOrCreateZipFile	()Ljava/util/zip/ZipFile;	public source=private
-# 1.19.2 FilePackResources read a path as a stream (FileNotFoundException when absent), asked hasResource first and listed locations below a path
-# (1.19.3: suppliers and a listing callback). Put back by FilePackResourcesLegacy1201Mixin; 1.21.1 reads through them when a legacy mixin hooks one
-E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	protected
-E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	protected
+# 1.16-1.19.2 FilePackResources read a path as a stream (FileNotFoundException when absent), asked hasResource first and listed the files below a
+# path: 1.16-1.18 with a depth and a file name filter, 1.19 with a location filter (1.19.3: suppliers and a listing callback). Libraries that serve a
+# pack's overrides folder inject into them. Put back by FilePackResourcesLegacy1201Mixin; 1.21.1 reads through them when a legacy mixin hooks one
+# (LegacyPackReads1201)
+E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
+E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
+E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
 E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.20.1 SpriteLoader.loadSprite(location, resource) read one atlas texture (1.21.1: the lambda of SpriteResourceLoader.create). The layer puts
 # it back with the old locals and atlases read through it when a legacy mixin applied to the loader (SpriteLoaderLegacy1201Mixin)
@@ -656,11 +659,6 @@ E	net/minecraft/client/renderer/texture/TextureAtlas	getLoadedSprites	(Lnet/mine
 # for a performance mod's atlas code injects at the loop's return and shadows the file lookup; the loader reaches the step through the loop
 E	net/minecraft/client/renderer/texture/TextureAtlas	getBasicSpriteInfos	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/Set;)Ljava/util/Collection;	private
 E	net/minecraft/client/renderer/texture/TextureAtlas	getResourceLocation	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	private
-# 1.16-1.19.2 zip pack read points (FilePackResourcesLegacy1182Mixin; a library serves a pack's overrides folder by injecting into them): with a
-# legacy mixin on the class, 1.21.1's reads go through them (LegacyMixinPlugin.LEGACY_FILE_PACK)
-E	net/minecraft/server/packs/FilePackResources	getResource	(Ljava/lang/String;)Ljava/io/InputStream;	public
-E	net/minecraft/server/packs/FilePackResources	hasResource	(Ljava/lang/String;)Z	public
-E	net/minecraft/server/packs/FilePackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	public
 # 1.19.2 ItemRenderer.fillRect (the durability bar quads), for mods' invokers (BufferBuilder is the layer's CompatBufferBuilder): ItemRendererFillRectLegacy1192Mixin
 E	net/minecraft/client/renderer/entity/ItemRenderer	fillRect	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIIII)V	private
 # the per-texture step built its TextureAtlasSprite.Info there (1.19.3 folded it into SpriteContents); the layer's copy builds the stand-in
