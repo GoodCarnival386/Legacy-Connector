@@ -175,10 +175,14 @@ public final class InjectionRepair {
      * name-only {@code @Inject} takes Mixin's first overload and fails "Invalid descriptor". The refmap's descriptor, when the arguments the handler
      * captures before its callback are exactly its parameters, is the overload meant: the selector takes it. (The stand-in is outside the 1.21.1 index,
      * so the descriptor is not proven: a translated injector applies where it exists.)
+     *
+     * <p>A name-only {@code @Inject} into a constructor has no refmap descriptor (refmaps list obfuscated names only): Forge 36's
+     * {@code ModFileResourcePack(ModFile)} is the layer's {@code PathPackResources}, which also has {@code (String, Path)} constructors. A callback
+     * captures all target arguments or none, so the arguments it captures name the constructor meant; one that captures none fits every constructor.
      */
     private static boolean standInSelectors(ClassNode node, List<String> targets, Map<AnnotationNode, List<String>> hints, Counts counts) {
         boolean layer = false;
-        for (String t : targets) layer |= t.startsWith("org/kylepitcock/legacyconnector/");
+        for (String t : targets) layer |= t.startsWith("org/kylepitcock/legacyconnector/") || t.startsWith("legacyconnector/");
         if (!layer) return false;
         boolean changed = false;
         for (MethodNode handler : node.methods) {
@@ -189,8 +193,16 @@ public final class InjectionRepair {
                 if (methods == null) continue;
                 List<Object> out = new ArrayList<>(methods);
                 boolean pinned = false;
-                for (int i = 0; i < methods.size() && i < hs.size(); i++) {
-                    String hint = hs.get(i);
+                for (int i = 0; i < methods.size(); i++) {
+                    if ("<init>".equals(methods.get(i))) {
+                        String captured = capturedVoidDesc(handler);
+                        if (captured == null || captured.startsWith("()")) continue;
+                        out.set(i, "<init>" + captured);
+                        pinned = true;
+                        counts.notes.add("Mixin " + node.name + "." + handler.name + ": @Inject <init> pinned to the constructor it captures <init>" + captured);
+                        continue;
+                    }
+                    String hint = i < hs.size() ? hs.get(i) : null;
                     if (!(methods.get(i) instanceof String sel) || hint == null || !SIMPLE_NAME.matcher(sel).matches()) continue;
                     if (overloadOfCallback(handler, List.of(hint)) == null) continue;
                     out.set(i, sel + hint);
