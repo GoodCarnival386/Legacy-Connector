@@ -210,7 +210,10 @@ public final class SecondWorldView {
             lr.yTransparentOld = position.y;
             lr.zTransparentOld = position.z;
             lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
-            lastFrame = frameReport(lr, view) + " entry " + entry;
+            lastFrame = frameReport(lr, view) + " entry " + entry + " after drawBuffer "
+                    + (org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.frameBufferId)
+                    + " projection " + RenderSystem.getProjectionMatrix().equals(projection, 1.0E-5F)
+                    + " modelViewIdentity " + isIdentity(RenderSystem.getModelViewMatrix());
             if (!own.isEmpty()) {
                 var frustum = lr.cullingFrustum;
                 DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
