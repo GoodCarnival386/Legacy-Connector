@@ -183,6 +183,26 @@ class Mixin1201InvokerTypeMapTest {
                 + desc.substring(1), st.instanceStandIns.get("m/AccessorLivingEntity.callCreateLootContext" + desc));
     }
 
+    /**
+     * Supplementaries' (1.16.5) {@code MineshaftAccessor.callGetPlanksBlock()} on the package-private {@code MineshaftPieces.MineShaftPiece}: 1.18 moved
+     * the planks to the mineshaft type. The helper takes the public super class {@code StructurePiece}; the invoker calls it with that descriptor (the
+     * world generation of the ATM6 run stopped at the first mineshaft on a soft link).
+     */
+    @Test
+    void mineshaftPlanksInvokerCallsTheHelperWithAWiderReceiver() {
+        String desc = "()Lnet/minecraft/world/level/block/state/BlockState;";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "callGetPlanksBlock", desc, "getPlanksBlock");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m,
+                "net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftPiece", "m/MineshaftAccessor", st,
+                Mc1201Tables.forSource("1.16.5"), new Mc1201Hierarchy()));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Mineshaft1165|getPlanksBlock|(Lnet/minecraft/world/level/levelgen/structure/StructurePiece;)"
+                + "Lnet/minecraft/world/level/block/state/BlockState;", st.instanceStandIns.get("m/MineshaftAccessor.callGetPlanksBlock" + desc));
+        // an unrelated receiver is not taken
+        org.junit.jupiter.api.Assertions.assertFalse(Mixin1201.receiverWidened("(Lnet/minecraft/world/entity/Entity;)V", "(Lnet/minecraft/world/level/block/Block;)V",
+                "net/minecraft/world/level/block/Block", new Mc1201Hierarchy()));
+    }
+
     /** 1.20.1's {@code RenderChunk.beginLayer(BufferBuilder)}: the section has no such method in 1.21.1; the invoker starts the buffer through the helper. */
     @Test
     void beginLayerInvokerCallsTheHelper() {
