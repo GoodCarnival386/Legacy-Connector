@@ -28,7 +28,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  *
  * <p>Mapping: everything a mod stores is the {@code minecraft:custom_data} component; the keys vanilla gave a component of their own are converted in both
  * directions: {@code Damage}, {@code RepairCost}, {@code Unbreakable}, {@code CustomModelData}, a map item's {@code map}, {@code display.Name}/{@code display.Lore},
- * {@code Enchantments}/{@code StoredEnchantments} and {@code BlockEntityTag}. Components with no 1.20.1 key stay in the stack and survive
+ * {@code Enchantments}/{@code StoredEnchantments}, {@code BlockEntityTag} and {@code EntityTag}. Components with no 1.20.1 key stay in the stack and survive
  * {@link #save} through the component form that {@link #of} reads back.</p>
  *
  * <p>Limits (lossy at the edges, on purpose): {@link #getOrCreateTag} returns the custom data (a live tag that writes through) with the number keys
@@ -231,6 +231,7 @@ public final class ItemStackNbt {
         stack.remove(DataComponents.ENCHANTMENTS);
         stack.remove(DataComponents.STORED_ENCHANTMENTS);
         stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+        stack.remove(DataComponents.ENTITY_DATA);
         applyCompoundKeys(stack, shown.copy());
     }
 
@@ -396,6 +397,9 @@ public final class ItemStackNbt {
         if (stored != null) (out = nonNull(out)).put("StoredEnchantments", stored);
         CustomData be = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         if (be != null && !be.isEmpty()) (out = nonNull(out)).put("BlockEntityTag", be.copyTag());
+        // a spawn egg's, painting's or armor stand's entity data (1.20.1: EntityTag, read by mods' tooltips and placement code)
+        CustomData entity = stack.get(DataComponents.ENTITY_DATA);
+        if (entity != null && !entity.isEmpty()) (out = nonNull(out)).put("EntityTag", entity.copyTag());
         return out;
     }
 
@@ -425,6 +429,7 @@ public final class ItemStackNbt {
         stack.remove(DataComponents.ENCHANTMENTS);
         stack.remove(DataComponents.STORED_ENCHANTMENTS);
         stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+        stack.remove(DataComponents.ENTITY_DATA);
         stack.remove(DataComponents.DAMAGE);
         if (depletable(stack)) stack.set(DataComponents.DAMAGE, 0);
     }
@@ -464,7 +469,7 @@ public final class ItemStackNbt {
         applyCompoundKeys(stack, tag);
     }
 
-    /** Moves {@code display}, the enchantment lists and {@code BlockEntityTag} out of {@code tag} into their components. */
+    /** Moves {@code display}, the enchantment lists, {@code BlockEntityTag} and {@code EntityTag} out of {@code tag} into their components. */
     private static void applyCompoundKeys(ItemStack stack, CompoundTag tag) {
         if (tag.contains("display", Tag.TAG_COMPOUND)) {
             CompoundTag display = tag.getCompound("display");
@@ -508,6 +513,30 @@ public final class ItemStackNbt {
             }
             tag.remove("BlockEntityTag");
         }
+        if (tag.contains("EntityTag", Tag.TAG_COMPOUND)) {
+            // 1.21.1's entity data needs the entity id, which 1.20.1's EntityTag often left out (a painting's {variant:...}): taken from the item;
+            // without one the tag stays custom data, as before
+            CompoundTag entity = tag.getCompound("EntityTag").copy();
+            if (!entity.contains("id", Tag.TAG_STRING)) {
+                net.minecraft.world.entity.EntityType<?> type = entityTypeOf(stack);
+                if (type != null) entity.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+            }
+            if (entity.contains("id", Tag.TAG_STRING)) {
+                stack.set(DataComponents.ENTITY_DATA, CustomData.of(entity));
+                tag.remove("EntityTag");
+            }
+        }
+    }
+
+    /** The entity an item places, for an EntityTag written without an id: a spawn egg's own type, a painting, an item frame, an armor stand. */
+    private static net.minecraft.world.entity.EntityType<?> entityTypeOf(ItemStack stack) {
+        net.minecraft.world.item.Item item = stack.getItem();
+        if (item instanceof net.minecraft.world.item.SpawnEggItem egg) return egg.getType(new ItemStack(item));
+        if (item == net.minecraft.world.item.Items.PAINTING) return net.minecraft.world.entity.EntityType.PAINTING;
+        if (item == net.minecraft.world.item.Items.ITEM_FRAME) return net.minecraft.world.entity.EntityType.ITEM_FRAME;
+        if (item == net.minecraft.world.item.Items.GLOW_ITEM_FRAME) return net.minecraft.world.entity.EntityType.GLOW_ITEM_FRAME;
+        if (item instanceof net.minecraft.world.item.ArmorStandItem) return net.minecraft.world.entity.EntityType.ARMOR_STAND;
+        return null;
     }
 
     private static void enchantmentsFrom(ItemStack stack, CompoundTag tag, String key, boolean stored) {

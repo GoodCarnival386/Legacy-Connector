@@ -484,4 +484,39 @@ class LegacyItemStackNbt1201Test {
         // a plain tag (not a stack's view) still has only what it holds
         assertTrue(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects(new CompoundTag()).isEmpty());
     }
+
+    /** 1.20.1 kept a painting's, spawn egg's or armor stand's entity data as EntityTag; mods read it there (an ancient painting's tooltip). */
+    @Test
+    void entityDataIsTheEntityTag() {
+        ItemStack painting = new ItemStack(Items.PAINTING);
+        CompoundTag data = new CompoundTag();
+        data.putString("id", "minecraft:painting");
+        data.putString("variant", "minecraft:kebab");
+        painting.set(DataComponents.ENTITY_DATA, CustomData.of(data));
+        CompoundTag tag = ItemStackNbt.getTag(painting);
+        assertNotNull(tag);
+        assertEquals("minecraft:kebab", tag.getCompound("EntityTag").getString("variant"));
+        assertNull(painting.get(DataComponents.CUSTOM_DATA));
+    }
+
+    @Test
+    void anEntityTagWrittenWithoutIdTakesTheItemsEntity() {
+        // the 1.20.1 painting idiom: setTag({EntityTag:{variant:...}}), no id; 1.21.1's entity data needs one
+        ItemStack painting = new ItemStack(Items.PAINTING);
+        CompoundTag entity = new CompoundTag();
+        entity.putString("variant", "minecraft:kebab");
+        CompoundTag root = new CompoundTag();
+        root.put("EntityTag", entity);
+        ItemStackNbt.setTag(painting, root);
+        CompoundTag data = painting.get(DataComponents.ENTITY_DATA).copyTag();
+        assertEquals("minecraft:painting", data.getString("id"));
+        assertEquals("minecraft:kebab", data.getString("variant"));
+        // an item that places no entity keeps it as its own data
+        ItemStack stick = new ItemStack(Items.STICK);
+        CompoundTag stickRoot = new CompoundTag();
+        stickRoot.put("EntityTag", entity.copy());
+        ItemStackNbt.setTag(stick, stickRoot);
+        assertNull(stick.get(DataComponents.ENTITY_DATA));
+        assertTrue(stick.get(DataComponents.CUSTOM_DATA).copyTag().contains("EntityTag"));
+    }
 }
