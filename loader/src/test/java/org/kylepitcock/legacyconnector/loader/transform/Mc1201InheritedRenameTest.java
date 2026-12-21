@@ -96,4 +96,28 @@ class Mc1201InheritedRenameTest {
         assertNotNull(t.calls.get("com/mojang/blaze3d/systems/RenderSystem.assertOnGameThread()V"));
         assertNotNull(t.calls.get("net/minecraft/client/gui/screens/options/VideoSettingsScreen.<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Options;)V"));
     }
+    @Test
+    void aBareNameTakesTheRowOfItsOnlyDescriptor() {
+        // @Accessor("backgroundLocation") names the field without a descriptor; the row is keyed by the field's descriptor
+        Mc1201Hierarchy.setMinecraftForTests(Map.of("mc/Tab", new String[] {"java/lang/Object"}));
+        McMembers1201.setForTests(Map.of("mc/Tab", new McMembers1201.Members(Set.of(), Set.of("backgroundTexture:Lmc/RL;"))));
+        Mc1201Tables t = new Mc1201Tables();
+        t.members.put("mc/Tab.backgroundLocation:Lmc/RL;", "backgroundTexture");
+        t.members.put("mc/Tab.width()I", "getWidth");
+        t.members.put("mc/Tab.width:I", "widthField");
+        assertEquals("backgroundTexture", t.renamedMember("mc/Tab", "backgroundLocation", "*"));
+        assertEquals("width", t.renamedMember("mc/Tab", "width", "*"), "two rows of that name disagree: the bare name stays");
+    }
+
+    @Test
+    void theShippedTablesRenameDisplaysTransformationInterpolationAndTheTabBackground() {
+        Mc1201Tables t = Mc1201Tables.get();
+        assertEquals("setTransformationInterpolationDelay", t.renamedMember("net/minecraft/world/entity/Display", "setInterpolationDelay", "(I)V"));
+        assertEquals("setTransformationInterpolationDuration", t.renamedMember("net/minecraft/world/entity/Display$BlockDisplay", "setInterpolationDuration", "(I)V"));
+        assertEquals("backgroundTexture", t.renamedMember("net/minecraft/world/item/CreativeModeTab", "backgroundLocation", "*"));
+        assertNotNull(t.calls.get("net/minecraft/world/inventory/EnchantmentMenu.getEnchantmentList(Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"));
+        assertNotNull(t.calls.get("net/minecraft/server/packs/FilePackResources.$get$zipFile()Ljava/util/zip/ZipFile;"));
+        assertNotNull(t.calls.get("net/minecraft/server/packs/repository/Pack.$set$required(Z)V"));
+        assertNotNull(t.calls.get("net/minecraft/client/multiplayer/ClientLevel.addEntity(ILnet/minecraft/world/entity/Entity;)V"));
+    }
 }
