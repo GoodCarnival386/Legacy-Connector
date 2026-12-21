@@ -2460,3 +2460,5 @@ net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	RemovedCalls1201	set
 # ItemStack.tag read and written as a field (Tinkers' tool stacks write their NBT into the stack): the stack's custom data, as getTag/setTag
 net/minecraft/world/item/ItemStack	$get$tag	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	getTag	-
 net/minecraft/world/item/ItemStack	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	ItemStackNbt	setTag	-
+# Holder.Reference.getType() (private since 1.20.5; a 1.20.1 library telling intrusive holders apart): the 1.19.2 stage's reflective helper
+net/minecraft/core/Holder$Reference	getType	()Lnet/minecraft/core/Holder$Reference$Type;	org/kylepitcock/legacyconnector/v1_19_2/migrate/HolderSets1192	referenceType	(Lnet/minecraft/core/Holder$Reference;)Lnet/minecraft/core/Holder$Reference$Type;

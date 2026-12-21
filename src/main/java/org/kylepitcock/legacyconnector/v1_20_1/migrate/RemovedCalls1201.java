@@ -260,6 +260,23 @@ public final class RemovedCalls1201 {
         }
     }
 
+    private static volatile com.google.common.util.concurrent.ListeningExecutorService downloadExecutor;
+
+    /**
+     * {@code HttpUtil.DOWNLOAD_EXECUTOR} (1.20.1: the pool resource pack downloads ran on; 1.20.3 moved downloads to their own queue): a listening view
+     * of the game's non-critical I/O pool, which runs the same kind of work.
+     */
+    public static com.google.common.util.concurrent.ListeningExecutorService downloadExecutor() {
+        com.google.common.util.concurrent.ListeningExecutorService e = downloadExecutor;
+        if (e == null) {
+            synchronized (RemovedCalls1201.class) {
+                if (downloadExecutor == null) downloadExecutor = com.google.common.util.concurrent.MoreExecutors.listeningDecorator(net.minecraft.Util.nonCriticalIoPool());
+                e = downloadExecutor;
+            }
+        }
+        return e;
+    }
+
     /** {@code Potions.EMPTY_ID} (Forge 1.20.1: the key of the empty potion, which 1.21 dropped): the same key, {@code minecraft:empty}. */
     public static net.minecraft.resources.ResourceKey<net.minecraft.world.item.alchemy.Potion> emptyPotionId() {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.POTION,
