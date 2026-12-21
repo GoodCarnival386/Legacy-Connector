@@ -1268,6 +1268,26 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     // explosion resistance; see Legacy1122Block); the rest are what mods call on their own and on vanilla blocks.
 
     /** Forge: whether the state counts as air (material AIR). */
+    /** 1.8: whether the block is a full opaque cube (mods' own answer, default of the block). */
+    public boolean isFullBlock() {
+        return isFullBlock(getDefaultState());
+    }
+
+    public boolean isNormalCube() {
+        return isNormalCube(getDefaultState());
+    }
+
+    /** 1.8 Forge form of isSideSolid. */
+    public boolean isSideSolid(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        return isSideSolid(world.getBlockState(pos), world, pos, side);
+    }
+
+    /** 1.8 form of onBlockActivated: what the block does without an override (nothing); a mod's own override is bridged to the 1.12 form. */
+    public boolean onBlockActivated(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY, float hitZ) {
+        return false;
+    }
+
     /** 1.8's {@code isAir(world, pos)}. */
     public boolean isAir(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         return isAir(world.getBlockState(pos), world, pos);

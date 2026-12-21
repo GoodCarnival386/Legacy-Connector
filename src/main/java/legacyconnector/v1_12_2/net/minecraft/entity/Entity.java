@@ -2406,6 +2406,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$entity != null && mcc$entity.isControlledByLocalInstance();
     }
 
+    /** 1.8: ride the entity, or get off with null. */
+    public void mountEntity(Entity vehicle) {
+        if (vehicle == null) dismountRidingEntity();
+        else startRiding(vehicle);
+    }
+
     public boolean startRiding(Entity vehicle) {
         return startRiding(vehicle, false);
     }

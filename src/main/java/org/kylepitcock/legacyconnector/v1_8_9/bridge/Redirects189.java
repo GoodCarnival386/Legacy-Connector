@@ -273,6 +273,11 @@ public final class Redirects189 {
         return legacyconnector.v1_12_2.net.minecraft.potion.Potion.getIdFromPotion(potion);
     }
 
+    /** {@code new PotionEffect(id, ...)}: the potion of a numeric id. */
+    public static legacyconnector.v1_12_2.net.minecraft.potion.Potion potionById(int id) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(id);
+    }
+
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */
     public static int biomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(biome);

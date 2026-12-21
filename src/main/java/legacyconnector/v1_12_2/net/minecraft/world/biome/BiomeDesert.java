@@ -9,6 +9,7 @@ public class BiomeDesert extends Biome {
     /** 1.8's {@code BiomeGenDesert(int id)}: unnamed until the mod's setters name it. */
     public BiomeDesert(int id) {
         this(new BiomeProperties("Unnamed"));
+        mcc$claim(id);
     }
 
     public BiomeDesert(BiomeProperties properties) {
