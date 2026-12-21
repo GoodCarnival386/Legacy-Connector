@@ -52,6 +52,12 @@ public abstract class PlayerSwapLivingMixin {
                 && PlayerSwapRuntime.call(this, SwapSlot.TRAVEL, input, null, null) != PlayerSwapRuntime.NOT_HANDLED) ci.cancel();
     }
 
+    @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapServerAiStep(CallbackInfo ci) {
+        if (ClassSwaps.ACTIVE && PlayerSwapRuntime.wants(this, SwapSlot.ACTION_STATE)
+                && PlayerSwapRuntime.call(this, SwapSlot.ACTION_STATE, null, null, null) != PlayerSwapRuntime.NOT_HANDLED) ci.cancel();
+    }
+
     @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$swapJump(CallbackInfo ci) {
         if (ClassSwaps.ACTIVE && PlayerSwapRuntime.wants(this, SwapSlot.JUMP)

@@ -49,7 +49,12 @@ public enum SwapSlot {
     /** EntityLivingBase.jump ({@code LivingEntity.jumpFromGround}). */
     JUMP("jump", "jumpFromGround"),
     /** EntityLivingBase.isOnLadder ({@code LivingEntity.onClimbable}). */
-    LADDER("isOnLadder", "onClimbable");
+    LADDER("isOnLadder", "onClimbable"),
+    /**
+     * EntityLivingBase.updateEntityActionState: the per-tick move intent, for the local player the movement input copied into the move fields and
+     * the jump flag ({@code LivingEntity.serverAiStep}, which {@code LocalPlayer} overrides to do the same).
+     */
+    ACTION_STATE("updateEntityActionState", "serverAiStep");
 
     public final String legacy;
     public final String modern;

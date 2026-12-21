@@ -194,6 +194,17 @@ public final class CoremodAdditionMixins {
             // the shim class inherits the method: the transformer's body becomes its override, like a method the transformer added
             for (MethodNode m : after.methods) if ((m.name + m.desc).equals(s.method()) && done.add(before.name + " " + m.name + m.desc)) mixin.methods.add(copy(m, before.name, added, mixin));
         }
+        // code inserted at the end of a constructor runs at the end of the shim class's constructors (CoremodConstructorTails)
+        List<String> ctorLeftAlone = new ArrayList<>();
+        int tails = 0;
+        for (CoremodConstructorTails.Tail tail : CoremodConstructorTails.find(before, after, ctorLeftAlone)) {
+            if (!done.add(before.name + " ctor " + tail.desc())) continue;
+            CoremodConstructorTails.apply(mixin, before.name, tail, tails++, code -> state(code, before.name, added));
+        }
+        if (tails > 0 || !ctorLeftAlone.isEmpty()) {
+            LOG.info("Legacy Connector: coremod transformer {} added code at the end of {} constructor(s) of {}{}", transformer.isEmpty() ? "?" : transformer, tails,
+                    before.name, ctorLeftAlone.isEmpty() ? "" : "; left alone: " + ctorLeftAlone);
+        }
         if (!swaps.isEmpty() || !leftAlone.isEmpty()) {
             LOG.info("Legacy Connector: coremod transformer {} replaced {} method(s) of {}: swapped in place on the shim class: {}{}", transformer.isEmpty() ? "?" : transformer,
                     swaps.size() + leftAlone.size(), before.name, swaps.stream().map(CoremodInPlaceSwaps.Swap::method).toList(), leftAlone.isEmpty() ? "" : "; left alone: " + leftAlone);

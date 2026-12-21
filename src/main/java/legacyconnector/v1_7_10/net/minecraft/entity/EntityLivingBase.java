@@ -124,10 +124,16 @@ public abstract class EntityLivingBase extends Entity {
     private float mcc$local_jumpMovementFactor = 0.02F;
 
     public static boolean mcc$get$isJumping(EntityLivingBase e) {
+        // a player's flag is the game's own (the local player's input sets it each tick): a coremod's movement code (Smart Moving) reads the jump key here
+        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p) return org.kylepitcock.legacyconnector.v1_12_2.entity.ModernAccess1122.jumping(p);
         return e.mcc$local_isJumping;
     }
 
     public static void mcc$set$isJumping(EntityLivingBase e, boolean v) {
+        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
+            p.setJumping(v);
+            return;
+        }
         e.mcc$local_isJumping = v;
         if (v) e.mcc$jumpPulse = true;
     }
@@ -617,6 +623,25 @@ public abstract class EntityLivingBase extends Entity {
      * turret looks for targets here) overrides it, and {@link #mcc$serverAiStep} is what the host calls.
      */
     protected void updateEntityActionState() {
+        mcc$forwardActionState();
+    }
+
+    /**
+     * Inside the swap slot's dispatch of a coremod's override of {@link #updateEntityActionState} (Player API on the player: Smart Moving reads the
+     * jump flag there), the override's super call is the modern {@code serverAiStep}, run here; true when it ran.
+     */
+    protected final boolean mcc$forwardActionState() {
+        if (!(mcc$entity instanceof net.minecraft.world.entity.LivingEntity living)
+                || !org.kylepitcock.legacyconnector.core.swap.SwapGuard.inside(living, org.kylepitcock.legacyconnector.core.swap.SwapSlot.ACTION_STATE)) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(living, org.kylepitcock.legacyconnector.core.swap.SwapSlot.ACTION_STATE)) {
+            ((org.kylepitcock.legacyconnector.mixin.LivingEntityServerAiStepInvoker) living).legacyconnector$serverAiStep();
+        }
+        return true;
+    }
+
+    /** The swap slot's call of {@link #updateEntityActionState} (protected). */
+    public static void mcc$swapActionState(EntityLivingBase entity) {
+        entity.updateEntityActionState();
     }
 
     public void mcc$serverAiStep() {

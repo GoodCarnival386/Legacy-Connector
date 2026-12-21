@@ -123,6 +123,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case TRAVEL -> "moveEntityWithHeading";
             case JUMP -> "jump";
             case LADDER -> "isOnLadder";
+            case ACTION_STATE -> "updateEntityActionState";
         };
     }
 
@@ -192,6 +193,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case LADDER -> {
                 return ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).isOnLadder();
             }
+            case ACTION_STATE -> legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.mcc$swapActionState((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view);
             case SERVER_WORLD -> {
                 return ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).isClientWorld();
             }
