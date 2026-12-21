@@ -300,6 +300,10 @@ net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/lang/String;)Ljava/lang
 net/neoforged/neoforge/common/ModConfigSpec.getRaw(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.specGetRaw
 net/neoforged/fml/config/IConfigSpec.get(Ljava/util/List;)Ljava/lang/Object;	legacyconnector/v1_20_1/ConfigSpecs1201.configSpecGet
 net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	legacyconnector/v1_20_1/ConfigSpecs1201.specCorrect
+net/neoforged/fml/config/IConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;)I	legacyconnector/v1_20_1/ConfigSpecs1201.configCorrect
+net/neoforged/fml/config/IConfigSpec.isCorrect(Lcom/electronwill/nightconfig/core/CommentedConfig;)Z	legacyconnector/v1_20_1/ConfigSpecs1201.configIsCorrect
+net/neoforged/fml/config/IConfigSpec.isCorrecting()Z	legacyconnector/v1_20_1/ConfigSpecs1201.configIsCorrecting
+net/neoforged/fml/config/IConfigSpec.afterReload()V	legacyconnector/v1_20_1/ConfigSpecs1201.configAfterReload
 net/neoforged/fml/config/ModConfig.acceptSyncedConfig([B)V	legacyconnector/v1_20_1/ConfigSpecs1201.modConfigAcceptSynced
 java/lang/Class.forName(Ljava/lang/String;)Ljava/lang/Class;	Early.classForName
 net/neoforged/neoforge/common/conditions/ICondition.shouldRegisterEntry(Lcom/google/gson/JsonElement;)Z	conditionsShouldRegisterEntry
