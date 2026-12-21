@@ -608,7 +608,7 @@
     if (mc === "1.10.2" || mc === "1.9.4") {
       var flag = "versions.minecraft" + mc.replace(/\./g, "");
       var chain = mc === "1.10.2" ? "1.10.2 to 1.11.2" : "1.9.4 to 1.10.2, then 1.11.2";
-      host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft " + mc + " Forge mods are translated through the 1.12.2 shim with a chain of forward tables (" + chain + "); put jars in ", code("mods/" + mc + "/"), " (", code(flag + "=false"), " turns it off). Offline-checked and server-tested only."]));
+      host.appendChild(p([b("Alpha (started), on by default. "), "Minecraft " + mc + (mc === "1.9.4" ? " (and 1.9)" : "") + " Forge mods are translated through the 1.12.2 shim with a chain of forward tables (" + chain + "); put jars in ", code("mods/" + mc + "/"), " (", code(flag + "=false"), " turns it off). Offline-checked and server-tested only."]));
       return;
     }
     if (mc === "1.11.2") {
