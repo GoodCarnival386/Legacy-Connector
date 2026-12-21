@@ -14,6 +14,8 @@ if (tick == 0) {
   "listener";
 } else if (tick == 2) {
   var w = WBR.wrap(lvl()), out = [];
+  cmd("gamerule mobGriefing true");
+  cmd("gamerule tntExplosionDropDecay false");
   var ys = [64, -50, -60], k = 0;
   function cube(cx, cy, cz) { var n = 0; for (var a = -3; a <= 3; a++) for (var b = -3; b <= 3; b++) for (var c = -3; c <= 3; c++) if (!lvl().getBlockState(bp(cx + a, cy + c, cz + b)).isAir()) n++; return n; }
   function fill(bx, by, bz) { for (var a = 0; a < 7; a++) for (var b = 0; b < 7; b++) for (var c = 0; c < 7; c++) lvl().setBlock(bp(bx + a, by - 3 + c, bz + b), Blocks.STONE.defaultBlockState(), 2); }
