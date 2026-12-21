@@ -1313,6 +1313,52 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 Double.parseDouble(p[3]), Double.parseDouble(p[4]), Double.parseDouble(p[5])));
     }
 
+    // ------------------------------------------------------------------ 1.8's mutable block bounds
+
+    /** The bounds a 1.8 block set with {@code setBlockBounds} (null: none set). */
+    private double[] mcc$bounds18;
+
+    /** 1.8: sets the block's outline and collision box (relative to the block). */
+    public void setBlockBounds(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
+        mcc$bounds18 = new double[] {minX, minY, minZ, maxX, maxY, maxZ};
+    }
+
+    /** 1.8: back to the full cube (the item model is drawn with it). */
+    public void setBlockBoundsForItemRender() {
+        mcc$bounds18 = null;
+    }
+
+    /** 1.8: blocks with world-dependent bounds override this and call {@code setBlockBounds}. */
+    public void setBlockBoundsBasedOnState(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+    }
+
+    /** 1.8's render type number (3: a model; -1: invisible). */
+    public int getRenderType() {
+        return 3;
+    }
+
+    /** 1.8 form of the collision box, in world coordinates (a mod's {@code super} call). */
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getCollisionBoundingBox(legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return getBoundingBox(state, world, pos).offset(pos);
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getCollisionBoundingBox(legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return getCollisionBoundingBox(world, pos, world.getBlockState(pos));
+    }
+
+    /** 1.8 form of the highlight box (world coordinates). */
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getSelectedBoundingBox(legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return getBoundingBox(world.getBlockState(pos), world, pos).offset(pos);
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getSelectedBoundingBox(legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return getBoundingBox(state, world, pos).offset(pos);
+    }
+
     /** The outline box, relative to the block (a full cube, or the state-only bounds the block declares). */
     public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess source, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
@@ -1321,6 +1367,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             if (t != null) return t.orElse(FULL_BLOCK_AABB);
             var v = org.kylepitcock.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.bounds(this, state, source, pos, false);
             if (v != null) return v.orElse(FULL_BLOCK_AABB);
+        }
+        setBlockBoundsBasedOnState(source, pos);
+        if (mcc$bounds18 != null) {
+            double[] v = mcc$bounds18;
+            return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(v[0], v[1], v[2], v[3], v[4], v[5]);
         }
         var b = mcc$staticBounds(state);
         return b != null ? b : FULL_BLOCK_AABB;
