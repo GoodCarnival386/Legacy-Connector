@@ -49,7 +49,7 @@ if (tick == 201) L("pull from x8", function () {
 if (tick == 260) L("t260", function () { return "x4:" + cap(4, Dir.UP) + " x6:" + cap(6, Dir.UP) + " x8:" + cap(8, Dir.UP); });
 
 // ---- Witchery (issue 107): a coven witch must take damage and die; ids of its attack path
-var witch = null, mob = null;
+if (typeof witch === "undefined") { var witch = null, mob = null, hero = null; }
 function spawnLegacy(cls, x, y, z) {
   var C = T(cls); var e = new C(lw); e.setPosition(x, y, z); lw.spawnEntityInWorld(e); return e;
 }
@@ -66,7 +66,7 @@ function suitHero() {
   for (var i = 0; i < names.length; i++) { var h = Hero.getHeroFromName(names[i]); if (h != null) return h; }
   return null;
 }
-var hero = null;
+
 if (tick == 150) L("fisk suit", function () {
   hero = suitHero(); if (hero == null) return "no hero";
   var LS = T("legacyconnector.v1_7_10.net.minecraft.item.ItemStack"), out = [];
@@ -86,4 +86,7 @@ if (tick == 162 || tick == 200 || tick == 260) L("fisk mob t" + tick, function (
   var m = level.getEntity(mob.getEntityId());
   return "tele=" + Vars.TELEKINESIS.get(lp) + " grab=" + Vars.GRAB_ID.get(lp) + " mob=(" + m.getX().toFixed(2) + "," + m.getY().toFixed(2) + "," + m.getZ().toFixed(2) + ") dist=" + m.distanceTo(sp).toFixed(2) + " vel=" + m.getDeltaMovement();
 });
+
+if (tick == 22) L("sink place", function () { var h = bs("minefactoryreloaded:harvester"); level.setBlock(BlockPosC.containing(9, Y, 5), h.defaultBlockState(), 3); return "state=" + level.getBlockState(BlockPosC.containing(9, Y, 5)) + " cap=" + cap(9, Dir.WEST); });
+if (tick == 120 || tick == 250) L("sink t" + tick, function () { return "sink west:" + cap(9, Dir.WEST) + " x8:" + cap(8, Dir.UP); });
 if (tick == 290) q("DONE");
