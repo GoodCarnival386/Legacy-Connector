@@ -769,6 +769,9 @@ net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess	$get$lev
 # (1.19 kept only biomeSource), ItemFrameRenderer.minecraft (the client); ModelBakery.STATIC_DEFINITIONS written (the 1.16.5 row, as the field row)
 net/minecraft/world/level/Explosion	$get$toBlow	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	toBlow	(Lnet/minecraft/world/level/Explosion;)Ljava/util/List;
 net/minecraft/world/level/chunk/ChunkGenerator	$get$runtimeBiomeSource	()Lnet/minecraft/world/level/biome/BiomeSource;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	runtimeBiomeSource	(Lnet/minecraft/world/level/chunk/ChunkGenerator;)Lnet/minecraft/world/level/biome/BiomeSource;
+net/minecraft/world/level/chunk/ChunkGenerator	$set$runtimeBiomeSource	(Lnet/minecraft/world/level/biome/BiomeSource;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	setRuntimeBiomeSource	(Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/biome/BiomeSource;)V
+# BiomeSource.possibleBiomes (1.18.2: a Set field, read through accessors: BYG's End and Nether sources list their biomes from it)
+net/minecraft/world/level/biome/BiomeSource	$get$possibleBiomes	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	possibleBiomes	(Lnet/minecraft/world/level/biome/BiomeSource;)Ljava/util/Set;
 net/minecraft/client/renderer/entity/ItemFrameRenderer	$get$minecraft	()Lnet/minecraft/client/Minecraft;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	itemFrameMinecraft	(Lnet/minecraft/client/renderer/entity/ItemFrameRenderer;)Lnet/minecraft/client/Minecraft;
 net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setStaticDefinitions	-
 # 1.18.2's BufferUploader binding caches, which a mod that binds its own vertex array and buffers zeroes so vanilla binds its own again (Quartz):
@@ -907,3 +910,5 @@ net/minecraft/commands/CommandSourceStack	<init>	(Lnet/minecraft/commands/Comman
 net/minecraft/server/packs/VanillaPackResources	<init>	(Lnet/minecraft/server/packs/metadata/pack/PackMetadataSection;[Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	vanillaPack
 # a list's own render calling renderHeader(pose, x, y, tesselator) (Building Gadgets copies the 1.18.2 list render): the 1.20 header painter
 net/minecraft/client/gui/components/AbstractSelectionList	renderHeader	(Lcom/mojang/blaze3d/vertex/PoseStack;IILcom/mojang/blaze3d/vertex/Tesselator;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2	(Lnet/minecraft/client/gui/GuiGraphics;II)V
+# Pools.bootstrap() (1.18.2: registered the vanilla template pools, answered the empty one; 1.19 took the registry): structure_gel forces it before a jigsaw
+net/minecraft/data/worldgen/Pools	bootstrap	()Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Pools1192	bootstrap	-
