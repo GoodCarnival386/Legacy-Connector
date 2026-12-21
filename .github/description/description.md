@@ -39,6 +39,8 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.1 | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
+| 1.15.2 | `mods/1.15.2/` | 🚧 In development | Recognised by the nightly; no mod loads yet |
+| 1.14.4 | not in a build yet | 🚧 In development | First tables written; nothing translated or run |
 | **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
@@ -50,6 +52,8 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | 1.3.2 | `mods/1.3.2/` | 🧪 Alpha | ModLoader / Forge 4 mods (Twilight Forest, Biomes O' Plenty load on a test server) |
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
+| 1.1 | not in a build yet | 🚧 In development | ModLoader mods; about half the archive jars link offline, nothing run in a game |
+| 1.0 | not in a build yet | 🚧 In development | ModLoader mods; about half the archive jars link offline, nothing run in a game |
 | **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
 1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. Work has begun on 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 (nothing loads yet, so they have no row), and 1.13.2 is being estimated. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.

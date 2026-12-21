@@ -56,6 +56,8 @@ It is meant for the mods that **only exist on these old versions** and never got
 | 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4); not played in a client yet ([status](docs/wiki/Legacy-1.18.2.md)) |
 | 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run on the 1.20.1 pipeline. Offline link-checked on 268 jars; not started on a server or played in a client |
 | 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test; not played in a client yet ([status](docs/wiki/Legacy-1.16.5.md)) |
+| 1.15.2 | `mods/1.15.2/` | In development | Recognised by the nightly, as one more stage in front of 1.16.5; no mod loads yet ([status](docs/wiki/Legacy-1.15.2.md)) |
+| 1.14.4 | not in a build yet | In development | One stage in front of 1.15.2; the first name and class tables are written, nothing has been translated or run |
 | 1.12.2 | `mods/1.12.2/` | **Beta** | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft; mod fluids are real fluids with buckets |
 | 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
 | 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
@@ -67,6 +69,8 @@ It is meant for the mods that **only exist on these old versions** and never got
 | 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | 1.3.2 | `mods/1.3.2/` | Alpha | ModLoader / Forge 4 mods, translated to the 1.4.7 layer. Twilight Forest, Biomes O' Plenty and Elemental Creepers load on a test server; IC2 and BuildCraft's energy module do not yet. Nothing was played in a client, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.3.2.md)) |
 | 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
+| 1.1 | not in a build yet | In development | ModLoader mods, renamed to the 1.4.7 layer like 1.2.5 ones; 29 of 55 archive jars link in an offline check, nothing has run in a game |
+| 1.0 | not in a build yet | In development | Same as 1.1; 30 of 59 archive jars link in an offline check, nothing has run in a game |
 | Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
 
 1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. Work has begun on 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 (nothing loads yet, so they have no row), and 1.13.2 is being estimated. Not planned: the Alpha/early-Beta jar-mod era.
