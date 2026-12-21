@@ -627,22 +627,53 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
         return out;
     }
 
-    /** Whether any recipe category has a recipe with {@code stack} as an input or an output (failures count as used: nothing gets hidden). */
+    /**
+     * Whether a recipe uses {@code stack} for something other than moving it between containers (fill and empty recipes of buckets, bottles and
+     * tanks, which machines offer for every registered fluid). Failures count as used: nothing gets hidden.
+     */
     private static boolean usedByRecipes(IJeiRuntime runtime, net.neoforged.neoforge.fluids.FluidStack stack) {
         try {
             var focuses = runtime.getJeiHelpers().getFocusFactory();
-            for (var role : new mezz.jei.api.recipe.RecipeIngredientRole[] {mezz.jei.api.recipe.RecipeIngredientRole.INPUT,
-                    mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT}) {
+            List<List<FluidUseRule.Part>> recipes = new ArrayList<>();
+            for (var role : new RecipeIngredientRole[] {RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT}) {
                 var focus = focuses.createFocus(role, NeoForgeTypes.FLUID_STACK, stack);
-                try (var categories = runtime.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get()) {
-                    if (categories.findAny().isPresent()) return true;
+                List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories;
+                try (var found = runtime.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get()) {
+                    categories = found.toList();
                 }
+                for (var category : categories) collectParts(runtime, category, focus, stack, recipes);
             }
-            return false;
+            return FluidUseRule.usedBeyondContainerMoves(recipes);
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("JEI recipe lookup for a placeholder fluid failed: {}", e.toString());
             return true;
         }
+    }
+
+    private static <T> void collectParts(IJeiRuntime runtime, mezz.jei.api.recipe.category.IRecipeCategory<T> category,
+            mezz.jei.api.recipe.IFocus<?> focus, net.neoforged.neoforge.fluids.FluidStack placeholder, List<List<FluidUseRule.Part>> out) {
+        try (var recipes = runtime.getRecipeManager().createRecipeLookup(category.getRecipeType()).limitFocus(List.of(focus)).get()) {
+            for (T recipe : (Iterable<T>) recipes::iterator) {
+                var supplier = runtime.getRecipeManager().getRecipeIngredients(category, recipe);
+                List<FluidUseRule.Part> parts = new ArrayList<>();
+                for (var role : new RecipeIngredientRole[] {RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT}) {
+                    for (var ingredient : supplier.getIngredients(role)) parts.add(partOf(ingredient, placeholder));
+                }
+                out.add(parts);
+            }
+        }
+    }
+
+    private static FluidUseRule.Part partOf(mezz.jei.api.ingredients.ITypedIngredient<?> ingredient, net.neoforged.neoforge.fluids.FluidStack placeholder) {
+        Object value = ingredient.getIngredient();
+        if (value instanceof net.neoforged.neoforge.fluids.FluidStack fluid) {
+            return fluid.getFluid() == placeholder.getFluid() ? FluidUseRule.Part.SAME_FLUID : FluidUseRule.Part.OTHER;
+        }
+        if (value instanceof net.minecraft.world.item.ItemStack item && !item.isEmpty()
+                && item.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null) {
+            return FluidUseRule.Part.CONTAINER;
+        }
+        return FluidUseRule.Part.OTHER;
     }
 
     /**
