@@ -444,6 +444,7 @@ public final class ReflectionCompat {
         }
     }
 
+
     /**
      * {@code Class.getFields()}: the shim's access widener makes the private fields of shim classes public, so a legacy subclass
      * of e.g. {@code AchievementPage} would list their instance fields, which a mod looping over the fields with {@code get(null)}
@@ -462,12 +463,18 @@ public final class ReflectionCompat {
     }
 
     /**
-     * {@code Class.getDeclaredFields()}: up to 1.19.2 {@code Registry} declared every registry's key ({@code ENTITY_TYPE_REGISTRY}) and the built-in
-     * registries ({@code ENTITY_TYPE}); 1.19.3 moved them to {@code Registries} and {@code BuiltInRegistries}. Mods that walk Registry's fields for them
-     * (KubeJS builds a string-to-object converter per registry that way, so a script's {@code "zombie"} becomes an entity type) find them again.
+     * {@code Class.getDeclaredFields()}, the one route of every legacy pipeline (1.7.10-1.12.2: JavaCompatRedirects; 1.16.5-1.20.1:
+     * {@code Early1201.classGetDeclaredFields}):
+     * <ul>
+     *   <li>a shim class of a game class lists its fields in the order the legacy (Forge-patched) class declared them, so a mod that takes a field by
+     *   its position gets the one it got on Forge ({@link LegacyFieldOrder}; any other class keeps the JVM's order);</li>
+     *   <li>up to 1.19.2 {@code Registry} declared every registry's key ({@code ENTITY_TYPE_REGISTRY}) and the built-in registries ({@code ENTITY_TYPE});
+     *   1.19.3 moved them to {@code Registries} and {@code BuiltInRegistries}. Mods that walk Registry's fields for them (KubeJS builds a
+     *   string-to-object converter per registry that way, so a script's {@code "zombie"} becomes an entity type) find them again.</li>
+     * </ul>
      */
     public static Field[] getDeclaredFields(Class<?> owner) {
-        return withMovedRegistryFields(owner, owner.getDeclaredFields());
+        return withMovedRegistryFields(owner, LegacyFieldOrder.declaredFields(owner));
     }
 
     private static volatile Field[] movedRegistryFields;

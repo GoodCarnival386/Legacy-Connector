@@ -174,7 +174,7 @@
     "ServerLevelRandomTickHook1122Mixin",
     "LivingEntityHook1122Mixin",
     "PlayerHook1122Mixin",
-    "PlayerLivingUpdate1122Mixin",
+    "PlayerLivingUpdateMixin",
     "EnchantmentHelperHook1122Mixin",
     "MobEffectInstanceHook1122Mixin",
     "TemptGoalHook1122Mixin",

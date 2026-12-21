@@ -358,6 +358,14 @@ translated in place) meet through that modern object. One copy of a mod serves t
   signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
   member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
   by reflection shows up in the log, and the shim can then get it under its original name.
+- **Fields by position.** Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
+  `getDeclaredFields()[n]` (Speedster Heroes reads `EntityLivingBase` field 49, `isJumping`). The shim declares its fields in another order, so
+  both answer from `legacyconnector/v<version>/field-order.txt` (`LegacyFieldOrder`, written by `tools/gen_field_order.py`). For 1.12.2 the
+  table holds the order of Forge's patched classes, rebuilt from the vanilla jar and Forge's binary class patches; only names and type
+  kinds are stored. A field of the table the shim lacks keeps its slot as a stand-in of its kind that holds its value per object (the
+  coremod field stand-ins, `CoremodFields.standIn`), so later indices stay right; the shim's own extra fields come last. The 1.7.10 table is still in vanilla order, so
+  there only the `ReflectionHelper` index methods use it; a 1.7.10 table in Forge order (`forge1710-universal.jar`) would turn on
+  `getDeclaredFields` too. Methods keep the JVM's order, which never matched the source order.
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
