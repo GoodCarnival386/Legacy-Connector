@@ -114,6 +114,20 @@ public final class Redirects1102 {
         if (target != list) list.addAll(target);
     }
 
+    /** A call {@code item.getSubItems(item, tab, list)} on a shim item: 1.11 dropped the item argument and wants a NonNullList. */
+    public static void callSubItems(Object item, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
+        NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
+        ((Item) item).getSubItems(tab, target);
+        if (target != list) list.addAll(target);
+    }
+
+    /** A call {@code block.getSubBlocks(item, tab, list)} on a shim block. */
+    public static void callSubBlocks(Object block, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
+        NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
+        ((Block) block).getSubBlocks(tab, target);
+        if (target != list) list.addAll(target);
+    }
+
     // ------------------------------------------------------------------ World
 
     /** {@code world.canBlockBePlaced(block, pos, skipCollisionCheck, side, placer, stack)}: 1.11's {@code mayPlace} without the stack. */
