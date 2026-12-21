@@ -186,6 +186,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+  - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
+    (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
+    `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
+    with an exception. Tests: `UnsafeCompatTest`, `JavaCompatRedirectsTest`.
   - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
     filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime), `ModJarFilesTest` (runtime: a library opening another mod's
     class-only file by path finds its unchanged data files), `ModJarFileRows1201Test` (loader).
