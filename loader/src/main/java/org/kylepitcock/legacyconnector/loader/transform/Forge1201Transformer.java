@@ -1010,6 +1010,9 @@ public final class Forge1201Transformer {
      * {@link RuntimeProviders1201}). Reads the code of every class: computed once per jar file and kept beside the translation cache by the caller.
      */
     public List<String> runtimeProviderFacts(LegacyJar jar) throws IOException {
+        // the jar's own stage chain, as its translation reads it: a 1.18.2 jar's GatherDataEvent handler (Forge 40's package) is data generation only
+        // once its names are forwarded; read with the 1.20.1 tables it looked like run-time code building the providers, which the mod set then kept
+        useSourceOf(jar);
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
@@ -1354,9 +1357,8 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
-            // IE 1.16.5: the shadow-pass flush Iris calls by name
-            if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165))
-                viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
+            // IE 1.16.5 to 1.20.1: the shadow-pass flush Iris calls by name (the pass only touches IE's holder that lacks it)
+            viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
             int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
@@ -1872,6 +1874,7 @@ public final class Forge1201Transformer {
             int storageBoxChanges = StorageBox1201.apply(node);
             if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
+            if (org.kylepitcock.legacyconnector.loader.transform.compat.FlywheelSodiumPredicate1201.apply(node, result.notes) > 0) migrated.merge(node, 1, Integer::sum);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylepitcock.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {

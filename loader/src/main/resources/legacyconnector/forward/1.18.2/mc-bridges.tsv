@@ -2,6 +2,8 @@
 # argument map, result adapter, remember). Overrides of the 1.18.2 signature that 1.21.1 never calls get the 1.21.1-shaped method, which calls the mod's.
 # Forge 36/40's model data getQuads: 1.19 passes the layer, set as the current one (MinecraftForgeClient.getRenderLayer/getRenderType) around the mod's method, and a RandomSource.
 net/minecraft/client/resources/model/BakedModel	getQuads	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;	getQuads	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;	-	self:org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182.getQuads:org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyQuads1182	-
+# Forge 37-40 kept getLayerModels(stack, fabulous) (Forge 41 made it getRenderPasses): a layered item model's passes (BlockRender1165, as for 1.16.5)
+net/minecraft/client/resources/model/BakedModel	getLayerModels	(Lnet/minecraft/world/item/ItemStack;Z)Ljava/util/List;	getRenderPasses	(Lnet/minecraft/world/item/ItemStack;Z)Ljava/util/List;	-	self:org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165.renderPasses:org/kylepitcock/legacyconnector/v1_16_5/client/LegacyBakedModel1165	-
 # Forge 40 fluids that override createAttributes(): the class reports a fluid type built from its attributes
 net/minecraft/world/level/material/Fluid	createAttributes	()Lorg/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182;	getFluidType	()Lnet/neoforged/neoforge/fluids/FluidType;	-	self:org/kylepitcock/legacyconnector/v1_18_2/fluids/Fluids1182.fluidType:org/kylepitcock/legacyconnector/v1_18_2/fluids/AttributesFluid1182	-
 # Forge 40 loot modifiers returned a List; NeoForge calls the ObjectArrayList form
@@ -70,3 +72,7 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderList	(Lcom/mojan
 net/minecraft/client/player/Input	tick	(Z)V	tick	(ZF)V	-	-	-
 net/minecraft/world/entity/LivingEntity	getExperienceReward	(Lnet/minecraft/world/entity/player/Player;)I	getBaseExperienceReward	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165.lastHurtByPlayer@this	-	-
 net/minecraft/world/entity/Mob	populateDefaultEquipmentSlots	(Lnet/minecraft/world/DifficultyInstance;)V	populateDefaultEquipmentSlots	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	1	-	-
+# 1.18.2 Entity.killed(level, victim) (void) is 1.19's boolean wasKilled, 1.20's killedEntity: an override answers it (the kill counts, as the default answers); a super call drops the answer
+net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z	-	const:true	-
+# 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
+net/minecraft/world/level/BaseSpawner	getPos	()Lnet/minecraft/core/BlockPos;	getPos	()Lnet/minecraft/core/BlockPos;	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165$OwnPos	-

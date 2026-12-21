@@ -603,6 +603,7 @@ net/minecraft/world/item/ItemStack	canApplyAtEnchantingTable	(Lorg/kylepitcock/l
 net/minecraft/world/item/ItemStack	addAttributeModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;Lnet/minecraft/world/entity/EquipmentSlot;)V	MiddleCompat	addAttributeModifier
 net/minecraft/world/level/storage/loot/entries/NestedLootTable	lootTableReference	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer$Builder;	RoundCompat	lootTableReference	-
 net/minecraft/world/level/block/state/BlockBehaviour	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z@special	=args	0,3	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z
+net/minecraft/world/level/block/state/BlockBehaviour	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z@virtual	BlockCalls1201	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryType	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)V	=args	LootCompat.codec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
@@ -1204,6 +1205,7 @@ net/minecraft/world/level/storage/loot/entries/LootItem	$get$item	()Lnet/minecra
 net/minecraft/world/level/storage/loot/entries/NestedLootTable	$get$name	()Lnet/minecraft/resources/ResourceLocation;	Round11Compat	nestedName	-
 net/minecraft/world/level/storage/loot/predicates/LootItemRandomChanceCondition	$get$probability	()F	Round11Compat	chanceProbability	-
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Round11Compat	propsDrops	-
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$drops	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsDrops	-
 net/minecraft/server/packs/repository/ServerPacksSource	<init>	()V	Round11Compat	serverPacksSource	-
 net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	Round11Compat.entryList@0,Round4Compat.conditionList@1	(Ljava/util/List;Ljava/util/List;)V
 # CompositeEntryBase.createSerializer(constructor): a legacy serializer over 1.21.1's createCodec (same JSON)
@@ -1378,6 +1380,8 @@ com/mojang/blaze3d/vertex/BufferUploader	drawWithShader	(Lcom/mojang/blaze3d/ver
 com/mojang/blaze3d/vertex/BufferUploader	draw	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	upload
 # RenderedBuffer.indexBuffer(): an empty buffer for a mesh on the shared sequential index (1.21.1's MeshData answers null)
 com/mojang/blaze3d/vertex/MeshData	indexBuffer	()Ljava/nio/ByteBuffer;	MixinTargetCompat	meshIndexBuffer	-
+# RenderedBuffer.DrawState.sequentialIndex(): the mesh carries no indices of its own (1.21.1: its quads were never sorted)
+com/mojang/blaze3d/vertex/MeshData$DrawState	sequentialIndex	()Z	MixinTargetCompat	sequentialIndex
 # --- round 15 client: gui/blaze3d members that changed shape (helpers in Round15ClientCompat)
 net/minecraft/client/gui/Gui$HeartType	getX	(ZZ)I	Round15ClientCompat	heartTypeX	-
 net/minecraft/client/renderer/MultiBufferSource$BufferSource	$get$fixedBuffers	()Ljava/util/Map;	Round15ClientCompat	bufferSourceFixed	-
@@ -2528,5 +2532,27 @@ net/minecraft/client/renderer/GameRenderer	getPositionTexLightmapColorShader	()L
 # new FoodProperties(nutrition, saturationModifier, isMeat, canAlwaysEat, fastFood, effects) (1.20.1's constructor; a record since 1.20.5): the
 # conversion subclasses already use through the record base (a subclass's super call has no NEW and keeps that path)
 net/minecraft/world/food/FoodProperties	<init>	(IFZZZLjava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	food	-
+# 1.20.1 TitleScreen.realmsButtonClicked() (1.21.1 inlines it into the Realms button): opens the Realms screen over the title screen (PackMenu)
+net/minecraft/client/gui/screens/TitleScreen	realmsButtonClicked	()V	Round12ClientCompat	realmsButtonClicked	(Lnet/minecraft/client/gui/screens/TitleScreen;)V
+# Forge 47 ScrollPanel constructors with a background gradient (NeoForge 21.1 dropped the gradient and draws the menu texture): the 1.21.1
+# constructor, the gradient recorded for ScrollPanelGradient1192Mixin, which draws it while a world is open as Forge did (SecurityCraft lists)
+net/neoforged/neoforge/client/gui/widget/ScrollPanel	<init>	(Lnet/minecraft/client/Minecraft;IIIIIIII)V	=args	0,1,2,3,4,5,6;org/kylepitcock/legacyconnector/v1_19_2/migrate/ScrollPanels1192.gradient@7+8	(Lnet/minecraft/client/Minecraft;IIIIII)V
+net/neoforged/neoforge/client/gui/widget/ScrollPanel	<init>	(Lnet/minecraft/client/Minecraft;IIIIIIIIIII)V	=args	0,1,2,3,4,5,6,9,10,11;org/kylepitcock/legacyconnector/v1_19_2/migrate/ScrollPanels1192.gradient@7+8	(Lnet/minecraft/client/Minecraft;IIIIIIIII)V
+# 1.20.1 WorldGenRegion(level, chunks, status, writeRadiusCutoff) (new, and a subclass's super call): 1.21.1 takes a holder cache, the step to the
+# status and the centre chunk, built from the list as for 1.16's constructor (Regions1165; structurize's own region over a chunk square)
+net/minecraft/server/level/WorldGenRegion	<init>	(Lnet/minecraft/server/level/ServerLevel;Ljava/util/List;Lnet/minecraft/world/level/chunk/status/ChunkStatus;I)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.cache@1,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.step@1+2,org/kylepitcock/legacyconnector/v1_16_5/world/Regions1165.center@1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/StaticCache2D;Lnet/minecraft/world/level/chunk/status/ChunkStep;Lnet/minecraft/world/level/chunk/ChunkAccess;)V
+# Forge 47 new RenderGuiOverlayEvent.Pre/Post(window, graphics, partialTick, overlay) (NeoForge: graphics, delta tracker, layer name, layer): a mod
+# that draws an overlay in place of the vanilla one posts them itself (Mantle's hearts)
+net/neoforged/neoforge/client/event/RenderGuiLayerEvent$Pre	<init>	(Lcom/mojang/blaze3d/platform/Window;Lnet/minecraft/client/gui/GuiGraphics;FLlegacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/NamedGuiOverlay;)V	legacyconnector/v1_20_1/ForgeApiTailClient1201	layerPre	-
+net/neoforged/neoforge/client/event/RenderGuiLayerEvent$Post	<init>	(Lcom/mojang/blaze3d/platform/Window;Lnet/minecraft/client/gui/GuiGraphics;FLlegacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/NamedGuiOverlay;)V	legacyconnector/v1_20_1/ForgeApiTailClient1201	layerPost	-
+# 1.20.1 WorldOpenFlows.createFreshLevel(name, settings, options, dimensions) (1.21.1 adds the screen to return to when it fails): the screen open now
+# (CyclopsCore's dev world button)
+net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	createFreshLevel	(Ljava/lang/String;Lnet/minecraft/world/level/LevelSettings;Lnet/minecraft/world/level/levelgen/WorldOptions;Ljava/util/function/Function;)V	=args	0,1,2,3,Round12ClientCompat.currentScreen@	(Ljava/lang/String;Lnet/minecraft/world/level/LevelSettings;Lnet/minecraft/world/level/levelgen/WorldOptions;Ljava/util/function/Function;Lnet/minecraft/client/gui/screens/Screen;)V
+# 1.20.1 banner item layers: BannerBlockEntity.itemPatterns (the list getItem copies into the stack; a subclass's pick-block, dyenamics) and
+# BlockItem.setBlockEntityData with a Patterns list (1.21.1: the banner patterns component)
+net/minecraft/world/level/block/entity/BannerBlockEntity	$get$itemPatterns	()Lnet/minecraft/nbt/ListTag;	Round9Compat	bannerItemPatterns	-
+net/minecraft/world/item/BlockItem	setBlockEntityData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/nbt/CompoundTag;)V	Round9Compat	setBlockEntityData	-
+# SimpleCookingSerializer.defaultCookingTime (1.21.1: the codec's cookingtime default): read back through the codec (moonlight's smelting templates)
+net/minecraft/world/item/crafting/SimpleCookingSerializer	$get$defaultCookingTime	()I	Round6Compat	defaultCookingTime	-
 # a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
 net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-

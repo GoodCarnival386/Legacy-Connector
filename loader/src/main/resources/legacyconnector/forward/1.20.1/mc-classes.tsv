@@ -251,3 +251,8 @@ net/minecraft/client/gui/screens/multiplayer/WarningScreen	org/kylepitcock/legac
 net/minecraft/util/FrameTimer	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201
 # ClientBundleTooltip.Texture (the bundle sheet's regions), dropped in 1.21.1: the layer's enum with 1.20.1's constants and values
 net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip$Texture	org/kylepitcock/legacyconnector/v1_20_1/migrate/BundleTooltipTexture1201
+# ChunkHolder.ChunkLoadingFailure (gone since 1.20.5 with the Either chunk futures): the failure side of the Either the layer builds from a ChunkResult (BetterF3)
+net/minecraft/server/level/ChunkHolder$ChunkLoadingFailure	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyChunkLoadingFailure
+# PackMetadataSectionSerializer (1.20.5: PackMetadataSection.TYPE, a codec type): the 1.19.2 stand-in; an instanceof or cast of it also takes the
+# game's TYPE (Mc1201Migration), so a pack that answers its pack.mcmeta section only for that serializer answers 1.21.1's (moonlight's dynamic packs)
+net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192

@@ -141,6 +141,46 @@ class Client1192RowsTest implements Opcodes {
         }
     }
 
+    /**
+     * 1.19.2 AbstractWidget.renderBg(PoseStack, Minecraft, II) is gone in 1.21.1. A super call to it is the empty hook; a virtual this.renderBg(...) in a jar's
+     * own button (its subclasses override it to draw a slider's track and knob) must stay virtual, or the overrides never run.
+     */
+    @Test
+    void widgetRenderBgSuperCallIsTheEmptyHookAndVirtualCallsKeepDispatch() {
+        String aw = "net/minecraft/client/gui/components/AbstractWidget";
+        String desc = "(" + P + "Lnet/minecraft/client/Minecraft;II)V";
+        ClassNode button = cls("test/JarButton", BUTTON);
+        MethodNode render = method(button, ACC_PUBLIC, "drawAll", "(" + P + ")V");
+        render.instructions.add(new VarInsnNode(ALOAD, 0));
+        render.instructions.add(new VarInsnNode(ALOAD, 1));
+        render.instructions.add(new InsnNode(ACONST_NULL));
+        render.instructions.add(new InsnNode(ICONST_0));
+        render.instructions.add(new InsnNode(ICONST_0));
+        render.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "test/JarButton", "renderBg", desc, false));
+        render.instructions.add(new InsnNode(RETURN));
+        ClassNode slider = cls("test/JarSlider", "test/JarButton");
+        MethodNode override = method(slider, ACC_PROTECTED, "renderBg", desc);
+        override.instructions.add(new VarInsnNode(ALOAD, 0));
+        override.instructions.add(new VarInsnNode(ALOAD, 1));
+        override.instructions.add(new VarInsnNode(ALOAD, 2));
+        override.instructions.add(new VarInsnNode(ILOAD, 3));
+        override.instructions.add(new VarInsnNode(ILOAD, 4));
+        override.instructions.add(new MethodInsnNode(INVOKESPECIAL, aw, "renderBg", desc, false));
+        override.instructions.add(new InsnNode(RETURN));
+        apply(button, slider);
+        MethodInsnNode virtual = null;
+        for (MethodInsnNode c : calls(render)) if (c.name.equals("renderBg")) virtual = c;
+        assertNotNull(virtual, "the virtual renderBg call is kept");
+        assertEquals(INVOKEVIRTUAL, virtual.getOpcode());
+        assertEquals("test/JarButton", virtual.owner);
+        boolean superToHook = false;
+        for (MethodInsnNode c : calls(override)) {
+            assertFalse(c.getOpcode() == INVOKESPECIAL && c.name.equals("renderBg"), "the super call no longer reaches a removed method");
+            if (c.getOpcode() == INVOKESTATIC && c.name.equals("renderBg")) superToHook = true;
+        }
+        assertTrue(superToHook, "the super call is the empty hook");
+    }
+
     @Test
     void widgetRenderButtonIsCalledFromRenderWidgetAndItsSuperCallIsRenamed() {
         ClassNode w = cls("test/MyButton", BUTTON);

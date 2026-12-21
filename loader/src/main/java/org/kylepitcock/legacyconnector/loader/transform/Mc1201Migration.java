@@ -2288,7 +2288,10 @@ public final class Mc1201Migration {
             // interface whose default getDefenseForSlot calls the mod's own abstract method). Bridge the default on its declaring interface so those
             // classes inherit it normally. Only for an interface that extends the row's owner (an interface owner then), and only plain bridges.
             if (isInterface && !h.isSubclassOf(node.name, b.owner())) continue;
-            if (isInterface && !b.owner().equals(RECIPE) && b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) continue;
+            // A self: row bridges the interface's default too: the helper calls the old method through the marker interface, which the interface then
+            // extends (a mod model interface whose default getQuads(state, side, rand, data) picks the model's key from the data; without it the game's
+            // 1.21.1 call fell to NeoForge's default with empty data). mark: rows stay with classes.
+            if (isInterface && !b.owner().equals(RECIPE) && b.ret() != null && b.ret().startsWith("mark:")) continue;
             if (isMobFinalizeSpawnBridge(b)
                     && (h.isSubclassOf(node.name, b.owner()) || h.reachesUnknown(node.name))
                     && h.hasNonSyntheticModDeclaration(node.name, b.newName(), b.newDesc())) {

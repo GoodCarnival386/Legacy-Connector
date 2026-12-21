@@ -157,6 +157,16 @@ public final class Round12ClientCompat {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
     }
 
+    /** The screen open now: the parent 1.21.1 asks for where 1.20.1 had none ({@code WorldOpenFlows.createFreshLevel} returns there when it fails). */
+    public static net.minecraft.client.gui.screens.Screen currentScreen() {
+        return net.minecraft.client.Minecraft.getInstance().screen;
+    }
+
+    /** {@code TitleScreen.realmsButtonClicked()} (1.21.1 inlines it into the Realms button's action): the Realms screen over the title screen. */
+    public static void realmsButtonClicked(net.minecraft.client.gui.screens.TitleScreen screen) {
+        net.minecraft.client.Minecraft.getInstance().setScreen(new com.mojang.realmsclient.RealmsMainScreen(screen));
+    }
+
     private static volatile java.lang.reflect.Method bookLocalCopy;
 
     /**
