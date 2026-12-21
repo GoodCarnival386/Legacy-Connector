@@ -173,6 +173,11 @@ public class LegacySearchRegistry {
 
     // ---- Minecraft's members (mc-calls.tsv) ---------------------------------------------------------------------------------
 
+    /** 1.19.2's {@code minecraft.getSearchTreeManager()}: the registry of search trees (1.19.3 kept it private). */
+    public static LegacySearchRegistry searchTreeManager(Minecraft minecraft) {
+        return INSTANCE;
+    }
+
     /** {@code minecraft.getSearchTree(key)}. */
     public static <T> SearchTree<T> getSearchTree(Minecraft minecraft, Key<T> key) {
         return INSTANCE.getTree(key);

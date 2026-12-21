@@ -47,6 +47,7 @@ final class RecordStandIns1165 {
 
     private static final String DIM = "org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165";
     private static final String GEN = "org/kylepitcock/legacyconnector/v1_16_5/world/Generators1165";
+    private static final String REC = "org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201";
 
     static final Map<String, Host> HOSTS = Map.of(
             "net/minecraft/world/level/dimension/DimensionType", new Host("DimensionType",
@@ -65,6 +66,23 @@ final class RecordStandIns1165 {
                     List.of(new String[] {"options", "Lnet/minecraft/world/level/levelgen/WorldOptions;"},
                             new String[] {"dimensions", "Lnet/minecraft/world/level/levelgen/WorldDimensions;"}),
                     List.of(new Legacy("(JZZLnet/minecraft/core/MappedRegistry;)V", GEN, "worldGenSettings")),
+                    null, null),
+            // 1.19.2/1.20.1 classes that are records since 1.20.5: a mod's food component, its own entity flag or entity type predicate
+            "net/minecraft/world/food/FoodProperties", new Host("FoodProperties",
+                    List.of(new String[] {"nutrition", "I"}, new String[] {"saturation", "F"}, new String[] {"canAlwaysEat", "Z"},
+                            new String[] {"eatSeconds", "F"}, new String[] {"usingConvertsTo", "Ljava/util/Optional;"}, new String[] {"effects", "Ljava/util/List;"}),
+                    List.of(new Legacy("(IFZZZLjava/util/List;)V", REC, "food")),
+                    null, null),
+            "net/minecraft/advancements/critereon/EntityFlagsPredicate", new Host("EntityFlagsPredicate",
+                    List.of(new String[] {"isOnGround", "Ljava/util/Optional;"}, new String[] {"isOnFire", "Ljava/util/Optional;"},
+                            new String[] {"isCrouching", "Ljava/util/Optional;"}, new String[] {"isSprinting", "Ljava/util/Optional;"},
+                            new String[] {"isSwimming", "Ljava/util/Optional;"}, new String[] {"isFlying", "Ljava/util/Optional;"},
+                            new String[] {"isBaby", "Ljava/util/Optional;"}),
+                    List.of(new Legacy("(Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V", REC, "entityFlags")),
+                    null, null),
+            "net/minecraft/advancements/critereon/EntityTypePredicate", new Host("EntityTypePredicate",
+                    List.<String[]>of(new String[] {"types", "Lnet/minecraft/core/HolderSet;"}),
+                    List.of(new Legacy("()V", REC, "entityTypes")),
                     null, null));
 
     /**

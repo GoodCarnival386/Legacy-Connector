@@ -59,6 +59,21 @@ public final class Harvest1165 {
     private static final Map<BlockBehaviour.Properties, Harvest> BLOCKS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Item.Properties, Map<ToolType1165, Integer>> ITEM_PROPERTIES = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Item, Map<ToolType1165, Integer>> ITEMS = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Vanilla tool items {@link #itemMade} saw before their tier was set: the type whose level {@link #tools} adds once it is. */
+    private static final Map<Item, ToolType1165> TIER_PENDING = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** {@link #ITEMS}' entry of the item, with the vanilla type's tier level once the item is built (see {@link #TIER_PENDING}). */
+    private static Map<ToolType1165, Integer> tools(Item item) {
+        if (!TIER_PENDING.isEmpty() && item instanceof TieredItem tiered && tiered.getTier() != null) {
+            ToolType1165 vanilla = TIER_PENDING.remove(item);
+            if (vanilla != null) {
+                Map<ToolType1165, Integer> own = new LinkedHashMap<>(ITEMS.getOrDefault(item, Map.of()));
+                own.put(vanilla, tierLevel(tiered));
+                ITEMS.put(item, Map.copyOf(own));
+            }
+        }
+        return ITEMS.get(item);
+    }
     private static volatile boolean contributing;
 
     private static final String[] NEEDS = {null, "minecraft:needs_stone_tool", "minecraft:needs_iron_tool", "minecraft:needs_diamond_tool", "neoforge:needs_netherite_tool"};
@@ -170,7 +185,10 @@ public final class Harvest1165 {
         if (tools != null) {
             Map<ToolType1165, Integer> own = new LinkedHashMap<>(tools);
             ToolType1165 vanilla = vanillaTool(item);
-            if (vanilla != null) own.put(vanilla, tierLevel((TieredItem) item));
+            // the hook runs at the end of Item's constructor: a TieredItem has not stored its tier yet (Psi's ItemPsimetalShovel threw here), so the
+            // vanilla type's level is put in on the first read (tools(item))
+            if (vanilla != null && ((TieredItem) item).getTier() == null) TIER_PENDING.put(item, vanilla);
+            else if (vanilla != null) own.put(vanilla, tierLevel((TieredItem) item));
             ITEMS.put(item, Map.copyOf(own));
             LEGACY_TOOLS.add(item);
         } else if (legacyDigger(item)) {
@@ -197,7 +215,8 @@ public final class Harvest1165 {
             items = new ArrayList<>(LEGACY_TOOLS);
         }
         for (Item item : items) {
-            Tool tool = legacyTool(item, ITEMS.getOrDefault(item, Map.of()), item.components().get(DataComponents.TOOL));
+            Map<ToolType1165, Integer> types = tools(item);
+            Tool tool = legacyTool(item, types == null ? Map.of() : types, item.components().get(DataComponents.TOOL));
             event.modify(item, b -> b.set(DataComponents.TOOL, tool));
         }
     }
@@ -294,7 +313,7 @@ public final class Harvest1165 {
 
         ToolClasses(Item item) {
             this.item = new java.lang.ref.WeakReference<>(item);
-            Map<ToolType1165, Integer> own = ITEMS.get(item);
+            Map<ToolType1165, Integer> own = tools(item);
             if (own != null) super.putAll(own);
             else {
                 ToolType1165 vanilla = vanillaTool(item);
@@ -336,14 +355,14 @@ public final class Harvest1165 {
 
     /** Forge 36's {@code IForgeItem.getToolTypes(stack)} default: the properties' tool types (vanilla diggers got theirs from Forge's patches). */
     public static Set<ToolType1165> baseToolTypes(Item item, ItemStack stack) {
-        Map<ToolType1165, Integer> tools = ITEMS.get(item);
+        Map<ToolType1165, Integer> tools = tools(item);
         if (tools != null) return tools.keySet();
         ToolType1165 vanilla = vanillaTool(item);
         return vanilla == null ? Set.of() : Set.of(vanilla);
     }
 
     public static int baseHarvestLevel(Item item, ItemStack stack, ToolType1165 tool, Player player, BlockState state) {
-        Map<ToolType1165, Integer> tools = ITEMS.get(item);
+        Map<ToolType1165, Integer> tools = tools(item);
         if (tools != null) return tools.getOrDefault(tool, -1);
         return tool != null && tool == vanillaTool(item) ? tierLevel((TieredItem) item) : -1;
     }

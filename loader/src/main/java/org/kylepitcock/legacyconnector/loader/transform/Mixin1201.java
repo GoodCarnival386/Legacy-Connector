@@ -711,6 +711,8 @@ final class Mixin1201 {
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
+        int shadows = narrowShadowsOfPutBacks(node, targets);
+        if (shadows > 0) st.repair.notes.add("Mixin " + node.name + ": " + shadows + " @Shadow(s) of a method the layer puts back given the put-back's access");
         // a redirect of the Abilities.mayfly read (survival flight toggle): 1.21.1 players call mayFly() instead
         int mayFly = MayflyRedirect1201.apply(node, targets);
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
@@ -765,6 +767,49 @@ final class Mixin1201 {
             widened++;
         }
         return widened;
+    }
+
+    /**
+     * A {@code @Shadow} of a method the layer's own mixin puts back ({@code E} row) wider than the put-back (a 1.16-1.18 mod shadows Forge's public
+     * static {@code ItemBlockRenderTypes.canRenderInLayer}, which the layer can only put back private): Mixin would upgrade the put-back's visibility,
+     * which it looks up among the class's original members and does not find ("Meta method ... not located", a startup crash). The shadow takes the
+     * put-back's access; its calls are merged into the target with it, where that access is enough. Returns the number narrowed.
+     */
+    static int narrowShadowsOfPutBacks(ClassNode node, List<String> targets) {
+        if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
+        final int visibility = org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+        int narrowed = 0;
+        for (MethodNode m : node.methods) {
+            if (!hasAnnotation(m, SHADOW)) continue;
+            String name = m.name.startsWith("shadow$") ? m.name.substring("shadow$".length()) : m.name;
+            if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), name).contains(m.desc)) continue;
+            String access = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess(targets.get(0), name, m.desc);
+            int flag = access == null ? org.objectweb.asm.Opcodes.ACC_PRIVATE : switch (access) {
+                case "public" -> org.objectweb.asm.Opcodes.ACC_PUBLIC;
+                case "protected" -> org.objectweb.asm.Opcodes.ACC_PROTECTED;
+                case "package" -> 0;
+                default -> org.objectweb.asm.Opcodes.ACC_PRIVATE;
+            };
+            if (rank(m.access & visibility) <= rank(flag)) continue;
+            m.access = (m.access & ~visibility) | flag;
+            narrowed++;
+        }
+        return narrowed;
+    }
+
+    /** private 0, package 1, protected 2, public 3. */
+    private static int rank(int access) {
+        if ((access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0) return 3;
+        if ((access & org.objectweb.asm.Opcodes.ACC_PROTECTED) != 0) return 2;
+        return (access & org.objectweb.asm.Opcodes.ACC_PRIVATE) != 0 ? 0 : 1;
+    }
+
+    private static boolean hasAnnotation(MethodNode m, String desc) {
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list == null) continue;
+            for (AnnotationNode a : list) if (a.desc.equals(desc)) return true;
+        }
+        return false;
     }
 
     /**
@@ -1946,14 +1991,22 @@ final class Mixin1201 {
      * landed (FTB Library's {@code Item.craftingRemainingItem} setter); 1.21.1's are Java 21 class files, where it throws IllegalAccessError ("Update to
      * non-static final field ... attempted from a different method"). Mixin's own answer is {@code @Mutable}, which takes ACC_FINAL off the target field:
      * the setter or shadow gets it. A field's finality comes from the index of hidden members (private, package-private and protected, finals marked
-     * {@code #f}) and the index of public final fields. Returns how many were marked.
+     * {@code #f}) and the index of public final fields. A target that is one of the layer's own classes (a stand-in the forward tables host a 1.16
+     * class as: BYG's setter of 1.16's {@code FillerBlockType.NETHERRACK} lands on {@code OrePredicates1171.NETHERRACK}) has no index here: every
+     * setter and written shadow gets {@code @Mutable}, which on a field that is not final changes nothing. Returns how many were marked.
      */
     static int markFinalWritesMutable(ClassNode node, List<String> targets) {
-        if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/")) return 0;
-        McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
-        Set<String> finals = new java.util.HashSet<>(McMembers1201.publicFinalFields(targets.get(0)));
-        if (hidden != null) for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
-        if (finals.isEmpty()) return 0;
+        if (targets.size() != 1) return 0;
+        boolean layer = targets.get(0).startsWith("org/kylepitcock/legacyconnector/");
+        if (!layer && !targets.get(0).startsWith("net/minecraft/")) return 0;
+        Set<String> finals = new java.util.HashSet<>();
+        if (!layer) {
+            McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
+            finals.addAll(McMembers1201.publicFinalFields(targets.get(0)));
+            if (hidden != null) for (String f : hidden.fields()) if (f.endsWith("#f")) finals.add(f.substring(0, f.length() - 2));
+            if (finals.isEmpty()) return 0;
+        }
+        java.util.function.Predicate<String> isFinal = layer ? f -> true : finals::contains;
         int marked = 0;
         for (MethodNode m : node.methods) {
             AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
@@ -1964,7 +2017,7 @@ final class Mixin1201 {
             String name = null;
             if (acc.values != null) for (int i = 0; i + 1 < acc.values.size(); i += 2) if ("value".equals(acc.values.get(i)) && acc.values.get(i + 1) instanceof String v) name = v;
             if (name == null && m.name.startsWith("set") && m.name.length() > 3) name = inflect(m.name.substring(3));
-            if (name == null || !finals.contains(name + ":" + args[0].getDescriptor())) continue;
+            if (name == null || !isFinal.test(name + ":" + args[0].getDescriptor())) continue;
             // Mixin reads @Mutable from the runtime-visible annotations only (ClassInfo: Annotations.getVisible)
             if (m.visibleAnnotations == null) m.visibleAnnotations = new ArrayList<>();
             m.visibleAnnotations.add(new AnnotationNode(MUTABLE));
@@ -1972,7 +2025,7 @@ final class Mixin1201 {
         }
         for (FieldNode f : node.fields) {
             if (!hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, "Lorg/spongepowered/asm/mixin/Shadow;")
-                    || hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, MUTABLE) || !finals.contains(f.name + ":" + f.desc)) continue;
+                    || hasAnnotation(f.invisibleAnnotations, f.visibleAnnotations, MUTABLE) || !isFinal.test(f.name + ":" + f.desc)) continue;
             boolean written = false;
             for (MethodNode m : node.methods) {
                 if (m.name.equals("<init>") || m.name.equals("<clinit>") || m.instructions == null) continue;

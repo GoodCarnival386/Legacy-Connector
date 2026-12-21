@@ -87,6 +87,113 @@ public final class CallGaps1201 {
         return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? Client.tree() : null;
     }
 
+    /**
+     * 1.20.1 {@code BeehiveBlockEntity.storeBee(CompoundTag, int, boolean)}: a bee's saved data enters the hive with the time it has spent there
+     * and a minimum stay of 2400 ticks with nectar, 600 without (1.20.1's values). 1.21.1 takes that as an {@code Occupant}.
+     */
+    public static void storeBee(net.minecraft.world.level.block.entity.BeehiveBlockEntity hive, net.minecraft.nbt.CompoundTag entityData, int ticksInHive,
+                                boolean hasNectar) {
+        hive.storeBee(new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(
+                net.minecraft.world.item.component.CustomData.of(entityData), ticksInHive, hasNectar ? 2400 : 600));
+    }
+
+    /**
+     * 1.20.1 {@code Style.FORMATTING_CODEC}: the style codec (colour, the format flags, insertion, font). 1.21.1's style codec also carries
+     * click and hover events; a style without them reads and writes the same fields.
+     */
+    public static com.mojang.serialization.Codec<net.minecraft.network.chat.Style> styleFormattingCodec() {
+        return net.minecraft.network.chat.Style.Serializer.CODEC;
+    }
+
+    /** 1.20.1 {@code EntitySelector.predicate}: every condition of the selector that needs no command source, as one predicate (1.21.1 keeps the list). */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> selectorPredicate(
+            net.minecraft.commands.arguments.selector.EntitySelector selector) {
+        return net.minecraft.Util.allOf(selector.contextFreePredicates);
+    }
+
+    /** 1.20.1 {@code MinecraftServer.getAverageTickTime()}: milliseconds per tick (1.21.1 keeps nanoseconds). */
+    public static float averageTickTime(net.minecraft.server.MinecraftServer server) {
+        return server.getAverageTickTimeNanos() / 1_000_000.0F;
+    }
+
+    /** 1.20.1 {@code CrashReport.getSaveFile()} answered a {@code File}; 1.21.1 a {@code Path}. */
+    @Nullable
+    public static java.io.File crashSaveFile(net.minecraft.CrashReport report) {
+        java.nio.file.Path path = report.getSaveFile();
+        return path == null ? null : path.toFile();
+    }
+
+    /** 1.20.1 {@code CrashReport.saveToFile(File)}: written as a crash report (1.21.1 asks for the report type). */
+    public static boolean crashSaveToFile(net.minecraft.CrashReport report, java.io.File file) {
+        return report.saveToFile(file.toPath(), net.minecraft.ReportType.CRASH);
+    }
+
+    /**
+     * A mod's {@code super.tickLeash()} (1.20.1 {@code Mob}/{@code PathfinderMob.tickLeash}: restore a saved lead, drop it when either end died, then
+     * the distance behaviour): 1.21.1's leash tick, which does the same through the mob's {@code Leashable} methods.
+     */
+    public static void superTickLeash(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.tickLeash(mob);
+    }
+
+    /** 1.20.1's {@code Mob.leashHolder} field, read as it was (no lookup of a holder that is only known by id yet). */
+    @Nullable
+    public static net.minecraft.world.entity.Entity leashHolder(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.LeashData data = mob.getLeashData();
+        return data == null ? null : data.leashHolder;
+    }
+
+    /**
+     * 1.20.1's {@code Mob.leashInfoTag}: the saved lead not yet tied again ({@code {UUID}} of the holder or {@code {X,Y,Z}} of the fence knot), null when
+     * there is none. 1.21.1 keeps it as the leash data's delayed info.
+     */
+    @Nullable
+    public static net.minecraft.nbt.CompoundTag leashInfoTag(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.LeashData data = mob.getLeashData();
+        if (data == null || data.delayedLeashInfo == null) return null;
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        data.delayedLeashInfo.ifLeft(uuid -> tag.putUUID("UUID", uuid)).ifRight(pos -> {
+            tag.putInt("X", pos.getX());
+            tag.putInt("Y", pos.getY());
+            tag.putInt("Z", pos.getZ());
+        });
+        return tag;
+    }
+
+    /**
+     * 1.20.1's {@code Mob.restoreLeashFromSave()} (1.21.1: private in {@code Leashable}): tie the saved lead to its holder or fence knot once it is
+     * loaded; after 100 ticks without it the lead drops as an item.
+     */
+    public static void restoreLeashFromSave(net.minecraft.world.entity.Mob mob) {
+        net.minecraft.world.entity.Leashable.LeashData data = mob.getLeashData();
+        if (data == null || data.delayedLeashInfo == null || !(mob.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        java.util.Optional<java.util.UUID> uuid = data.delayedLeashInfo.left();
+        java.util.Optional<net.minecraft.core.BlockPos> pos = data.delayedLeashInfo.right();
+        if (uuid.isPresent()) {
+            net.minecraft.world.entity.Entity holder = level.getEntity(uuid.get());
+            if (holder != null) {
+                mob.setLeashedTo(holder, true);
+                return;
+            }
+        } else if (pos.isPresent()) {
+            mob.setLeashedTo(net.minecraft.world.entity.decoration.LeashFenceKnotEntity.getOrCreateKnot(level, pos.get()), true);
+            return;
+        }
+        if (mob.tickCount > 100) {
+            mob.spawnAtLocation(net.minecraft.world.item.Items.LEAD);
+            mob.setLeashData(null);
+        }
+    }
+
+    /** A call of 1.20.1's {@code Mob.onLeashDistance(float)}: the mob's own override, else nothing (1.20.1's was empty). */
+    public static void onLeashDistance(net.minecraft.world.entity.Mob mob, float distance) {
+        if (mob instanceof LegacyLeashDistance legacy) legacy.onLeashDistance(distance);
+    }
+
+    /** {@code super.onLeashDistance(f)} reaching Minecraft's empty 1.20.1 method. */
+    public static void superOnLeashDistance(net.minecraft.world.entity.Mob mob, float distance) {
+    }
+
     /** Kept apart so the dedicated server never loads the client classes. */
     private static final class Client {
         @Nullable
@@ -94,5 +201,13 @@ public final class CallGaps1201 {
             var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
             return connection == null ? null : connection.getAdvancements().getTree();
         }
+    }
+
+    /**
+     * 1.20.1's {@code ServerPlayer.fudgeSpawnLocation(level)} (moves the player to a spot near the world spawn; gone in 1.21.1): what 1.21.1's
+     * player constructor does for the same purpose, a move to the spawn spot {@code adjustSpawnLocation} picks.
+     */
+    public static void fudgeSpawnLocation(net.minecraft.server.level.ServerPlayer player, net.minecraft.server.level.ServerLevel level) {
+        player.moveTo(player.adjustSpawnLocation(level, level.getSharedSpawnPos()).getBottomCenter(), 0.0F, 0.0F);
     }
 }

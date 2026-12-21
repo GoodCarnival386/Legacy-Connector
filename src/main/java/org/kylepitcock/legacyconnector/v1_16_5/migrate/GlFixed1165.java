@@ -98,6 +98,11 @@ public final class GlFixed1165 {
         return new Matrix4f(RenderSystem.getModelViewMatrix());
     }
 
+    /** Unit {@code i}'s texture matrix, as the multi-texture program applies it to the unit's coordinate set. */
+    public static Matrix4f textureMatrix(int i) {
+        return new Matrix4f(unit(i).texture);
+    }
+
     /** 1.16's texture matrix of the active unit ({@code matrixMode(GL_TEXTURE)} and the matrix calls after it). */
     public static Matrix4fStack textureMatrix() {
         return unit().texture;

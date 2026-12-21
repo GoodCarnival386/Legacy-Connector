@@ -216,8 +216,8 @@ net/minecraft/world/item/crafting/RecipeSerializer	SUSPICIOUS_STEW	Lorg/kylepitc
 net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192;	-	Lnet/minecraft/world/item/crafting/RecipeSerializer;	-
 # r10-entity-ai: 1.16's TropicalFish.COMMON_VARIANTS were packed ints (Variants1165)
 net/minecraft/world/entity/animal/TropicalFish	COMMON_VARIANTS	[I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.fishCommonVariants
-# r10-entity-ai: 1.16's Sheep.COLORARRAY_BY_COLOR (each dye's wool colour as float RGB; 1.21 keeps packed colours)
-net/minecraft/world/entity/animal/Sheep	COLORARRAY_BY_COLOR	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165.sheepColors
+# r10-entity-ai: 1.16's Sheep.COLORARRAY_BY_COLOR (each dye's wool colour as float RGB; 1.21 keeps packed colours; a live view, so a put recolours the wool)
+net/minecraft/world/entity/animal/Sheep	COLORARRAY_BY_COLOR	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/DyeColors1201.sheepColorArrays
 # r10-entity-ai: 1.16's Motive constants (painting variants; 1.19 a data registry: the vanilla variant of the name, Variants1165.motive)
 net/minecraft/world/entity/decoration/PaintingVariant	KEBAB	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive
 net/minecraft/world/entity/decoration/PaintingVariant	AZTEC	Lnet/minecraft/world/entity/decoration/PaintingVariant;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.motive

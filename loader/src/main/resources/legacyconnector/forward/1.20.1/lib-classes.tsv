@@ -933,3 +933,5 @@ snownee/jade/api/ui/IProgressStyle	snownee/jade/api/ui/ProgressStyle
 snownee/jade/api/ui/BoxStyle	org/kylepitcock/legacyconnector/v1_20_1/migrate/JadeBoxStyle1201
 snownee/jade/api/ui/IBoxStyle	org/kylepitcock/legacyconnector/v1_20_1/migrate/JadeBoxStyle1201
 snownee/jade/impl/ui/ProgressArrowElement	snownee/jade/api/ui/IElement
+# Java 8's sun.reflect.Reflection (getCallerClass), gone since Java 9: the layer's replacement, as for 1.7.10-1.12.2 jars (LegacyRemapper)
+sun/reflect/Reflection	org/kylepitcock/legacyconnector/compat/jdk/Reflection

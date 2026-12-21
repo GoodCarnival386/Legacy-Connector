@@ -242,3 +242,5 @@ net/minecraft/network/protocol/game/ClientboundDisconnectPacket	net/minecraft/ne
 net/minecraft/client/gui/screens/multiplayer/WarningScreen	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen
 # FrameTimer (removed in 1.20.2 for the debug chart sample loggers): the client's or the server's timer, drawn by the matching 1.21.1 chart
 net/minecraft/util/FrameTimer	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201
+# ClientBundleTooltip.Texture (the bundle sheet's regions), dropped in 1.21.1: the layer's enum with 1.20.1's constants and values
+net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip$Texture	org/kylepitcock/legacyconnector/v1_20_1/migrate/BundleTooltipTexture1201

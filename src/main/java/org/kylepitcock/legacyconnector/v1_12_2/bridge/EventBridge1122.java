@@ -350,8 +350,8 @@ public final class EventBridge1122 {
         CoremodSites1122.register(bus); // hooks of 1.12.2 coremods in Minecraft's own classes, replayed generically
         // 1.12.2 posted LivingUpdateEvent first thing in EntityLivingBase.onUpdate. A player's update ran its own start before that
         // (noClip = isSpectator(), ...), so a handler's noClip or motion held for that tick's move: players get the event from
-        // Player.tick's super.tick() call (PlayerLivingUpdate1122Mixin), every other living entity before its tick.
-        PlayerLivingUpdate1122.hook = EventBridge1122::livingUpdate;
+        // Player.tick's super.tick() call (PlayerLivingUpdateMixin), every other living entity before its tick.
+        org.kylepitcock.legacyconnector.core.PlayerLivingUpdate.add(EventBridge1122::livingUpdate);
         bus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity le)
                     || e.getEntity() instanceof net.minecraft.world.entity.player.Player) return;

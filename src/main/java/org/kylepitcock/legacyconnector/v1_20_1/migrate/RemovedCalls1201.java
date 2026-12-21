@@ -222,6 +222,77 @@ public final class RemovedCalls1201 {
         return true;
     }
 
+    /**
+     * {@code IForgeEntity.canUpdate(boolean)}: switched the entity's world ticking off; NeoForge has no switch. Mods turn it off on display-only
+     * entities that are in no level (a mob drawn in a tooltip or a screen), which never tick anyway, so nothing is done.
+     */
+    public static void canUpdate(Entity entity, boolean value) {}
+
+    private static volatile java.lang.reflect.Field nextTickTimeNanos;
+
+    private static java.lang.reflect.Field nextTickField() throws ReflectiveOperationException {
+        java.lang.reflect.Field f = nextTickTimeNanos;
+        if (f == null) {
+            f = net.minecraft.server.MinecraftServer.class.getDeclaredField("nextTickTimeNanos");
+            f.setAccessible(true);
+            nextTickTimeNanos = f;
+        }
+        return f;
+    }
+
+    /**
+     * {@code MinecraftServer.nextTickTime} (milliseconds of {@code Util.getMillis()} until 1.20.3; {@code nextTickTimeNanos} of {@code Util.getNanos()}
+     * since, the same clock): a mod doing long work in a tick reads it and sets it to now so the server does not try to catch up.
+     */
+    public static long nextTickTime(net.minecraft.server.MinecraftServer server) {
+        try {
+            return nextTickField().getLong(server) / 1_000_000L;
+        } catch (ReflectiveOperationException e) {
+            return net.minecraft.Util.getMillis();
+        }
+    }
+
+    public static void setNextTickTime(net.minecraft.server.MinecraftServer server, long millis) {
+        try {
+            nextTickField().setLong(server, millis * 1_000_000L);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("MinecraftServer.nextTickTimeNanos", e);
+        }
+    }
+
+    private static volatile com.google.common.util.concurrent.ListeningExecutorService downloadExecutor;
+
+    /**
+     * {@code HttpUtil.DOWNLOAD_EXECUTOR} (1.20.1: the pool resource pack downloads ran on; 1.20.3 moved downloads to their own queue): a listening view
+     * of the game's non-critical I/O pool, which runs the same kind of work.
+     */
+    public static com.google.common.util.concurrent.ListeningExecutorService downloadExecutor() {
+        com.google.common.util.concurrent.ListeningExecutorService e = downloadExecutor;
+        if (e == null) {
+            synchronized (RemovedCalls1201.class) {
+                if (downloadExecutor == null) downloadExecutor = com.google.common.util.concurrent.MoreExecutors.listeningDecorator(net.minecraft.Util.nonCriticalIoPool());
+                e = downloadExecutor;
+            }
+        }
+        return e;
+    }
+
+    /** {@code Potions.EMPTY_ID} (Forge 1.20.1: the key of the empty potion, which 1.21 dropped): the same key, {@code minecraft:empty}. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.item.alchemy.Potion> emptyPotionId() {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.POTION,
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
+    }
+
+    private static final java.util.Set<Object> DATA_FIX_TYPES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code SharedConstants.DATA_FIX_TYPES_TO_OPTIMIZE} (1.20.1: the data fixer types the game optimised ahead of time; gone since 1.20.5, fixers
+     * build on use): an empty set mods may add to, read by nothing.
+     */
+    public static java.util.Set<Object> dataFixTypesToOptimize() {
+        return DATA_FIX_TYPES;
+    }
+
     /** {@code PlayerList.getPlayerForLogin(GameProfile)}: the client options were added; a new player has the defaults. */
     public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile) {
         return list.getPlayerForLogin(profile, net.minecraft.server.level.ClientInformation.createDefault());
@@ -550,5 +621,10 @@ public final class RemovedCalls1201 {
     /** {@code new MobEffectEvent.Applicable(LivingEntity, MobEffectInstance)}: no source entity, as the 1.20.1 event had none. */
     public static MobEffectEvent.Applicable effectApplicable(LivingEntity entity, MobEffectInstance instance) {
         return new MobEffectEvent.Applicable(entity, instance, (Entity) null);
+    }
+
+    /** The level of an entity, as an argument of a 1.21.1 constructor that takes it beside the entity ({@code new EntityMobGriefingEvent(entity)}). */
+    public static net.minecraft.world.level.Level levelOf(net.minecraft.world.entity.Entity entity) {
+        return entity.level();
     }
 }
