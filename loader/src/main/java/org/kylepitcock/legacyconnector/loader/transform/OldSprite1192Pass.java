@@ -24,8 +24,15 @@ final class OldSprite1192Pass {
 
     private OldSprite1192Pass() {}
 
+    static final String ANIMATION = "net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture";
+    private static final String OLD_ANIMATION = "net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture";
+    static final String ANIMATION_BASE = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192";
+    static final String ANIMATION_CTOR = "(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Ljava/util/List;ILjava/lang/Object;)V";
+    private static final String ANIMATION_CTOR_HEAD = "(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Ljava/util/List;IL";
+
     /** Returns the number of super calls moved to the layer's base (0 when the class is not such a sprite). */
     static int apply(ClassNode node) {
+        if (ANIMATION.equals(node.superName) || OLD_ANIMATION.equals(node.superName)) return animation(node);
         if (!SPRITE.equals(node.superName) || !callsOldConstructor(node)) return 0;
         node.superName = BASE;
         int n = 0;
@@ -35,6 +42,38 @@ final class OldSprite1192Pass {
                 if (!(in instanceof MethodInsnNode c) || c.getOpcode() != Opcodes.INVOKESPECIAL || !c.owner.equals(SPRITE)) continue;
                 c.owner = BASE;
                 if (c.name.equals("<init>")) c.desc = CTOR;
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * A class's own sprite animation, built with 1.19.2's {@code AnimatedTexture(sprite, frames, frameRowSize, interpolationData)} (an inner class of
+     * the sprite then) and overriding its {@code tick()}: it extends the layer's {@code LegacyAnimatedTexture1192}, which keeps that constructor and
+     * is ticked by the sprite's ticker. Its other super calls go there too.
+     */
+    private static int animation(ClassNode node) {
+        String old = node.superName;
+        boolean oldCtor = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>") || m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof MethodInsnNode c && c.getOpcode() == Opcodes.INVOKESPECIAL && c.owner.equals(old) && c.name.equals("<init>")
+                        && c.desc.startsWith(ANIMATION_CTOR_HEAD) && c.desc.endsWith(";)V") && c.desc.indexOf(';', ANIMATION_CTOR_HEAD.length()) == c.desc.length() - 3) {
+                    oldCtor = true;
+                }
+            }
+        }
+        if (!oldCtor) return 0;
+        node.superName = ANIMATION_BASE;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof MethodInsnNode c) || c.getOpcode() != Opcodes.INVOKESPECIAL || !c.owner.equals(old)) continue;
+                c.owner = ANIMATION_BASE;
+                if (c.name.equals("<init>")) c.desc = ANIMATION_CTOR;
                 n++;
             }
         }
