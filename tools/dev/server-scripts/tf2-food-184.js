@@ -30,6 +30,10 @@ if (fp != null && tick >= 20 && tick % 60 == 20) {
 if (typeof TRIAL !== "undefined" && TRIAL != null && fp != null) {
   if (fp.isUsingItem() && TRIAL.left > 0) { TRIAL.left--; fp.tick(); }
   else if (TRIAL.left >= 0) {
+    out(TRIAL.id + " after ticking: remaining=" + fp.getUseItemRemainingTicks() + " using=" + fp.isUsingItem() + " alive=" + fp.isAlive() + " health=" + fp.getHealth() + " tickLeft=" + TRIAL.left);
+    var wasUsing = fp.isUsingItem();
+    if (wasUsing) { var fin = fp.getItemInHand(Hand.MAIN_HAND).finishUsingItem(lv0(), fp); fp.setItemInHand(Hand.MAIN_HAND, fin); fp.stopUsingItem(); }
+    out(TRIAL.id + " finish called by the script (ticking did not complete it): " + wasUsing);
     out(TRIAL.id + (TRIAL.full ? " [full hunger] " : " [hunger 8] ") + "after: health=" + fp.getHealth() + " food=" + fp.getFoodData().getFoodLevel() + " count=" + fp.getItemInHand(Hand.MAIN_HAND).getCount()
       + " isUsingItem=" + fp.isUsingItem());
     TRIAL = null;

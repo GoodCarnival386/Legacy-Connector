@@ -369,7 +369,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
                 || !LegacyHosts.overrides(legacy.getClass(), "getHeldItem")) return own;
         heldLookup = true;
         try {
-            return legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(l.getHeldItem());
+            net.minecraft.world.item.ItemStack held = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(l.getHeldItem());
+            // the mod computed this item itself and its own damage already counts it: the modern equipment scan must not add the item's attribute modifiers (a sword's +damage) on top
+            if (held.isEmpty() || held.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers().isEmpty()) return held;
+            net.minecraft.world.item.ItemStack shown = held.copy();
+            shown.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+            return shown;
         } catch (RuntimeException e) {
             return own;
         } finally {
