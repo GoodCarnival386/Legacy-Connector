@@ -1342,6 +1342,8 @@ public final class Forge1201Transformer {
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
             // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
             viaCalls += InheritedShadows1201.apply(node, hierarchy);
+            // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
+            viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);

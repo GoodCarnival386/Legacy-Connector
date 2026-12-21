@@ -4433,6 +4433,11 @@ class Mc1201MigrationTest implements Opcodes {
                 + "Lnet/minecraft/world/level/chunk/ChunkGenerator;ZJLjava/util/List;Z)V";
         assertTrue(t.calls.get(level).helperName().contains("Levels1182.levelStem@5+7"), t.calls.get(level).helperName());
         assertTrue(t.calls.get(level).helperDesc().endsWith("Lnet/minecraft/world/RandomSequences;)V"), t.calls.get(level).helperDesc());
+        String locate = "(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result;";
+        assertEquals("getBiome", t.calls.get("net/minecraft/commands/arguments/ResourceOrTagKeyArgument.getBiome" + locate).helperName());
+        assertEquals("getStructureFeature", t.calls.get("net/minecraft/commands/arguments/ResourceOrTagKeyArgument.getStructureFeature" + locate).helperName());
+        assertEquals("respawnPacket", t.calls.get("net/minecraft/network/protocol/game/ClientboundRespawnPacket.<init>(Lnet/minecraft/core/Holder;"
+                + "Lnet/minecraft/resources/ResourceKey;JLnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;ZZZ)V").helperName());
         assertEquals("portalForcerInfo", t.calls.get("net/minecraft/world/level/portal/PortalForcer.getPortalInfo(Lnet/minecraft/world/entity/Entity;"
                 + "Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;").helperName());
 

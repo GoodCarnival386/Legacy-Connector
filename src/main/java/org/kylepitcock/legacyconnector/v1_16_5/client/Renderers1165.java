@@ -136,6 +136,18 @@ public final class Renderers1165 {
         return screen.renderables;
     }
 
+    /**
+     * 1.16 {@code screen.buttons = list}: the screen draws exactly those widgets from then on. 1.16's list only fed drawing ({@code children}, the
+     * input side, was its own list, as it still is), so the drawn list takes the elements; 1.17 made it final.
+     */
+    @SuppressWarnings("unchecked")
+    public static void setButtons(Screen screen, List<?> buttons) {
+        List<Object> drawn = (List<Object>) (List<?>) screen.renderables;
+        if (drawn == buttons) return;
+        drawn.clear();
+        if (buttons != null) drawn.addAll(buttons);
+    }
+
     /** 1.16 {@code Screen.getNarrationMessage()} answered a string; a component since 1.17. */
     public static String getNarrationMessage(Screen screen) {
         return screen.getNarrationMessage().getString();

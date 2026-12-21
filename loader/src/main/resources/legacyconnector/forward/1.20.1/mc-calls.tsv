@@ -1304,6 +1304,10 @@ net/neoforged/neoforge/client/model/data/MultipartModelData	builder	()Lorg/kylep
 net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	Round12Compat	doEnchantDamageEffects
 net/minecraft/client/gui/components/EditBox	moveCursorToEnd	()V	Round12ClientCompat	moveCursorToEnd
 net/minecraft/client/gui/components/EditBox	moveCursor	(I)V	Round12ClientCompat	moveCursor
+# EditBox.shiftPressed (1.14-1.20.1; 1.20.2 made it the boolean of the four cursor moves above): kept per box, set by keyPressed as before
+# (EditBoxShiftPressed1201Mixin) and read by the old one-argument moves
+net/minecraft/client/gui/components/EditBox	$get$shiftPressed	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/EditBoxShift1201	shiftPressed	-
+net/minecraft/client/gui/components/EditBox	$set$shiftPressed	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/EditBoxShift1201	setShiftPressed	-
 net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	=args	Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,0,1	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
 net/minecraft/world/entity/LivingEntity	dropAllDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V
