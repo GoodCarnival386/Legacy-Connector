@@ -28,7 +28,7 @@
 
 ## About
 
-Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to
+Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.12.2, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.10, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
@@ -124,7 +124,7 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
    ```
    mods/
      legacyconnector-<version>.jar
-     1.7.10/   1.12.2/   1.6.4/   1.5.2/   1.4.7/   1.20.1/   1.19.2/   1.18.2/   1.17.1/   1.16.5/   b1.7.3/   1.2.5/   1.11.2/   1.10.2/   1.9.4/
+     1.20.1/   1.19.2/   1.18.2/   1.17.1/   1.16.5/   1.12.2/   1.11.2/   1.10.2/   1.9.4/   1.8.9/   1.7.10/   1.6.4/   1.5.2/   1.4.7/   1.2.5/   b1.7.3/
    ```
 
    Jars you drop into `mods/` itself are moved there on launch (`legacy.autoSortMods=false` turns that off).
@@ -146,7 +146,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
 | `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `theoneprobe1122`, `nei`, `cofhEnergy`, `patchouli`, `mixinbooter`, `crafttweaker1122`, `avaritia1122`, `betterquesting`, `betterquesting1122`, `hqm`, `gtnhmixins`, `minetweaker1710`, `thaumcraft1710`, `tconstruct1710`, `tconstruct1122`, `forestry`) instead of its modern replacement |
-| `versions.minecraft125`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.11.2, 1.10.2, 1.19.2, 1.18.2, 1.17.1, 1.16.5 or Forge 1.20.1 support off |
+| `experimental.forge1201`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft189`, `versions.minecraft125` | `true` | Turn Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9 or 1.2.5 support off |
 | `deepLayer.enabled` | `true` | Spread legacy ores down to the modern world bottom (same total per chunk as the original mod) |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
 | `worldgen.modernDimensionTerrain` | `false` | `eligible`: 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape); `false`: none ([details](docs/wiki/Mod-Dimensions.md#modern-terrain-for-mod-dimensions)) |
@@ -169,6 +169,12 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, `per
 Check the [compatibility site](https://kylebeep.github.io/Legacy-Connector/), then `logs/legacyconnector-report.txt` after a launch. Some mods won't run, by design or because they can't:
 - Mods that only patch the old engine (performance patches, id extenders) are skipped on purpose.
 - Mods that replace Minecraft's classes wholesale (Better Than Wolves and other patched-`minecraft.jar` mods) cannot work.
+</details>
+
+<details>
+<summary><b>Can I mix mods from different Minecraft versions in one pack?</b></summary>
+
+Yes, that is what it is for. A 1.7.10 mod, a 1.12.2 mod, a Forge 1.20.1 mod and modern NeoForge 1.21.1 mods can all be installed at once, each legacy jar in the folder of its own version. They share one world, and they meet through the modern game: items, fluids and energy move between them through NeoForge capabilities (pipes, cables and machines of one version connect to those of another), ore dictionary names become tags, and recipes become data-pack recipes that any mod's items can take part in. What does not cross versions is one mod calling another mod's code: an addon needs its parent mod from the same Minecraft version, and a library a mod requires (for example CodeChickenLib or CoFHCore) has to be the build for that mod's version. Install only one version of the same mod.
 </details>
 
 <details>

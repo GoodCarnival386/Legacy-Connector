@@ -11,7 +11,7 @@ usage: gen_mc_hierarchy.py <merged.jar> [out.tsv.gz] [bus.jar ...]
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import gzip, struct, sys, zipfile
 
-PREFIXES = ("net/minecraft/", "net/neoforged/neoforge/", "net/neoforged/bus/", "com/mojang/blaze3d/", "com/mojang/math/")
+PREFIXES = ("net/minecraft/", "net/neoforged/neoforge/", "net/neoforged/bus/", "com/mojang/blaze3d/", "com/mojang/math/", "com/mojang/realmsclient/")
 
 
 def parse(data):

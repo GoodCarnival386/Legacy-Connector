@@ -369,7 +369,7 @@ public final class LegacyCoreModTransformers {
                     Map<String, Object> data = new HashMap<>();
                     data.put("mcLocation", gameDir.toFile());
                     data.put("coremodList", coremodNames);
-                    data.put("runtimeDeobfuscationEnabled", Boolean.TRUE);
+                    data.put("runtimeDeobfuscationEnabled", obfuscatedNames(jar));
                     data.put("coremodLocation", jar.path.toFile());
                     data.put("classLoader", lcl);   // FML 1.5.2 handed the RelaunchClassLoader to the plugin (CodeChickenCore keeps it)
                     pluginType.getMethod("injectData", Map.class).invoke(p.instance(), data);
@@ -475,6 +475,16 @@ public final class LegacyCoreModTransformers {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LOG.debug("Legacy Connector: the coremod remapper has no notch names: {}", e.toString());
         }
+    }
+
+    /**
+     * Whether a jar's coremod is told it runs on the obfuscated game ({@code runtimeDeobfuscationEnabled}), so that it writes the version's notch names. A source
+     * version hosted as 1.12.2 (1.8.9 to 1.11.2) is not: its notch names are those of its own Minecraft, not of the 1.12.2 table the loader has, so a name such as
+     * 1.9.4's {@code buh} (RenderPlayer) would be read as 1.12.2's {@code buh} (ParticleTotem). Such a coremod writes MCP names, which the jar's own name
+     * chain (source version to 1.12.2) translates like every other reference of the jar.
+     */
+    static boolean obfuscatedNames(LegacyJar jar) {
+        return jar.sourceVersion == null || !jar.sourceVersion.isSourceOn1122();
     }
 
     private record Plugin(LegacyJar jar, int index, Object instance) {}

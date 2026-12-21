@@ -210,6 +210,19 @@ class ModJarFilesTest {
     }
 
     @Test
+    void aTranslatedJarNamedByItsUrlPathFindsItsUnchangedFiles(@TempDir Path dir) throws Exception {
+        Path b = modB(dir);
+        // a mod naming its own jar by its URL's path ("/C:/..." on Windows), as new JarFile(String) accepted it
+        String urlPath = b.toAbsolutePath().toUri().getPath();
+        try (JarFile jar = ModJarFiles.jarFile(urlPath)) {
+            assertNotNull(jar.getJarEntry(BOOK), "the translation's unchanged files are found");
+        }
+        try (JarFile jar = ModJarFiles.jarFile(urlPath, false)) {
+            assertNotNull(jar.getJarEntry(CLASS));
+        }
+    }
+
+    @Test
     void jarUrisNameTheirFile() {
         Path p = Path.of("some dir", "mod b.jar").toAbsolutePath();
         assertEquals(p, ModJarFiles.jarOf(URI.create("jar:" + p.toUri())));

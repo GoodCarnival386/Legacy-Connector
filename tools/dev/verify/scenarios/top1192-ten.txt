@@ -1,14 +1,14 @@
 # The ten most-downloaded 1.19.2 Forge mods on Modrinth that link in the offline probe and are not in ATM 8 (engine/performance mods, bare libraries,
 # a data pack packed as a jar and a loader stub that downloads its mod at start left out), with their required libraries: one client for all of them.
 # Each section checks one mod's own behaviour where a script can see it, and that the mod logs no failure; the shots show the screens it changes.
+# No Chat Reports and Clumps, two of the ten, are engine mods (engine-mods.tsv: the layer skips them, their native 1.21.1 builds take their place),
+# so they are not in this run.
 # Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh top1192-ten
 mods: 1.19.2 CreativeCore_FORGE_v2.11.28_mc1.19.2
 mods: 1.19.2 PuzzlesLib-v4.4.3-1.19.2
 mods: 1.19.2 cloth-config-8.3.103-forge
-mods: 1.19.2 NoChatReports-FORGE-MC1.19.2
 mods: 1.19.2 sound-physics-remastered-forge-1.19.2
 mods: 1.19.2 chat_heads-0.15.6-forge-1.19.2
-mods: 1.19.2 Clumps-forge-1.19.2
 mods: 1.19.2 Searchables-forge-1.19.2
 mods: 1.19.2 shulkerboxtooltip-forge-3.2.2+1.19.2
 mods: 1.19.2 AmbientSounds_FORGE_v5.3.9_mc1.19.2
@@ -19,7 +19,7 @@ world: minecraft:flat
 
 # --- hosted: every mod and library runs (none failed)
 wait 40
-expect ^HOSTED 12/12$ :: (function(){var A=Java.type('org.kylepitcock.legacyconnector.api.LegacyApi');var ids=['creativecore','puzzleslib','nochatreports','sound_physics_remastered','chat_heads','clumps','searchables','shulkerboxtooltip','ambientsounds','cherishedworlds','carryon','visualworkbench'];var ok=0,miss=[];for(var i=0;i<ids.length;i++){if(A.isLoaded(ids[i]))ok++;else miss.push(ids[i]);}var r='HOSTED '+ok+'/'+ids.length+(miss.length?' missing '+miss.join(','):'');log.info('SCENARIO '+r);return r;})()
+expect ^HOSTED 10/10$ :: (function(){var A=Java.type('org.kylepitcock.legacyconnector.api.LegacyApi');var ids=['creativecore','puzzleslib','sound_physics_remastered','chat_heads','searchables','shulkerboxtooltip','ambientsounds','cherishedworlds','carryon','visualworkbench'];var ok=0,miss=[];for(var i=0;i<ids.length;i++){if(A.isLoaded(ids[i]))ok++;else miss.push(ids[i]);}var r='HOSTED '+ok+'/'+ids.length+(miss.length?' missing '+miss.join(','):'');log.info('SCENARIO '+r);return r;})()
 
 # --- shulkerboxtooltip: a filled shulker box's tooltip is the mod's (its preview hint in place of the vanilla content lines)
 cmd /give @s minecraft:shulker_box[container=[{slot:0,item:{id:"minecraft:diamond",count:5}},{slot:1,item:{id:"minecraft:apple",count:3}}]]
@@ -28,9 +28,10 @@ expect ^SHULKER hint=true .*$ :: (function(){var C=Java.type('net.minecraft.worl
 logabsent (?i)Exception[^\n]*shulkerboxtooltip
 
 # --- visualworkbench: a placed crafting table has the mod's block entity (it keeps and shows the grid's items)
+#     (read on the server thread: a server level answers no block entity to another thread)
 cmd /setblock ~3 ~ ~ minecraft:crafting_table
 wait 10
-expect ^VWB be=true .*$ :: (function(){var p=mc.player.blockPosition().offset(3,0,0);var lvl=server.overworld();var be=lvl.getBlockEntity(p);var r='VWB be='+(be!=null)+' '+(be!=null?be.getClass().getName():lvl.getBlockState(p).toString());log.info('SCENARIO '+r);return r;})()
+expect ^VWB be=true .*$ :: (function(){var p=mc.player.blockPosition().offset(3,0,0);var lvl=server.overworld();var Sup=Java.type('java.util.function.Supplier');var r=server.submit(new Sup({get:function(){var be=lvl.getBlockEntity(p);return 'VWB be='+(be!=null)+' '+(be!=null?be.getClass().getName():lvl.getBlockState(p).toString());}})).join();log.info('SCENARIO '+r);return r;})()
 logabsent (?i)Exception[^\n]*visualworkbench
 
 # --- carryon: sneaking with an empty hand and using a chest picks it up (the chest leaves the world, the player carries it)
@@ -42,21 +43,11 @@ expect ^CARRY gone=true .*$ :: (function(){var sp=server.getPlayerList().getPlay
 shot carryon-carrying
 logabsent (?i)Exception[^\n]*tschipp
 
-# --- clumps: experience orbs at one spot become one orb, picked up at once
-cmd /gamerule doMobSpawning false
-cmd /summon minecraft:experience_orb ~ ~5 ~4 {Value:3}
-cmd /summon minecraft:experience_orb ~ ~5 ~4 {Value:5}
-cmd /summon minecraft:experience_orb ~ ~5 ~4 {Value:7}
-cmd /summon minecraft:experience_orb ~ ~5 ~4 {Value:9}
-wait 60
-expect ^CLUMPS orbs=1 .*$ :: (function(){var E=Java.type('net.minecraft.world.entity.ExperienceOrb');var sp=server.getPlayerList().getPlayers().get(0);var box=sp.getBoundingBox().inflate(16);var l=sp.level().getEntitiesOfClass(E.class,box);var v=0;for(var i=0;i<l.size();i++)v+=l.get(i).getValue();var r='CLUMPS orbs='+l.size()+' value='+v;log.info('SCENARIO '+r);return r;})()
-logabsent (?i)Exception[^\n]*blamejared\.clumps
-
-# --- chat_heads and nochatreports: a chat message shows with its head, and singleplayer chat is not signed
+# --- chat_heads: a chat message shows with its sender's head
 cmd /say hello from the scenario
 wait 20
 shot chat-heads
-logabsent (?i)Exception[^\n]*(chat_heads|dzwdz|nochatreports|aizistral)
+logabsent (?i)Exception[^\n]*(chat_heads|dzwdz)
 
 # --- sound_physics_remastered and ambientsounds: sounds play through the mods' processing for a while without a failure
 cmd /playsound minecraft:block.note_block.bell master @s ~ ~ ~

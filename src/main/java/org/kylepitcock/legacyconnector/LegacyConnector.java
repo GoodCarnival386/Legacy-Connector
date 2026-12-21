@@ -122,6 +122,9 @@ public final class LegacyConnector {
         // Forge 36 world types as world presets: the type's generator, built with the world's seed (WorldTypeGenerator1165).
         CHUNK_GENERATORS.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.CODEC);
         BIOME_SOURCES.register("forge_world_type_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.WorldTypeGenerator1165.SOURCE_CODEC);
+        // Forge 40 world types as world presets: the type's generator, built with the world's seed (WorldPresetGenerator1182).
+        CHUNK_GENERATORS.register("forge_world_preset_1182", () -> org.kylepitcock.legacyconnector.v1_18_2.world.WorldPresetGenerator1182.CODEC);
+        BIOME_SOURCES.register("forge_world_preset_1182", () -> org.kylepitcock.legacyconnector.v1_18_2.world.WorldPresetGenerator1182.SOURCE_CODEC);
         // dimensions legacy mods made in code, written as data: the generator made again per world seed (CodeDimensions)
         CHUNK_GENERATORS.register("code_dimension", () -> org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.CODEC);
         BIOME_SOURCES.register("code_dimension", () -> org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.SOURCE_CODEC);

@@ -670,6 +670,7 @@ net/minecraft/client/multiplayer/ClientLevel	removeEntity	(I)V	org/kylepitcock/l
 net/minecraft/client/multiplayer/ClientLevel	getSkyColor	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	getSkyColor	-
 net/minecraft/client/multiplayer/ClientLevel$ClientLevelData	getHorizonHeight	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	getHorizonHeight	-
 net/minecraft/client/gui/screens/Screen	$get$buttons	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	buttons	-
+net/minecraft/client/gui/screens/Screen	$set$buttons	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	setButtons	-
 net/minecraft/client/gui/screens/Screen	getNarrationMessage	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	getNarrationMessage	-
 net/minecraft/client/gui/screens/Screen	renderWrappedToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;IILnet/minecraft/client/gui/Font;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	renderWrappedToolTip	-
 net/minecraft/client/gui/screens/Screen	renderToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;IILnet/minecraft/client/gui/Font;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	renderToolTip	-
@@ -950,6 +951,9 @@ net/minecraft/client/multiplayer/ClientLevel	$get$entitiesById	()Lit/unimi/dsi/f
 net/minecraft/client/multiplayer/ClientLevel	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	setMapData	-
 # ItemOverrides.overrideModels (1.21.1 keeps each model in its BakedOverride), read directly or by an instance mixin accessor (session mc1165-forge-client)
 net/minecraft/client/renderer/block/model/ItemOverrides	$get$overrideModels	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	overrideModels	-
+# ItemOverrides.overrides / overrideModels assigned and filled by a subclass's constructor: lists that rebuild 1.21.1's baked arrays
+net/minecraft/client/renderer/block/model/ItemOverrides	$set$overrideModels	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setOverrideModels	-
+net/minecraft/client/renderer/block/model/ItemOverrides	$get$overrides	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	overrides	-
 # ModelRenderer.cubeList (ModelPart.cubes): a mutable ObjectList in 1.16, immutable when baked since 1.17; read directly or by a mixin accessor: the part's own mutable list (Parts1165)
 net/minecraft/client/model/geom/ModelPart	$get$cubes	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	cubes	-
 # level, chunk and server round 3 (2026-12-17): Forge 36 members of levels, chunks, block entities, spawners and the server (LevelChunks1165)
@@ -2983,6 +2987,7 @@ net/minecraft/world/level/block/entity/ChestBlockEntity	$get$openCount	()I	org/k
 net/minecraft/world/level/block/entity/ChestBlockEntity	$set$openCount	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setChestOpenCount
 net/minecraft/client/model/VillagerModel	$get$leg0	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	villagerLeg0
 net/minecraft/client/model/VillagerModel	$get$leg1	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	villagerLeg1
+net/minecraft/client/model/SquidModel	$get$body	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	squidBody
 net/minecraft/client/renderer/block/LiquidBlockRenderer	shouldRenderFace	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	fluidShouldRenderFace
 net/minecraft/client/renderer/entity/MobRenderer	renderSide	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;FFFIIIIFFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	leashSide
 net/minecraft/client/renderer/entity/MobRenderer	addVertexPair	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;IFFFFFIIZFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	leashVertexPair
@@ -3003,7 +3008,6 @@ net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	$get$entityDat
 net/minecraft/world/inventory/CraftingContainer	$get$menu	()Lnet/minecraft/world/inventory/AbstractContainerMenu;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	craftingMenu
 net/minecraft/world/inventory/ContainerListener	refreshContainer	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/core/NonNullList;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	refreshContainer
 net/minecraft/world/item/trading/Merchant	getLevel	()Lnet/minecraft/world/level/Level;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	merchantLevel
-net/minecraft/world/inventory/EnchantmentMenu	getEnchantmentList	(Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enchantmentList
 net/minecraft/world/inventory/RecipeBookMenu	recipeMatches	(Lnet/minecraft/world/item/crafting/Recipe;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	recipeMatches
 # blocks: static helpers that gained the entity (1.19) or a state, door sound, soul fire base, bubble column, offset type and push reaction (Platform-style mixin super calls)
 net/minecraft/world/level/block/SoulFireBlock	canSurviveOnBlock	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	soulFireBase
@@ -3349,6 +3353,7 @@ joptsimple/internal/Strings	join	([Ljava/lang/String;Ljava/lang/String;)Ljava/la
 net/minecraft/client/gui/components/AbstractWidget	narrate	()V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	narrate	(Lnet/minecraft/client/gui/components/AbstractWidget;)V
 net/minecraft/client/gui/components/AbstractWidget	$get$nextNarration	()J	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	nextNarration	-
 net/minecraft/client/gui/components/AbstractWidget	$set$nextNarration	(J)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	setNextNarration	-
+net/minecraft/client/gui/components/AbstractWidget	queueNarration	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165	queueNarration	-
 
 # Forge 36's VersionChecker.CheckResult had public final fields; Forge 37 made it a record (private fields, accessor methods): a read of the field
 # (a mod's update notice in its manual or menu) calls the accessor
@@ -3434,3 +3439,17 @@ net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft
 net/minecraft/world/level/SpawnData	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setSpawnTag	-
 net/minecraft/world/entity/ai/control/LookControl	$get$hasWanted	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	lookHasWanted	-
 net/minecraft/world/entity/ai/control/LookControl	$set$hasWanted	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setLookHasWanted	-
+# 1.16 GrowingPlantBlock.canAttachToBlock(Block) is canAttachTo(BlockState) since 1.17: a call asks the new method (a legacy override is bridged), a super call the game class above
+net/minecraft/world/level/block/GrowingPlantBlock	canAttachToBlock	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/GrowingPlant1165	canAttachToBlock	-
+net/minecraft/world/level/block/GrowingPlantBlock	canAttachToBlock	(Lnet/minecraft/world/level/block/Block;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/GrowingPlant1165	baseCanAttachToBlock	-
+# 1.16 create-world screen: the world type part (WorldGenSettingsComponent1165, WorldPreset1165) reads and writes the screen's 1.21.1 state
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$get$worldGenSettingsComponent	()Lorg/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	of	-
+org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$preset	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	preset	-
+org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$preset	(Ljava/util/Optional;)V	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setPreset	-
+org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$registryHolder	()Lnet/minecraft/core/RegistryAccess;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	registryHolder	-
+org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$settings	()Lnet/minecraft/world/level/levelgen/WorldGenSettings;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	settings	-
+org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$settings	(Lnet/minecraft/world/level/levelgen/WorldGenSettings;)V	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setSettings	-
+# 1.16 Entity.getIndirectPassengers() answered a new Collection (a HashSet); 1.17 an Iterable of the same entities
+net/minecraft/world/entity/Entity	getIndirectPassengers	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	indirectPassengers	-
+# Forge 36 IForgeWorldServer (extended by IServerWorld, i.e. ServerLevelAccessor): getWorldServer() is vanilla's getLevel() since 1.17
+net/minecraft/world/level/ServerLevelAccessor	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	=	getLevel	()Lnet/minecraft/server/level/ServerLevel;

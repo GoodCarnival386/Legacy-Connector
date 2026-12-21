@@ -820,3 +820,5 @@ software/bernie/geckolib/renderer/GeoArmorRenderer	getRightLegBone	()Lsoftware/b
 software/bernie/geckolib/renderer/GeoArmorRenderer	getLeftLegBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
 software/bernie/geckolib/renderer/GeoArmorRenderer	getRightBootBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
 software/bernie/geckolib/renderer/GeoArmorRenderer	getLeftBootBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+# Guava 33 dropped Files.fileTreeTraverser (its TreeTraverser: lib-classes.tsv): the same file tree from GuavaCompat
+com/google/common/io/Files	fileTreeTraverser	()Llegacyconnector/v1_12_2/com/google/common/collect/TreeTraverser;	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	fileTreeTraverser1122	-

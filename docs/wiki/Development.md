@@ -406,7 +406,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
   dropped, tile entities lost and entity spawns refused during generation, empty renders and models, shaders) and the number of probes the
   self tests wrote (`logs/legacyconnector-probe-selftest/<label>.txt`, the `/legacyconnector probe` text of each failing entity or block,
-  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`.
+  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`. Besides, `ledger_event_never_posted_pairs` counts the
+  (mod, event) pairs listed in the end-of-session `logs/legacyconnector-degraded.txt` (a file older than the run's log is ignored): the
+  summary line is written before the session's last events are posted, so its `event_never_posted` count moves between identical runs.
+  A baseline compares the keys it holds; `--update` stores the pairs and drops the summary count, so older baselines move over on their
+  next update.
 - **Baseline:** `tools/dev/verify/baseline.json`. A suite FAILS when a "bad" metric (failed mods, problems, failed or unspawned entities, silent
   failures, crash reports, VerifyErrors) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
   counts) is more than 2 percent lower (10 percent for entities alive, which varies between identical runs; a drop of one entity never counts,

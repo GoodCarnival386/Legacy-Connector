@@ -407,6 +407,23 @@ public final class Early1201 {
     }
 
     /**
+     * Forge's {@code ModFileInfo.getModLoaderVersion()}: the range of the {@code loaderVersion} the jar's mods.toml declares (Forge read it from there).
+     * NeoForge keeps the toml ({@code getConfigElement}) and lists the same range per language loader; null when neither has one.
+     */
+    public static org.apache.maven.artifact.versioning.VersionRange modFileLoaderVersion(net.neoforged.fml.loading.moddiscovery.ModFileInfo file) {
+        java.util.Optional<Object> declared = file.getConfigElement("loaderVersion");
+        if (declared.isPresent()) {
+            try {
+                return org.apache.maven.artifact.versioning.VersionRange.createFromVersionSpec(String.valueOf(declared.get()));
+            } catch (org.apache.maven.artifact.versioning.InvalidVersionSpecificationException e) {
+                // fall through to the language loaders
+            }
+        }
+        var loaders = file.requiredLanguageLoaders();
+        return loaders.isEmpty() ? null : loaders.get(0).acceptedVersions();
+    }
+
+    /**
      * {@code ModFileInfo.getTrustData()}: Forge's answered empty for a jar without signatures; NeoForge's reads the jar's signers and fails on a jar
      * that has none (the translated jar), and mods called it in their constructor only to log it.
      */
