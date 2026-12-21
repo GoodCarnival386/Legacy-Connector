@@ -47,7 +47,8 @@ public final class Mixin1201Triage {
     private static final Set<String> INJECTORS = Set.of("Inject", "Redirect", "ModifyArg", "ModifyArgs", "ModifyVariable", "ModifyConstant", "ModifyExpressionValue",
             "ModifyReceiver", "ModifyReturnValue", "WrapOperation", "WrapWithCondition", "WrapMethod", "Overwrite", "Accessor", "Invoker", "Shadow");
 
-    private record MC(String name, String sup, List<String> ifaces, Set<String> methods, Set<String> fields) {}
+    /** {@code statics}/{@code instances}: "m:"/"f:" + name of the static and of the instance members (a name in both is an overload of both kinds). */
+    private record MC(String name, String sup, List<String> ifaces, Set<String> methods, Set<String> fields, Set<String> statics, Set<String> instances) {}
 
     private static final Map<String, MC> MC_INDEX = new HashMap<>();
     private static final Map<String, String> CLASS_RENAMES = new HashMap<>();
@@ -68,6 +69,8 @@ public final class Mixin1201Triage {
         final List<String> machine = new ArrayList<>();
         final Map<String, Integer> missingMember = new TreeMap<>();
         final List<String> perJar = new ArrayList<>();
+        /** accessors and invokers whose staticness differs from the 1.21.1 member they reach (Mixin refuses them: "Accessor method is static"): key to count */
+        final Map<String, Integer> staticMismatch = new TreeMap<>();
     }
 
     public static void main(String[] args) throws Exception {
@@ -105,6 +108,8 @@ public final class Mixin1201Triage {
         for (String s : st.perJar) out.append("  ").append(s).append('\n');
         out.append("\nmissing target classes:\n");
         st.missingClass.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
+        out.append("\naccessors/invokers whose staticness differs from the 1.21.1 member (Mixin refuses them):\n");
+        st.staticMismatch.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
         out.append("\nunresolved members (owner.name):\n");
         st.missingMember.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
         out.append("\n");
@@ -166,9 +171,17 @@ public final class Mixin1201Triage {
         new ClassReader(in).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         Set<String> ms = new HashSet<>();
         Set<String> fs = new HashSet<>();
-        for (MethodNode m : n.methods) ms.add(m.name);
-        for (FieldNode f : n.fields) fs.add(f.name);
-        MC_INDEX.putIfAbsent(n.name, new MC(n.name, n.superName, n.interfaces, ms, fs));
+        Set<String> st = new HashSet<>();
+        Set<String> inst = new HashSet<>();
+        for (MethodNode m : n.methods) {
+            ms.add(m.name);
+            ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 ? st : inst).add("m:" + m.name);
+        }
+        for (FieldNode f : n.fields) {
+            fs.add(f.name);
+            ((f.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 ? st : inst).add("f:" + f.name);
+        }
+        MC_INDEX.putIfAbsent(n.name, new MC(n.name, n.superName, n.interfaces, ms, fs, st, inst));
     }
 
     /** Forgets the index and the tables (tests). */
@@ -209,6 +222,27 @@ public final class Mixin1201Triage {
             todo.addAll(c.ifaces);
         }
         return false;
+    }
+
+    /**
+     * Whether the first class on the way up from {@code owner} that declares {@code name} declares it static; null when no class does, or it declares
+     * static and instance overloads of the name (the name alone cannot tell which one an accessor reaches).
+     */
+    static Boolean declaredStatic(String owner, String name, boolean field) {
+        Set<String> seen = new HashSet<>();
+        List<String> todo = new ArrayList<>(List.of(owner));
+        String key = (field ? "f:" : "m:") + name;
+        while (!todo.isEmpty()) {
+            String o = todo.remove(0);
+            if (o == null || !seen.add(o)) continue;
+            MC c = MC_INDEX.get(o);
+            if (c == null) continue;
+            boolean s = c.statics.contains(key), i = c.instances.contains(key);
+            if (s || i) return s && i ? null : s;
+            todo.add(c.sup);
+            todo.addAll(c.ifaces);
+        }
+        return null;
     }
 
     static void triage(Path jar, Stats st) throws IOException {
@@ -394,17 +428,17 @@ public final class Mixin1201Triage {
         if (mcTargets.isEmpty()) return new int[] {missingClasses, 0};
         // members
         for (MethodNode m : mixin.methods) {
-            missingMembers += checkAnnotations(m.visibleAnnotations, m.name, m.desc, mcTargets, st, false);
-            missingMembers += checkAnnotations(m.invisibleAnnotations, m.name, m.desc, mcTargets, st, false);
+            missingMembers += checkAnnotations(m.visibleAnnotations, m.name, m.desc, mcTargets, st, false, m.access);
+            missingMembers += checkAnnotations(m.invisibleAnnotations, m.name, m.desc, mcTargets, st, false, m.access);
         }
         for (FieldNode f : mixin.fields) {
-            missingMembers += checkAnnotations(f.visibleAnnotations, f.name, f.desc, mcTargets, st, true);
-            missingMembers += checkAnnotations(f.invisibleAnnotations, f.name, f.desc, mcTargets, st, true);
+            missingMembers += checkAnnotations(f.visibleAnnotations, f.name, f.desc, mcTargets, st, true, -1);
+            missingMembers += checkAnnotations(f.invisibleAnnotations, f.name, f.desc, mcTargets, st, true, -1);
         }
         return new int[] {missingClasses, missingMembers};
     }
 
-    private static int checkAnnotations(List<AnnotationNode> anns, String name, String desc, List<String> targets, Stats st, boolean field) {
+    private static int checkAnnotations(List<AnnotationNode> anns, String name, String desc, List<String> targets, Stats st, boolean field, int access) {
         if (anns == null) return 0;
         int missing = 0;
         for (AnnotationNode a : anns) {
@@ -455,6 +489,18 @@ public final class Mixin1201Triage {
                     String ren = MEMBER_RENAMES.getOrDefault(t + "." + mname, mname);
                     if (hasMember(t, ren, fieldCheck) || (an.equals("Accessor") && hasMember(t, ren, !fieldCheck))) found = true;
                     key = t + "." + mname;
+                }
+                if (found && access >= 0 && (an.equals("Accessor") || an.equals("Invoker"))) {
+                    boolean accessorStatic = (access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
+                    for (String t : targets) {
+                        Boolean targetStatic = declaredStatic(t, MEMBER_RENAMES.getOrDefault(t + "." + mname, mname), fieldCheck);
+                        if (targetStatic != null && targetStatic != accessorStatic) {
+                            String k = t + "." + mname + " [" + an + "] " + (accessorStatic ? "static" : "instance") + " accessor of a 1.21.1 " + (targetStatic ? "static" : "instance")
+                                    + " " + (fieldCheck ? "field" : "method");
+                            st.staticMismatch.merge(k, 1, Integer::sum);
+                            st.machine.add("@STATIC\t" + currentJar + "\t" + t + "." + mname + "\t" + an + "\t" + (accessorStatic ? "static" : "instance") + "->" + (targetStatic ? "static" : "instance"));
+                        }
+                    }
                 }
                 if (!found) {
                     missing++;

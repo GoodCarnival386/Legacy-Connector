@@ -563,7 +563,7 @@
     "RenderSystemCurrentColourMixin",
     "BlockRenderDispatcherLiquidMixin",
     "ClientExtensionsManagerAccess",
-    "BlockModelAmbientOcclusionAccess",
+    "BlockModelAmbientOcclusionAccess", "HttpTextureLegacySkinAccess",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
     "GuiGraphicsTooltipTextFirstMixin",
