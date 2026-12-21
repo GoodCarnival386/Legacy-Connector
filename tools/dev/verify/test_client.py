@@ -228,7 +228,8 @@ class RunTest(unittest.TestCase):
         self.env = dict(os.environ)
         client.ROOT = self.tmp
         client.time.sleep = lambda s: None
-        client.prepare_launch = lambda out: {"LAUNCH_FILE": "launch.txt"}
+        self.servers = []
+        client.prepare_launch = lambda out, servers=False: (self.servers.append(servers), {"LAUNCH_FILE": "launch.txt"})[1]
         client.free_gb = lambda: None
 
     def tearDown(self):
@@ -260,6 +261,83 @@ class RunTest(unittest.TestCase):
 
     def test_has_server(self):
         self.assertFalse(client.has_server("no-such-scenario"))
+
+    def test_the_launch_includes_the_server_only_when_a_scenario_has_one(self):
+        client.PERFMODS = self.tmp
+        client.run_named = lambda n, out: (n + " PASS", False)
+        client.has_server = lambda n: n == "s"
+        client.main(["a", "b"])
+        client.main(["a", "s"])
+        self.assertEqual([False, True], self.servers)
+
+
+class LaunchTest(unittest.TestCase):
+    """prepare_launch / Server.start: a server scenario's server command comes from the run's one Gradle call (a Gradle call of the server's
+    own would build a new snapshot loader jar and delete the one the client's written launch names)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = (client.ROOT, client.CLIENT_DIR, client.subprocess.run, client.subprocess.Popen)
+        self.env = dict(os.environ)
+        client.ROOT = self.tmp
+        client.CLIENT_DIR = os.path.join(self.tmp, "clients")
+        self.calls = []
+        moddev = os.path.join(self.tmp, "build", "moddev")
+
+        def fake_run(args, **kw):
+            self.calls.append(args)
+            os.makedirs(moddev, exist_ok=True)
+            names = ["screenshotTestLaunch.txt", "screenshotTestLaunchEnv.txt", "screenshotTestRunVmArgs.txt", "screenshotTestRunProgramArgs.txt"]
+            if "writeServerSubTestLaunch" in " ".join(args):
+                names += ["serverSubTestLaunch.txt", "serverSubTestLaunchEnv.txt"]
+            for n in names:
+                with open(os.path.join(moddev, n), "w") as f:
+                    f.write("java\nMain\n" if n.endswith("Launch.txt") else "")
+            return client.subprocess.CompletedProcess(args, 0)
+        client.subprocess.run = fake_run
+
+    def tearDown(self):
+        (client.ROOT, client.CLIENT_DIR, client.subprocess.run, client.subprocess.Popen) = self.saved
+        os.environ.clear()
+        os.environ.update(self.env)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_one_gradle_call_writes_the_server_launch_too(self):
+        os.environ.pop("VERIFY_CLIENT_GRADLE", None)
+        out = os.path.join(self.tmp, "out")
+        env = client.prepare_launch(out, False)
+        self.assertNotIn("writeServerSubTestLaunch", " ".join(self.calls[-1]))
+        self.assertNotIn("SERVER_LAUNCH_FILE", env)
+        env = client.prepare_launch(out, True)
+        self.assertEqual(2, len(self.calls))   # one Gradle call per run
+        self.assertIn("writeScreenshotTestLaunch writeServerSubTestLaunch", " ".join(self.calls[-1]))
+        self.assertEqual(os.path.join(out, "launch", "serverSubTestLaunch.txt"), env["SERVER_LAUNCH_FILE"])
+        self.assertTrue(os.path.isfile(env["SERVER_LAUNCH_FILE"]))
+
+    def test_the_server_starts_from_the_written_launch_without_gradle(self):
+        launch = os.path.join(self.tmp, "serverSubTestLaunch.txt")
+        with open(launch, "w") as f:
+            f.write("java\n-Xmx2G\nMain\n--nogui\n")
+        os.environ["SERVER_LAUNCH_FILE"] = launch
+        os.environ["SERVER_LAUNCH_ENV"] = os.path.join(self.tmp, "none.txt")
+        started = []
+
+        class Exited:
+            returncode = 1
+
+            def __init__(self, cmd, **kw):
+                started.append(cmd)
+
+            def poll(self):
+                return 1
+        client.subprocess.Popen = Exited
+        srv = client.Server(os.path.join(self.tmp, "game"), 25799)
+        with self.assertRaises(RuntimeError):   # the fake process exits at once
+            srv.start([], "minecraft:flat", self.tmp, 5)
+        srv.out.close()
+        self.assertEqual([], self.calls)        # no Gradle call of the server's own
+        self.assertEqual("java", started[0][0])
+        self.assertIn("Main", started[0])
 
 
 @unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")

@@ -54,7 +54,12 @@ public final class LegacyEntityData {
             int id = r.accessor().id();
             if (id < 0 || id >= itemsById.length || itemsById[id] != null || !r.owner().isInstance(entity)) continue;
             Object value = defaultOf(r.accessor().serializer());
-            if (value == null) continue;
+            if (value == null) {
+                // a mod's own serializer (a fluid stack) has no default here. 1.20.1 kept entity data in a map, so a class that never defined an id its
+                // ancestor reserved simply had no entry; the id gets the fixed placeholder the grown range gets, never set, never sent
+                builder.define(new EntityDataAccessor<>(id, EntityDataSerializers.BYTE), (byte) 0);
+                continue;
+            }
             builder.define((EntityDataAccessor) r.accessor(), value);
         }
         for (int i = 0; i < Math.min(ownCount, itemsById.length); i++) {
