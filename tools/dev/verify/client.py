@@ -50,8 +50,24 @@ PERFMODS = os.environ.get("PERFMODS") or os.path.join(JAR_ROOT, "run-perfmods")
 SEARCH = ("test-mods-issues/113 test-mods-issues/328 test-mods-issues/329 test-mods-issues/310 test-mods-issues/335 test-mods-issues/327 test-mods-issues/248 test-mods-mcarchive/1.4.7 test-mods-issues/268 test-mods-issues/331 test-mods-issues/284 test-mods-issues/298 test-mods-issues/311 test-mods test-mods2 test-mods3 test-mods-1122 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a "
           "test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods "
           "run-screenshots/mods.aside-20261113 run-subtest/mods-user").split()
-# SEARCH_EXTRA: more jar folders searched first (absolute, or relative to JAR_ROOT), e.g. a test-mods folder on another drive
-SEARCH = os.environ.get("SEARCH_EXTRA", "").split() + SEARCH
+
+
+def split_search_extra(value, root=None):
+    """SEARCH_EXTRA's folders: separated by os.pathsep (';' on Windows, ':' elsewhere) when the value has one, else one folder when the whole
+    value is a folder (absolute, or relative to JAR_ROOT; a path with spaces such as ".../GIT WORK/..."), else separated by whitespace
+    (the old form, still read)."""
+    value = (value or "").strip()
+    if not value:
+        return []
+    if os.pathsep in value and not (os.pathsep == ":" and re.match(r"^[A-Za-z]:[\\/]", value) and value.count(":") == 1):
+        return [v.strip() for v in value.split(os.pathsep) if v.strip()]
+    if os.path.isdir(os.path.join(root or JAR_ROOT, value)):
+        return [value]
+    return value.split()
+
+
+# SEARCH_EXTRA: more jar folders searched first (absolute, or relative to JAR_ROOT), e.g. a test-mods folder on another drive; see split_search_extra
+SEARCH = split_search_extra(os.environ.get("SEARCH_EXTRA", "")) + SEARCH
 # VERIFY_CLIENT_DIR: where the game directories go (default run-verify-client in this checkout), e.g. a folder on a data drive
 CLIENT_DIR = os.path.abspath(os.environ.get("VERIFY_CLIENT_DIR") or os.path.join(ROOT, "run-verify-client"))
 EXT = (".jar", ".zip", ".litemod")
@@ -505,6 +521,8 @@ def run_scenario(sc, out_root):
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     glog = open(os.path.join(shots, "gradle.log"), "w")
     cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)
+    import threading
+    threading.Thread(target=lower_priority, args=(cl.proc.pid,), daemon=True).start()
     status, detail = "PASS", ""
     try:
         end = time.time() + WORLD_TIMEOUT
@@ -594,6 +612,91 @@ def free_gb():
     return None
 
 
+def with_heap(lines):
+    """The client's java command with a heap: VERIFY_CLIENT_HEAP (default 3G) as -Xmx and VERIFY_CLIENT_HEAP_MIN (default 1G) as -Xms, put before
+    -cp so they come after the captured JVM arguments file and win over a heap given there (the written launch had none: the JVM default, a
+    quarter of the machine's memory, or the build's 12G screenshot default). A -PshotHeap=<size> in VERIFY_EXTRA is the default for -Xmx too.
+    An empty value leaves that flag out."""
+    flags = []
+    shot = re.search(r"(?:^|\s)-PshotHeap=(\S+)", os.environ.get("VERIFY_EXTRA", ""))
+    mx = os.environ.get("VERIFY_CLIENT_HEAP", shot.group(1) if shot else "3G").strip()
+    ms = os.environ.get("VERIFY_CLIENT_HEAP_MIN", "1G").strip()
+    if mx:
+        flags.append("-Xmx" + mx)
+    if ms:
+        flags.append("-Xms" + ms)
+    if not flags or not lines:
+        return lines
+    at = lines.index("-cp") if "-cp" in lines else 1   # without -cp: right after the java executable
+    return lines[:at] + flags + lines[at:]
+
+
+def _descendants(pid, table):
+    """The process ids below pid in a (pid, parent pid, name) table."""
+    out, todo = [], [pid]
+    while todo:
+        p = todo.pop()
+        for c, parent, name in table:
+            if parent == p and c not in out and c != pid:
+                out.append(c)
+                todo.append(c)
+    return out
+
+
+def _process_table():
+    """(pid, parent pid, name) of every process, or [] when it cannot be read."""
+    try:
+        import psutil  # optional
+        return [(p.pid, p.ppid(), p.name()) for p in psutil.process_iter()]
+    except Exception:
+        pass
+    if os.name == "nt":
+        ps = "Get-CimInstance Win32_Process | ForEach-Object { '{0},{1},{2}' -f $_.ProcessId,$_.ParentProcessId,$_.Name }"
+        try:
+            out = subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.SubprocessError):
+            return []
+        rows = []
+        for line in out.splitlines():
+            parts = line.strip().split(",", 2)
+            if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
+                rows.append((int(parts[0]), int(parts[1]), parts[2]))
+        return rows
+    return []
+
+
+def lower_priority(root_pid, wait=180, quiet=False):
+    """Sets the java processes started below root_pid (the client's launcher shell: Git Bash does not hand a lower priority on to the java it
+    starts) to below normal priority, by their process ids, once each; waits up to `wait` seconds for java to appear. VERIFY_CLIENT_PRIORITY=normal
+    turns it off. Runs in a thread of its own."""
+    if os.environ.get("VERIFY_CLIENT_PRIORITY", "").lower() == "normal":
+        return
+    done, end = set(), time.time() + wait
+    while time.time() < end:
+        table = _process_table()
+        names = {p: n for p, _, n in table}
+        java = [p for p in _descendants(root_pid, table) if names.get(p, "").lower().startswith("java") and p not in done]
+        for p in java:
+            ok = False
+            try:
+                import psutil  # optional
+                proc = psutil.Process(p)
+                proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 10)
+                ok = True
+            except Exception:
+                if os.name == "nt":
+                    ok = subprocess.run(["powershell.exe", "-NoProfile", "-Command", "(Get-Process -Id %d).PriorityClass = 'BelowNormal'" % p],
+                                        capture_output=True, timeout=60).returncode == 0
+                else:
+                    ok = subprocess.run(["renice", "-n", "10", "-p", str(p)], capture_output=True, timeout=60).returncode == 0
+            done.add(p)
+            if not quiet:
+                print("client java %d: %s" % (p, "below normal priority" if ok else "priority not changed"), file=sys.stderr, flush=True)
+        if done:
+            return
+        time.sleep(3)
+
+
 def prepare_launch(out_root, servers=False):
     """One Gradle run for the whole run: builds the game and writes the client's java command (writeScreenshotTestLaunch), copied to
     <out_root>/launch so a Gradle run of another job in this checkout cannot change it underneath. Returns the environment that makes
@@ -627,6 +730,7 @@ def prepare_launch(out_root, servers=False):
             elif a.startswith("@") and a.rstrip().endswith("screenshotTestRunProgramArgs.txt"):
                 a = "@" + os.path.join(d, "screenshotTestRunProgramArgs.txt")   # quick-shots.sh copies it into each game directory
             lines.append(a)
+    lines = with_heap(lines)
     with open(os.path.join(d, "screenshotTestLaunch.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("client launch written once (%s); scenarios start java directly" % d, file=sys.stderr, flush=True)

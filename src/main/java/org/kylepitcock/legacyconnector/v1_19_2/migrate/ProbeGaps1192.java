@@ -150,4 +150,17 @@ public final class ProbeGaps1192 {
             return null;
         }
     }
+
+    private static volatile com.google.common.collect.ImmutableList<net.minecraft.sounds.SoundEvent> goatHornSounds;
+
+    /** {@code SoundEvents.GOAT_HORN_SOUND_VARIANTS} as 1.19.2 had it: the sound events of the goat horn variants (1.21.1 keeps holders of them). */
+    public static com.google.common.collect.ImmutableList<net.minecraft.sounds.SoundEvent> goatHornSounds() {
+        com.google.common.collect.ImmutableList<net.minecraft.sounds.SoundEvent> out = goatHornSounds;
+        if (out == null) {
+            com.google.common.collect.ImmutableList.Builder<net.minecraft.sounds.SoundEvent> b = com.google.common.collect.ImmutableList.builder();
+            for (net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> h : net.minecraft.sounds.SoundEvents.GOAT_HORN_SOUND_VARIANTS) b.add(h.value());
+            goatHornSounds = out = b.build();
+        }
+        return out;
+    }
 }
