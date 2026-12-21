@@ -122,4 +122,17 @@ public final class Members1201ClientCompat {
             // the box keeps its blink
         }
     }
+
+    /**
+     * 1.20.1 {@code ArrowRenderer.vertex(pose, normal, consumer, x, y, z, u, v, normalX, normalZ, normalY, light)}, which custom arrow renderers call for
+     * each corner of their quads: 1.21.1 takes the pose entry instead of the two matrices. The vertex is written as 1.20.1 wrote it: white, the arrow
+     * texture's coordinates, no overlay, the light, and the normal through the normal matrix (normalised).
+     */
+    public static void arrowVertex(net.minecraft.client.renderer.entity.ArrowRenderer<?> renderer, org.joml.Matrix4f pose, org.joml.Matrix3f normal,
+            com.mojang.blaze3d.vertex.VertexConsumer consumer, int x, int y, int z, float u, float v, int normalX, int normalZ, int normalY, int light) {
+        org.joml.Vector3f n = normal.transform(new org.joml.Vector3f(normalX, normalY, normalZ));
+        if (n.lengthSquared() > 0) n.normalize();
+        consumer.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x(), n.y(), n.z());
+    }
 }

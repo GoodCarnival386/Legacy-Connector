@@ -2346,3 +2346,5 @@ net/minecraft/client/gui/components/MultiLineEditBox	$get$frame	()I	org/kylepitc
 net/minecraft/client/gui/components/MultiLineEditBox	$set$frame	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	setEditBoxFrame	(Ljava/lang/Object;I)V
 # Forge's IForgeItemStack.getAllEnchantments() (a map); NeoForge 1.21.1 takes the enchantment registry and answers ItemEnchantments
 net/neoforged/neoforge/common/extensions/IItemStackExtension	getAllEnchantments	()Ljava/util/Map;	HolderCompat	allEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
+# 1.20.1 ArrowRenderer.vertex took the pose and normal matrices; 1.21.1 the pose entry (custom arrow renderers call it per corner)
+net/minecraft/client/renderer/entity/ArrowRenderer	vertex	(Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201ClientCompat	arrowVertex	(Lnet/minecraft/client/renderer/entity/ArrowRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIFFIIII)V
