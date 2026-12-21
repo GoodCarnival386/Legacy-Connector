@@ -145,6 +145,20 @@ public final class Redirects1112 {
             modCount++;
         }
 
+        /** {@code set(i, recipe)}: the new recipe replaces the old one under its registry name. */
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public IRecipe set(int index, IRecipe recipe) {
+            IRecipe old = data.get(index);
+            if (recipe != null && old != null && old.getRegistryName() != null) {
+                recipe.setRegistryName(old.getRegistryName());
+                ((IForgeRegistry) GameRegistry.findRegistry((Class) IRecipe.class)).register(recipe);
+            } else if (recipe != null) {
+                addRecipe(recipe);
+            }
+            return data.set(index, recipe);
+        }
+
         @Override
         public IRecipe remove(int index) {
             IRecipe r = data.remove(index);
