@@ -77,3 +77,4 @@ G	net/minecraft/world/biome/Biome	TAIGA_HILLS	Lnet/minecraft/world/biome/Biome;	
 G	net/minecraft/world/biome/Biome	VOID	Lnet/minecraft/world/biome/Biome;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Biomes189	VOID
 G	net/minecraft/world/biome/Biome	biomeID	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	biomeId	(Lnet/minecraft/world/biome/Biome;)I
 C	net/minecraft/item/ItemArmor	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;II)V	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;ILnet/minecraft/inventory/EntityEquipmentSlot;)V	args	0	1	2:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#armorSlot#(I)Lnet/minecraft/inventory/EntityEquipmentSlot;
+G	net/minecraft/potion/Potion	potionTypes	[Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/PotionTypes189	potionTypes

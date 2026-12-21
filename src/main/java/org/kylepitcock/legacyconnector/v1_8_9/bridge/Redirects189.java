@@ -186,11 +186,6 @@ public final class Redirects189 {
         event.setAmount(amount);
     }
 
-    /** {@code MinecraftServer.getServer()} was static in 1.8; 1.12's is an instance method. */
-    public static legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getServer() {
-        return legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
-    }
-
     // ------------------------------------------------------------------ sounds
 
     /** The event of a 1.8 sound name ("random.click", "modid:name"). */
@@ -254,6 +249,13 @@ public final class Redirects189 {
         };
     }
 
+    /** {@code BiomeGenBase.getBiomeGenArray()}: the biomes by numeric id (null where none). */
+    public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] getBiomeGenArray() {
+        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] all = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[256];
+        for (int i = 0; i < all.length; i++) all[i] = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getBiomeForId(i);
+        return all;
+    }
+
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */
     public static int biomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(biome);
@@ -312,89 +314,5 @@ public final class Redirects189 {
     /** {@code AxisAlignedBB.fromBounds(...)}: 1.8 made boxes with a static factory. */
     public static AxisAlignedBB fromBounds(double x1, double y1, double z1, double x2, double y2, double z2) {
         return new AxisAlignedBB(x1, y1, z1, x2, y2, z2);
-    }
-
-    // ------------------------------------------------------------------ registration by name
-
-    private static ResourceLocation named(String name) {
-        return name.indexOf(':') >= 0 ? new ResourceLocation(name) : new ResourceLocation(legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId(), name);
-    }
-
-    /** {@code GameRegistry.registerItem(item, name)}. */
-    public static Item registerItem(Item item, String name) {
-        Redirects1112.register(item, named(name));
-        return item;
-    }
-
-    /** {@code GameRegistry.registerBlock(block, name)}. */
-    public static Block registerBlock(Block block, String name) {
-        return registerBlock(block, ItemBlock.class, name, new Object[0]);
-    }
-
-    /** {@code GameRegistry.registerBlock(block, itemClass, name, ctorArgs...)}: also registers the block's item. */
-    public static Block registerBlock(Block block, Class<?> itemClass, String name, Object[] args) {
-        ResourceLocation id = named(name);
-        Redirects1112.register(block, id);
-        if (itemClass != null) {
-            try {
-                Class<?>[] types = new Class<?>[args.length + 1];
-                Object[] values = new Object[args.length + 1];
-                types[0] = Block.class;
-                values[0] = block;
-                for (int i = 0; i < args.length; i++) {
-                    types[i + 1] = args[i].getClass();
-                    values[i + 1] = args[i];
-                }
-                Constructor<?> ctor = null;
-                for (Constructor<?> c : itemClass.getConstructors()) {
-                    if (c.getParameterCount() == types.length && matches(c.getParameterTypes(), values)) ctor = c;
-                }
-                if (ctor != null) Redirects1112.register((Item) ctor.newInstance(values), id);
-                else LOG.warn("No matching constructor of {} for the item of block {}", itemClass.getName(), id);
-            } catch (ReflectiveOperationException e) {
-                LOG.warn("Could not create the item of block {}: {}", id, e.toString());
-            }
-        }
-        return block;
-    }
-
-    private static boolean matches(Class<?>[] params, Object[] values) {
-        for (int i = 0; i < params.length; i++) {
-            Class<?> p = params[i];
-            if (values[i] == null) {
-                if (p.isPrimitive()) return false;
-            } else if (!box(p).isInstance(values[i])) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static Class<?> box(Class<?> p) {
-        if (!p.isPrimitive()) return p;
-        if (p == int.class) return Integer.class;
-        if (p == boolean.class) return Boolean.class;
-        if (p == float.class) return Float.class;
-        if (p == double.class) return Double.class;
-        if (p == long.class) return Long.class;
-        if (p == byte.class) return Byte.class;
-        if (p == short.class) return Short.class;
-        return Character.class;
-    }
-
-    /** {@code GameRegistry.findItem(modId, name)}: null when absent, as in 1.8. */
-    @SuppressWarnings("unchecked")
-    public static Item findItem(String modId, String name) {
-        IForgeRegistry<Item> registry = GameRegistry.findRegistry(Item.class);
-        ResourceLocation id = new ResourceLocation(modId, name);
-        return registry != null && registry.containsKey(id) ? registry.getValue(id) : null;
-    }
-
-    /** {@code GameRegistry.findBlock(modId, name)}. */
-    @SuppressWarnings("unchecked")
-    public static Block findBlock(String modId, String name) {
-        IForgeRegistry<Block> registry = GameRegistry.findRegistry(Block.class);
-        ResourceLocation id = new ResourceLocation(modId, name);
-        return registry != null && registry.containsKey(id) ? registry.getValue(id) : null;
     }
 }
