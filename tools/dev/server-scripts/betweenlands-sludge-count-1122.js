@@ -97,3 +97,21 @@ if (tick > 40 && tick <= 160 && tick % 5 == 0 && blPlayer != null) blRun("lag", 
   blLevel().getAllEntities().forEach(function (e) { all++; if ("" + BL_BIR.ENTITY_TYPE.getKey(e.getType()) == "thebetweenlands:swamp_hag") real++; });
   blOut("lag tick " + tick + ": mod count for hag=" + ec.get(Hag.class) + " real hags in level=" + real + " entities in level=" + all);
 });
+
+// persistence census (#316): of the Betweenlands creatures standing in the level, how many are persistent (never despawn) and how old (ticks since they
+// were added), at 300 / 600 / 900. A generation-spawned entity comes back from its chunk's saved copy; 1.12 let such creatures despawn.
+if ((tick == 300 || tick == 600 || tick == 900) && blPlayer != null) blRun("persist", function () {
+  var n = 0, persistent = 0, far = 0, farPersistent = 0, byType = {};
+  var px = blPlayer.getX(), pz = blPlayer.getZ();
+  blLevel().getAllEntities().forEach(function (e) {
+    if (!(e instanceof Java.type("net.minecraft.world.entity.Mob"))) return;
+    var id = "" + BL_BIR.ENTITY_TYPE.getKey(e.getType());
+    if (id.indexOf("thebetweenlands:") != 0) return;
+    n++;
+    var pr = e.isPersistenceRequired();
+    if (pr) { persistent++; byType[id] = (byType[id] || 0) + 1; }
+    var d = Math.sqrt((e.getX() - px) * (e.getX() - px) + (e.getZ() - pz) * (e.getZ() - pz));
+    if (d > 128) { far++; if (pr) farPersistent++; }
+  });
+  blOut("persistence tick " + tick + ": mobs=" + n + " persistent=" + persistent + " beyond128=" + far + " of which persistent=" + farPersistent + " persistentByType=" + JSON.stringify(byType));
+});

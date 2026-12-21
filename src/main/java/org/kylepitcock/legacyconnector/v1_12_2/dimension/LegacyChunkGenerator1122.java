@@ -398,6 +398,24 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
         }, Util.backgroundExecutor());
     }
 
+    /** Diagnostics (env LC_POPULATE_AUDIT=1): how often each chunk position is populated; a count above one is logged. */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Integer> POPULATE_AUDIT = System.getenv("LC_POPULATE_AUDIT") != null ? new java.util.concurrent.ConcurrentHashMap<>() : null;
+    private static final java.util.concurrent.atomic.AtomicInteger POPULATE_CALLS = new java.util.concurrent.atomic.AtomicInteger();
+
+    private void auditPopulate(int cx, int cz) {
+        int n = POPULATE_AUDIT.merge(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), 1, Integer::sum);
+        int calls = POPULATE_CALLS.incrementAndGet();
+        if (n > 1) LOG.info("populate audit: dimension {} chunk {},{} populated {} times", dimension, cx, cz, n);
+        if (calls % 250 == 0) {
+            int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+            for (long k : POPULATE_AUDIT.keySet()) {
+                int kx = (int) (k >> 32) ^ 0, kz = (int) k;
+                minX = Math.min(minX, kx); maxX = Math.max(maxX, kx); minZ = Math.min(minZ, kz); maxZ = Math.max(maxZ, kz);
+            }
+            LOG.info("populate audit: dimension {}: {} calls, {} distinct chunks, x {}..{}, z {}..{}", dimension, calls, POPULATE_AUDIT.size(), minX, maxX, minZ, maxZ);
+        }
+    }
+
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         IChunkGenerator generator = legacy();
@@ -409,6 +427,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
             } catch (RuntimeException | LinkageError e) {
                 LOG.error("1.12.2 dimension {}: chunk load events failed before chunk {}", dimension, chunk.getPos(), e);
             }
+            if (POPULATE_AUDIT != null) auditPopulate(cx, cz);
             if (generator != null) {
                 try {
                     long t0 = System.nanoTime();
