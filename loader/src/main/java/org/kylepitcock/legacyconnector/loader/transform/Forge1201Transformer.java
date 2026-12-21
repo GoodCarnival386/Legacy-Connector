@@ -1340,6 +1340,8 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
+            // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
+            viaCalls += InheritedShadows1201.apply(node, hierarchy);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
