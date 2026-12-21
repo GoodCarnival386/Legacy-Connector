@@ -50,3 +50,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192	java/
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLastSeenUpdate1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStitcherLoader1192	java/lang/Object

@@ -123,4 +123,19 @@ class LegacyToasts1122Test {
         // a two-slot (multi-line) toast: height decides, so it does not cover the next slot
         assertArrayEquals(new float[] {0.5F, 80.0F, 0.0F}, LegacyToasts1122.fitInSlot(160, 64), 0.0001F);
     }
+
+    /** 1.12.2's TutorialToast built by a mod is the modern tutorial toast with the icon of the same name, shown as that toast. */
+    @Test void aModsTutorialToastIsTheModernOne() {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var toast = new legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.TutorialToast(
+                legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.TutorialToast.Icons.TREE,
+                new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("Punch a tree"), null, true);
+        assertTrue(toast.mcc$wrapped() instanceof net.minecraft.client.gui.components.toasts.TutorialToast);
+        assertSame(toast.mcc$wrapped(), LegacyToasts1122.modernOf(toast));
+        assertSame(net.minecraft.client.gui.components.toasts.TutorialToast.Icons.TREE, LegacyToasts1122.tutorialIcon("TREE"));
+        toast.setProgress(0.5F);
+        toast.hide();
+    }
 }
