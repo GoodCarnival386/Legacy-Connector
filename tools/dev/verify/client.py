@@ -319,6 +319,25 @@ def extract_data(archive, game_dir):
     return count
 
 
+def perf_jars(perf, mods_dir):
+    """The jars of the performance mod folder to copy into a game's mods folder, as quick-shots.sh chooses them (tools/dev/perfmods_filter.py),
+    with one printed line per jar left out: a jar acting only on a shaderpack the game folder does not hold (EuphoriaPatcher without a
+    Complementary pack copies a download link to the system clipboard on every start, and hidden test clients share the user's clipboard), and
+    a jar whose mandatory dependency is absent (Iris Veil Compat without Veil)."""
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    import perfmods_filter
+    info = {os.path.join(perf, f): perfmods_filter.read_jar(os.path.join(perf, f)) for f in sorted(os.listdir(perf)) if f.endswith(".jar")}
+    for jar in list(info):
+        why = perfmods_filter.shaderpack_ok(info[jar][0], mods_dir)
+        if why:
+            print("perfmods: skipping %s (%s)" % (os.path.basename(jar), why), flush=True)
+            del info[jar]
+    kept, skipped = perfmods_filter.select(info)
+    for jar, missing in skipped.items():
+        print("perfmods: skipping %s (needs %s, not present)" % (os.path.basename(jar), ", ".join(missing)), flush=True)
+    return kept
+
+
 def prepare(jars, game_dir, scripts=(), data=()):
     # VERIFY_KEEP_SAVES=1: keep the saves of an earlier run (a scenario that reopens a world an earlier build or setting saved)
     keep = ("saves",) if os.environ.get("VERIFY_KEEP_SAVES") else ()
@@ -328,13 +347,7 @@ def prepare(jars, game_dir, scripts=(), data=()):
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
     perf = PERFMODS
     if os.path.isdir(perf) and not os.environ.get("NOPERF"):
-        sys.path.insert(0, os.path.join(HERE, ".."))
-        import perfmods_filter  # skips jars whose mandatory dependency is absent (Iris Veil Compat without Veil)
-        kept, skipped = perfmods_filter.select({os.path.join(perf, f): perfmods_filter.read_jar(os.path.join(perf, f))
-                                                for f in os.listdir(perf) if f.endswith(".jar")})
-        for jar, missing in skipped.items():
-            print("perfmods: skipping %s (needs %s, not present)" % (os.path.basename(jar), ", ".join(missing)))
-        for jar in kept:
+        for jar in perf_jars(perf, os.path.join(game_dir, "mods")):
             shutil.copy2(jar, os.path.join(game_dir, "mods", os.path.basename(jar)))
     for ver, jar in jars:
         d = os.path.join(game_dir, "mods", ver)
