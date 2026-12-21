@@ -166,7 +166,10 @@ public final class BridgeMethods {
             if (oldRet.getSize() > 0) il.add(new InsnNode(oldRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
         } else if (oldRet.getSort() == Type.VOID) {
             // an old void hook the engine now asks a result of (1.4.7 onBlockEventReceived/receiveClientEvent): "handled", true for a boolean, else the default
-            il.add(new InsnNode(newRet.getSort() == Type.BOOLEAN ? Opcodes.ICONST_1 : CtorChooser.defaultConst(newRet)));
+            int same = -1;
+            for (int k = 0; k < newArgs.length && newRet.getSort() == Type.OBJECT; k++) if (newArgs[k].equals(newRet)) same = k;
+            if (same >= 0) il.add(new VarInsnNode(Opcodes.ALOAD, slots[same])); // 1.10 Slot.onPickupFromSlot was void, 1.11's onTake answers the stack it was given
+            else il.add(new InsnNode(newRet.getSort() == Type.BOOLEAN ? Opcodes.ICONST_1 : CtorChooser.defaultConst(newRet)));
         } else if (oldRet.getSort() == Type.INT && newRet.getSort() == Type.OBJECT && newRet.getInternalName().equals(h.relocate("net/minecraft/util/IIcon"))) {
             // 1.4.7's sprite sheet index -> the sprite of that index in the owner's sheet (the owner, this, is the block or item)
             il.add(new VarInsnNode(Opcodes.ALOAD, 0));

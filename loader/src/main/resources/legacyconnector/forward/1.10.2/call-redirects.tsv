@@ -4,3 +4,6 @@ static	net/minecraft/item/ItemStack	loadItemStackFromNBT	(L{S}net/minecraft/nbt/
 # --- super calls of the overridden 1.10 hooks (the bridge methods call the mod's override, so the shim's default must not call back)
 special	*	getSubItems	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	superSubItems
 special	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	superSubBlocks
+# --- World: 1.11 dropped the stack of canBlockBePlaced (mayPlace) and renamed notifyBlockOfStateChange
+virtual	*	canBlockBePlaced	(L{S}net/minecraft/block/Block;L{S}net/minecraft/util/math/BlockPos;ZL{S}net/minecraft/util/EnumFacing;L{S}net/minecraft/entity/Entity;L{S}net/minecraft/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	canBlockBePlaced
+virtual	*	notifyBlockOfStateChange	(L{S}net/minecraft/util/math/BlockPos;L{S}net/minecraft/block/Block;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	notifyBlockOfStateChange

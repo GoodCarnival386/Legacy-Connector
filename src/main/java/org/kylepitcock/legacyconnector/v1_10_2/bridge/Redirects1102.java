@@ -113,4 +113,17 @@ public final class Redirects1102 {
         ((Block) block).mcc$defaultSubBlocks(tab, target);
         if (target != list) list.addAll(target);
     }
+
+    // ------------------------------------------------------------------ World
+
+    /** {@code world.canBlockBePlaced(block, pos, skipCollisionCheck, side, placer, stack)}: 1.11's {@code mayPlace} without the stack. */
+    public static boolean canBlockBePlaced(Object world, Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, boolean skipCollisionCheck,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, legacyconnector.v1_12_2.net.minecraft.entity.Entity placer, ItemStack ignored) {
+        return ((legacyconnector.v1_12_2.net.minecraft.world.World) world).mayPlace(block, pos, skipCollisionCheck, side, placer);
+    }
+
+    /** {@code world.notifyBlockOfStateChange(pos, block)}: tells the block at the position that a neighbour changed (1.11: {@code neighborChanged(pos, block, fromPos)}). */
+    public static void notifyBlockOfStateChange(Object world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block) {
+        ((legacyconnector.v1_12_2.net.minecraft.world.World) world).neighborChanged(pos, block, pos);
+    }
 }
