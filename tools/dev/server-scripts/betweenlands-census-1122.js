@@ -10,6 +10,8 @@ function blOut(s) { log.info("BLSLUDGE: " + s); }
 function blLevel() { return server.getLevel(BL_RK.create(BL_Registries.DIMENSION, BL_RL.parse("thebetweenlands:betweenlands"))); }
 if (typeof blPos === "undefined") { blPos = null; blPlayer = null; }
 function blRun(label, fn) { try { fn(); } catch (e) { blOut(label + " threw " + e + (e.printStackTrace ? "" : "")); } }
+// the reporter's sample point (#316 evidence: -575.5 / 672.5, Sludge Plains on both versions)
+if (tick == 19) blPos = [-576, 672];
 if (tick == 20) blRun("find", function () {
   var lvl = blLevel();
   var ids = [];
@@ -73,11 +75,11 @@ function blBiomeAudit() {
   var tally = {}, mismatch = 0, same = 0, total = 0, samples = [];
   for (var x = p.getX() - 160; x < p.getX() + 160; x += 16) for (var z = p.getZ() - 160; z < p.getZ() + 160; z += 16) {
     total++;
-    var modern = "" + lvl.getBiome(new BP(x, p.getY(), z)).unwrapKey().get().location();
+    var modern = "" + lvl.getBiome(new BL_BP(x, p.getY(), z)).unwrapKey().get().location();
     var lb = w.getBiome(new LBP(x, p.getY(), z));
     var lname = lb == null ? "null" : ("" + lb.getRegistryName());
     var lcls = lb == null ? "null" : ("" + lb.getClass().getName());
-    var viaBridge = BB.legacy(lvl.getBiome(new BP(x, p.getY(), z)));
+    var viaBridge = BB.legacy(lvl.getBiome(new BL_BP(x, p.getY(), z)));
     var ident = (viaBridge === lb);
     var provName = "?";
     try { var pb = prov.getBiome(new LBP(x, 0, z)); provName = pb == null ? "null" : ("" + pb.getRegistryName()); } catch (e) { provName = "threw " + e; }
