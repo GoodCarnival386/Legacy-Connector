@@ -50,7 +50,19 @@ if (tick == 2) {
   out.push(chk("player chunk/block read at feet", function () { return w.getBlock(Math.floor(lp.posX), Math.floor(lp.posY), Math.floor(lp.posZ)) == LB.air; }, true));
   // explosion at -60 with a stone cube around it
   for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) for (var c = 0; c < 3; c++) w.setBlock(X + a + 4, -61 + c, Z + b, LB.dirt);
-  out.push(chk("createExplosion(-60) returns", function () { w.createExplosion(null, X + 5.5, -60.0, Z + 1.5, 2.0, true); return "done"; }, "done"));
-  out.push(chk("  explosion removed a dirt block", function () { return w.getBlock(X + 5, -60, Z + 1) == LB.air; }, true));
+  function cube(cx, cy, cz) { var n = 0; for (var a = -2; a <= 2; a++) for (var b = -2; b <= 2; b++) for (var c = -2; c <= 2; c++) if (!lvl().getBlockState(bp(cx + a, cy + c, cz + b)).isAir()) n++; return n; }
+  // control: the same explosion through the modern level at y -60 (cube filled with dirt) and through the legacy call
+  for (var a = 0; a < 5; a++) for (var b = 0; b < 5; b++) for (var c = 0; c < 5; c++) w.setBlock(X + 20 + a, -62 + c, Z + b, LB.dirt);
+  var before = cube(X + 22, -60, Z + 2);
+  lvl().explode(null, X + 22.5, -60.0, Z + 2.5, 3.0, Packages.net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+  out.push("modern explode at -60: solid blocks within r2 " + before + " -> " + cube(X + 22, -60, Z + 2));
+  for (var a = 0; a < 5; a++) for (var b = 0; b < 5; b++) for (var c = 0; c < 5; c++) w.setBlock(X + 40 + a, -62 + c, Z + b, LB.dirt);
+  before = cube(X + 42, -60, Z + 2);
+  w.createExplosion(null, X + 42.5, -60.0, Z + 2.5, 3.0, true);
+  out.push("legacy createExplosion at -60: " + before + " -> " + cube(X + 42, -60, Z + 2));
+  for (var a = 0; a < 5; a++) for (var b = 0; b < 5; b++) for (var c = 0; c < 5; c++) w.setBlock(X + 60 + a, -62 + c, Z + b, LB.dirt);
+  before = cube(X + 62, -60, Z + 2);
+  w.newExplosion(null, X + 62.5, -60.0, Z + 2.5, 3.0, false, true);
+  out.push("legacy newExplosion at -60: " + before + " -> " + cube(X + 62, -60, Z + 2));
   out.join("\n");
 }
