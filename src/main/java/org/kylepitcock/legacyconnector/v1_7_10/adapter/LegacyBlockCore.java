@@ -2100,7 +2100,7 @@ public final class LegacyBlockCore {
             var item = legacy.getItem(w, pos.getX(), pos.getY(), pos.getZ());
             if (item != null) {
                 int damage = legacy.getDamageValue(w, pos.getX(), pos.getY(), pos.getZ());
-                if (damage == 0 && metadataPicks(item)) damage = w.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+                if ((damage == 0 || picksMetadata147(item)) && metadataPicks(item)) damage = w.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
                 return asDeepStack(new ItemStack(item, 1, damage).mcc$modern());
             }
         }
@@ -2119,6 +2119,11 @@ public final class LegacyBlockCore {
      * (no damageDropped, getDamageValue, idPicked or getPickBlock) is picked as the subtype of its own metadata. The base getDamageValue answers
      * damageDropped(meta), which is 0 for such a block, so every Forestry ore picked as apatite.
      */
+    private boolean picksMetadata147(legacyconnector.v1_7_10.net.minecraft.item.Item item) {
+        // 1.4.7 took the metadata whatever getDamageValue/damageDropped said (RedPower's Basalt answers damageDropped = its cobblestone, a nonzero damage)
+        return "1.4.7".equals(legacyconnector.v1_6_4.net.minecraft.util.Ids.versionOf(legacy.getClass()));
+    }
+
     private boolean metadataPicks(legacyconnector.v1_7_10.net.minecraft.item.Item item) {
         if (!item.getHasSubtypes() || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock)
                 || legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item) != legacy) return false;

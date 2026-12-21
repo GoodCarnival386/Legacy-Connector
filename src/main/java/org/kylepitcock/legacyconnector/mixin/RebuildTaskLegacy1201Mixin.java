@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyChunkBlockEntities;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122;
 import org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8B1122;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
@@ -59,7 +60,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * shared compiler unchanged. Priority 100: the wrap of the compile call is the innermost one, and the copy exists before legacy mixins apply.
  */
 @Mixin(targets = "net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$RebuildTask", priority = 100)
-public abstract class RebuildTaskLegacy1201Mixin {
+public abstract class RebuildTaskLegacy1201Mixin implements LegacyChunkBlockEntities.Step {
     @Unique
     private static final boolean LC$LEGACY = Boolean.getBoolean(LegacyMixinPlugin.LEGACY_REBUILD_TASK);
 
@@ -111,7 +112,7 @@ public abstract class RebuildTaskLegacy1201Mixin {
                     if (blockstate.isSolidRender(renderchunkregion, blockpos2)) visgraph.setOpaque(blockpos2);
                     if (blockstate.hasBlockEntity()) {
                         BlockEntity blockentity = renderchunkregion.getBlockEntity(blockpos2);
-                        if (blockentity != null) lc$handleBlockEntity(results, blockentity);
+                        if (blockentity != null) handleBlockEntity(results, blockentity);
                     }
                     FluidState fluidstate = lc$fluidState(blockstate, renderchunkregion, blockpos2);
                     if (!fluidstate.isEmpty()) {
@@ -209,9 +210,20 @@ public abstract class RebuildTaskLegacy1201Mixin {
         }
     }
 
-    /** {@code SectionCompiler.handleBlockEntity}. */
-    @Unique
-    private static <E extends BlockEntity> void lc$handleBlockEntity(SectionCompiler.Results results, E blockEntity) {
+    /** The step above for a section mesher of its own ({@link LegacyChunkBlockEntities}): false when a legacy hook cancelled it. */
+    @Override
+    public boolean legacyconnector$runsBlockEntityStep(BlockEntity blockEntity) {
+        SectionCompiler.Results results = new SectionCompiler.Results();
+        handleBlockEntity(results, blockEntity);
+        return !results.blockEntities.isEmpty() || !results.globalBlockEntities.isEmpty();
+    }
+
+    /**
+     * 1.20.1 {@code RebuildTask.handleBlockEntity(results, blockEntity)} (E row), 1.21.1's {@code SectionCompiler.handleBlockEntity}: the step that hands a
+     * block entity to its renderer. Legacy mixins hook it to take a block entity over (an instancing renderer cancels it, so the block entity is not drawn
+     * twice), so it keeps 1.20.1's name and shape on the task.
+     */
+    private <E extends BlockEntity> void handleBlockEntity(SectionCompiler.Results results, E blockEntity) {
         BlockEntityRenderer<E> renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity);
         if (renderer == null) return;
         if (renderer.shouldRenderOffScreen(blockEntity)) results.globalBlockEntities.add(blockEntity);

@@ -75,6 +75,32 @@ class RecordStandIns1165Test {
     }
 
     @Test
+    void recordsSince1205GetBasesWithTheir1192Constructors() {
+        String[][] cases = {
+                {"net/minecraft/world/food/FoodProperties", "(IFZZZLjava/util/List;)V", "food", "(IFZFLjava/util/Optional;Ljava/util/List;)V"},
+                {"net/minecraft/advancements/critereon/EntityFlagsPredicate",
+                        "(Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V", "entityFlags",
+                        "(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V"},
+                {"net/minecraft/advancements/critereon/EntityTypePredicate", "()V", "entityTypes", "(Lnet/minecraft/core/HolderSet;)V"}};
+        for (String[] c : cases) {
+            String simple = c[0].substring(c[0].lastIndexOf('/') + 1);
+            ClassNode sub = subclass("mod/data/Mod" + simple, c[0], c[1]);
+            String standIn = RecordStandIns1165.swapSuper(sub);
+            assertEquals("mod/data/$Legacy" + simple, standIn);
+            ClassNode base = new ClassNode();
+            new ClassReader(RecordStandIns1165.generate(standIn, c[0])).accept(base, 0);
+            MethodNode ctor = base.methods.stream().filter(m -> m.desc.equals(c[1])).findFirst().orElseThrow();
+            boolean factory = false, canonical = false;
+            for (AbstractInsnNode in : ctor.instructions.toArray()) {
+                if (!(in instanceof MethodInsnNode call)) continue;
+                if (call.getOpcode() == INVOKESTATIC && call.name.equals(c[2]) && call.owner.endsWith("/RecordFactories1201")) factory = true;
+                if (call.getOpcode() == INVOKESPECIAL && call.owner.equals(c[0]) && call.desc.equals(c[3])) canonical = true;
+            }
+            assertTrue(factory && canonical, simple + ": the factory, then the record's canonical constructor");
+        }
+    }
+
+    @Test
     void aClassWithoutSuperclassIsLeftAlone() {
         ClassNode moduleInfo = new ClassNode();
         moduleInfo.name = "module-info";

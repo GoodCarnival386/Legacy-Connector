@@ -3747,3 +3747,26 @@ net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/le
 net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
 # a mod's write of 1.16's FlatLevelGeneratorSettings.STRUCTURE_FEATURES (a copy holding its structure): the layer's superflat structure map takes it (reads: mc-fields.tsv)
 net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	$put$STRUCTURE_FEATURES	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	setFlatStructureFeatures	-
+# 1.16's BrainUtil melee reach (twice the attacker's width, squared, plus the target's width); 1.21.1 measures it on Mob
+net/minecraft/world/entity/ai/behavior/BehaviorUtils	isWithinMeleeAttackRange	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	isWithinMeleeAttackRange	-
+# 1.16's MobSpawnSettings.Builder.playerCanSpawn field (Architectury's accessor): the flag setPlayerCanSpawn() records
+net/minecraft/world/level/biome/MobSpawnSettings$Builder	$get$playerCanSpawn	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	builderPlayerCanSpawn	-
+net/minecraft/world/level/biome/MobSpawnSettings$Builder	$set$playerCanSpawn	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	setBuilderPlayerCanSpawn	-
+# 1.16 entity members a mod's own entity class reaches by inheritance: the glowing field, an arrow's fixed colour, the default loot table's id
+net/minecraft/world/entity/Entity	$get$glowing	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	glowingTag	-
+net/minecraft/world/entity/Entity	$set$glowing	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setGlowingTag	-
+net/minecraft/world/entity/projectile/Arrow	setFixedColor	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowSetFixedColor	-
+net/minecraft/world/entity/LivingEntity	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	defaultLootTable	-
+# worldgen tail (2026-12-21): a column bounding box, a structure block's load, registry writes answering the value, a dragon fight subclass,
+# the chunk player provider's stream
+net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	columnBox	(IIII)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
+net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;Z)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	loadStructure	-
+net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerValue	-
+net/minecraft/core/WritableRegistry	registerOrOverride	(Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerOrOverrideValue	-
+net/minecraft/core/MappedRegistry	registerOrOverride	(Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerOrOverrideValue	(Lnet/minecraft/core/WritableRegistry;Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;
+net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V@special	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.dragonFightData@2	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/world/level/dimension/end/EndDragonFight$Data;)V
+net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	providerPlayers	-
+# a spawner entry's tag written (its holder keeps its tag object), a look controller's one-tick flag (1.17: a countdown)
+net/minecraft/world/level/SpawnData	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setSpawnTag	-
+net/minecraft/world/entity/ai/control/LookControl	$get$hasWanted	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	lookHasWanted	-
+net/minecraft/world/entity/ai/control/LookControl	$set$hasWanted	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setLookHasWanted	-

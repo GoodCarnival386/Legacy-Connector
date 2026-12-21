@@ -202,4 +202,12 @@ public final class CallGaps1201 {
             return connection == null ? null : connection.getAdvancements().getTree();
         }
     }
+
+    /**
+     * 1.20.1's {@code ServerPlayer.fudgeSpawnLocation(level)} (moves the player to a spot near the world spawn; gone in 1.21.1): what 1.21.1's
+     * player constructor does for the same purpose, a move to the spawn spot {@code adjustSpawnLocation} picks.
+     */
+    public static void fudgeSpawnLocation(net.minecraft.server.level.ServerPlayer player, net.minecraft.server.level.ServerLevel level) {
+        player.moveTo(player.adjustSpawnLocation(level, level.getSharedSpawnPos()).getBottomCenter(), 0.0F, 0.0F);
+    }
 }

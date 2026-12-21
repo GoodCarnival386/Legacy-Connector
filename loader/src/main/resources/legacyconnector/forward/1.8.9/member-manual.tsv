@@ -78,3 +78,35 @@ G	net/minecraft/world/biome/Biome	VOID	Lnet/minecraft/world/biome/Biome;	sfield	
 G	net/minecraft/world/biome/Biome	biomeID	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	biomeId	(Lnet/minecraft/world/biome/Biome;)I
 C	net/minecraft/item/ItemArmor	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;II)V	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;ILnet/minecraft/inventory/EntityEquipmentSlot;)V	args	0	1	2:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#armorSlot#(I)Lnet/minecraft/inventory/EntityEquipmentSlot;
 G	net/minecraft/potion/Potion	potionTypes	[Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/PotionTypes189	potionTypes
+M	net/minecraft/server/MinecraftServer	getConfigurationManager	()Lnet/minecraft/server/management/PlayerList;	getPlayerList
+G	net/minecraft/server/management/PlayerList	playerEntityList	Ljava/util/List;	=	getPlayers	()Ljava/util/List;
+M	net/minecraft/block/SoundType	getFrequency	()F	getPitch
+G	net/minecraft/block/Block	soundTypeStone	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	STONE
+G	net/minecraft/block/Block	soundTypeWood	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	WOOD
+G	net/minecraft/block/Block	soundTypeGravel	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	GRAVEL
+G	net/minecraft/block/Block	soundTypeGrass	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	GRASS
+G	net/minecraft/block/Block	soundTypePiston	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	PISTON
+G	net/minecraft/block/Block	soundTypeMetal	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	METAL
+G	net/minecraft/block/Block	soundTypeGlass	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	GLASS
+G	net/minecraft/block/Block	soundTypeCloth	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	CLOTH
+G	net/minecraft/block/Block	soundTypeSand	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	SAND
+G	net/minecraft/block/Block	soundTypeSnow	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	SNOW
+G	net/minecraft/block/Block	soundTypeLadder	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	LADDER
+G	net/minecraft/block/Block	soundTypeAnvil	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	ANVIL
+G	net/minecraft/block/Block	SLIME_SOUND	Lnet/minecraft/block/SoundType;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/SoundTypes189	SLIME
+G	net/minecraft/enchantment/Enchantment	effectId	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	enchantmentId	(Lnet/minecraft/enchantment/Enchantment;)I
+G	net/minecraft/potion/Potion	id	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionId	(Lnet/minecraft/potion/Potion;)I
+G	net/minecraft/entity/Entity	dataManager	Lnet/minecraft/entity/DataWatcher;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	dataWatcher	(Lnet/minecraft/entity/Entity;)Lnet/minecraft/entity/DataWatcher;
+G	net/minecraft/world/biome/Biome	height_Default	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	Default
+G	net/minecraft/world/biome/Biome	height_ShallowWaters	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	ShallowWaters
+G	net/minecraft/world/biome/Biome	height_Oceans	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	Oceans
+G	net/minecraft/world/biome/Biome	height_DeepOceans	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	DeepOceans
+G	net/minecraft/world/biome/Biome	height_LowPlains	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	LowPlains
+G	net/minecraft/world/biome/Biome	height_MidPlains	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	MidPlains
+G	net/minecraft/world/biome/Biome	height_LowHills	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	LowHills
+G	net/minecraft/world/biome/Biome	height_HighPlateaus	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	HighPlateaus
+G	net/minecraft/world/biome/Biome	height_MidHills	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	MidHills
+G	net/minecraft/world/biome/Biome	height_Shores	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	Shores
+G	net/minecraft/world/biome/Biome	height_RockyWaters	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	RockyWaters
+G	net/minecraft/world/biome/Biome	height_LowIslands	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	LowIslands
+G	net/minecraft/world/biome/Biome	height_PartiallySubmerged	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	PartiallySubmerged

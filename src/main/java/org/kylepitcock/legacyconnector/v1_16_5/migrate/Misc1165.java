@@ -663,6 +663,37 @@ public final class Misc1165 {
         return data.entityToSpawn();
     }
 
+    /**
+     * A write of 1.16's {@code WeightedSpawnerEntity.tag} (a spawner editor building its entry): 1.21.1's spawn data is a record whose entity tag is
+     * final, so the tag it holds takes the new tag's contents.
+     */
+    public static void setSpawnTag(net.minecraft.world.level.SpawnData data, net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.nbt.CompoundTag held = data.entityToSpawn();
+        if (held == tag) return;
+        for (String key : new java.util.ArrayList<>(held.getAllKeys())) held.remove(key);
+        if (tag != null) held.merge(tag);
+    }
+
+    private static final java.lang.invoke.VarHandle LOOK_AT_COOLDOWN;
+    static {
+        try {
+            LOOK_AT_COOLDOWN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.ai.control.LookControl.class,
+                    java.lang.invoke.MethodHandles.lookup()).findVarHandle(net.minecraft.world.entity.ai.control.LookControl.class, "lookAtCooldown", int.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** 1.16's {@code LookController.hasWanted} (a look target set for the next tick): 1.17 made it a countdown, set to 2 by {@code setLookAt}. */
+    public static boolean lookHasWanted(net.minecraft.world.entity.ai.control.LookControl control) {
+        return (int) LOOK_AT_COOLDOWN.get(control) > 0;
+    }
+
+    /** A write of {@code hasWanted}: true as {@code setLookAt} sets the countdown, false clears it. */
+    public static void setLookHasWanted(net.minecraft.world.entity.ai.control.LookControl control, boolean wanted) {
+        LOOK_AT_COOLDOWN.set(control, wanted ? 2 : 0);
+    }
+
     /** {@code LootPool.Builder.bonusRolls(min, max)}. */
     public static net.minecraft.world.level.storage.loot.LootPool.Builder bonusRolls(net.minecraft.world.level.storage.loot.LootPool.Builder builder, float min, float max) {
         return builder.setBonusRolls(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(min, max));
@@ -847,21 +878,78 @@ public final class Misc1165 {
     }
 
     /**
-     * 1.16's static {@code Level.isInWorldBounds(pos)} (1.17 made it an instance method over the level's own height): inside the world border's
-     * 30 million blocks and within the widest height a 1.21 level can have (the level is not known here; 1.16 had 0 to 255).
+     * 1.16's static {@code Level.isInWorldBounds(pos)} where the calling method has no level in reach (loader {@code LevelHeight1165Pass} passes one
+     * when it has): inside the world border's 30 million blocks and the build height of the overworld (1.16 had one height, 0 to 255, for every
+     * level; 1.17 made the check an instance method over the level's own height).
      */
     public static boolean isInWorldBounds(net.minecraft.core.BlockPos pos) {
-        return !isOutsideBuildHeight(pos) && pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000;
+        return isInWorldBounds(pos, null);
     }
 
-    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)}: outside the widest height a 1.21 level can have. */
+    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)} with no level in reach: the overworld's build height. */
     public static boolean isOutsideBuildHeight(net.minecraft.core.BlockPos pos) {
-        return isOutsideBuildHeight(pos.getY());
+        return isOutsideBuildHeight(pos.getY(), null);
     }
 
-    /** 1.16's static {@code Level.isOutsideBuildHeight(y)}. */
+    /** 1.16's static {@code Level.isOutsideBuildHeight(y)} with no level in reach: the overworld's build height. */
     public static boolean isOutsideBuildHeight(int y) {
+        return isOutsideBuildHeight(y, null);
+    }
+
+    /**
+     * 1.16's static {@code Level.isInWorldBounds(pos)}, answered for the level of the calling method ({@code context}: a level, block getter, chunk,
+     * use context, block entity or entity the caller holds; see {@link #heightOf}), as 1.21.1's {@code Level.isInWorldBounds} does.
+     */
+    public static boolean isInWorldBounds(net.minecraft.core.BlockPos pos, Object context) {
+        return !isOutsideBuildHeight(pos.getY(), context) && pos.getX() >= -30000000 && pos.getZ() >= -30000000 && pos.getX() < 30000000 && pos.getZ() < 30000000;
+    }
+
+    /** 1.16's static {@code Level.isOutsideBuildHeight(pos)} for the caller's level ({@link #isInWorldBounds(net.minecraft.core.BlockPos, Object)}). */
+    public static boolean isOutsideBuildHeight(net.minecraft.core.BlockPos pos, Object context) {
+        return isOutsideBuildHeight(pos.getY(), context);
+    }
+
+    /** 1.16's static {@code Level.isOutsideBuildHeight(y)} for the caller's level: below its minimum or at or above its maximum build height. */
+    public static boolean isOutsideBuildHeight(int y, Object context) {
+        net.minecraft.world.level.LevelHeightAccessor h = heightOf(context);
+        if (h == null) h = overworldHeight();
+        if (h != null) {
+            try {
+                return h.isOutsideBuildHeight(y);
+            } catch (AbstractMethodError e) {
+                // a mod's own block getter that never declared the 1.17 height methods: the overworld's height below
+                net.minecraft.world.level.LevelHeightAccessor o = overworldHeight();
+                if (o != null && o != h) return o.isOutsideBuildHeight(y);
+            }
+        }
         return y < net.minecraft.world.level.dimension.DimensionType.MIN_Y || y > net.minecraft.world.level.dimension.DimensionType.MAX_Y;
+    }
+
+    /**
+     * The height of the level behind a value the caller holds: a level, block getter or chunk is one (BlockGetter extends LevelHeightAccessor
+     * since 1.17), a use or placement context, block entity or entity has one; anything else (or a block entity not yet placed) has none. An
+     * array (the caller's this and object parameters, when none has a level-like type) answers its first element that has one.
+     */
+    static net.minecraft.world.level.LevelHeightAccessor heightOf(Object context) {
+        if (context instanceof Object[] candidates) {
+            for (Object c : candidates) {
+                if (c instanceof Object[]) continue;
+                net.minecraft.world.level.LevelHeightAccessor h = heightOf(c);
+                if (h != null) return h;
+            }
+            return null;
+        }
+        if (context instanceof net.minecraft.world.level.LevelHeightAccessor h) return h;
+        if (context instanceof net.minecraft.world.item.context.UseOnContext c) return c.getLevel();
+        if (context instanceof net.minecraft.world.level.block.entity.BlockEntity be) return be.getLevel();
+        if (context instanceof net.minecraft.world.entity.Entity e) return e.level();
+        return null;
+    }
+
+    /** The overworld of the running server (dedicated or integrated); null before a server runs (e.g. a client on another server). */
+    private static net.minecraft.world.level.LevelHeightAccessor overworldHeight() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.overworld();
     }
 
     /** 1.16's {@code ArmorItem.slot}: the armor's equipment slot. */
@@ -934,5 +1022,57 @@ public final class Misc1165 {
 
     /** {@code chunk.removeEntity(entity)}: chunks hold no entity lists any more (the level's entity sections do), so there is nothing to remove. */
     public static void chunkRemoveEntity(net.minecraft.world.level.chunk.LevelChunk chunk, Entity entity) {
+    }
+
+    // ------------------------------------------------------------------ worldgen tail (1.16 members a few mods still reach)
+
+    /** 1.16's {@code new MutableBoundingBox(x0, z0, x1, z1)}: a column box, y 1 to 512 (as 1.16's constructor set them). */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox columnBox(int minX, int minZ, int maxX, int maxZ) {
+        return new net.minecraft.world.level.levelgen.structure.BoundingBox(minX, 1, minZ, maxX, 512, maxZ);
+    }
+
+    /**
+     * 1.16's {@code StructureBlockTileEntity.loadStructure(level, requireSameSize)}: in LOAD mode with a name, finds the template; with
+     * {@code requireSameSize} it places it only when the block's size already matches (else records the new size and answers false), otherwise it
+     * places it. 1.21.1 splits this into {@code placeStructureIfSameSize} and {@code placeStructure}; the block update 1.16 sent when the size
+     * changed is sent here too.
+     */
+    public static boolean loadStructure(net.minecraft.world.level.block.entity.StructureBlockEntity be, net.minecraft.server.level.ServerLevel level,
+            boolean requireSameSize) {
+        Vec3i before = be.getStructureSize();
+        boolean placed;
+        if (requireSameSize) {
+            placed = be.placeStructureIfSameSize(level);
+        } else if (be.getMode() != net.minecraft.world.level.block.state.properties.StructureMode.LOAD || !be.hasStructureName()
+                || be.getStructureName() == null
+                || level.getStructureManager().get(net.minecraft.resources.ResourceLocation.tryParse(be.getStructureName())).isEmpty()) {
+            return false;
+        } else {
+            be.placeStructure(level);
+            placed = true;
+        }
+        if (!before.equals(be.getStructureSize())) {
+            BlockState state = level.getBlockState(be.getBlockPos());
+            level.sendBlockUpdated(be.getBlockPos(), state, state, 3);
+        }
+        return placed;
+    }
+
+    /** 1.16's {@code WritableRegistry.register(key, value, lifecycle)} answered the value (1.18.2 a holder): registered as 1.19.2's call is. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object registerValue(WritableRegistry registry, ResourceKey key, Object value, com.mojang.serialization.Lifecycle lifecycle) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Common1192.register(registry, key, value, lifecycle).value();
+    }
+
+    /** 1.16's {@code registerOrOverride(id, key, value, lifecycle)} answered the value: registered (or kept) as 1.19.2's call is. */
+    @SuppressWarnings("rawtypes")
+    public static Object registerOrOverrideValue(WritableRegistry registry, java.util.OptionalInt id, ResourceKey key, Object value,
+            com.mojang.serialization.Lifecycle lifecycle) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Pools1192.registerOrOverride(registry, id, key, value, lifecycle).value();
+    }
+
+    /** {@code playerProvider.getPlayers(pos, boundaryOnly)} on the interface (1.16 answered a stream). */
+    public static Stream<ServerPlayer> providerPlayers(net.minecraft.server.level.ChunkHolder.PlayerProvider provider, ChunkPos pos, boolean boundaryOnly) {
+        return provider.getPlayers(pos, boundaryOnly).stream();
     }
 }
