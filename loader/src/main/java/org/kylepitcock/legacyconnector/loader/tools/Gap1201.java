@@ -395,6 +395,12 @@ public final class Gap1201 {
         return out;
     }
 
+    /** A mixin whose every target is a data generator ({@code isGenerator}): it applies only in data generation. False for a class that is no mixin. */
+    static boolean datagenMixin(ClassNode n, java.util.function.Predicate<String> isGenerator) {
+        List<String> targets = mixinTargets(n);
+        return !targets.isEmpty() && targets.stream().allMatch(isGenerator);
+    }
+
     private static boolean annotated(List<org.objectweb.asm.tree.AnnotationNode> a, List<org.objectweb.asm.tree.AnnotationNode> b, String desc) {
         for (var list : java.util.Arrays.asList(a, b)) if (list != null) for (var x : list) if (desc.equals(x.desc)) return true;
         return false;
@@ -1242,7 +1248,10 @@ public final class Gap1201 {
                     continue;
                 }
                 boolean mixin = isMixin(n);
-                if (!mixin && dataProvider(n.name, own)) {
+                // a mixin whose every target is a data generator (an accessor of vanilla's RecipeProvider, a mixin into the model builders) applies only
+                // in data generation: its targets never load in a running game. A mixin with one run-time target stays counted
+                boolean datagenMixin = mixin && datagenMixin(n, t -> dataProvider(t, own));
+                if (datagenMixin || !mixin && dataProvider(n.name, own)) {
                     // a data generator runs only in the mod's own data generation run, never in a pack: its references are listed apart, not counted
                     Set<String> dc = new TreeSet<>(), dm = new TreeSet<>(), df = new TreeSet<>();
                     refs += check(n, own, dc, dm, df);
@@ -1370,7 +1379,9 @@ public final class Gap1201 {
                 // Forge 1.20.1's own data generators (a jar as written names them, the target index holds only their NeoForge successors)
                 // Minecraft's net/minecraft/data package is data generation (the loot sub-providers a Registrate loot callback is handed are no
                 // DataProvider themselves), except its worldgen bootstrap classes, which the game also runs
-                if (c.startsWith("net/minecraft/data/") && !c.startsWith("net/minecraft/data/worldgen/") || c.startsWith("net/minecraftforge/common/data/") || c.startsWith("net/minecraftforge/client/model/generators/"))
+                if (c.startsWith("net/minecraft/data/") && !c.startsWith("net/minecraft/data/worldgen/") || c.startsWith("net/minecraftforge/common/data/") || c.startsWith("net/minecraftforge/client/model/generators/")
+                        // the same generators under NeoForge's names (the report reads the translated jars)
+                        || c.startsWith("net/neoforged/neoforge/common/data/") || c.startsWith("net/neoforged/neoforge/client/model/generators/"))
                     return true;
                 List<String> sup = supersOf.apply(c);
                 if (sup != null) todo.addAll(sup);
