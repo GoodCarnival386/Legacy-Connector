@@ -35,6 +35,7 @@ if (tick == 0) {
     });
   });
   // primed TNT, modern entity, fuse 5 ticks, at the three heights (cube placed below it)
+  cmd("forceload add " + X + " " + Z + " " + (X + 200) + " " + (Z + 15)); // far chunks do not tick entities without a player or a ticket
   TNTS = [];
   ys.forEach(function (Y) {
     var bx = X + 10 * (k++), cx = bx + 3, cz = Z + 3;
