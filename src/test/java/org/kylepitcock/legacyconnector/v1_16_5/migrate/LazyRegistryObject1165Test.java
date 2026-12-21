@@ -72,5 +72,9 @@ class LazyRegistryObject1165Test {
         fresh.isBound();
         assertEquals("bauble", map.get(fresh));
         assertEquals(null, map.get(Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:stone"), type)));
+        // keyed by the register's own holder (touhoulittlemaid's bauble map), looked up with a lazy one
+        java.util.Map<Object, String> byRegister = new java.util.HashMap<>();
+        byRegister.put(DeferredHolder.create(net.minecraft.core.registries.Registries.BLOCK, ResourceLocation.parse("minecraft:dirt")), "orb");
+        assertEquals("orb", byRegister.get(Misc1165.registryObjectOf(ResourceLocation.parse("minecraft:dirt"), type)));
     }
 }

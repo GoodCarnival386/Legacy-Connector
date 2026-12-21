@@ -30,19 +30,22 @@ public final class LazyRegistryObject1165<R, T extends R> extends DeferredHolder
     }
 
     /**
-     * Forge 36's {@code RegistryObject.equals}: by name only. Mods key maps by these objects and look up with a fresh one (touhoulittlemaid's bauble
-     * map: {@code RegistryObject.of(item.getRegistryName(), item::getRegistryType)} on both sides); the inherited equality follows the registry
-     * key, which changes when the holder is placed, so a key resolved in between would no longer be found.
+     * Forge 36's {@code RegistryObject.equals}: the same name is the same object. Mods key maps by these objects and look up with another one
+     * (touhoulittlemaid binds its baubles under the DeferredRegister's objects and looks them up with {@code RegistryObject.of(item.getRegistryName(),
+     * item::getRegistryType)}). The holder is placed first (its supplier asked, as a Forge lookup would have resolved it), so it carries the entry's
+     * real key and compares and hashes like the register's holder of that entry; one that cannot be placed yet keeps its provisional key.
      */
     @Override
     public boolean equals(Object o) {
-        if (o instanceof LazyRegistryObject1165<?, ?> other) return getId().equals(other.getId());
+        getRegistry();
+        if (o instanceof LazyRegistryObject1165<?, ?> other) other.getRegistry();
         return super.equals(o);
     }
 
     @Override
     public int hashCode() {
-        return getId().hashCode();
+        getRegistry();
+        return super.hashCode();
     }
 
     @Override
