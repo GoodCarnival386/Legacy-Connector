@@ -145,6 +145,11 @@ public class LegacySearchRegistry {
         }
     }
 
+    /** The stacks mods added to the creative search trees (client scenarios compare them with the creative search). */
+    public static List<ItemStack> creativeStacks() {
+        return INSTANCE.addedStacks();
+    }
+
     /** The stacks mods added to the two creative stand-in trees, in the order added. */
     List<ItemStack> addedStacks() {
         List<ItemStack> out = new java.util.ArrayList<>();
