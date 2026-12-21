@@ -641,4 +641,29 @@ public final class HolderCompat {
         if (registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.equals(key)) return java.util.Optional.ofNullable(registryGet(registry, key));
         return registry.getOptional(key);
     }
+
+    /**
+     * Forge's {@code IForgeItemStack.getAllEnchantments()}: every enchantment on the stack, the item's own included, as the 1.20.1 map. NeoForge 1.21.1
+     * asks for the enchantment registry ({@code getAllEnchantments(lookup)}): the running game's, else the stack's stored enchantments alone.
+     */
+    public static java.util.Map<LegacyEnchantment, Integer> allEnchantments(ItemStack stack) {
+        net.minecraft.world.item.enchantment.ItemEnchantments all;
+        try {
+            var lookup = MigrateContext.provider().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            all = lookup.isPresent() ? stack.getAllEnchantments(lookup.get()) : stack.getTagEnchantments();
+        } catch (RuntimeException e) {
+            all = stack.getTagEnchantments();
+        }
+        java.util.Map<LegacyEnchantment, Integer> out = new java.util.LinkedHashMap<>();
+        for (var e : all.entrySet()) out.put(LegacyEnchantments.legacy(e.getKey()), e.getIntValue());
+        return out;
+    }
+
+    /**
+     * Forge 1.20.1's {@code new AnyHolderSet(registry)}: NeoForge 1.21.1 builds it from the registry's lookup ({@code registry.asLookup()}), which
+     * answers the same holders.
+     */
+    public static <T> net.minecraft.core.HolderLookup.RegistryLookup<T> registryLookup(net.minecraft.core.Registry<T> registry) {
+        return registry.asLookup();
+    }
 }

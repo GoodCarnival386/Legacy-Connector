@@ -66,6 +66,19 @@ public class VillagerRegistry {
         if (entity != null && !all.isEmpty()) entity.setForgeProfession(all.get(rand.nextInt(all.size())));
     }
 
+    /** {@code VillagerRegistry.instance().register(profession)} (1.9 to 1.11): adds a profession to the registry. */
+    @SuppressWarnings("unchecked")
+    public void register(VillagerProfession profession) {
+        if (profession != null) ForgeRegistries.VILLAGER_PROFESSIONS.register(profession);
+    }
+
+    /** {@code VillagerRegistry.instance().getRegistry()} (1.9 to 1.11): the profession registry. */
+    @SuppressWarnings("unchecked")
+    public legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistry<VillagerProfession> getRegistry() {
+        mcc$registerVanilla();
+        return (legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistry<VillagerProfession>) ForgeRegistries.VILLAGER_PROFESSIONS;
+    }
+
     public static VillagerRegistry instance() {
         return INSTANCE;
     }

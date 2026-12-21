@@ -156,6 +156,17 @@ public final class EventBridge1710 {
         }
     }
 
+    /** Posts LivingUpdateEvent for a living entity; true when a handler cancelled the update. */
+    static boolean livingUpdate(LivingEntity l) {
+        if (!wants(forge(), LivingEvent.LivingUpdateEvent.class)) return false;
+        // 1.7.10 had no armor stand: every non-player living entity was a mob, and handlers act on that (a worn jetpack flies its mob)
+        if (l instanceof net.minecraft.world.entity.decoration.ArmorStand) return false;
+        EntityLivingBase view = (EntityLivingBase) EntityBridge.wrap(l);
+        boolean cancelled = forge().post(new LivingEvent.LivingUpdateEvent(view));
+        view.mcc$syncPreviousEquipment();
+        return cancelled;
+    }
+
     public static void register(IEventBus gameBus) {
         CustomItemEntities1710.register(gameBus);
         DeferredGenWrites.install();
@@ -637,13 +648,13 @@ public final class EventBridge1710 {
             if (!wants(forge(), EntityJoinWorldEvent.class)) return;
             if (forge().post(new EntityJoinWorldEvent(EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel())))) e.setCanceled(true);
         });
+        // 1.7.10 posted LivingUpdateEvent first thing in EntityLivingBase.onUpdate. A player's update ran its own start before that
+        // (noClip = isSpectator()...), so a handler's noClip or motion held for that tick's move: players get the event from
+        // Player.tick's super.tick() call (PlayerLivingUpdateMixin), every other living entity before its tick.
+        org.kylepitcock.legacyconnector.core.PlayerLivingUpdate.add(EventBridge1710::livingUpdate);
         gameBus.addListener((EntityTickEvent.Pre e) -> {
-            if (!(e.getEntity() instanceof LivingEntity l) || !wants(forge(), LivingEvent.LivingUpdateEvent.class)) return;
-            // 1.7.10 had no armor stand: every non-player living entity was a mob, and handlers act on that (a worn jetpack flies its mob)
-            if (l instanceof net.minecraft.world.entity.decoration.ArmorStand) return;
-            EntityLivingBase view = (EntityLivingBase) EntityBridge.wrap(l);
-            if (forge().post(new LivingEvent.LivingUpdateEvent(view))) e.setCanceled(true);
-            view.mcc$syncPreviousEquipment();
+            if (!(e.getEntity() instanceof LivingEntity l) || l instanceof net.minecraft.world.entity.player.Player) return;
+            if (livingUpdate(l)) e.setCanceled(true);
         });
         gameBus.addListener((LivingIncomingDamageEvent e) -> {
             boolean attack = wants(forge(), LivingAttackEvent.class);

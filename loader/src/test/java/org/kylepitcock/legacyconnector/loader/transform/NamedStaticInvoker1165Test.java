@@ -65,4 +65,21 @@ class NamedStaticInvoker1165Test {
         assertEquals("create", call(m).name);
         assertEquals("(JLjava/util/List;" + np + np + np + np + ")" + src, call(m).desc);
     }
+
+    /**
+     * A static invoker of 1.16's static {@code HttpTexture.processLegacySkin}, an instance method in 1.21.1 (Mixin refused it: "Accessor method is
+     * static"; a minimap's player-skin icons were lost): it calls the client helper that runs 1.21.1's method on a texture of its own.
+     */
+    @Test
+    void staticInvokerOfAMethodThatIsNoLongerStaticCallsTheHelper() {
+        String img = "Lcom/mojang/blaze3d/platform/NativeImage;";
+        MethodNode m = invoker("voxelmap$processLegacySkin", "(" + img + ")" + img);
+        m.invisibleAnnotations.get(0).values = new ArrayList<>(List.of("value", "processLegacySkin"));
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/client/renderer/texture/HttpTexture", "m/AccessorHttpTexture", new Mixin1201.Stats(),
+                Mc1201Tables.forSource("1.16.5")));
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientCompat", call(m).owner);
+        assertEquals("processLegacySkin", call(m).name);
+        assertEquals("(" + img + ")" + img, call(m).desc);
+        assertTrue(m.invisibleAnnotations.isEmpty(), "the invoker annotation is gone");
+    }
 }

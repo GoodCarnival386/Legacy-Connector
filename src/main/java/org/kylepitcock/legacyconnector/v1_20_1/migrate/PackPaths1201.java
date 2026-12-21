@@ -254,18 +254,19 @@ public final class PackPaths1201 {
     }
 
     // ---- the content a mod's own pack serves ---------------------------------------------------------------------------------------------------
-    // A pack the mod fills at run time (GTCEu's dynamic data pack: every generated recipe) holds the JSON the mod's 1.20.1 code wrote, which the
-    // loader's data converter never saw: recipes are converted here as the loader converts the recipe files of a jar (DataConverter1201).
+    // A pack the mod fills at run time (GTCEu's dynamic data pack: every generated recipe) or serves from a folder of the instance (KubeJS's
+    // kubejs/data, written for the pack's own version) holds JSON the loader's data converter never saw: recipes and loot tables are converted here
+    // as the loader converts those files of a jar (DataConverter1201).
 
     private static volatile java.lang.invoke.MethodHandle convert;
     private static volatile boolean convertLooked;
 
     /**
      * {@code PackResources.getResource(type, location)} of a mod's own pack (the bridge passes the 1.21.1 location asked for): a recipe is handed out
-     * in the 1.21.1 shape; anything else, and a recipe the converter cannot read, unchanged.
+     * or loot table is handed out in the 1.21.1 shape; anything else, and a file the converter cannot read, unchanged.
      */
     public static IoSupplier<InputStream> content(IoSupplier<InputStream> in, PackType type, ResourceLocation location) {
-        if (in == null || type != PackType.SERVER_DATA || location == null || !location.getPath().startsWith("recipe/")
+        if (in == null || type != PackType.SERVER_DATA || location == null || !converted(location.getPath())
                 || !location.getPath().endsWith(".json") || converter() == null) return in;
         return () -> {
             byte[] bytes;
@@ -276,7 +277,11 @@ public final class PackPaths1201 {
         };
     }
 
-    /** A recipe file the mod wrote, in the shape the loader gives the recipe files of a jar; the bytes themselves when it cannot be converted. */
+    private static boolean converted(String path) {
+        return path.startsWith("recipe/") || path.startsWith("loot_table/");
+    }
+
+    /** A recipe or loot table file the mod wrote, in the shape the loader gives those files of a jar; the bytes themselves when it cannot be converted. */
     static byte[] convertRecipe(ResourceLocation location, byte[] bytes) {
         java.lang.invoke.MethodHandle h = converter();
         if (h == null) return bytes;

@@ -60,6 +60,17 @@ public abstract class Option1165 {
             (o, option) -> o.guiScale().get() == 0 ? option.genericValueLabel(Component.translatable("options.guiScale.auto"))
                     : option.genericValueLabel(o.guiScale().get()));
 
+    /**
+     * 1.16's {@code AbstractOption.NARRATOR}: a cycle over off / all / chat / system (a mod's key or button steps it). The label reads "not available"
+     * where the system has no narrator; 1.21.1's option tells the narrator of the change itself.
+     */
+    public static final CycleOption1165 NARRATOR = new CycleOption1165("options.narrator",
+            (o, step) -> o.narrator().set(net.minecraft.client.NarratorStatus.byId(
+                    Math.floorMod(o.narrator().get().getId() + step, net.minecraft.client.NarratorStatus.values().length))),
+            (o, option) -> net.minecraft.client.Minecraft.getInstance().getNarrator().isActive()
+                    ? option.genericValueLabel(o.narrator().get().getName())
+                    : option.genericValueLabel(Component.translatable("options.narrator.notavailable")));
+
     /** 1.16's {@code AbstractOption.USE_FULLSCREEN}: on/off over the window's fullscreen state. */
     public static final BooleanOption1165 USE_FULLSCREEN = new BooleanOption1165("options.fullscreen", o -> o.fullscreen().get(), (o, v) -> o.fullscreen().set(v));
 

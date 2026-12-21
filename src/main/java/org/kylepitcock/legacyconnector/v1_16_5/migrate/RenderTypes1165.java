@@ -77,7 +77,7 @@ public final class RenderTypes1165 {
         }
 
         static ShaderInstance program(VertexFormat f) {
-            if (f == null || !FixedFunctionPrograms.enabled() || IrisState.compatPack()) return null;
+            if (f == null || !FixedFunctionPrograms.enabled() || IrisState.overridingShaders()) return null;
             return FixedFunctionPrograms.get(f);
         }
 
@@ -180,7 +180,7 @@ public final class RenderTypes1165 {
                     RenderSystem.setShaderFogStart(Float.MAX_VALUE);
                 }
             }
-            if (program == null && IrisState.compatPack()) IrisFixedState.arm(holder.packState);
+            if (program == null && IrisState.overridingShaders()) IrisFixedState.arm(holder.packState);
             FlatShading.arm(holder.flat);
             org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.shadeModel(holder.flat
                     ? org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_FLAT : org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_SMOOTH);
@@ -221,6 +221,12 @@ public final class RenderTypes1165 {
                 h.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST()));
         FixedFunctionPrograms.shading(program, h.diffuse, h.lightmap, h.overlay);
         FixedFunctionPrograms.texProj(program, tex == null ? null : tex[0], tex == null ? null : tex[1]);
+        if (FixedFunctionPrograms.multiTexture(format)) {
+            // units 1 and 2: their texture matrices on their coordinate sets, and each unit's texture environment (TexEnv1165)
+            boolean unit0 = h.textured && (format.contains(VertexFormatElement.UV0) || GlFixed1165.generatesST());
+            FixedFunctionPrograms.units(program, GlFixed1165.textureMatrix(1), GlFixed1165.textureMatrix(2),
+                    new float[][] {TexEnv1165.uniforms(0, unit0), TexEnv1165.uniforms(1, true), TexEnv1165.uniforms(2, true)});
+        }
         Matrix4f[] clip = GlFixed1165.clip(); // raw glClipPlane planes that are on (a render type's own setup sets them)
         FixedFunctionPrograms.clip(program, clip == null ? null : clip[0], clip == null ? null : clip[1]);
         float[] c = RenderSystem.getShaderFogColor();
@@ -423,6 +429,14 @@ public final class RenderTypes1165 {
      * whatever state the setup set, a shader of another format reads it wrongly; the draw converts it ({@link FormatBridge}).
      */
     public static Runnable legacySetup(Runnable setup, VertexFormat format) {
+        if (FixedFunctionPrograms.multiTexture(format)) {
+            return () -> {
+                setup.run();
+                // inside a shader pack's level render there is no program (the pack's replace the core shaders): the mesh is converted as any other
+                if (Holder.program(format) != null) LegacyDrawHook.arm(MULTI_TEXTURE_DRAW);
+                else FormatBridge.arm(format);
+            };
+        }
         return () -> {
             setup.run();
             FormatBridge.arm(format);
@@ -430,11 +444,29 @@ public final class RenderTypes1165 {
     }
 
     public static Runnable legacyClear(Runnable clear, VertexFormat format) {
+        if (FixedFunctionPrograms.multiTexture(format)) {
+            return () -> {
+                LegacyDrawHook.disarm(MULTI_TEXTURE_DRAW);
+                FormatBridge.disarm(format);
+                clear.run();
+            };
+        }
         return () -> {
             FormatBridge.disarm(format);
             clear.run();
         };
     }
+
+    /**
+     * A mod's own type whose format has texture coordinates for units 1 and 2 (GL 1.x multi-texturing: Xaero's lit map tiles): no core shader samples
+     * those, and copying the mesh into a core shader's format ({@link FormatBridge}) would drop them, so its draws are made by the fixed-function
+     * program of the format, set up from the GL state the type's own shards left (texture units, environments, matrices, alpha test), as
+     * {@link #plainProgram} does for a draw outside any render type.
+     */
+    private static final java.util.function.Consumer<VertexFormat> MULTI_TEXTURE_DRAW = drawn -> {
+        ShaderInstance program = plainProgram(drawn);
+        if (program != null) RenderSystem.setShader(() -> program);
+    };
 
     /** 1.16's GL draw mode as 1.17's mode (old arguments: the mode, the format). */
     public static VertexFormat.Mode modeOf(int glMode, VertexFormat format) {

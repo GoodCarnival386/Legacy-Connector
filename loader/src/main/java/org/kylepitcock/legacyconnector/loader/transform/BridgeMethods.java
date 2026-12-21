@@ -115,7 +115,7 @@ public final class BridgeMethods {
             slots[i] = slot;
             slot += newArgs[i].getSize();
         }
-        if (rule.guard() != null && !addHandGuard(il, rule, newArgs, slots, h)) return null;
+        if (rule.guard() != null && !addHandGuard(node, il, rule, newArgs, slots, h)) return null;
         il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         int stack = 4;
         for (int i = 0; i < oldArgs.length; i++) {
@@ -205,7 +205,7 @@ public final class BridgeMethods {
     }
 
     /** Returns early for the off hand: {@code if (hand != MAIN_HAND) return <pass>} (1.8.9 had one hand, the mod's method must run once). */
-    private static boolean addHandGuard(InsnList il, Rule rule, Type[] newArgs, int[] slots, Hierarchy h) {
+    private static boolean addHandGuard(ClassNode node, InsnList il, Rule rule, Type[] newArgs, int[] slots, Hierarchy h) {
         int pi = rule.guard()[0], hi = rule.guard()[1];
         if (pi >= newArgs.length || hi >= newArgs.length) return false;
         String hand = h.relocate("net/minecraft/util/EnumHand");
@@ -229,6 +229,8 @@ public final class BridgeMethods {
         }
         il.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
         il.add(main);
+        // the class writer does not compute frames: the branch target keeps the entry locals and an empty stack
+        if ((node.version & 0xFFFF) >= Opcodes.V1_6) il.add(new org.objectweb.asm.tree.FrameNode(Opcodes.F_SAME, 0, null, 0, null));
         return true;
     }
 

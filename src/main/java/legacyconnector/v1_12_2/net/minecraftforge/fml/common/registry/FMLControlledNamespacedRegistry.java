@@ -18,7 +18,23 @@ public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> i
     }
 
     public ResourceLocation getNameForObject(I value) {
-        return value == null ? null : registry.getKey(value);
+        if (value == null) return null;
+        ResourceLocation key = registry.getKey(value);
+        return key != null ? key : value.getRegistryName();
+    }
+
+    /** The 1.8 registry's erased lookups ({@code RegistryNamespaced<K, V>}: Object in, Object out). */
+    @SuppressWarnings("unchecked")
+    public ResourceLocation getNameForObject(Object value) {
+        return getNameForObject((I) value);
+    }
+
+    public Object getObject(Object name) {
+        return name instanceof ResourceLocation r ? registry.getValue(r) : name instanceof String s ? registry.getValue(new ResourceLocation(s)) : null;
+    }
+
+    public boolean containsKey(Object name) {
+        return name instanceof ResourceLocation r ? registry.containsKey(r) : name instanceof String s && registry.containsKey(new ResourceLocation(s));
     }
 
     public I getObject(ResourceLocation name) {

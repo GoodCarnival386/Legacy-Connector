@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.v1_12_2.bridge;
+package org.kylepitcock.legacyconnector.core;
 
 import java.util.Collections;
 import java.util.Map;
@@ -10,14 +10,20 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 
 /**
- * Applies 1.12.2 entity size and eye-height writes ({@code Entity.setSize}, {@code entity.width}, {@code entity.height},
- * {@code player.eyeHeight}) on non-host (vanilla/modern) entities through NeoForge's native {@link EntityEvent.Size}.
+ * Applies legacy entity size and eye-height writes ({@code Entity.setSize}, {@code entity.width}, {@code entity.height},
+ * {@code player.eyeHeight}) on non-host (vanilla/modern) entities, the player included, through NeoForge's native {@link EntityEvent.Size}: a
+ * per-entity override that {@link Entity#refreshDimensions()} answers, so the bounding box and eye height follow.
  * <p>
- * 1.12.2 resizing mods (LucraftCore / PymTech, etc.) mutate those fields directly on players and mobs every tick; without
- * routing them into {@link Entity#refreshDimensions()}, 1.21.1 keeps the entity's default {@link EntityDimensions} and
- * overwrites any bounding-box edit on the next position update.
+ * Legacy mods mutate those fields directly on players and mobs every tick (1.12.2 resizing mods: LucraftCore / PymTech; 1.7.10 movement
+ * mods that crawl); without routing them into {@link Entity#refreshDimensions()}, 1.21.1 keeps the entity's default {@link EntityDimensions}
+ * and overwrites any bounding-box edit on the next position update. The override holds while a legacy write is active and is cleared when the
+ * legacy code writes the type's default size back.
+ * <p>
+ * {@code absolute}: the legacy size is the entity's size in every pose (1.7.10: a player's height did not change when sneaking, so a mod's
+ * height wins over the modern crouching or swimming pose); otherwise a pose other than standing scales the pose's size by the override
+ * (1.12.2, whose player shrank when sneaking like the modern one).
  */
-public final class LegacyEntitySize1122 {
+public final class LegacyEntitySizes {
     private static final float EPS = 1e-4f;
     private static final float RESET_EPS = 1e-3f;
     private static final AtomicBoolean INSTALLED = new AtomicBoolean();
@@ -28,49 +34,70 @@ public final class LegacyEntitySize1122 {
         float width;
         float height;
         float eyeHeight;
+        boolean absolute;
     }
 
-    private LegacyEntitySize1122() {}
+    private LegacyEntitySizes() {}
 
     private static void ensureInstalled() {
         if (INSTALLED.compareAndSet(false, true)) {
-            NeoForge.EVENT_BUS.addListener(EntityEvent.Size.class, LegacyEntitySize1122::onEntitySize);
+            NeoForge.EVENT_BUS.addListener(EntityEvent.Size.class, LegacyEntitySizes::onEntitySize);
         }
     }
 
     public static void setSize(Entity entity, float width, float height) {
+        setSize(entity, width, height, false);
+    }
+
+    public static void setSize(Entity entity, float width, float height, boolean absolute) {
         if (entity == null || width <= 0.0f || height <= 0.0f) return;
         ensureInstalled();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
+        ov.absolute = absolute;
         ov.width = width;
         ov.height = height;
         applyOrClear(entity, ov, had);
     }
 
     public static void setWidth(Entity entity, float width) {
+        setWidth(entity, width, false);
+    }
+
+    public static void setWidth(Entity entity, float width, boolean absolute) {
         if (entity == null || width <= 0.0f) return;
         ensureInstalled();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
+        ov.absolute = absolute;
         ov.width = width;
         applyOrClear(entity, ov, had);
     }
 
     public static void setHeight(Entity entity, float height) {
+        setHeight(entity, height, false);
+    }
+
+    public static void setHeight(Entity entity, float height, boolean absolute) {
         if (entity == null || height <= 0.0f) return;
         ensureInstalled();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
+        ov.absolute = absolute;
         ov.height = height;
         applyOrClear(entity, ov, had);
     }
 
     public static void setEyeHeight(Entity entity, float eyeHeight) {
+        setEyeHeight(entity, eyeHeight, false);
+    }
+
+    public static void setEyeHeight(Entity entity, float eyeHeight, boolean absolute) {
         if (entity == null || eyeHeight <= 0.0f) return;
         ensureInstalled();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
+        ov.absolute = absolute;
         ov.eyeHeight = eyeHeight;
         applyOrClear(entity, ov, had);
     }
@@ -80,6 +107,22 @@ public final class LegacyEntitySize1122 {
         synchronized (OVERRIDES) {
             Override ov = OVERRIDES.get(entity);
             return ov != null && ov.eyeHeight > 0.0f ? ov.eyeHeight : Float.NaN;
+        }
+    }
+
+    /** The height a legacy write set on this entity, or NaN when none holds. */
+    public static float storedHeight(Entity entity) {
+        synchronized (OVERRIDES) {
+            Override ov = OVERRIDES.get(entity);
+            return ov != null && ov.height > 0.0f ? ov.height : Float.NaN;
+        }
+    }
+
+    /** The width a legacy write set on this entity, or NaN when none holds. */
+    public static float storedWidth(Entity entity) {
+        synchronized (OVERRIDES) {
+            Override ov = OVERRIDES.get(entity);
+            return ov != null && ov.width > 0.0f ? ov.width : Float.NaN;
         }
     }
 
@@ -133,21 +176,31 @@ public final class LegacyEntitySize1122 {
             ov = OVERRIDES.get(event.getEntity());
         }
         if (ov == null) return;
-        EntityDimensions current = event.getNewSize();
-        EntityDimensions base = event.getEntity().getType().getDimensions();
-        if (event.getPose() != net.minecraft.world.entity.Pose.STANDING && base.width() > EPS && base.height() > EPS) {
-            float scaleW = ov.width > 0.0f ? ov.width / base.width() : 1.0f;
-            float scaleH = ov.height > 0.0f ? ov.height / base.height()
-                    : (ov.eyeHeight > 0.0f && base.eyeHeight() > EPS ? ov.eyeHeight / base.eyeHeight() : 1.0f);
-            event.setNewSize(EntityDimensions.scalable(current.width() * scaleW, current.height() * scaleH)
-                    .withEyeHeight(current.eyeHeight() * scaleH));
-            return;
+        event.setNewSize(answer(ov.width, ov.height, ov.eyeHeight, ov.absolute, event.getNewSize(), event.getEntity().getType().getDimensions(),
+                event.getPose() == net.minecraft.world.entity.Pose.STANDING));
+    }
+
+    /**
+     * The dimensions an entity with a legacy override has: {@code width}, {@code height}, {@code eyeHeight} (0 = not set), {@code current}: what the
+     * game gives for the pose, {@code base}: the type's standing size.
+     */
+    static EntityDimensions answer(float width, float height, float eyeHeight, boolean absolute, EntityDimensions current, EntityDimensions base,
+            boolean standing) {
+        if (absolute) {
+            float w = width > 0.0f ? width : base.width();
+            float h = height > 0.0f ? height : base.height();
+            float eye = eyeHeight > 0.0f ? eyeHeight : base.height() > EPS ? base.eyeHeight() * (h / base.height()) : base.eyeHeight();
+            return EntityDimensions.scalable(w, h).withEyeHeight(Math.min(eye, h));
         }
-        float w = ov.width > 0.0f ? ov.width : current.width();
-        float h = ov.height > 0.0f ? ov.height : current.height();
-        float eye = ov.eyeHeight > 0.0f
-                ? ov.eyeHeight
-                : (current.height() > EPS ? current.eyeHeight() * (h / current.height()) : current.eyeHeight());
-        event.setNewSize(EntityDimensions.scalable(w, h).withEyeHeight(eye));
+        if (!standing && base.width() > EPS && base.height() > EPS) {
+            float scaleW = width > 0.0f ? width / base.width() : 1.0f;
+            float scaleH = height > 0.0f ? height / base.height()
+                    : (eyeHeight > 0.0f && base.eyeHeight() > EPS ? eyeHeight / base.eyeHeight() : 1.0f);
+            return EntityDimensions.scalable(current.width() * scaleW, current.height() * scaleH).withEyeHeight(current.eyeHeight() * scaleH);
+        }
+        float w = width > 0.0f ? width : current.width();
+        float h = height > 0.0f ? height : current.height();
+        float eye = eyeHeight > 0.0f ? eyeHeight : (current.height() > EPS ? current.eyeHeight() * (h / current.height()) : current.eyeHeight());
+        return EntityDimensions.scalable(w, h).withEyeHeight(eye);
     }
 }

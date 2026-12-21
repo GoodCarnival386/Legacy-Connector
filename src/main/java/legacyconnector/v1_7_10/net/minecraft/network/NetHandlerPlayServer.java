@@ -31,6 +31,10 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
         this.netManager = manager;
     }
 
+    /** Phantom field: read and written through {@link #mcc$get$floatingTickCount} (reflection by name too: Smart Moving resets it while climbing). */
+    @Deprecated
+    public int floatingTickCount;
+
     private static java.lang.reflect.Field mcc$aboveGround;
 
     private static java.lang.reflect.Field mcc$aboveGroundField() throws ReflectiveOperationException {

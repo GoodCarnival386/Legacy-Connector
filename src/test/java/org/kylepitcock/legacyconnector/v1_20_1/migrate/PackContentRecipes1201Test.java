@@ -59,9 +59,20 @@ class PackContentRecipes1201Test {
     }
 
     @Test
+    void aLootTableTheModsPackServesIsInThe1211Shape() throws Exception {
+        // a pack's kubejs/data table of its own version: a nested table entry names it with "name", which 1.21.1 reads as "value"
+        String legacy = "{\"type\":\"minecraft:chest\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:loot_table\",\"weight\":25,"
+                + "\"name\":\"mod:other\"}]}]}";
+        JsonObject out = read(PackPaths1201.content(file(legacy), PackType.SERVER_DATA, ResourceLocation.parse("mod:loot_table/chests/hill.json")));
+        JsonObject entry = out.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+        assertEquals("mod:other", entry.get("value").getAsString(), out.toString());
+        assertFalse(entry.has("name"), out.toString());
+    }
+
+    @Test
     void otherFilesAndClientResourcesAreUntouched() {
         IoSupplier<InputStream> in = file("{}");
-        assertSame(in, PackPaths1201.content(in, PackType.SERVER_DATA, ResourceLocation.parse("mod:loot_table/chest.json")));
+        assertSame(in, PackPaths1201.content(in, PackType.SERVER_DATA, ResourceLocation.parse("mod:worldgen/noise/x.json")));
         assertSame(in, PackPaths1201.content(in, PackType.CLIENT_RESOURCES, ResourceLocation.parse("mod:recipe/x.json")));
     }
 }

@@ -59,6 +59,24 @@ public final class Packs1192 {
         repository.addPackFinder(consumer -> source.loadPacks(skipNull(consumer), PackConstructor1192.DEFAULT));
     }
 
+    /**
+     * A 1.21.1 pack source seen as the 1.16-1.19.2 shape a mod's handler takes (a mixin on {@code PackRepository}'s constructor capturing its sources,
+     * re-signed to the 1.21.1 parameter by the translator): the old shape's pack constructor is not asked; the source makes its packs as it does in
+     * 1.21.1. Null stays null.
+     */
+    public static RepositorySource1192 legacySource(net.minecraft.server.packs.repository.RepositorySource modern) {
+        if (modern == null) return null;
+        return (consumer, constructor) -> modern.loadPacks(consumer);
+    }
+
+    /** {@link #legacySource} for each of an array (the varargs of {@code PackRepository}'s constructor); the same length, null stays null. */
+    public static RepositorySource1192[] legacySources(net.minecraft.server.packs.repository.RepositorySource[] modern) {
+        if (modern == null) return null;
+        RepositorySource1192[] out = new RepositorySource1192[modern.length];
+        for (int i = 0; i < modern.length; i++) out[i] = legacySource(modern[i]);
+        return out;
+    }
+
     /** 1.19.2's {@code new PackRepository(type, sources...)}: 1.19.3 dropped the pack type, the sources get the default pack constructor. */
     public static net.minecraft.server.packs.repository.PackRepository newRepository(net.minecraft.server.packs.PackType type,
             RepositorySource1192[] sources) {

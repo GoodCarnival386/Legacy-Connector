@@ -54,6 +54,11 @@ public final class StructureSpacing1165 {
 
     private StructureSpacing1165() {}
 
+    /** The 1.21 structure set that places a 1.16 vanilla structure feature ({@code minecraft:village}), or null. */
+    static String setOf(String feature) {
+        return SETS.get(feature);
+    }
+
     /** Gives the level's structure state the grids its dimension's 1.16 settings gave vanilla structures (ChunkMapStructureSpacing1165Mixin). */
     public static void apply(ServerLevel level, ChunkGeneratorStructureState state) {
         try {
@@ -133,6 +138,7 @@ public final class StructureSpacing1165 {
             int spacing = Math.max(1, intOf(grid, "spacing", r.spacing()));
             int separation = Math.max(0, Math.min(intOf(grid, "separation", r.separation()), spacing - 1));
             if (spacing == r.spacing() && separation == r.separation() && salt == a.salt()) return null;
+            if (r instanceof org.kylepitcock.legacyconnector.v1_17_1.world.structure.FeatureGridPlacement1171 own) return own.withGrid(spacing, separation, salt);
             return new RandomSpreadStructurePlacement(a.locateOffset(), a.reduction(),
                     a.frequency(), salt, a.exclusionZone(), spacing, separation, r.spreadType());
         }
