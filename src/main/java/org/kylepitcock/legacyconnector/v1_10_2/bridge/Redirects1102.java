@@ -222,4 +222,22 @@ public final class Redirects1102 {
 
     public static void setElder(Object guardian, boolean elder) {
     }
+
+    // ------------------------------------------------------------------ banners
+
+    /** {@code EnumBannerPattern.getPatternID()}: the short pattern hash, 1.11's {@code BannerPattern.getHashname()}. */
+    public static String bannerPatternId(Object pattern) {
+        return ((legacyconnector.v1_12_2.net.minecraft.tileentity.BannerPattern) pattern).getHashname();
+    }
+
+    /** {@code banner.setItemValues(stack)}: the 1.10 form without the "is the item a pattern" flag. */
+    public static void bannerSetItemValues(Object banner, ItemStack stack) {
+        ((legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner) banner).setItemValues(stack, false);
+    }
+
+    /** {@code TileEntityBanner.setBaseColorAndPatterns(tag, baseColor, patterns)}: writes the banner NBT (Base, Patterns). */
+    public static void setBaseColorAndPatterns(NBTTagCompound tag, int baseColor, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList patterns) {
+        tag.setInteger("Base", baseColor);
+        if (patterns != null) tag.setTag("Patterns", patterns);
+    }
 }
