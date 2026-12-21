@@ -201,7 +201,7 @@ public final class Redirects189 {
     public static void playSoundAtEntity(World world, Entity entity, String name, float volume, float pitch) {
         SoundEvent event = sound(name);
         if (event == null || entity == null) return;
-        world.playSound((EntityPlayer) null, entity.posX, entity.posY, entity.posZ, event, SoundCategory.NEUTRAL, volume, pitch);
+        world.playSound((EntityPlayer) null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
     }
 
     /** {@code World.playSoundEffect(x, y, z, name, volume, pitch)}. */
@@ -214,8 +214,8 @@ public final class Redirects189 {
     /** {@code EntityPlayer.playSound(name, volume, pitch)} (1.8 took a string). */
     public static void playSound(Entity entity, String name, float volume, float pitch) {
         SoundEvent event = sound(name);
-        if (event == null || entity == null || entity.world == null) return;
-        entity.world.playSound((EntityPlayer) null, entity.posX, entity.posY, entity.posZ, event, SoundCategory.NEUTRAL, volume, pitch);
+        if (event == null || entity == null || entity.mcc$world() == null) return;
+        entity.mcc$world().playSound((EntityPlayer) null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
     }
 
     // ------------------------------------------------------------------ hands and equipment

@@ -1,0 +1,20 @@
+gate compile index check: FAILED (218 s)
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSoundAtEntity -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.posX
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSoundAtEntity -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.posY
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSoundAtEntity -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.posZ
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSound -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.world
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSound -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.world
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSound -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.posX
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSound -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.posY
+phantom field access: org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.playSound -> legacyconnector/v1_12_2/net/minecraft/entity/Entity.posZ
+Exception in thread "main" java.lang.IllegalStateException: 8 shim method(s) access phantom legacy fields directly; use the mcc$ accessors
+	at org.kylepitcock.legacyconnector.loader.shim.ShimIndexGenerator.main(ShimIndexGenerator.java:49)
+ok: 418 name mappings, sorted, no duplicates
+--
+* What went wrong:
+Execution failed for task ':generateShimIndex' (registered in build file 'build.gradle').
+> Process 'command 'C:\Program Files\Eclipse Adoptium\jdk-21.0.8.9-hotspot\bin\java.exe'' finished with non-zero exit value 1
+* Try:
+--
+BUILD FAILED in 3m 37s
+gate: FAILED (index)
