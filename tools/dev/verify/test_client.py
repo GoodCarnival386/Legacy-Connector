@@ -340,7 +340,6 @@ class LaunchTest(unittest.TestCase):
         self.assertIn("Main", started[0])
 
 
-@unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")
 class StaleLaunchTest(unittest.TestCase):
     """A kept launch names the snapshot loader jar of the Gradle call that wrote it; a later call that rebuilds :loader:jar deletes it, and the
     game would start with no legacy mods. The run fails with the missing path instead."""
@@ -388,6 +387,7 @@ class StaleLaunchTest(unittest.TestCase):
         self.assertIn(os.path.join(self.tmp, "game.jar"), missing)
 
 
+@unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")
 class KillTest(unittest.TestCase):
     """kill_java.py client: a client that names its game directory is stopped alone, and a game directory is not a prefix match."""
 
