@@ -240,4 +240,55 @@ public final class WorldMembers1182 {
     public static java.time.Duration noSearchTime() {
         return java.time.Duration.ZERO;
     }
+
+    /** 1.18.2's {@code new WorldGenSettings(seed, generateFeatures, bonusChest, dimensions)} (the dimensions typed as a plain registry). */
+    public static net.minecraft.world.level.levelgen.WorldGenSettings worldGenSettings(long seed, boolean generateFeatures, boolean bonusChest,
+            net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> dimensions) {
+        return new net.minecraft.world.level.levelgen.WorldGenSettings(new net.minecraft.world.level.levelgen.WorldOptions(seed, generateFeatures, bonusChest),
+                new net.minecraft.world.level.levelgen.WorldDimensions(dimensions));
+    }
+
+    /** 1.18.2's {@code WorldGenSettings.withOverworld(dimensionTypes, dimensions, generator)}: the dimensions with the overworld's generator replaced. */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> withOverworld(
+            net.minecraft.core.Registry<net.minecraft.world.level.dimension.DimensionType> types,
+            net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> dimensions, net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        var map = net.minecraft.world.level.levelgen.WorldDimensions.withOverworld(types,
+                new net.minecraft.world.level.levelgen.WorldDimensions(dimensions).dimensions(), generator);
+        net.minecraft.core.MappedRegistry<net.minecraft.world.level.dimension.LevelStem> out = new net.minecraft.core.MappedRegistry<>(
+                net.minecraft.core.registries.Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.stable());
+        map.forEach((k, v) -> out.register(k, v, net.minecraft.core.RegistrationInfo.BUILT_IN));
+        return out;
+    }
+
+    /** 1.18.2's {@code FlatLevelGeneratorSettings.getDefault(biomes, structureSets)}: the classic flat world (1.19.3 added placed features). */
+    public static net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings flatDefault(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> biomes,
+            net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets) {
+        return org.kylepitcock.legacyconnector.v1_16_5.world.Levels1165.flatDefault(biomes);
+    }
+
+    /** 1.18.2's command result consumer as 1.21.1's callback (the consumer's context argument is gone: null). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.commands.CommandResultCallback resultCallback(com.mojang.brigadier.ResultConsumer consumer) {
+        if (consumer == null) return net.minecraft.commands.CommandResultCallback.EMPTY;
+        return (success, result) -> consumer.onCommandComplete(null, success, result);
+    }
+
+    /** The signing context of a command source 1.18.2 made (no signed chat then): anonymous. */
+    public static net.minecraft.commands.CommandSigningContext anonymousSigning() {
+        return net.minecraft.commands.CommandSigningContext.ANONYMOUS;
+    }
+
+    /** The chat message chainer of a command source 1.18.2 made: messages run at once on the server, as vanilla's sources do. */
+    public static net.minecraft.util.TaskChainer immediateChainer(net.minecraft.server.MinecraftServer server) {
+        return net.minecraft.util.TaskChainer.immediate(server);
+    }
+
+    /**
+     * 1.18.2's {@code new VanillaPackResources(metadata, namespaces...)} (Just Enough Resources reads loot tables through its own resource manager
+     * on a client without a server): 1.21.1 builds the vanilla pack in one place, which serves the {@code minecraft} namespace with the game's metadata.
+     */
+    public static net.minecraft.server.packs.VanillaPackResources vanillaPack(net.minecraft.server.packs.metadata.pack.PackMetadataSection metadata,
+            String[] namespaces) {
+        return net.minecraft.server.packs.repository.ServerPacksSource.createVanillaPackSource();
+    }
 }

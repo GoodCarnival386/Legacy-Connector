@@ -1890,3 +1890,5 @@ com/mojang/math/Transformation	toAffine	(Lorg/joml/Matrix4f;)Lcom/mojang/datafix
 org/joml/Matrix3f	svdDecompose	()Lorg/apache/commons/lang3/tuple/Triple;	MathFacade1192	m3SvdDecompose
 # AdvancementTab.drawContents(poseStack) of 1.18-1.19 (1.20: drawContents(graphics, x, y), drawn at the inside's corner instead of a moved stack)
 net/minecraft/client/gui/screens/advancements/AdvancementTab	drawContents	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	drawAdvancementContents	-
+# animatedTexture.close() (Fusion closes a sprite it replaced): 1.21.1's animation frees nothing of its own
+net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	close	()V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	closeAnimation	(Ljava/lang/Object;)V

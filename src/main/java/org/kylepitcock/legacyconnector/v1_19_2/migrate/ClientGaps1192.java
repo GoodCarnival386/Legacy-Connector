@@ -383,4 +383,11 @@ public final class ClientGaps1192 {
             return null;
         }
     }
+
+    /**
+     * {@code animatedTexture.close()} (1.17-1.19.2 freed the frame interpolation image there): 1.21.1's animation owns no image of its own (its
+     * ticker's buffers go with the ticker, the frames with {@code SpriteContents.close()}), so there is nothing to free.
+     */
+    public static void closeAnimation(Object animation) {
+    }
 }
