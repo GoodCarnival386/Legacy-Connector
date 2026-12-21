@@ -377,7 +377,10 @@ net/minecraft/client/renderer/entity/ItemRenderer	SPYGLASS_IN_HAND_MODEL	Lorg/ky
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_LOCATION	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	MISSING_MODEL_VARIANT	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_VARIANT	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	-	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/world/level/gameevent/GameEvent	ENTITY_ROAR	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
-net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round9ClientCompat.positionColorTexShader
+# DefaultVertexFormat.POSITION_COLOR_TEX (removed in 1.20.5): the layer's format in 1.20.1's element order (position, colour, uv); a reordered stand-in fed
+# programs of another order the wrong attributes
+com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_COLOR_TEX	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	PositionColorTexClient1201.format
+net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	PositionColorTexClient1201.shaderShard
 net/minecraft/client/gui/components/toasts/Toast	TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	Round9ClientCompat.toastTexture
 net/neoforged/neoforge/common/Tags$Items	GLASS_WHITE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
 net/neoforged/neoforge/common/Tags$Items	GLASS_ORANGE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
@@ -513,7 +516,7 @@ net/neoforged/neoforge/client/model/data/MultipartModelData	PROPERTY	Lnet/neofor
 # block program (BLOCK format) -> rendertype_translucent (same format and samplers); new_entity -> rendertype_entity_translucent (NEW_ENTITY format)
 net/minecraft/client/renderer/RenderStateShard	BLOCK_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
 net/minecraft/client/renderer/RenderStateShard	NEW_ENTITY_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_ENTITY_TRANSLUCENT_SHADER	-	-
-net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round7ClientCompat.positionColorTexShader
+net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	PositionColorTexClient1201.shaderShard
 # --- END ATM8 client gaps
 # Forge's static brewing recipe list (a static @Accessor reads it); NeoForge keeps a registry per server: the layer's list of legacy brewing recipes
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	recipes	Ljava/util/List;	-	none	LegacyBrewing.recipes

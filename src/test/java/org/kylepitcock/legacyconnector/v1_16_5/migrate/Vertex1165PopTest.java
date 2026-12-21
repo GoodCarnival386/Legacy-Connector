@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -27,5 +28,31 @@ class Vertex1165PopTest {
         assertEquals(4 * DefaultVertexFormat.POSITION.getVertexSize(), popped.getSecond().remaining());
         // nothing left: a second pop is empty, as 1.16's was with no buffer queued
         assertEquals(0, Vertex1165.popNextBuffer(builder).getFirst().vertexCount());
+    }
+
+    /**
+     * VoxelMap's mesh: end(), the last entry of vertexCounts (count and format), the buffer sliced from 0 for count * stride bytes, then
+     * discard(). An end() with no vertices still queues a draw of 0.
+     */
+    @Test
+    void theQueueAndTheBufferShowWhatEndFinishedUntilDiscard() {
+        CompatBufferBuilder builder = new CompatBufferBuilder(256);
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        for (int i = 0; i < 4; i++) builder.vertex(i, 2.0 * i, 0.5);
+        Render1182.end(builder);
+        java.util.List<MeshData.DrawState> queue = Vertex1165.vertexCounts(builder);
+        MeshData.DrawState last = queue.get(queue.size() - 1);
+        assertEquals(4, last.vertexCount());
+        assertEquals(DefaultVertexFormat.POSITION, last.format());
+        ByteBuffer slice = org.lwjgl.system.MemoryUtil.memSlice(Vertex1165.buffer(builder), 0, last.vertexCount() * last.format().getVertexSize());
+        assertEquals(3.0F, slice.order(java.nio.ByteOrder.nativeOrder()).getFloat(3 * 12), 0.0F); // the 4th vertex's x
+        builder.discard();
+        assertNull(Render1182.peekEnded(builder));
+
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        Render1182.end(builder);
+        queue = Vertex1165.vertexCounts(builder);
+        assertEquals(0, queue.get(queue.size() - 1).vertexCount());
+        assertEquals(0, Vertex1165.buffer(builder).remaining());
     }
 }
