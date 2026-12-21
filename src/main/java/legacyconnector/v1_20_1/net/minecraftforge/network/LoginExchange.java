@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.function.IntFunction;
 import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
@@ -37,8 +36,51 @@ public final class LoginExchange {
     /** Forge's own handshake channel; a message with discriminator 99 on it is the client's {@code C2SAcknowledge}. */
     static final ResourceLocation FML_HANDSHAKE = ResourceLocation.fromNamespaceAndPath("fml", "handshake");
     static final int C2S_ACKNOWLEDGE = 99;
-    /** How long the server waits for the answers: vanilla's login timeout (600 ticks), which ended Forge's login handshake too. */
-    static long timeoutMillis = 30_000;
+    /**
+     * How long the server waits for the answers, in server ticks: Forge's handshake had no limit of its own; the login listener's tick ended the whole
+     * login after 600 ticks with vanilla's {@link #SLOW_LOGIN} (checked in the Forge 47.4.0 jars: {@code HandshakeHandler.tickServer},
+     * {@code ServerLoginPacketListenerImpl.tick}). 1.21.1's configuration phase has no such count, so the exchange keeps one.
+     */
+    static final int TIMEOUT_TICKS = 600;
+    /** The reason Forge's server disconnected a client whose login took longer than that ("Took too long to log in"). */
+    static final String SLOW_LOGIN = "multiplayer.disconnect.slow_login";
+    /** The timeouts waiting for their tick: {@link #serverTick} counts them down. */
+    private static final List<Pending> PENDING = new ArrayList<>();
+
+    private static final class Pending {
+        int ticksLeft;
+        final Runnable run;
+
+        Pending(int ticks, Runnable run) {
+            this.ticksLeft = ticks;
+            this.run = run;
+        }
+    }
+
+    /** An executor that runs a task after {@code ticks} server ticks (counted by {@link #serverTick}). */
+    static java.util.concurrent.Executor afterTicks(int ticks) {
+        return r -> {
+            synchronized (PENDING) {
+                PENDING.add(new Pending(ticks, r));
+            }
+        };
+    }
+
+    /** Called by the runtime at the end of every server tick. */
+    public static void serverTick() {
+        List<Runnable> due = null;
+        synchronized (PENDING) {
+            if (PENDING.isEmpty()) return;
+            for (java.util.Iterator<Pending> it = PENDING.iterator(); it.hasNext(); ) {
+                Pending p = it.next();
+                if (--p.ticksLeft > 0) continue;
+                it.remove();
+                if (due == null) due = new ArrayList<>();
+                due.add(p.run);
+            }
+        }
+        if (due != null) due.forEach(Runnable::run);
+    }
 
     /** One payload a channel sends while a client connects; {@code encode} gets the payload's index first (the {@code loginIndex} setter runs there). */
     public record Outgoing(ResourceLocation channel, String context, boolean needsResponse, IntFunction<byte[]> encode) {}
@@ -200,14 +242,16 @@ public final class LoginExchange {
     static final class Exchange {
         final Connection connection;
         final Runnable finish;
+        final java.util.function.Consumer<net.minecraft.network.chat.Component> disconnect;
         final Set<Integer> awaited = new TreeSet<>();
         final Map<Integer, String> names = new java.util.HashMap<>();
         private boolean sent;
         private boolean finished;
 
-        Exchange(Connection connection, Runnable finish) {
+        Exchange(Connection connection, Runnable finish, java.util.function.Consumer<net.minecraft.network.chat.Component> disconnect) {
             this.connection = connection;
             this.finish = finish;
+            this.disconnect = disconnect;
         }
 
         synchronized void acknowledge(int index) {
@@ -220,13 +264,16 @@ public final class LoginExchange {
             finishIfDone();
         }
 
+        /** The answers did not all come in time: the client is disconnected the way Forge's login was ended, and the task does not finish. */
         synchronized void timeOut() {
             if (finished) return;
             List<String> missing = new ArrayList<>();
             for (int i : awaited) missing.add(i + " (" + names.get(i) + ")");
-            LOG.warn("The client did not answer login payloads {} within {} s; continuing without them", missing, timeoutMillis / 1000);
+            LOG.warn("The client did not answer login payloads {} within {} ticks: disconnecting it ({}), as Forge's login did", missing, TIMEOUT_TICKS, SLOW_LOGIN);
             awaited.clear();
-            finishIfDone();
+            finished = true;
+            EXCHANGES.remove(connection, this);
+            disconnect.accept(net.minecraft.network.chat.Component.translatable(SLOW_LOGIN));
         }
 
         synchronized void abort() {
@@ -244,12 +291,13 @@ public final class LoginExchange {
     }
 
     /**
-     * Sends one connection's payloads and waits for the answers: {@code finish} runs once every awaited index is acknowledged (at once when none is), or
-     * when {@code timeout} runs the check after the wait.
+     * Sends one connection's payloads and waits for the answers: {@code finish} runs once every awaited index is acknowledged (at once when none is);
+     * when {@code timeout} runs the check after the wait and an answer is still missing, {@code disconnect} gets the reason instead.
      */
     static Exchange begin(Connection connection, boolean isLocal, java.util.function.Predicate<ResourceLocation> clientHas,
-            java.util.function.Consumer<CustomPacketPayload> sender, Runnable finish, java.util.concurrent.Executor timeout) {
-        Exchange exchange = new Exchange(connection, finish);
+            java.util.function.Consumer<CustomPacketPayload> sender, Runnable finish, java.util.concurrent.Executor timeout,
+            java.util.function.Consumer<net.minecraft.network.chat.Component> disconnect) {
+        Exchange exchange = new Exchange(connection, finish, disconnect);
         EXCHANGES.put(connection, exchange);
         try {
             Set<Integer> awaited = new TreeSet<>();
@@ -278,10 +326,12 @@ public final class LoginExchange {
         @Override
         public void run(java.util.function.Consumer<CustomPacketPayload> sender) {
             Connection connection = listener.getConnection();
-            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             begin(connection, connection.isMemoryConnection(), id -> net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(connection, null, id),
-                    sender, () -> listener.finishCurrentTask(TASK),
-                    java.util.concurrent.CompletableFuture.delayedExecutor(timeoutMillis, TimeUnit.MILLISECONDS, server != null ? server : Runnable::run));
+                    sender, () -> listener.finishCurrentTask(TASK), afterTicks(TIMEOUT_TICKS), reason -> {
+                        // the listener sends the reason to the client before closing, as Forge's login listener did
+                        if (listener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl common) common.disconnect(reason);
+                        else connection.disconnect(reason);
+                    });
         }
 
         @Override
