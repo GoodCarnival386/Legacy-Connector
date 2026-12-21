@@ -52,6 +52,22 @@ class CompatMixinGateTest {
         assertEquals(null, LegacyMixinPlugin.onlyWithMod(node("org/kylepitcock/legacyconnector/mixin/compat/SodiumExpFogMixin")));
     }
 
+    /** The self check (MixinSelfCheck) expects nothing of a mixin its gate turned off; it is on again once the mod is in the loader's list. */
+    @Test
+    void aGatedMixinIsOffWithoutItsModAndOnWithIt() throws Exception {
+        org.objectweb.asm.tree.ClassNode astral = node("org/kylepitcock/legacyconnector/mixin/compat/AstralCollision1165Mixin");
+        String key = LegacyMixinPlugin.PRESENT_LEGACY_MODS_PROPERTY, before = System.getProperty(key);
+        try {
+            System.setProperty(key, "1.7.10:CoFHCore");
+            assertTrue(LegacyMixinPlugin.gatedOff(astral));
+            System.setProperty(key, "1.7.10:CoFHCore,1.20.1:astralsorcery");
+            assertFalse(LegacyMixinPlugin.gatedOff(astral));
+            assertFalse(LegacyMixinPlugin.gatedOff(node("org/kylepitcock/legacyconnector/mixin/compat/SodiumExpFogMixin")), "no gate");
+        } finally {
+            if (before == null) System.clearProperty(key); else System.setProperty(key, before);
+        }
+    }
+
     private static org.objectweb.asm.tree.ClassNode node(String internal) throws Exception {
         try (var in = CompatMixinGateTest.class.getClassLoader().getResourceAsStream(internal + ".class")) {
             assertNotNull(in, internal);
