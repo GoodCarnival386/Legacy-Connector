@@ -97,3 +97,49 @@ if (tick > 40 && tick <= 160 && tick % 5 == 0 && blPlayer != null) blRun("lag", 
   blLevel().getAllEntities().forEach(function (e) { all++; if ("" + BL_BIR.ENTITY_TYPE.getKey(e.getType()) == "thebetweenlands:swamp_hag") real++; });
   blOut("lag tick " + tick + ": mod count for hag=" + ec.get(Hag.class) + " real hags in level=" + real + " entities in level=" + all);
 });
+
+// persistence census (#316): of the Betweenlands creatures standing in the level, how many are persistent (never despawn) and how old (ticks since they
+// were added), at 300 / 600 / 900. A generation-spawned entity comes back from its chunk's saved copy; 1.12 let such creatures despawn.
+if ((tick == 300 || tick == 600 || tick == 900) && blPlayer != null) blRun("persist", function () {
+  var n = 0, persistent = 0, far = 0, farPersistent = 0, byType = {};
+  var px = blPlayer.getX(), pz = blPlayer.getZ();
+  blLevel().getAllEntities().forEach(function (e) {
+    if (!(e instanceof Java.type("net.minecraft.world.entity.Mob"))) return;
+    var id = "" + BL_BIR.ENTITY_TYPE.getKey(e.getType());
+    if (id.indexOf("thebetweenlands:") != 0) return;
+    n++;
+    var pr = e.isPersistenceRequired();
+    if (pr) { persistent++; byType[id] = (byType[id] || 0) + 1; }
+    var d = Math.sqrt((e.getX() - px) * (e.getX() - px) + (e.getZ() - pz) * (e.getZ() - pz));
+    if (d > 128) { far++; if (pr) farPersistent++; }
+  });
+  blOut("persistence tick " + tick + ": mobs=" + n + " persistent=" + persistent + " beyond128=" + far + " of which persistent=" + farPersistent + " persistentByType=" + JSON.stringify(byType));
+});
+
+// eligible set vs the mod's map vs the level (#316): every 20 ticks from 41 to 700: size of the spawner's eligible chunk set (updateSpawnerChunks),
+// the sum of its per-type map (rebuilt each tick from chunk.getEntityLists of those chunks), the living BL mobs the level holds in those chunks,
+// in the whole level, and the generator-spawned entities still pending (World.PENDING).
+if (tick > 40 && tick <= 700 && tick % 20 == 0 && blPlayer != null) blRun("eligible", function () {
+  var AMS = Java.type("thebetweenlands.common.world.biome.spawning.AreaMobSpawner");
+  var WMS = Java.type("thebetweenlands.common.world.biome.spawning.WorldMobSpawner");
+  var fe = AMS.class.getDeclaredField("eligibleChunksForSpawning"); fe.setAccessible(true);
+  var fc = AMS.class.getDeclaredField("entityCounts"); fc.setAccessible(true);
+  var set = fe.get(WMS.INSTANCE), ec = fc.get(WMS.INSTANCE);
+  var keys = {}, n = 0;
+  set.forEach(function (p) { keys[p.x + "," + p.z] = true; n++; });
+  var sum = 0;
+  var vals = ec.values();
+  for (var i = 0; i < vals.length; i++) sum += vals[i];
+  var inSet = 0, total = 0, within8 = 0;
+  var pcx = Math.floor(blPlayer.getX()) >> 4, pcz = Math.floor(blPlayer.getZ()) >> 4;
+  blLevel().getAllEntities().forEach(function (e) {
+    if (!(e instanceof Java.type("net.minecraft.world.entity.Mob"))) return;
+    total++;
+    var cx = Math.floor(e.getX()) >> 4, cz = Math.floor(e.getZ()) >> 4;
+    if (keys[cx + "," + cz]) inSet++;
+    if (Math.abs(cx - pcx) <= 8 && Math.abs(cz - pcz) <= 8) within8++;
+  });
+  var pend = -1;
+  try { var pf = Java.type("legacyconnector.v1_12_2.net.minecraft.world.World").class.getDeclaredField("PENDING"); pf.setAccessible(true); pend = pf.get(null).size(); } catch (x) { pend = "?" + x; }
+  blOut("eligible tick " + tick + ": set=" + n + " mapSum=" + sum + " mobsInSet=" + inSet + " mobsWithin8=" + within8 + " mobsInLevel=" + total + " pending=" + pend);
+});

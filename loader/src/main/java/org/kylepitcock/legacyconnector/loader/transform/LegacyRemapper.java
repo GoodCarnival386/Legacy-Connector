@@ -103,7 +103,12 @@ public final class LegacyRemapper extends Remapper {
     }
 
     /** Member renames of a forward version (1.6.4 to 1.7.10 names), null for the others. */
-    private final ForwardMembers members;
+    private ForwardMembers members;
+
+    /** Member renames of a source version hosted as another one (1.8.9 on 1.12.2: {@code getConfigurationManager} is {@code getPlayerList}); wins over the host's own. */
+    public void sourceMembers(ForwardMembers table) {
+        if (table != null && !table.isEmpty()) this.members = table;
+    }
 
     /** The MCP name of a (possibly notch-named) legacy class, as the forward tables and the 1.6.4 hierarchy data use them. */
     private String legacyClass(String name) {
