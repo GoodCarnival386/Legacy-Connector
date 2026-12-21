@@ -627,6 +627,24 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
         return out;
     }
 
+    /** Whether any recipe category has a recipe with {@code stack} as an input or an output (failures count as used: nothing gets hidden). */
+    private static boolean usedByRecipes(IJeiRuntime runtime, net.neoforged.neoforge.fluids.FluidStack stack) {
+        try {
+            var focuses = runtime.getJeiHelpers().getFocusFactory();
+            for (var role : new mezz.jei.api.recipe.RecipeIngredientRole[] {mezz.jei.api.recipe.RecipeIngredientRole.INPUT,
+                    mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT}) {
+                var focus = focuses.createFocus(role, NeoForgeTypes.FLUID_STACK, stack);
+                try (var categories = runtime.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get()) {
+                    if (categories.findAny().isPresent()) return true;
+                }
+            }
+            return false;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("JEI recipe lookup for a placeholder fluid failed: {}", e.toString());
+            return true;
+        }
+    }
+
     /**
      * The modern stacks a hidden 1.12 stack stands for. JEI 1.12 hid exactly that subtype, or every subtype for the wildcard metadata; a subtype
      * that has no modern item of its own (never listed, so never shown) hides nothing, where converting it would hide the item's base variant
@@ -654,7 +672,15 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s && !s.isEmpty()) items.addAll(hiddenStacks(s));
             else if (o instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack f) fluids.add(FluidBridge1122.toModern(f));
         }
-        fluids.addAll(untaggedStackDependentFluids());
+        for (var placeholder : untaggedStackDependentFluids()) {
+            // JEI's hiding is global: a hidden ingredient also leaves every recipe slot it sits in, and takes the matching entries of the index-linked
+            // slots with it (the Fluid Transposer's bottle fills lost their potion entry, #311). Only a placeholder no recipe uses is hidden, and its
+            // bucket with it, so the fluid and its bucket follow one rule.
+            if (usedByRecipes(runtime, placeholder)) continue;
+            fluids.add(placeholder);
+            var bucket = placeholder.getFluid().getBucket();
+            if (bucket != net.minecraft.world.item.Items.AIR) items.add(new net.minecraft.world.item.ItemStack(bucket));
+        }
         try {
             if (!items.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, items);
             if (!fluids.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(NeoForgeTypes.FLUID_STACK, fluids);
