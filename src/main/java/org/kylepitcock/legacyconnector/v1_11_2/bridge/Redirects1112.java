@@ -108,7 +108,71 @@ public final class Redirects1112 {
     public static List<IRecipe> getRecipeList(Object manager) {
         List<IRecipe> out = new ArrayList<>();
         for (IRecipe r : CraftingManager.REGISTRY) out.add(r);
-        return out;
+        return new WriteThroughRecipes(out);
+    }
+
+    /**
+     * What {@code getRecipeList()} returns: a snapshot that writes through. Mods add to it ({@code getRecipeList().add(recipe)}, Botania's recipe helpers
+     * read the new recipe back with {@code get(size - 1)}) or remove from it, and the registry follows.
+     */
+    private static final class WriteThroughRecipes extends java.util.AbstractList<IRecipe> {
+        private final List<IRecipe> data;
+
+        WriteThroughRecipes(List<IRecipe> data) {
+            this.data = data;
+        }
+
+        @Override
+        public IRecipe get(int index) {
+            return data.get(index);
+        }
+
+        @Override
+        public int size() {
+            return data.size();
+        }
+
+        @Override
+        public boolean add(IRecipe recipe) {
+            addRecipe(recipe);
+            return data.add(recipe);
+        }
+
+        @Override
+        public void add(int index, IRecipe recipe) {
+            addRecipe(recipe);
+            data.add(Math.min(index, data.size()), recipe);
+            modCount++;
+        }
+
+        /** {@code set(i, recipe)}: the new recipe replaces the old one under its registry name. */
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public IRecipe set(int index, IRecipe recipe) {
+            IRecipe old = data.get(index);
+            if (recipe != null && old != null && old.getRegistryName() != null) {
+                IForgeRegistry registry = GameRegistry.findRegistry((Class) IRecipe.class);
+                ResourceLocation name = old.getRegistryName();
+                // the registry keeps the first of two registrations under one name: free the name first
+                if (recipe != old && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
+                recipe.setRegistryName(name);
+                registry.register(recipe);
+            } else if (recipe != null) {
+                addRecipe(recipe);
+            }
+            return data.set(index, recipe);
+        }
+
+        @Override
+        public IRecipe remove(int index) {
+            IRecipe r = data.remove(index);
+            modCount++;
+            if (r != null && r.getRegistryName() != null
+                    && GameRegistry.findRegistry(IRecipe.class) instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) {
+                m.remove(r.getRegistryName());
+            }
+            return r;
+        }
     }
 
     /** {@code CraftingManager.getInstance().addRecipe(ItemStack, Object...)}; the return value (ShapedRecipes in 1.11) is not available, null. */
