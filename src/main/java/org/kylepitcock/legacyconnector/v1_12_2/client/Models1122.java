@@ -623,7 +623,8 @@ public final class Models1122 {
                         World world = level == null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
                         EntityLivingBase living = entity == null ? null
                                 : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(entity) instanceof EntityLivingBase l ? l : null;
-                        IBakedModel result = overrides.handleItemState(legacy, Stacks1122.fromModern(stack), world, living);
+                        // the hand's own legacy stack when the stack is held: getters compare it with the active stack by identity
+                        IBakedModel result = overrides.handleItemState(legacy, ItemProperties1122.stackFor(stack, entity, living), world, living);
                         return result == null || result == legacy ? model : modern(result);
                     } catch (RuntimeException | LinkageError e) {
                         RenderErrors1122.report("resolving a legacy model's item overrides", e);
