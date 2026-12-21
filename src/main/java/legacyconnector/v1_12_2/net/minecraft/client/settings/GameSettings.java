@@ -441,10 +441,9 @@ public class GameSettings {
      */
     public static void mcc$set$guiScale(GameSettings s, int v) {
         try {
-            var mc = mc();
-            org.kylepitcock.legacyconnector.v1_12_2.client.LegacyGuiScale.write(v, mc::tell, GameSettings::mcc$modernGuiScale, value -> {
+            org.kylepitcock.legacyconnector.v1_12_2.client.LegacyGuiScale.writeDeferred(v, GameSettings::mcc$modernGuiScale, value -> {
                 try {
-                    mc.options.guiScale().set(value);
+                    mc().options.guiScale().set(value);
                 } catch (RuntimeException | LinkageError e) {
                     // an option the game refuses stays as it was
                 }
@@ -539,10 +538,9 @@ public class GameSettings {
      */
     public static void mcc$set$ambientOcclusion(GameSettings s, int v) {
         try {
-            var mc = mc();
-            org.kylepitcock.legacyconnector.v1_12_2.client.DeferredOption.AMBIENT_OCCLUSION.write(v, mc::tell, GameSettings::mcc$modernAmbientOcclusion, value -> {
+            org.kylepitcock.legacyconnector.v1_12_2.client.DeferredOption.AMBIENT_OCCLUSION.writeDeferred(v, GameSettings::mcc$modernAmbientOcclusion, value -> {
                 try {
-                    mc.options.ambientOcclusion().set(value != 0);
+                    mc().options.ambientOcclusion().set(value != 0);
                 } catch (RuntimeException | LinkageError e) {
                     // no level renderer yet
                 }

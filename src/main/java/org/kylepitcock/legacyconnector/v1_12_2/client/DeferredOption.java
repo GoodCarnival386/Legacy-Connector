@@ -35,6 +35,14 @@ public final class DeferredOption {
         defer.accept(() -> flush(modern, apply));
     }
 
+    /**
+     * {@link #write} deferred to the next task of the render thread. Client only; the shim's GameSettings calls this rather than passing the
+     * game's {@code Minecraft} itself (a shim class must verify on a dedicated server, ShimClientTypesTest).
+     */
+    public void writeDeferred(int value, IntSupplier modern, IntConsumer apply) {
+        write(value, task -> net.minecraft.client.Minecraft.getInstance().tell(task), modern, apply);
+    }
+
     void flush(IntSupplier modern, IntConsumer apply) {
         scheduled = false;
         Integer p = pending;

@@ -23,6 +23,11 @@ public final class LegacyGuiScale {
         DeferredOption.GUI_SCALE.write(Math.max(0, value), defer, modern, apply);
     }
 
+    /** {@link #write} deferred to the next task of the render thread (client only). */
+    public static void writeDeferred(int value, IntSupplier modern, IntConsumer apply) {
+        DeferredOption.GUI_SCALE.writeDeferred(Math.max(0, value), modern, apply);
+    }
+
     /** Tests only. */
     static void reset() {
         DeferredOption.GUI_SCALE.reset();
