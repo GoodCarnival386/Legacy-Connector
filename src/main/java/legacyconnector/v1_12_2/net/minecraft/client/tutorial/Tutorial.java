@@ -2,7 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.tutorial;
 
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.client.Minecraft;
-import legacyconnector.v1_12_2.net.minecraft.client.MouseHelper;
+import legacyconnector.v1_12_2.net.minecraft.util.MouseHelper;
 import legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.MovementInput;

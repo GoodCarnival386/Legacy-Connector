@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -200,6 +201,20 @@ class JarTest(unittest.TestCase):
             old, new = self.jars(d, "1.4.7/forestry-A-2.0.0.11.jar", "1.12.2/forestry_1.12.2-5.8.2.427.jar")
             self.assertEqual(self.find("forestry", [d], "1.4.7"), (old, ""))
             self.assertEqual(self.find("forestry", [d], "1.12.2"), (new, ""))
+
+    def test_underscore_and_hyphen_folder_spellings(self):
+        """A folder named 1_2_5 or 1-4-7 marks its jars like 1.2.5 and 1.4.7 (a 1.4.7 line never takes the 1.2.5 build); a folder name that only
+        contains a version-like run (test-mods-1122) marks nothing."""
+        with tempfile.TemporaryDirectory() as d:
+            old, new, b173 = self.jars(d, "pool/1_2_5/RedPowerCore-2.0pr5b2.zip", "pool/1-4-7/RedPowerCore-2.0pr6.zip",
+                                       "pool/b1_7_3/RedPowerCore-x.zip")
+            self.assertEqual(client.jar_version(old), "1.2.5")
+            self.assertEqual(client.jar_version(new), "1.4.7")
+            self.assertEqual(client.jar_version(b173), "b1.7.3")
+            self.assertEqual(self.find("RedPowerCore", [d], "1.4.7"), (new, ""))
+            self.assertEqual(self.find("RedPowerCore", [d], "1.2.5"), (old, ""))
+            (plain,) = self.jars(d, "test-mods-1122/Some-mod.jar")
+            self.assertIsNone(client.jar_version(plain))
 
     def test_file_name_marks_the_version(self):
         """No version folders: the file name's first Minecraft version token decides; a family token (1.12) serves 1.12.2, and a mod's own
@@ -532,6 +547,39 @@ class KillTest(unittest.TestCase):
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
+class MemoryTest(unittest.TestCase):
+    """The free-memory guard reads physical free memory on Windows too, and a client start waits for it."""
+
+    def test_windows_reads_free_physical_memory(self):
+        calls = []
+
+        class Done:
+            stdout = "6291456\r\n"   # KB
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return Done()
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertEqual(client.free_gb(), 6.0)
+        self.assertIn("FreePhysicalMemory", calls[0][-1])
+
+    def test_unreadable_memory_does_not_block(self):
+        def run(cmd, **kw):
+            raise OSError("no powershell")
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertIsNone(client.free_gb())
+
+    def test_start_waits_until_enough_is_free(self):
+        readings = iter([4.0, 5.9, 7.5])
+        sleeps = []
+        with unittest.mock.patch.object(client, "free_gb", lambda: next(readings)), \
+                unittest.mock.patch.object(client.time, "sleep", sleeps.append), contextlib.redirect_stderr(io.StringIO()):
+            client.wait_for_memory(6)
+        self.assertEqual(sleeps, [60, 60])
 
 
 if __name__ == "__main__":

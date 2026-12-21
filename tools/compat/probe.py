@@ -29,7 +29,7 @@ maintainer, client and corpus entries (a real run of the same mod always wins) a
 Every run is also appended to docs/data/probe.json (counts + per-mod list), which the pie chart page docs/probe.html shows.
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
-import argparse, datetime, glob, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
+import argparse, datetime, glob, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import compact_mods, engine_mods, load_path, native_lookup, soft_links  # noqa: E402
@@ -183,6 +183,42 @@ def not_translated(jar):
     return ""
 
 
+def _lang_provider_manifest(data):
+    """FMLModType: LANGPROVIDER in a jar manifest (LegacyModLocator.langProviderManifest)."""
+    for line in data.decode("utf-8", "replace").splitlines():
+        k, _, v = line.partition(":")
+        if k.strip() == "FMLModType" and v.strip() == "LANGPROVIDER":
+            return True
+    return False
+
+
+def _nested_lang_provider(z, depth):
+    for n in z.namelist():
+        if n == "META-INF/MANIFEST.MF" and _lang_provider_manifest(z.read(n)):
+            return True
+        if depth < 3 and n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+            try:
+                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                    if _nested_lang_provider(inner, depth + 1):
+                        return True
+            except Exception:
+                continue
+    return False
+
+
+def language_provider(jar):
+    """A Forge-era FML language provider (FMLModType LANGPROVIDER, in the jar or nested under META-INF/jarjar/: Kotlin for Forge 4.x, Scalable Cats Force).
+    NeoForge 1.21.1 has no such mod type: the game claims the jar without loading it (LegacyModLocator.forgeLanguageProvider) and the mods written for that
+    language run on the provider's NeoForge 1.21.1 build (Forge1201Holdbacks), so the jar's own link result says nothing. A neoforge.mods.toml jar is not one."""
+    try:
+        with zipfile.ZipFile(jar) as z:
+            if "META-INF/neoforge.mods.toml" in z.namelist():
+                return False
+            return _nested_lang_provider(z, 0)
+    except Exception:
+        return False
+
+
 def dotted(kind, sym):
     """A gap report symbol (internal names, descriptors) as the dotted name probe.py classifies by prefix."""
     if kind != "class":
@@ -268,7 +304,7 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             if row and row["native"]:
                 rec["hasNative"] = True
                 rec["nativeUrl"] = native_lookup.url_of(row)
-        if info and all(m["id"].lower() in native_libraries() for m in info):
+        if (info and all(m["id"].lower() in native_libraries() for m in info)) or language_provider(j):
             rec["result"] = "obsolete"   # a library with a native 1.21.1 build of the same mod id: the layer skips this jar (NativeLibraries1201), the native build is what runs
             rec["hasNative"] = True
             rec["nativeLibrary"] = True
