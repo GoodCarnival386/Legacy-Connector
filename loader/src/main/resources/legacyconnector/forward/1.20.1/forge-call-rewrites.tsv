@@ -318,6 +318,7 @@ net/minecraft/client/renderer/entity/EntityRenderers.register(Lnet/minecraft/wor
 # --- END ATM8 client gaps
 # mc1165-render: a mod file's locator (Forge 36-1.18 getLocator, 1.19-1.20 getProvider) and FML's naming function (names are translated before mods run)
 net/neoforged/fml/loading/moddiscovery/ModFile.getLocator()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModLocator;	Early.modFileLocator
+net/neoforged/neoforgespi/language/IModInfo$ModVersion.isMandatory()Z	Early.modVersionMandatory
 net/neoforged/neoforgespi/locating/IModFile.getLocator()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModLocator;	Early.modFileLocator
 net/neoforged/fml/loading/moddiscovery/ModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider
 net/neoforged/neoforgespi/locating/IModFile.getProvider()Llegacyconnector/v1_20_1/net/minecraftforge/forgespi/locating/IModProvider;	Early.modFileProvider

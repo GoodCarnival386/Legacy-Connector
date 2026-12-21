@@ -425,6 +425,14 @@ public final class Early1201 {
         return legacyconnector.v1_20_1.net.minecraftforge.forgespi.locating.IModLocator.FILES;
     }
 
+    /**
+     * {@code IModInfo.ModVersion.isMandatory()} (Forge 1.19 and 1.20): NeoForge's dependency has a type instead; a required one is the old mandatory one.
+     * Mods ask it of every loaded mod's dependencies, native mods' included (a mixin config plugin checking what is installed).
+     */
+    public static boolean modVersionMandatory(net.neoforged.neoforgespi.language.IModInfo.ModVersion version) {
+        return version.getType() == net.neoforged.neoforgespi.language.IModInfo.DependencyType.REQUIRED;
+    }
+
     /** {@code IModFile.getLocator()}, the same. */
     public static legacyconnector.v1_20_1.net.minecraftforge.forgespi.locating.IModLocator modFileLocator(net.neoforged.neoforgespi.locating.IModFile file) {
         return legacyconnector.v1_20_1.net.minecraftforge.forgespi.locating.IModLocator.FILES;
