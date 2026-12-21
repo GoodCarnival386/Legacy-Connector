@@ -62,6 +62,7 @@ __pycache__/
 /test-mods-1201-batch*/
 /run-survey-main/
 test-mods-mcarchive/
+test-mods-132/
 run-verify/
 test-mods-dantdm/
 tools/dev/verify/suites/zz-*
