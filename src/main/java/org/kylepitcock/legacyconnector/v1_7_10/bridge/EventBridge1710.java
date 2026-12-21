@@ -611,6 +611,12 @@ public final class EventBridge1710 {
             forge().post(legacy);
             e.setNewFovModifier(legacy.newfov);
         });
+        // a mod dimension's generator belongs to the level that loads with it (two levels of one id: the named key and the old dim_<id>),
+        // bound before the mods' WorldEvent.Load
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (LevelEvent.Load e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
+                    && sl.getChunkSource().getGenerator() instanceof org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g) g.bind(sl);
+        });
         gameBus.addListener((LevelEvent.Load e) -> worldEvent(e.getLevel(), WorldEvent.Load::new));
         gameBus.addListener((LevelEvent.Unload e) -> worldEvent(e.getLevel(), WorldEvent.Unload::new));
         gameBus.addListener((LevelEvent.Save e) -> worldEvent(e.getLevel(), WorldEvent.Save::new));
