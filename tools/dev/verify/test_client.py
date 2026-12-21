@@ -284,6 +284,10 @@ class KillTest(unittest.TestCase):
         self.assertEqual(self.run_kill(procs, "/g/a"), [11])
         self.assertEqual(self.run_kill(procs, "/g/a-1122"), [12])
 
+    def test_other_direct_client_survives_when_own_has_exited(self):
+        procs = [(12, "java -Dx=/r/build @/g/a-1122/.lc-launch/screenshotTestRunProgramArgs.txt")]
+        self.assertEqual(self.run_kill(procs, "/g/a"), [])
+
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
