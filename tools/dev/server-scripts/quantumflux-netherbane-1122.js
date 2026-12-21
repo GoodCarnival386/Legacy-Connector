@@ -27,13 +27,19 @@ if (tick == 60 && nbPlayer != null) nbRun("toss", function () {
   var item = nbPlayer.drop(stack, true, true);
   nbOut("drop returned " + item);
 });
+function nbLegacy(e) {
+  try {
+    var w = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(e);
+    return w.getClass().getName() + " item=" + w.getItem() + " dead=" + w.isDead + " age=" + w.age;
+  } catch (x) { return "unreadable " + x; }
+}
 if (nbT0 > 0 && (tick - nbT0) % 100 == 0 && tick - nbT0 <= 900) nbRun("census", function () {
   var lvl = nbPlayer.level(), p = nbPlayer.blockPosition();
   var box = new (Java.type("net.minecraft.world.phys.AABB"))(p.getX() - 40, 0, p.getZ() - 40, p.getX() + 40, 255, p.getZ() + 40);
   var counts = {};
   lvl.getAllEntities().forEach(function (e) {
     if (!box.contains(e.getX(), e.getY(), e.getZ())) return;
-    var id = "" + NB_BIR.ENTITY_TYPE.getKey(e.getType()) + (e instanceof Java.type("net.minecraft.world.entity.item.ItemEntity") ? "[" + e.getItem() + " class=" + e.getClass().getSimpleName() + "]" : "");
+    var id = "" + NB_BIR.ENTITY_TYPE.getKey(e.getType()) + (e instanceof Java.type("net.minecraft.world.entity.item.ItemEntity") ? "[" + e.getItem() + " class=" + e.getClass().getSimpleName() + " legacy=" + nbLegacy(e) + "]" : "");
     counts[id] = (counts[id] || 0) + 1;
   });
   nbOut("tick +" + (tick - nbT0) + ": " + JSON.stringify(counts));
