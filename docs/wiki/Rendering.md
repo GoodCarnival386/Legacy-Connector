@@ -252,6 +252,24 @@ of the current phase (the emulation's own fixed-function programs, see "Fixed-fu
 level render). The adaptations below apply only while a shader pack is in use and can be switched off with `render.irisCompat`
 (see [Configuration](Configuration.md)); Iris is optional and only reached by reflection (`compat/IrisState`). Legacy exponential fog of the GL_EXP2 kind reaches a pack as OptiFine's `fogMode`/`fogDensity` (`IrisExpFogMixin`, a `@Pseudo` mixin that does nothing without Iris); GL_EXP has no Iris equation and stays the linear look-alike.
 
+**Alpha test and fog per draw (`compat/IrisFixedState`).** A legacy render state's own alpha test and fog (1.16.5 render types' alpha and fog
+shards; the 1.7.10 path's `glAlphaFunc` and the fog legacy code set for its world geometry) reach the pack program that draws it through the
+uniforms OptiFine packs read: after the program's `apply()` the layer reads back what the program uploaded, writes the legacy values over it and
+writes the program's own values back right after the draw, so nothing reaches the frame's other draws with that program (Iris uploads `fogColor`
+once per frame). Alpha goes to `alphaTestRef` (Iris also names it `iris_currentAlphaTest`), which a pack uses as "discard below": `GL_GEQUAL r`
+is `r`, `GL_GREATER r` the next float above `r`, `GL_ALWAYS` 0, and `GL_NEVER` skips the draw, all exact for a pack that reads it; `GL_LESS`,
+`GL_LEQUAL`, `GL_EQUAL` and `GL_NOTEQUAL` have no such form and keep the pack's test (partial, in the degraded report). Iris also compiles a
+cut-off of its own into each program (`ExtendedShader.apply` sets `alphaTestRef` to its `ShaderKey`'s 1e-4 or 0.1): where that is stricter
+than the legacy test the fragments between the two are lost (reported). Fog goes to `fogMode` as GL's own value (`GL_LINEAR`, `GL_EXP`,
+`GL_EXP2`; 0 for no fog, as Iris writes it), `fogStart`, `fogEnd`, `fogDensity` and `fogColor`, and to Iris's `iris_FogStart/End/Color`;
+`iris_FogDensity` knows only linear and EXP2, so GL_EXP of density k goes there as EXP2 of k / sqrt(ln 2), equal where both are 1/2
+(d = ln 2 / k) and different away from it (reported). A pack that declares none of these hardcodes its own discards and fog: Complementary
+Reimagined r5.10.1 reads none of `alphaTestRef`, `fogMode`, `fogStart`, `fogEnd`, `fogDensity`, so there the legacy state cannot reach it (a
+shader-pack limit, listed as "shader pack does not read the state", not as a loss). Seen in a client, scenario `fixed1165-pack`: exact (upper quad
+of alpha 0.3 dropped by GL_GREATER 0.5, a wall fogged to the type's own colour, the next wall drawn by the same program unfogged) plain, with
+Sodium and with Iris and the test pack `tools/dev/verify/shaderpacks/lc-fixed-state-probe` (reads the OptiFine uniforms); with Complementary no
+crash and the next wall unchanged. The 1.7.10 path's hand-off is not yet seen in a client.
+
 | Legacy path | Without a shader pack | With a shader pack (Iris program) |
 | --- | --- | --- |
 | ISBRH blocks (`IsbrhBlockModel`) | baked quads through `ModelData`, cutout and translucent passes | the same: Sodium calls `getModelData` with its `LevelSlice`, `getRenderTypes` and `getQuads` with the data and each type (`NeoForgeModelAccess`) → gbuffers_terrain / water |
