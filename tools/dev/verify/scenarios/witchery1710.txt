@@ -86,4 +86,37 @@ wait 30
 expect ^screen \S+$ :: (function(){var s=mc.screen;if(s==null)return 'screen none';var f=s.getClass().getDeclaredFields();for(var i=0;i<f.length;i++){if(f[i].getName()=='legacy'){f[i].setAccessible(true);var v=f[i].get(s);return 'screen '+(v==null?s.getClass().getName():v.getClass().getName());}}return 'screen '+s.getClass().getName();})()
 shot brew-book
 expect ^alive$ :: (function(){mc.setScreen(null);return mc.level != null && mc.player != null ? 'alive' : 'gone';})()
+# 5. the leech chest (ItemMutator.isMutatableLeechChest): an empty leech chest with a poppy on each of its four sides and water below; the sprig
+#    turns the four poppies into blood roses.
+cmd /fill -6 149 -6 6 156 6 minecraft:air
+cmd /fill -2 149 -2 2 149 2 minecraft:stone
+cmd /setblock 0 149 0 minecraft:water
+cmd /setblock 1 149 0 minecraft:dirt
+cmd /setblock -1 149 0 minecraft:dirt
+cmd /setblock 0 149 1 minecraft:dirt
+cmd /setblock 0 149 -1 minecraft:dirt
+cmd /setblock 1 150 0 minecraft:poppy
+cmd /setblock -1 150 0 minecraft:poppy
+cmd /setblock 0 150 1 minecraft:poppy
+cmd /setblock 0 150 -1 minecraft:poppy
+cmd /tp @s 0.5 149 -3.5 0 25
+wait 10
+expect ^leech chest true poppies 4 used true roses 4$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');w.setBlock(0,150,0,W.Blocks.LEECH_CHEST,0,3);var chest=w.getBlock(0,150,0)==W.Blocks.LEECH_CHEST;var d=[[1,0],[-1,0],[0,1],[0,-1]];var k=0;for(var i=0;i<4;i++)if(w.getBlock(d[i][0],150,d[i][1])==Bl.red_flower)k++;var used=W.Items.MUTATING_SPRIG.onItemUseFirst(new S(W.Items.MUTATING_SPRIG),p,w,0,150,0,1,0.5,1.0,0.5);var r=0;for(var i=0;i<4;i++)if(w.getBlock(d[i][0],150,d[i][1])==W.Blocks.BLOOD_ROSE)r++;out='leech chest '+chest+' poppies '+k+' used '+used+' roses '+r;}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 10
+shot leech-roses
+# 6. looks from the report: Spanish moss hangs on a log side like a vine (not a full block), the trapped plants look like flowers (no missing
+#    texture), and the brew, brew bag, moss and trapped plant icons in the hotbar. Judge the shots "plants" and "hotbar-items".
+cmd /fill -6 149 -6 6 156 6 minecraft:air
+cmd /fill -3 149 1 3 149 1 minecraft:grass_block
+cmd /setblock 0 150 3 minecraft:oak_log
+cmd /setblock 0 151 3 minecraft:oak_log
+cmd /tp @s 0.5 149 -1.5 0 15
+wait 10
+expect ^moss \S+ full false plants [1-9]$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var M=W.Blocks.SPANISH_MOSS;var meta=-1;for(var m=1;m<16&&meta<0;m*=2){w.setBlock(0,151,2,M,m,3);if(w.getBlock(0,151,2)==M&&w.getBlockMetadata(0,151,2)==m)meta=m;}var lv=server.overworld();var P=Java.type('net.minecraft.core.BlockPos');var pos=new P(0,151,2);var st=lv.getBlockState(pos);var sh=st.getShape(lv,pos);var full=st.isCollisionShapeFullBlock(lv,pos)||(!sh.isEmpty()&&sh.bounds().getSize()>=0.99);var n=0;for(var x=-3;x<=3;x+=2){w.setBlock(x,150,1,W.Blocks.TRAPPED_PLANT,(x+3)/2,3);if(w.getBlock(x,150,1)==W.Blocks.TRAPPED_PLANT)n++;}out='moss '+st.getBlock().builtInRegistryHolder().key().location()+'/'+meta+' full '+full+' plants '+n;}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 10
+shot plants
+expect ^hotbar 4$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var inv=p.inventory;var items=[new S(W.Items.BREW),new S(W.Items.BREW_BAG),new S(W.Blocks.SPANISH_MOSS),new S(W.Blocks.TRAPPED_PLANT)];var n=0;for(var i=0;i<items.length;i++){inv.setInventorySlotContents(i+1,items[i]);if(inv.getStackInSlot(i+1)!=null)n++;}out='hotbar '+n;}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+slot 1
+wait 10
+shot hotbar-items
 logabsent witchery107 error
