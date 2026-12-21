@@ -784,7 +784,7 @@ public class GameSettings {
         if (code == 0 || code < 0 && org.kylepitcock.legacyconnector.core.input.MouseButtons.fromLegacyBinding(code) < 0) return false;
         try {
             long window = mc().getWindow().getWindow();
-            if (code < 0) return org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, code + 100) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            if (code < 0) return org.kylepitcock.legacyconnector.core.input.MouseButtons.down(window, code + 100);
             int glfw = org.kylepitcock.legacyconnector.v1_7_10.client.KeyCodes.toGlfw(code);
             return glfw > 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, glfw); // a code without a key: asking GLFW logs "Invalid key"
         } catch (RuntimeException | LinkageError e) {
