@@ -83,6 +83,33 @@ public class BiomeGenBase {
         mcc$addVanillaMutations();
     }
 
+    /** Temperature, rainfall, snow and rain flags of each vanilla biome as the game made them, to tell what a mod changed later (see {@link #mcc$climateEdits}). */
+    private static final float[][] MCC_CLIMATE_BASE = new float[256][];
+
+    static {
+        for (int i = 0; i < biomeList.length; i++) {
+            BiomeGenBase b = biomeList[i];
+            if (b != null && b.mcc$owner == null) MCC_CLIMATE_BASE[i] = new float[] {b.temperature, b.rainfall, b.enableSnow ? 1F : 0F, b.enableRain ? 1F : 0F};
+        }
+    }
+
+    /**
+     * The vanilla biomes whose climate a mod changed (1.7.10 mods wrote {@code temperature} and called {@code setEnableSnow()} on the game's own biomes):
+     * per biome {id, temperature, rainfall, hasPrecipitation (1/0), changed (1 when the temperature changed), changed rainfall, changed precipitation}.
+     */
+    public static List<float[]> mcc$climateEdits() {
+        List<float[]> out = new ArrayList<>();
+        for (int i = 0; i < biomeList.length; i++) {
+            float[] base = MCC_CLIMATE_BASE[i];
+            BiomeGenBase b = biomeList[i];
+            if (base == null || b == null || b.mcc$owner != null || b.biomeID != i) continue;
+            boolean precipBase = base[2] != 0F || base[3] != 0F, precip = b.enableSnow || b.enableRain;
+            boolean t = Float.compare(b.temperature, base[0]) != 0, r = Float.compare(b.rainfall, base[1]) != 0, p = precip != precipBase || (b.enableSnow && base[2] == 0F);
+            if (t || r || p) out.add(new float[] {i, b.temperature, b.rainfall, precip ? 1F : 0F, t ? 1F : 0F, r ? 1F : 0F, p ? 1F : 0F});
+        }
+        return out;
+    }
+
     /**
      * 1.7.10's mutated variants (Sunflower Plains, Flower Forest, Ice Plains Spikes, ...) at base id + 128, as its static initialiser made them: the
      * hills layer turns a biome into its variant where one is registered ({@code getBiome(id + 128) != null}), mods test those ids, and a mod biome
