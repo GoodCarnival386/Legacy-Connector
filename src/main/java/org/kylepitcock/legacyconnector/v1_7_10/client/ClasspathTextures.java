@@ -137,7 +137,11 @@ public final class ClasspathTextures {
         try {
             boolean gameHas = GAME_HAS.computeIfAbsent(key, k -> {
                 var mc = net.minecraft.client.Minecraft.getInstance();
-                ResourceLocation rl = ResourceLocation.tryBuild(Ids.namespace(domain), Ids.normalizePath(path));
+                // a 1.4.7 sheet bound as "/eloraam/machine/machine1.png" is "minecraft:/eloraam/...": without its leading slash, as
+                // TextureLocations.modern reads it (the packs log "Invalid segment ''" for a path that starts with one)
+                String p = Ids.normalizePath(path);
+                while (p.startsWith("/")) p = p.substring(1);
+                ResourceLocation rl = ResourceLocation.tryBuild(Ids.namespace(domain), p);
                 return mc == null || rl == null || mc.getResourceManager().getResource(rl).isPresent();
             });
             if (gameHas) return null;
