@@ -75,4 +75,27 @@ public final class ProbeClientGaps1192 {
     public static net.minecraft.server.packs.resources.PreparableReloadListener fontReloadListener(net.minecraft.client.gui.font.FontManager manager) {
         return manager;
     }
+
+    private static volatile net.minecraft.client.resources.ClientPackSource clientPackSource;
+
+    /**
+     * {@code Minecraft.getClientPackSource()} (1.19.3 dropped the field; the game builds its pack source once for the pack repository). A source for the
+     * same folder: mods asked it for the vanilla pack ({@code getVanillaPack()}), whose contents are the game's own.
+     */
+    public static net.minecraft.client.resources.ClientPackSource clientPackSource(Minecraft mc) {
+        net.minecraft.client.resources.ClientPackSource s = clientPackSource;
+        if (s == null) {
+            synchronized (ProbeClientGaps1192.class) {
+                s = clientPackSource;
+                if (s == null) clientPackSource = s = new net.minecraft.client.resources.ClientPackSource(mc.getResourcePackDirectory(), mc.directoryValidator());
+            }
+        }
+        return s;
+    }
+
+    /** 1.19.2's {@code BakedGlyph} took its three render types one by one (1.19.3 holds them in {@code GlyphRenderTypes}). */
+    public static net.minecraft.client.gui.font.GlyphRenderTypes glyphRenderTypes(net.minecraft.client.renderer.RenderType normal,
+            net.minecraft.client.renderer.RenderType seeThrough, net.minecraft.client.renderer.RenderType polygonOffset) {
+        return new net.minecraft.client.gui.font.GlyphRenderTypes(normal, seeThrough, polygonOffset);
+    }
 }

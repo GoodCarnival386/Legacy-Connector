@@ -2557,3 +2557,10 @@ net/minecraft/world/item/BlockItem	setBlockEntityData	(Lnet/minecraft/world/item
 net/minecraft/world/item/crafting/SimpleCookingSerializer	$get$defaultCookingTime	()I	Round6Compat	defaultCookingTime	-
 # a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
 net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-
+# ATM 8 lane (2026-12-21): the static neighbour danger check of 1.20.1 and older (1.20.5: a pathfinding context and coordinates)
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	checkNeighbourBlocks	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos$MutableBlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	PathfinderCompat1201	checkNeighbourBlocks	-
+# RenderedBuffer.isEmpty(): 1.21.1's build() answers null for a builder that got no vertices
+com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
+# a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
+net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
+com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-

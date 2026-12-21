@@ -150,3 +150,5 @@ com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioS
 net/minecraft/server/packs/ResourcePackFileNotFoundException	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourcePackFileNotFound1165	hand
 net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand
 net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	hand
+# 1.19.2's stitcher callback took the info and the atlas size (1.19.3: the entry and the place)
+net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStitcherLoader1192	hand
