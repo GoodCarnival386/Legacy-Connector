@@ -32,10 +32,13 @@ class VanillaPackets1201Test {
     void idsFollowEachDirectionsRegistrationOrder() {
         ClientboundSetTimePacket time = new ClientboundSetTimePacket(1234L, 5678L, true);
         assertEquals(ConnectionProtocol.PLAY, VanillaPackets1201.protocolOf(time));
-        int id = VanillaPackets1201.packetId(ConnectionProtocol.PLAY, PacketFlow.CLIENTBOUND, time);
+        int id = VanillaPackets1201.packetIdInt(ConnectionProtocol.PLAY, PacketFlow.CLIENTBOUND, time);
         assertTrue(id >= 0);
         assertEquals(time.type(), VanillaPackets1201.types(ConnectionProtocol.PLAY, PacketFlow.CLIENTBOUND).get(id));
-        assertEquals(-1, VanillaPackets1201.packetId(ConnectionProtocol.PLAY, PacketFlow.SERVERBOUND, time), "not a serverbound packet");
+        assertEquals(Integer.valueOf(id), VanillaPackets1201.packetId(ConnectionProtocol.PLAY, PacketFlow.CLIENTBOUND, time), "1.19's Integer form, same id");
+        // an unknown packet: 1.20.1's int form answers -1, 1.19's Integer form null
+        assertEquals(-1, VanillaPackets1201.packetIdInt(ConnectionProtocol.PLAY, PacketFlow.SERVERBOUND, time), "not a serverbound packet");
+        assertEquals(null, VanillaPackets1201.packetId(ConnectionProtocol.PLAY, PacketFlow.SERVERBOUND, time), "not a serverbound packet");
         assertEquals(ConnectionProtocol.LOGIN, VanillaPackets1201.protocolOf(new ServerboundHelloPacket("a", java.util.UUID.randomUUID())));
         assertEquals(ConnectionProtocol.PLAY, VanillaPackets1201.protocolOf(new ServerboundKeepAlivePacket(1L)), "a common packet counts as play");
     }

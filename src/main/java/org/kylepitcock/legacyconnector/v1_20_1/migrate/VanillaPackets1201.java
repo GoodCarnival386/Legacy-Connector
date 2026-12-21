@@ -100,6 +100,12 @@ public final class VanillaPackets1201 {
 
     /** {@code protocol.getPacketId(flow, packet)}: the packet's id in that protocol and direction, -1 when it has none there. */
     public static Integer packetId(ConnectionProtocol protocol, PacketFlow flow, Packet<?> packet) {
+        int id = packetIdInt(protocol, flow, packet);
+        return id < 0 ? null : id;   // 1.19's getPacketId: null for a packet the protocol does not know
+    }
+
+    /** 1.20.1's {@code int getPacketId(flow, packet)} (1.19.4 made it an int): -1 for a packet the protocol does not know. */
+    public static int packetIdInt(ConnectionProtocol protocol, PacketFlow flow, Packet<?> packet) {
         return types(protocol, flow).indexOf(packet.type());
     }
 

@@ -119,5 +119,11 @@ class Mc1201InheritedRenameTest {
         assertNotNull(t.calls.get("net/minecraft/server/packs/FilePackResources.$get$zipFile()Ljava/util/zip/ZipFile;"));
         assertNotNull(t.calls.get("net/minecraft/server/packs/repository/Pack.$set$required(Z)V"));
         assertNotNull(t.calls.get("net/minecraft/client/multiplayer/ClientLevel.addEntity(ILnet/minecraft/world/entity/Entity;)V"));
+        // the leftovers: shapes 1.20.1 still had (Forge's getSearchTreeManager, the int getPacketId), registry internals, DFU 6's optionalField
+        assertNotNull(t.calls.get("net/minecraft/network/ConnectionProtocol.getPacketId(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)I"));
+        assertNotNull(t.calls.get("net/minecraft/client/Minecraft.getSearchTreeManager()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry;"));
+        assertNotNull(t.calls.get("net/minecraft/core/MappedRegistry.$get$toId()Lit/unimi/dsi/fastutil/objects/Object2IntMap;"));
+        assertNotNull(t.calls.get("net/minecraft/core/MappedRegistry.$set$holdersInOrder(Ljava/util/List;)V"));
+        assertNotNull(t.calls.get("com/mojang/serialization/Codec.optionalField(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/MapCodec;"));
     }
 }

@@ -558,3 +558,5 @@ net/minecraft/util/HttpUtil	DOWNLOAD_EXECUTOR	Lcom/google/common/util/concurrent
 net/minecraft/tags/ItemTags	MUSIC_DISCS	Lnet/minecraft/tags/TagKey;	net/neoforged/neoforge/common/Tags$Items.MUSIC_DISCS	-	-
 # ChunkStatus.POST_FEATURES (the heightmaps a chunk keeps after features; 1.20.1 and older): 1.21.1 names the same set FINAL_HEIGHTMAPS
 net/minecraft/world/level/chunk/status/ChunkStatus	POST_FEATURES	Ljava/util/EnumSet;	FINAL_HEIGHTMAPS	-	-
+# 1.20.1 ItemTags.TOOLS (minecraft:tools): gone in 1.21.1; the layer ships the tag with its 1.20.1 contents (data/minecraft/tags/item/tools.json)
+net/minecraft/tags/ItemTags	TOOLS	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.tools
