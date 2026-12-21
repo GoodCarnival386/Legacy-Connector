@@ -68,7 +68,10 @@ public abstract class EntityLiving extends EntityLivingBase {
         this.tasks = new EntityAITasks();
         this.targetTasks = new EntityAITasks();
         // tasks mods add to a modern mob (vanilla's, or another mod's) run as its goals
-        if (modern instanceof org.kylepitcock.legacyconnector.mixin.MobGoalsAccess goals) {
+        // a vanilla mob on 1.7.10's old AI (zombie pigmen, spiders, endermen...: isAIEnabled false) never ran the task lists, so tasks a mod adds to it are no-ops there
+        // (Witchery adds a "target Elle" goal to every EntityZombie, which includes the pigman, and 1.7.10 pigmen ignored it); only vanilla types are skipped, other mods' mobs keep their goals
+        boolean oldAi = !isAIEnabled() && "minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(modern.getType()).getNamespace());
+        if (!oldAi && modern instanceof org.kylepitcock.legacyconnector.mixin.MobGoalsAccess goals) {
             this.tasks.mcc$host(goals.legacyconnector$goals(), false);
             this.targetTasks.mcc$host(goals.legacyconnector$targets(), true);
         }
