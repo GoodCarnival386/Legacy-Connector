@@ -205,6 +205,21 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void returnTypeBecameVoid_liquidBlockRendererTesselate() {
+        // 1.18.2 tesselate(...)Z answered whether it drew; 1.21.1 returns nothing. A TAIL hook (fluid particles) takes a returnable
+        String v = "Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;"
+                + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;";
+        ClassNode n = mixin("m/LiquidMixin", "net/minecraft/client/renderer/block/LiquidBlockRenderer");
+        handler(n, "renderFluid", "(" + v + CIR + ")V", "tesselate(" + v + ")Z");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "renderFluid$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + v + CI + ")V", w.desc);
+        assertEquals("tesselate(" + v + ")V", selector(w));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
     void droppedAndLeadingParameters_dropCustomDeathLootAndFinalizeSpawn() {
         ClassNode n = mixin("m/SkeletonMixin", "net/minecraft/world/entity/monster/Skeleton");
         handler(n, "onLoot", "(Lnet/minecraft/world/damagesource/DamageSource;IZ" + CI + ")V", "dropCustomDeathLoot(Lnet/minecraft/world/damagesource/DamageSource;IZ)V");
