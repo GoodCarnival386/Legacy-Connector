@@ -242,4 +242,18 @@ public final class Vertex1165 {
         stack.last().normal().set(normal);
         return stack.last();
     }
+
+    /**
+     * 1.16's {@code VertexBuffer.uploadLater(builder)} (gone in 1.17): on the render thread the builder's finished draw is uploaded at once; from
+     * another thread (a mod's chunk-meshing worker) the upload is queued for the render thread, which takes the draw then, as 1.16 did. The future
+     * completes when it is uploaded.
+     */
+    public static java.util.concurrent.CompletableFuture<Void> uploadLater(VertexBuffer vbo, CompatBufferBuilder builder) {
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.uploadVertexBuffer(vbo, builder);
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+        return java.util.concurrent.CompletableFuture.runAsync(() -> org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.uploadVertexBuffer(vbo, builder),
+                task -> RenderSystem.recordRenderCall(task::run));
+    }
 }
