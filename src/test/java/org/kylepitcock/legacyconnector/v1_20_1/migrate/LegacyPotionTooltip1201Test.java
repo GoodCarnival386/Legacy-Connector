@@ -51,7 +51,7 @@ class LegacyPotionTooltip1201Test {
     @Test
     void thePutBackWritesTheLines1211Writes() {
         // an amplifier (strong regeneration), a long duration (long fire resistance), none (water). Potions with attribute lines are left to the client
-        // scenarios (quark1192-potion-attributes, apotheosis1192-potion-tooltip): NeoForge's attribute lines read the client options, and which side
+        // scenarios (quark1192-tab-books, apotheosis1192-tooltip-markers): NeoForge's attribute lines read the client options, and which side
         // NeoForge believes it runs on is fixed by the first test class of the JVM
         for (var p : List.of(Potions.NIGHT_VISION, Potions.STRONG_REGENERATION, Potions.LONG_FIRE_RESISTANCE, Potions.WATER)) {
             ItemStack stack = potion(p);
