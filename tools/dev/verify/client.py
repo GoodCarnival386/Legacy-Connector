@@ -433,6 +433,9 @@ class Server:
             envf = os.path.join(ROOT, "build", "moddev", "serverSubTestLaunchEnv.txt")
             if r.returncode != 0 or not os.path.isfile(launch):
                 raise RuntimeError("writeServerSubTestLaunch failed (see %s)" % glog)
+        err = stale_launch_error(launch, "server")
+        if err:
+            raise RuntimeError(err)
         with open(launch, encoding="utf-8") as f:
             cmd = server_command([l.rstrip("\r\n") for l in f if l.strip()])
         env = dict(os.environ)
@@ -512,6 +515,14 @@ def run_scenario(sc, out_root):
         except RuntimeError as e:
             server.stop()
             return "FAIL", str(e)
+    launch = os.environ.get("LAUNCH_FILE", "")
+    if launch and os.path.isfile(launch):
+        err = stale_launch_error(launch, "client")
+        if err:
+            print(err, file=sys.stderr, flush=True)
+            if server is not None:
+                server.stop()
+            return "FAIL", err
     cl = Client(game_dir)
     # VERIFY_EXTRA: more Gradle properties for the client (-PembeddedLibs for a scenario with a native Scala provider, whose module the
     # layer's own Scala library on the development class path would otherwise clash with)
@@ -695,6 +706,67 @@ def lower_priority(root_pid, wait=180, quiet=False):
         if done:
             return
         time.sleep(3)
+
+
+def _argfile_tokens(path):
+    """The arguments of a java @argfile or written launch (one per line; a quoted line is one argument with its backslashes doubled)."""
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f.read().splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if len(line) >= 2 and line[0] == line[-1] == '"':
+                out.append(line[1:-1].replace("\\\\", "\\"))
+            else:
+                out.append(line)
+    return out
+
+
+def missing_launch_entries(launch):
+    """The class path entries a written java launch names that no longer exist: the -cp list and every line of the file
+    -DlegacyClassPath.file names (also inside @argfiles). Any Gradle call that rebuilds :loader:jar deletes the snapshot loader jar a kept
+    launch names, and the game then starts with no legacy mods at all, without an error."""
+    missing = []
+    seen = set()
+
+    def check(p):
+        p = p.strip()
+        if p and p not in seen:
+            seen.add(p)
+            if not os.path.exists(p):
+                missing.append(p)
+
+    def walk(path, depth):
+        toks = _argfile_tokens(path)
+        for i, a in enumerate(toks):
+            if a.startswith("@") and depth < 2:
+                if os.path.isfile(a[1:]):
+                    walk(a[1:], depth + 1)
+                else:
+                    missing.append(a[1:])
+            elif a in ("-cp", "-classpath", "--class-path") and i + 1 < len(toks):
+                for e in toks[i + 1].split(os.pathsep):
+                    check(e)
+            elif a.startswith("-DlegacyClassPath.file="):
+                f = a.split("=", 1)[1]
+                if not os.path.isfile(f):
+                    missing.append(f)
+                    continue
+                with open(f, encoding="utf-8") as cp:
+                    for e in cp.read().splitlines():
+                        check(e)
+    walk(launch, 0)
+    return missing
+
+
+def stale_launch_error(launch, what):
+    """None, or the error for a written launch that names files a later Gradle call deleted."""
+    missing = missing_launch_entries(launch)
+    if not missing:
+        return None
+    return ("the written %s launch %s is stale: %d class path entr%s no longer exist (first: %s); a Gradle call rebuilt the loader jar "
+            "since it was written. Rerun without REUSE (a fresh launch)" % (what, launch, len(missing), "y" if len(missing) == 1 else "ies", missing[0]))
 
 
 def prepare_launch(out_root, servers=False):

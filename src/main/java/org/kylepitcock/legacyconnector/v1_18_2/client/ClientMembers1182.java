@@ -42,4 +42,19 @@ public final class ClientMembers1182 {
     public static net.minecraft.client.Minecraft itemFrameMinecraft(net.minecraft.client.renderer.entity.ItemFrameRenderer<?> renderer) {
         return net.minecraft.client.Minecraft.getInstance();
     }
+
+    /**
+     * 1.18's {@code Sheets.createBannerMaterial(pattern)} / {@code createShieldMaterial(pattern)}: the material of the pattern's banner or shield texture
+     * on the banner or shield sheet, as 1.21.1's {@code Sheets.getBannerMaterial} builds it from the pattern's asset id (a mod that fills the material
+     * maps itself, Twilight Forest for its patterns, gets the material 1.21.1 would look up).
+     */
+    public static net.minecraft.client.resources.model.Material bannerMaterial(net.minecraft.world.level.block.entity.BannerPattern pattern) {
+        return new net.minecraft.client.resources.model.Material(net.minecraft.client.renderer.Sheets.BANNER_SHEET,
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.Banners1165.location(pattern, true));
+    }
+
+    public static net.minecraft.client.resources.model.Material shieldMaterial(net.minecraft.world.level.block.entity.BannerPattern pattern) {
+        return new net.minecraft.client.resources.model.Material(net.minecraft.client.renderer.Sheets.SHIELD_SHEET,
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.Banners1165.location(pattern, false));
+    }
 }

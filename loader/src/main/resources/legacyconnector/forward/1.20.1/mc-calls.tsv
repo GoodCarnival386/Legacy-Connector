@@ -2580,3 +2580,5 @@ net/minecraft/server/packs/repository/Pack	$set$defaultPosition	(Lnet/minecraft/
 net/minecraft/server/packs/repository/Pack	$set$fixedPosition	(Z)V	RemovedCalls1201	setPackFixedPosition	-
 # ClientLevel.addEntity(id, entity) (1.20.2: the entity's own id): the entity that held the id leaves first
 net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/entity/Entity;)V	CallGapsClient1201	addEntity	-
+# Forge's ITeleporter.getPortalInfo default on the vanilla PortalForcer (NeoForge 1.21.1: no ITeleporter): a forcer that is a teleporter answers, else the default function
+net/minecraft/world/level/portal/PortalForcer	getPortalInfo	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	ApiCompat	portalForcerInfo	(Lnet/minecraft/world/level/portal/PortalForcer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;

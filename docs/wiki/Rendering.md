@@ -482,8 +482,15 @@ successor). Not tested in a game client.
   A modern toast wider or taller than 1.12.2's 160 by 32 slot (a long or multi-line system toast) is scaled down to fit the slot, against
   its right edge (`LegacyToasts1122.fitInSlot`), so it covers neither the next slot nor the screen edge.
 - **Tutorial toasts.** A mod builds 1.12.2's `TutorialToast(Icons, title, subtitle, progressBar)` (VoxelMap): it is the modern tutorial toast
-  with the icon of the same name, `hide()` and `setProgress()` drive it. 1.12.2's tutorial itself (`Minecraft.getTutorial()`, the steps) is
-  still synthesized.
+  with the icon of the same name, `hide()` and `setProgress()` drive it.
+- **Tutorial.** `Minecraft.getTutorial()` is 1.12.2's tutorial over the modern one: `TutorialSteps` and `gameSettings.tutorialStep` are the
+  modern steps and option by name, and `setStep` sets both. A mod's own `ITutorialStep` in the tutorial's private `tutorialStep` field
+  (VoxelMap puts its welcome step there by reflection) is the tutorial's step, as in 1.12.2: while it is there the modern tutorial ticks it
+  and hands it the movement, mouse, look, block-hit, inventory and pickup input (`TutorialLegacyStep1122Mixin`) in place of its own step;
+  when the mod's step sets the next step, the modern tutorial takes over again.
+- **Player list.** `GuiPlayerTabOverlay` is the modern tab list: `header`/`footer` are the server's, `getPlayerName` follows 1.12.2's rule
+  (display name, else the name with the team's prefix and suffix), `drawPing` and the hearts of `drawScoreboardValues` are the modern list's
+  own (a number objective is drawn in yellow at the right end, as 1.12.2 did), and `NetworkPlayerInfo.getPlayerTeam()` is the player's team.
 - **Server ping.** `NetworkManager.createNetworkManagerAndConnect` opens a modern client connection; the mod's status handshake
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'

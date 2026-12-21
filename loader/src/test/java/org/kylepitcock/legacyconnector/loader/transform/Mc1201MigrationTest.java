@@ -4405,6 +4405,78 @@ class Mc1201MigrationTest implements Opcodes {
      * The 1.16.5 shapes a 1.18.2 jar still calls (ATM7 soft-link survey): the 1.16.5 stage does not run for 1.18.2 jars, so the 1.18.2 tables carry the
      * same rows. Each key resolves for a 1.18.2 jar to the 1.16.5 stage's helper, and a call is rewritten.
      */
+    /**
+     * 1.18.2 calls the ATM7 survey found unlinked: the disk configuration record's state()/targets() (1.19.2 rows: the record lasted until 1.19.3) answer
+     * with what the disk was made with, the constructor keeps them; Forge 40's ticking region tickets are NeoForge's with forceTicks; the campfire's
+     * placeFood gains no entity; the Random methods WorldgenRandom inherited go through the Random view.
+     */
+    @Test
+    void a1182JarsDiskTicketCampfireAndWorldgenRandomCallsHaveRows() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String disk = "net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration";
+        assertEquals("disk", t.calls.get(disk + ".<init>(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/valueproviders/IntProvider;ILjava/util/List;)V").helperName());
+        assertEquals("diskState", t.calls.get(disk + ".state()Lnet/minecraft/world/level/block/state/BlockState;").helperName());
+        assertEquals("diskTargets", t.calls.get(disk + ".targets()Ljava/util/List;").helperName());
+        String ticket = "(Lnet/minecraft/server/level/TicketType;Lnet/minecraft/world/level/ChunkPos;ILjava/lang/Object;)V";
+        assertEquals("=args:addRegionTicket", t.calls.get("net/minecraft/server/level/ServerChunkCache.registerTickingTicket" + ticket).helper());
+        assertEquals("=args:removeRegionTicket", t.calls.get("net/minecraft/server/level/ServerChunkCache.releaseTickingTicket" + ticket).helper());
+        assertEquals("null,0,1", t.calls.get("net/minecraft/world/level/block/entity/CampfireBlockEntity.placeFood(Lnet/minecraft/world/item/ItemStack;I)Z").helperName());
+        assertTrue(Mc1201Tables.forSource("1.19.2").calls.containsKey(disk + ".targets()Ljava/util/List;"), "1.19.2 jars still had the record");
+        String material = "(Lnet/minecraft/world/level/block/entity/BannerPattern;)Lnet/minecraft/client/resources/model/Material;";
+        assertEquals("bannerMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material).helperName());
+        assertEquals("shieldMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createShieldMaterial" + material).helperName());
+        assertTrue(!Mc1201Tables.forSource("1.19.2").calls.containsKey("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material),
+                "1.19 takes a pattern key");
+        String level = "net/minecraft/server/level/ServerLevel.<init>(Lnet/minecraft/server/MinecraftServer;Ljava/util/concurrent/Executor;"
+                + "Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/world/level/storage/ServerLevelData;"
+                + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;Lnet/minecraft/server/level/progress/ChunkProgressListener;"
+                + "Lnet/minecraft/world/level/chunk/ChunkGenerator;ZJLjava/util/List;Z)V";
+        assertTrue(t.calls.get(level).helperName().contains("Levels1182.levelStem@5+7"), t.calls.get(level).helperName());
+        assertTrue(t.calls.get(level).helperDesc().endsWith("Lnet/minecraft/world/RandomSequences;)V"), t.calls.get(level).helperDesc());
+        assertEquals("portalForcerInfo", t.calls.get("net/minecraft/world/level/portal/PortalForcer.getPortalInfo(Lnet/minecraft/world/entity/Entity;"
+                + "Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;").helperName());
+
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Noise";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "noise", "(Lnet/minecraft/world/level/levelgen/WorldgenRandom;)D", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new LdcInsnNode(2.0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/level/levelgen/WorldgenRandom", "nextDouble", "(D)D", false));
+        m.instructions.add(new InsnNode(Opcodes.DRETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, t);
+        MethodInsnNode call = (MethodInsnNode) m.instructions.get(2);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182", call.owner);
+        assertEquals("(Lnet/minecraft/util/RandomSource;D)D", call.desc);
+
+        // =args "null": the campfire call gets a null entity before the stack and cook time
+        String campfire = "net/minecraft/world/level/block/entity/CampfireBlockEntity";
+        MethodNode place = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "place", "(L" + campfire + ";Lnet/minecraft/world/item/ItemStack;)Z", null, null);
+        place.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        place.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        place.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, 100));
+        place.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, campfire, "placeFood", "(Lnet/minecraft/world/item/ItemStack;I)Z", false));
+        place.instructions.add(new InsnNode(Opcodes.IRETURN));
+        place.maxStack = 3;
+        place.maxLocals = 2;
+        node.methods.add(place);
+        Mc1201Migration.apply(node, h, t);
+        boolean nulled = false;
+        MethodInsnNode placed = null;
+        for (AbstractInsnNode insn : place.instructions) {
+            if (insn.getOpcode() == Opcodes.ACONST_NULL) nulled = true;
+            if (insn instanceof MethodInsnNode mi && mi.name.equals("placeFood")) placed = mi;
+        }
+        assertTrue(nulled, "a null entity is passed");
+        assertEquals("(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;I)Z", placed.desc);
+    }
+
     @Test
     void a1182JarGetsThe1165RowsOfTheShapesItStillCalls() {
         String[] keys = {
