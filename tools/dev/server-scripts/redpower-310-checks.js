@@ -34,12 +34,14 @@ if (tick == 10) {
 
     // 2. smelting catalysts: the machines whose tile entity asks the furnace list
     PA("smelters", function () {
-        var CS = T("org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations");
-        var IL = T("legacyconnector.v1_7_10.codechicken.nei.ItemList");
-        var items = IL.items;
-        say("ItemList holds " + (items == null ? "null" : items.size()) + " stacks");
-        var s = CS.findSmelters(items);
-        say("smelters: " + s.size() + " " + s);
+        var CS = Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations").class;
+        var m = CS.getDeclaredMethod("smelts", java.lang.String.class, java.lang.ClassLoader.class);
+        m.setAccessible(true);
+        var loader = java.lang.Thread.currentThread().getContextClassLoader();
+        ["com.eloraam.redpower.machine.TileBlueFurnace", "com.eloraam.redpower.machine.TileAlloyFurnace", "com.eloraam.redpower.machine.TileBatteryBox"].forEach(function (n) {
+            try { var c = java.lang.Class.forName(n, false, loader); say("smelts(" + n + ") = " + m.invoke(null, n, c.getClassLoader())); }
+            catch (e) { say("smelts(" + n + "): " + e); }
+        });
     });
 
     // 3. smelting recipes of Stone
