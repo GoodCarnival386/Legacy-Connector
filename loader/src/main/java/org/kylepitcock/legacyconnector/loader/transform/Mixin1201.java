@@ -716,7 +716,7 @@ final class Mixin1201 {
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
-        InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
+        InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
         return st.repair.handlersChanged - before;
     }
 

@@ -336,26 +336,28 @@ final class JsCoremods1201 {
         return out;
     }
 
+    /** {@code ASMAPI.loadFile('coremods/core_functions.js')}: a file of the jar a coremod script loads and runs in its own scope. */
     private static final Pattern LOAD_FILE = Pattern.compile("\\bloadFile\\s*\\(\\s*['\"]([^'\"]+)['\"]");
 
     /**
-     * The scripts a listed script loads itself through {@code ASMAPI.loadFile("path")} (shared helper files that {@code coremods.json} does not list:
-     * ForgeEndertech's {@code coremods/core_functions.js}), and the files those load, that the jar holds. They need the same names converted: their
-     * first line naming Forge's {@code ASMAPI} failed the launcher's main thread, and with it the game. Not the listed scripts themselves.
+     * The files the listed scripts load with {@code ASMAPI.loadFile}, and the files those load, that the jar holds and {@code coremods.json} does not
+     * list. They run inside the script that loads them and name the same Forge classes (ForgeEndertech's shared {@code core_functions.js} opens with
+     * the old ASMAPI: its ClassNotFoundException stopped the coremod scan of the whole pack), so they take the same conversion; they get no guard,
+     * which wraps a script's own {@code initializeCoreMod}.
      */
-    static Set<String> loadedScripts(Set<String> listed, java.util.function.Function<String, byte[]> files) {
+    static Set<String> loadedFiles(Set<String> scripts, java.util.function.Function<String, byte[]> read) {
         Set<String> out = new LinkedHashSet<>();
-        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(listed);
-        Set<String> seen = new java.util.HashSet<>(listed);
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(scripts);
+        Set<String> seen = new java.util.HashSet<>(scripts);
         while (!todo.isEmpty()) {
-            byte[] data = files.apply(todo.poll());
+            byte[] data = read.apply(todo.poll());
             if (data == null) continue;
             Matcher m = LOAD_FILE.matcher(new String(data, StandardCharsets.UTF_8));
             while (m.find()) {
-                String path = strip(m.group(1));
-                if (seen.add(path) && files.apply(path) != null) {
-                    out.add(path);
-                    todo.add(path);
+                String file = strip(m.group(1));
+                if (seen.add(file) && read.apply(file) != null) {
+                    out.add(file);
+                    todo.add(file);
                 }
             }
         }

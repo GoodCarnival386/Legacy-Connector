@@ -332,6 +332,21 @@ public final class LevelChunks1165 {
         fillBiomes(chunk, biomes);
     }
 
+    /** 1.16's chunk packet carried a biome container; 1.21.1's carries the biomes in the sections' data (an injection into 1.16's client chunk read gets none). */
+    public static org.kylepitcock.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 noBiomes() {
+        return null;
+    }
+
+    /** 1.16's section mask of a chunk packet: 1.21.1's packet holds every section. */
+    public static int allSections() {
+        return 0xFFFF;
+    }
+
+    /** 1.16's "full chunk" flag of a chunk packet: 1.21.1 sends only whole chunks. */
+    public static boolean fullChunk() {
+        return true;
+    }
+
     /**
      * 1.16's {@code heightmap.setRawData(longs)}: the longs a mod saved from {@code getRawData()}, copied into the heightmap's own storage (1.21.1's
      * {@code getRawData()} is that array; its own setter also needs the chunk). Longs of another length (another world height) are left out, as 1.21.1's

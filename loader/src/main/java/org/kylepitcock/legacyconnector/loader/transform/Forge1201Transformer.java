@@ -2159,7 +2159,7 @@ public final class Forge1201Transformer {
             }
         }
         java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
-        java.util.Set<String> loadedScripts = JsCoremods1201.loadedScripts(coremodScripts, other::get);
+        java.util.Set<String> coremodLibraries = JsCoremods1201.loadedFiles(coremodScripts, other::get);
         int coremodsConverted = 0;
         List<String> coremodTexts = new ArrayList<>();
         java.util.Set<String> languageProviders = new java.util.HashSet<>();
@@ -2233,8 +2233,8 @@ public final class Forge1201Transformer {
                 if (!converted.equals(script)) coremodsConverted++;
                 coremodTexts.add(converted);
                 data = JsCoremods1201.guarded(converted).getBytes(StandardCharsets.UTF_8);
-            } else if (loadedScripts.contains(name)) {
-                // a helper file a listed script loads (ASMAPI.loadFile): the same names, no guard (it defines no initializeCoreMod of its own)
+            } else if (coremodLibraries.contains(name)) {
+                // a file a coremod script runs through ASMAPI.loadFile: the same names, no guard (JsCoremods1201.loadedFiles)
                 String script = new String(data, StandardCharsets.UTF_8);
                 String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg, tables().classes);
                 if (!converted.equals(script)) coremodsConverted++;

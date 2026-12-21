@@ -442,11 +442,12 @@ public final class CheckJar {
         r.addProperty("mc", jar.version.id());
         r.addProperty("result", result);
         JsonArray mods = new JsonArray();
-        for (LegacyModDecl m : jar.mods) {
+        for (LegacyModDecl m : jar.listedMods()) {
             JsonObject o = new JsonObject();
             o.addProperty("id", m.legacyId);
             o.addProperty("name", m.name);
             o.addProperty("version", m.version);
+            if (m.containerOnly) o.addProperty("source", "coremod container");
             mods.add(o);
         }
         r.add("mods", mods);

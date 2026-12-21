@@ -193,6 +193,7 @@ public final class Stacks1122 {
 
     /** A string with section-sign formatting codes as a styled component. */
     public static net.minecraft.network.chat.Component legacyText(String text) {
+        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.has(text)) return org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(text);
         if (text.indexOf('§') < 0) return net.minecraft.network.chat.Component.literal(text);
         var root = net.minecraft.network.chat.Component.empty();
         net.minecraft.network.chat.Style style = net.minecraft.network.chat.Style.EMPTY;
