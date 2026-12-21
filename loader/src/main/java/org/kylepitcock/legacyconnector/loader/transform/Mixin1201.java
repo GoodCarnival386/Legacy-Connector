@@ -716,7 +716,7 @@ final class Mixin1201 {
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
-        InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
+        InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
         return st.repair.handlersChanged - before;
     }
 
@@ -834,7 +834,12 @@ final class Mixin1201 {
      * the tab sheet for its menu themes; 1.21.1 draws tab buttons from sprites, {@code TabButtonCompat} draws a set sheet the 1.20.1 way).
      */
     static final Map<String, String> REMOVED_STATIC_FIELDS = Map.of(
-            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation");
+            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation",
+            // the menu textures a theme swaps: MenuBackgrounds1201 keeps them, its mixins draw them where 1.21.1 draws the menu background and separators
+            "net/minecraft/client/gui/screens/Screen.BACKGROUND_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#menuBackgroundLocation",
+            "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.LIGHT_DIRT_BACKGROUND", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#lightDirtBackground",
+            "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.HEADER_SEPERATOR", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#headerSeparator",
+            "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.FOOTER_SEPERATOR", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#footerSeparator");
 
     /** Instance fields of Minecraft 1.20.1 that 1.21.1 removed, read by a mixin accessor interface: "owner.field" to the {@code Round6Compat} helper (takes the instance). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.ofEntries(

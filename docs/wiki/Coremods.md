@@ -52,7 +52,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      entity's movement; `ItemBlock.onItemUse`'s may-place -> the legacy item block and `BlockItem.place` before `placeBlock`;
      `Chunk.setBlock`'s may-change -> `LevelChunk.setBlockState` first thing. Not placed: the same coremod's change to
      `NetHandlerPlayServer.processPlayerDigging` (no hook call: it skips the reach check for its blocks, an `instanceof` of its own interface).
-     Client scenario `malisis1710-collision`. A vanilla block asked for its box at a cell that holds another block (a may-place check asks stone's
+     Client scenario `malisis1710` (part 1). A vanilla block asked for its box at a cell that holds another block (a may-place check asks stone's
      box at the air it is about to fill) answers with its own default shape, as 1.7.10's classes did, not with the cell's block.
    - 1.7.10 lightmap places, shared with 1.12.2's (`CoremodLightmap1122`, the `_1710` sites): the sun brightness call of `updateLightmap` (same
      key, hooks that take 1.7.10's world) and the factors on the finished red, green and blue (keyed by the `fconst_0` before each), both in
@@ -167,6 +167,16 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    jar's generated mixins as present on the target class and its subclasses (`Hierarchy.addMixinMethod`), so the mod's own calls reach the added method
    instead of a missing-member stub. Not applied: static members, constructors, and methods another jar's transformer adds without an interface
    (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
+   **In-place swaps** (`CoremodInPlaceSwaps`, 1.7.10 shim): a transformer that *replaced* a method the shim class declares, rather than inserting a call
+   into it, is applied in the same mixin. Player API turns `EntityPlayerSP.onUpdate()` into `ClientPlayerAPI.onUpdate(this)` and keeps the original body
+   as an added `localOnUpdate()`. The shim method gets a HEAD injection that runs the transformer's new body (copied as `mcc$api$<name>`) and returns its
+   result. The added method that carries the original body, instruction for instruction, arms a one-shot guard (`CoremodSwapGuard`) and calls the shim
+   method, whose injection then lets the shim's own body run. A change counts as a replacement when the original body moved into an added method, or
+   when the new body keeps none of the old body's calls and field accesses; an insertion stays a hook. Fail closed: a replaced method the shim class
+   does not declare, or whose moved original differs from the old body, is left alone and named once per class in the log ("swapped in place on the shim
+   class: ...; left alone: ..."). The hook list drops the sites a swap takes, so a dispatch never runs twice. This makes the shim method itself dispatch;
+   which of the game's own calls reach it is up to the player swap slots, and Player API's client slots (Smart Moving) come next. Unit test: `CoremodInPlaceSwapsTest` (synthetic
+   Player-API-style change).
 4. **Guard.** `CoremodHookGuard` reads a hook's own leading checks (`if (entity == null) return false`, `if (!(entity instanceof X)) return false`) and skips
    the call, and the work of building legacy views for it, when the hook would return at once. It exists for hot places such as collision boxes.
    A hook on `World.getCollidingBoundingBoxes` answers only the collision queries of an entity's movement (`Entity.collide`, marked by

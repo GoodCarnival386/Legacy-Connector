@@ -17,6 +17,7 @@ public final class LegacyHookTargets {
     /** The classes whose put-backs ask {@link #hooked}: only their mixins are read. */
     static final Set<String> WATCHED = Set.of(
             "net/minecraft/world/entity/animal/Sheep",
+            "net/minecraft/server/level/ChunkMap",
             "net/minecraft/world/item/DiggerItem",
             "net/minecraft/world/item/WritableBookItem",
             "net/minecraft/world/item/WrittenBookItem",
