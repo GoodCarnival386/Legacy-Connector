@@ -143,7 +143,7 @@ public final class LegacyDeserialization {
     }
 
     private static Mode readMode() {
-        String v = System.getProperty("legacyconnector.deserializationFilter");
+        String v = org.kylepitcock.legacyconnector.compat.CompatFlags.DESERIALIZATION_FILTER.get();
         if (v == null) {
             try {
                 v = org.kylepitcock.legacyconnector.core.LegacyConfig.currentValue(SETTING, "enforce");
