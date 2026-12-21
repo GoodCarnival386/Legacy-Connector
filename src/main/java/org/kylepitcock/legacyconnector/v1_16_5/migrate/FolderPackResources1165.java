@@ -18,7 +18,8 @@ import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyAbstractPackResourc
  * 1.16's {@code FolderPackResources} (forward stage A1, mc-classes.tsv; 1.19.3 renamed it {@code PathPackResources} and changed its constructor): a pack
  * read from a folder. Mods build it for their own pack finders and extend it (reading {@code file}, {@code getRelativePath}, {@code logWarning}); it is
  * a {@link LegacyAbstractPackResources1192}, which answers 1.21.1's pack methods from these. Its 1.18 members are here too ({@code getFile},
- * the depth-limited {@code getResources} and its {@code listResources} walk): legacy mixins of the class inject into and shadow them, and the
+ * the depth-limited {@code getResources} and its {@code listResources} walk) and 1.19.2's walk (the location-filtered {@code listResources}): legacy
+ * mixins of the class inject into and shadow them, and the
  * 1.19.2 listing goes through the 1.18 one so their changes reach 1.21.1's reads. Pack folders the game finds open as this class when such a mixin
  * applied ({@link LegacyFolderPacks1182}).
  */
@@ -90,6 +91,24 @@ public class FolderPackResources1165 extends LegacyAbstractPackResources1192 imp
                 ResourceLocation id = ResourceLocation.tryBuild(namespace, prefix + f.getName());
                 if (id != null) out.add(id);
                 else LOGGER.error("Invalid path in pack: {}:{}, ignoring", namespace, prefix + f.getName());
+            }
+        }
+    }
+
+    /**
+     * 1.19.2 {@code listResources(dir, namespace, out, prefix, filter)}: the walk of 1.19.2's listing at any depth, the filter on the location. Legacy
+     * mixins of the class shadow it to list another folder the same way (a library adds a pack's overrides folder to the listing).
+     */
+    private void listResources(File dir, String namespace, List<ResourceLocation> out, String prefix, Predicate<ResourceLocation> filter) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (f.isDirectory()) {
+                listResources(f, namespace, out, prefix + f.getName() + "/", filter);
+            } else if (!f.getName().endsWith(".mcmeta")) {
+                ResourceLocation id = ResourceLocation.tryBuild(namespace, prefix + f.getName());
+                if (id == null) LOGGER.warn("Invalid path in pack: {}:{}, ignoring", namespace, prefix + f.getName());
+                else if (filter.test(id)) out.add(id);
             }
         }
     }
