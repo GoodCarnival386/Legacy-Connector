@@ -177,6 +177,16 @@ class Merge(unittest.TestCase):
         self.assertEqual(st["Eng"][0], "engine")
         self.assertIn("JEI", [e for e in data["mods"] if e["name"] == "Soft"][0]["notes"])
 
+    def test_a_coremod_container_counts_as_a_mod_and_says_so(self):
+        self.data([])
+        r = self.rec("Core", mc="1.7.10")
+        r["mods"][0]["source"] = "coremod container"
+        data, added, _, _ = probe.merge([r], "1.7.10", "2026-12-20", "t")
+        self.assertEqual(added, 1)
+        e = data["mods"][0]
+        self.assertEqual(e["status"], "loads")
+        self.assertIn("mod container", e["notes"])
+
     def test_a_better_source_is_never_overwritten_but_gets_the_native_hint(self):
         self.data([{"name": "Nat", "version": "1", "mc": "1.20.1", "source": "client", "date": "2026-11-01", "status": "works", "notes": "played"}])
         data, _, _, skipped = probe.merge([self.rec("Nat", hasNative=True, nativeUrl="https://modrinth.com/mod/nat")], "1.20.1", "2026-11-23", "t")

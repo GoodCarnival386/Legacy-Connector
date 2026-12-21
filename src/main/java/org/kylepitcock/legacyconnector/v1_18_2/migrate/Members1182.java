@@ -118,7 +118,8 @@ public final class Members1182 {
     }
 
     public static ImmutableSet<BlockState> poiBlockStates(PoiType type) {
-        return ImmutableSet.copyOf(type.matchingStates());
+        // UNEMPLOYED / NITWIT are null here (PoiTypes1182.none); their 1.18 state sets were empty
+        return type == null ? ImmutableSet.of() : ImmutableSet.copyOf(type.matchingStates());
     }
 
     public static Optional<PoiType> poiForState(BlockState state) {

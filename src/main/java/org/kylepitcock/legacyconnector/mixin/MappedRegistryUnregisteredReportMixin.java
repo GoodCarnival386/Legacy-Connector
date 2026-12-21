@@ -60,6 +60,11 @@ public abstract class MappedRegistryUnregisteredReportMixin {
             if (dropped.size() < 20) dropped.add(value.getClass().getName());
             return true;
         });
+        // objects vanilla built for a registration a hook replaced with another object (a mod replacing a vanilla block by id): unreachable
+        int replaced = org.kylepitcock.legacyconnector.core.IntrusiveHolders.rebuildWithout(pending, org.kylepitcock.legacyconnector.core.ReplacedRegistrations::replaced).dropped();
+        if (replaced > 0)
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Registry {}: {} object(s) vanilla built and a register hook replaced with another are left out",
+                    key.location(), replaced);
         if (dismissed[0] > 0)
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Registry {}: {} object(s) a translated mod built and dismissed (it bound their holders itself) are left out",
                     key.location(), dismissed[0]);

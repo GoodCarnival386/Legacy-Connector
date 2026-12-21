@@ -162,6 +162,17 @@ class Stage1182ChainTest {
         assertTrue(older.accessTransformer("public net.minecraft.server.level.WorldGenRegion structureFeatureManager\n").contains("WorldGenRegion structureManager"));
     }
 
+    /** Pixelmon 1.16.5: an access transformer line opening a method a call row renamed with a new descriptor opens the method the calls go to. */
+    @Test
+    void anAccessTransformerLineFollowsAnInPlaceCallRename() {
+        Forge1201Transformer older = transformer(LegacyVersion.V1_16_5);
+        String line = "public net.minecraft.client.gui.screens.Screen addButton(Lnet/minecraft/client/gui/components/AbstractWidget;)"
+                + "Lnet/minecraft/client/gui/components/AbstractWidget; # addButton";
+        assertEquals("public net.minecraft.client.gui.screens.Screen addRenderableWidget(Lnet/minecraft/client/gui/components/events/GuiEventListener;)"
+                + "Lnet/minecraft/client/gui/components/events/GuiEventListener; # addButton", older.renamedAtMember(line));
+        assertFalse(older.accessTransformer(line + "\n").contains("dropped"));
+    }
+
     /** ATM7 run 101: 1.18.2's ServerLevel.structureFeatureManager() is structureManager() since 1.19 (Structure Gel's lake hook). */
     @Test
     void theStructureFeatureManagerGetterIsStructureManager() {

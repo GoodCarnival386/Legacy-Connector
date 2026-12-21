@@ -15,6 +15,10 @@ cmd /summon aoa3:charger ~ ~ ~4 {NoAI:1b}
 wait 40
 expect ^chargers [1-9] :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var p=server.getPlayerList().getPlayers().get(0); var l=p.level().getEntities(p, p.getBoundingBox().inflate(32)); var n=0; for (var i=0;i<l.size();i++) { if (String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(l.get(i).getType()))=='aoa3:charger') n++; } return 'chargers ' + n; } })).get(); })()
 shot aoa-charger
+# its dimensions' settings give its own structures their 1.16 grids (Candyland: gingerbread_house 32/8), and the structure's set has that grid in
+# Candyland. Each AoA structure has one grid in every dimension that lists it, so this does not reach the per-dimension copy of a set that a
+# structure spaced otherwise in a second dimension gets (StructureSpacing1165, loss row 100; unit tests only)
+expect ^gingerbread_house 32/8$ :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var R=Java.type('net.minecraft.core.registries.Registries'); var RL=Java.type('net.minecraft.resources.ResourceLocation'); var K=Java.type('net.minecraft.resources.ResourceKey'); var l=server.getLevel(K.create(R.DIMENSION, RL.parse('aoa3:candyland'))); if (l == null) return 'no candyland'; var sets=l.getChunkSource().getGeneratorState().possibleStructureSets(); var out='gingerbread_house not in a set'; for (var i=0;i<sets.size();i++) { var set=sets.get(i).value(); var es=set.structures(); for (var j=0;j<es.size();j++) { var k=es.get(j).structure().unwrapKey(); if (k.isPresent() && k.get().location().toString()=='aoa3:gingerbread_house') { var p=set.placement(); out = p.spacing ? 'gingerbread_house ' + p.spacing() + '/' + p.separation() : 'gingerbread_house ' + p; } } } return out; } })).get(); })()
 logabsent IncompatibleClassChangeError
 logabsent NoSuchFieldException: toolClasses
 logabsent No model for layer

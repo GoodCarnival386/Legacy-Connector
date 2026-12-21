@@ -1,7 +1,8 @@
 # 1.16.5 Fusion (connected textures library) with Connected Glass: Fusion's atlas mixins into 1.16's atlas loading (the per-texture step that
 # reads each texture's Fusion metadata, the per-sprite step that builds its own sprite class) run on the layer's 1.16 copies of those points;
 # its sprite class (a subclass of the stand-in TextureAtlasSprite) hosts each queued piece of a connecting texture, and a wall of glass
-# connects. Run quiet and off the system drive:
+# connects. supermartijn642corelib's client registration class looks up Forge 36's Item.ister by name when it loads (a stand-in answers it).
+# Run quiet and off the system drive:
 #   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/modrinth VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh fusion1165-glass
 mods: 1.16.5 fusion-1.3.17-forge-mc1.16
 mods: 1.16.5 connectedglass-1.1.14-forge-mc1.16
@@ -18,3 +19,5 @@ logabsent NoSuchMethodError
 logabsent NoClassDefFoundError
 logabsent AbstractMethodError
 logabsent Image connectedglass
+logabsent NoSuchFieldException: ister
+logabsent ClientRegistrationHandler

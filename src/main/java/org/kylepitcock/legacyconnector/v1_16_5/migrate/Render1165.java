@@ -78,6 +78,16 @@ public final class Render1165 {
         RenderSystem.setShaderTexture(0, location);
     }
 
+    /**
+     * {@code Framebuffer.bindRead()}: 1.16 bound the target's colour texture in GL, and the fixed-function draw after it sampled
+     * that. 1.17+ shaders sample {@link RenderSystem}'s slot 0 instead, so the target's texture goes there too (else the quad
+     * samples whatever texture was set last, e.g. the block atlas).
+     */
+    public static void bindRead(com.mojang.blaze3d.pipeline.RenderTarget target) {
+        target.bindRead();
+        RenderSystem.setShaderTexture(0, target.getColorTextureId());
+    }
+
     // ------------------------------------------------------------------ model-view matrix
 
     private static Matrix4fStack stack() {

@@ -2,17 +2,19 @@
 var DM = Java.type("legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager");
 var BR = Java.type("net.minecraft.core.registries.BuiltInRegistries");
 var BP = Java.type("net.minecraft.core.BlockPos");
-function out(s) { log.info("P375: " + s); }
+function out375(s) { log.info("P375: " + s); }
 if (tick == 150) {
   try {
-    var ids = DM.getIDs(), s = [];
+    var ids = [];
+    for (var d = -1600; d <= 5; d++) { try { if (DM.getProviderType(d) != null) ids.push(d); } catch (e) {} }
+    var s = [];
     for (var i = 0; i < ids.length; i++) { var pt = DM.getProviderType(ids[i]); s.push(ids[i] + ":" + (pt == null ? "?" : pt.getName())); }
-    out("dims " + s.join(" "));
+    out375("dims " + s.join(" "));
     var id = -1;
     for (var i = 0; i < ids.length; i++) { var pt = DM.getProviderType(ids[i]); if (pt != null && ("" + pt.getName()).toLowerCase().indexOf("kepler22b") >= 0 && ("" + pt.getName()).toLowerCase().indexOf("orbit") < 0) id = ids[i]; }
-    out("kepler id " + id);
+    out375("kepler id " + id);
     var level = DM.mcc$level(id);
-    out("level " + level.dimension().location());
+    out375("level " + level.dimension().location());
     var counts = {}, biomes = {};
     var pos = new BP.MutableBlockPos();
     for (var cx = -3; cx <= 3; cx++) for (var cz = -3; cz <= 3; cz++) {
@@ -26,7 +28,7 @@ if (tick == 150) {
         counts[k] = (counts[k] || 0) + 1;
       }
     }
-    out("biomes " + JSON.stringify(biomes));
-    out("blocks " + JSON.stringify(counts));
-  } catch (e) { out("EXC " + e); }
+    out375("biomes " + JSON.stringify(biomes));
+    out375("blocks " + JSON.stringify(counts));
+  } catch (e) { out375("EXC " + e); }
 }
