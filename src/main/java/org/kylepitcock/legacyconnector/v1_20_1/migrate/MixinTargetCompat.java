@@ -745,6 +745,30 @@ public final class MixinTargetCompat {
         }
         return same ? original : out;
     }
+    /**
+     * 1.20.1 {@code Minecraft}'s first resource reload ended in a lambda of the constructor that captured the realms client, the reload and the game
+     * config ({@code lambda$new$5}); 1.21.1's ({@code lambda$new$8}) captures them in a {@code GameLoadCookie}. A hook at its start gets these as null
+     * (what it is there for is the end of the reload and its error). {@link #INITIAL_RELOAD_HOOKS} counts the hooks run this way (a check that the
+     * remapped lambda selector is really reached).
+     */
+    public static com.mojang.realmsclient.client.RealmsClient noRealmsClient() {
+        INITIAL_RELOAD_HOOKS.incrementAndGet();
+        return null;
+    }
+
+    /** How many hooks into the end of the first resource reload ran through {@link #noRealmsClient} (read by tests and probes). */
+    public static final java.util.concurrent.atomic.AtomicInteger INITIAL_RELOAD_HOOKS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** See {@link #noRealmsClient}. */
+    public static net.minecraft.server.packs.resources.ReloadInstance noReloadInstance() {
+        return null;
+    }
+
+    /** See {@link #noRealmsClient}. */
+    public static net.minecraft.client.main.GameConfig noGameConfig() {
+        return null;
+    }
+
     /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
     public static net.minecraft.resources.ResourceLocation nullLocation() {
         return null;

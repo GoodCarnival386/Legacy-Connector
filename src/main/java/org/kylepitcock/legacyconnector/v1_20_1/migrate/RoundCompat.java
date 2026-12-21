@@ -490,6 +490,63 @@ public final class RoundCompat {
         };
     }
 
+    /**
+     * DFU 6's {@code KeyDispatchCodec.unsafe(typeKey, keyCodec, type, decoder, encoder)} (gone from 1.21.1's DFU 8, whose dispatch takes one map codec
+     * per key): a dispatch by a key field whose subtype decoder (chosen by key) and encoder (chosen by value) are plain ones over the whole map, the
+     * "unsafe" assumption of the old method.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static com.mojang.serialization.codecs.KeyDispatchCodec keyDispatchUnsafe(String typeKey, com.mojang.serialization.Codec keyCodec,
+            java.util.function.Function type, java.util.function.Function decoder, java.util.function.Function encoder) {
+        java.util.function.Function codecs = k -> ((com.mojang.serialization.DataResult) decoder.apply(k))
+                .map(d -> new UnsafeDispatchElement((com.mojang.serialization.Decoder) d, encoder));
+        return new com.mojang.serialization.codecs.KeyDispatchCodec(typeKey, keyCodec, type, codecs);
+    }
+
+    /** One subtype of {@link #keyDispatchUnsafe}: reads with the key's decoder and writes with the value's encoder, both over the whole map. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static final class UnsafeDispatchElement extends com.mojang.serialization.MapCodec {
+        private final com.mojang.serialization.Decoder decoder;
+        private final java.util.function.Function encoder;
+
+        UnsafeDispatchElement(com.mojang.serialization.Decoder decoder, java.util.function.Function encoder) {
+            this.decoder = decoder;
+            this.encoder = encoder;
+        }
+
+        @Override
+        public java.util.stream.Stream keys(com.mojang.serialization.DynamicOps ops) {
+            return java.util.stream.Stream.empty();
+        }
+
+        @Override
+        public com.mojang.serialization.DataResult decode(com.mojang.serialization.DynamicOps ops, com.mojang.serialization.MapLike input) {
+            if (decoder instanceof com.mojang.serialization.MapCodec.MapCodecCodec m) return m.codec().decode(ops, input);
+            return decoder.decode(ops, ops.createMap(input.entries())).map(p -> ((com.mojang.datafixers.util.Pair) p).getFirst());
+        }
+
+        @Override
+        public com.mojang.serialization.RecordBuilder encode(Object value, com.mojang.serialization.DynamicOps ops,
+                com.mojang.serialization.RecordBuilder prefix) {
+            com.mojang.serialization.DataResult chosen = (com.mojang.serialization.DataResult) encoder.apply(value);
+            java.util.Optional found = chosen.result();
+            if (found.isEmpty()) return prefix.withErrorsFrom(chosen);
+            com.mojang.serialization.Encoder e = (com.mojang.serialization.Encoder) found.get();
+            if (e instanceof com.mojang.serialization.MapCodec.MapCodecCodec m) return m.codec().encode(value, ops, prefix);
+            com.mojang.serialization.DataResult map = e.encodeStart(ops, value).flatMap(t -> ops.getMap(t));
+            java.util.Optional entries = map.result();
+            if (entries.isEmpty()) return prefix.withErrorsFrom(map);
+            ((com.mojang.serialization.MapLike) entries.get()).entries()
+                    .forEach(p -> prefix.add(((com.mojang.datafixers.util.Pair) p).getFirst(), ((com.mojang.datafixers.util.Pair) p).getSecond()));
+            return prefix;
+        }
+
+        @Override
+        public String toString() {
+            return "UnsafeDispatchElement[" + decoder + "]";
+        }
+    }
+
     @SuppressWarnings({"rawtypes"})
     private static Object toMapCodec(Object c) {
         if (c instanceof com.mojang.serialization.MapCodec) return c;
@@ -1051,17 +1108,34 @@ public final class RoundCompat {
 
     /** Adapts the 1.20.1 one-method supplier to the two-method 1.21.1 interface. */
     public static net.minecraft.server.packs.repository.Pack.ResourcesSupplier packSupplier(LegacyResourcesSupplier legacy) {
-        return new net.minecraft.server.packs.repository.Pack.ResourcesSupplier() {
-            @Override
-            public net.minecraft.server.packs.PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo info) {
-                return legacy.open(info.id());
-            }
+        return new FromLegacySupplier(legacy);
+    }
 
-            @Override
-            public net.minecraft.server.packs.PackResources openFull(net.minecraft.server.packs.PackLocationInfo info,
-                    net.minecraft.server.packs.repository.Pack.Metadata metadata) {
-                return legacy.open(info.id());
-            }
+    /** A 1.21.1 pack supplier over a mod's 1.20.1 one; {@link #packResources} hands the mod's own supplier back. */
+    private record FromLegacySupplier(LegacyResourcesSupplier legacy) implements net.minecraft.server.packs.repository.Pack.ResourcesSupplier {
+        @Override
+        public net.minecraft.server.packs.PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo info) {
+            return legacy.open(info.id());
+        }
+
+        @Override
+        public net.minecraft.server.packs.PackResources openFull(net.minecraft.server.packs.PackLocationInfo info,
+                net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+            return legacy.open(info.id());
+        }
+    }
+
+    /**
+     * 1.20.1's {@code Pack.resources} field, a one-method {@code open(id)} supplier. A mod's own supplier comes back as it was. Any other supplier
+     * opens the pack as {@code Pack.open()} does: the full pack, overlays included (1.20.1 had none). Another id opens it under that id.
+     */
+    public static LegacyResourcesSupplier packResources(net.minecraft.server.packs.repository.Pack pack) {
+        net.minecraft.server.packs.repository.Pack.ResourcesSupplier modern = pack.resources;
+        if (modern instanceof FromLegacySupplier wrapped) return wrapped.legacy();
+        return id -> {
+            if (id == null || id.equals(pack.getId())) return pack.open();
+            net.minecraft.server.packs.PackLocationInfo at = pack.location();
+            return modern.openFull(new net.minecraft.server.packs.PackLocationInfo(id, at.title(), at.source(), at.knownPackInfo()), pack.metadata);
         };
     }
 

@@ -1572,7 +1572,8 @@ net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	removed	()V	org/
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	renderGhostRecipe	(Lcom/mojang/blaze3d/vertex/PoseStack;IIZF)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIZF)V
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4	(Lnet/minecraft/client/gui/GuiGraphics;IIII)V
 net/minecraft/client/gui/screens/options/OptionsSubScreen	tooltipAt	(Lnet/minecraft/client/gui/components/OptionsList;II)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltipAt	-
-net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderBg	-
+# super calls only: a virtual this.renderBg(...) of a jar's widget keeps dispatching to its subclasses' overrides
+net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V@special	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	renderBg	-
 # 1.16 TooltipAccessor.getTooltip() of the option slider and button (1.21.1 AbstractWidget.getTooltip() has the name); OptionsRowList.Row.big
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/OptionButton1165	getTooltip	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	tooltip	(Ljava/lang/Object;)Ljava/util/Optional;
