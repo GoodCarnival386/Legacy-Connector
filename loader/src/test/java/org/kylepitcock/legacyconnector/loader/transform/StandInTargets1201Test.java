@@ -42,9 +42,23 @@ class StandInTargets1201Test implements Opcodes {
         for (String s : List.of("LegacyCheckbox", "LegacyImageButton", "LegacyProjectileDispenseBehavior", "LegacyBowlFoodItem", "LegacyHorseArmorItem")) {
             assertTrue(StandInTargets1201.listed(MIG + s), s);
         }
-        // the game does the work of these elsewhere in 1.21.1: a mixin there would only change the mods' own calls
-        assertFalse(StandInTargets1201.listed(MIG + "LegacyPotionUtils"));
+        // the game does the work of this one elsewhere in 1.21.1: a mixin there would only change the mods' own calls
         assertFalse(StandInTargets1201.listed(MIG + "LegacyBookAccess"));
+    }
+
+    @Test
+    void potionTooltipMixinsApplyToThePutBack() {
+        // the potion utilities' put-back addPotionTooltip takes the potion items' tooltips when hooked: a redirect of its attribute list's isEmpty with the
+        // stack descriptor, and a variable change selected by name, both apply
+        assertTrue(StandInTargets1201.listed(MIG + "LegacyPotionUtils"));
+        ClassNode redirect = mixin("java/lang/Object", ACC_PUBLIC);
+        method(redirect, ACC_PRIVATE | ACC_STATIC, "formatted", "(Ljava/util/List;Lnet/minecraft/world/item/ItemStack;Ljava/util/List;F)Z",
+                "Lorg/spongepowered/asm/mixin/injection/Redirect;", "method", List.of("addPotionTooltip(Lnet/minecraft/world/item/ItemStack;Ljava/util/List;F)V"));
+        assertNull(StandInTargets1201.unmet(redirect, MIG + "LegacyPotionUtils", null));
+        ClassNode variable = mixin("java/lang/Object", ACC_PUBLIC);
+        method(variable, ACC_PRIVATE | ACC_STATIC, "hide", "(Ljava/util/List;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;",
+                "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "method", List.of("addPotionTooltip"));
+        assertNull(StandInTargets1201.unmet(variable, MIG + "LegacyPotionUtils", null));
     }
 
     @Test
