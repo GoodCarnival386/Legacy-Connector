@@ -121,4 +121,34 @@ class ProbeGaps1192CallsTest implements Opcodes {
         assertEquals("renderItem", c.name);
         assertEquals("(Lnet/minecraft/client/gui/GuiGraphics;IIFIIIII)V", c.desc);
     }
+
+    @Test
+    void shaderBlendReadAndTheLastAppliedWrite() {
+        String bm = "Lcom/mojang/blaze3d/shaders/BlendMode;";
+        // the read goes through a library's shader class (an unknown subclass of ShaderInstance)
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/BlendCopier";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "copy", "(Lnet/minecraft/client/renderer/ShaderInstance;)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "net/minecraft/client/renderer/ShaderInstance", "blend", bm));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(PUTSTATIC, "com/mojang/blaze3d/shaders/BlendMode", "lastApplied", bm));
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, CHAIN);
+        List<MethodInsnNode> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) {
+            assertTrue(!(in instanceof org.objectweb.asm.tree.FieldInsnNode), "no field access is left");
+            if (in instanceof MethodInsnNode c) calls.add(c);
+        }
+        assertEquals(2, calls.size());
+        assertEquals("shaderBlend", calls.get(0).name);
+        assertEquals("(Lnet/minecraft/client/renderer/ShaderInstance;)" + bm, calls.get(0).desc);
+        assertEquals("setLastApplied", calls.get(1).name);
+        assertTrue(calls.get(1).owner.endsWith("/Blend1201"), calls.get(1).owner);
+    }
 }
