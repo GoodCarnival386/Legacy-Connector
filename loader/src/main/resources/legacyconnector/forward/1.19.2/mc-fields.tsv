@@ -933,3 +933,6 @@ net/minecraft/data/worldgen/placement/TreePlacements	SNOW_TREE_PREDICATE	Lnet/mi
 net/minecraft/commands/arguments/selector/EntitySelectorParser	ORDER_ARBITRARY	Ljava/util/function/BiConsumer;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.orderArbitrary
 # SoundEvent.CODEC was a codec of sound events by id until 1.19.2, of holders from 1.19.3 on (Selene's soft fluid codec)
 net/minecraft/sounds/SoundEvent	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Sounds1192.codec1192
+# 1.19.2 NetherFeatures vegetation providers (bootstrap locals since 1.19.3): the same weighted lists
+net/minecraft/data/worldgen/features/NetherFeatures	CRIMSON_VEGETATION_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.crimsonVegetationProvider
+net/minecraft/data/worldgen/features/NetherFeatures	WARPED_VEGETATION_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/WeightedStateProvider;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.warpedVegetationProvider
