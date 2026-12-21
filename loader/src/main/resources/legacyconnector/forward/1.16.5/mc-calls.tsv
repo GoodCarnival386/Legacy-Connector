@@ -3736,3 +3736,11 @@ net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/leg
 net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	$put$STRUCTURE_FEATURES	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165	setFlatStructureFeatures	-
 # 1.16's BrainUtil melee reach (twice the attacker's width, squared, plus the target's width); 1.21.1 measures it on Mob
 net/minecraft/world/entity/ai/behavior/BehaviorUtils	isWithinMeleeAttackRange	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	isWithinMeleeAttackRange	-
+# 1.16's MobSpawnSettings.Builder.playerCanSpawn field (Architectury's accessor): the flag setPlayerCanSpawn() records
+net/minecraft/world/level/biome/MobSpawnSettings$Builder	$get$playerCanSpawn	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	builderPlayerCanSpawn	-
+net/minecraft/world/level/biome/MobSpawnSettings$Builder	$set$playerCanSpawn	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	setBuilderPlayerCanSpawn	-
+# 1.16 entity members a mod's own entity class reaches by inheritance: the glowing field, an arrow's fixed colour, the default loot table's id
+net/minecraft/world/entity/Entity	$get$glowing	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	glowingTag	-
+net/minecraft/world/entity/Entity	$set$glowing	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setGlowingTag	-
+net/minecraft/world/entity/projectile/Arrow	setFixedColor	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowSetFixedColor	-
+net/minecraft/world/entity/LivingEntity	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	defaultLootTable	-

@@ -672,4 +672,40 @@ public final class EntityAi1165 {
         float reach = attacker.getBbWidth() * 2.0F;
         return distance <= (double) (reach * reach + target.getBbWidth());
     }
+
+    /** 1.16's {@code arrow.setFixedColor(color)}: the arrow's colour no longer follows its effects; 1.20.5 keeps it as the potion contents' custom colour. */
+    public static void arrowSetFixedColor(net.minecraft.world.entity.projectile.Arrow arrow, int color) {
+        net.minecraft.world.item.alchemy.PotionContents old = contents(arrow);
+        arrow.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(old.potion(), java.util.Optional.of(color), old.customEffects()));
+    }
+
+    /** 1.16's {@code Entity.glowing} field (the glowing a command or the entity set, not an effect's): 1.21.1's glowing tag. */
+    public static boolean glowingTag(net.minecraft.world.entity.Entity entity) {
+        return entity.hasGlowingTag();
+    }
+
+    /** A write of 1.16's {@code Entity.glowing} field: the glowing tag (1.16 wrote the field, then its tick updated the shared flag). */
+    public static void setGlowingTag(net.minecraft.world.entity.Entity entity, boolean glowing) {
+        entity.setGlowingTag(glowing);
+    }
+
+    private static final MethodHandle DEFAULT_LOOT_TABLE = method(net.minecraft.world.entity.Mob.class, "getDefaultLootTable",
+            MethodType.methodType(net.minecraft.resources.ResourceKey.class));
+
+    /**
+     * {@code entity.getDefaultLootTable()} called on a mod's entity that does not declare it (1.16 returned the table's id; 1.21.1 a resource key):
+     * the entity's own default table, dispatched as the game dispatches it (a subclass's bridged override still answers), as an id. 1.21.1 declares
+     * it on {@code Mob} only; another living entity's default is its type's table, as 1.16's {@code LivingEntity} answered.
+     */
+    public static net.minecraft.resources.ResourceLocation defaultLootTable(LivingEntity entity) {
+        if (!(entity instanceof net.minecraft.world.entity.Mob mob)) return entity.getType().getDefaultLootTable().location();
+        try {
+            net.minecraft.resources.ResourceKey<?> key = (net.minecraft.resources.ResourceKey<?>) DEFAULT_LOOT_TABLE.invokeExact(mob);
+            return key == null ? null : key.location();
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }

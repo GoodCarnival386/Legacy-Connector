@@ -2413,3 +2413,5 @@ net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft
 net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
 # 1.19.2 ChunkGenerator.structureSets (moved out of the generator in 1.19.3): a generator's own read (Twilight Forest's codec getter) answers the stand-in registry
 net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	structureSets	(Ljava/lang/Object;)Lnet/minecraft/core/Registry;
+# Forge's EntityMobGriefingEvent(entity); NeoForge's takes the level as well (its default is the level's mobGriefing rule)
+net/neoforged/neoforge/event/entity/EntityMobGriefingEvent	<init>	(Lnet/minecraft/world/entity/Entity;)V	=args	RemovedCalls1201.levelOf@0,0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;)V
