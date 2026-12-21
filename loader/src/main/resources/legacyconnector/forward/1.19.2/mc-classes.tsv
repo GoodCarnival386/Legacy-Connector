@@ -137,3 +137,5 @@ com/mojang/blaze3d/platform/PngInfo	org/kylepitcock/legacyconnector/v1_16_5/migr
 # 1.18.2-1.19.2's toast slot (1.21.1: a package-private slot range with private animation fields): mods replacing the toast component
 # subclass and draw instances of their own; the stand-in has both shapes (1.18.2: one of five slots, 1.19.2: a slot range)
 net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance	org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192	hand
+# 1.19.3 made ResetProfession a factory (create()); a 1.16-1.19.2 subclass (its own start condition calling super) extends the 1.19.2 behavior
+net/minecraft/world/entity/ai/behavior/ResetProfession	org/kylepitcock/legacyconnector/v1_19_2/migrate/ResetProfession1192	hand
