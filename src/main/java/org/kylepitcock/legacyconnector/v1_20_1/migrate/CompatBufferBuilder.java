@@ -212,6 +212,11 @@ public class CompatBufferBuilder implements VertexConsumer {
         sortState = null;
     }
 
+    /** 1.19.2 {@code setQuadSortOrigin(x, y, z)}: the quads of this batch are sorted back to front from that point (1.20's distance sorting). */
+    public void setQuadSortOrigin(float x, float y, float z) {
+        setQuadSorting(VertexSorting.byDistance(x, y, z));
+    }
+
     /** 1.20.1 {@code setQuadSorting(sorting)}: the quads of this batch are sorted when it ends (QUADS batches only, as in 1.20.1). */
     public void setQuadSorting(VertexSorting sorting) {
         if (mode == VertexFormat.Mode.QUADS) this.sorting = sorting;
