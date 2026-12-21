@@ -28,6 +28,17 @@ public final class Render1182 {
         return ENDED.remove(builder);
     }
 
+    /** The mesh the builder's last {@code end()} finished, still kept (null for none): what 1.16's {@code vertexCounts} and {@code buffer} showed. */
+    public static MeshData peekEnded(CompatBufferBuilder builder) {
+        return ENDED.get(builder);
+    }
+
+    /** {@code discard()}/{@code clear()}: the kept mesh is dropped and its memory given back, as 1.16 reset its queue and buffer. */
+    public static void dropEnded(CompatBufferBuilder builder) {
+        MeshData mesh = ENDED.remove(builder);
+        if (mesh != null) mesh.close();
+    }
+
     /** {@code BufferUploader.end(bufferBuilder)}: draws what the builder's {@code end()} finished (nothing for a builder that got no vertex). */
     public static void upload(CompatBufferBuilder builder) {
         MeshData mesh = ENDED.remove(builder);

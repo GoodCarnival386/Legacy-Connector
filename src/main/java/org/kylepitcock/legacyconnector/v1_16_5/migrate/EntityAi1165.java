@@ -556,6 +556,12 @@ public final class EntityAi1165 {
         return out.stream();
     }
 
+    /** 1.16.5 {@code level.noBlockCollision(entity, box, filter)}: no block the filter accepts collides with the box (1.17's hasBlockCollision, negated). */
+    public static boolean noBlockCollision(net.minecraft.world.level.LevelAccessor level, Entity entity, net.minecraft.world.phys.AABB box,
+            java.util.function.BiPredicate<BlockState, BlockPos> filter) {
+        return !hasBlockCollision(level, entity, box, filter);
+    }
+
     /** {@code level.hasBlockCollision(entity, box, filter)}: some block the filter accepts collides with the box. */
     public static boolean hasBlockCollision(net.minecraft.world.level.LevelAccessor level, Entity entity, net.minecraft.world.phys.AABB box,
             java.util.function.BiPredicate<BlockState, BlockPos> filter) {

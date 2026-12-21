@@ -287,5 +287,16 @@ public abstract class LegacyCreativeModeTab1192 {
         public ResourceKey<CreativeModeTab> modernKey() {
             return key;
         }
+
+        /**
+         * The mods' items that name this tab, then what 1.21.1 shows in the tab that took its content and no 1.19.2 mod placed (vanilla's own items and
+         * native mods'). On Forge 1.19.2 vanilla's items named their tab themselves; in 1.21.1 they have none, so a mod that builds its item list from
+         * the tabs (a recipe viewer walking {@code TABS}) found no vanilla item at all.
+         */
+        @Override
+        public void fillItemList(NonNullList<ItemStack> items) {
+            super.fillItemList(items);
+            Tabs1192.addModernItems(key, items);
+        }
     }
 }

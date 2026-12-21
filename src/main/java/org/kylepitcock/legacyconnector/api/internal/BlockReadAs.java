@@ -25,7 +25,7 @@ public final class BlockReadAs {
                 V1710.putIfAbsent(from, to);
                 any1710 = true;
             }
-            case V1_12_2, V1_11_2, V1_9_4 -> {
+            case V1_12_2, V1_11_2, V1_10_2, V1_9_4 -> {
                 V1122.putIfAbsent(from, to);
                 any1122 = true;
             }

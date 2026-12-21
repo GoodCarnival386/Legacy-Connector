@@ -85,6 +85,14 @@ public final class FixedFunctionPrograms {
         return ENABLED && format != null && FixedFunctionSource.Attributes.of(format.getElementAttributeNames()) != null;
     }
 
+    /** Whether {@code shader} is one of these programs (they clip, test alpha and fog by the legacy state themselves). */
+    public static boolean isProgram(ShaderInstance shader) {
+        if (shader == null) return false;
+        synchronized (PROGRAMS) {
+            return PROGRAMS.containsValue(shader);
+        }
+    }
+
     /** The program for {@code format}, made now if needed (render thread only), or null when there is none (unsupported, failed, off). */
     public static ShaderInstance get(VertexFormat format) {
         if (!ENABLED || format == null) return null;
@@ -134,6 +142,16 @@ public final class FixedFunctionPrograms {
     private static final Matrix4f IDENTITY = new Matrix4f(), ZERO = new Matrix4f().zero();
     /** Every column (0, 0, 0, 1): no clip plane. */
     private static final Matrix4f NO_CLIP = new Matrix4f().zero().m03(1.0F).m13(1.0F).m23(1.0F).m33(1.0F);
+
+    /**
+     * Whether a legacy alpha test ({@code glFunc}, {@code GL_ALWAYS} for none, and its reference) drops what a core shader drops on its own: below
+     * 0.1 alpha ({@code coreCutoff}: position_tex_color, the entity shaders), or only alpha 0 (position_color, position_tex), which counts as no
+     * test (only a fully transparent fragment differs). When it does not, a program has to draw with the legacy test in place of the core shader.
+     */
+    public static boolean sameAlphaTest(boolean coreCutoff, int glFunc, float ref) {
+        if (coreCutoff) return (glFunc == 516 || glFunc == 518) && Math.abs(ref - 0.1F) < 0.005F; // GL_GREATER / GL_GEQUAL 0.1
+        return glFunc == GL_ALWAYS || (glFunc == 516 || glFunc == 517) && ref <= 0.0F; // none, or GL_GREATER / GL_NOTEQUAL 0
+    }
 
     /** The alpha test: a GL function ({@code GL_NEVER} .. {@code GL_ALWAYS}) and reference; {@code textured}: the draw samples {@code Sampler0}. */
     public static void alpha(ShaderInstance shader, int glFunc, float ref, boolean textured) {

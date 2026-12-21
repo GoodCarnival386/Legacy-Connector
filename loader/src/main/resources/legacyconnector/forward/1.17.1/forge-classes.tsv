@@ -20,6 +20,8 @@ net/minecraftforge/fmllegacy/network/ConfigSync	net/minecraftforge/network/Confi
 net/minecraftforge/fmllegacy/network/FMLHandshakeHandler	net/minecraftforge/network/HandshakeHandler	hand
 net/minecraftforge/fmllegacy/network/FMLHandshakeMessages	net/minecraftforge/network/HandshakeMessages	hand
 net/minecraftforge/fmllegacy/network/FMLHandshakeMessages$S2CConfigData	net/minecraftforge/network/HandshakeMessages$S2CConfigData	hand
+net/minecraftforge/fmllegacy/network/FMLHandshakeMessages$LoginIndexedMessage	net/minecraftforge/network/HandshakeMessages$LoginIndexedMessage	hand
+net/minecraftforge/fmllegacy/network/FMLHandshakeMessages$C2SAcknowledge	net/minecraftforge/network/HandshakeMessages$C2SAcknowledge	hand
 net/minecraftforge/fmllegacy/network/FMLPlayMessages	net/minecraftforge/network/PlayMessages	hand
 net/minecraftforge/fmllegacy/network/FMLPlayMessages$OpenContainer	net/minecraftforge/network/PlayMessages$OpenContainer	hand
 net/minecraftforge/fmllegacy/network/FMLPlayMessages$SpawnEntity	net/minecraftforge/network/PlayMessages$SpawnEntity	hand

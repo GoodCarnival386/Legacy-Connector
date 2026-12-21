@@ -53,6 +53,23 @@ class Toasts1192Test {
         assertNull(Toasts1192.find(c, TestToast.class, "recipes"));
     }
 
+    /** 1.19.2: a slot range in the component's own list, which getToast also searches; the list is apart from vanilla's own. */
+    @Test
+    void getToastFindsAToastInALegacySlotRange() {
+        ToastComponent c = new ToastComponent(null);
+        java.util.List<ToastInstance1192<?>> list = Toasts1192.visibleList(c);
+        assertSame(list, Toasts1192.visibleList(c), "the same list on every read: the mod adds to it");
+        TestToast shown = new TestToast("system");
+        ToastInstance1192<TestToast> range = new ToastInstance1192<>(c, shown, 3, 2);
+        assertEquals(3, range.index);
+        assertEquals(2, range.slotCount);
+        list.add(range);
+        assertSame(shown, Toasts1192.find(c, TestToast.class, "system"));
+        list.removeIf(i -> i.getToast() == shown); // the mod's render, once the toast slid out
+        assertNull(Toasts1192.find(c, TestToast.class, "system"));
+        assertNull(Toasts1192.find(new ToastComponent(null), TestToast.class, "system"), "another component's list");
+    }
+
     @Test
     void theInstanceFadesInAndOutOverSixHundredMilliseconds() {
         ToastInstance1192<TestToast> i = new ToastInstance1192<>(new ToastComponent(null), new TestToast("t"));

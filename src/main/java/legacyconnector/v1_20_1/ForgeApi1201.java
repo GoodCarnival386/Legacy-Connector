@@ -214,9 +214,10 @@ public final class ForgeApi1201 {
 
     // ---- entities ------------------------------------------------------------------------------------------------------------
 
-    /** {@code EntityType.Builder.setCustomClientFactory(..)}: vanilla spawning with the type's own factory replaces it. */
+    /** {@code EntityType.Builder.setCustomClientFactory(..)}: the client spawns the type through it ({@code ClientSpawnFactories1201}). */
     public static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.EntityType.Builder<T> builderCustomClientFactory(
             net.minecraft.world.entity.EntityType.Builder<T> builder, java.util.function.BiFunction<?, ?, ?> factory) {
+        org.kylepitcock.legacyconnector.v1_20_1.ClientSpawnFactories1201.remember(builder, factory);
         return builder;
     }
 
@@ -1478,6 +1479,19 @@ public final class ForgeApi1201 {
             remove.test(value);
             return value;
         }
+    }
+
+    /** Forge's {@code ForgeEventFactory.gatherCapabilities(type, provider)}: what listeners attach to the provider (see {@link Caps1201#gather}). */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(Class<?> type,
+            legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider provider) {
+        return Caps1201.gather(provider, null);
+    }
+
+    /** Forge's {@code ForgeEventFactory.gatherCapabilities(type, provider, parent)}. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(Class<?> type,
+            legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider provider,
+            legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
+        return Caps1201.gather(provider, parent);
     }
 
     /** Forge 36-40's {@code KeyBindingMap.lookupActive(key)}: the first binding of the key that is active now, null if none. */

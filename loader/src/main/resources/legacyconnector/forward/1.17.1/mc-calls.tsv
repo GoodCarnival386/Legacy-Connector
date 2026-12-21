@@ -181,3 +181,5 @@ net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	getType	()I
 
 # 1.16/1.17 renderLiquid(pos, level, consumer, fluid): 1.18.2 added the block state, read from the level (Forge 36 and 37 jars)
 net/minecraft/client/renderer/block/BlockRenderDispatcher	renderLiquid	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_16_5/client/BlockRender1165	renderLiquid	-
+# 1.17 ChunkMap.noPlayersCloseForSpawning(pos): true when no player is close enough; 1.18 has only the inverse, anyPlayerCloseEnoughForSpawning
+net/minecraft/server/level/ChunkMap	noPlayersCloseForSpawning	(Lnet/minecraft/world/level/ChunkPos;)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171	noPlayersCloseForSpawning	-

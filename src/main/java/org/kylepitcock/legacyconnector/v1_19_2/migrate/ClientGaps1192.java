@@ -106,6 +106,11 @@ public final class ClientGaps1192 {
         return b == null || b;
     }
 
+    /** {@code model.hasAmbientOcclusion = value} of 1.16-1.19.2 (a mod setting its own model's flag, the field made writable by its access transformer). */
+    public static void setHasAmbientOcclusionField(BlockModel model, boolean value) {
+        ((org.kylepitcock.legacyconnector.mixin.BlockModelAmbientOcclusionAccess) model).legacyconnector$setHasAmbientOcclusion(value);
+    }
+
     /**
      * {@code =args} token of {@code super(bakery, model, ...)} in a 1.19.2 {@code ItemOverrides} subclass: the baker of the bake in progress, else one over
      * the bakery the mod passed (a model built in a baking event handler), else {@link #SPRITES_ONLY}: 1.21.1's constructor always reads the baker's

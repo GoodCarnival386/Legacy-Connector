@@ -1,6 +1,6 @@
 # A 1.16 node evaluator's super.evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, type) (1.16 to 1.18; 1.16.5 Alex's Mobs: the
 # tiger's EntityTiger$NodeProcessor overrides it and calls super, Citadel's CustomCollisionsNodeProcessor too). The super call goes to the 1.20.1
-# three-argument form (Pathing1165.evaluateBlockPathType, FacadeCompat): a walkable block next to a cactus is a danger. On the server: the tiger's
+# three-argument form (Pathing1165.evaluateBlockPathType, FacadeCompat): the door and rail adjustment. On the server: the tiger's
 # evaluator's own method answers for a block beside a cactus, through the rewritten super call. Run quiet and off the system drive, e.g.
 #   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/modrinth VERIFY_CLIENT_DIR=<scratch dir> \
 #     tools/dev/verify-client.sh alexsmobs1165-tiger-path

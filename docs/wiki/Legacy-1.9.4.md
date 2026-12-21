@@ -26,7 +26,7 @@ A 1.9.4 jar passes the stages 1.9.4 -> 1.10.2 -> 1.11.2 -> 1.12.2:
 | 1.10.2 -> 1.11.2 | `forward/1.10.2/` tables and the 1.10.2 passes (`ItemStack` null as empty, ...) | the 1.10.2 layer (a separate branch; **until it is merged, a 1.9.4 jar runs without it**) |
 | 1.11.2 -> 1.12.2 | `forward/1.11.2/`, `Forward1112`, `Redirects1112` | [Legacy 1.11.2](Legacy-1.11.2.md) |
 
-`LegacyVersion.forwardTableIds()` lists the table folders oldest stage last (`1.11.2`, `1.10.2`, `1.9-1.10`, `1.9.4`; a missing folder is skipped, so the chain works before the
+`LegacyVersion.forwardTableIds()` lists the table folders oldest stage last (`1.11.2`, `1.9-1.10`, `1.10.2`, `1.9.4`; a missing folder is skipped, so the chain works before the
 1.10.2 tables exist). `McpMappings.forVersion(V1_9_4)` chains `mcp_stable:26-1.9.4` (`mcp_1_9_4` in `gradle.properties`, extracted at build time, never committed) under
 the 1.10.2, 1.11.2 and 1.12.2 names: SRG ids are shared, the 1.12.2 name wins, the ids only 1.9.4 has keep their 1.9.4 name.
 

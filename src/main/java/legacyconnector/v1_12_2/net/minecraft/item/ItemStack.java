@@ -389,7 +389,24 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     public boolean hasDisplayName() {
         NBTTagCompound display = getSubCompound("display");
-        return display != null && display.hasKey("Name", 8);
+        return display != null && display.hasKey("Name", 8) || mcc$modernName() != null;
+    }
+
+    /**
+     * A name given by modern code (anvil, rename command) lives in the custom name component, not in the legacy {@code display} tag; 1.12 code
+     * that checks a stack's display name (a ritual wanting a sword renamed) reads it from here (#695). Null when the stack has none.
+     */
+    public String mcc$modernName() {
+        NBTTagCompound display = getSubCompound("display");
+        if (display != null && display.hasKey("Name", 8)) return null;
+        net.minecraft.network.chat.Component name = null;
+        if (mcc$backing != null) {
+            if (mcc$backing.getComponentsPatch().get(net.minecraft.core.component.DataComponents.CUSTOM_NAME) != null) name = mcc$backing.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        } else if (mcc$modernExtra != null) {
+            var held = mcc$modernExtra.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+            if (held != null && held.isPresent()) name = held.get();
+        }
+        return name == null ? null : name.getString();
     }
 
     public ItemStack setStackDisplayName(String name) {
@@ -404,7 +421,18 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             display.removeTag("Name");
             if (display.isEmpty()) removeSubCompound("display");
         }
-        if (mcc$backing != null) mcc$commit();
+        if (mcc$backing != null) {
+            mcc$backing.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+            mcc$commit();
+        } else if (mcc$modernExtra != null && mcc$modernExtra.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME) != null) {
+            var b = net.minecraft.core.component.DataComponentPatch.builder();
+            for (var e : mcc$modernExtra.entrySet()) {
+                if (e.getKey() == net.minecraft.core.component.DataComponents.CUSTOM_NAME) continue;
+                @SuppressWarnings("unchecked") var type = (net.minecraft.core.component.DataComponentType<Object>) e.getKey();
+                if (e.getValue().isPresent()) b.set(type, e.getValue().get());
+            }
+            mcc$modernExtra = b.build();
+        }
     }
 
     public int getRepairCost() {
@@ -829,6 +857,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public String getDisplayName() {
         NBTTagCompound display = getSubCompound("display");
         if (display != null && display.hasKey("Name", 8)) return display.getString("Name");
+        String renamed = mcc$modernName();
+        if (renamed != null) return renamed;
         if (item == null) return "";
         String n = item.getItemStackDisplayName(this);
         return n != null ? n : getUnlocalizedName();

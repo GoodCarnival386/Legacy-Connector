@@ -169,6 +169,9 @@ class EmulatedAccess1201Test {
                 String compiled = accessOf(m);
                 if (!compiled.equals(r.access())) problems.add(key + ": the mixin declares it " + compiled + ", the row says " + r.access());
                 if (((m.access & Opcodes.ACC_STATIC) != 0) != r.isStatic()) problems.add(key + ": static in the mixin and in the row differ");
+                // Mixin refuses a non-private static method of a mixin class at apply time (InvalidMixinException, the class fails to load)
+                if ((m.access & Opcodes.ACC_STATIC) != 0 && (m.access & Opcodes.ACC_PRIVATE) == 0)
+                    problems.add(key + ": a static put-back must be private (Mixin adds no other static; give it source=<access> and an mc-calls row)");
             }
             if (rank(r.access()) < rank(r.source()) && rank(r.source()) >= 2) {
                 if (!r.isStatic()) problems.add(key + ": " + r.access() + " but " + r.source() + " in the source version (mods call and overwrite it)");

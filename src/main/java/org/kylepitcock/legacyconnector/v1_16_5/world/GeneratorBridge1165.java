@@ -362,6 +362,18 @@ public final class GeneratorBridge1165 {
      */
     public static void defaultCarvers(Object generator, WorldGenRegion region, long seed, RandomState random, net.minecraft.world.level.biome.BiomeManager biomes,
             StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
+        carve(generator, region::getChunk, region.registryAccess(), seed, random, biomes, chunk, step);
+    }
+
+    /** The chunks around the carved one (a generation region's). */
+    @FunctionalInterface
+    interface Chunks {
+        ChunkAccess get(int x, int z);
+    }
+
+    /** {@link #defaultCarvers}, with the region's chunks and registries passed in. */
+    static void carve(Object generator, Chunks chunks, net.minecraft.core.RegistryAccess registries, long seed, RandomState random,
+            net.minecraft.world.level.biome.BiomeManager biomes, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
         if (!(generator instanceof net.minecraft.world.level.chunk.ChunkGenerator g) || !(chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto)) return;
         try {
             net.minecraft.world.level.biome.BiomeSource source = g.getBiomeSource();
@@ -375,7 +387,7 @@ public final class GeneratorBridge1165 {
             for (int dx = -8; dx <= 8; dx++) {
                 for (int dz = -8; dz <= 8; dz++) {
                     net.minecraft.world.level.ChunkPos at = new net.minecraft.world.level.ChunkPos(pos.x + dx, pos.z + dz);
-                    ChunkAccess other = region.getChunk(at.x, at.z);
+                    ChunkAccess other = chunks.get(at.x, at.z);
                     net.minecraft.world.level.biome.BiomeGenerationSettings settings = other.carverBiome(() -> g.getBiomeGenerationSettings(
                             source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(at.getMinBlockX()), 0,
                                     net.minecraft.core.QuartPos.fromBlock(at.getMinBlockZ()), random.sampler())));
@@ -384,7 +396,7 @@ public final class GeneratorBridge1165 {
                         rand.setLargeFeatureSeed(seed + index, at.x, at.z);
                         if (carver.value().isStartChunk(rand)) {
                             if (context == null) {
-                                context = new CarvingContext1165(carvingGenerator(g, chunk), region.registryAccess(), chunk.getHeightAccessorForGeneration(), random);
+                                context = new CarvingContext1165(carvingGenerator(g, chunk), registries, chunk.getHeightAccessorForGeneration(), random);
                                 aquifer = net.minecraft.world.level.levelgen.Aquifer.createDisabled((x, y, z) -> CARVED_AIR);
                                 mask = proto.getOrCreateCarvingMask(step);
                             }

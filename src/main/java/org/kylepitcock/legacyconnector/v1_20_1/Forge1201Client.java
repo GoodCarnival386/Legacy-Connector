@@ -53,6 +53,8 @@ final class Forge1201Client {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionTexColorNormalShaderClient1201::register);
         // 1.17-1.19.4's block and new_entity core programs (GameRenderer.getBlockShader / getNewEntityShader), with their blending
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCoreShadersClient1201::register);
+        // 1.20.1's position_color_tex core program, loaded with the layer's POSITION_COLOR_TEX format (1.20.1's element order)
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201::register);
         // 1.20.1's tab button sheet, which 1.21.1 ships only as sprites, rebuilt from them on every resource reload
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.TabButtonSheetClient1201::register);
         // Forge 1.18.2 client events and registries (forward stage B): key bindings, tooltip factories, model registry, stitch, level-last
@@ -68,6 +70,8 @@ final class Forge1201Client {
     }
 
     private static void onClientTickPre(ClientTickEvent.Pre e) {
+        // entities of a Forge custom client factory whose add packet came without extra spawn data
+        org.kylepitcock.legacyconnector.v1_20_1.client.ClientSpawn1201.flush();
         NeoForge.EVENT_BUS.post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));
     }
 
@@ -76,6 +80,7 @@ final class Forge1201Client {
     }
 
     private static void onRenderFramePre(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.AlphaTest1165.frameStart(); // the 1.16 alpha test's frame-start state
         NeoForge.EVENT_BUS.post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
     }
 

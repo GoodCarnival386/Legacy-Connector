@@ -186,5 +186,3 @@ net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftPiece	net/
 net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftRoom	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftRoom	hand
 net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftStairs	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftStairs	hand
 net/minecraft/world/level/levelgen/feature/MineshaftFeature$Type	net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure$Type	hand
-# 1.18.2's toast slot (five slots, render(int, int, PoseStack)); 1.19.2 already has 1.21.1's slot range, so only 1.18.2 jars take the stand-in
-net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance	org/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192	hand

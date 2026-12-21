@@ -716,7 +716,7 @@ final class Mixin1201 {
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
-        InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
+        InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
         return st.repair.handlersChanged - before;
     }
 
@@ -834,7 +834,12 @@ final class Mixin1201 {
      * the tab sheet for its menu themes; 1.21.1 draws tab buttons from sprites, {@code TabButtonCompat} draws a set sheet the 1.20.1 way).
      */
     static final Map<String, String> REMOVED_STATIC_FIELDS = Map.of(
-            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation");
+            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation",
+            // the menu textures a theme swaps: MenuBackgrounds1201 keeps them, its mixins draw them where 1.21.1 draws the menu background and separators
+            "net/minecraft/client/gui/screens/Screen.BACKGROUND_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#menuBackgroundLocation",
+            "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.LIGHT_DIRT_BACKGROUND", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#lightDirtBackground",
+            "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.HEADER_SEPERATOR", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#headerSeparator",
+            "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.FOOTER_SEPERATOR", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#footerSeparator");
 
     /** Instance fields of Minecraft 1.20.1 that 1.21.1 removed, read by a mixin accessor interface: "owner.field" to the {@code Round6Compat} helper (takes the instance). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.ofEntries(
@@ -2356,6 +2361,11 @@ final class Mixin1201 {
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            String gained = retargetShadowWithAddedParameters(node, s, target, h);
+            if (gained != null) {
+                notes.add("Mixin " + node.name + ": shadow method " + s.name + " now " + gained + " in 1.21.1 (the added trailing parameters get default values at the mixin's calls)");
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
             if (classifyUsers(u, users, handlers, stubbed)) {
                 goneMethods.add(s);
@@ -2381,6 +2391,62 @@ final class Mixin1201 {
         for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
                 + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
+    }
+
+
+    /**
+     * A {@code @Shadow} method whose 1.21.1 overload is the old one with parameters appended at the end (EntityRenderer.renderNameTag gained the partial
+     * tick): the shadow takes the new descriptor and each call the mixin makes pushes a default (0, false, null) for the appended parameters. Returns the
+     * new descriptor, or null when the target chain has no single such overload.
+     */
+    private static String retargetShadowWithAddedParameters(ClassNode node, MethodNode s, String target, Mc1201Hierarchy h) {
+        if (s.name.startsWith("<") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) return null;
+        // a compiler-made bridge or overload of the mixin itself with the same name is the bridge-chain case (stubbed below), not this one
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(s.name)) return null;
+        String oldDesc = s.desc, inner = oldDesc.substring(1, oldDesc.indexOf(')')), ret = oldDesc.substring(oldDesc.indexOf(')') + 1);
+        java.util.Set<String> found = new java.util.TreeSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(java.util.List.of(target));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String o = todo.poll();
+            if (!seen.add(o)) continue;
+            McMembers1201.Members mm = McMembers1201.get(o);
+            if (mm != null) {
+                for (String key : mm.methods()) {
+                    if (!key.startsWith(s.name + "(")) continue;
+                    String d = key.substring(s.name.length());
+                    if (d.startsWith("(" + inner) && d.endsWith(")" + ret) && d.indexOf(')') > inner.length() + 1) found.add(d);
+                }
+            }
+            todo.addAll(h.supers(o));
+        }
+        if (found.size() != 1) return null;
+        // a shadow nothing calls is left to the unused-shadow removal (the old override a bridge pass kept as a shadow)
+        boolean called = false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray())
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(oldDesc)) called = true;
+        if (!called) return null;
+        String nd = found.iterator().next();
+        Type[] extra = java.util.Arrays.copyOfRange(Type.getArgumentTypes(nd), Type.getArgumentTypes(oldDesc).length, Type.getArgumentTypes(nd).length);
+        s.desc = nd;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.owner.equals(node.name) || !mi.name.equals(s.name) || !mi.desc.equals(oldDesc)) continue;
+                for (Type t : extra) {
+                    org.objectweb.asm.tree.AbstractInsnNode push = switch (t.getSort()) {
+                        case Type.LONG -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0);
+                        case Type.FLOAT -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0);
+                        case Type.DOUBLE -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DCONST_0);
+                        case Type.OBJECT, Type.ARRAY -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL);
+                        default -> new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0);
+                    };
+                    m.instructions.insertBefore(mi, push);
+                    m.maxStack += 2;
+                }
+                mi.desc = nd;
+            }
+        }
+        return "has the descriptor " + nd;
     }
 
     /**
@@ -3828,15 +3894,22 @@ final class Mixin1201 {
             name = renamed;
             ctx.st.membersRenamed++;
         }
+        // a mixin of a class the layer stands in for whose target the class table already moved to the stand-in (1.16's HillsLayer is the layer's
+        // RegionHillsLayer): the stand-in's code takes and calls stand-ins, so every class of its selectors and points is mapped, stand-ins included
+        boolean standInTarget = !ctx.targets.isEmpty() && ctx.targets.stream().allMatch(c -> c.startsWith("org/kylepitcock/"));
         String newOwner = owner;
-        if (owner != null) {
+        if (owner != null && standInTarget) {
+            String c = ctx.t.classes.get(owner);
+            if (c != null) newOwner = c;
+            else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner);
+        } else if (owner != null) {
             String c = ctx.t.classes.get(owner);
             // a class the layer stands in for keeps its name in strings, unless the stand-in is this mixin's target (1.19.2 LootTables is LegacyLootData):
             // Mixin rejects a selector naming another class than the target, which fails the whole mixin
             if (c != null && (!c.startsWith("org/kylepitcock/") || ctx.targets.contains(c))) newOwner = c;
             else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
-        String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t, ctx.forge);
+        String newDesc = desc.isEmpty() ? desc : mapDescriptor(standInTarget ? mapAllClasses(desc, ctx.t) : desc, ctx.t, ctx.forge);
         String emulated = desc.startsWith("(") ? emulatedDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, desc, ctx.t) : null;
         if (emulated != null) newDesc = emulated;
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;

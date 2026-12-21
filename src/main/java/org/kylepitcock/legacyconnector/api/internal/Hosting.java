@@ -32,7 +32,7 @@ public final class Hosting {
         if (modern == null) return null;
         return switch (version) {
             case V1_7_10, V1_7_2, V1_4_7, V1_5_2, V1_6_4, V1_2_5 -> create ? EntityBridge.wrap(modern) : EntityBridge.knownView(modern);
-            case V1_12_2, V1_11_2, V1_9_4 -> create ? EntityBridge1122.wrap(modern) : EntityBridge1122.existing(modern);
+            case V1_12_2, V1_11_2, V1_10_2, V1_9_4 -> create ? EntityBridge1122.wrap(modern) : EntityBridge1122.existing(modern);
             case VB1_7_3 -> create ? org.kylepitcock.legacyconnector.vb1_7_3.EntityViewsB173.wrap(modern) : null;
             case V1_20_1 -> modern;
         };

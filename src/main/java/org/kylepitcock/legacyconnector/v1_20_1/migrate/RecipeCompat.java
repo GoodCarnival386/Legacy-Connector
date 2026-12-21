@@ -182,7 +182,9 @@ public final class RecipeCompat {
 
     /** Remembers the id a recipe was handed out or decoded under (see {@link #getId}). */
     public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
-        if (recipe != null && id != null) KNOWN_IDS.put(recipe, id);
+        // a read first: mods list every recipe of a type per item they show (thousands of times while a recipe viewer builds its lists at join), and the
+        // read takes no lock where the write locks a segment and churns weak references
+        if (recipe != null && id != null && !id.equals(KNOWN_IDS.get(recipe))) KNOWN_IDS.put(recipe, id);
     }
 
     /**
@@ -860,6 +862,12 @@ public final class RecipeCompat {
                                 + ") could not be read; its " + length + " byte(s): " + io.netty.buffer.ByteBufUtil.hexDump(bytes, 0, Math.min(length, 256)), e);
                     }
                     if (own.isReadable()) unevenStream(serializer, own.readableBytes());
+                    if (recipe == null) {
+                        // a reader that catches its own failure and answers no recipe (it logs its error and the recipe is left out): the same fallback
+                        Object local = LocalRecipes1201.noRecipeRead(id, serializer.getClass().getName(), !isPlaceholder(id) && LocalRecipes1201.localServer());
+                        if (local instanceof Recipe kept) return kept;
+                        return null;
+                    }
                     if (!isPlaceholder(id)) rememberId(recipe, id);
                     return recipe;
                 } finally {

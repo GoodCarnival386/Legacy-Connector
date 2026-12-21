@@ -367,7 +367,7 @@ to rewrite this block).
 
 <!-- support-matrix:begin (generated from LegacySupport; run the test with API_DOCS_UPDATE=1 to rewrite) -->
 
-| API feature | 1.4.7 | 1.5.2 | 1.6.4 | 1.7.10 | 1.12.2 | b1.7.3 | 1.20.1 | 1.2.5 | 1.7.2 | 1.11.2 | 1.9.4 |
+| API feature | 1.4.7 | 1.5.2 | 1.6.4 | 1.7.10 | 1.12.2 | b1.7.3 | 1.20.1 | 1.2.5 | 1.7.2 | 1.11.2 | 1.10.2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `LegacyApi.mods()` / `mod(id)` / `isLoaded` / `mods(version)` | yes | yes | yes | yes | yes | yes | limited (mods are plain NeoForge mods: `failed()` is false, `instance()` is empty) | yes | yes | yes | yes |
 | Phases, addon callbacks, mod bus events, `runWhen` | yes | yes | yes | yes | yes | yes | limited (DISCOVERED and REGISTERED run back to back after the last registry event) | yes | yes | yes | yes |

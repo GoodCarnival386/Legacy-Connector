@@ -31,6 +31,15 @@ public final class ModInfo1201 {
     }
 
     /**
+     * Forge's {@code IModInfo.ModVersion.isMandatory()} (a required dependency): NeoForge 1.21.1 gives a dependency a type instead
+     * ({@code getType()}: required, optional, incompatible, discouraged), and only a required one is what Forge called mandatory. Mods ask it of any
+     * mod's dependencies, native ones included, from mixin config plugins.
+     */
+    public static boolean isMandatory(net.neoforged.neoforgespi.language.IModInfo.ModVersion dependency) {
+        return dependency.getType() == net.neoforged.neoforgespi.language.IModInfo.DependencyType.REQUIRED;
+    }
+
+    /**
      * {@code ModFileScanData.getTargets()} (Forge 1.20.1: the file's mod ids to their language loaders): 1.21.1 has no such map. Callers ask whether a
      * file holds a mod ({@code getTargets().get(modId) != null}, Titanium's annotation scan), so the answer maps each mod id of the file to its mod info.
      */

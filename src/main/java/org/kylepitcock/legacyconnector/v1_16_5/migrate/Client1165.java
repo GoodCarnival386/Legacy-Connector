@@ -25,8 +25,12 @@ public final class Client1165 {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::register);
         // the fixed-function programs 1.16 render types draw with (RenderTypes1165); installed once for every version
         org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms.install(modBus);
+        // raw glClipPlane planes cut the draws no fixed-function program makes (vanilla types a mod wraps, a shader pack's programs)
+        org.kylepitcock.legacyconnector.core.glsl.ClipMesh.source(GlFixed1165::planes);
         // layers mods added to the player renderers before the game built any (getSkinMap() in a setup event)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PendingSkinRenderersClient::addLayers);
+        // player renderers mods put into 1.16's playerRenderers map take the game's place after every reload
+        org.kylepitcock.legacyconnector.v1_16_5.client.SkinRenderers1165.install(modBus);
         // the mods' own skull types: a model and a skin each (Forge 36 had no registration for either)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.client.Skulls1165::createSkullModels);
     }
@@ -39,39 +43,60 @@ public final class Client1165 {
         java.util.Map<Item, java.lang.reflect.Method> armorModels = armorModels();
         items.addAll(armorModels.keySet());
         for (Item item : items) {
-            boolean ownRenderer = isters.containsKey(item);
-            java.lang.reflect.Method armorModel = armorModels.get(item);
             try {
-                e.registerItem(new IClientItemExtensions() {
-                    private boolean armorFailed;
-
-                    @Override
-                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        BlockEntityWithoutLevelRenderer renderer = ownRenderer ? ownRenderer(item) : null;
-                        return renderer != null ? renderer : IClientItemExtensions.super.getCustomRenderer();
-                    }
-
-                    @Override
-                    public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity entity,
-                            net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {
-                        if (armorModel != null && !armorFailed) {
-                            try {
-                                Object model = armorModel.invoke(item, entity, stack, slot, original);
-                                if (model instanceof net.minecraft.client.model.HumanoidModel<?> own) return own;
-                            } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-                                // once per item: the vanilla model from here on (this is asked every frame)
-                                armorFailed = true;
-                                Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : ex;
-                                LOG.warn("The armor model of {} failed, the vanilla model is drawn: {}", item, cause.toString(), cause);
-                            }
-                        }
-                        return IClientItemExtensions.super.getHumanoidArmorModel(entity, stack, slot, original);
-                    }
-                }, item);
+                e.registerItem(extensions(item, armorModels.get(item)), item);
             } catch (RuntimeException ex) {
                 LOG.warn("Could not register the client extensions of {}: {}", item, ex.toString());
             }
         }
+        extensionsRegistered = true;
+    }
+
+    /** Whether NeoForge's client extensions event ran: a renderer given later goes into its map ({@link #rendererChanged}). */
+    private static volatile boolean extensionsRegistered;
+
+    /**
+     * An item got its renderer after the client extensions event ({@code Item.ister} written at client setup, {@link Isters1165#fieldSet}): its
+     * extensions ask {@link #ownRenderer} each time, so an item that has them draws the new one; one that has none gets them now, in the map
+     * {@code IClientItemExtensions.of} reads (as a Forge 1.20.1 {@code Item.renderProperties} write does, {@code ApiCompatClient}).
+     */
+    static void rendererChanged(Item item) {
+        OWN.remove(item);
+        if (!extensionsRegistered) return;
+        java.util.Map<Item, IClientItemExtensions> map = org.kylepitcock.legacyconnector.mixin.ClientExtensionsManagerAccess.legacyconnector$itemExtensions();
+        synchronized (map) {
+            if (!map.containsKey(item)) map.put(item, extensions(item, null));
+        }
+    }
+
+    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts) and its own armor model. */
+    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel) {
+        return new IClientItemExtensions() {
+            private boolean armorFailed;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                BlockEntityWithoutLevelRenderer renderer = ownRenderer(item);
+                return renderer != null ? renderer : IClientItemExtensions.super.getCustomRenderer();
+            }
+
+            @Override
+            public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity entity,
+                    net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {
+                if (armorModel != null && !armorFailed) {
+                    try {
+                        Object model = armorModel.invoke(item, entity, stack, slot, original);
+                        if (model instanceof net.minecraft.client.model.HumanoidModel<?> own) return own;
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                        // once per item: the vanilla model from here on (this is asked every frame)
+                        armorFailed = true;
+                        Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : ex;
+                        LOG.warn("The armor model of {} failed, the vanilla model is drawn: {}", item, cause.toString(), cause);
+                    }
+                }
+                return IClientItemExtensions.super.getHumanoidArmorModel(entity, stack, slot, original);
+            }
+        };
     }
 
     /**

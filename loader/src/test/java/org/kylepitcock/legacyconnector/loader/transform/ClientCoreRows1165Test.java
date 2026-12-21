@@ -81,9 +81,10 @@ class ClientCoreRows1165Test implements Opcodes {
     // cause: packsource
     @Test
     void theClientPackSourceGetterReachesTheHelper() {
-        assertEquals(List.of(CLIENT + "ClientPackSource1165.getClientPackSource(L" + MC + ";)Lnet/minecraft/client/resources/ClientPackSource;"),
+        // 1.16's ClientPackSource is the layer's DownloadingPackFinder1165 (mc-classes.tsv): the call reaches the row with that return type
+        assertEquals(List.of(CLIENT + "ClientPackSource1165.getClientPackSource(L" + MC + ";)L" + CLIENT + "DownloadingPackFinder1165;"),
                 translated("1.16.5", l -> l.add(new MethodInsnNode(INVOKEVIRTUAL, MC, "getClientPackSource",
-                        "()Lnet/minecraft/client/resources/ClientPackSource;", false))));
+                        "()L" + CLIENT + "DownloadingPackFinder1165;", false))));
     }
     // end: packsource
 

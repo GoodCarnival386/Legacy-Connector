@@ -25,7 +25,7 @@ public final class OreViews {
     }
 
     private static boolean is1122(LegacyVersion v) {
-        return v == LegacyVersion.V1_12_2 || v == LegacyVersion.V1_11_2 || v == LegacyVersion.V1_9_4;
+        return v == LegacyVersion.V1_12_2 || v == LegacyVersion.V1_11_2 || v == LegacyVersion.V1_10_2 || v == LegacyVersion.V1_9_4;
     }
 
     private static boolean shimFamily(LegacyVersion v) {
