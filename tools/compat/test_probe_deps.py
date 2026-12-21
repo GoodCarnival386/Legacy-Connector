@@ -117,6 +117,60 @@ class Candidates(unittest.TestCase):
         self.assertEqual(["com.example"], sorted(roots))
 
 
+def classfile(name, methods=(), fields=()):
+    """A minimal class file declaring those fields and methods (each ()V / I): enough for resolve_probe_deps.class_members."""
+    import struct
+    pool = []
+    def utf8(t):
+        pool.append(b"\x01" + struct.pack(">H", len(t)) + t.encode())
+        return len(pool)
+    this = utf8(name)
+    pool.append(b"\x07" + struct.pack(">H", this)); this_class = len(pool)
+    obj = utf8("java/lang/Object")
+    pool.append(b"\x07" + struct.pack(">H", obj)); super_class = len(pool)
+    pool.append(b"\x05" + bytes(8)); pool.append(None)   # a long: two entries
+    members = []
+    for group, desc in ((fields, "I"), (methods, "()V")):
+        out = [struct.pack(">HHHH", 1, utf8(m), utf8(desc), 0) for m in group]
+        members.append(struct.pack(">H", len(out)) + b"".join(out))
+    cp = b"".join(e for e in pool if e is not None)
+    return (b"\xca\xfe\xba\xbe" + struct.pack(">HHH", 0, 52, len(pool) + 1) + cp + struct.pack(">HHHH", 0x21, this_class, super_class, 0)
+            + members[0] + members[1] + struct.pack(">H", 0))
+
+
+def classjar(entries):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for n, data in entries.items():
+            z.writestr(n, data)
+    return buf.getvalue()
+
+
+class BuildByMembers(unittest.TestCase):
+    MISSING = ["com/corosus/modconfig/ConfigMod.onReload(Lnet/neoforged/fml/event/config/ModConfigEvent$Reloading;)V"]
+
+    def test_member_of_splits_class_and_member(self):
+        self.assertEqual(("com/corosus/modconfig/ConfigMod", "onReload"), resolve_probe_deps.member_of(self.MISSING[0]))
+        self.assertEqual(("a/b/C", "f"), resolve_probe_deps.member_of("a/b/C.f:Ljava/util/List;"))
+        self.assertEqual(("a/b/C$Inner", None), resolve_probe_deps.member_of("a.b.C$Inner"))
+
+    def test_class_members_reads_fields_and_methods(self):
+        self.assertEqual({"x", "onReload", "addConfigFile"},
+                         resolve_probe_deps.class_members(classfile("a/C", methods=("onReload", "addConfigFile"), fields=("x",))))
+
+    def test_the_newest_build_that_holds_the_members_wins_over_the_newest(self):
+        newest = classjar({"com/corosus/modconfig/ConfigMod.class": classfile("com/corosus/modconfig/ConfigMod", methods=("addConfigFile",))})
+        older = classjar({"com/corosus/modconfig/ConfigMod.class": classfile("com/corosus/modconfig/ConfigMod", methods=("addConfigFile", "onReload"))})
+        oldest = older
+        self.assertEqual(0, resolve_probe_deps.holds_members(newest, self.MISSING))
+        self.assertEqual(1, resolve_probe_deps.holds_members(older, self.MISSING))
+        self.assertEqual(1, resolve_probe_deps.pick_build([newest, older, oldest], self.MISSING))   # newest of those that hold it
+        # none holds it: the newest, as before
+        self.assertEqual(0, resolve_probe_deps.pick_build([newest, newest], self.MISSING))
+        # no member asked for: the newest
+        self.assertEqual(0, resolve_probe_deps.pick_build([newest, older], set()))
+
+
 class FetchVersion(unittest.TestCase):
     def test_a_version_is_taken_by_its_game_versions_not_its_file_name(self):
         self.assertTrue(fetch_probe_mods.for_version({"game_versions": ["1.19", "1.19.2"], "files": [{"filename": "alexsmobs-1.21.1.jar"}]}, "1.19.2"))
