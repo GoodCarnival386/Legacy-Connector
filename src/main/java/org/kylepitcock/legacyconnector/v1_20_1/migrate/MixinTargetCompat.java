@@ -478,6 +478,26 @@ public final class MixinTargetCompat {
         return b != null ? b : NO_INDICES.duplicate();
     }
 
+    /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */
+    private static final java.util.Set<com.mojang.blaze3d.vertex.MeshData.DrawState> SORTED_DRAW_STATES =
+            java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().concurrencyLevel(2).makeMap());
+
+    /** Called when a mesh's quads are sorted, which gives it its own index buffer ({@code MeshData.sortQuads}). */
+    public static void markSortedIndices(com.mojang.blaze3d.vertex.MeshData.DrawState state) {
+        if (state != null) SORTED_DRAW_STATES.add(state);
+    }
+
+    /**
+     * 1.20.1 {@code RenderedBuffer.DrawState.sequentialIndex()}: true when the mesh draws with the shared sequential index buffer and carries no
+     * indices of its own. 1.21.1's draw state lost the flag; a mesh has its own indices only once its quads were sorted
+     * ({@code MeshData.sortQuads}), otherwise {@code indexBuffer()} is null and the draw uses {@code RenderSystem.getSequentialBuffer}, as a sequential
+     * 1.20.1 mesh did. Code that builds an element buffer from the mesh's own index data unless the flag is set would otherwise upload an empty buffer
+     * and draw the full index count from it.
+     */
+    public static boolean sequentialIndex(com.mojang.blaze3d.vertex.MeshData.DrawState state) {
+        return !SORTED_DRAW_STATES.contains(state);
+    }
+
     /** {@code BufferUploader.drawWithShader(RenderedBuffer)} of a builder that wrote no vertex: 1.21.1's {@code build()} answers null for it, 1.20.1's empty buffer drew nothing. */
     public static void uploadShader(com.mojang.blaze3d.vertex.MeshData mesh) {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
