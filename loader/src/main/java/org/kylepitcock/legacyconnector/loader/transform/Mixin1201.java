@@ -1058,7 +1058,8 @@ final class Mixin1201 {
      * parameter from new ones ({@code Helper.method@N}), or a new parameter gets none.
      */
     /**
-     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N):
+     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N,
+     * {@code Helper.method@a+b+c+d} from several: four colour floats packed into one int):
      * for each new parameter its old one, or -1 with {@code supply[j]} = "owner/Helper.method@N"; null when a token is anything else or a type differs.
      */
     static int[] argsMap(String row, Type[] oldArgs, Type[] newArgs, String[] supply) {
@@ -1073,9 +1074,9 @@ final class Mixin1201 {
                 from[j] = i;
                 continue;
             }
-            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+")) return null;
+            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+(\\+\\d+)*")) return null;
             int at = tok.lastIndexOf('@');
-            if (Integer.parseInt(tok.substring(at + 1)) >= oldArgs.length) return null;
+            for (String a : tok.substring(at + 1).split("\\+")) if (Integer.parseInt(a) >= oldArgs.length) return null;
             String cls = tok.substring(0, tok.lastIndexOf('.', at));
             from[j] = -1;
             supply[j] = (cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls) + tok.substring(tok.lastIndexOf('.', at));
@@ -1132,11 +1133,28 @@ final class Mixin1201 {
         d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
         // a row that spells the helper's descriptor out takes the invoker only when it is that same receiver-first shape (Botania's
         // AccessorLivingEntity.callCreateLootContext, row LivingEntity.createLootContext -> Loot1192.entityLootContext(LivingEntity, boolean, DamageSource))
-        if (rule.helperDesc() != null && !rule.helperDesc().equals(d.toString())) return false;
+        String call = d.toString();
+        if (rule.helperDesc() != null && !rule.helperDesc().equals(call)) {
+            // or the same shape with a super class of the target as the receiver (the target class is not public: MineshaftPieces.MineShaftPiece,
+            // whose helper Mineshaft1165 takes a StructurePiece)
+            if (!receiverWidened(rule.helperDesc(), call, target, h)) return false;
+            call = rule.helperDesc();
+        }
         owner.remove(a);
-        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
+        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + call);
         st.standInInstanceTests.putIfAbsent(mixinClass, target);
         return true;
+    }
+
+    /** {@code helperDesc} is {@code call} with its first parameter (the receiver, {@code target}) replaced by a super class of {@code target}. */
+    static boolean receiverWidened(String helperDesc, String call, String target, Mc1201Hierarchy h) {
+        Type[] want = Type.getArgumentTypes(helperDesc);
+        Type[] have = Type.getArgumentTypes(call);
+        if (want.length != have.length || want.length == 0 || !Type.getReturnType(helperDesc).equals(Type.getReturnType(call))) return false;
+        for (int i = 1; i < want.length; i++) if (!want[i].equals(have[i])) return false;
+        if (want[0].getSort() != Type.OBJECT) return false;
+        String receiver = want[0].getInternalName();
+        return receiver.equals(target) || (h != null && h.isSubclassOf(target, receiver));
     }
 
     /**
@@ -1546,10 +1564,14 @@ final class Mixin1201 {
                         String takes = "";
                         int at = helper.lastIndexOf('@');
                         if (at > 0) {
-                            // computed from an old argument (Helper.method@N)
-                            int i = Integer.parseInt(helper.substring(at + 1));
-                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
-                            takes = oldArgs[i].getDescriptor();
+                            // computed from old arguments (Helper.method@N, Helper.method@a+b+c+d)
+                            StringBuilder t = new StringBuilder();
+                            for (String a : helper.substring(at + 1).split("\\+")) {
+                                int i = Integer.parseInt(a);
+                                b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
+                                t.append(oldArgs[i].getDescriptor());
+                            }
+                            takes = t.toString();
                             helper = helper.substring(0, at);
                         }
                         int dot = helper.lastIndexOf('.');

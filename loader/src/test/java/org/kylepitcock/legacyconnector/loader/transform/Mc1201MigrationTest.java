@@ -1072,6 +1072,29 @@ class Mc1201MigrationTest implements Opcodes {
         verify(c);
     }
 
+    /** GeckoLib 4.9's armor bone getters take the renderer's model: {@code getLeftArmBone()} is {@code getLeftArmBone(getGeoModel())} ({@code =args this>getter}). */
+    @Test
+    void armorBoneGetterTakesTheRenderersOwnModel() {
+        String renderer = "software/bernie/geckolib/renderer/GeoArmorRenderer";
+        String bone = "Lsoftware/bernie/geckolib/cache/object/GeoBone;";
+        ClassNode c = cls("test/ArmorBones", renderer);
+        MethodNode m = method(c, ACC_PUBLIC, "arm", "()" + bone);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, renderer, "getLeftArmBone", "()" + bone, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxLocals = 1;
+        m.maxStack = 1;
+
+        apply(c);
+        MethodInsnNode call = find(m, renderer, "getLeftArmBone");
+        assertNotNull(call);
+        assertEquals("(Lsoftware/bernie/geckolib/model/GeoModel;)" + bone, call.desc);
+        MethodInsnNode model = find(m, renderer, "getGeoModel");
+        assertNotNull(model, "the model comes from the receiver");
+        assertEquals("()Lsoftware/bernie/geckolib/model/GeoModel;", model.desc);
+        assertEquals(DUP, model.getPrevious().getOpcode());
+    }
+
     @Test
     void holderFieldIsUnwrapped() {
         ClassNode c = cls("test/Mod", "java/lang/Object");
