@@ -840,6 +840,7 @@ public final class Gap1201 {
         originalSupers = classHeaders(mods);
         // who refers to the classes of the jars' data generation packages, read as written (the translator empties the generators that refer to them)
         DatagenReferrers referrers = datagenReferrers(mods);
+        List<Path> asWritten = List.copyOf(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
@@ -909,10 +910,10 @@ public final class Gap1201 {
         List<java.util.concurrent.Future<Checked>> checks = new ArrayList<>();
         for (Path mod : mods) checks.add(pool.submit(() -> checkJar(mod, own)));
         pool.shutdown();
+        List<Checked> checkedJars = new ArrayList<>();
         for (var future : checks) {
-            Checked checked;
             try {
-                checked = future.get();
+                checkedJars.add(future.get());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IOException("interrupted", e);
@@ -920,6 +921,20 @@ public final class Gap1201 {
                 if (e.getCause() instanceof IOException io) throw io;
                 throw new IOException(e.getCause());
             }
+        }
+        // the methods holding a stand-in that no rule above puts in data generation: those only data generation code calls are data generation too
+        Set<String> walkTargets = new TreeSet<>();
+        for (Checked c : checkedJars) {
+            Map<String, Set<String>> sites = SOFT_SITES.getOrDefault(c.jar(), Map.of());
+            for (String x : SOFT.getOrDefault(c.jar(), Set.of())) {
+                Set<String> at = sites.get(x);
+                if (at == null || onlyDatagenSites(at, c.datagenClasses(), c.datagenMethods())) continue;
+                for (String site : at) if (!c.datagenMethods().contains(site)) walkTargets.add(site);
+            }
+        }
+        Set<String> calledOnlyFromDatagen = walkTargets.isEmpty() ? Set.of() : calledOnlyFromDatagen(walkTargets, asWritten, own);
+        if (!calledOnlyFromDatagen.isEmpty()) System.out.println("data generation by its callers alone: " + calledOnlyFromDatagen.size() + " method(s) holding stand-ins");
+        for (Checked checked : checkedJars) {
             Set<String> mc = checked.mc(), mm = checked.mm(), mf = checked.mf(), mixinSyms = checked.mixinSyms();
             for (String x : checked.datagen()) datagenOnly.computeIfAbsent(x, k -> new TreeSet<>()).add(checked.jar());
             int refs = checked.refs();
@@ -928,7 +943,7 @@ public final class Gap1201 {
             for (String x : SOFT.getOrDefault(jar, Set.of())) {
                 // a stand-in referred to only from data generation code (a data generator, a method taking one) is listed with the generators' references,
                 // as the same reference would be if it had linked; one run-time site, or a site the translation did not name, keeps it counted
-                if (onlyDatagenSites(softSites.get(x), checked.datagenClasses(), checked.datagenMethods())) {
+                if (onlyDatagenSites(softSites.get(x), checked.datagenClasses(), union(checked.datagenMethods(), calledOnlyFromDatagen))) {
                     datagenOnly.computeIfAbsent(x, k -> new TreeSet<>()).add(jar);
                     continue;
                 }
@@ -1282,6 +1297,7 @@ public final class Gap1201 {
                     continue;
                 }
                 boolean mixin = isMixin(n);
+                if (mixin) mixinClasses.add(n.name);
                 // a mixin whose every target is a data generator (an accessor of vanilla's RecipeProvider, a mixin into the model builders) applies only
                 // in data generation: its targets never load in a running game. A mixin with one run-time target stays counted
                 boolean datagenMixin = mixin && datagenMixin(n, t -> dataProvider(t, own));
@@ -1342,6 +1358,187 @@ public final class Gap1201 {
 
     /** Per family of a data generation package: the classes of other families that refer to it; families no rule may take (mixins, entry points, services). */
     record DatagenReferrers(Map<String, Set<String>> byFamily, Set<String> excluded) {}
+
+    private static Set<String> union(Set<String> a, Set<String> b) {
+        if (b.isEmpty()) return a;
+        Set<String> u = new HashSet<>(a);
+        u.addAll(b);
+        return u;
+    }
+
+    /** The classes of the set that are mixins (their methods are merged into game classes: never judged by their callers). */
+    private final Set<String> mixinClasses = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** One call (an invoke instruction, or a method handle of an invokedynamic) of {@code owner.name} made in {@code caller} ({@code class.name(desc)}). */
+    record Call(String owner, String name, String caller) {}
+
+    /** The calls and string constants of a pass over the set for some method names. */
+    record Calls(List<Call> calls, Set<String> strings) {}
+
+    /** Adds the class's calls of methods named in {@code names} (invoke instructions and invokedynamic handles) and its string constants equal to one of them. */
+    static void scanCalls(byte[] bytes, Set<String> names, List<Call> calls, Set<String> strings) {
+        ClassNode n = new ClassNode();
+        new ClassReader(bytes).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        for (MethodNode m : n.methods) {
+            if (m.instructions == null) continue;
+            String caller = n.name + "." + m.name + m.desc;
+            for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof MethodInsnNode mi) {
+                    if (names.contains(mi.name)) calls.add(new Call(mi.owner, mi.name, caller));
+                } else if (in instanceof InvokeDynamicInsnNode indy) {
+                    List<Object> args = new ArrayList<>(java.util.Arrays.asList(indy.bsmArgs));
+                    args.add(indy.bsm);
+                    for (Object a : args) if (a instanceof org.objectweb.asm.Handle h && names.contains(h.getName())) calls.add(new Call(h.getOwner(), h.getName(), caller));
+                } else if (in instanceof LdcInsnNode l && l.cst instanceof String str && names.contains(str)) {
+                    strings.add(str);
+                }
+            }
+        }
+    }
+
+    /** How many levels of callers the walk follows above a method holding a stand-in. */
+    static final int CALLER_DEPTH = 4;
+
+    /**
+     * The methods of {@code targets} ({@code class.name(desc)}) that only data generation code calls, up to {@link #CALLER_DEPTH} levels of callers:
+     * every caller is data generation code ({@code datagenCaller}) or such a method itself, and there is at least one. A call matches a method by name
+     * when its owner is in the method's class hierarchy ({@code related}), more callers than the JVM would pick, so a wrong match only keeps a method
+     * counted. Never taken ({@code excluded}, and here): constructors and static initializers, a method whose name is a string constant in the set
+     * (reflection), one called through a handle of an invokedynamic from run-time code (that call is a caller like any other).
+     * {@code callsFor} makes one pass over the set for a set of names.
+     */
+    static Set<String> walkCallers(Set<String> targets, java.util.function.Function<Set<String>, Calls> callsFor, java.util.function.BiPredicate<String, String> related,
+            java.util.function.Predicate<String> datagenCaller, java.util.function.Predicate<String> excluded) {
+        Map<String, List<String>> callers = new HashMap<>();
+        Set<String> strings = new HashSet<>();
+        Set<String> level = new HashSet<>();
+        for (String t : targets) if (!excluded.test(t) && !initializer(t)) level.add(t);
+        for (int depth = 0; depth < CALLER_DEPTH && !level.isEmpty(); depth++) {
+            Set<String> names = new HashSet<>();
+            for (String k : level) names.add(methodName(k));
+            Calls found = callsFor.apply(names);
+            strings.addAll(found.strings());
+            Set<String> next = new HashSet<>();
+            for (String k : level) {
+                String cls = k.substring(0, k.indexOf('.')), name = methodName(k);
+                List<String> by = new ArrayList<>();
+                for (Call c : found.calls()) if (c.name().equals(name) && related.test(c.owner(), cls)) by.add(c.caller());
+                callers.put(k, by);
+                for (String c : by) if (!datagenCaller.test(c) && !callers.containsKey(c) && !excluded.test(c) && !initializer(c)) next.add(c);
+            }
+            level = next;
+        }
+        Set<String> out = new TreeSet<>();
+        for (String t : targets) if (onlyDatagen(t, callers, strings, datagenCaller, excluded, new HashSet<>())) out.add(t);
+        return out;
+    }
+
+    private static boolean onlyDatagen(String k, Map<String, List<String>> callers, Set<String> strings, java.util.function.Predicate<String> datagenCaller,
+            java.util.function.Predicate<String> excluded, Set<String> visiting) {
+        if (initializer(k) || excluded.test(k) || strings.contains(methodName(k))) return false;
+        List<String> by = callers.get(k);
+        if (by == null || by.isEmpty()) return false;
+        visiting.add(k);
+        try {
+            // a caller already on this path (recursion, or an overload or bridge of the same name calling it) adds no other way in: it is skipped,
+            // but at least one caller off the path must be data generation code
+            int outside = 0;
+            for (String c : by) {
+                if (visiting.contains(c)) continue;
+                outside++;
+                if (!datagenCaller.test(c) && !onlyDatagen(c, callers, strings, datagenCaller, excluded, visiting)) return false;
+            }
+            return outside > 0;
+        } finally {
+            visiting.remove(k);
+        }
+    }
+
+    private static boolean initializer(String key) {
+        String n = methodName(key);
+        return n.equals("<init>") || n.equals("<clinit>") || n.equals("<class>");
+    }
+
+    /** The method name of {@code class.name(desc)}. */
+    static String methodName(String key) {
+        int paren = key.indexOf('(');
+        int dot = key.lastIndexOf('.', paren < 0 ? key.length() : paren);
+        return key.substring(dot + 1, paren < 0 ? key.length() : paren);
+    }
+
+    /**
+     * A method the walk never judges by its callers: one of a mixin class (merged into a game class), or one whose name a type outside the set declares
+     * among its class's super types ({@code methodsOf}: {@code name(desc)} keys, null when the type is unknown, which counts as declaring it): the game or
+     * a library calls such an override, and those calls are not in the set.
+     */
+    static boolean excludedFromWalk(String key, Set<String> mixins, java.util.function.Function<String, Set<String>> ancestors,
+            java.util.function.Predicate<String> inSet, java.util.function.Function<String, Set<String>> methodsOf) {
+        String cls = key.substring(0, key.indexOf('.')), name = methodName(key);
+        if (mixins.contains(cls)) return true;
+        for (String a : ancestors.apply(cls)) {
+            if (a.equals(cls) || inSet.test(a)) continue;
+            Set<String> declared = methodsOf.apply(a);
+            if (declared == null) return true;
+            for (String m : declared) if (m.startsWith(name + "(")) return true;
+        }
+        return false;
+    }
+
+    /** {@link #walkCallers} over the jars as written, with the report's own judgements of data generation code and of overrides. */
+    private Set<String> calledOnlyFromDatagen(Set<String> targets, List<Path> jars, Map<String, Cls> own) {
+        Map<String, Set<String>> supers = new HashMap<>();
+        java.util.function.Function<String, Set<String>> ancestors = c -> supers.computeIfAbsent(c, k -> {
+            Set<String> out = new HashSet<>();
+            Deque<String> todo = new ArrayDeque<>(List.of(k));
+            while (!todo.isEmpty() && out.size() < 256) {
+                String x = todo.poll();
+                if (x == null || !out.add(x)) continue;
+                List<String> sup = originalSupers.get(x);
+                if (sup == null) {
+                    Cls cl = find(x, own);
+                    if (cl != null) {
+                        sup = new ArrayList<>();
+                        if (cl.superName != null) sup.add(cl.superName);
+                        if (cl.interfaces != null) sup.addAll(List.of(cl.interfaces));
+                    }
+                }
+                if (sup != null) todo.addAll(sup);
+            }
+            return out;
+        });
+        java.util.function.BiPredicate<String, String> related = (owner, cls) -> ancestors.apply(owner).contains(cls) || ancestors.apply(cls).contains(owner);
+        java.util.function.Predicate<String> datagenCaller = key -> {
+            String cls = key.substring(0, key.indexOf('.'));
+            int paren = key.indexOf('(');
+            return dataProvider(cls, own) || onlyFromDatagen.contains(family(cls)) || paren > 0 && takesDataProvider(key.substring(paren), own);
+        };
+        // a mixin's method, or one overriding a method of a type outside the set (the game or a library calls it), is never judged by its callers
+        java.util.function.Predicate<String> excluded = key -> excludedFromWalk(key, mixinClasses, ancestors, own::containsKey, a -> {
+            Cls outside = find(a, own);
+            return outside == null ? null : outside.methods;
+        });
+        java.util.function.Function<Set<String>, Calls> pass = names -> {
+            List<Call> calls = java.util.Collections.synchronizedList(new ArrayList<>());
+            Set<String> strings = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            for (Path jar : jars) {
+                try (ZipFile zip = new ZipFile(jar.toFile())) {
+                    for (var en = zip.entries(); en.hasMoreElements(); ) {
+                        ZipEntry e = en.nextElement();
+                        if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+                        try {
+                            scanCalls(zip.getInputStream(e).readAllBytes(), names, calls, strings);
+                        } catch (RuntimeException ex) {
+                            // an unreadable class: its calls are not known, which can only leave a method counted (no caller found means counted)
+                        }
+                    }
+                } catch (IOException ex) {
+                    throw new java.io.UncheckedIOException(ex);
+                }
+            }
+            return new Calls(calls, strings);
+        };
+        return walkCallers(targets, pass, related, datagenCaller, excluded);
+    }
 
     /** The top-level class of a class name: its nested classes are one family with it. */
     static String family(String name) {

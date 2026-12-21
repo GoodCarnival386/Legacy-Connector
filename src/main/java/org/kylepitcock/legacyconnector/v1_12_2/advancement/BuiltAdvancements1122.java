@@ -71,7 +71,7 @@ public final class BuiltAdvancements1122 {
     public static JsonObject toModern(String id, Advancement.Builder builder) {
         try {
             JsonObject legacy = builder.mcc$source() != null ? builder.mcc$source() : legacyJson(id, builder);
-            JsonObject modern = AdvancementConverter1122.convert(legacy, Advancements1122.RESOLVER).json;
+            JsonObject modern = convert(legacy, Advancements1122.RESOLVER);
             if (builder.mcc$source() == null && builder.mcc$rewards() != null) {
                 var rewards = net.minecraft.advancements.AdvancementRewards.CODEC.encodeStart(JsonOps.INSTANCE, builder.mcc$rewards().mcc$modern()).result().orElse(null);
                 if (rewards != null && rewards.isJsonObject() && rewards.getAsJsonObject().size() > 0) modern.add("rewards", rewards);
@@ -100,8 +100,21 @@ public final class BuiltAdvancements1122 {
                 criteria.add(e.getKey(), criterion(id + "#" + e.getKey(), instance));
             }
         }
-        out.add("criteria", criteria);
         String[][] requirements = builder.mcc$requirements();
+        // 1.12's constructor took requirements naming no criterion (a negated "!name" a coremod's completion hook reads): 1.21 needs every name to be
+        // a criterion, so each such name is one that is never met
+        if (requirements != null) {
+            for (String[] group : requirements) {
+                for (String name : group) {
+                    if (name != null && !criteria.has(name)) {
+                        JsonObject never = new JsonObject();
+                        never.addProperty("trigger", "minecraft:impossible");
+                        criteria.add(name, never);
+                    }
+                }
+            }
+        }
+        out.add("criteria", criteria);
         if (requirements != null && requirements.length > 0) {
             JsonArray groups = new JsonArray();
             for (String[] group : requirements) {
@@ -126,7 +139,13 @@ public final class BuiltAdvancements1122 {
         }
         String trigger = instance.getId().toString();
         out.addProperty("trigger", trigger);
-        if (instance.getId().getNamespace().equals("minecraft")) {
+        // a mod's subclass of a vanilla instance (its own test) keeps its instance where the trigger's own listeners decide the criterion
+        boolean own = !instance.getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.");
+        if (own && instance.getId().getNamespace().equals("minecraft") && !keepsListeners(trigger)) {
+            LOG.warn("The criterion {} is a {} of a mod; 1.21's {} trigger decides it by the vanilla conditions, without the mod's own test",
+                    ref, instance.getClass().getName(), trigger);
+        }
+        if (instance.getId().getNamespace().equals("minecraft") && !(own && keepsListeners(trigger))) {
             JsonObject conditions = instance instanceof AbstractCriterionInstance a && a.mcc$conditions != null ? a.mcc$conditions : new JsonObject();
             out.add("conditions", conditions);
         } else {
@@ -136,6 +155,37 @@ public final class BuiltAdvancements1122 {
             out.add("conditions", conditions);
         }
         return out;
+    }
+
+    /** Whether the shim's vanilla trigger keeps legacy listeners and the modern trigger's firing asks them (a mod's own instance can be used). */
+    static boolean keepsListeners(String trigger) {
+        return trigger.equals("minecraft:inventory_changed") || trigger.equals("minecraft:placed_block") || trigger.equals("minecraft:enter_block");
+    }
+
+    /**
+     * The modern JSON of a builder's 1.12 JSON: converted, then each criterion that carries a mod's own instance of a vanilla trigger is the legacy
+     * trigger with the reference (the converter would read the vanilla conditions).
+     */
+    static JsonObject convert(JsonObject legacy, AdvancementConverter1122.Resolver resolver) {
+        JsonObject modern = AdvancementConverter1122.convert(legacy, resolver).json;
+        if (legacy.has("criteria") && modern.has("criteria")) {
+            JsonObject out = modern.getAsJsonObject("criteria");
+            for (var e : legacy.getAsJsonObject("criteria").entrySet()) {
+                if (!e.getValue().isJsonObject()) continue;
+                JsonObject c = e.getValue().getAsJsonObject();
+                String trigger = c.has("trigger") ? c.get("trigger").getAsString() : "";
+                if (!trigger.startsWith("minecraft:") || AdvancementConverter1122.wrapsLegacy(trigger) || !c.has("conditions")
+                        || !c.getAsJsonObject("conditions").has(REF)) continue;
+                JsonObject wrapped = new JsonObject();
+                wrapped.addProperty("trigger", trigger);
+                wrapped.add("conditions", c.getAsJsonObject("conditions"));
+                JsonObject criterion = new JsonObject();
+                criterion.addProperty("trigger", AdvancementConverter1122.LEGACY_TRIGGER);
+                criterion.add("conditions", wrapped);
+                out.add(e.getKey(), criterion);
+            }
+        }
+        return modern;
     }
 
     /** 1.12's JSON of a display. */

@@ -598,13 +598,28 @@ public final class CoremodSitesGame1122b {
     /** PlayerAdvancements.updateTreeVisibility: whose tree the evaluation is for (null clears). */
     public static void evaluatingFor(net.minecraft.server.PlayerAdvancements advancements, net.minecraft.server.level.ServerPlayer player) {
         if (advancements == null) EVALUATING.remove();
-        else if (VISIBILITY.active()) EVALUATING.set(advancementsOf(player, advancements));
+        else if (VISIBILITY.active() || visibilitySwapped()) EVALUATING.set(advancementsOf(player, advancements));
+    }
+
+    /**
+     * Whether a coremod replaced PlayerAdvancements.shouldBeVisible and the change is applied to the shim class in place (its hook is then not a site,
+     * {@code CoremodInPlaceSwaps}): the modern game asks the legacy view's shouldBeVisible, which runs the coremod's body.
+     */
+    public static boolean visibilitySwapped() {
+        return org.kylepitcock.legacyconnector.core.swap.ClassSwaps.inPlace("1.12.2", "net/minecraft/advancements/PlayerAdvancements").contains("shouldBeVisible/1");
     }
 
     /** {@link #VISIBILITY}: the hooks' answer for this node, or vanilla's. */
     public static boolean visible(net.minecraft.advancements.AdvancementNode node, boolean vanilla) {
         var owner = EVALUATING.get();
         if (owner == null || node == null) return vanilla;
+        if (visibilitySwapped()) {
+            try {
+                return owner.shouldBeVisible(legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.mcc$of(node.holder()));
+            } catch (RuntimeException | LinkageError e) {
+                return vanilla;
+            }
+        }
         Object[] a = VISIBILITY.answer(legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.mcc$of(node.holder()), owner);
         return a != null && a[0] instanceof Boolean b ? b : vanilla;
     }
@@ -651,6 +666,21 @@ public final class CoremodSitesGame1122b {
             ADV + "Advancement$Builder.func_192060_b(Lnet/minecraft/network/PacketBuffer;)Lnet/minecraft/advancements/Advancement$Builder;"
                     + "#replace:func_192295_b(Lnet/minecraft/network/PacketBuffer;)Lnet/minecraft/advancements/DisplayInfo;")
             .returns(legacyconnector.v1_12_2.net.minecraft.advancements.DisplayInfo.class);
+
+    /**
+     * AdvancementProgress.isDone, first thing: the hook's answer is whether the advancement is done (a coremod that reads requirements its own way,
+     * such as negated {@code !criterion} names). 1.21: AdvancementProgress.isDone, first thing, on both sides. Values: the progress.
+     */
+    public static final Site ADVANCEMENT_DONE = CoremodSites.site("advancement done",
+            new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementProgress.class},
+            ADV + "AdvancementProgress.func_192105_a()Z#head", ADV + "AdvancementProgress.func_192105_a()Z#after:aload 0").returns(boolean.class);
+
+    /** {@link #ADVANCEMENT_DONE}: the hooks' answer for this progress, or null for vanilla's. */
+    public static Boolean advancementDone(net.minecraft.advancements.AdvancementProgress progress) {
+        if (!ADVANCEMENT_DONE.active()) return null;
+        Object[] a = ADVANCEMENT_DONE.answer(new legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementProgress(progress));
+        return a != null && a[0] instanceof Boolean done ? done : null;
+    }
 
     /** {@link #ADVANCEMENT_FILE_READ} and {@link #ADVANCEMENTS_ABOUT_TO_BUILD} over the files the game is about to load (changed in place). */
     public static void advancementsAboutToLoad(java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> files) {

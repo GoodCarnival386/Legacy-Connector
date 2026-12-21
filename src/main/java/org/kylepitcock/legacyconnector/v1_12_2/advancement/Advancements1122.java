@@ -119,7 +119,10 @@ public final class Advancements1122 {
             int c = id.indexOf(':');
             String ns = c < 0 ? "minecraft" : id.substring(0, c);
             String path = c < 0 ? id : id.substring(c + 1);
-            if (ns.equals("minecraft")) return "minecraft:" + Ids.normalizePath(path);
+            if (ns.equals("minecraft")) {
+                String renamed = org.kylepitcock.legacyconnector.v1_12_2.bridge.GameRecipe1122.renamedVanilla(path);
+                return renamed != null ? renamed : "minecraft:" + Ids.normalizePath(path);
+            }
             return Ids.modernModId(ns) + ":" + Ids.normalizePath(path).replace('/', '_') + "_code";
         }
 
