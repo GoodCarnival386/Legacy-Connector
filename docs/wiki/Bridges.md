@@ -1240,10 +1240,21 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 - The runtime also answers `getBookmarkOverlay().getIngredientUnderMouse()`, `IIngredientFilter.getFilteredIngredients()` (items and fluids
   the list shows), `IIngredientListOverlay.hasKeyboardFocus()` and `IRecipeRegistry.getRecipeCategory(uid)`; JEI 4's `KeyBindings` fields are
   the modern JEI's own key mappings of the same names, so a rebinding applies to both.
-- Not bridged: other vanilla categories (fuel, brewing from a wrapper that is not the factory's), tag-style subtype handling (the layer gives every
-  legacy item its own subtype interpreter), universal transfer handlers (recorded), adding a bookmark (the modern JEI has no API for it: its
-  `BookmarkList` takes an internal bookmark type with a package-private constructor), and JEI internals beyond the ones above (`ListMultiMap`,
-  `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`, `BasicRecipeTransfer*`, the crafting wrappers).
+- Adding a bookmark through JEI 4's internals (`Internal.getInputHandler()`'s `bookmarkList.add(ingredient)`, FTB Library's bookmark key on its
+  own screens) runs the modern JEI's own bookmark action: the layer offers the ingredient at the mouse through a one-shot global GUI handler
+  and posts a key press of JEI's bookmark key, so JEI adds it the way its key does (false when the key is unbound or bound to a mouse button).
+  On a container screen a container handler's ingredient under the mouse comes first, as for JEI's own key.
+- Every layout a category gets is JEI 4's `RecipeLayout` (`getPosX`/`getPosY`, the recipe's place on the screen; EnderIO keeps it for its 3D
+  block scenes). A category that read the position is laid out again when the recipe is drawn somewhere else. `IRecipeRegistry.createRecipeLayoutDrawable`
+  (a recipe a mod draws on its own screen) is the modern JEI's layout drawable of the bridged category, with `setPosition`, `draw`,
+  `isMouseOver` and `getIngredientUnderMouse`.
+- JEI 4's vanilla plugin classes plugins build on: `FluidStackRenderer` (handed to a fluid slot it gives the capacity; drawn by a mod, the fluid
+  fills the area from the bottom), `ItemStackRenderer`, `RecipeTransferErrorTooltip`, and `BrewingRecipeWrapper` and `SmeltingRecipe`, which become
+  modern brewing and smelting recipes at registration or through `IRecipeRegistry.addRecipe` (removing one hides it). `Constants.RECIPE_GUI_VANILLA`
+  is the layer's own drawing of JEI 4's sheet pieces at the same places (the furnace flame at 82,114 and the arrow at 82,128); JEI's art is not copied.
+- Not bridged: the fuel category, brewing from a wrapper class of the plugin's own, tag-style subtype handling (the layer gives every legacy item its own subtype interpreter), universal transfer
+  handlers (recorded), and JEI internals beyond the ones above (`ListMultiMap`, `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`,
+  `BasicRecipeTransfer*`, the crafting wrappers).
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.
