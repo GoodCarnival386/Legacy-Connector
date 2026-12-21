@@ -86,4 +86,32 @@ public final class ClientMembers1182 {
         Minecraft mc = Minecraft.getInstance();
         org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderGuiItemDecorations(mc.getItemRenderer(), mc.font, stack, x, y);
     }
+
+    /**
+     * 1.17-1.18 {@code BeaconRenderer.renderPart(pose, consumer, r, g, b, a, minY, maxY, x1, z1, ..., x4, z4, minU, maxU, minV, maxV)} (private,
+     * widened by mods that draw beams of their own): the four sides of a beam segment, full bright, as 1.18 drew them. 1.21.1's is private and takes a
+     * packed colour.
+     */
+    public static void beaconPart(PoseStack poseStack, VertexConsumer consumer, float r, float g, float b, float a, int minY, int maxY, float x1, float z1,
+            float x2, float z2, float x3, float z3, float x4, float z4, float minU, float maxU, float minV, float maxV) {
+        PoseStack.Pose pose = poseStack.last();
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x1, z1, x2, z2, minU, maxU, minV, maxV);
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x4, z4, x3, z3, minU, maxU, minV, maxV);
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x2, z2, x4, z4, minU, maxU, minV, maxV);
+        beaconQuad(pose, consumer, r, g, b, a, minY, maxY, x3, z3, x1, z1, minU, maxU, minV, maxV);
+    }
+
+    private static void beaconQuad(PoseStack.Pose pose, VertexConsumer consumer, float r, float g, float b, float a, int minY, int maxY, float minX,
+            float minZ, float maxX, float maxZ, float minU, float maxU, float minV, float maxV) {
+        beaconVertex(pose, consumer, r, g, b, a, maxY, minX, minZ, maxU, minV);
+        beaconVertex(pose, consumer, r, g, b, a, minY, minX, minZ, maxU, maxV);
+        beaconVertex(pose, consumer, r, g, b, a, minY, maxX, maxZ, minU, maxV);
+        beaconVertex(pose, consumer, r, g, b, a, maxY, maxX, maxZ, minU, minV);
+    }
+
+    private static void beaconVertex(PoseStack.Pose pose, VertexConsumer consumer, float r, float g, float b, float a, int y, float x, float z, float u,
+            float v) {
+        consumer.addVertex(pose, x, (float) y, z).setColor(r, g, b, a).setUv(u, v)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(pose, 0.0F, 1.0F, 0.0F);
+    }
 }

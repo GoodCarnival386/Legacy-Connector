@@ -135,6 +135,20 @@ public final class Render1182 {
         else LAYER.set(layer);
     }
 
+    /**
+     * Forge 40's {@code ModelBlockRenderer.tesselateWithAO(level, model, state, pos, pose, consumer, checkSides, rand, seed, overlay, data)} (a mod
+     * drawing a block model itself, smooth lit: FramedBlocks' chest lid, once per render type after {@code ForgeHooksClient.setRenderType}): 1.21.1's,
+     * for the current layer. Forge 40 answered whether a quad was drawn; this answers true.
+     */
+    public static boolean tesselateWithAO(net.minecraft.client.renderer.block.ModelBlockRenderer renderer, net.minecraft.world.level.BlockAndTintGetter level,
+            net.minecraft.client.resources.model.BakedModel model, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos,
+            com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, boolean checkSides, java.util.Random random,
+            long seed, int overlay, net.neoforged.neoforge.client.model.data.ModelData data) {
+        renderer.tesselateWithAO(level, model, state, pos, pose, consumer, checkSides, Random1182.source(random), seed, overlay,
+                data == null ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : data, LAYER.get());
+        return true;
+    }
+
     /** A call of the old {@code model.getQuads(state, side, rand, data)}: the layer is the current one, as in Forge 40. */
     public static java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(net.minecraft.client.resources.model.BakedModel model,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, java.util.Random random,
