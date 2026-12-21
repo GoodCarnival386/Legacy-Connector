@@ -52,7 +52,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      entity's movement; `ItemBlock.onItemUse`'s may-place -> the legacy item block and `BlockItem.place` before `placeBlock`;
      `Chunk.setBlock`'s may-change -> `LevelChunk.setBlockState` first thing. Not placed: the same coremod's change to
      `NetHandlerPlayServer.processPlayerDigging` (no hook call: it skips the reach check for its blocks, an `instanceof` of its own interface).
-     Client scenario `malisis1710-collision`. A vanilla block asked for its box at a cell that holds another block (a may-place check asks stone's
+     Client scenario `malisis1710` (part 1). A vanilla block asked for its box at a cell that holds another block (a may-place check asks stone's
      box at the air it is about to fill) answers with its own default shape, as 1.7.10's classes did, not with the cell's block.
    - 1.7.10 lightmap places, shared with 1.12.2's (`CoremodLightmap1122`, the `_1710` sites): the sun brightness call of `updateLightmap` (same
      key, hooks that take 1.7.10's world) and the factors on the finished red, green and blue (keyed by the `fconst_0` before each), both in
