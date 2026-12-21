@@ -2506,3 +2506,5 @@ net/minecraft/client/renderer/GameRenderer	getPositionTexLightmapColorShader	()L
 # new FoodProperties(nutrition, saturationModifier, isMeat, canAlwaysEat, fastFood, effects) (1.20.1's constructor; a record since 1.20.5): the
 # conversion subclasses already use through the record base (a subclass's super call has no NEW and keeps that path)
 net/minecraft/world/food/FoodProperties	<init>	(IFZZZLjava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecordFactories1201	food	-
+# 1.20.1 TitleScreen.realmsButtonClicked() (1.21.1 inlines it into the Realms button): opens the Realms screen over the title screen (PackMenu)
+net/minecraft/client/gui/screens/TitleScreen	realmsButtonClicked	()V	Round12ClientCompat	realmsButtonClicked	(Lnet/minecraft/client/gui/screens/TitleScreen;)V

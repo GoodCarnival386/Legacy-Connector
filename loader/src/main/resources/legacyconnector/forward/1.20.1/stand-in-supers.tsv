@@ -123,3 +123,4 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemInstance	org/
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedItemTrigger	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySimpleCriterionTrigger
 org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/BundleTooltipTexture1201	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyChunkLoadingFailure	java/lang/Object
