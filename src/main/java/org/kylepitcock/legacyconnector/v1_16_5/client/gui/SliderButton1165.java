@@ -14,11 +14,20 @@ import org.kylepitcock.legacyconnector.v1_16_5.client.ProgressOption1165;
 public class SliderButton1165 extends AbstractSliderButton {
     protected final Options options;
     private final ProgressOption1165 option;
+    /** 1.17-1.18: the slider's own tooltip lines (null: the option's, as 1.16 had). */
+    private final java.util.List<net.minecraft.util.FormattedCharSequence> tooltip;
 
     public SliderButton1165(Options options, int x, int y, int width, int height, ProgressOption1165 option) {
+        this(options, x, y, width, height, option, null);
+    }
+
+    /** 1.17-1.18 {@code SliderButton(options, x, y, width, height, option, tooltip)}. */
+    public SliderButton1165(Options options, int x, int y, int width, int height, ProgressOption1165 option,
+            java.util.List<net.minecraft.util.FormattedCharSequence> tooltip) {
         super(x, y, width, height, Component.empty(), option.toPct(option.get(options)));
         this.options = options;
         this.option = option;
+        this.tooltip = tooltip;
         updateMessage();
     }
 
@@ -47,6 +56,7 @@ public class SliderButton1165 extends AbstractSliderButton {
      * has the name, so the loader renames the 1.16 calls to {@code GuiLists1165.tooltip}, which asks this.
      */
     public java.util.Optional<java.util.List<net.minecraft.util.FormattedCharSequence>> legacyTooltip() {
+        if (tooltip != null) return tooltip.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(tooltip);
         return option.getTooltip();
     }
 }

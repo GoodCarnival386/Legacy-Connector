@@ -17,6 +17,22 @@ public class ProgressOption1165 extends Option1165 {
     private final Function<Options, Double> getter;
     private final BiConsumer<Options, Double> setter;
     private final BiFunction<Options, ProgressOption1165, Component> toString;
+    /** 1.17+: the tooltip lines of the option's slider, asked when the slider is made (null: none given). */
+    private final Function<net.minecraft.client.Minecraft, java.util.List<net.minecraft.util.FormattedCharSequence>> tooltipSupplier;
+
+    /** 1.17-1.18 {@code ProgressOption(key, min, max, steps, getter, setter, toString, tooltipSupplier)}. */
+    public ProgressOption1165(String key, double minValue, double maxValue, float steps, Function<Options, Double> getter, BiConsumer<Options, Double> setter,
+            BiFunction<Options, ProgressOption1165, Component> toString,
+            Function<net.minecraft.client.Minecraft, java.util.List<net.minecraft.util.FormattedCharSequence>> tooltipSupplier) {
+        super(key);
+        this.minValue = minValue;
+        this.maxValue = maxValue;
+        this.steps = steps;
+        this.getter = getter;
+        this.setter = setter;
+        this.toString = toString;
+        this.tooltipSupplier = tooltipSupplier;
+    }
 
     public ProgressOption1165(String key, double minValue, double maxValue, float steps, Function<Options, Double> getter, BiConsumer<Options, Double> setter,
             BiFunction<Options, ProgressOption1165, Component> toString) {
@@ -27,10 +43,14 @@ public class ProgressOption1165 extends Option1165 {
         this.getter = getter;
         this.setter = setter;
         this.toString = toString;
+        this.tooltipSupplier = null;
     }
 
     @Override
     public AbstractWidget createButton(Options options, int x, int y, int width) {
+        // 1.17-1.18: the slider carries the supplier's lines as its tooltip
+        if (tooltipSupplier != null) return new org.kylepitcock.legacyconnector.v1_16_5.client.gui.SliderButton1165(options, x, y, width, 20, this,
+                tooltipSupplier.apply(net.minecraft.client.Minecraft.getInstance()));
         ProgressOption1165 option = this;
         return new AbstractSliderButton(x, y, width, 20, Component.empty(), toPct(get(options))) {
             {

@@ -125,12 +125,16 @@ public final class CoremodSitesMobs {
      * replaced (the value it returns is the method's). Place: every {@code attachsTo} call of 1.21's {@code IronBarsBlock} (placement, the four sides;
      * neighbour updates, the side that changed), where the neighbour and side are known; like {@link #PANE_CONNECTS} it can only add connections
      * (1.21's rule already joins panes to panes and solid sides, which is what 1.7.10's was, so a hook's "no" only repeats it).
+     * A coremod that replaced the method is swapped in place on the shim's BlockPane too ({@link CoremodSites#SWAPPED}); 1.21's IronBarsBlock never calls
+     * that method, so this place takes the hook under its swapped key as well.
      */
+    private static final String PANE_CONNECTS_AT_KEY =
+            "net/minecraft/block/BlockPane.canPaneConnectTo(Lnet/minecraft/world/IBlockAccess;IIILnet/minecraftforge/common/util/ForgeDirection;)Z"
+                    + "#replace:getOpposite()Lnet/minecraftforge/common/util/ForgeDirection;";
     public static final Site PANE_CONNECTS_AT = CoremodSites.site("pane connects to the neighbour at a side",
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class},
-            "net/minecraft/block/BlockPane.canPaneConnectTo(Lnet/minecraft/world/IBlockAccess;IIILnet/minecraftforge/common/util/ForgeDirection;)Z"
-                    + "#replace:getOpposite()Lnet/minecraftforge/common/util/ForgeDirection;").returns(boolean.class);
+            PANE_CONNECTS_AT_KEY, CoremodSites.SWAPPED + PANE_CONNECTS_AT_KEY).returns(boolean.class);
 
     /** {@link #PANE_CONNECTS_AT}: whether a hook joins the pane to its neighbour at {@code neighbour}, which lies on {@code side} of it. */
     public static boolean paneConnectsAt(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos neighbour, net.minecraft.core.Direction side) {
