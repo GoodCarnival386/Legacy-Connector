@@ -53,6 +53,13 @@ if (tick == 0) {
     out.push("legacy tnt spawn=" + w.spawnEntityInWorld(lt));
     LTNT = [cx2, cz2, cube(cx2, -60, cz2), lt];
   } catch (ex) { out.push("legacy tnt: " + ex); }
+  try {
+    var GR = Java.type("net.minecraft.world.level.GameRules");
+    out.push("gamerules: tntExplodes=" + lvl().getGameRules().getBoolean(GR.RULE_TNT_EXPLODES) + " mobGriefing=" + lvl().getGameRules().getBoolean(GR.RULE_MOBGRIEFING) + " blockDecay=" + lvl().getGameRules().getBoolean(GR.RULE_BLOCK_EXPLOSION_DROP_DECAY));
+    fill(X + 200, 100, Z);
+    var ex = lvl().explode(null, X + 203.5, 100.5, Z + 3.5, 4.0, Java.type("net.minecraft.world.level.Level$ExplosionInteraction").TNT);
+    out.push("explode returned " + ex + " class " + (ex == null ? "-" : ex.getClass().getName()) + " toBlow=" + (ex == null ? "-" : ex.getToBlow().size()) + " cube now " + cube(X + 203, 100, Z + 3) + " centre block " + lvl().getBlockState(bp(X + 203, 100, Z + 3)));
+  } catch (ex2) { out.push("diag " + ex2); }
   // a door through the legacy placement call
   var ID = Java.type("legacyconnector.v1_7_10.net.minecraft.item.ItemDoor");
   SOUNDS.length = 0;
