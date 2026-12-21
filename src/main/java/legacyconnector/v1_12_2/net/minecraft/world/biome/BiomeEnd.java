@@ -5,6 +5,7 @@ public class BiomeEnd extends Biome {
     /** 1.8's {@code BiomeGenEnd(int id)}: unnamed until the mod's setters name it. */
     public BiomeEnd(int id) {
         this(new BiomeProperties("Unnamed"));
+        mcc$claim(id);
     }
 
     public BiomeEnd(BiomeProperties properties) {

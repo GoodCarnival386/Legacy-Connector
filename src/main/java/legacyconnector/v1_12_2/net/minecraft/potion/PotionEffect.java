@@ -35,6 +35,11 @@ public class PotionEffect implements Comparable<PotionEffect> {
         this(other.potion, other.duration, other.amplifier, other.isAmbient, other.showParticles);
     }
 
+    /** 1.8: the numeric id of the potion. */
+    public int getPotionID() {
+        return Potion.getIdFromPotion(getPotion());
+    }
+
     public Potion getPotion() {
         return potion;
     }

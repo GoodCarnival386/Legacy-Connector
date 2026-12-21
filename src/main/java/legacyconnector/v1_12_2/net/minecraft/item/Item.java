@@ -239,6 +239,16 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return bFull3D;
     }
 
+    /** 1.8 forms of the use hooks: what an item does without an override (a mod's own override is bridged to the 1.12 form). */
+    public ItemStack onItemRightClick(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return stack;
+    }
+
+    public boolean onItemUse(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY, float hitZ) {
+        return false;
+    }
+
     /** The stacks the creative inventory lists for this item: one, or one per subtype for items with subtypes (override). */
     public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
         mcc$defaultSubItems(tab, items);

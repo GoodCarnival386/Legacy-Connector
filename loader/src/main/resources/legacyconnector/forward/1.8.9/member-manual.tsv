@@ -110,3 +110,35 @@ G	net/minecraft/world/biome/Biome	height_Shores	Lnet/minecraft/world/biome/Biome
 G	net/minecraft/world/biome/Biome	height_RockyWaters	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	RockyWaters
 G	net/minecraft/world/biome/Biome	height_LowIslands	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	LowIslands
 G	net/minecraft/world/biome/Biome	height_PartiallySubmerged	Lnet/minecraft/world/biome/Biome$BiomeProperties;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/BiomeHeights189	PartiallySubmerged
+# Potion constants (generated from the shim's MobEffects) and the int-id PotionEffect constructors
+G	net/minecraft/potion/Potion	ABSORPTION	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	ABSORPTION
+G	net/minecraft/potion/Potion	BLINDNESS	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	BLINDNESS
+G	net/minecraft/potion/Potion	FIRE_RESISTANCE	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	FIRE_RESISTANCE
+G	net/minecraft/potion/Potion	GLOWING	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	GLOWING
+G	net/minecraft/potion/Potion	HASTE	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	HASTE
+G	net/minecraft/potion/Potion	HEALTH_BOOST	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	HEALTH_BOOST
+G	net/minecraft/potion/Potion	HUNGER	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	HUNGER
+G	net/minecraft/potion/Potion	INSTANT_DAMAGE	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	INSTANT_DAMAGE
+G	net/minecraft/potion/Potion	INSTANT_HEALTH	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	INSTANT_HEALTH
+G	net/minecraft/potion/Potion	INVISIBILITY	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	INVISIBILITY
+G	net/minecraft/potion/Potion	JUMP_BOOST	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	JUMP_BOOST
+G	net/minecraft/potion/Potion	LEVITATION	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	LEVITATION
+G	net/minecraft/potion/Potion	LUCK	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	LUCK
+G	net/minecraft/potion/Potion	MINING_FATIGUE	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	MINING_FATIGUE
+G	net/minecraft/potion/Potion	NAUSEA	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	NAUSEA
+G	net/minecraft/potion/Potion	NIGHT_VISION	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	NIGHT_VISION
+G	net/minecraft/potion/Potion	POISON	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	POISON
+G	net/minecraft/potion/Potion	REGENERATION	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	REGENERATION
+G	net/minecraft/potion/Potion	RESISTANCE	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	RESISTANCE
+G	net/minecraft/potion/Potion	SATURATION	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	SATURATION
+G	net/minecraft/potion/Potion	SLOWNESS	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	SLOWNESS
+G	net/minecraft/potion/Potion	SPEED	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	SPEED
+G	net/minecraft/potion/Potion	STRENGTH	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	STRENGTH
+G	net/minecraft/potion/Potion	UNLUCK	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	UNLUCK
+G	net/minecraft/potion/Potion	WATER_BREATHING	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	WATER_BREATHING
+G	net/minecraft/potion/Potion	WEAKNESS	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	WEAKNESS
+G	net/minecraft/potion/Potion	WITHER	Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Potions189	WITHER
+C	net/minecraft/potion/PotionEffect	(III)V	(Lnet/minecraft/potion/Potion;II)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1	2
+C	net/minecraft/potion/PotionEffect	(II)V	(Lnet/minecraft/potion/Potion;I)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1
+C	net/minecraft/potion/PotionEffect	(IIIZZ)V	(Lnet/minecraft/potion/Potion;IIZZ)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1	2	3	4
+M	net/minecraft/entity/EntityLivingBase	getHeldItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
