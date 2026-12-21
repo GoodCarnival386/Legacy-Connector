@@ -13,6 +13,8 @@
 # getSprite(null) (1.16's missing sprite) to compare with, and logs "using material colour" when that lookup fails: glowstone then shows its pale
 # yellow material colour (green above 190) instead of its texture's tan (about 209 159 100), which the count below rejects.
 #   NOPERF=1 SEARCH_EXTRA=<test jars>/test-mods-1165/modrinth VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh xaeromap1165-lit
+# Under a shader pack the map screen draws the same (screens are outside the pack's level render, IrisState.overridingShaders): add a `data: <zip>` header
+# naming a zip that holds shaderpacks/<pack> and config/iris.properties (enableShaders=true, shaderPack=<pack>), and run with the performance mods.
 mods: 1.16.5 xaerolib-forge-1.16.5
 mods: 1.16.5 xaeroworldmap-forge-1.16.5
 world: minecraft:flat

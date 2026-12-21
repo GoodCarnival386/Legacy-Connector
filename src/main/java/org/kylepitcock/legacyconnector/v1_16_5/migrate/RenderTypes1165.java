@@ -77,7 +77,7 @@ public final class RenderTypes1165 {
         }
 
         static ShaderInstance program(VertexFormat f) {
-            if (f == null || !FixedFunctionPrograms.enabled() || IrisState.compatPack()) return null;
+            if (f == null || !FixedFunctionPrograms.enabled() || IrisState.overridingShaders()) return null;
             return FixedFunctionPrograms.get(f);
         }
 
@@ -180,7 +180,7 @@ public final class RenderTypes1165 {
                     RenderSystem.setShaderFogStart(Float.MAX_VALUE);
                 }
             }
-            if (program == null && IrisState.compatPack()) IrisFixedState.arm(holder.packState);
+            if (program == null && IrisState.overridingShaders()) IrisFixedState.arm(holder.packState);
             FlatShading.arm(holder.flat);
             org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.shadeModel(holder.flat
                     ? org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_FLAT : org.kylepitcock.legacyconnector.v1_16_5.client.ShadeModel1165.GL_SMOOTH);
@@ -432,7 +432,9 @@ public final class RenderTypes1165 {
         if (FixedFunctionPrograms.multiTexture(format)) {
             return () -> {
                 setup.run();
-                LegacyDrawHook.arm(MULTI_TEXTURE_DRAW);
+                // inside a shader pack's level render there is no program (the pack's replace the core shaders): the mesh is converted as any other
+                if (Holder.program(format) != null) LegacyDrawHook.arm(MULTI_TEXTURE_DRAW);
+                else FormatBridge.arm(format);
             };
         }
         return () -> {
@@ -445,6 +447,7 @@ public final class RenderTypes1165 {
         if (FixedFunctionPrograms.multiTexture(format)) {
             return () -> {
                 LegacyDrawHook.disarm(MULTI_TEXTURE_DRAW);
+                FormatBridge.disarm(format);
                 clear.run();
             };
         }

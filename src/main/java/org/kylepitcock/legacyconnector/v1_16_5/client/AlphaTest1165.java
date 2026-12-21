@@ -126,7 +126,7 @@ public final class AlphaTest1165 {
         int f = glFunc();
         float r = ref();
         if (FixedFunctionPrograms.sameAlphaTest(cutoff, f, r)) return null;
-        if (!FixedFunctionPrograms.enabled() || IrisState.compatPack()) return null;
+        if (!FixedFunctionPrograms.enabled() || IrisState.overridingShaders()) return null;
         ShaderInstance program = FixedFunctionPrograms.get(format);
         if (program == null) return null;
         FixedFunctionPrograms.alpha(program, f, r, format.contains(VertexFormatElement.UV0));
