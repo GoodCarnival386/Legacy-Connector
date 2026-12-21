@@ -40,6 +40,7 @@
     "TagLoaderLegacyBuilderMixin",
     "TagLoaderForgeTagsMixin",
     "TagLoaderLegacyTags1165Mixin",
+    "BlocksReplacedRegistrationMixin",
     "MappedRegistryUnregisteredReportMixin",
     "CrashReportTrimMixin",
     "CommandsValidateDeferMixin",
