@@ -180,7 +180,7 @@ public final class TwinOres1122 {
         }
         // one word that ends in "ore" ("graphiteore"), not "core", "store" and the like
         for (String w : words) {
-            if (w.length() > 5 && w.endsWith("ore") && !w.endsWith("core") && !w.endsWith("store") && !w.endsWith("shore") && !w.endsWith("more")
+            if (w.length() > 5 && w.endsWith("ore") && !w.endsWith("core") && !w.endsWith("store") && !w.endsWith("shore") && !w.equals("more")
                     && !w.endsWith("spore") && !w.endsWith("ignore") && !w.endsWith("adore")) {
                 String m = w.substring(0, w.length() - 3);
                 return Character.toUpperCase(m.charAt(0)) + m.substring(1);
