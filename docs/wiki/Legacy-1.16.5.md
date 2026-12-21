@@ -868,6 +868,7 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
   axis gets `ASMHookEndpoint.wrapCustomEntityCollision` on its result, any other movement collides with the mod's extra boxes too (each one that
   touches the swept area grown by 1e-7). Other users of 1.16's collision stream (free-space checks) are not covered. Client run
   (`astral1165-aevitas-air`): with an Aevitas mantle the player walks off a pillar and stays at its height; without it the player falls.
+  With Lithium (its collision mixin overwrites `collideBoundingBox`, and its `Entity.collide` redirect calls its own `lithium$CollideMovement` directly) the same hooks sit on `lithium$CollideMovement`, and the extra boxes join the entity collisions Lithium appends once per movement (`AstralCollisionLithium1165Mixin` on `LithiumEntityCollisions.appendEntityCollisions`); the scenario passes with Lithium in the perf set.
   The mod's own clip rounds badly at some heights (in 1.16 too): a player standing still there sinks to the next height where it holds.
 
 ## Testing

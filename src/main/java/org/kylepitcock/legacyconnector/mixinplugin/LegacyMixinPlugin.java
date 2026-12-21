@@ -99,6 +99,12 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         }).orElse(null);
     }
 
+    /** True when the mixin carries {@link OnlyWithMod} and none of its mods is installed: {@link #shouldApplyMixin} skips it on purpose. */
+    static boolean gatedOff(org.objectweb.asm.tree.ClassNode mixin) {
+        String[] mods = onlyWithMod(mixin);
+        return mods != null && !anyModPresent(mods, System.getProperty(PRESENT_LEGACY_MODS_PROPERTY, ""), LegacyMixinPlugin::nativeModLoaded);
+    }
+
     /** The mods of a class's {@link OnlyWithMod} (an invisible annotation), or null. */
     static String[] onlyWithMod(org.objectweb.asm.tree.ClassNode node) {
         for (var list : java.util.Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
