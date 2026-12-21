@@ -620,7 +620,10 @@ M	net/minecraft/server/packs/repository/Pack	<init>	(Ljava/lang/String;ZLjava/ut
 # 1.19.2 BlockModel.getMaterials(modelGetter, missingTextures) resolved the parent chain through the getter (and listed the textures); 1.19.3 split
 # that into resolveParents(modelGetter), which 1.21.1 still calls for every model
 R	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	resolveParents
-M	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	(Ljava/util/function/Function;)V	0,MixinTargetCompat.noMissingMaterials@
+# A callback of the old method (CallbackInfoReturnable<Collection>) follows into resolveParents through the returnable it is handed (7th column); a
+# handler that cancels (a mod that resolves the parents and collects the materials itself, at HEAD) cancels resolveParents. The returnable starts
+# empty: 1.21.1 collects no materials there (the atlases list their textures)
+M	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	(Ljava/util/function/Function;)V	0,MixinTargetCompat.noMissingMaterials@	Ljava/util/Collection;
 # 1.20.1 RebuildTask.compile(x, y, z, pack) built one section on its task (1.21.1: the shared SectionCompiler). The layer puts it back with the
 # old locals and runs it when a legacy mixin applied to the task (RebuildTaskLegacy1201Mixin)
 E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask	compile	(FFFLnet/minecraft/client/renderer/SectionBufferBuilderPack;)Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;	private
