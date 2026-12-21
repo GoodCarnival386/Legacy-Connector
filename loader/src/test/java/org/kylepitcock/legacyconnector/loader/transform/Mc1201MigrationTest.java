@@ -4401,6 +4401,44 @@ class Mc1201MigrationTest implements Opcodes {
      * ATM7 boot f48, the other soft-linked fields: client fields a subclass reads (PackMenu's splash, lostcities' world options flag), writes of the
      * BufferUploader binding caches (Quartz) and of a toast component's slot array (ToastControl), and the title screen's accessibility texture.
      */
+    /**
+     * The 1.16.5 shapes a 1.18.2 jar still calls (ATM7 soft-link survey): the 1.16.5 stage does not run for 1.18.2 jars, so the 1.18.2 tables carry the
+     * same rows. Each key resolves for a 1.18.2 jar to the 1.16.5 stage's helper, and a call is rewritten.
+     */
+    @Test
+    void a1182JarGetsThe1165RowsOfTheShapesItStillCalls() {
+        String[] keys = {
+                "net/minecraft/world/level/levelgen/WorldGenSettings.isDebug()Z",
+                "net/minecraft/network/syncher/SynchedEntityData.clearDirty()V",
+                "net/minecraft/world/level/storage/LevelSummary.getIcon()Ljava/io/File;",
+                "net/minecraft/client/multiplayer/ServerList.add(Lnet/minecraft/client/multiplayer/ServerData;)V",
+                "com/mojang/blaze3d/platform/TextureUtil.readResourceAsString(Ljava/io/InputStream;)Ljava/lang/String;",
+                "net/minecraft/world/level/block/entity/JigsawBlockEntity.getPool()Lnet/minecraft/resources/ResourceLocation;",
+                "net/minecraft/world/entity/Mob.populateDefaultEquipmentEnchantments(Lnet/minecraft/world/DifficultyInstance;)V"};
+        Mc1201Tables t1182 = Mc1201Tables.forSource("1.18.2");
+        Mc1201Tables t1165 = Mc1201Tables.forSource("1.16.5");
+        for (String k : keys) {
+            assertNotNull(t1182.calls.get(k), k);
+            assertEquals(t1165.calls.get(k).toString(), t1182.calls.get(k).toString(), k);
+        }
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Debug";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "debug", "(Lnet/minecraft/world/level/levelgen/WorldGenSettings;)Z", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/level/levelgen/WorldGenSettings", "isDebug", "()Z", false));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, t1182);
+        MethodInsnNode call = (MethodInsnNode) m.instructions.get(1);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165", call.owner);
+    }
+
     @Test
     void a1182SubclassWriteOrClientReadOfADroppedFieldGoesToItsHelper() {
         String ts = "net/minecraft/client/gui/screens/TitleScreen";
