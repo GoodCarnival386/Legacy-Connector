@@ -16,7 +16,9 @@ import org.slf4j.LoggerFactory;
  * the tag with {@code "forge:pollen"} then never matches. The script's text is translated in memory as it is read (like a mod jar at load; the file on
  * disk is never written): a string literal that is exactly {@code "#forge:x"}, or exactly {@code "forge:x"} where {@code x} is not one of Forge's own
  * non-tag ids ({@code forge:nbt}, {@code forge:mod_loaded}, {@code forge:conditional}...), becomes the tag name the data converter gives it (the same
- * table, through {@code ConventionTags1201}). A counted ingredient ({@code "4x #forge:x"}) keeps its count. A literal that only begins a tag ({@code "#forge:ingots/" + metal}) or names a Forge id is left alone and
+ * table, through {@code ConventionTags1201}). A literal is judged by its use as well as its text: the value of an object key that names a resource, not
+ * a tag ({@code parent: "forge:item/default"} of a generated model, {@code loader:}, {@code type:}, {@code texture:}...), stays as written (the layer
+ * answers Forge's model parents and loaders under their Forge names). A counted ingredient ({@code "4x #forge:x"}) keeps its count. A literal that only begins a tag ({@code "#forge:ingots/" + metal}) or names a Forge id is left alone and
  * logged. Every rewrite is logged once with its file and line. Off with {@code compat.kubejs.legacyScriptTags = false}.
  *
  * <p>{@link #translate} is the hook: call it with a script's location and its source lines once they are read.
@@ -37,6 +39,11 @@ public final class LegacyScriptTags {
     private static final Pattern TAG_PATH = Pattern.compile("[a-z0-9_.\\-]+(/[a-z0-9_.\\-]+)*");
     private static final Pattern COUNTED = Pattern.compile("(\\d+x\\s+)(#forge:.*)");
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
+
+    /** Object keys whose value is a resource id, never a tag: model JSON written by a script ({@code parent}, {@code loader}, textures), a type. */
+    static final Set<String> RESOURCE_KEYS = Set.of("parent", "loader", "type", "render_type", "model", "texture", "particle", "base", "id");
+    private static final Pattern KEY_BEFORE = Pattern.compile("(?:^|[{,(\\s])[\"']?([A-Za-z_][\\w-]*)[\"']?\\s*:\\s*$");
+    private static final Pattern LAYER_KEY = Pattern.compile("layer\\d+");
 
     private LegacyScriptTags() {
     }
@@ -153,7 +160,8 @@ public final class LegacyScriptTags {
                         break;
                     }
                     String body = line.substring(i + 1, end);
-                    String replacement = literal(location, li + 1, body, ch == '`', map);
+                    String replacement = resourceKey(line.substring(0, i)) != null ? keptAsResource(location, li + 1, body, line.substring(0, i))
+                            : literal(location, li + 1, body, ch == '`', map);
                     if (replacement != null) {
                         if (out == null) out = new StringBuilder(n + 8);
                         out.append(line, copied, i + 1).append(replacement);
@@ -171,6 +179,20 @@ public final class LegacyScriptTags {
             }
         }
         return rewritten;
+    }
+
+    /** The object key a literal is the value of, when it names a resource ({@link #RESOURCE_KEYS}, a texture layer), else null. */
+    static String resourceKey(String before) {
+        java.util.regex.Matcher m = KEY_BEFORE.matcher(before);
+        if (!m.find()) return null;
+        String key = m.group(1);
+        return RESOURCE_KEYS.contains(key) || LAYER_KEY.matcher(key).matches() ? key : null;
+    }
+
+    /** A literal used as a resource id: kept (null), logged once when it names {@code forge:}. */
+    private static String keptAsResource(String location, int line, String body, String before) {
+        if (body.contains("forge:")) log(location, line, "left alone (a resource id, the value of '" + resourceKey(before) + "'): '" + body + "'");
+        return null;
     }
 
     /** The index of the quote closing a literal begun before {@code from}, or -1 (escapes skipped). */

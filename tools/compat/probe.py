@@ -29,7 +29,7 @@ maintainer, client and corpus entries (a real run of the same mod always wins) a
 Every run is also appended to docs/data/probe.json (counts + per-mod list), which the pie chart page docs/probe.html shows.
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
-import argparse, datetime, glob, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
+import argparse, datetime, glob, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import compact_mods, engine_mods, load_path, native_lookup, soft_links  # noqa: E402
@@ -183,6 +183,71 @@ def not_translated(jar):
     return ""
 
 
+def _lang_provider_manifest(data):
+    """FMLModType: LANGPROVIDER in a jar manifest (LegacyModLocator.langProviderManifest)."""
+    for line in data.decode("utf-8", "replace").splitlines():
+        k, _, v = line.partition(":")
+        if k.strip() == "FMLModType" and v.strip() == "LANGPROVIDER":
+            return True
+    return False
+
+
+def _nested_lang_provider(z, depth):
+    for n in z.namelist():
+        if n == "META-INF/MANIFEST.MF" and _lang_provider_manifest(z.read(n)):
+            return True
+        if depth < 3 and n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+            try:
+                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                    if _nested_lang_provider(inner, depth + 1):
+                        return True
+            except Exception:
+                continue
+    return False
+
+
+def language_provider(jar):
+    """A Forge-era FML language provider (FMLModType LANGPROVIDER, in the jar or nested under META-INF/jarjar/: Kotlin for Forge 4.x, Scalable Cats Force).
+    NeoForge 1.21.1 has no such mod type: the game claims the jar without loading it (LegacyModLocator.forgeLanguageProvider) and the mods written for that
+    language run on the provider's NeoForge 1.21.1 build (Forge1201Holdbacks), so the jar's own link result says nothing. A neoforge.mods.toml jar is not one."""
+    try:
+        with zipfile.ZipFile(jar) as z:
+            if "META-INF/neoforge.mods.toml" in z.namelist():
+                return False
+            return _nested_lang_provider(z, 0)
+    except Exception:
+        return False
+
+
+MOD_DEFECTS = ROOT / "tools" / "compat" / "mod-defects.tsv"
+
+
+def mod_defects():
+    """{(mc, mod id): {symbol: proof}} of tools/compat/mod-defects.tsv: unresolved references proven to fail on real Forge too (the mod's own defect)."""
+    out = {}
+    if not MOD_DEFECTS.exists():
+        return out
+    for line in MOD_DEFECTS.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if len(f) >= 4:
+            out.setdefault((f[0], f[1].lower()), {})[f[2]] = f[3]
+    return out
+
+
+def annotate_mod_defects(rec, table=None):
+    """The proven mod-own defects among a record's unresolved references, as rec["modDefects"] (symbol: proof). The rating is not changed."""
+    table = mod_defects() if table is None else table
+    found = {}
+    for m in rec.get("mods") or []:
+        rows = table.get((rec.get("mc", ""), m["id"].lower()), {})
+        found.update({s: p for s, p in rows.items() if s in (rec.get("missing") or [])})
+    if found:
+        rec["modDefects"] = found
+    return rec
+
+
 def dotted(kind, sym):
     """A gap report symbol (internal names, descriptors) as the dotted name probe.py classifies by prefix."""
     if kind != "class":
@@ -252,6 +317,7 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             if "\t" in line:
                 jar, why = line.split("\t", 1)
                 suspects[jar] = why
+    defects = mod_defects()
     for j in jars:
         with zipfile.ZipFile(j) as z:
             classes = sum(1 for n in z.namelist() if n.endswith(".class"))
@@ -268,7 +334,7 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             if row and row["native"]:
                 rec["hasNative"] = True
                 rec["nativeUrl"] = native_lookup.url_of(row)
-        if info and all(m["id"].lower() in native_libraries() for m in info):
+        if (info and all(m["id"].lower() in native_libraries() for m in info)) or language_provider(j):
             rec["result"] = "obsolete"   # a library with a native 1.21.1 build of the same mod id: the layer skips this jar (NativeLibraries1201), the native build is what runs
             rec["hasNative"] = True
             rec["nativeLibrary"] = True
@@ -295,6 +361,8 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
                 print(f"  soft scan of {j.name} failed: {e}", flush=True)
         else:
             rec["result"] = "links"
+        if rec.get("result") == "unresolved":
+            annotate_mod_defects(rec, defects)
         audit_file = pathlib.Path(translated) / (j.name + ".audit.json") if translated else None
         if audit_file and audit_file.exists() and rec.get("result") != "obsolete":   # the translation audit gap1201 wrote beside the translated jar (not for jars the layer skips)
             try:
@@ -447,6 +515,8 @@ def note_links(rec, layer):
     text = f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
     if rec.get("loadPath"):   # 1.20.1: unresolved references that run while the game loads (static initializers, constructors, registration, setup events)
         text += f" {rec['loadPath']} of them sit on the load path and stop the mod from loading: {', '.join(rec.get('loadPathSymbols', []))}."
+    for sym, proof in (rec.get("modDefects") or {}).items():   # tools/compat/mod-defects.tsv
+        text += f" Not a layer gap ({sym.rsplit('.', 1)[-1]}, the mod's own defect): {proof}."
     return text
 
 

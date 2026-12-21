@@ -37,6 +37,28 @@ class LegacyScriptTagsTest {
         assertArrayEquals(expected, lines);
     }
 
+    /**
+     * ATM9's client script load_model_fix.js writes generated models: {@code parent: "forge:item/default"} is a model id (the layer answers it under
+     * its Forge name), not a tag; rewritten to c:item/default, 1131 items had no model. A literal is judged by the key it is the value of.
+     */
+    @Test
+    void aResourceIdByItsKeyIsNotATag() {
+        String[] lines = {
+                "    allthemods.add(rl, { parent: \"forge:item/default\" })",
+                "    allthemods.add(rl, { \"parent\": 'forge:block/default', loader: \"forge:fluid_container\" })",
+                "    event.add('forge:add_features', { type: 'forge:add_features', layer0: 'forge:item/x' })",
+                "            tag: 'forge:crude_oil', fluidTag: 'forge:creosote'",
+        };
+        String[] expected = {
+                lines[0],
+                lines[1],
+                lines[2],
+                "            tag: 'c:crude_oil', fluidTag: 'c:creosote'",
+        };
+        assertEquals(2, LegacyScriptTags.translate("client_scripts:load_model_fix.js", lines, MAP));
+        assertArrayEquals(expected, lines);
+    }
+
     @Test
     void escapedQuotesAndMultiLineTemplatesAreSkipped() {
         String[] lines = {
