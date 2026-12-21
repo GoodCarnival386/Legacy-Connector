@@ -26,7 +26,6 @@ public final class PalladiumMixinCompat1201 implements Opcodes {
     private static final String HUMANOID_ARMOR_MIXIN = "net/threetag/palladium/mixin/client/HumanoidArmorLayerMixin";
     private static final String GEO_RENDERER_MIXIN = "net/threetag/palladium/mixin/client/GeoRendererMixin";
     private static final String LEVEL_RENDERER_MIXIN = "net/threetag/palladium/mixin/client/LevelRendererMixin";
-    private static final String MODEL_PART_INVOKER = "net/threetag/palladium/mixin/client/ModelPartInvoker";
     private static final String VIBRATION_LISTENER_MIXIN =
             "net/threetag/palladium/mixin/VibrationListenerMixin";
     private static final String HOLDER = "net/minecraft/core/Holder";
@@ -70,7 +69,6 @@ public final class PalladiumMixinCompat1201 implements Opcodes {
             case HUMANOID_ARMOR_MIXIN -> adaptHumanoidArmorMixin(node) ? 1 : 0;
             case GEO_RENDERER_MIXIN -> adaptGeoRendererMixin(node) ? 1 : 0;
             case LEVEL_RENDERER_MIXIN -> adaptLevelRendererMixin(node) ? 1 : 0;
-            case MODEL_PART_INVOKER -> adaptModelPartInvoker(node) ? 1 : 0;
             case VIBRATION_LISTENER_MIXIN -> adaptVibrationListenerMixin(node) ? 1 : 0;
             default -> 0;
         };
@@ -953,17 +951,6 @@ public final class PalladiumMixinCompat1201 implements Opcodes {
         }
         handler.desc = newDesc;
         handler.signature = null;
-        return true;
-    }
-
-    private static boolean adaptModelPartInvoker(ClassNode node) {
-        String oldDesc = "(L" + POSE_STACK + "$Pose;L" + VERTEX_CONSUMER + ";IIFFFF)V";
-        String newDesc = "(L" + POSE_STACK + "$Pose;L" + VERTEX_CONSUMER + ";III)V";
-        MethodNode method = find(node, "invokeCompile", oldDesc);
-        if (method == null) return false;
-        method.desc = newDesc;
-        method.signature = null;
-        clearParameterAnnotations(method);
         return true;
     }
 

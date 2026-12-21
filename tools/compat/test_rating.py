@@ -188,6 +188,26 @@ class Kinds(unittest.TestCase):
         self.assertEqual(probe.kind(self.rec(result="obsolete", hasNative=True, nativeLibrary=True)), "native")   # skipped by the layer itself, nothing to rate
         self.assertEqual(probe.kind(self.rec(result="obsolete", notTranslated="Fabric")), "obsolete")
 
+    def test_forge_language_providers_are_recognised_in_the_jar_and_nested(self):
+        """A Forge LANGPROVIDER jar is claimed unloaded by the game (its NeoForge build runs): probe.language_provider, as LegacyModLocator decides it."""
+        import io as _io
+        with tempfile.TemporaryDirectory() as d:
+            def jar(name, entries):
+                p = pathlib.Path(d) / name
+                with zipfile.ZipFile(p, "w") as z:
+                    for n, data in entries.items():
+                        z.writestr(n, data)
+                return p
+            provider = "Manifest-Version: 1.0\r\nFMLModType: LANGPROVIDER\r\n"
+            buf = _io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("META-INF/MANIFEST.MF", provider)
+            self.assertTrue(probe.language_provider(jar("scala.jar", {"META-INF/MANIFEST.MF": provider})))
+            self.assertTrue(probe.language_provider(jar("kff.jar", {"META-INF/MANIFEST.MF": "FMLModType: LIBRARY\r\n",
+                                                                   "META-INF/jarjar/lang.jar": buf.getvalue()})))
+            self.assertFalse(probe.language_provider(jar("lib.jar", {"META-INF/MANIFEST.MF": "FMLModType: LIBRARY\r\n"})))
+            self.assertFalse(probe.language_provider(jar("neo.jar", {"META-INF/MANIFEST.MF": provider, "META-INF/neoforge.mods.toml": ""})))
+
     def test_engine_annotation_uses_the_loader_table_per_version(self):
         recs = [self.rec(mc="1.20.1", mods=[{"id": "embeddium", "name": "Embeddium", "version": "1"}]),
                 self.rec(mc="1.7.10", mods=[{"id": "embeddium", "name": "x", "version": "1"}]),
