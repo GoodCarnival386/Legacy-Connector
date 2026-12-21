@@ -708,12 +708,13 @@ public final class Platform1122 implements LegacyPlatform {
                         reg == null ? "no registry holds " + f.getType().getName() : "nothing registered in " + reg.getRegistrySuperType().getSimpleName(), key);
             }
         }
+        else if (org.kylepitcock.legacyconnector.core.crossversion.Hybrid.class.isAssignableFrom(f.getType())) value = hybridHolder(f.getType(), key);
         if (value == null || !f.getType().isInstance(value)) {
             if (value == null && (legacyconnector.v1_12_2.net.minecraft.block.Block.class.isAssignableFrom(f.getType())
                     || legacyconnector.v1_12_2.net.minecraft.item.Item.class.isAssignableFrom(f.getType()))) MISSING_HOLDERS.add(name);
             if (value == null && legacyconnector.v1_12_2.net.minecraft.block.Block.class.isAssignableFrom(f.getType())) MISSING_BLOCK_HOLDERS.add(name);
             // found under the name, but not the field's type: the holder stays as it was (Forge 1.12 did the same); say why, once per field
-            if (value != null && MISMATCHED_HOLDERS.add(f.getDeclaringClass().getName() + "." + f.getName())) LOG.warn(HolderMismatch1122.describe(f, name, value));
+            if (value != null && MISMATCHED_HOLDERS.add(f.getDeclaringClass().getName() + "." + f.getName())) LOG.warn(Holders1122.describeMismatch(f, name, value));
             return;
         }
         try {
@@ -721,6 +722,21 @@ public final class Platform1122 implements LegacyPlatform {
         } catch (ReflectiveOperationException | RuntimeException e) {
             LOG.warn("Cannot inject {} into {}: {}", name, f, e.toString());
         }
+    }
+
+    /**
+     * A holder typed by an add-on's hybrid class (a 1.12.2 block or item extending another version's): the 1.12 registry holds the hybrid's
+     * 1.12.2 view under the name, and the field takes the hybrid itself, as the add-on's own 1.12 registry would have handed it (its item
+     * blocks are made from the field). Null when the name holds no view of it.
+     */
+    static Object hybridHolder(Class<?> type, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation key) {
+        Object found = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.containsKey(key)
+                ? org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(key) : null;
+        if (!(found instanceof org.kylepitcock.legacyconnector.core.crossversion.Hybrid.View)) {
+            found = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.containsKey(key)
+                    ? org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValue(key) : null;
+        }
+        return Holders1122.hybridOf(found, type);
     }
 
     static void post(legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event event) {
