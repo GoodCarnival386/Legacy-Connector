@@ -87,6 +87,8 @@ public final class LegacyFieldOrder {
                 if (pre17 == AS_DECLARED) return AS_DECLARED;
                 String[] legacy = legacyName(type);
                 Entry own = legacy != null && legacy[0].equals("1.7.10") ? load(version).entries().get(legacy[1]) : null;
+                // not in this version's table: the class did not exist in it (or declared no fields), so a mod of that version never
+                // counted its fields; the 1.6.4 view is as good as any. A class that existed and changed is in the table.
                 if (own == null) return pre17;
                 Field[] fields = reorder(type, type.getDeclaredFields(), own);
                 return java.util.Arrays.equals(fields, pre17) ? pre17 : fields;
