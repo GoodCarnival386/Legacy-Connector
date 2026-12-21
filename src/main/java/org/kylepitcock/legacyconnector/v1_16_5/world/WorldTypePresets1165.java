@@ -45,6 +45,8 @@ public final class WorldTypePresets1165 {
         JsonObject g = new JsonObject();
         g.addProperty("type", "legacyconnector:forge_world_type_1165");
         g.addProperty("world_type", id.toString());
+        // a new world runs 1.16's terrain (WorldTypeGenerator1165); worlds saved without the marker keep theirs
+        g.addProperty("terrain_1165", true);
         return g;
     }
 }
