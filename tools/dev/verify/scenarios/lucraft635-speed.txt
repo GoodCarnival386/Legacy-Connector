@@ -3,7 +3,7 @@
 # LucraftCore's own Ability API on the server, as its key would be; the state syncs to the client. A client-side sampler records the run.
 # Wall running: sprinting into an 8-block wall climbs it (the mod sets motionY 0.8 while the player collides sideways). Phasing: the
 # mod's LivingUpdateEvent handler sets noClip, and the player walks through the wall (1.12.2 posted that event after the player's own
-# start of tick reset noClip; PlayerLivingUpdate1122Mixin). Water running: sprinting over a pool keeps the player on the surface.
+# start of tick reset noClip; PlayerLivingUpdateMixin). Water running: sprinting over a pool keeps the player on the surface.
 # Ground hold: while a fast runner is not jumping the mod pushes it down (motionY -1) over solid ground, reading isJumping as
 # EntityLivingBase.getDeclaredFields()[49], its index in Forge's patched class (LegacyFieldOrder). Jumping at speed must still lift the player
 # (a wrong field that reads false would cancel every jump).
