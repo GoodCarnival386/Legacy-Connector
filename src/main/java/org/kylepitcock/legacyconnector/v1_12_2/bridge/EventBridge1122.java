@@ -669,6 +669,10 @@ public final class EventBridge1122 {
     // ------------------------------------------------------------------ area F: FML item pickup
 
     private static void registerAreaF(IEventBus bus) {
+        // a generator-spawned entity's saved copy joins with its chunk: the pending entry goes (listed once), and a removed one stays gone
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide() && legacyconnector.v1_12_2.net.minecraft.world.World.mcc$joined(e.getEntity().getUUID())) e.setCanceled(true);
+        });
         // a player throws an item out: posted before the item entity is spawned, as Forge 1.12 did (mods look for items next to it, e.g. to revive a tamed mob)
         bus.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {
             boolean listeners = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent.class);
