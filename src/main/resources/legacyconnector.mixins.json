@@ -55,6 +55,7 @@
     "DiggerItemTierLegacy1201Mixin",
     "BookUseOnLegacy1201Mixin",
     "SheepShearedLegacy1201Mixin",
+    "PotionTooltipLegacy1201Mixin",
     "MinecartDestroyLegacy1201Mixin",
     "SmallFireballPickableLegacy1201Mixin",
     "HangingEntityLoadLegacy1201Mixin",
