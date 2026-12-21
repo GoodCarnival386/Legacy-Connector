@@ -33,3 +33,12 @@ if (tick == 10) CASES.forEach(function (c) {
   var r = server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "summon " + c.t + " " + c.cx + ".5 " + (c.cy + 1) + " " + c.cz + ".5");
 });
 if (tick == 400) CASES.forEach(function (c) { out(c.t + " phase " + c.ph + " y=" + c.cy + ": non-air in chamber box before=" + c.before + " after=" + countBox(c.cx, c.cy, c.cz) + " ground(y=0) air=" + lv().getBlockState(new BP(c.cx, 0, c.cz)).isAir()); });
+// probe of the rewritten read: what the layer answers for the floor column of each chamber (shim World, BuildHeight helper)
+if (tick == 380) {
+  var LW = Java.type("legacyconnector.v1_7_10.net.minecraft.world.World"), BH = Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.BuildHeight");
+  var lw = LW.mcc$wrap(lv());
+  CASES.forEach(function (c) {
+    var b = BH.floorBlock(lw, c.cx, 0, c.cz), at0 = lw.getBlock(c.cx, 0, c.cz);
+    out(c.t + " phase " + c.ph + " y=" + c.cy + " probe: bottom=" + BH.bottom(lw) + " floorBlock=" + b + " opaque=" + b.func_149730_j() + " legacy y=0=" + at0 + " modern -64=" + lv().getBlockState(new BP(c.cx, -64, c.cz)));
+  });
+}
