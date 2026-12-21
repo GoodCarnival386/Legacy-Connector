@@ -352,6 +352,23 @@ class TranslationAuditTest {
         assertEquals(java.util.Set.of("v1_7_10:net/Base.nope [field]"), r.findings.get(TranslationAudit.REFLECT_UNRESOLVED).keySet());
     }
 
+    /** One malformed line among good ones: the lenient read skips it, names it, and keeps the others; the strict read refuses the file. */
+    @Test
+    void aBadAllowlistLineIsSkippedNotTheWholeList() throws IOException {
+        String text = "override-never-called\t*Base.dead*\tbecause\n"
+                + "override-never-called\t*Base.konst*\n"
+                + "# a comment\n"
+                + "call-to-stub\t*Base.stubby*\talso because\n";
+        List<String> problems = new ArrayList<>();
+        var a = AuditAllowlist.read(new ByteArrayInputStream(text.getBytes()), problems::add);
+        assertEquals(2, a.size());
+        assertTrue(a.allows(TranslationAudit.OVERRIDE_DEAD, "v1_7_10:net/Base.dead()V"));
+        assertTrue(a.allows(TranslationAudit.CALL_STUB, "v1_7_10:net/Base.stubby()V"));
+        assertEquals(1, problems.size());
+        assertTrue(problems.get(0).startsWith("line 2:"), problems.get(0));
+        assertThrows(IOException.class, () -> AuditAllowlist.read(new ByteArrayInputStream(text.getBytes())));
+    }
+
     /** The shipped allowlist parses (load() would hide a bad line as an empty list) and holds the ModLoader entry points. */
     @Test
     void shippedAllowlistParses() throws IOException {
