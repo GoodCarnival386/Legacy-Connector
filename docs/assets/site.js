@@ -16,9 +16,9 @@
   function counted(s) { return EXTRA.indexOf(s) < 0; }
   // legacy Minecraft versions with a tab: supported ones first, planned ones greyed out until they have data
   var SUPPORTED = ["1.7.10", "1.12.2"];
-  var PLANNED = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3"];
+  var PLANNED = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.3.2", "1.1", "1.0", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3"];
   // display order everywhere: by version, newest first
-  var VERSION_ORDER = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3"];
+  var VERSION_ORDER = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", "b1.7.3"];
   // Plain-language result categories of the automated check (probe.py "kind"). "unresolved" is the older, unsplit cause of runs made before the split.
   var KINDS = [
     { key: "links", label: "Ready to test", color: "var(--links)", hint: "translates, and nothing it needs is missing" },
@@ -74,7 +74,7 @@
     s = String(s || "");
     if (s.indexOf("1.7.2") >= 0) return "1.7.10";
     var known = SUPPORTED.concat(PLANNED);
-    for (var i = 0; i < known.length; i++) if (s.indexOf(known[i]) >= 0) return known[i];
+    for (var i = 0; i < known.length; i++) { var at = s.indexOf(known[i]); if (at >= 0 && !/[0-9.]/.test(s.charAt(at - 1)) && !/^(\.?[0-9])/.test(s.substring(at + known[i].length))) return known[i]; }
     return "";
   }
   function rank(status) { var i = ORDER.indexOf(status); return i < 0 ? ORDER.length : i; }
@@ -417,7 +417,18 @@
   }
 
   // ---------- search view (the landing page) ----------
-  var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Beta", "1.4.7": "Beta", "1.2.5": "Alpha", "1.11.2": "Alpha", "1.10.2": "Alpha", "1.9.4": "Alpha", "1.8.9": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha" };
+  var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Beta", "1.4.7": "Beta", "1.2.5": "Alpha", "1.11.2": "Alpha", "1.10.2": "Alpha", "1.9.4": "Alpha", "1.8.9": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha",
+                        "1.15.2": "Started", "1.14.4": "Started", "1.13.2": "Planned", "1.3.2": "Started", "1.1": "Started", "1.0": "Started" };
+  // Versions that are being built: in no release, nothing to install yet. The note says how far each one is.
+  var EARLY_NOTE = {
+    "1.15.2": "In development, in no release yet. Forge 1.15.2 mods will be remapped in place like 1.16.5 to 1.20.1, as one more stage in front of 1.16.5. The first slice is written; no mod loads yet.",
+    "1.14.4": "In development, in no release yet. Forge 1.14.4 mods will pass one stage in front of 1.15.2. The first slice is written; no mod loads yet.",
+    "1.13.2": "Estimated only; work starts once 1.14.4 mods load. It would be one more stage in front of 1.14.4.",
+    "1.3.2": "In development, in no release yet. Like 1.2.5, a 1.3.2 mod is renamed to 1.4.7 names and runs on the layers below it. In an offline check 26 of 43 archive files link; nothing has run in a game yet.",
+    "1.1": "In development, in no release yet. ModLoader mods for 1.1 are renamed to 1.4.7 names like 1.2.5 ones. In an offline check 21 of 53 archive jars link; nothing has run in a game yet.",
+    "1.0": "In development, in no release yet. ModLoader mods for 1.0 are renamed to 1.4.7 names like 1.2.5 ones. In an offline check 22 of 59 archive jars link; nothing has run in a game yet."
+  };
+
   var WHO = { community: "Player report", maintainer: "Maintainer", client: "In-game test", corpus: "Startup test", probe: "Automated check" };
   var STATUS_HINT = { works: "works in testing", partial: "some features broken", loads: "starts cleanly, play test pending", fails: "disabled at startup", crashes: "takes the game down",
                       native: "a native NeoForge 1.21.1 version exists; not rated", engine: "never hosted by design; not rated" };
@@ -588,6 +599,12 @@
   function versionNote(host, mc) {
     if (!host) return;
     host.textContent = "";
+    if (EARLY_NOTE[mc]) {
+      host.hidden = false;
+      var early = el("p"); early.appendChild(el("b", null, VERSION_STAGE[mc] + ". ")); early.appendChild(document.createTextNode(EARLY_NOTE[mc]));
+      host.appendChild(early);
+      return;
+    }
     host.hidden = mc !== "1.20.1" && mc !== "1.19.2" && mc !== "1.18.2" && mc !== "1.17.1" && mc !== "1.16.5" && mc !== "1.11.2" && mc !== "1.10.2" && mc !== "1.9.4" && mc !== "1.8.9" && mc !== "b1.7.3" && mc !== "1.2.5";
     if (host.hidden) return;
     function p(parts) {
