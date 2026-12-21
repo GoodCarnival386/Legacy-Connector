@@ -2,7 +2,8 @@
 # by ModDevGradle under the checkout's build directory) or the game directory, and this checkout's path. Other java processes are untouched.
 param([Parameter(Mandatory = $true)][string]$Root, [Parameter(Mandatory = $true)][string]$GameDir)
 $root = $Root.Replace('/', '\')
-$gd = $GameDir.Replace('/', '\')
+# with the separator: run-verify-client\a must not match the client of run-verify-client\a-2
+$gd = $GameDir.Replace('/', '\').TrimEnd('\') + '\'
 # A client started directly (tools/dev/quick-shots.sh LAUNCH_FILE) names its game directory: when one does, only those are this game's client, so
 # other clients of the checkout running at the same time (VERIFY_CLIENT_JOBS) are left alone. A Gradle-started client names only the shared file.
 $mine = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object {

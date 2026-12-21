@@ -658,8 +658,13 @@ def main(argv):
         print("no performance mods folder %s: set PERFMODS=<folder with the perf mod jars> (or JAR_ROOT), or NOPERF=1 to test without them"
               % PERFMODS, file=sys.stderr)
         return 2
-    os.environ.update(prepare_launch(out_root))
+    launch = prepare_launch(out_root)
+    os.environ.update(launch)
     jobs = max(1, int(os.environ.get("VERIFY_CLIENT_JOBS", "1") or 1))
+    if jobs > 1 and not launch:
+        # a Gradle-started client's command line does not name its game directory, so stopping one would stop the others too
+        print("VERIFY_CLIENT_JOBS needs the direct start (no VERIFY_CLIENT_GRADLE=1, launch written): one client at a time", file=sys.stderr)
+        jobs = 1
     min_free = float(os.environ.get("VERIFY_CLIENT_MIN_FREE_GB", "6"))
     results = {}
     if jobs > 1:

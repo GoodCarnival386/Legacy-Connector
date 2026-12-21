@@ -262,5 +262,32 @@ class RunTest(unittest.TestCase):
         self.assertFalse(client.has_server("no-such-scenario"))
 
 
+@unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")
+class KillTest(unittest.TestCase):
+    """kill_java.py client: a client that names its game directory is stopped alone, and a game directory is not a prefix match."""
+
+    def run_kill(self, procs, game_dir):
+        import kill_java
+        killed = []
+        saved = (kill_java.processes, kill_java.os.kill)
+        kill_java.processes = lambda: iter(procs)
+        kill_java.os.kill = lambda pid, sig: killed.append(pid)
+        try:
+            kill_java.main(["kill_java.py", "client", "/r", game_dir])
+        finally:
+            kill_java.processes, kill_java.os.kill = saved
+        return killed
+
+    def test_named_client_only(self):
+        procs = [(11, "java -Dx=/r/build @/g/a/.lc-launch/screenshotTestRunProgramArgs.txt"),
+                 (12, "java -Dx=/r/build @/g/a-1122/.lc-launch/screenshotTestRunProgramArgs.txt")]
+        self.assertEqual(self.run_kill(procs, "/g/a"), [11])
+        self.assertEqual(self.run_kill(procs, "/g/a-1122"), [12])
+
+    def test_gradle_started_client_still_found(self):
+        procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
+        self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
 if __name__ == "__main__":
     unittest.main()

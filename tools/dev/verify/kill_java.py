@@ -32,7 +32,8 @@ def processes():
 
 def main(argv):
     kind, root = argv[1], os.path.abspath(argv[2]).rstrip("/")
-    game_dir = os.path.abspath(argv[3]) if kind == "client" and len(argv) > 3 else None
+    # with the separator: run-verify-client/a must not match the client of run-verify-client/a-2
+    game_dir = os.path.abspath(argv[3]).rstrip("/") + "/" if kind == "client" and len(argv) > 3 else None
     nested = root + "/.claude/worktrees/"
     procs = list(processes())
     # a client started directly (quick-shots.sh LAUNCH_FILE) names its game directory: then only those are this game's client, and other
