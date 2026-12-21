@@ -4427,6 +4427,12 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("shieldMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createShieldMaterial" + material).helperName());
         assertTrue(!Mc1201Tables.forSource("1.19.2").calls.containsKey("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material),
                 "1.19 takes a pattern key");
+        assertEquals("renderSlot", t.calls.get("net/minecraft/client/gui/Gui.renderSlot(IIFLnet/minecraft/world/entity/player/Player;"
+                + "Lnet/minecraft/world/item/ItemStack;I)V").helperName());
+        assertEquals("drawChunkLayer", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.drawChunkLayer()V").helperName());
+        assertEquals("unbind", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.unbindVertexArray()V").helperName());
+        assertEquals("end", t.calls.get("com/mojang/blaze3d/vertex/BufferUploader._end(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;"
+                + "Lcom/mojang/blaze3d/vertex/VertexFormat;ILcom/mojang/blaze3d/vertex/VertexFormat$IndexType;IZ)V").helperName());
         String level = "net/minecraft/server/level/ServerLevel.<init>(Lnet/minecraft/server/MinecraftServer;Ljava/util/concurrent/Executor;"
                 + "Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/world/level/storage/ServerLevelData;"
                 + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;Lnet/minecraft/server/level/progress/ChunkProgressListener;"

@@ -186,4 +186,35 @@ public final class Render1182 {
     public static boolean sequentialIndices(com.mojang.blaze3d.vertex.VertexBuffer buffer) {
         return buffer.sequentialIndices != null;
     }
+
+    /**
+     * 1.17-1.18 {@code VertexBuffer.drawChunkLayer()}: draws the uploaded buffer with whatever shader the caller applied (the chunk-layer path: the
+     * caller sets the shader's uniforms and calls {@code apply()} itself). 1.21.1 splits it into {@code bind()} and {@code draw()}.
+     */
+    public static void drawChunkLayer(com.mojang.blaze3d.vertex.VertexBuffer buffer) {
+        buffer.bind();
+        buffer.draw();
+    }
+
+    /**
+     * 1.17-1.18 {@code BufferUploader._end(buffer, mode, format, vertexCount, indexType, indexCount, sequentialIndex)}: draws the vertices at the
+     * buffer's position with the current shader. The vertices are copied into a 1.21.1 mesh. A buffer with its own index list (1.18's sorted
+     * translucent quads) is drawn with the sequential indices of its mode: the same faces, unsorted.
+     */
+    public static void end(java.nio.ByteBuffer buffer, com.mojang.blaze3d.vertex.VertexFormat.Mode mode, com.mojang.blaze3d.vertex.VertexFormat format,
+            int vertexCount, com.mojang.blaze3d.vertex.VertexFormat.IndexType indexType, int indexCount, boolean sequentialIndex) {
+        if (vertexCount <= 0 || format == null || mode == null) return;
+        int size = format.getVertexSize();
+        int bytes = Math.min(vertexCount * size, buffer.remaining() - buffer.remaining() % size);
+        if (bytes <= 0) return;
+        int vertices = bytes / size;
+        if (com.mojang.blaze3d.systems.RenderSystem.getShader() == null) return; // 1.18 drew nothing without a shader either
+        try (com.mojang.blaze3d.vertex.ByteBufferBuilder memory = new com.mojang.blaze3d.vertex.ByteBufferBuilder(bytes)) {
+            long to = memory.reserve(bytes);
+            org.lwjgl.system.MemoryUtil.memCopy(org.lwjgl.system.MemoryUtil.memAddress(buffer), to, bytes);
+            MeshData mesh = new MeshData(memory.build(), new MeshData.DrawState(format, vertices, mode.indexCount(vertices), mode,
+                    com.mojang.blaze3d.vertex.VertexFormat.IndexType.least(vertices)));
+            com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        }
+    }
 }
