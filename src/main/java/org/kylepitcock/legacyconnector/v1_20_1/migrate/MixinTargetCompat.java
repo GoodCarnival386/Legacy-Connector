@@ -513,6 +513,31 @@ public final class MixinTargetCompat {
      * handler's parameter is the layer's {@link LegacyEnchantment} (the translated 1.20.1 class): the holder's legacy enchantment, a mod's replacement
      * of a vanilla one included, as every other conversion answers it.
      */
+    /** X row of {@code Player.attack}: what 1.16's sweep test asked {@code instanceof SwordItem} of, the held stack's item. */
+    public static Object itemOf(net.minecraft.world.item.ItemStack stack) {
+        return stack.getItem();
+    }
+
+    /**
+     * X row of {@code Player.attack}: 1.16 swept when the held item was a {@code SwordItem}, 1.21.1 when the stack can perform
+     * {@code SWORD_SWEEP}. A mod's redirect of the old test answered for the item; where its answer differs from the old test's, it is the mod's
+     * change and stands; where it agrees, the stack's own ability answers (an item that sweeps through NeoForge keeps sweeping).
+     */
+    public static boolean swordSweep(boolean handler, net.minecraft.world.item.ItemStack stack, net.neoforged.neoforge.common.ItemAbility ability) {
+        boolean now = stack.canPerformAction(ability);
+        if (ability != net.neoforged.neoforge.common.ItemAbilities.SWORD_SWEEP) return now;
+        boolean old = stack.getItem() instanceof net.minecraft.world.item.SwordItem;
+        return handler != old ? handler : now;
+    }
+
+    /**
+     * W row of {@code Player.attack}: 1.16 swept the entities in {@code target.getBoundingBox().inflate(1, 0.25, 1)}; 1.21.1 asks
+     * {@code stack.getSweepHitBox(player, target)}, whose default is that box. A mod's redirect answered the box before the inflation.
+     */
+    public static Object sweepBox(Object box) {
+        return box instanceof net.minecraft.world.phys.AABB b ? b.inflate(1.0D, 0.25D, 1.0D) : box;
+    }
+
     public static LegacyEnchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         return LegacyEnchantments.legacy(enchantment);
     }
