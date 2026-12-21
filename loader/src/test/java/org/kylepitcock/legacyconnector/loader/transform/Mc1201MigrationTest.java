@@ -1510,6 +1510,45 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * gaps1165-client: JourneyMap casts a tropical fish renderer's model to 1.16's SegmentedModel (ListModel) and asks its parts; 1.21.1's fish models
+     * are hierarchical, so the cast failed and the icon was missing. The value type becomes EntityModel, a member EntityModel has stays a virtual call
+     * on it, a member only ListModel has goes to ListModelCalls1165 (any receiver), and instanceof keeps ListModel.
+     */
+    @Test
+    void segmentedModelAsAValueTypeIsEntityModelWithHelperCalls() {
+        String list = "net/minecraft/client/model/ListModel";
+        String entity = "net/minecraft/client/model/EntityModel";
+        String helper = "org/kylepitcock/legacyconnector/v1_16_5/client/ListModelCalls1165";
+        ClassNode c = cls("test/Icons", "java/lang/Object");
+        MethodNode icon = method(c, ACC_PRIVATE | ACC_STATIC, "icon", "(Ljava/lang/Object;)Ljava/lang/Iterable;");
+        icon.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        icon.instructions.add(new TypeInsnNode(INSTANCEOF, list));
+        icon.instructions.add(new InsnNode(POP));
+        icon.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        icon.instructions.add(new TypeInsnNode(CHECKCAST, list));
+        icon.instructions.add(new InsnNode(DUP));
+        icon.instructions.add(new InsnNode(ACONST_NULL));
+        icon.instructions.add(new InsnNode(FCONST_0));
+        icon.instructions.add(new InsnNode(FCONST_0));
+        icon.instructions.add(new InsnNode(FCONST_0));
+        icon.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, list, "prepareMobModel", "(Lnet/minecraft/world/entity/Entity;FFF)V", false));
+        icon.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, list, "parts", "()Ljava/lang/Iterable;", false));
+        icon.instructions.add(new InsnNode(ARETURN));
+        Mc1201Hierarchy h = hierarchy(c);
+        org.junit.jupiter.api.Assumptions.assumeTrue(McMembers1201.get(entity) != null, "mc-members.index.gz not on the test classpath");
+
+        assertTrue(WidenedTypes.apply(c, "1.16.5", h) > 0);
+
+        List<String> seen = new java.util.ArrayList<>();
+        for (var in : icon.instructions) {
+            if (in instanceof TypeInsnNode t) seen.add((t.getOpcode() == INSTANCEOF ? "instanceof " : "cast ") + t.desc);
+            if (in instanceof MethodInsnNode m2) seen.add(m2.getOpcode() + " " + m2.owner + "." + m2.name + m2.desc);
+        }
+        assertEquals(List.of("instanceof " + list, "cast " + entity, INVOKEVIRTUAL + " " + entity + ".prepareMobModel(Lnet/minecraft/world/entity/Entity;FFF)V",
+                INVOKESTATIC + " " + helper + ".parts(Ljava/lang/Object;)Ljava/lang/Iterable;"), seen);
+    }
+
+    /**
      * ATM8 client run 3: a 1.19.2 mod method takes a GuiComponent (Create's texture render, CyclopsCore's progress bar) and is handed a screen; in
      * 1.21.1 a screen is no LegacyGuiComponent, so the verifier rejected the caller. The value type becomes Object, an instance call on it goes to
      * GuiComponentCalls1192 (any receiver), and a mod HUD class still extends the stand-in.
