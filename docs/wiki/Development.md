@@ -505,11 +505,12 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
 and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
-`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar under a
-folder named for that version (`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`), or whose file name's first whole dotted Minecraft version is it (`forestry_1.12.2-5.8.2`; `1.12` serves
-1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), wins over a jar that names no version; a jar marked for another version is
-never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar naming 1.21.1 or nothing is
-taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
+`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
+for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
+(`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one
+(`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`): the file name comes first, so a native `jei-1.21.1-...` filed in `1.12.2/` is a 1.21.1 jar. A jar
+marked for another version is never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar
+marked 1.21.1, then one marked nowhere, is taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
 first is taken), and one when only other versions' jars match (the jar then counts as missing). A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
 
 The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discover -s tools/dev/verify`) prepares `run-verify-client/<scenario>`

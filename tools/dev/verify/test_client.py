@@ -216,6 +216,18 @@ class JarTest(unittest.TestCase):
             (plain,) = self.jars(d, "test-mods-1122/Some-mod.jar")
             self.assertIsNone(client.jar_version(plain))
 
+    def test_dot_takes_a_host_jar_filed_in_a_version_folder(self):
+        """A '.' line takes a native jar whose name says 1.21.1 even when it is filed inside a version folder beside the legacy jars it serves
+        (1_12_2/jei-1.21.1-...), but never a jar that names nothing and sits in another version's folder."""
+        with tempfile.TemporaryDirectory() as d:
+            native, legacy = self.jars(d, "g/1_12_2/jei-1.21.1-neoforge-19.76.1.484.jar", "g/1_12_2/jei_1.12.2-4.16.1.301.jar")
+            self.assertEqual(self.find("jei-1.21.1-neoforge", [os.path.join(d, "g")], "."), (native, ""))
+            self.assertEqual(self.find("jei", [os.path.join(d, "g")], "1.12.2")[0], legacy)
+            self.jars(d, "k/1.18.2/kotlinforforge-3.12.0-all.jar")
+            got, out = self.find("kotlinforforge", [os.path.join(d, "k")], ".")
+            self.assertIsNone(got)
+            self.assertIn("only other versions' jars: kotlinforforge-3.12.0-all.jar (1.18.2)", out)
+
     def test_file_name_marks_the_version(self):
         """No version folders: the file name's first Minecraft version token decides; a family token (1.12) serves 1.12.2, and a mod's own
         version later in the name (ecologics 1.18.2-1.7.11) is not read as Minecraft 1.7."""
