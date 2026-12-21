@@ -5,7 +5,7 @@ var BR = T("net.minecraft.core.registries.BuiltInRegistries");
 if (tick == 0) {
   var out = "";
   G = {};
-  G.sp = realPlayer("Probe");
+  G.sp = T("net.minecraft.world.entity.EntityType").PIG.create(server.overworld()); G.sp.setPos(0.5, 100, 0.5); server.overworld().addFreshEntity(G.sp);
   var effs = BR.MOB_EFFECT;
   var it = effs.entrySet().iterator();
   G.names = [];
