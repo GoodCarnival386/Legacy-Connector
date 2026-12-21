@@ -162,6 +162,9 @@ E	net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minec
 M	net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z	1		name=isCorrectToolForDrops
 # 1.20.1's projectile getGravity() (float) is 1.21.1's getDefaultGravity() (double; Entity.getGravity() is final)
 M	net/minecraft/world/entity/projectile/ThrowableProjectile	getGravity	()F	()D		F	retOld=MixinTargetCompat.gravityToFloat,retNew=MixinTargetCompat.gravityToDouble,name=getDefaultGravity
+# 1.20.1 BlockStateBase.use(level, player, hand, hit) -> 1.21.1 useItemOn(stack, level, player, hand, hit), the call made at the same point of a click
+#   (useWithoutItem follows only when that passes, so one hook per click as before); PASS is SKIP_DEFAULT_BLOCK_INTERACTION (the held item acts next)
+M	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	use	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/ItemInteractionResult;	1,2,3,4	Lnet/minecraft/world/InteractionResult;	retOld=MixinTargetCompat.itemResultToResult,retNew=MixinTargetCompat.resultToItemResult,name=useItemOn
 # 1.20.1's jukebox took the disc through Container.setItem(0, stack) / removeItem(0, count); 1.21.1 through setTheItem(stack) / splitTheItem(count)
 # (splitTheItem sets the empty stack through setTheItem)
 M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	setItem	(ILnet/minecraft/world/item/ItemStack;)V	(Lnet/minecraft/world/item/ItemStack;)V	MixinTargetCompat.slotZero@,0		name=setTheItem
@@ -644,6 +647,7 @@ M	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	(Ljava/util/
 # 1.20.1 RebuildTask.compile(x, y, z, pack) built one section on its task (1.21.1: the shared SectionCompiler). The layer puts it back with the
 # old locals and runs it when a legacy mixin applied to the task (RebuildTaskLegacy1201Mixin)
 E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask	compile	(FFFLnet/minecraft/client/renderer/SectionBufferBuilderPack;)Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;	private
+E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask	handleBlockEntity	(Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	private
 # 1.20.1 FilePackResources.getOrCreateZipFile() opened the pack's zip; 1.21.1 keeps it in the shared zip access. Put back by
 # FilePackResourcesLegacy1201Mixin (legacy mixins shadow it to read entries of the pack)
 E	net/minecraft/server/packs/FilePackResources	getOrCreateZipFile	()Ljava/util/zip/ZipFile;	public source=private
