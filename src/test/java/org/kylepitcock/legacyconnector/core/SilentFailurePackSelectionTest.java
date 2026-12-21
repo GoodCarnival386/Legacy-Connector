@@ -26,4 +26,10 @@ class SilentFailurePackSelectionTest {
         PackSelectionConfig flipped = new PackSelectionConfig(true, Pack.Position.TOP, false);
         assertTrue(SilentFailureChecks.packSelectionProblems(BEFORE, flipped, flipped).get(0).contains("writing the old value back"));
     }
+    @Test
+    void theToIdVerdictNeedsTheRegistrysIdAndSize() {
+        assertEquals(List.of(), SilentFailureChecks.toIdProblems(1, 1, 900, 900));
+        assertTrue(SilentFailureChecks.toIdProblems(1, -1, 900, 900).get(0).contains("gave id -1"));
+        assertTrue(SilentFailureChecks.toIdProblems(1, 1, 900, 0).get(0).contains("0 entries"));
+    }
 }
