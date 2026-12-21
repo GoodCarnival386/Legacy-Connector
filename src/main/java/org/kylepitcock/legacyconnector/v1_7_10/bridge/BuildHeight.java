@@ -54,6 +54,11 @@ public final class BuildHeight {
         return world.getBlock(x, bottom(world) + y, z);
     }
 
+    /** {@code world.isAirBlock(x, y, z)} counted from the world's bottom, as {@link #floorBlock} ("void world" checks). */
+    public static boolean floorAir(IBlockAccess world, int x, int y, int z) {
+        return world.isAirBlock(x, bottom(world) + y, z);
+    }
+
     /** {@code world.getBlockMetadata(x, y, z)} counted from the world's bottom, as {@link #floorBlock}. */
     public static int floorMeta(IBlockAccess world, int x, int y, int z) {
         return world.getBlockMetadata(x, bottom(world) + y, z);
