@@ -777,8 +777,8 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     `engineSuspect`. Check each flagged jar by hand before adding a row. `java -cp <loader classes + asm> org.kylepitcock.legacyconnector.loader.EngineSignature <jar or dir>...`
     surveys a folder.
   - **Since 2026-12-21 `native` is no longer a kind of new runs**: a mod with a native NeoForge 1.21.1 build is rated by its own link result like every
-    other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; libraries the layer skips for
-    their native build count as `obsolete`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
+    other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
+    their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
   - `native` ("Use the native 1.21.1 version", 1.20.1 only for now: `native_lookup.NATIVE_MC`): a NeoForge 1.21.1 build exists on Modrinth (lookup by file hash, then by project slug = mod
     id; `loaders=neoforge`, `game_versions=1.21.1`). Answers are cached in `tools/compat/native-modrinth.tsv` (sha1 or `id:<modid>` to project, slug, yes/no), so a probe

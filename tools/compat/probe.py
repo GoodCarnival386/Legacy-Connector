@@ -347,9 +347,11 @@ def kind(rec):
     """The category a record counts as: links, stubs (links but largely placeholders), soft (1.20.1: unresolved only in code that never runs),
     gap_shim / gap_mod / gap_lib, obsolete, and engine (never hosted by design, in no percentage). A mod that also has a native NeoForge 1.21.1 build is
     rated by its own link result like every other mod (maintainer, 2026-12-21; it used to be left out as "native") and only carries the nativeUrl hint; the
-    1.20.1 libraries the layer skips for their native build (nativeLibrary) stay "obsolete"."""
+    1.20.1 libraries the layer itself skips for their native build (nativeLibrary) are the only records still counted as "native"."""
     if rec.get("engine"):
         return "engine"
+    if rec.get("nativeLibrary"):
+        return "native"   # the layer itself skips this library jar for its native 1.21.1 build: there is no link result to rate
     if rec["result"] == "unresolved" and rec.get("soft"):
         return "soft"
     if rec["result"] == "links":

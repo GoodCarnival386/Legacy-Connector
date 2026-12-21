@@ -125,7 +125,7 @@ class Kinds(unittest.TestCase):
         self.assertEqual(probe.kind(self.rec(result="unresolved", missing=["net.minecraft.X"], soft=True)), "soft")
         self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True)), "soft")   # a native build no longer takes the mod out of the rating
         self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True, engine="x")), "engine")
-        self.assertEqual(probe.kind(self.rec(result="obsolete", hasNative=True, nativeLibrary=True)), "obsolete")
+        self.assertEqual(probe.kind(self.rec(result="obsolete", hasNative=True, nativeLibrary=True)), "native")   # skipped by the layer itself, nothing to rate
         self.assertEqual(probe.kind(self.rec(result="obsolete", notTranslated="Fabric")), "obsolete")
 
     def test_engine_annotation_uses_the_loader_table_per_version(self):
