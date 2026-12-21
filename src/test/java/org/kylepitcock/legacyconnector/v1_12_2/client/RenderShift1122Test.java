@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.VboRenderList;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.ViewFrustum;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.CompiledChunk;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ListedRenderChunk;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk;
@@ -46,6 +47,17 @@ class RenderShift1122Test {
         assertEquals(-16.0, box.maxZ);
         assertNull(RenderChunk.mcc$get$compileTask(chunk), "no 1.12 compile is in flight");
         assertEquals(-1, ((ListedRenderChunk) chunk).getDisplayList(BlockRenderLayer.SOLID, CompiledChunk.DUMMY));
+        assertTrue(chunk.needsUpdate(), "a new chunk waits for its first compile");
+        chunk.clearNeedsUpdate();
+        assertFalse(chunk.needsUpdate());
+        chunk.setNeedsUpdate(false);
+        assertTrue(chunk.needsUpdate());
+        assertFalse(chunk.needsImmediateUpdate());
+        chunk.setNeedsUpdate(true);
+        assertTrue(chunk.needsImmediateUpdate());
+        chunk.clearNeedsUpdate();
+        assertFalse(chunk.needsImmediateUpdate());
+        assertNull(chunk.mcc$ownIfAny(), "nothing is compiled for a chunk no view has drawn");
 
         CompiledChunk compiled = new CompiledChunk();
         chunk.setCompiledChunk(compiled);
@@ -87,5 +99,36 @@ class RenderShift1122Test {
         queue.addRenderChunk(new RenderChunk(null, null, 2), BlockRenderLayer.CUTOUT);
         queue.initialize(0.0, 0.0, 0.0);
         assertEquals(0, queue.size(), "a new view starts empty");
+    }
+
+    @Test
+    void theGamesChangesReachTheFrustumAsBlockRanges() {
+        java.util.List<int[]> marked = new java.util.ArrayList<>();
+        ViewFrustum frustum = new ViewFrustum(null, 4, new RenderGlobal(null), null) {
+            @Override
+            public void markBlocksForUpdate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean immediate) {
+                marked.add(new int[] {minX, minY, minZ, maxX, maxY, maxZ, immediate ? 1 : 0});
+                // a mod's own call from inside the hook marks the game's sections again: not passed on a second time
+                super.markBlocksForUpdate(minX, minY, minZ, maxX, maxY, maxZ, immediate);
+            }
+        };
+        frustum.mcc$gameMarked(-1, 4, 2, true);
+        assertEquals(1, marked.size());
+        assertEquals(java.util.List.of(-16, 64, 32, -1, 79, 47, 1), java.util.Arrays.stream(marked.get(0)).boxed().toList());
+        frustum.updateChunkPositions(100.0, 100.0); // the game moves its sections; nothing to do
+    }
+
+    @Test
+    void aSecondViewTakesTheModsQueueAndFallsBackWithoutChosenChunks() {
+        RenderGlobal global = new RenderGlobal(null);
+        RenderChunk chunk = new RenderChunk(null, global, 0);
+        chunk.setPosition(0, 0, 0);
+        global.chunksToUpdate.add(chunk);
+        java.util.List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> game = new java.util.ArrayList<>();
+        java.util.List<org.kylepitcock.legacyconnector.client.DetachedSection> own = new java.util.ArrayList<>();
+        assertFalse(SecondView1122.chosen(global, game, own), "no chunks chosen: the view picks its own");
+        assertTrue(global.chunksToUpdate.isEmpty(), "queued chunks are taken for the frame");
+        assertFalse(chunk.needsUpdate());
+        assertTrue(game.isEmpty() && own.isEmpty());
     }
 }

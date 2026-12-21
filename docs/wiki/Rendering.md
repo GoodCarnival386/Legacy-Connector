@@ -505,10 +505,17 @@ successor). Not tested in a game client.
   are built for the second camera and the main lists are put back after the frame (`compat/SodiumSecondView`, reached reflectively; it
   does nothing without Sodium). The chunk-search members such mods use are 1.12.2's: `RenderGlobal.ContainerLocalRenderInformation`,
   `renderContainer` (a `VboRenderList` that collects and empties per layer; the game draws the terrain), `ListedRenderChunk`, and
-  `RenderChunk.boundingBox`/`deleteGlResources`. `RenderChunk.compileTask` is null: the game's section compiles are no 1.12.2 task. Not
-  yet: a mod's own render chunks outside the game's grid are not compiled or drawn, and a mod's injections into `RenderGlobal.setupTerrain` and
-  `ViewFrustum` do not run for the game's frame (camera feed part B). A hidden client ran the generic path, with and without the
-  performance mods, before the section rebuild and the Sodium lists were added; those two are not tested in a client yet.
+  `RenderChunk.boundingBox`/`deleteGlResources`. `RenderChunk.compileTask` is null: the game's section compiles are no 1.12.2 task.
+  On 1.12.2 the frame first runs the game's `RenderGlobal.setupTerrain` (a no-op the mod may hook, as SecurityCraft does for its feed). When
+  the mod has then filled `renderInfos` with the chunks it chose, the view draws those instead of picking its own: a chunk of the game's
+  grid, or a mod-made chunk at a place inside the grid, draws the game's section there; a mod-made chunk outside the grid is compiled for
+  the view with the game's section compiler and drawn after the level with its block entities (`client/DetachedSection`; compiles within a
+  2 ms budget per frame, nearest first, freed when the mod frees the chunk or drops it). Chunks the mod queued in `chunksToUpdate` are
+  taken for the frame. A mod-made chunk keeps 1.12.2's update flags (`setNeedsUpdate`/`needsUpdate`), and the game's `RenderGlobal.viewFrustum`
+  is a 1.12.2 `ViewFrustum` that passes every section the game marks dirty through `markBlocksForUpdate` with the section's block range, so a
+  mod that hooks it marks its own chunks (SecurityCraft's `ViewFrustumMixin`); `updateChunkPositions` does nothing, since the game moves its
+  sections itself. A hidden client ran the generic path, with and without the performance mods, before the section rebuild, the Sodium
+  lists and the mod-chosen chunks were added; those are not tested in a client yet, and neither is SecurityCraft's own frame block.
 
 Not tested in a game client.
 

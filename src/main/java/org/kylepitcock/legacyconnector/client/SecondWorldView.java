@@ -75,6 +75,43 @@ public final class SecondWorldView {
     }
 
     /**
+     * The sections a legacy renderer chose for a second view itself (1.12's {@code renderInfos} as a mod filled it: SecurityCraft's camera
+     * feeds search the chunks around the camera with their own render chunks). {@link #collect} adds the game's sections to draw to
+     * {@code game} and the mod's own sections outside the game's grid to {@code own}; it returns false when the mod chose nothing, and the
+     * view then picks its sections itself.
+     */
+    public interface ModView {
+        boolean collect(net.minecraft.world.phys.Vec3 camera, net.minecraft.client.renderer.culling.Frustum frustum,
+                java.util.List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> game, java.util.List<DetachedSection> own);
+    }
+
+    /** Hears every section the game marks dirty (a block changed): legacy renderers that keep render chunks of their own mark theirs. */
+    public interface SectionDirtyListener {
+        void sectionDirty(int sectionX, int sectionY, int sectionZ, boolean immediate);
+    }
+
+    private static final java.util.List<SectionDirtyListener> DIRTY_LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addSectionDirtyListener(SectionDirtyListener listener) {
+        if (!DIRTY_LISTENERS.contains(listener)) DIRTY_LISTENERS.add(listener);
+    }
+
+    /** Called when the game marks a section dirty ({@code LevelRenderer.setSectionDirty}). */
+    public static void sectionDirty(int sectionX, int sectionY, int sectionZ, boolean immediate) {
+        if (DIRTY_LISTENERS.isEmpty()) return;
+        for (SectionDirtyListener l : DIRTY_LISTENERS) {
+            try {
+                l.sectionDirty(sectionX, sectionY, sectionZ, immediate);
+            } catch (RuntimeException e) {
+                if (!failureLogged) {
+                    failureLogged = true;
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/SecondView").warn("A legacy renderer failed to hear a changed section", e);
+                }
+            }
+        }
+    }
+
+    /**
      * Draws the client level as seen from {@code camera} into {@code target}, as legacy {@code EntityRenderer.renderWorld} drew it into the
      * bound framebuffer (a camera monitor, a mirror, a portal texture). The view uses the game's field of view and render distance and the
      * sections the level renderer has compiled: those in the view's frustum within the render distance, nearest first. Nothing of the main
@@ -85,6 +122,16 @@ public final class SecondWorldView {
      * caller's choice. Returns false when nothing was drawn (no level, another world, or already inside a second view).
      */
     public static boolean renderWorld(Entity camera, float partialTick, com.mojang.blaze3d.pipeline.RenderTarget target) {
+        return renderWorld(camera, partialTick, target, null);
+    }
+
+    /**
+     * {@link #renderWorld(Entity, float, com.mojang.blaze3d.pipeline.RenderTarget)} with the sections a legacy renderer chose ({@code modView};
+     * null: the view picks them). The game's sections the mod chose are drawn by the game's renderer (dirty ones rebuilt as above); the mod's
+     * own sections outside the game's grid are compiled when dirty, within the frame's compile budget, and drawn after the level, block
+     * layers and their block entities in the game's order.
+     */
+    public static boolean renderWorld(Entity camera, float partialTick, com.mojang.blaze3d.pipeline.RenderTarget target, ModView modView) {
         if (!RenderSystem.isOnRenderThread() || drawing || wholeView || camera == null || target == null) return false;
         Minecraft mc = Minecraft.getInstance();
         var lr = mc.levelRenderer;
@@ -124,7 +171,11 @@ public final class SecondWorldView {
             target.bindWrite(true);
             RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
             lr.prepareCullFrustum(position, rotation, projection);
-            visibleFrom(lr, lr.cullingFrustum, position, far);
+            java.util.List<DetachedSection> own = new java.util.ArrayList<>();
+            var chosen = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
+            if (modView != null && modView.collect(position, lr.cullingFrustum, chosen, own)) adopt(lr, chosen, position);
+            else visibleFrom(lr, lr.cullingFrustum, position, far);
+            DetachedSection.compileDirty(own, position);
             // Sodium draws from its own section lists, which the skipped setupRender would have built: build them for this camera
             sodiumRestore = org.kylepitcock.legacyconnector.compat.SodiumSecondView.begin(view, lr.cullingFrustum);
             // the main view's translucent sections keep their sort: the view seems to stand where they were sorted from
@@ -132,6 +183,14 @@ public final class SecondWorldView {
             lr.yTransparentOld = position.y;
             lr.zTransparentOld = position.z;
             lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
+            if (!own.isEmpty()) {
+                var frustum = lr.cullingFrustum;
+                DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
+                DetachedSection.drawLayer(own, RenderType.cutoutMipped(), position, frustum, rotation, projection);
+                DetachedSection.drawLayer(own, RenderType.cutout(), position, frustum, rotation, projection);
+                DetachedSection.drawBlockEntities(own, position, frustum, rotation, partialTick);
+                DetachedSection.drawLayer(own, RenderType.translucent(), position, frustum, rotation, projection);
+            }
             return true;
         } catch (RuntimeException e) {
             if (!failureLogged) {
@@ -161,17 +220,10 @@ public final class SecondWorldView {
         }
     }
 
-    /**
-     * The sections in the frustum within {@code range} blocks of the position, nearest first, as the level's visible list: the compiled ones
-     * with blocks or block entities. A dirty section among them (changed since it was compiled, e.g. a block placed where only this view looks)
-     * is rebuilt the way the main view rebuilds its own (asynchronously; it keeps its old compiled state until the new one is uploaded), as
-     * 1.12's renderWorld updated the chunks of the view it drew. Nothing is marked dirty here: the frame costs at most its own sections.
-     */
+    /** The sections in the frustum within {@code range} blocks of the position, as the level's visible list ({@link #adopt}). */
     private static void visibleFrom(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.client.renderer.culling.Frustum frustum,
             net.minecraft.world.phys.Vec3 position, double range) {
-        var out = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
-        var rebuild = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
-        var light = Minecraft.getInstance().level.getLightEngine();
+        var picked = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
         double max = (range + 16.0) * (range + 16.0);
         for (var section : lr.viewArea.sections) {
             if (section == null) continue;
@@ -179,6 +231,26 @@ public final class SecondWorldView {
             double dx = o.getX() + 8 - position.x, dy = o.getY() + 8 - position.y, dz = o.getZ() + 8 - position.z;
             if (dx * dx + dy * dy + dz * dz > max) continue;
             if (!frustum.isVisible(section.getBoundingBox())) continue;
+            picked.add(section);
+        }
+        adopt(lr, picked, position);
+    }
+
+    /**
+     * {@code sections}, nearest first, as the level's visible list: the compiled ones with blocks or block entities. A dirty section among
+     * them (changed since it was compiled, e.g. a block placed where only this view looks) is rebuilt the way the main view rebuilds its own
+     * (asynchronously; it keeps its old compiled state until the new one is uploaded), as 1.12's renderWorld updated the chunks of the view
+     * it drew. Nothing is marked dirty here: the frame costs at most its own sections.
+     */
+    private static void adopt(net.minecraft.client.renderer.LevelRenderer lr,
+            java.util.List<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection> sections, net.minecraft.world.phys.Vec3 position) {
+        var out = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
+        var rebuild = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
+        var light = Minecraft.getInstance().level.getLightEngine();
+        var seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
+        for (var section : sections) {
+            if (section == null || !seen.add(section)) continue;
+            var o = section.getOrigin();
             if (section.isDirty() && light.lightOnInSection(net.minecraft.core.SectionPos.of(o))) rebuild.add(section);
             var compiled = section.getCompiled();
             if (compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED) continue;
@@ -196,6 +268,16 @@ public final class SecondWorldView {
         out.sort(java.util.Comparator.comparingDouble(s -> s.getOrigin().distToCenterSqr(position)));
         lr.visibleSections.clear();
         lr.visibleSections.addAll(out);
+    }
+
+    /** The game's section at the block origin {@code (x, y, z)}, or null when that place is outside the game's section grid now. */
+    public static net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection gameSectionAt(int x, int y, int z) {
+        var lr = Minecraft.getInstance().levelRenderer;
+        if (lr == null || lr.viewArea == null) return null;
+        var section = lr.viewArea.getRenderSectionAt(new net.minecraft.core.BlockPos(x, y, z));
+        if (section == null) return null;
+        var o = section.getOrigin();
+        return o.getX() == x && o.getY() == y && o.getZ() == z ? section : null;
     }
 
     /** A delta tracker at one partial tick (the frame of the caller). */

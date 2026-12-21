@@ -37,6 +37,8 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public final Map<BlockPos, Object> mapSoundPositions = new java.util.HashMap<>();
     /** The chunks queued per block layer for drawing ({@link ChunkRenderContainer}); a mod resets it for a view of its own. */
     public ChunkRenderContainer renderContainer = new VboRenderList();
+    /** The grid of render chunks (the game's: a view of its sections, see {@link ViewFrustum}). */
+    public ViewFrustum viewFrustum;
 
     /**
      * 1.12.2's entry of the visible-chunk search ({@code renderInfos}): a chunk, the side it was reached from, the sides already crossed
@@ -144,7 +146,14 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
 
     /** The game's ({@code Minecraft.renderGlobal}). */
     public static synchronized RenderGlobal mcc$instance() {
-        if (instance == null) instance = new RenderGlobal(Minecraft.getMinecraft());
+        if (instance == null) {
+            RenderGlobal created = new RenderGlobal(Minecraft.getMinecraft());
+            ViewFrustum frustum = new ViewFrustum(null, net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance(), created, null);
+            created.viewFrustum = frustum;
+            // 1.12 passed every block change through the frustum: mods that hook it mark render chunks of their own
+            org.kylepitcock.legacyconnector.client.SecondWorldView.addSectionDirtyListener(frustum::mcc$gameMarked);
+            instance = created;
+        }
         return instance;
     }
 

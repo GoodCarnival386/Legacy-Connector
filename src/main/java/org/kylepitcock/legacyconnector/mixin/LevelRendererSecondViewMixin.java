@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * While a whole second view is drawn ({@link SecondWorldView#renderWorld}) the level renderer keeps the main view's state: it does not
  * move its view area, rebuild its visibility graph or run its own compile pass for the second camera, and does not capture the frustum.
- * The second view brings its own visible sections and rebuilds the dirty ones among them itself.
+ * The second view brings its own visible sections and rebuilds the dirty ones among them itself. Changed sections are also handed to
+ * legacy renderers that keep render chunks of their own.
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererSecondViewMixin {
@@ -24,5 +25,11 @@ public abstract class LevelRendererSecondViewMixin {
     @Inject(method = "compileSections", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$keepMainQueue(Camera camera, CallbackInfo ci) {
         if (SecondWorldView.drawingWholeView()) ci.cancel();
+    }
+
+    /** Every changed section reaches the legacy renderers that keep render chunks of their own ({@link SecondWorldView#sectionDirty}). */
+    @Inject(method = "setSectionDirty(IIIZ)V", at = @At("TAIL"), require = 0)
+    private void legacyconnector$sectionDirty(int x, int y, int z, boolean immediate, CallbackInfo ci) {
+        SecondWorldView.sectionDirty(x, y, z, immediate);
     }
 }
