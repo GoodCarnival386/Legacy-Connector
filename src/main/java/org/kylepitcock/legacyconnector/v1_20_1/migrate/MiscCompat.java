@@ -1039,7 +1039,8 @@ public final class MiscCompat {
     }
 
     /**
-     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older): 8 builds a result and optimises only the type
+     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older; Datafixer Upper 4 of 1.18.2 named it
+     * {@code build(Executor)}): 8 builds a result and optimises only the type
      * references named. The fixer works unoptimised (its rules are built on first use), so it is returned as built.
      */
     public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder, java.util.concurrent.Executor executor) {
@@ -1767,5 +1768,10 @@ public final class MiscCompat {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
         }
+    }
+
+    /** LWJGL 3.2's {@code MemoryUtil.memFree(PointerBuffer)}: 3.3 frees any {@code CustomBuffer}, which a {@code PointerBuffer} is (lib-calls.tsv). */
+    public static void memFree(org.lwjgl.PointerBuffer buffer) {
+        org.lwjgl.system.MemoryUtil.memFree((org.lwjgl.system.CustomBuffer<?>) buffer);
     }
 }

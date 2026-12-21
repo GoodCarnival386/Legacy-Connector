@@ -1337,8 +1337,15 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
         if (copyOnGameBus(bus, handler)) return;
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
-        // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
+        // an event the game never posts (Forge 40's id mapping event, listened to on either bus): nothing to listen to
         if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
+        // Forge 40's missing mappings, listened to on the game bus (Forge posted it there): the layer posts it on each mod's own bus
+        // (MissingMappings1182.post), so the listener moves to the bus of the mod adding it
+        if (type == org.kylepitcock.legacyconnector.v1_18_2.migrate.MissingMappings1182.class && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) {
+            net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            if (active == null || active.getEventBus() == null) return;
+            bus = active.getEventBus();
+        }
         // a generic event Forge posted on the mod bus only (Forge 40's registry events), listened to on the game bus: Forge's game bus took the listener and
         // never called it (Titanium subscribes its registry handlers on either bus); NeoForge's game bus refuses it
         if (net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(type) && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) return;

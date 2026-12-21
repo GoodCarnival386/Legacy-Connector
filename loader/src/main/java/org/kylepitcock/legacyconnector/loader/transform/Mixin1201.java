@@ -711,6 +711,8 @@ final class Mixin1201 {
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
+        int shadows = narrowShadowsOfPutBacks(node, targets);
+        if (shadows > 0) st.repair.notes.add("Mixin " + node.name + ": " + shadows + " @Shadow(s) of a method the layer puts back given the put-back's access");
         // a redirect of the Abilities.mayfly read (survival flight toggle): 1.21.1 players call mayFly() instead
         int mayFly = MayflyRedirect1201.apply(node, targets);
         if (mayFly > 0) st.repair.notes.add("Mixin " + node.name + ": " + mayFly + " redirect(s) of the Abilities.mayfly field read moved onto the player's mayFly() call (NeoForge's flight check)");
@@ -765,6 +767,49 @@ final class Mixin1201 {
             widened++;
         }
         return widened;
+    }
+
+    /**
+     * A {@code @Shadow} of a method the layer's own mixin puts back ({@code E} row) wider than the put-back (a 1.16-1.18 mod shadows Forge's public
+     * static {@code ItemBlockRenderTypes.canRenderInLayer}, which the layer can only put back private): Mixin would upgrade the put-back's visibility,
+     * which it looks up among the class's original members and does not find ("Meta method ... not located", a startup crash). The shadow takes the
+     * put-back's access; its calls are merged into the target with it, where that access is enough. Returns the number narrowed.
+     */
+    static int narrowShadowsOfPutBacks(ClassNode node, List<String> targets) {
+        if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
+        final int visibility = org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+        int narrowed = 0;
+        for (MethodNode m : node.methods) {
+            if (!hasAnnotation(m, SHADOW)) continue;
+            String name = m.name.startsWith("shadow$") ? m.name.substring("shadow$".length()) : m.name;
+            if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(targets.get(0), name).contains(m.desc)) continue;
+            String access = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess(targets.get(0), name, m.desc);
+            int flag = access == null ? org.objectweb.asm.Opcodes.ACC_PRIVATE : switch (access) {
+                case "public" -> org.objectweb.asm.Opcodes.ACC_PUBLIC;
+                case "protected" -> org.objectweb.asm.Opcodes.ACC_PROTECTED;
+                case "package" -> 0;
+                default -> org.objectweb.asm.Opcodes.ACC_PRIVATE;
+            };
+            if (rank(m.access & visibility) <= rank(flag)) continue;
+            m.access = (m.access & ~visibility) | flag;
+            narrowed++;
+        }
+        return narrowed;
+    }
+
+    /** private 0, package 1, protected 2, public 3. */
+    private static int rank(int access) {
+        if ((access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0) return 3;
+        if ((access & org.objectweb.asm.Opcodes.ACC_PROTECTED) != 0) return 2;
+        return (access & org.objectweb.asm.Opcodes.ACC_PRIVATE) != 0 ? 0 : 1;
+    }
+
+    private static boolean hasAnnotation(MethodNode m, String desc) {
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list == null) continue;
+            for (AnnotationNode a : list) if (a.desc.equals(desc)) return true;
+        }
+        return false;
     }
 
     /**
