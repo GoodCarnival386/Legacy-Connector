@@ -7,6 +7,7 @@ function out(s) { log.info("TF2FOOD: " + s); }
 if (typeof fp === "undefined") { fp = null; ITEMS = []; STEP = 0; }
 if (tick == 10) {
   BI.ITEM.keySet().forEach(function (k) { var s = "" + k; if (s.indexOf("rafradek_tf2_weapons:") == 0 && /sandvich|dalokohs|chocolate|banana|steak|bread|fishcake|food/.test(s)) ITEMS.push(s); });
+  ITEMS.unshift("minecraft:apple"); // control: vanilla food through the same ticking
   out("food-like items: " + ITEMS.join(","));
   fp = realPlayer("tf2eater");
 }
@@ -28,7 +29,12 @@ if (fp != null && tick >= 20 && tick % 60 == 20) {
   }
 }
 if (typeof TRIAL !== "undefined" && TRIAL != null && fp != null) {
-  if (fp.isUsingItem() && TRIAL.left > 0) { TRIAL.left--; fp.tick(); }
+  if (fp.isUsingItem() && TRIAL.left > 0) {
+    TRIAL.left--; var hs = fp.getItemInHand(Hand.MAIN_HAND), us = fp.getUseItem();
+    fp.tick();
+    var hs2 = fp.getItemInHand(Hand.MAIN_HAND);
+    if (TRIAL.left % 8 == 0 || TRIAL.left > 30) out(TRIAL.id + " tick " + TRIAL.left + ": remaining=" + fp.getUseItemRemainingTicks() + " handSame=" + (hs === hs2) + " useIsHand=" + (us === hs2) + " sameItem=" + Java.type("net.minecraft.world.item.ItemStack").isSameItemSameComponents(us, hs2) + " using=" + fp.isUsingItem());
+  }
   else if (TRIAL.left >= 0) {
     out(TRIAL.id + " after ticking: remaining=" + fp.getUseItemRemainingTicks() + " using=" + fp.isUsingItem() + " alive=" + fp.isAlive() + " health=" + fp.getHealth() + " tickLeft=" + TRIAL.left);
     var wasUsing = fp.isUsingItem();
