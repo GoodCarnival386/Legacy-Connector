@@ -204,10 +204,11 @@ _DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
 
 
 def jar_version(path, root=None):
-    """The Minecraft version a jar is for: the nearest folder named for one (below `root` when given, the root's own name included), else the
+    """The Minecraft version a jar is for: the nearest folder named for one (1.2.5, 1_2_5 or 1-2-5; below `root` when given, the root's own name included), else the
     first version token of the file name; None when neither names one."""
     rel = os.path.relpath(path, os.path.dirname(root)) if root else path
     for part in reversed(re.split(r"[\\/]", rel)[:-1]):
+        part = re.sub(r"[_-]", ".", part)  # a folder may spell the version 1_2_5 or 1-2-5
         if part in MC_VERSIONS:
             return part
     for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
