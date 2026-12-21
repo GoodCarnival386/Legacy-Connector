@@ -32,4 +32,21 @@ class Horses1182RowsTest {
         }
         assertEquals(3, checked);
     }
+
+    /** 1.19-1.20.1's forms (a RandomSource argument), rows of forward/1.20.1: each names its helper by the full descriptor. */
+    @Test
+    void theRandomSourceFormsHaveTheirHelpers() throws Exception {
+        int checked = 0;
+        for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mc-calls.tsv"))) {
+            String[] f = l.strip().split("\t", -1);
+            if (f.length < 6 || !f[3].endsWith("/Horses1182")) continue;
+            assertEquals("(L" + f[0] + ";" + f[2].substring(1), f[5], l);
+            Method m = Arrays.stream(Horses1182.class.getMethods())
+                    .filter(x -> x.getName().equals(f[4]) && Type.getMethodDescriptor(x).equals(f[5]))
+                    .findFirst().orElseThrow(() -> new AssertionError("no helper " + f[4] + f[5]));
+            assertTrue(Modifier.isStatic(m.getModifiers()), f[4]);
+            checked++;
+        }
+        assertEquals(3, checked);
+    }
 }
