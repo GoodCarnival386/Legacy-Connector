@@ -77,6 +77,15 @@ public final class Gui1192 {
     }
 
     /**
+     * Bridge argument for a 1.21.1 method that gained a {@code GuiGraphics} the old caller has no way to pass (an {@code @Invoker} of a 1.16-1.19
+     * method that drew without a matrix argument, {@code EditBox.renderHighlight(int, int, int, int)}): the graphics of the frame being drawn, or a
+     * scratch one with an identity matrix before any.
+     */
+    public static GuiGraphics frameGraphics() {
+        return graphics(null);
+    }
+
+    /**
      * A {@code GuiGraphics} drawing with the matrix of {@code ps}: the current one when {@code ps} is its stack (the usual case: the stack a bridge
      * handed out), otherwise a scratch one whose top matrix is a copy of {@code ps}'s (a stack the mod made itself, or one from a Forge event).
      */

@@ -230,6 +230,11 @@ public final class SrgMojangTable {
         return result;
     }
 
+    /** True when {@code version}'s table (built in) names the SRG id. */
+    public static synchronized boolean has(String version, String id) {
+        return loadVersion(version).containsKey(id);
+    }
+
     public static synchronized void releaseCaches() {
         table = null;
         CHAINS.clear();

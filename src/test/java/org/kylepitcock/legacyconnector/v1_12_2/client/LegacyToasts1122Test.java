@@ -138,4 +138,45 @@ class LegacyToasts1122Test {
         toast.setProgress(0.5F);
         toast.hide();
     }
+
+    /**
+     * 1.12.2's tutorial steps are the modern ones by name, and a mod's own step put in the tutorial's private field (VoxelMap's welcome
+     * step, by reflection) becomes the tutorial's step: the input reaches it; a vanilla step leaves the modern tutorial alone.
+     */
+    @Test void aModsTutorialStepIsTheTutorialsStep() throws ReflectiveOperationException {
+        var legacy = legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps.values();
+        var modern = net.minecraft.client.tutorial.TutorialSteps.values();
+        assertEquals(modern.length, legacy.length);
+        for (int i = 0; i < legacy.length; i++) assertEquals(modern[i].getName(), legacy[i].getName());
+        assertSame(legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps.NONE,
+                legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps.getTutorial("no such step"));
+
+        var tutorial = new legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial(null);
+        var field = legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial.class.getDeclaredField("tutorialStep");
+        field.setAccessible(true);
+        field.set(tutorial, legacyconnector.v1_12_2.net.minecraft.client.tutorial.TutorialSteps.MOVEMENT.create(tutorial));
+        assertNull(tutorial.mcc$modStep());
+
+        int[] seen = new int[2];
+        var own = new legacyconnector.v1_12_2.net.minecraft.client.tutorial.ITutorialStep() {
+            @Override
+            public void handleMouse(legacyconnector.v1_12_2.net.minecraft.client.MouseHelper mouse) {
+                seen[0] = mouse.deltaX;
+            }
+
+            @Override
+            public void onHitBlock(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient world,
+                    legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+                    float stage) {
+                seen[1] = pos.getY();
+            }
+        };
+        field.set(tutorial, own);
+        assertSame(own, tutorial.mcc$modStep());
+        var mouse = new legacyconnector.v1_12_2.net.minecraft.client.MouseHelper();
+        mouse.deltaX = 7;
+        tutorial.handleMouse(mouse);
+        tutorial.onHitBlock(null, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(1, 64, 2), null, 0.5F);
+        assertArrayEquals(new int[] {7, 64}, seen);
+    }
 }

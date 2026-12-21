@@ -340,6 +340,91 @@ class LaunchTest(unittest.TestCase):
         self.assertIn("Main", started[0])
 
 
+class StaleLaunchTest(unittest.TestCase):
+    """A kept launch names the snapshot loader jar of the Gradle call that wrote it; a later call that rebuilds :loader:jar deletes it, and the
+    game would start with no legacy mods. The run fails with the missing path instead."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def write(self, name, text):
+        p = os.path.join(self.tmp, name)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+        return p
+
+    def launch(self):
+        game = self.write("game.jar", "")
+        loader = os.path.join(self.tmp, "loader-snapshot.1.jar")
+        open(loader, "w").close()
+        cpfile = self.write("legacy cp.txt", game + "\n" + loader + "\n")
+        quoted = '"-DlegacyClassPath.file=' + cpfile.replace("\\", "\\\\") + '"'
+        vm = self.write("vm.txt", "-Dfoo=1\n" + quoted + "\n")
+        return self.write("launch.txt", "java\n@" + vm + "\n-cp\n" + game + "\nMain\n"), loader
+
+    def test_freshLaunchHasNothingMissing(self):
+        launch, _ = self.launch()
+        self.assertEqual([], client.missing_launch_entries(launch))
+        self.assertIsNone(client.stale_launch_error(launch, "client"))
+
+    def test_deletedLoaderJarMakesTheLaunchStale(self):
+        launch, loader = self.launch()
+        os.remove(loader)
+        self.assertEqual([loader], client.missing_launch_entries(launch))
+        err = client.stale_launch_error(launch, "client")
+        self.assertIn(loader, err)
+        self.assertIn("Rerun without REUSE", err)
+
+    def test_deletedClassPathEntryAndArgfileAreReported(self):
+        launch, _ = self.launch()
+        os.remove(os.path.join(self.tmp, "vm.txt"))
+        os.remove(os.path.join(self.tmp, "game.jar"))
+        missing = client.missing_launch_entries(launch)
+        self.assertIn(os.path.join(self.tmp, "vm.txt"), missing)
+        self.assertIn(os.path.join(self.tmp, "game.jar"), missing)
+
+
+class PerfJarsTest(unittest.TestCase):
+    """The client copies the performance mods as quick-shots.sh does: EuphoriaPatcher only beside a Complementary shaderpack (without one it
+    writes a download link to the system clipboard, which hidden test clients share with the user)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def jar(self, folder, name, mod_id):
+        import zipfile
+        os.makedirs(folder, exist_ok=True)
+        p = os.path.join(folder, name)
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("META-INF/neoforge.mods.toml", '[[mods]]\nmodId="%s"\n' % mod_id)
+        return p
+
+    def test_shaderpackPatcherOnlyBesideItsPack(self):
+        perf = os.path.join(self.tmp, "perf")
+        game = os.path.join(self.tmp, "game")
+        mods = os.path.join(game, "mods")
+        os.makedirs(mods)
+        sodium = self.jar(perf, "sodium.jar", "sodium")
+        patcher = self.jar(perf, "EuphoriaPatcher.jar", "euphoria_patcher")
+        import io
+        import contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            kept = client.perf_jars(perf, mods)
+        self.assertEqual([sodium], kept)
+        self.assertIn("skipping EuphoriaPatcher.jar", out.getvalue())
+        os.makedirs(os.path.join(game, "shaderpacks"))
+        open(os.path.join(game, "shaderpacks", "ComplementaryReimagined_r5.zip"), "w").close()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sorted([sodium, patcher]), sorted(client.perf_jars(perf, mods)))
+
+
 @unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")
 class KillTest(unittest.TestCase):
     """kill_java.py client: a client that names its game directory is stopped alone, and a game directory is not a prefix match."""

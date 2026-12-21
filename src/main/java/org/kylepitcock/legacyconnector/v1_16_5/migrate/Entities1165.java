@@ -304,4 +304,11 @@ public final class Entities1165 {
         }
         return data.get(key);
     }
+
+    /** 1.16's {@code Entity.getIndirectPassengers()}: a new set of every passenger, theirs included; 1.17 answers the same entities as an {@code Iterable}. */
+    public static java.util.Collection<Entity> indirectPassengers(Entity entity) {
+        java.util.Set<Entity> all = new java.util.HashSet<>();
+        for (Entity e : entity.getIndirectPassengers()) all.add(e);
+        return all;
+    }
 }

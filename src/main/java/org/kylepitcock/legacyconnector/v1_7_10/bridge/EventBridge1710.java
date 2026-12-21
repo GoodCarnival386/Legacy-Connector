@@ -632,15 +632,22 @@ public final class EventBridge1710 {
         gameBus.addListener((LevelEvent.Unload e) -> worldEvent(e.getLevel(), WorldEvent.Unload::new));
         gameBus.addListener((LevelEvent.Save e) -> worldEvent(e.getLevel(), WorldEvent.Save::new));
         gameBus.addListener((LevelEvent.CreateSpawnPosition e) -> {
-            if (!wants(forge(), WorldEvent.CreateSpawnPosition.class)) return;
-            World world = World.mcc$wrap(e.getLevel());
-            legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings;
-            try {
-                settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings(world.getWorldInfo());
-            } catch (RuntimeException ex) {
-                settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings();
+            if (wants(forge(), WorldEvent.CreateSpawnPosition.class)) {
+                World world = World.mcc$wrap(e.getLevel());
+                legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings;
+                try {
+                    settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings(world.getWorldInfo());
+                } catch (RuntimeException ex) {
+                    settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings();
+                }
+                if (forge().post(new WorldEvent.CreateSpawnPosition(world, settings))) {
+                    e.setCanceled(true);
+                    return;
+                }
             }
-            if (forge().post(new WorldEvent.CreateSpawnPosition(world, settings))) e.setCanceled(true);
+            // then, as WorldServer.createSpawnPosition went on: a legacy world type's own biome provider picks the spawn
+            if (!e.isCanceled() && e.getLevel() instanceof net.minecraft.server.level.ServerLevel level
+                    && LegacySpawn1710.create(level, e.getSettings())) e.setCanceled(true);
         });
 
         // ---- Forge bus: entities

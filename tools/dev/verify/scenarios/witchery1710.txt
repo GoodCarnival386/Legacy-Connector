@@ -7,9 +7,10 @@
 # 2. the infusion energy bar, drawn only on the client (RenderInfusionEnergyBar through ClientEvents.GUIOverlay): energy written to the
 #    player's PlayerPersisted NBT on the server (Infusion.setEnergy is the client side of the sync) and
 #    synced; the client's copy must match; shot "infusion-bar" shows the bar on the left of the hotbar.
-# 3. the wolf form ("you become invisible"): werewolf level 1 and creature type WOLF, synced; the client sees the form; third-person shot
-#    "wolf-form" must show a wolf where the player stands (an empty spot is the reported defect). OPEN as of 2026-12-21: the
-#    form syncs to the client, but the shot shows the ordinary player model with smoke, no wolf (judge the shot; the expects only cover state).
+# 3. the wolf form ("you become invisible"): werewolf level 2 (the first that may hold a form at will: Shapeshift.canControlTransform; level 1 reverts by day), a Moon Charm in the inventory (GenericEvents.onLivingUpdate turns a werewolf back every 40 ticks outside a full moon
+#    unless the player carries one) and Shapeshift.shiftTo(WOLF), the mod's own path (it also sends the style packet that would otherwise reset the client), synced; the client sees the form; third-person shot
+#    "wolf-form" must show a wolf where the player stands (an empty spot or the plain player model is the defect), and the modern
+#    RenderLivingEvent.Pre of the local player must arrive canceled (Witchery cancels the legacy event and draws its own wolf).
 # 4. the brew book (witchery:cauldronbook, registered as bookcauldron; "using the witches brew book crashed the game"): using CAULDRON_BOOK opens its screen; the client stays alive.
 mods: 1.7.10 witchery-1.7.10-0.24.1
 world: minecraft:flat
@@ -63,19 +64,18 @@ wait 10
 shot infusion-bar
 cmd /gamemode creative
 # 3. wolf form.
-expect ^server form WOLF$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);x.setWerewolfLevel(1);x.setCreatureType(T.WOLF);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+expect ^server form WOLF$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');p.inventory.setInventorySlotContents(8,new S(Java.type('com.emoniph.witchery.Witchery').Items.MOON_CHARM));x.setWerewolfLevel(2);Java.type('com.emoniph.witchery.common.Shapeshift').INSTANCE.shiftTo(p,T.WOLF);out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
 wait 20
 expect ^client form WOLF$ :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');return 'client form '+E.get(B.wrap(mc.player)).getCreatureType();}catch(e){return 'error '+e;}})()
-# where the wolf form's render cancel goes: a NeoForge listener (lowest priority, receives canceled events) records whether the modern
-# RenderLivingEvent.Pre for the local player arrives canceled; the legacy event posted directly shows whether Witchery cancels at all.
+# a NeoForge listener (lowest priority, receives canceled events) records whether the modern RenderLivingEvent.Pre of the local player
+# arrives canceled: the legacy cancel must reach the modern event, or the player model is drawn under the wolf.
 expect ^listening$ :: (function(){var S=Java.type('java.lang.System');S.setProperty('lc.wf','none');var N=Java.type('net.neoforged.neoforge.common.NeoForge');var P=Java.type('net.neoforged.bus.api.EventPriority');var R=Java.type('net.neoforged.neoforge.client.event.RenderLivingEvent$Pre');var C=Java.type('java.util.function.Consumer');N.EVENT_BUS.addListener(P.LOWEST,true,R.class,new C({accept:function(e){if(e.getEntity()==mc.player){S.setProperty('lc.wf','modern canceled '+e.isCanceled()+' renderer '+e.getRenderer().getClass().getSimpleName());}}}));return 'listening';})()
-expect ^legacy canceled (true|false) :: (function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var E=Java.type('legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent$Pre');var M=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge');var ev=new E(B.wrap(mc.player),null,0,0,0);var r='legacy canceled ';try{r+=M.EVENT_BUS.post(ev);}catch(x){r+=ev.isCanceled()+' threw '+x;}log.info('witchery107 '+r);return r;}catch(e){return 'error '+e;}})()
 expect ^third$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);return 'third';})()
 wait 10
 shot wolf-form
-expect ^modern canceled :: (function(){var r=String(Java.type('java.lang.System').getProperty('lc.wf'));log.info('witchery107 '+r);return r;})()
+expect ^modern canceled true :: (function(){var r=String(Java.type('java.lang.System').getProperty('lc.wf'));log.info('witchery107 '+r);return r;})()
 expect ^first$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON);return 'first';})()
-expect ^server form NONE$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);x.setCreatureType(T.NONE);x.setWerewolfLevel(0);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});return out;})()
+expect ^server form NONE$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var p=B.wrap(server.getPlayerList().getPlayers().get(0));var E=Java.type('com.emoniph.witchery.common.ExtendedPlayer');var T=Java.type('com.emoniph.witchery.util.TransformCreature');var x=E.get(p);Java.type('com.emoniph.witchery.common.Shapeshift').INSTANCE.shiftTo(p,T.NONE);x.setWerewolfLevel(0);x.sync();out='server form '+x.getCreatureType();}catch(e){out='error '+e;}});return out;})()
 wait 10
 # 4. the brew book.
 expect ^book \S+$ :: (function(){var r='book none';try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var it=B.ITEM.keySet().iterator();while(it.hasNext()){var k=it.next();if(k.getNamespace()=='witchery'&&/cauldronbook|bookcauldron/.test(String(k.getPath()))){r='book '+k;mc.player.connection.sendCommand('item replace entity @s weapon.mainhand with '+k);break;}}}catch(e){r='error '+e;}log.info('witchery107 '+r);return r;})()
@@ -119,4 +119,80 @@ expect ^hotbar 4$ :: (function(){var out='not run';server.executeBlocking(functi
 slot 1
 wait 10
 shot hotbar-items
+# 7. a thrown brew with real brew data, made on the mod's own path ("brews bounce off"; the book's example, Splash Brew of Extinguish
+#    Fires): a cauldron over fire (TileEntityCauldron boils when fire is right below and the tank holds 3000 mB), filled with three
+#    water buckets through its block use, then ingredient 22, coal and gunpowder dropped in (BlockCauldron.onEntityCollidedWithBlock),
+#    then a glass bottle used on it (fillBottleFromCauldron). Thrown in survival (the bottle stack drops to 0 before the copy, the
+#    case fixed in 1bbdb975) straight down between four fires: the splash must put them out.
+cmd /fill -6 149 -6 6 156 6 minecraft:air
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /setblock -4 147 0 minecraft:netherrack
+cmd /setblock -4 148 0 minecraft:fire
+expect ^cauldron placed$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');w.setBlock(-4,149,0,W.Blocks.CAULDRON,0,3);var inv=p.inventory;inv.setInventorySlotContents(5,new S(I.water_bucket));inv.setInventorySlotContents(6,new S(I.glass_bottle));inv.setInventorySlotContents(7,null);out=w.getBlock(-4,149,0)==W.Blocks.CAULDRON?'cauldron placed':'cauldron missing';}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+cmd /tp @s -1.5 149 0.5 90 30
+slot 5
+wait 10
+useat -4 149 0
+wait 5
+useat -4 149 0
+wait 5
+useat -4 149 0
+wait 140
+expect ^cauldron water 3000 boiling true$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');var c=w.getTileEntity(-4,149,0);out=c==null?'cauldron none':'cauldron water '+c.getLiquidQuantity()+' boiling '+c.isBoiling();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+expect ^dropped$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');var it=new IE(sp.level(),-3.5,149.5,0.5,(new S(W.Items.GENERIC,1,22)).mcc$modern().copy(),0,0,0);it.setPickUpDelay(40);sp.level().addFreshEntity(it);out='dropped';}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 20
+# the ingredient went into the brew: the cauldron's brew lists one more ingredient (a drop that bounces out would not)
+expect ^brew items 1 fluid witchery:brew$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var c=w.getTileEntity(-4,149,0);var D=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection');var i=c.getTankInfo(D.UNKNOWN)[0];var f=i.fluid;out='brew items '+(f==null||f.tag==null?0:f.tag.getTagList('Items',10).tagCount())+' fluid '+(f==null?'none':f.getFluid().getName());}catch(e){out='tank error '+e;}});log.info('witchery107 '+out);return out;})()
+expect ^dropped$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');var it=new IE(sp.level(),-3.5,149.5,0.5,(new S(I.coal)).mcc$modern().copy(),0,0,0);it.setPickUpDelay(40);sp.level().addFreshEntity(it);out='dropped';}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 20
+# the ingredient went into the brew: the cauldron's brew lists one more ingredient (a drop that bounces out would not)
+expect ^brew items 2 fluid witchery:brew$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var c=w.getTileEntity(-4,149,0);var D=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection');var i=c.getTankInfo(D.UNKNOWN)[0];var f=i.fluid;out='brew items '+(f==null||f.tag==null?0:f.tag.getTagList('Items',10).tagCount())+' fluid '+(f==null?'none':f.getFluid().getName());}catch(e){out='tank error '+e;}});log.info('witchery107 '+out);return out;})()
+expect ^dropped$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');var it=new IE(sp.level(),-3.5,149.5,0.5,(new S(I.gunpowder)).mcc$modern().copy(),0,0,0);it.setPickUpDelay(40);sp.level().addFreshEntity(it);out='dropped';}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+wait 20
+# the ingredient went into the brew: the cauldron's brew lists one more ingredient (a drop that bounces out would not)
+expect ^brew items 3 fluid witchery:brew$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var c=w.getTileEntity(-4,149,0);var D=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection');var i=c.getTankInfo(D.UNKNOWN)[0];var f=i.fluid;out='brew items '+(f==null||f.tag==null?0:f.tag.getTagList('Items',10).tagCount())+' fluid '+(f==null?'none':f.getFluid().getName());}catch(e){out='tank error '+e;}});log.info('witchery107 '+out);return out;})()
+expect ^cauldron items left 0$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');out='cauldron items left '+sp.level().getEntitiesOfClass(IE.class,new AB(-5,147,-1,-2,151,2)).size();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+slot 6
+wait 10
+useat -4 149 0
+wait 10
+expect ^brew splash true \S+ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');var R=Java.type('com.emoniph.witchery.brewing.WitcheryBrewRegistry').INSTANCE;var inv=p.inventory;out='brew none';for(var i=0;i<36;i++){var s=inv.getStackInSlot(i);if(s!=null&&s.getItem()==W.Items.BREW&&s.hasTagCompound()){out='brew splash '+R.isSplash(s.getTagCompound())+' '+String(R.getBrewName(s.getTagCompound())).replace(/\s+/g,'_')+' power '+R.getPowerRequired(s.getTagCompound());if(i!=7){inv.setInventorySlotContents(7,s);inv.setInventorySlotContents(i,null);}break;}}}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+cmd /setblock -4 148 0 minecraft:stone
+cmd /setblock 1 148 0 minecraft:netherrack
+cmd /setblock -1 148 0 minecraft:netherrack
+cmd /setblock 0 148 1 minecraft:netherrack
+cmd /setblock 0 148 -1 minecraft:netherrack
+cmd /setblock 1 149 0 minecraft:fire
+cmd /setblock -1 149 0 minecraft:fire
+cmd /setblock 0 149 1 minecraft:fire
+cmd /setblock 0 149 -1 minecraft:fire
+cmd /tp @s 0.5 149 0.5 0 90
+cmd /gamemode survival
+slot 7
+wait 10
+useitem
+wait 40
+expect ^thrown brew fires left 0 stack empty$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');var n=0;var f=[[1,0],[-1,0],[0,1],[0,-1]];for(var i=0;i<4;i++){if(sp.level().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(f[i][0],149,f[i][1])).is(Java.type('net.minecraft.world.level.block.Blocks').FIRE))n++;}var s=p.inventory.getStackInSlot(7);out='thrown brew fires left '+n+' stack '+(s==null||s.mcc$modern().isEmpty()?'empty':'count '+s.mcc$modern().getCount());}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+look 0 30
+wait 5
+shot thrown-brew
+cmd /gamemode creative
+# 8. the Rite of Transposition (witchery.rite.teleporttowaystone, RiteRegistry recipe: one circle of 16 Otherwhere glyphs, a bound
+#    waystone as the sacrifice): the golden circle with the 16 glyphs at BlockCircle's own ring offsets, a waystone bound through
+#    ItemGeneral.bindToLocation to (0, 149, 12) dropped inside, the circle right-clicked. Everything within 3 blocks of the circle,
+#    the player included, must arrive at the bound place, and the waystone is used up.
+cmd /fill -6 149 -6 6 156 6 minecraft:air
+cmd /fill -6 148 -6 6 148 6 minecraft:stone
+cmd /fill -1 148 11 1 148 13 minecraft:stone
+cmd /fill -1 149 11 1 151 13 minecraft:air
+expect ^circle glyphs 16 waystone bound true$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');w.setBlock(0,149,0,W.Blocks.CIRCLE,0,3);var r=[[-3,-1],[-3,0],[-3,1],[3,-1],[3,0],[3,1],[-1,-3],[0,-3],[1,-3],[-1,3],[0,3],[1,3],[-2,-2],[-2,2],[2,-2],[2,2]];var n=0;for(var i=0;i<r.length;i++){w.setBlock(r[i][0],149,r[i][1],W.Blocks.GLYPH_OTHERWHERE,0,3);if(w.getBlock(r[i][0],149,r[i][1])==W.Blocks.GLYPH_OTHERWHERE)n++;}var G=W.Items.GENERIC;var s=G.itemWaystoneBound.createStack();G.bindToLocation(w,0,149,12,0,'Overworld',s);var it=new IE(sp.level(),1.5,149.1,0.5,s.mcc$modern().copy(),0,0,0);it.setPickUpDelay(40);sp.level().addFreshEntity(it);p.inventory.setInventorySlotContents(7,null);out='circle glyphs '+n+' waystone bound '+G.hasLocationBinding(s);}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+cmd /tp @s 0.5 149 -1.5 0 30
+slot 7
+wait 20
+useat 0 149 0
+wait 80
+expect ^transposed z 1[1-3] items 0$ :: (function(){var out='not run';server.executeBlocking(function(){try{var B=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge');var sp=server.getPlayerList().getPlayers().get(0);var p=B.wrap(sp);var w=p.getEntityWorld();var W=Java.type('com.emoniph.witchery.Witchery');var S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items');var Bl=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');var E=Java.type('legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem');var IE=Java.type('net.minecraft.world.entity.item.ItemEntity');var AB=Java.type('net.minecraft.world.phys.AABB');out='transposed z '+Math.floor(sp.getZ())+' items '+sp.level().getEntitiesOfClass(IE.class,new AB(-4,147,-4,5,153,5)).size();}catch(e){out='error '+e;}});log.info('witchery107 '+out);return out;})()
+look 180 30
+wait 5
+shot transposition
 logabsent witchery107 error

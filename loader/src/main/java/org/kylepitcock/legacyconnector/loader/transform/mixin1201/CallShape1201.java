@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -160,6 +162,7 @@ public final class CallShape1201 {
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
         if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
+        if (MODIFY_ARG.equals(annotation.desc)) return wrapModifyArg(node, handler, annotation, oldDesc, row);
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
         if (!wrapOp && !condition && !REDIRECT.equals(annotation.desc)) return false;
@@ -299,6 +302,168 @@ public final class CallShape1201 {
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
         return true;
+    }
+
+    static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
+
+    /**
+     * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
+     * from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
+     * old ones), makes the old value(s), asks the handler and converts its answer to the new argument's type: the same type, or a primitive number cast
+     * (1.19.2 {@code font.drawShadow(poseStack, text, float x, float y, color)}, 1.21.1 {@code graphics.drawString(font, text, int x, int y, color)}).
+     * In the all-arguments form an old argument the new arguments cannot make (one made from the new receiver) is passed as null or zero, and only
+     * when the handler never reads it. MixinExtras sugar after the arguments moves to the wrapper.
+     */
+    private static boolean wrapModifyArg(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
+        Object idxValue = null;
+        for (int i = 0; annotation.values != null && i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) idxValue = annotation.values.get(i + 1);
+        if (!(idxValue instanceof Integer index)) return false;
+        Type[] oldArgs = Type.getArgumentTypes(oldDesc);
+        Type[] newArgs = Type.getArgumentTypes(row.newDesc());
+        int recv = row.newStatic() ? 0 : 1;
+        if (index < 0 || index >= oldArgs.length || row.operands().size() != oldArgs.length + 1) return false;
+        // the new argument the old one is made from
+        String tok = row.operands().get(index + 1).trim();
+        int at = tok.indexOf('@');
+        if (at == tok.length() - 1 || !tok.substring(at + 1).trim().matches("[0-9+ ]+")) return false;
+        int from = Integer.parseInt(at < 0 ? tok : tok.substring(at + 1).split("\\+")[0].trim()) - recv;
+        if (at >= 0 && tok.substring(at + 1).contains("+") || from < 0 || from >= newArgs.length) return false;
+        Type oldT = oldArgs[index], newT = newArgs[from];
+        if (!oldT.equals(newT) && !(numeric(oldT) && numeric(newT))) return false;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (!Type.getReturnType(handler.desc).equals(oldT)) return false;
+        boolean single = ha.length >= 1 && ha[0].equals(oldT) && !(ha.length >= oldArgs.length && List.of(ha).subList(0, oldArgs.length).equals(List.of(oldArgs)));
+        int lead = single ? 1 : oldArgs.length;
+        if (!single && (ha.length < oldArgs.length || !List.of(ha).subList(0, oldArgs.length).equals(List.of(oldArgs)))) return false;
+        if (ha.length > lead && !TargetRemap.sugarOnly(handler, lead - 1, ha.length)) return false;
+        List<Type> trailing = List.of(ha).subList(lead, ha.length);
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        List<Type> wrapperArgs = new ArrayList<>(single ? List.of(newT) : List.of(newArgs));
+        wrapperArgs.addAll(trailing);
+        String desc = Type.getMethodDescriptor(newT, wrapperArgs.toArray(new Type[0]));
+        String name = handler.name + "$mcc1201arg";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        int[] slots = new int[wrapperArgs.size()];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < wrapperArgs.size(); i++) {
+            slots[i] = slot;
+            slot += wrapperArgs.get(i).getSize();
+        }
+        int[] handlerSlots = new int[ha.length];
+        int hs = isStatic ? 0 : 1;
+        for (int i = 0; i < ha.length; i++) {
+            handlerSlots[i] = hs;
+            hs += ha[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        if (single) {
+            if (!loadOld(il, tok, oldT, recv, newArgs, slots, 0)) return false;
+        } else {
+            for (int k = 0; k < oldArgs.length; k++) {
+                if (loadOld(il, row.operands().get(k + 1).trim(), oldArgs[k], recv, newArgs, slots, -1)) continue;
+                if (reads(handler, handlerSlots[k])) return false;
+                il.add(defaultValue(oldArgs[k]));
+            }
+        }
+        int base = single ? 1 : newArgs.length;
+        for (int i = 0; i < trailing.size(); i++) il.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[base + i]));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        cast(il, oldT, newT);
+        il.add(new InsnNode(newT.getOpcode(Opcodes.IRETURN)));
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot;
+        w.maxStack = hs + 4;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, lead - 1, w, base);
+        TargetRemap.retire(handler);
+        setTarget(annotation, row.target());
+        for (int i = 0; i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) annotation.values.set(i + 1, from);
+        if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
+        w.visibleAnnotations.add(annotation);
+        node.methods.add(w);
+        return true;
+    }
+
+    /**
+     * Loads old argument of type {@code want} from the operand token: a plain new operand (cast when both are numbers) or {@code Helper.method@N}.
+     * {@code only}: the single wrapper parameter (slot index 0) stands for the token's operand. False when the token names the new receiver.
+     */
+    private static boolean loadOld(InsnList il, String tok, Type want, int recv, Type[] newArgs, int[] slots, int only) {
+        int at = tok.indexOf('@');
+        if (at == tok.length() - 1) {
+            il.add(helper(tok.substring(0, at), "()" + want.getDescriptor()));
+            return true;
+        }
+        String[] parts = (at < 0 ? tok : tok.substring(at + 1)).split("\\+");
+        for (String part : parts) {
+            int i = Integer.parseInt(part.trim()) - recv;
+            if (i < 0 || i >= newArgs.length) return false;
+        }
+        StringBuilder d = new StringBuilder("(");
+        for (String part : parts) {
+            int i = Integer.parseInt(part.trim()) - recv;
+            if (i < 0 || i >= newArgs.length) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[only >= 0 ? only : i]));
+            d.append(newArgs[i].getDescriptor());
+            if (at < 0) {
+                if (!newArgs[i].equals(want) && !(numeric(newArgs[i]) && numeric(want))) return false;
+                cast(il, newArgs[i], want);
+                return true;
+            }
+        }
+        il.add(helper(tok.substring(0, at), d.append(')').append(want.getDescriptor()).toString()));
+        return true;
+    }
+
+    private static boolean numeric(Type t) {
+        int s = t.getSort();
+        return s == Type.INT || s == Type.FLOAT || s == Type.DOUBLE || s == Type.LONG || s == Type.SHORT || s == Type.BYTE || s == Type.CHAR;
+    }
+
+    /** A primitive cast from {@code from} to {@code to} (nothing when equal). */
+    private static void cast(InsnList il, Type from, Type to) {
+        if (from.equals(to)) return;
+        Type f = from.getSize() == 2 ? from : from.getSort() == Type.FLOAT ? Type.FLOAT_TYPE : Type.INT_TYPE;
+        Type t = to.getSort() == Type.FLOAT || to.getSort() == Type.DOUBLE || to.getSort() == Type.LONG ? to : Type.INT_TYPE;
+        if (!f.equals(t)) il.add(new InsnNode(switch (f.getSort() * 16 + t.getSort()) {
+            case Type.INT * 16 + Type.FLOAT -> Opcodes.I2F;
+            case Type.INT * 16 + Type.DOUBLE -> Opcodes.I2D;
+            case Type.INT * 16 + Type.LONG -> Opcodes.I2L;
+            case Type.FLOAT * 16 + Type.INT -> Opcodes.F2I;
+            case Type.FLOAT * 16 + Type.DOUBLE -> Opcodes.F2D;
+            case Type.FLOAT * 16 + Type.LONG -> Opcodes.F2L;
+            case Type.DOUBLE * 16 + Type.INT -> Opcodes.D2I;
+            case Type.DOUBLE * 16 + Type.FLOAT -> Opcodes.D2F;
+            case Type.DOUBLE * 16 + Type.LONG -> Opcodes.D2L;
+            case Type.LONG * 16 + Type.INT -> Opcodes.L2I;
+            case Type.LONG * 16 + Type.FLOAT -> Opcodes.L2F;
+            default -> Opcodes.L2D;
+        }));
+        if (to.getSort() == Type.SHORT) il.add(new InsnNode(Opcodes.I2S));
+        else if (to.getSort() == Type.BYTE) il.add(new InsnNode(Opcodes.I2B));
+        else if (to.getSort() == Type.CHAR) il.add(new InsnNode(Opcodes.I2C));
+    }
+
+    private static AbstractInsnNode defaultValue(Type t) {
+        return new InsnNode(switch (t.getSort()) {
+            case Type.FLOAT -> Opcodes.FCONST_0;
+            case Type.DOUBLE -> Opcodes.DCONST_0;
+            case Type.LONG -> Opcodes.LCONST_0;
+            case Type.OBJECT, Type.ARRAY -> Opcodes.ACONST_NULL;
+            default -> Opcodes.ICONST_0;
+        });
+    }
+
+    /** True when the method loads or changes local slot {@code slot}. */
+    private static boolean reads(MethodNode m, int slot) {
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof VarInsnNode v && v.var == slot) return true;
+            if (in instanceof org.objectweb.asm.tree.IincInsnNode i && i.var == slot) return true;
+        }
+        return false;
     }
 
     private static MethodInsnNode helper(String token, String desc) {
