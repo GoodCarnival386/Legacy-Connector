@@ -2076,6 +2076,8 @@ net/minecraft/client/renderer/GameRenderer	getPositionTexColorNormalShader	()Lne
 # GameRenderer.getBlockShader / getNewEntityShader (1.17-1.19.4's block and new_entity programs, removed in 1.20)
 net/minecraft/client/renderer/GameRenderer	getBlockShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	block
 net/minecraft/client/renderer/GameRenderer	getNewEntityShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	newEntity
+# GameRenderer.getPositionColorTexShader (1.20.1's position_color_tex program, removed in 1.20.5): the layer's copy, loaded with the 1.20.1 element order
+net/minecraft/client/renderer/GameRenderer	getPositionColorTexShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionColorTexClient1201	get
 # 1.20.1's vanilla recipe builders saved to a Consumer<FinishedRecipe> and took a CriterionTriggerInstance; 1.21.1's save to a RecipeOutput and
 # take a Criterion. RecipeBuilders1201 saves to an output that hands the consumer each recipe as a LegacyRecipeResult (mods write those into dynamic
 # data packs at run time). unlockedBy rows are per builder: each answers its own type.
