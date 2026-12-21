@@ -1,0 +1,6 @@
+# Call redirects of 1.10.2 jars (see ForwardRedirects; same format as forward/1.11.2/call-redirects.tsv, read after it). {S} = the 1.12.2 shim prefix.
+# --- ItemStack: 1.11 made loadItemStackFromNBT a constructor; an invalid or empty stack was null
+static	net/minecraft/item/ItemStack	loadItemStackFromNBT	(L{S}net/minecraft/nbt/NBTTagCompound;)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	loadItemStackFromNBT
+# --- super calls of the overridden 1.10 hooks (the bridge methods call the mod's override, so the shim's default must not call back)
+special	*	getSubItems	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	superSubItems
+special	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	superSubBlocks
