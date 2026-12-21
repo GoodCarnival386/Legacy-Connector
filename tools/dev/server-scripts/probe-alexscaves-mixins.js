@@ -13,6 +13,15 @@ if (tick == 5) {
   out += P("MapDecoration merged render handler", function () { return methodsOf("net.minecraft.world.level.saveddata.maps.MapDecoration", "ac_render"); });
   out += P("PotionUtils stand-in merged getColor handler", function () { return methodsOf("org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils", "ac_getColor"); });
   out += P("AbstractMinecart merged tick handler", function () { return methodsOf("net.minecraft.world.entity.vehicle.AbstractMinecart", "ac_tick"); });
+  out += P("FoodData merged eat handler + put-back", function () { return "ac_eat=" + methodsOf("net.minecraft.world.food.FoodData", "ac_eat") + " eat=" + methodsOf("net.minecraft.world.food.FoodData", "eat"); });
+  out += P("ChunkStatus merged generate handler + put-back", function () { return "citadel_fillFromNoise=" + methodsOf("net.minecraft.world.level.chunk.status.ChunkStatus", "citadel_fillFromNoise") + " generate=" + methodsOf("net.minecraft.world.level.chunk.status.ChunkStatus", "generate"); });
+  out += P("put-back eat runs", function () {
+    var Items = T("net.minecraft.world.item.Items");
+    var fd = new (T("net.minecraft.world.food.FoodData"))();
+    fd.setFoodLevel(5);
+    fd.eat(Items.COOKED_BEEF, new (T("net.minecraft.world.item.ItemStack"))(Items.COOKED_BEEF), null);
+    return "food level " + fd.getFoodLevel();
+  });
   out += P("extension constant", function () {
     var L = T("org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMapDecorationType");
     var c = L.valueOf("AC_UNDERGROUND_CABIN");

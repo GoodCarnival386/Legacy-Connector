@@ -28,10 +28,23 @@ public final class LegacyChunkStatus1201 {
                                       ThreadedLevelLightEngine light, Function<?, ?> function, List<?> chunks);
     }
 
-    /** What a generation task asks first: the put-back of its stage, with the context's level, generator, templates and light engine. */
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkStatus1201");
+    private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
+    /** The one completed future the put-back answers with (no allocation per call). */
+    public static final CompletableFuture<Object> DONE = CompletableFuture.completedFuture(null);
+
+    /**
+     * What a generation task asks first: the put-back of its stage, with the context's level, generator, templates and light engine. Does nothing (one
+     * volatile read) unless a legacy 1.20.1 mod is loaded, and never throws into chunk generation (a failure is logged, the first few only).
+     */
     public static void enter(ChunkStatus status, WorldGenContext context) {
-        if (status instanceof Generates g && context != null) {
-            g.generate(Runnable::run, context.level(), context.generator(), context.structureManager(), context.lightEngine(), null, List.of());
+        if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.active()) return;
+        try {
+            if (status instanceof Generates g && context != null) {
+                g.generate(Runnable::run, context.level(), context.generator(), context.structureManager(), context.lightEngine(), null, List.of());
+            }
+        } catch (Throwable t) {
+            if (FAILURES.incrementAndGet() <= 3) LOG.warn("a mod's ChunkStatus.generate hook failed (chunk generation continues)", t);
         }
     }
 }

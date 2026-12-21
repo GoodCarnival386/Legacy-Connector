@@ -21,6 +21,6 @@ public abstract class ChunkStatusGenerateLegacy1201Mixin implements LegacyChunkS
     @Override
     public CompletableFuture<?> generate(Executor executor, ServerLevel level, ChunkGenerator generator, StructureTemplateManager templates,
                                          ThreadedLevelLightEngine light, Function<?, ?> function, List<?> chunks) {
-        return CompletableFuture.completedFuture(null);
+        return LegacyChunkStatus1201.DONE;
     }
 }

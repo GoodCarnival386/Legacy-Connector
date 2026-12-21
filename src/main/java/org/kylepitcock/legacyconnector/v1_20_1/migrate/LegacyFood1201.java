@@ -31,7 +31,7 @@ public final class LegacyFood1201 {
 
     /** {@code Player.eat}'s call of {@code foodData.eat(properties)}: through the put-back, which eats {@code properties}. */
     public static void eat(FoodData data, FoodProperties properties, ItemStack stack, LivingEntity entity) {
-        if (!(data instanceof Eats eats) || stack == null) {
+        if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.active() || !(data instanceof Eats eats) || stack == null) {
             data.eat(properties);
             return;
         }
