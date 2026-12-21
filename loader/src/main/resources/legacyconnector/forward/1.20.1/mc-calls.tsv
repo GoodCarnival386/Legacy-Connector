@@ -2395,3 +2395,17 @@ net/minecraft/client/player/AbstractClientPlayer	isSkinLoaded	()Z	CallGapsClient
 net/minecraft/client/gui/components/OptionsList	addBig	(Lnet/minecraft/client/OptionInstance;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	addBig	(Lnet/minecraft/client/gui/components/OptionsList;Lnet/minecraft/client/OptionInstance;)I
 net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client/player/AbstractClientPlayer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	addPlayer	-
 net/minecraft/client/Minecraft	crash	(Lnet/minecraft/CrashReport;)V	CallGapsClient1201	crash	-
+# 1.20.1 block/fluid predicates (fields, constructors, JSON): PredicateGaps1201 builds and reads the 1.21.1 records
+net/minecraft/advancements/critereon/BlockPredicate	<init>	(Lnet/minecraft/tags/TagKey;Ljava/util/Set;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;Lnet/minecraft/advancements/critereon/NbtPredicate;)V	PredicateGaps1201	newBlockPredicate	-
+net/minecraft/advancements/critereon/FluidPredicate	<init>	(Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	PredicateGaps1201	newFluidPredicate	-
+net/minecraft/advancements/critereon/BlockPredicate	$get$tag	()Lnet/minecraft/tags/TagKey;	PredicateGaps1201	blockTag	-
+net/minecraft/advancements/critereon/BlockPredicate	$get$blocks	()Ljava/util/Set;	PredicateGaps1201	blockSet	-
+net/minecraft/advancements/critereon/FluidPredicate	$get$tag	()Lnet/minecraft/tags/TagKey;	PredicateGaps1201	fluidTag	-
+net/minecraft/advancements/critereon/FluidPredicate	$get$fluid	()Lnet/minecraft/world/level/material/Fluid;	PredicateGaps1201	fluidFluid	-
+net/minecraft/advancements/critereon/BlockPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/BlockPredicate;	PredicateGaps1201	blockFromJson	-
+net/minecraft/advancements/critereon/BlockPredicate	serializeToJson	()Lcom/google/gson/JsonElement;	PredicateGaps1201	blockToJson	-
+net/minecraft/advancements/critereon/MinMaxBounds	serializeToJson	()Lcom/google/gson/JsonElement;	PredicateGaps1201	boundsToJson	-
+# 1.21.1 constructors with another parameter: the pack folder's symlink validator (the game's own), the tooltip widget's rectangle
+net/minecraft/server/packs/repository/FolderRepositorySource	<init>	(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;)V	=args	0,1,2,PredicateGaps1201.packFolderValidator@0	(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;Lnet/minecraft/world/level/validation/DirectoryValidator;)V
+net/minecraft/client/gui/screens/inventory/tooltip/BelowOrAboveWidgetTooltipPositioner	<init>	(Lnet/minecraft/client/gui/components/AbstractWidget;)V	=args	CallGapsClient1201.widgetRectangle@0	(Lnet/minecraft/client/gui/navigation/ScreenRectangle;)V
+net/minecraft/server/packs/repository/FolderRepositorySource	discoverPacks	(Ljava/nio/file/Path;ZLjava/util/function/BiConsumer;)V	=args	0,PredicateGaps1201.packFolderValidator@0,2	(Ljava/nio/file/Path;Lnet/minecraft/world/level/validation/DirectoryValidator;Ljava/util/function/BiConsumer;)V

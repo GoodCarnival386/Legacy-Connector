@@ -543,3 +543,6 @@ net/minecraft/network/chat/Style	FORMATTING_CODEC	Lcom/mojang/serialization/Code
 com/mojang/blaze3d/vertex/DefaultVertexFormat	BLIT_SCREEN	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	BlitScreenClient1201.format
 # the looting chance condition became the enchanted-bonus chance (1.21; the data converter turns random_chance_with_looting into it): a type comparison finds it
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	RANDOM_CHANCE_WITH_LOOTING	Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	RANDOM_CHANCE_WITH_ENCHANTED_BONUS	-	-
+net/minecraft/advancements/critereon/BlockPredicate	ANY	Lnet/minecraft/advancements/critereon/BlockPredicate;	-	none	PredicateGaps1201.blockAny
+net/minecraft/advancements/critereon/FluidPredicate	ANY	Lnet/minecraft/advancements/critereon/FluidPredicate;	-	none	PredicateGaps1201.fluidAny
+net/minecraft/advancements/critereon/LightPredicate	ANY	Lnet/minecraft/advancements/critereon/LightPredicate;	-	none	PredicateGaps1201.lightAny

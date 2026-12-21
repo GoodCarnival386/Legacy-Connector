@@ -62,4 +62,9 @@ public final class CallGapsClient1201 {
     public static void crash(net.minecraft.CrashReport report) {
         net.minecraft.client.Minecraft.crash(null, net.minecraft.client.Minecraft.getInstance().gameDirectory, report);
     }
+
+    /** 1.20.1's {@code new BelowOrAboveWidgetTooltipPositioner(widget)}: 1.21.1 takes the widget's rectangle. */
+    public static net.minecraft.client.gui.navigation.ScreenRectangle widgetRectangle(net.minecraft.client.gui.components.AbstractWidget widget) {
+        return widget.getRectangle();
+    }
 }

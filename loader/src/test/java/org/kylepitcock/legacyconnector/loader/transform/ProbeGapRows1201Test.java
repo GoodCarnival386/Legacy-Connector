@@ -136,6 +136,71 @@ class ProbeGapRows1201Test {
         assertNotNull(find(m, "net/minecraft/world/item/CreativeModeTab", "getBackgroundTexture"));
     }
 
+    /** 1.20.1 block and fluid predicates (constants, constructors, fields, JSON) are built and read through PredicateGaps1201. */
+    @Test
+    void blockAndFluidPredicatesUseTheHelpers() {
+        String c = "net/minecraft/advancements/critereon/";
+        for (String[] k : new String[][]{{"BlockPredicate", "blockAny"}, {"FluidPredicate", "fluidAny"}, {"LightPredicate", "lightAny"}}) {
+            ClassNode n = cls();
+            MethodNode m = method(n, "any", "()L" + c + k[0] + ";");
+            m.instructions.add(new FieldInsnNode(GETSTATIC, c + k[0], "ANY", "L" + c + k[0] + ";"));
+            m.instructions.add(new InsnNode(ARETURN));
+            Mc1201Migration.apply(n, hierarchy(n));
+            verify(n);
+            assertHelper(m, "PredicateGaps1201", k[1]);
+        }
+        ClassNode n = cls();
+        MethodNode m = method(n, "make", "()L" + c + "BlockPredicate;");
+        m.instructions.add(new TypeInsnNode(NEW, c + "BlockPredicate"));
+        m.instructions.add(new InsnNode(DUP));
+        for (int i = 0; i < 4; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, c + "BlockPredicate", "<init>",
+                "(Lnet/minecraft/tags/TagKey;Ljava/util/Set;L" + c + "StatePropertiesPredicate;L" + c + "NbtPredicate;)V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        Mc1201Migration.apply(n, hierarchy(n));
+        verify(n);
+        assertNotNull(find(m, MIGRATE + "PredicateGaps1201", "newBlockPredicate"));
+        for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof TypeInsnNode t && t.getOpcode() == NEW), "no NEW left");
+        assertHelper(getField(c + "BlockPredicate", "tag", "Lnet/minecraft/tags/TagKey;"), "PredicateGaps1201", "blockTag");
+        assertHelper(getField(c + "BlockPredicate", "blocks", "Ljava/util/Set;"), "PredicateGaps1201", "blockSet");
+        assertHelper(getField(c + "FluidPredicate", "fluid", "Lnet/minecraft/world/level/material/Fluid;"), "PredicateGaps1201", "fluidFluid");
+        assertHelper(call(INVOKESTATIC, c + "BlockPredicate", "fromJson", "(Lcom/google/gson/JsonElement;)L" + c + "BlockPredicate;", 1, ARETURN),
+                "PredicateGaps1201", "blockFromJson");
+        assertHelper(call(INVOKEVIRTUAL, c + "MinMaxBounds", "serializeToJson", "()Lcom/google/gson/JsonElement;", 1, ARETURN), "PredicateGaps1201",
+                "boundsToJson");
+    }
+
+    /** Constructors 1.21.1 gave another parameter get it from a helper: a subclass's super call too (a pack source of its own). */
+    @Test
+    void widenedConstructorsGetTheNewArgument() {
+        String frs = "net/minecraft/server/packs/repository/FolderRepositorySource";
+        ClassNode n = new ClassNode();
+        n.version = V21;
+        n.access = ACC_PUBLIC;
+        n.name = "test/OwnSource";
+        n.superName = frs;
+        MethodNode m = new MethodNode(ACC_PUBLIC, "<init>", "(Ljava/nio/file/Path;)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, frs, "<init>",
+                "(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;)V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 2;
+        m.maxStack = 4;
+        n.methods.add(m);
+        Mc1201Migration.apply(n, hierarchy(n));
+        verify(n);
+        assertNotNull(find(m, MIGRATE + "PredicateGaps1201", "packFolderValidator"));
+        MethodInsnNode sup = find(m, frs, "<init>");
+        assertEquals("(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;"
+                + "Lnet/minecraft/world/level/validation/DirectoryValidator;)V", sup.desc);
+        MethodNode d = call(INVOKESTATIC, frs, "discoverPacks", "(Ljava/nio/file/Path;ZLjava/util/function/BiConsumer;)V", 3, RETURN);
+        assertEquals("(Ljava/nio/file/Path;Lnet/minecraft/world/level/validation/DirectoryValidator;Ljava/util/function/BiConsumer;)V",
+                find(d, frs, "discoverPacks").desc);
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");
