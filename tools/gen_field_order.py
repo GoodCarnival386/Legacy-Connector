@@ -11,7 +11,7 @@ classes the mods ran on: the vanilla client classes with Forge's binary class pa
 LZMA, then pack200, then one GDiff per class; pack200 left the JDK in 14, so JDK 8's unpack200 is used: --jdk8 <home>,
 $JAVA8_HOME or the Gradle toolchain folder). Only names and their order are written, nothing of the game's or Forge's code.
 
-usage: tools/gen_field_order.py [1.7.10|1.12.2] [--jdk8 <home>]   (needs build/devtools/mcp/client<V>.jar or
+usage: tools/gen_field_order.py [1.6.4|1.7.10|1.12.2] [--jdk8 <home>]   (needs build/devtools/mcp/client<V>.jar or
        build/devtools/mojang/client-<version>.jar, srg<V>.zip, and mcp_stable-12-1.7.10.zip / mcp_stable-39-1.12.zip or the
        loader's generated fields.csv (./gradlew :loader:processResources): tools/fetch_devtools.sh)"""
 import csv, glob, io, lzma, os, struct, subprocess, sys, tempfile, zipfile
@@ -23,7 +23,10 @@ if "--jdk8" in args:
     jdk8 = args[i + 1]
     del args[i:i + 2]
 version = args[0] if args else "1.7.10"
-V = {"1.7.10": ("1710", "mcp_stable-12-1.7.10.zip"), "1.12.2": ("1122", "mcp_stable-39-1.12.zip")}[version]
+# 1.6.4 takes its field names from 1.7.10's MCP list: the SRG ids carry over, and 1.6.4 mods run on the 1.7.10 shim (a field 1.7.10 has no
+# name for keeps its SRG name and becomes a stand-in)
+V = {"1.6.4": ("164", "mcp_stable-12-1.7.10.zip"), "1.7.10": ("1710", "mcp_stable-12-1.7.10.zip"),
+     "1.12.2": ("1122", "mcp_stable-39-1.12.zip")}[version]
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 mcp = os.path.join(root, "build", "devtools", "mcp")
@@ -36,7 +39,7 @@ def first(*paths):
 
 classes, fields_srg = {}, {}
 with zipfile.ZipFile(os.path.join(mcp, "srg" + V[0] + ".zip")) as z:
-    if version == "1.7.10":
+    if version in ("1.6.4", "1.7.10"):
         for line in z.read("joined.srg").decode().splitlines():
             p = line.split()
             if p[0] == "CL:":
@@ -58,7 +61,8 @@ if os.path.exists(mcp_zip):
     with zipfile.ZipFile(mcp_zip) as z:
         fields_csv = z.read("fields.csv").decode()
 else:
-    fields_csv = open(os.path.join(root, "loader", "build", "generated", "mappings", "legacyconnector", "mappings", version,
+    fields_csv = open(os.path.join(root, "loader", "build", "generated", "mappings", "legacyconnector", "mappings",
+                                   "1.7.10" if version == "1.6.4" else version,
                                    "fields.csv"), encoding="utf-8").read()
 names = {r["searge"]: r["name"] for r in csv.DictReader(io.StringIO(fields_csv))}
 
@@ -179,6 +183,24 @@ patches = forge_patches(universal) if os.path.exists(universal) else None
 if patches is None:
     print("no", universal, "- writing vanilla order (tools/fetch_devtools.sh fetches Forge)")
 
+# 1.6.4's classes are keyed by the 1.7.10 shim class they run on: the forward layer's class renames (Icon -> IIcon, ...)
+renames = {}
+if version == "1.6.4":
+    with open(os.path.join(root, "loader", "src", "main", "resources", "legacyconnector", "forward", "1.6.4", "class-renames.tsv"),
+              encoding="utf-8") as f:
+        for line in f:
+            p = line.rstrip("\n").split("\t")
+            if len(p) >= 2 and not line.startswith("#"):
+                renames[p[0]] = p[1]
+
+
+def renamed(name):
+    if name in renames:
+        return renames[name]
+    outer, _, inner = name.partition("$")
+    return renames[outer] + "$" + inner if inner and outer in renames else name
+
+
 lines = []
 with zipfile.ZipFile(first(os.path.join(mcp, "client" + V[0] + ".jar"),
                            os.path.join(root, "build", "devtools", "mojang", "client-" + version + ".jar"))) as z:
@@ -197,7 +219,7 @@ with zipfile.ZipFile(first(os.path.join(mcp, "client" + V[0] + ".jar"),
         order = ["%s:%s%s" % (names.get(fields_srg.get((obf, f), f), fields_srg.get((obf, f), f)), "L" if d[0] == "[" else d[0],
                               "s" if a & 0x0008 else "") for f, d, a in field_names(data)]
         if order:
-            lines.append(deobf + " " + " ".join(order))
+            lines.append(renamed(deobf) + " " + " ".join(order))
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", newline="\n") as f:
     if patches is not None:
