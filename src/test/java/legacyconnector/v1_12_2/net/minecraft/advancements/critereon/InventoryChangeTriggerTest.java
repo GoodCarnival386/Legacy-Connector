@@ -84,6 +84,22 @@ class InventoryChangeTriggerTest {
         trigger.triggerListeners(advancements, inventory);
         assertEquals(2, count[0]);
         CriteriaTriggers.removeAllListenersForPlayer(advancements);
+        // a mod's subclass of the instance (no items, its own test of the inventory) is asked with the inventory itself
+        int[] asked = {0};
+        var own = new InventoryChangeTrigger.Instance(bounds, bounds, bounds, null) {
+            @Override public boolean test(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
+                asked[0]++;
+                return inv == inventory;
+            }
+        };
+        var ownListener = new legacyconnector.v1_12_2.net.minecraft.advancements.ICriterionTrigger.Listener<InventoryChangeTrigger.Instance>(own, null, "own");
+        ownListener.mcc$grant = () -> count[0]++;
+        trigger.addListener(advancements, ownListener);
+        trigger.triggerListeners(advancements, inventory);
+        assertEquals(1, asked[0]);
+        assertEquals(3, count[0]);
+        CriteriaTriggers.removeAllListenersForPlayer(advancements);
+        assertTrue(new InventoryChangeTrigger.Instance(bounds, bounds, bounds, null).test(inventory), "no items is any inventory");
     }
 
     @Test void matchAllListenersBeforeGrantCallbacksMutateInventory() throws Exception {
@@ -200,5 +216,19 @@ class InventoryChangeTriggerTest {
         assertTrue(a.shouldShowToast());
         assertTrue(read.get("mod:b").isHidden());
         assertEquals(null, read.get("mod:b").getBackground());
+    }
+
+    /** 1.12's tests of the block instances (what a mod's own subclass falls back on): the block, then each listed property. */
+    @Test void blockInstancesTestTheBlockAndItsProperties() {
+        var stone = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE;
+        var dirt = legacyconnector.v1_12_2.net.minecraft.init.Blocks.DIRT;
+        var state = stone.getDefaultState();
+        assertTrue(new EnterBlockTrigger.Instance(stone, null).test(state));
+        assertFalse(new EnterBlockTrigger.Instance(dirt, null).test(state));
+        assertTrue(new EnterBlockTrigger.Instance(null, null).test(state));
+        assertTrue(new PlacedBlockTrigger.Instance(stone, null, null, null).test(state, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(0, 64, 0), null,
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY));
+        assertFalse(new PlacedBlockTrigger.Instance(dirt, null, null, null).test(state, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(0, 64, 0), null,
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY));
     }
 }

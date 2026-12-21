@@ -145,3 +145,8 @@ net/minecraft/network/chat/ChatMessageContent	org/kylepitcock/legacyconnector/v1
 net/minecraft/network/chat/MessageSigner	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192	hand
 net/minecraft/network/chat/ChatPreviewCache	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192	hand
 net/minecraft/network/chat/LastSeenMessages$Update	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLastSeenUpdate1192	hand
+# classes 1.19.2 still had that 1.18.2's table already maps (a 1.18.2 jar meets them at stage B, a 1.19.2 jar only here); same API in both versions
+com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
+net/minecraft/server/packs/ResourcePackFileNotFoundException	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourcePackFileNotFound1165	hand
+net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand
+net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	hand
