@@ -117,7 +117,7 @@ public final class Redirects1102 {
     /** A call {@code item.getSubItems(item, tab, list)} on a shim item: 1.11 dropped the item argument and wants a NonNullList. */
     public static void callSubItems(Object item, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
         NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
-        ((Item) item).getSubItems(tab, target);
+        ((Item) item).mcc$subItemsAnyTab(tab, target);
         if (target != list) list.addAll(target);
     }
 
