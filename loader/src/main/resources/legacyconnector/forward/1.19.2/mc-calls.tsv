@@ -1787,3 +1787,5 @@ net/minecraft/client/gui/components/toasts/ToastComponent	$get$visible	()Ljava/u
 net/minecraft/world/entity/LivingEntity	animateHurt	()V	=args	0F	(F)V
 # 1.19.2 ProtoChunk.addLight(pos) (a generator listing a light source it placed); 1.20's light engine finds emitters itself (Twilight Forest)
 net/minecraft/world/level/chunk/ProtoChunk	addLight	(Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	addLight	-
+# 1.19.2 PackResources.getResources(type, namespace, path, filter): listResources with an output since 1.19.3 (Rechiseled lists its pack's files)
+net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/PackListing1182	getResources	-
