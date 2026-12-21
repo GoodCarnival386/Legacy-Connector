@@ -162,6 +162,9 @@ E	net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minec
 M	net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z	1		name=isCorrectToolForDrops
 # 1.20.1's projectile getGravity() (float) is 1.21.1's getDefaultGravity() (double; Entity.getGravity() is final)
 M	net/minecraft/world/entity/projectile/ThrowableProjectile	getGravity	()F	()D		F	retOld=MixinTargetCompat.gravityToFloat,retNew=MixinTargetCompat.gravityToDouble,name=getDefaultGravity
+# 1.20.1 BlockStateBase.use(level, player, hand, hit) -> 1.21.1 useItemOn(stack, level, player, hand, hit), the call made at the same point of a click
+#   (useWithoutItem follows only when that passes, so one hook per click as before); PASS is SKIP_DEFAULT_BLOCK_INTERACTION (the held item acts next)
+M	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	use	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/ItemInteractionResult;	1,2,3,4	Lnet/minecraft/world/InteractionResult;	retOld=MixinTargetCompat.itemResultToResult,retNew=MixinTargetCompat.resultToItemResult,name=useItemOn
 # 1.20.1's jukebox took the disc through Container.setItem(0, stack) / removeItem(0, count); 1.21.1 through setTheItem(stack) / splitTheItem(count)
 # (splitTheItem sets the empty stack through setTheItem)
 M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	setItem	(ILnet/minecraft/world/item/ItemStack;)V	(Lnet/minecraft/world/item/ItemStack;)V	MixinTargetCompat.slotZero@,0		name=setTheItem
@@ -644,6 +647,7 @@ M	net/minecraft/client/renderer/block/model/BlockModel	getMaterials	(Ljava/util/
 # 1.20.1 RebuildTask.compile(x, y, z, pack) built one section on its task (1.21.1: the shared SectionCompiler). The layer puts it back with the
 # old locals and runs it when a legacy mixin applied to the task (RebuildTaskLegacy1201Mixin)
 E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask	compile	(FFFLnet/minecraft/client/renderer/SectionBufferBuilderPack;)Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;	private
+E	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask	handleBlockEntity	(Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	private
 # 1.20.1 FilePackResources.getOrCreateZipFile() opened the pack's zip; 1.21.1 keeps it in the shared zip access. Put back by
 # FilePackResourcesLegacy1201Mixin (legacy mixins shadow it to read entries of the pack)
 E	net/minecraft/server/packs/FilePackResources	getOrCreateZipFile	()Ljava/util/zip/ZipFile;	public source=private
@@ -760,3 +764,7 @@ E	net/minecraft/server/level/ChunkMap	checkerboardDistance	(Lnet/minecraft/world
 # every packet is a full chunk with all its sections (mask 0xFFFF, full true). The selector keeps 1.17's class name of the container (the stand-in
 # rename reaches the handler's parameters, not the selector string)
 M	net/minecraft/client/multiplayer/ClientChunkCache	replaceWithPacketData	(IILnet/minecraft/world/level/chunk/ChunkBiomeContainer;Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/nbt/CompoundTag;IZ)Lnet/minecraft/world/level/chunk/LevelChunk;	(IILnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/nbt/CompoundTag;Ljava/util/function/Consumer;)Lnet/minecraft/world/level/chunk/LevelChunk;	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.noBiomes@,2,3,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.allSections@,org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.fullChunk@
+# Minecraft: the end of the first resource reload (1.20.1 constructor lambda$new$5(realms, reload, config, error)) is 1.21.1 lambda$new$8(cookie, error),
+# the end of a manual reload (lambda$reloadResourcePacks$28(recovery, future, error)) is lambda$reloadResourcePacks$21(recovery, cookie, future, error)
+M	net/minecraft/client/Minecraft	lambda$new$5	(Lcom/mojang/realmsclient/client/RealmsClient;Lnet/minecraft/server/packs/resources/ReloadInstance;Lnet/minecraft/client/main/GameConfig;Ljava/util/Optional;)V	(Lnet/minecraft/client/Minecraft$GameLoadCookie;Ljava/util/Optional;)V	MixinTargetCompat.noRealmsClient@,MixinTargetCompat.noReloadInstance@,MixinTargetCompat.noGameConfig@,1		name=lambda$new$8
+M	net/minecraft/client/Minecraft	lambda$reloadResourcePacks$28	(ZLjava/util/concurrent/CompletableFuture;Ljava/util/Optional;)V	(ZLnet/minecraft/client/Minecraft$GameLoadCookie;Ljava/util/concurrent/CompletableFuture;Ljava/util/Optional;)V	0,2,3		name=lambda$reloadResourcePacks$21

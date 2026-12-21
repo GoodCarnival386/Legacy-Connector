@@ -38,17 +38,17 @@ class CompatPassGuard1201Test {
 
     @Test
     void aPassThatDoesNotMatchIsSkippedAndTheClassIsKeptAsItWas() {
-        // the pass checks the screen's super class before it changes anything: a class of another shape throws
-        ClassNode screen = cls(PalladiumPowersScreen1201.POWERS_SCREEN, "java/lang/Object");
+        // the pass counts the class's handleAnimations calls before it changes anything: a class without the one it expects throws
+        ClassNode screen = cls(PalladiumGeckoRenderLayer1201.TARGET_CLASS, "java/lang/Object");
         byte[] before = bytes(screen);
         List<String> notes = new ArrayList<>();
         CompatPassGuard1201 guard = new CompatPassGuard1201(List.of(screen), notes);
 
-        assertEquals(0, guard.run(screen, PalladiumPowersScreen1201::apply));
+        assertEquals(0, guard.run(screen, PalladiumGeckoRenderLayer1201::apply));
         assertEquals(1, guard.skipped());
         assertTrue(java.util.Arrays.equals(before, bytes(screen)), "the class is as it was before the pass");
         assertEquals(1, notes.size());
-        assertTrue(notes.get(0).startsWith("Compat pass PalladiumPowersScreen1201.apply skipped on net.threetag.palladium.client.screen.power.PowersScreen: "), notes.get(0));
+        assertTrue(notes.get(0).startsWith("Compat pass PalladiumGeckoRenderLayer1201.apply skipped on net.threetag.palladium.compat.geckolib.renderlayer.GeckoRenderLayer: "), notes.get(0));
     }
 
     @Test

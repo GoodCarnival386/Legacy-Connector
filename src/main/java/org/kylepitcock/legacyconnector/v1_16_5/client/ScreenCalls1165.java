@@ -35,6 +35,11 @@ public final class ScreenCalls1165 {
         else mc.player.connection.sendChat(text);
     }
 
+    /** {@code screen.sendMessage(text)} (1.16 to 1.18.2): the text goes to the chat history too. */
+    public static void sendMessage(Screen screen, String text) {
+        sendMessage(screen, text, true);
+    }
+
     /** Forge 36's {@code MenuScreens.getScreenFactory(type, minecraft, windowId, title)}: NeoForge asks for the type alone. */
     public static <T extends AbstractContainerMenu> Optional<MenuScreens.ScreenConstructor<T, ?>> getScreenFactory(MenuType<T> type, Minecraft minecraft,
             int windowId, Component title) {

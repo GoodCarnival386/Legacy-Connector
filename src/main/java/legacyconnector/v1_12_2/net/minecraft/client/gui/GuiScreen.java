@@ -101,6 +101,13 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         gui.renderComponentTooltip(net.minecraft.client.Minecraft.getInstance().font, lines, x, y);
     }
 
+    /** Draws the hover of a chat component (its text, item or entity tooltip) at the mouse, as a modern screen does. */
+    protected void handleComponentHover(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent component, int x, int y) {
+        var gui = RenderContext.gui();
+        if (gui == null || component == null) return;
+        gui.renderComponentHoverEffect(net.minecraft.client.Minecraft.getInstance().font, component.mcc$modern().getStyle(), x, y);
+    }
+
     /** Runs the click action of a chat component (open a link, run a command, suggest text) as a modern screen does. */
     public boolean handleComponentClick(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent component) {
         if (component == null) return false;

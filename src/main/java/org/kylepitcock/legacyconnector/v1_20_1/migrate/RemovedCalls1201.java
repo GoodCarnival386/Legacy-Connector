@@ -260,6 +260,41 @@ public final class RemovedCalls1201 {
         }
     }
 
+    /**
+     * {@code SynchedEntityData.itemsById} (1.20.1: the entity's data items by id in a map; 1.20.5: an array): the same item objects by id. A mod that
+     * walks them (marks them clean, collects their values) works on the entity's own items.
+     */
+    public static it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.network.syncher.SynchedEntityData.DataItem<?>> entityDataItems(
+            net.minecraft.network.syncher.SynchedEntityData data) {
+        net.minecraft.network.syncher.SynchedEntityData.DataItem<?>[] items = data.itemsById;
+        it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.network.syncher.SynchedEntityData.DataItem<?>> byId =
+                new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(items.length);
+        for (int i = 0; i < items.length; i++) if (items[i] != null) byId.put(i, items[i]);
+        return byId;
+    }
+
+    /**
+     * {@code SynchedEntityData.lock} (1.20.1 guarded the items with a read/write lock; 1.20.5 dropped it: entity data is used on its level's thread):
+     * one shared lock that never blocks, so a mod's lock and unlock pair up as before.
+     */
+    public static java.util.concurrent.locks.ReadWriteLock entityDataLock(net.minecraft.network.syncher.SynchedEntityData data) {
+        return NO_LOCK;
+    }
+
+    private static final java.util.concurrent.locks.Lock FREE = new java.util.concurrent.locks.Lock() {
+        @Override public void lock() {}
+        @Override public void lockInterruptibly() {}
+        @Override public boolean tryLock() { return true; }
+        @Override public boolean tryLock(long time, java.util.concurrent.TimeUnit unit) { return true; }
+        @Override public void unlock() {}
+        @Override public java.util.concurrent.locks.Condition newCondition() { throw new UnsupportedOperationException("entity data has no lock since 1.20.5"); }
+    };
+
+    private static final java.util.concurrent.locks.ReadWriteLock NO_LOCK = new java.util.concurrent.locks.ReadWriteLock() {
+        @Override public java.util.concurrent.locks.Lock readLock() { return FREE; }
+        @Override public java.util.concurrent.locks.Lock writeLock() { return FREE; }
+    };
+
     private static volatile com.google.common.util.concurrent.ListeningExecutorService downloadExecutor;
 
     /**
@@ -317,6 +352,11 @@ public final class RemovedCalls1201 {
     /** An advancement predicate 1.21.1 takes as optional (absent for null, which 1.20.1 read as "any"). */
     public static java.util.Optional<net.minecraft.advancements.critereon.ContextAwarePredicate> optionalPredicate(net.minecraft.advancements.critereon.ContextAwarePredicate value) {
         return java.util.Optional.ofNullable(value);
+    }
+
+    /** {@code ItemStackLinkedSet.hashStackAndTag(stack)}: the hash of the item and its data, 1.21.1's components standing for the tag (0 for null). */
+    public static int hashStackAndTag(@javax.annotation.Nullable net.minecraft.world.item.ItemStack stack) {
+        return net.minecraft.world.item.ItemStack.hashItemAndComponents(stack);
     }
 
     /** {@code LocationPredicate.inStructure(ResourceKey)}: a predicate on the structure registered under the key. */

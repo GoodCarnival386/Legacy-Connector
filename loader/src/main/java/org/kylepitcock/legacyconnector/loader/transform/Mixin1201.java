@@ -477,6 +477,8 @@ final class Mixin1201 {
         if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
         if (mixin == null) return 0;
         st.mixinClasses++;
+        int nested = nestedStringTargets(mixin, h);
+        if (nested > 0) st.repair.notes.add("Mixin " + node.name + ": " + nested + " string target(s) naming a nested class with a dot read as the nested class (as Mixin does through the refmap)");
         List<String> targets = targets(mixin);
         if (targets.size() == 1) {
             // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
@@ -1056,7 +1058,8 @@ final class Mixin1201 {
      * parameter from new ones ({@code Helper.method@N}), or a new parameter gets none.
      */
     /**
-     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N):
+     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N,
+     * {@code Helper.method@a+b+c+d} from several: four colour floats packed into one int):
      * for each new parameter its old one, or -1 with {@code supply[j]} = "owner/Helper.method@N"; null when a token is anything else or a type differs.
      */
     static int[] argsMap(String row, Type[] oldArgs, Type[] newArgs, String[] supply) {
@@ -1071,9 +1074,9 @@ final class Mixin1201 {
                 from[j] = i;
                 continue;
             }
-            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+")) return null;
+            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+(\\+\\d+)*")) return null;
             int at = tok.lastIndexOf('@');
-            if (Integer.parseInt(tok.substring(at + 1)) >= oldArgs.length) return null;
+            for (String a : tok.substring(at + 1).split("\\+")) if (Integer.parseInt(a) >= oldArgs.length) return null;
             String cls = tok.substring(0, tok.lastIndexOf('.', at));
             from[j] = -1;
             supply[j] = (cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls) + tok.substring(tok.lastIndexOf('.', at));
@@ -1561,10 +1564,14 @@ final class Mixin1201 {
                         String takes = "";
                         int at = helper.lastIndexOf('@');
                         if (at > 0) {
-                            // computed from an old argument (Helper.method@N)
-                            int i = Integer.parseInt(helper.substring(at + 1));
-                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
-                            takes = oldArgs[i].getDescriptor();
+                            // computed from old arguments (Helper.method@N, Helper.method@a+b+c+d)
+                            StringBuilder t = new StringBuilder();
+                            for (String a : helper.substring(at + 1).split("\\+")) {
+                                int i = Integer.parseInt(a);
+                                b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
+                                t.append(oldArgs[i].getDescriptor());
+                            }
+                            takes = t.toString();
                             helper = helper.substring(0, at);
                         }
                         int dot = helper.lastIndexOf('.');
@@ -3451,6 +3458,40 @@ final class Mixin1201 {
         if (visible != null) for (AnnotationNode a : visible) if (a.desc.equals(desc)) return true;
         if (invisible != null) for (AnnotationNode a : invisible) if (a.desc.equals(desc)) return true;
         return false;
+    }
+
+    /**
+     * A string target may name a nested class with a dot ({@code "...SkyLightSectionStorage.SkyDataLayerStorageMap"}), which Mixin resolves through the
+     * jar's refmap to the binary name ({@code ...$SkyDataLayerStorageMap}); read as a package path it is a class 1.21.1 lacks and the mixin was dropped.
+     * When the dotted name is not a Minecraft class but a nested reading of it is, the string becomes the binary name. Returns how many were rewritten.
+     */
+    static int nestedStringTargets(AnnotationNode mixin, Mc1201Hierarchy h) {
+        if (mixin.values == null) return 0;
+        int n = 0;
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!"targets".equals(mixin.values.get(i)) || !(mixin.values.get(i + 1) instanceof List<?> list)) continue;
+            List<Object> out = new ArrayList<>(list.size());
+            for (Object o : list) {
+                String nestedName = o instanceof String str ? nestedReading(str.replace('.', '/'), h) : null;
+                if (nestedName != null) n++;
+                out.add(nestedName != null ? nestedName.replace('/', '.') : o);
+            }
+            mixin.values.set(i + 1, out);
+        }
+        return n;
+    }
+
+    private static String nestedReading(String internal, Mc1201Hierarchy h) {
+        if (!(internal.startsWith("net/minecraft/") || internal.startsWith("com/mojang/")) || h.isMinecraft(internal)) return null;
+        String candidate = internal;
+        for (int slash = candidate.lastIndexOf('/'); slash > 0; slash = candidate.lastIndexOf('/', slash - 1)) {
+            // only a segment that reads as a class (upper case) can be an outer class
+            int prev = candidate.lastIndexOf('/', slash - 1);
+            if (prev < 0 || !Character.isUpperCase(candidate.charAt(prev + 1))) return null;
+            candidate = candidate.substring(0, slash) + '$' + candidate.substring(slash + 1);
+            if (h.isMinecraft(candidate)) return candidate;
+        }
+        return null;
     }
 
     static boolean isMissing(String target, Mc1201Hierarchy h) {
