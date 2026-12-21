@@ -60,3 +60,32 @@ function blCensus() {
     + "\n  columnBiomes(16-grid)=" + JSON.stringify(bl) + "\n  classAtBiome=" + JSON.stringify(byBiome));
 }
 if ((tick == 600 || tick == 1200) && blPlayer != null) blRun("census", blCensus);
+// #316 biome hypothesis: for the 16-block grid of the box, the modern biome at the player's tick vs the legacy biome object the 1.12 world answers (registry name and
+// class), whether the bridge's object is the very one the mod registered (identity), and the mod's own provider's answer for the same column.
+function blBiomeAudit() {
+  var lvl = blLevel(), p = blPlayer.blockPosition();
+  var WB = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122");
+  var BB = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.BiomeBridge1122");
+  var LBP = Java.type("legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos");
+  var LW = Java.type("legacyconnector.v1_12_2.net.minecraft.world.World");
+  var w = WB.wrap(lvl);
+  var prov = null; try { prov = LW.mcc$get$provider(w).getBiomeProvider(); } catch (e) { blOut("provider unreadable " + e); }
+  var tally = {}, mismatch = 0, same = 0, total = 0, samples = [];
+  for (var x = p.getX() - 160; x < p.getX() + 160; x += 16) for (var z = p.getZ() - 160; z < p.getZ() + 160; z += 16) {
+    total++;
+    var modern = "" + lvl.getBiome(new BP(x, p.getY(), z)).unwrapKey().get().location();
+    var lb = w.getBiome(new LBP(x, p.getY(), z));
+    var lname = lb == null ? "null" : ("" + lb.getRegistryName());
+    var lcls = lb == null ? "null" : ("" + lb.getClass().getName());
+    var viaBridge = BB.legacy(lvl.getBiome(new BP(x, p.getY(), z)));
+    var ident = (viaBridge === lb);
+    var provName = "?";
+    try { var pb = prov.getBiome(new LBP(x, 0, z)); provName = pb == null ? "null" : ("" + pb.getRegistryName()); } catch (e) { provName = "threw " + e; }
+    var key = modern + " | legacy=" + lname + " | provider=" + provName + " | sameObj=" + ident;
+    tally[key] = (tally[key] || 0) + 1;
+    if (!(provName == lname)) mismatch++; else same++;
+    if (samples.length < 6 && Math.abs(x % 64) < 16) samples.push(x + "," + z + " " + lcls);
+  }
+  blOut("BIOMEAUDIT columns=" + total + " providerMatchesWorld=" + same + " mismatches=" + mismatch + "\n  " + JSON.stringify(tally) + "\n  classes " + samples.join("; "));
+}
+if (tick == 600 && blPlayer != null) blRun("biomeaudit", blBiomeAudit);
