@@ -483,6 +483,11 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   structure has one set (its grid registered in code, or the first dimension's), and each dimension whose settings space it otherwise gets its own
   copy of that set (loss row 100). Settings that only code registers are not covered. Unit and loader tests; the vanilla grids are covered by
   the client scenario `pixelmon1165-worldgen` (passes); mod grids are not seen in a client.
+  Settings a mod gives one generator at world load (an `@Accessor @Mutable` setter of the generator's `settings` field: YUNG's API, Repurposed
+  Structures and IDAS copy a TerraForged generator's settings per dimension) stay with that generator: `getSettings()` answers them
+  (`Structures1171.setSettings`, `$get$`/`$set$settings` rows in forward/1.17.1 mc-calls.tsv), and as in 1.16's `createStructures` a 1.16/1.17
+  structure does not start in a dimension whose generator's own settings leave its feature out (`ConfiguredStructureFeature1171.findGenerationPoint`).
+  Their grids do not change that dimension's structure sets. Unit test (`GeneratorSettings1171Test`); not seen in a world.
 - Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
   after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
   there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario
