@@ -17,6 +17,7 @@ if (tick == 0) {
   var ys = [64, -50, -60], k = 0;
   function cube(cx, cy, cz) { var n = 0; for (var a = -3; a <= 3; a++) for (var b = -3; b <= 3; b++) for (var c = -3; c <= 3; c++) if (!lvl().getBlockState(bp(cx + a, cy + c, cz + b)).isAir()) n++; return n; }
   function fill(bx, by, bz) { for (var a = 0; a < 7; a++) for (var b = 0; b < 7; b++) for (var c = 0; c < 7; c++) lvl().setBlock(bp(bx + a, by - 3 + c, bz + b), Blocks.STONE.defaultBlockState(), 2); }
+  EXPL = [];
   ys.forEach(function (Y) {
     ["modern", "legacy createExplosion", "legacy newExplosion"].forEach(function (kind) {
       var bx = X + 10 * (k++), cx = bx + 3, cz = Z + 3;
@@ -27,6 +28,7 @@ if (tick == 0) {
         else if (kind == "legacy createExplosion") w.createExplosion(null, cx + 0.5, Y + 0.5, cz + 0.5, 4.0, true);
         else w.newExplosion(null, cx + 0.5, Y + 0.5, cz + 0.5, 4.0, false, true);
       } catch (ex) { out.push("threw " + ex); }
+      EXPL.push([Y + " " + kind, cx, Y, cz]);
       out.push("y " + Y + " " + kind + ": " + before + " -> " + cube(cx, Y, cz));
     });
   });
@@ -60,6 +62,7 @@ if (tick == 0) {
   out.join("\n");
 } else if (tick == 40) {
   var o = [];
+  EXPL.forEach(function (x) { o.push("after 38 ticks, y " + x[0] + ": cube now " + cube2(x[1], x[2], x[3])); });
   TNTS.forEach(function (t) { o.push("primed tnt y " + t[0] + ": removed=" + t[4].isRemoved() + " cube " + t[3] + " -> " + cube2(t[1], t[0], t[2])); });
   if (LTNT) o.push("legacy primed tnt y -60: cube " + LTNT[2] + " -> " + cube2(LTNT[0], -60, LTNT[1]));
   o.join("\n");
