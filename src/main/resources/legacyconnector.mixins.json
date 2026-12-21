@@ -566,6 +566,8 @@
     "GuiGraphicsTooltipStyle1165Mixin",
     "LevelRendererHandlers1165Mixin",
     "LevelRendererCompileQueue1165Mixin",
+    "BlockEntityRenderAlphaTest1165Mixin",
+    "EntityRenderAlphaTest1165Mixin",
     "AccessibilityOptions1165Mixin",
     "ClientPacketListenerStats1165Mixin",
     "CameraHook1122r8AMixin",

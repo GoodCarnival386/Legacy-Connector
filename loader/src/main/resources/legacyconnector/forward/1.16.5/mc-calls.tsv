@@ -24,9 +24,9 @@ com/mojang/blaze3d/systems/RenderSystem	multMatrix	(Lorg/joml/Matrix4f;)V	org/ky
 com/mojang/blaze3d/systems/RenderSystem	loadIdentity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	loadIdentity	-
 com/mojang/blaze3d/systems/RenderSystem	matrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	matrixMode	-
 com/mojang/blaze3d/systems/RenderSystem	disableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	noFog	-
-com/mojang/blaze3d/systems/RenderSystem	enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/systems/RenderSystem	defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	enable	-
+com/mojang/blaze3d/systems/RenderSystem	disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	disable	-
+com/mojang/blaze3d/systems/RenderSystem	defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	defaultAlphaFunc	-
 com/mojang/blaze3d/systems/RenderSystem	enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	enableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -39,7 +39,7 @@ com/mojang/blaze3d/systems/RenderSystem	clearTexGen	()V	org/kylepitcock/legacyco
 com/mojang/blaze3d/systems/RenderSystem	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
-com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	alphaFunc	-
 com/mojang/blaze3d/systems/RenderSystem	normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
 com/mojang/blaze3d/platform/GlStateManager	_color4f	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color4f	-
@@ -55,9 +55,9 @@ com/mojang/blaze3d/platform/GlStateManager	_multMatrix	(Lorg/joml/Matrix4f;)V	or
 com/mojang/blaze3d/platform/GlStateManager	_loadIdentity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	loadIdentity	-
 com/mojang/blaze3d/platform/GlStateManager	_matrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	matrixMode	-
 com/mojang/blaze3d/platform/GlStateManager	_disableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	noFog	-
-com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
-com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	enable	-
+com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	disable	-
+com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	defaultAlphaFunc	-
 com/mojang/blaze3d/platform/GlStateManager	_enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_enableLight	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -71,7 +71,7 @@ com/mojang/blaze3d/platform/GlStateManager	_clearTexGen	()V	org/kylepitcock/lega
 com/mojang/blaze3d/platform/GlStateManager	_enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ShadeModel1165	shadeModel	-
-com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	alphaFunc	-
 com/mojang/blaze3d/platform/GlStateManager	_normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165	multiTexCoord2f	-
 com/mojang/blaze3d/platform/Lighting	turnOff	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
@@ -1893,6 +1893,7 @@ org/lwjgl/opengl/GL11	glEnable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/clie
 org/lwjgl/opengl/GL11	glDisable	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glDisable	-
 org/lwjgl/opengl/GL11	glIsEnabled	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glIsEnabled	-
 org/lwjgl/opengl/GL11	glShadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glShadeModel	-
+org/lwjgl/opengl/GL11	glAlphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/client/AlphaTest1165	alphaFunc	-
 org/lwjgl/opengl/GL11	glLineWidth	(F)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineWidth	-
 org/lwjgl/opengl/GL11	glLineStipple	(IS)V	org/kylepitcock/legacyconnector/v1_16_5/client/RawGl1165	glLineStipple	-
 # raw attribute stack and texture environment (gone from the core profile): the layer's stack (GlAttributes1165) and the remembered mode (RawGl1165)
