@@ -494,8 +494,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `Structures1165.setFlatStructureFeatures`); each superflat settings object answers its own 1.16 list (`structureSettings()`: the features of the
   sets its `structure_overrides` names, all when it names none; `FlatStructures1165`), and after the mods' world load handlers (lowest priority) the
   structure sets holding the listed, mapped structures join that level's sets, placed in the flat biome as 1.16 had it (loss row 54's biome hook).
-  1.16 needed a second load for the flat biome to carry what a mod added at world load; the layer places them from the first. Unit tests
-  (`FlatStructures1165Test`); not seen in a world.
+  Quirk fixed: 1.16 needed a second load for the flat biome to carry what a mod added at world load; the layer places them from the first. Unit tests
+  (`FlatStructures1165Test`). The sets are found by feature (the registry holds the structures decoded from the layer's data pack, copies of the
+  mod's objects), and their placements are listed for locating, which 1.21.1 fills only for structures whose biomes the biome source has (1.16's
+  flat biome carried these). Client scenario `structuregel1165-superflat` (Structure Gel + Dungeons Plus, superflat): 7 sets join the overworld, the
+  nearest Dungeons Plus structure is found.
+- A structure feature that picks its own chunk in a grid cell. 1.16's `getPotentialFeatureChunk` was final; Structure Gel's access transformer opens it
+  and `GelStructure` overrides it with its own spacing, offset and salt, which 1.16's generator then used to place the structure. The layer's method
+  is not final (before, every `GelStructure` subclass failed to load with "overrides final method", so Structure Gel's structure mods did not run), and
+  the structure set of a feature whose class overrides it is written as `legacyconnector:feature_grid` (`FeatureGridPlacement1171`): 1.21.1's random
+  spread whose chunk choice is the feature's own method, for placement and for locating alike; a dimension's own grid keeps that placement
+  (`StructureSpacing1165`). Unit test (`FeatureGridPlacement1171Test`).
 - Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
   after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
   there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario

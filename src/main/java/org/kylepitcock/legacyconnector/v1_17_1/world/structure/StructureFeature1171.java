@@ -133,9 +133,10 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
     /**
      * 1.16's and 1.17's {@code getPotentialFeatureChunk(grid, seed, random, chunkX, chunkZ)}: the chunk of the grid cell holding {@code (chunkX, chunkZ)}
      * where this feature may start: the cell's corner plus a random offset below {@code spacing - separation}, drawn from the world seed, the cell and
-     * the grid's salt (what 1.18's random spread placement does too).
+     * the grid's salt (what 1.18's random spread placement does too). Final in 1.16; a mod's access transformer opened it (Structure Gel), and an
+     * override places its structures ({@link FeatureGridPlacement1171}).
      */
-    public final ChunkPos getPotentialFeatureChunk(StructureFeatureConfiguration1171 grid, long seed, WorldgenRandom random, int chunkX, int chunkZ) {
+    public ChunkPos getPotentialFeatureChunk(StructureFeatureConfiguration1171 grid, long seed, WorldgenRandom random, int chunkX, int chunkZ) {
         int spacing = grid.spacing();
         int cellX = Math.floorDiv(chunkX, spacing);
         int cellZ = Math.floorDiv(chunkZ, spacing);

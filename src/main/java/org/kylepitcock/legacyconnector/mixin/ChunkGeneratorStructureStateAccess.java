@@ -14,4 +14,9 @@ public interface ChunkGeneratorStructureStateAccess {
     @Mutable
     @Accessor("possibleStructureSets")
     void legacyconnector$setPossibleStructureSets(List<Holder<StructureSet>> sets);
+
+    /** The placements per structure that locating reads (FlatStructures1165: a superflat world's 1.16 structures, which its biome filter leaves out). */
+    @Accessor("placementsForStructure")
+    java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>>
+            legacyconnector$placementsForStructure();
 }
