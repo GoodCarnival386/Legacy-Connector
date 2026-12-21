@@ -76,6 +76,11 @@ Forestry versions.
 The rail shape too: 1.4.7 `RailLogic` is renamed onto the shim's inner `BlockRailBase$Rail` (forward/1.4.7/class-renames.tsv, a
 constructor rule passing the rail as the outer instance), its refresh and 1.5.2/1.6.4's `func_94511_a` are `func_150655_a`. Not run in a game. Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
 `Entity.getTexture()` overridden never called (2, 1.4.7 entity texture path), `Block.getBlockBrightness` (2).
+2026-12-21: `getTexture()` IS read for living entities (`Render.bindEntityTexture`, the 1.5.2 `RenderLiving`); the audit counts the override
+against `Entity`, the read is typed `EntityLivingBase`. The look turned up the opposite defect: the string-skin rule applied to every version,
+so a 1.6.4/1.7.10 entity with its own `String getTexture()` helper (three in one local 1.7.10 jar, domain-less paths) bound
+`minecraft:<path>` (missing texture) instead of its renderer's `getEntityTexture`. Now only entities of jars written for 1.5.2 or older
+(`Textures152.namesOwnSkin`, by `LegacyCallers.writtenFor`). Unit tested; not run in a client.
 
 ### 1.2.5 (60 files: 31 link, 3 unresolved, 11 skipped server builds, 15 not legacy)
 
