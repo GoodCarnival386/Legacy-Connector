@@ -258,6 +258,10 @@ def scan_entry(jar_path, syms):
         dead = load_path.dead_symbols(jar_path, [ks for ks in syms if ks[0] != "class"])
     except Exception:
         dead = set()
+    try:   # private methods nothing in the jar reaches: annotated on the site, the rating is not changed
+        dead_private = load_path.private_dead_symbols(jar_path, list(syms))
+    except Exception:
+        dead_private = set()
     per = []
     for k, s in syms:
         owner = s if k == "class" else s.split(".", 1)[0]
@@ -271,7 +275,7 @@ def scan_entry(jar_path, syms):
                     "mixin": sum(1 for c in hs if cl[c]["mixin"]),
                     "super": sum(1 for c in hs if sup(c)), "reachsuper": sum(1 for c in hs if c in reach and sup(c)),
                     "reachnoninteg": sum(1 for c in hs if c in reach and not INTEGRATION.search(c)),
-                    "dead": (k, s) in dead,
+                    "dead": (k, s) in dead, "deadPrivate": (k, s) in dead_private,
                     "holderClass": hs[0] if hs else ""})
     return {"classes": len(cl), "roots": len(roots), "syms": per, "deps": mods_toml_deps(jar_path)}
 
