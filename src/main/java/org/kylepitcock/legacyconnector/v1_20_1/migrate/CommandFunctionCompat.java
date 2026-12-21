@@ -27,6 +27,24 @@ public final class CommandFunctionCompat {
     }
 
     /**
+     * {@code ServerFunctionManager.execute(function, source)} where the 1.20.1 result is used (a spell or item running a data pack function): 1.21.1
+     * still runs the function at once but reports no command count, so the answer is 1 when it ran (callers test it for success) and 0 when it threw a
+     * command error, which 1.20.1 also reported as nothing run.
+     */
+    public static int executeForResult(
+            ServerFunctionManager manager,
+            CommandFunction<CommandSourceStack> function,
+            CommandSourceStack source) {
+        try {
+            manager.execute(function, source);
+            return 1;
+        } catch (RuntimeException e) {
+            if (e.getClass().getName().startsWith("com.mojang.brigadier")) return 0;
+            throw e;
+        }
+    }
+
+    /**
      * 1.20.1 executed functions synchronously and returned a command count.
      * 1.21.1 queues the work and returns void. Legacy callers that use the old
      * integer result are not rewritten; the transformer only selects this helper
