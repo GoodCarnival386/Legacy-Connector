@@ -180,6 +180,55 @@ public final class LootCompat {
         };
     }
 
+    // ---- SerializerType.getSerializer() --------------------------------------------------------------------------------------------------------------
+    // 1.20.1's loot types (number/NBT/score providers, functions, conditions, pool entries) extended SerializerType and handed out their JSON Serializer; a
+    // mod writing a nested loot object by hand calls provider.getType().getSerializer().serialize(json, provider, context) (Iron's Spells' spell
+    // randomizer writes its quality range so). 1.21.1's types are records over a map codec: the serializer reads and writes through that codec.
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.providers.number.LootNumberProviderType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.providers.nbt.LootNbtProviderType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.providers.score.LootScoreProviderType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.functions.LootItemFunctionType<?> type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.predicates.LootItemConditionType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.entries.LootPoolEntryType type) {
+        return codecSerializer(type.codec());
+    }
+
+    /**
+     * A 1.20.1 {@code Serializer} over a 1.21.1 map codec: {@code serialize} adds the codec's fields to the JSON object (the caller writes the type key, as
+     * 1.20.1's serializers left it to the adapter), {@code deserialize} reads the object through the codec. Registry-aware like the other loot JSON here.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static LegacyLootSerializer codecSerializer(MapCodec codec) {
+        return new LegacyLootSerializer() {
+            @Override
+            public void serialize(JsonObject json, Object value, JsonSerializationContext context) {
+                JsonElement tree = (JsonElement) codec.codec().encodeStart(jsonOps(), value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                if (tree.isJsonObject()) for (var e : tree.getAsJsonObject().entrySet()) json.add(e.getKey(), e.getValue());
+            }
+
+            @Override
+            public Object deserialize(JsonObject json, JsonDeserializationContext context) {
+                return codec.codec().parse(jsonOps(), json).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+            }
+        };
+    }
+
     /** The JSON ops of the codec call a legacy serializer runs inside (registry access included), for the nested codecs it reaches. */
     private static final ThreadLocal<DynamicOps<JsonElement>> JSON_OPS = new ThreadLocal<>();
 

@@ -2149,6 +2149,23 @@ public final class ForgeApi1201 {
      * filesystem, so the compatibility layer must neither open a second ZIP filesystem nor
      * close/copy the underlying resources itself.
      */
+    /**
+     * Forge 1.20.1's {@code ServerLifecycleHooks.buildPackFinder(Map<IModFile, PathPackResources>)}: the repository source that adds the given mods'
+     * packs as server data (a mod's own data pack reload passes it to {@code ResourcePackLoader.loadResourcePacks}). NeoForge 1.21.1 builds the same
+     * source from resources suppliers: each mod file's own pack, opened the way NeoForge opens it.
+     */
+    public static net.minecraft.server.packs.repository.RepositorySource buildPackFinder(java.util.Map<?, ?> modResourcePacks) {
+        java.util.Map<net.neoforged.neoforgespi.locating.IModFile, net.minecraft.server.packs.repository.Pack.ResourcesSupplier> packs = new java.util.LinkedHashMap<>();
+        if (modResourcePacks != null) {
+            for (Object key : modResourcePacks.keySet()) {
+                if (key instanceof net.neoforged.neoforgespi.locating.IModFile file && file.getModFileInfo() != null) {
+                    packs.put(file, net.neoforged.neoforge.resource.ResourcePackLoader.createPackForMod(file.getModFileInfo()));
+                }
+            }
+        }
+        return net.neoforged.neoforge.resource.ResourcePackLoader.buildPackFinder(packs, net.minecraft.server.packs.PackType.SERVER_DATA);
+    }
+
     public static legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources createPackForMod(
             net.neoforged.neoforgespi.language.IModFileInfo modFileInfo) {
         java.util.Objects.requireNonNull(modFileInfo, "modFileInfo");
