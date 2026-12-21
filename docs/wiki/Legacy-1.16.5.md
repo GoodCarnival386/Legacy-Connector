@@ -327,9 +327,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   into their `DeltaTracker`, a model's colour channels into the packed colour of `ModelPart.render`/`compile` and `Model.renderToBuffer`,
   `LevelRenderer.renderLevel`'s camera pose stack into its frustum matrix, the grindstone's damage and count into the stack 1.21.1's
   `removeNonCursesFrom` gets; an effect, enchantment or recipe 1.21.1 passes as a holder goes back as the replacement's registry holder, a recipe under
-  its own id or else the call's, and `EnchantmentHelper.setEnchantments`' map becomes the stack's `ItemEnchantments`). The destination level of
-  `Entity.changeDimension` stays read-only: 1.21.1's portal computes the whole `DimensionTransition` before the call, and a position for another level
-  would have to be found the way Forge 47's teleporter did. Looting in `dropCustomDeathLoot` has no carrier: the handler reads the level Forge passed (the killer's looting through
+  its own id or else the call's, and `EnchantmentHelper.setEnchantments`' map becomes the stack's `ItemEnchantments`). A handler that answers another
+  destination level of `Entity.changeDimension` or Forge's `ServerPlayer.changeDimension(level, teleporter)` (`rewrapSelf` flag: the helper also gets
+  the entity) gets the `DimensionTransition` searched again for that level the way Forge 47 found the entry point after the handler: the End's spawn
+  platform, the win screen (a player) or the world spawn when going from the End to the overworld, otherwise the exit portal near the scaled position
+  (only into or out of the Nether; a player gets a new portal), and no entry point keeps the entity where it is (client run
+  `mixin1201-dimension-swap`, its test mod from `tools/dev/verify/gen_dimension_swap_mod.py`). Looting in `dropCustomDeathLoot` has no carrier: the handler reads the level Forge passed (the killer's looting through
   `LootingLevelEvent`, `DeathLooting1201`) and its answer (`answer` flag) moves `Mob.dropCustomDeathLoot`'s equipment drop roll by the difference, as
   1.16's `max(random - looting * 0.01, 0) < chance` did (client run `mc1165-death-looting`). The frame-time budget `nanoTime` is read and replaces
   nothing: 1.21.1's frame has no budget. A `@Redirect` whose handler also captures old target parameters gets them rebuilt by the row; one with `@Local` or other sugar on its
