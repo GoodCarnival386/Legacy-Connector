@@ -478,3 +478,12 @@ To look at it without watching a launch: set the provider in `run-clienttest/con
 textures drawn on the modern stone get Programmer Art's stone in its place (`core/emulation/OreTextureSweep`, pixels that equal the modern
 stone at the same place, when at least 30% of the texture does). `auto` (the default) is `legacy` while the Programmer Art resource pack
 is on and `modern` otherwise; switching the pack rebuilds the generated pack with the other style.
+
+### The game's font renderer and its width tables
+
+`mc.fontRenderer` (the shim's `FontRenderer.INSTANCE`) draws with the modern font, but its `charWidth` and `glyphWidth` arrays hold 1.7.10's
+widths (the `ascii.png` column scan and `glyph_sizes.bin`), read whenever resources reload: like 1.7.10's `startGame`, the layer registers it with
+the mods' resource manager after preInit. Mods read these arrays by reflection to lay out text with their own renderers; MalisisCore's
+`MinecraftFont` keeps references to them, and while they were empty it drew every glyph 0 wide, so its screens showed no text (#667, scenario
+`malisis1710-gui-text`).
+
