@@ -225,6 +225,10 @@ S	net/minecraft/world/item/ItemStack	getTooltipLines	(Lnet/minecraft/world/entit
 # 1.19.2 Player.getDimensions(pose) answered the pose's box; 1.21.1 LivingEntity.getDimensions is final and scales Player.getDefaultDimensions(pose)
 M	net/minecraft/world/entity/player/Player	getDimensions	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	0		name=getDefaultDimensions
 # 1.20.1's Entity/Player.getPortalWaitTime() (1.21 asks NetherPortalBlock.getPortalTransitionTime), put back by EntityPortalWaitMixin / PlayerPortalWaitMixin and asked by the portal (PortalWait1201)
+# 1.20.1 Forge's FoodData.eat(Item, ItemStack, LivingEntity) (1.21.1 has eat(FoodProperties) only): put back by FoodDataEatLegacy1201Mixin and asked by Player.eat (PlayerEatLegacy1201Mixin)
+E	net/minecraft/world/food/FoodData	eat	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)V	public
+# 1.20.1 ChunkStatus.generate(executor, level, generator, templates, light, function, chunks): every stage's entry (1.21.1 has static ChunkStatusTasks tasks); put back by ChunkStatusGenerateLegacy1201Mixin, asked by ChunkStatusTasksLegacy1201Mixin
+E	net/minecraft/world/level/chunk/status/ChunkStatus	generate	(Ljava/util/concurrent/Executor;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;	public
 E	net/minecraft/world/entity/Entity	getPortalWaitTime	()I	public
 E	net/minecraft/world/entity/player/Player	getPortalWaitTime	()I	public
 # Forge 40's ItemBlockRenderTypes.canRenderInLayer(state, layer) (gone since 1.19: a layer set per state), put back by ItemBlockRenderTypesLegacy1182Mixin;
