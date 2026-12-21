@@ -262,16 +262,16 @@ public final class Generators1165 {
         return registry.byNameCodec().fieldOf(name);
     }
 
-    /** 1.16 {@code registry.optionalFieldOf(name)} (a registry was its own codec). */
+    /** 1.16 {@code registry.optionalFieldOf(name)} (a registry was its own codec; DFU 4's optional field read a bad value as absent: lenient). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.mojang.serialization.MapCodec registryOptionalFieldOf(Registry registry, String name) {
-        return registry.byNameCodec().optionalFieldOf(name);
+        return registry.byNameCodec().lenientOptionalFieldOf(name);
     }
 
-    /** 1.16 {@code registry.optionalFieldOf(name, fallback)} (a registry was its own codec). */
+    /** 1.16 {@code registry.optionalFieldOf(name, fallback)} (a registry was its own codec; a bad value reads as the fallback, as in DFU 4). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.mojang.serialization.MapCodec registryOptionalFieldOf(Registry registry, String name, Object fallback) {
-        return registry.byNameCodec().optionalFieldOf(name, fallback);
+        return registry.byNameCodec().lenientOptionalFieldOf(name, fallback);
     }
 
     /** 1.16 {@code registry.listOf()} (a registry was its own codec). */

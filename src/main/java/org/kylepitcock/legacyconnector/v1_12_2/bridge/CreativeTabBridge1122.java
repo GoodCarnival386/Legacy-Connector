@@ -70,7 +70,42 @@ public final class CreativeTabBridge1122 {
             // a client-only override that needs the game: the base key
         }
         if (key == null || key.isEmpty() || key.equals("itemGroup.")) key = "itemGroup." + label;
+        if (!key.equals("itemGroup." + label) && !key.startsWith("itemGroup.")) {
+            // an override that builds the name itself (1.8 Paint This: "Paint This! - " + I18n.format(...)): it ran now, before the language files
+            // were read, and would show the keys; ask again each time the title is drawn
+            return net.minecraft.network.chat.MutableComponent.create(new LazyTitle(tab, key));
+        }
         return Component.translatableWithFallback(key, key.startsWith("itemGroup.") ? label : key);
+    }
+
+    /** A tab title the mod's getTranslatedTabLabel answers each time it is drawn (never serialized: a creative tab title is local). */
+    private record LazyTitle(CreativeTabs tab, String first) implements net.minecraft.network.chat.ComponentContents {
+        private static final Type<LazyTitle> TYPE = new Type<>(com.mojang.serialization.MapCodec.unit(() -> new LazyTitle(null, "")), "legacyconnector_lazy_title");
+
+        private String text() {
+            String key = first;
+            try {
+                if (tab != null) key = tab.getTranslatedTabLabel();
+            } catch (RuntimeException | LinkageError e) {
+                // the first answer stands
+            }
+            return key == null ? "" : net.minecraft.locale.Language.getInstance().getOrDefault(key);
+        }
+
+        @Override
+        public Type<?> type() {
+            return TYPE;
+        }
+
+        @Override
+        public <T> java.util.Optional<T> visit(net.minecraft.network.chat.FormattedText.ContentConsumer<T> consumer) {
+            return consumer.accept(text());
+        }
+
+        @Override
+        public <T> java.util.Optional<T> visit(net.minecraft.network.chat.FormattedText.StyledContentConsumer<T> consumer, net.minecraft.network.chat.Style style) {
+            return consumer.accept(style, text());
+        }
     }
 
     private static net.minecraft.world.item.ItemStack icon(CreativeTabs tab) {

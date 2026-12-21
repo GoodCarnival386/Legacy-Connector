@@ -150,8 +150,9 @@ public final class CoremodHookScan {
         try {
             long start = System.nanoTime();
             List<Change> changes = changes(transformers, vanillaJar, mc, forge);
-            // a method a coremod replaced and the shim class declares is swapped in place (CoremodInPlaceSwaps): its hooks would run the dispatch twice
-            List<CoremodHookDiscovery.Hook> hooks = CoremodInPlaceSwaps.dropSwapped(hooks(changes), changes, mc);
+            // a method a coremod replaced and the shim class declares is swapped in place (CoremodInPlaceSwaps): its hooks would run the dispatch twice at
+            // the places keyed by that method, so they are keyed apart (only a place outside the shim method asks for them)
+            List<CoremodHookDiscovery.Hook> hooks = CoremodInPlaceSwaps.markSwapped(hooks(changes), changes, mc);
             CoremodAdditionMixins.record(mc, changes);
             CoremodClassSwaps.write(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")), mc);
             CoremodInPlaceSwaps.list(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")), mc);

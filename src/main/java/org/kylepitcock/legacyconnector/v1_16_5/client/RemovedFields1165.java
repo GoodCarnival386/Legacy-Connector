@@ -95,6 +95,112 @@ public final class RemovedFields1165 {
         return skullModels;
     }
 
+    // ------------------------------------------------------------------ ItemOverrides.overrides / overrideModels filled by a subclass
+
+    private static final Field PROPERTIES = field(ItemOverrides.class, "properties");
+    private static final Map<ItemOverrides, Built> BUILT = Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The 1.16 lists of an {@code ItemOverrides} subclass that fills them itself (its constructor calls the empty super constructor, then adds each
+     * {@code ItemOverride} to {@code overrides} and its baked model to {@code overrideModels}, which it assigns). 1.21.1 resolves through the arrays
+     * {@code overrides} (BakedOverride) and {@code properties}; every change to the lists rebuilds them as 1.21.1's constructor does (same list order:
+     * 1.16 and 1.21.1 both kept the overrides reversed from the model file, and resolve the first match).
+     */
+    private static final class Built {
+        final ItemOverrides owner;
+        final List<net.minecraft.client.renderer.block.model.ItemOverride> overrides = new java.util.ArrayList<>();
+        List<BakedModel> models;
+        final List<net.minecraft.client.renderer.block.model.ItemOverride> liveOverrides;
+        final List<BakedModel> liveModels;
+
+        Built(ItemOverrides owner) {
+            this.owner = owner;
+            this.liveOverrides = live(overrides);
+            this.liveModels = new AbstractList<>() {
+                @Override public BakedModel get(int i) { return models.get(i); }
+                @Override public int size() { return models == null ? 0 : models.size(); }
+                @Override public BakedModel set(int i, BakedModel m) { BakedModel old = models.set(i, m); rebuild(); return old; }
+                @Override public void add(int i, BakedModel m) { models.add(i, m); rebuild(); }
+                @Override public BakedModel remove(int i) { BakedModel old = models.remove(i); rebuild(); return old; }
+            };
+        }
+
+        private <E> List<E> live(List<E> backing) {
+            return new AbstractList<>() {
+                @Override public E get(int i) { return backing.get(i); }
+                @Override public int size() { return backing.size(); }
+                @Override public E set(int i, E e) { E old = backing.set(i, e); rebuild(); return old; }
+                @Override public void add(int i, E e) { backing.add(i, e); rebuild(); }
+                @Override public E remove(int i) { E old = backing.remove(i); rebuild(); return old; }
+            };
+        }
+
+        /** Writes the 1.21.1 arrays from the pairs both lists hold (an override without its model yet waits for it). */
+        synchronized void rebuild() {
+            int n = models == null ? 0 : Math.min(overrides.size(), models.size());
+            it.unimi.dsi.fastutil.objects.Object2IntMap<net.minecraft.resources.ResourceLocation> index = new it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap<>();
+            Object baked = java.lang.reflect.Array.newInstance(ItemOverrides.BakedOverride.class, n);
+            try {
+                for (int i = 0; i < n; i++) {
+                    List<net.minecraft.client.renderer.block.model.ItemOverride.Predicate> predicates = overrides.get(i).getPredicates().toList();
+                    Object matchers = java.lang.reflect.Array.newInstance(MATCHER, predicates.size());
+                    for (int j = 0; j < predicates.size(); j++) {
+                        var p = predicates.get(j);
+                        int k = index.computeIfAbsent(p.getProperty(), x -> index.size());
+                        java.lang.reflect.Array.set(matchers, j, MATCHER_NEW.newInstance(k, p.getValue()));
+                    }
+                    java.lang.reflect.Array.set(baked, i, BAKED_NEW.newInstance(matchers, models.get(i)));
+                }
+                OVERRIDES.set(owner, baked);
+                PROPERTIES.set(owner, index.keySet().toArray(new net.minecraft.resources.ResourceLocation[0]));
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                LOG.warn("1.16.5 stand-in: item overrides of {} not rebuilt ({})", owner.getClass().getName(), e.toString());
+            }
+        }
+    }
+
+    private static final Class<?> MATCHER;
+    private static final java.lang.reflect.Constructor<?> MATCHER_NEW;
+    private static final java.lang.reflect.Constructor<?> BAKED_NEW;
+
+    static {
+        Class<?> matcher = null;
+        java.lang.reflect.Constructor<?> matcherNew = null, bakedNew = null;
+        try {
+            matcher = Class.forName("net.minecraft.client.renderer.block.model.ItemOverrides$PropertyMatcher", false, ItemOverrides.class.getClassLoader());
+            matcherNew = matcher.getDeclaredConstructor(int.class, float.class);
+            matcherNew.setAccessible(true);
+            bakedNew = ItemOverrides.BakedOverride.class.getDeclaredConstructor(matcher.arrayType(), BakedModel.class);
+            bakedNew.setAccessible(true);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("1.16.5 stand-in: no ItemOverrides.PropertyMatcher ({})", e.toString());
+        }
+        MATCHER = matcher;
+        MATCHER_NEW = matcherNew;
+        BAKED_NEW = bakedNew;
+    }
+
+    private static Built built(ItemOverrides overrides) {
+        synchronized (BUILT) {
+            return BUILT.computeIfAbsent(overrides, Built::new);
+        }
+    }
+
+    /**
+     * {@code ItemOverrides.overrides} read (a subclass adding its overrides): a list whose changes rebuild the 1.21.1 arrays. 1.21.1 keeps no
+     * {@code ItemOverride} of a model it baked itself, so for such an instance the list starts empty.
+     */
+    public static List<net.minecraft.client.renderer.block.model.ItemOverride> overrides(ItemOverrides overrides) {
+        return built(overrides).liveOverrides;
+    }
+
+    /** {@code ItemOverrides.overrideModels = list} (a subclass's constructor): kept as the models of the overrides, in the same order. */
+    public static void setOverrideModels(ItemOverrides overrides, List<BakedModel> models) {
+        Built b = built(overrides);
+        b.models = models == null ? new java.util.ArrayList<>() : models;
+        b.rebuild();
+    }
+
     // ------------------------------------------------------------------ ItemOverrides.overrideModels
 
     private static final Field OVERRIDES = field(ItemOverrides.class, "overrides");
@@ -105,6 +211,8 @@ public final class RemovedFields1165 {
      * {@code BakedOverride}. A view of those models: {@code set(i, model)} (a mod wrapping the override models) replaces the model of override {@code i}.
      */
     public static List<BakedModel> overrideModels(ItemOverrides overrides) {
+        Built built = BUILT.get(overrides);
+        if (built != null && built.models != null) return built.liveModels;
         Object[] baked = read(OVERRIDES, overrides) instanceof Object[] a ? a : new Object[0];
         return new AbstractList<>() {
             @Override

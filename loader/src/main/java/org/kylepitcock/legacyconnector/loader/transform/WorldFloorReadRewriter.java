@@ -38,7 +38,7 @@ public final class WorldFloorReadRewriter {
 
     /** Number of reads rewritten in the class. */
     public static int apply(ClassNode node, Hierarchy hierarchy, LegacyVersion version) {
-        if (version.family() != LegacyVersion.V1_7_10) return 0;
+        if (version.family() != LegacyVersion.V1_7_10 || "false".equals(org.kylepitcock.legacyconnector.loader.LoaderFlags.FLOOR_READS.get())) return 0;
         String world = version.linkPrefix() + "net/minecraft/world/World";
         String access = version.linkPrefix() + "net/minecraft/world/IBlockAccess";
         String blockDesc = "(III)L" + version.linkPrefix() + "net/minecraft/block/Block;";

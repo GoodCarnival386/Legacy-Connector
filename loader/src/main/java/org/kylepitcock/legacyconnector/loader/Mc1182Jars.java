@@ -188,8 +188,40 @@ public final class Mc1182Jars {
      * at least {@link #SRG_EVIDENCE} distinct ones occur in the class files, else null (also when the tables are not built in).
      */
     static String srgEvidence(ZipFile zip) throws IOException {
-        return srgIds(zip, FOLDER, Mc1192Jars.FOLDER);
+        String found = srgIds(zip, FOLDER, Mc1192Jars.FOLDER);
+        return found != null ? found : soleSrgId(zip, FOLDER, Mc1192Jars.FOLDER);
     }
+
+    /**
+     * Report text when the classes reference exactly one SRG id that only {@code version}'s table has (not 1.20.1's, not {@code absentFrom}'s), every
+     * other id they reference is in {@code version}'s table too, and they reference at least {@link #SOLE_ID_CONTEXT} ids: a jar built against a later
+     * version cannot reference that id, and one built against an earlier one would reference ids the table lacks. A small mod with a template's
+     * metadata (no Minecraft range, a Forge 36 bound) may use only one id 1.19 dropped (XNetGases: {@code BlockPos.relative} as {@code m_142300_}).
+     */
+    static String soleSrgId(ZipFile zip, String version, String absentFrom) throws IOException {
+        Set<String> only = org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.onlyIn(version, absentFrom);
+        if (only.isEmpty()) return null;
+        Set<String> ids = new TreeSet<>();
+        java.util.regex.Pattern id = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_$])[mf]_\\d+_(?![A-Za-z0-9_$])");
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String bytes = classBytes(zip, en.nextElement());
+            if (bytes == null) continue;
+            for (var m = id.matcher(bytes); m.find(); ) ids.add(m.group());
+        }
+        if (ids.size() < SOLE_ID_CONTEXT) return null;
+        String sole = null;
+        for (String i : ids) {
+            if (!org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.has(version, i)) return null;
+            if (only.contains(i)) {
+                if (sole != null) return null;   // two: srgIds' rule
+                sole = i;
+            }
+        }
+        return sole == null ? null : "classes use an SRG id only " + version + " has (" + sole + ") and none it lacks (" + ids.size() + " ids)";
+    }
+
+    /** SRG ids a jar must reference before one id only a version has decides it ({@link #soleSrgId}). */
+    static final int SOLE_ID_CONTEXT = 10;
 
     /**
      * Report text when the classes reference at least {@link #SRG_EVIDENCE} distinct SRG ids that {@code version}'s table has and neither 1.20.1's nor

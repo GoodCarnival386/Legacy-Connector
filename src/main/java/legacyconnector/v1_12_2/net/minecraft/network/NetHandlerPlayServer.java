@@ -250,4 +250,36 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
         var p = player == null ? null : player.mcc$serverPlayer();
         if (p != null && p.connection != null && p instanceof net.neoforged.neoforge.common.util.FakePlayer) p.connection.tick();
     }
+
+    /** Phantom fields: where the player stood when this tick's movement checks began (the modern handler's own). */
+    @Deprecated
+    public double firstGoodX;
+    @Deprecated
+    public double firstGoodY;
+    @Deprecated
+    public double firstGoodZ;
+
+    public static double mcc$get$firstGoodX(NetHandlerPlayServer h) {
+        return (Double) h.modernGet("firstGoodX", 0.0D);
+    }
+
+    public static void mcc$set$firstGoodX(NetHandlerPlayServer h, double v) {
+        h.modernSet("firstGoodX", v);
+    }
+
+    public static double mcc$get$firstGoodY(NetHandlerPlayServer h) {
+        return (Double) h.modernGet("firstGoodY", 0.0D);
+    }
+
+    public static void mcc$set$firstGoodY(NetHandlerPlayServer h, double v) {
+        h.modernSet("firstGoodY", v);
+    }
+
+    public static double mcc$get$firstGoodZ(NetHandlerPlayServer h) {
+        return (Double) h.modernGet("firstGoodZ", 0.0D);
+    }
+
+    public static void mcc$set$firstGoodZ(NetHandlerPlayServer h, double v) {
+        h.modernSet("firstGoodZ", v);
+    }
 }

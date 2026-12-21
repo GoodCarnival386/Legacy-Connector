@@ -36,4 +36,25 @@ class CoremodPaneConnectsAtTest {
         String joined = source.replaceAll("\"\\s*\\+\\s*\"", "");
         assertTrue(joined.contains(KEY), "PANE_CONNECTS_AT is keyed by " + KEY);
     }
+    /**
+     * CoFH Core 3.1.4 replaces the method whole, and the shim's BlockPane declares it: the loader keys the hook {@code swapped:} (the shim method runs it
+     * through the in-place swap). A place keyed by the plain key leaves it alone; this place, which 1.21's IronBarsBlock reaches without the shim
+     * method, takes it by the swapped key.
+     */
+    @Test
+    void aHookOfASwappedMethodLandsOnlyWhereTheSwappedKeyIsAsked() {
+        CoremodHookIndex index = new CoremodHookIndex();
+        index.add(CoremodSites.SWAPPED + KEY + "\tmod/Hooks\tpaneConnectsTo\t(Lnet/minecraft/world/IBlockAccess;IIILnet/minecraftforge/common/util/ForgeDirection;)Z");
+        Set<CoremodSites.Listed> earlier = Collections.newSetFromMap(new IdentityHashMap<>());
+        assertTrue(index.take(new String[] {KEY}, earlier).isEmpty(), "a place keyed by the method alone would run the dispatch a second time");
+        List<String> taken = new ArrayList<>();
+        for (CoremodSites.Listed l : index.take(new String[] {KEY, CoremodSites.SWAPPED + KEY}, earlier)) taken.add(l.name());
+        assertEquals(List.of("paneConnectsTo"), taken);
+    }
+
+    @Test
+    void thePlaceAsksForTheSwappedKeyToo() throws Exception {
+        var source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/org/kylepitcock/legacyconnector/v1_7_10/bridge/CoremodSitesMobs.java"));
+        assertTrue(source.contains("PANE_CONNECTS_AT_KEY, CoremodSites.SWAPPED + PANE_CONNECTS_AT_KEY"), "PANE_CONNECTS_AT takes the swapped key");
+    }
 }
