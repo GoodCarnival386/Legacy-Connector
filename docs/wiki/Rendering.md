@@ -510,7 +510,9 @@ successor). Not tested in a game client.
   the mod has then filled `renderInfos` with the chunks it chose, the view draws those instead of picking its own: a chunk of the game's
   grid, or a mod-made chunk at a place inside the grid, draws the game's section there; a mod-made chunk outside the grid is compiled for
   the view with the game's section compiler and drawn after the level with its block entities (`client/DetachedSection`; compiles within a
-  2 ms budget per frame, nearest first, freed when the mod frees the chunk or drops it). Chunks the mod queued in `chunksToUpdate` are
+  2 ms budget per frame, nearest first, freed when the mod frees the chunk or drops it). Under Sodium the game's sections come from
+  Sodium's own search over the view's frustum, so a frame of mod-chosen chunks draws every game section in view, not only the chosen ones
+  (the out-of-grid chunks are still the mod's alone). Chunks the mod queued in `chunksToUpdate` are
   taken for the frame. A mod-made chunk keeps 1.12.2's update flags (`setNeedsUpdate`/`needsUpdate`), and the game's `RenderGlobal.viewFrustum`
   is a 1.12.2 `ViewFrustum` that passes every section the game marks dirty through `markBlocksForUpdate` with the section's block range, so a
   mod that hooks it marks its own chunks (SecurityCraft's `ViewFrustumMixin`); `updateChunkPositions` does nothing, since the game moves its
