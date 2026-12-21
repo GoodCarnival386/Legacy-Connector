@@ -240,43 +240,6 @@ public final class ClientGaps1192 {
         return new java.util.ArrayList<>();
     }
 
-    private static final ClassValue<Method> RENDER_HEADER = new ClassValue<>() {
-        @Override
-        protected Method computeValue(Class<?> type) {
-            return find(type, "renderHeader", PoseStack.class, int.class, int.class, com.mojang.blaze3d.vertex.Tesselator.class);
-        }
-    };
-
-    /**
-     * 1.19.2's virtual {@code list.renderHeader(pose, x, y, tesselator)} on a list class that does not declare it: the receiver's own override, else
-     * nothing (1.19.2's {@code AbstractSelectionList.renderHeader} was an empty hook; 1.21.1's takes GuiGraphics).
-     */
-    public static void renderHeader(net.minecraft.client.gui.components.AbstractSelectionList<?> list, PoseStack pose, int x, int y,
-            com.mojang.blaze3d.vertex.Tesselator tesselator) {
-        Method header = RENDER_HEADER.get(list.getClass());
-        if (header == null) return;
-        try {
-            header.invoke(list, pose, x, y, tesselator);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            Throwable c = e.getCause();
-            if (c instanceof RuntimeException r) throw r;
-            if (c instanceof Error err) throw err;
-            throw new RuntimeException(c);
-        } catch (IllegalAccessException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    /** {@code super.renderHeader(pose, x, y, tesselator)} of 1.19.2: the empty hook of {@code AbstractSelectionList}. */
-    public static void renderHeaderHook(net.minecraft.client.gui.components.AbstractSelectionList<?> list, PoseStack pose, int x, int y,
-            com.mojang.blaze3d.vertex.Tesselator tesselator) {
-    }
-
-    /** The tesselator a bridged 1.19.2 {@code renderHeader} override gets (1.21.1's renderHeader passes none). */
-    public static com.mojang.blaze3d.vertex.Tesselator tesselator(Object receiver) {
-        return com.mojang.blaze3d.vertex.Tesselator.getInstance();
-    }
-
     /**
      * 1.19.2's {@code MultiLineEditBox.renderHighlight(pose, x1, y1, x2, y2)} (private, opened by mods' access transformers; an editor subclass draws its
      * own selection with it): the selection quad inverted over the text, blue, with the OR_REVERSE colour logic op, as 1.19.2 drew it. 1.21.1's method

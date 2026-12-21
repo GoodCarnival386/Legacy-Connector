@@ -149,6 +149,8 @@ net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance	org/kyle
 net/minecraft/world/entity/ai/behavior/ResetProfession	org/kylepitcock/legacyconnector/v1_19_2/migrate/ResetProfession1192	hand
 # 1.19.2 signed chat (ChatMessageContent, MessageSigner, chat previews: removed in 1.19.3; LastSeenMessages.Update: another record since): stand-ins on
 # 1.21.1 signing and server decoration (a mod sending a chat message through its own packet, Quark item sharing)
+# 1.19.2's ChatType.BoundNetwork(chatType id, name, targetName): a mod's own chat packet names its chat type with it (LegacyChatTypeBound1192)
+net/minecraft/network/chat/ChatType$BoundNetwork	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatTypeBound1192	hand
 net/minecraft/network/chat/ChatMessageContent	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	hand
 net/minecraft/network/chat/MessageSigner	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192	hand
 net/minecraft/network/chat/ChatPreviewCache	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192	hand
