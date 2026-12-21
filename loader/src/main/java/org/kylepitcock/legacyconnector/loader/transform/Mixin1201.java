@@ -1058,7 +1058,8 @@ final class Mixin1201 {
      * parameter from new ones ({@code Helper.method@N}), or a new parameter gets none.
      */
     /**
-     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N):
+     * The argument map of an {@code =args} call row (one token per NEW parameter: an old index, or {@code Helper.method@N} computing it from old argument N,
+     * {@code Helper.method@a+b+c+d} from several: four colour floats packed into one int):
      * for each new parameter its old one, or -1 with {@code supply[j]} = "owner/Helper.method@N"; null when a token is anything else or a type differs.
      */
     static int[] argsMap(String row, Type[] oldArgs, Type[] newArgs, String[] supply) {
@@ -1073,9 +1074,9 @@ final class Mixin1201 {
                 from[j] = i;
                 continue;
             }
-            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+")) return null;
+            if (!tok.matches("[\\w$./]+\\.[\\w$]+@\\d+(\\+\\d+)*")) return null;
             int at = tok.lastIndexOf('@');
-            if (Integer.parseInt(tok.substring(at + 1)) >= oldArgs.length) return null;
+            for (String a : tok.substring(at + 1).split("\\+")) if (Integer.parseInt(a) >= oldArgs.length) return null;
             String cls = tok.substring(0, tok.lastIndexOf('.', at));
             from[j] = -1;
             supply[j] = (cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls) + tok.substring(tok.lastIndexOf('.', at));
@@ -1546,10 +1547,14 @@ final class Mixin1201 {
                         String takes = "";
                         int at = helper.lastIndexOf('@');
                         if (at > 0) {
-                            // computed from an old argument (Helper.method@N)
-                            int i = Integer.parseInt(helper.substring(at + 1));
-                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
-                            takes = oldArgs[i].getDescriptor();
+                            // computed from old arguments (Helper.method@N, Helper.method@a+b+c+d)
+                            StringBuilder t = new StringBuilder();
+                            for (String a : helper.substring(at + 1).split("\\+")) {
+                                int i = Integer.parseInt(a);
+                                b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(oldArgs[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slots[i]));
+                                t.append(oldArgs[i].getDescriptor());
+                            }
+                            takes = t.toString();
                             helper = helper.substring(0, at);
                         }
                         int dot = helper.lastIndexOf('.');
