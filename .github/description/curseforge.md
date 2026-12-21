@@ -46,7 +46,7 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
 | **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
-Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), 1.10.2 (started, alpha), 1.9.4 (started, alpha), then 1.8.9. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
+1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. Work has begun on 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 (nothing loads yet, so they have no row), and 1.13.2 is being estimated. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 
 **Forge 1.16.5–1.20.1 mods that cannot load.** A translated mod that throws while it loads is contained and named in `logs/legacyconnector-report.txt`, and the game starts without it (set `quarantine.enabled=true` in `config/legacyconnector.properties` to automatically skip failing jars on the next launch). When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing.
 
