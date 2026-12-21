@@ -1099,6 +1099,8 @@ version had sequences), and 1.7.10's `NetHandlerPlayServer.processPlayerDigging`
 touching the acknowledgement. The server sets its block-change acknowledgement to the sequence of each digging packet it handles, so a
 legacy packet with 0 right after a predicted break reset it: the client never saw that break acknowledged and ignored the server's later
 changes at those blocks (a block put back stayed invisible; scenario `thermal1122-tools`, creative).
+1.7.10's `C07PacketPlayerDigging`, sent by legacy client code with `addToSendQueue`, reaches the server as the modern player action (it
+was not sent at all before; scenario `dig1710-legacy-packet`).
 
 ## Translations
 
