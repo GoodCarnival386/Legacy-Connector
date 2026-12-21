@@ -2481,3 +2481,5 @@ net/minecraft/advancements/critereon/EntityFlagsPredicate$Builder	$set$isBaby	(L
 # FontSet.reload(providers) (1.21.1: filtered providers and the font options); ServerPlayer.fudgeSpawnLocation (1.21.1: adjustSpawnLocation)
 net/minecraft/client/gui/font/FontSet	reload	(Ljava/util/List;)V	=args	CallGapsClient1201.unfilteredGlyphProviders@0,CallGapsClient1201.currentFontOptions@	(Ljava/util/List;Ljava/util/Set;)V
 net/minecraft/server/level/ServerPlayer	fudgeSpawnLocation	(Lnet/minecraft/server/level/ServerLevel;)V	CallGaps1201	fudgeSpawnLocation	-
+# GameRenderer.getPositionTexLightmapColorShader (1.20.1's position_tex_lightmap_color program, removed in 1.20.5): the layer's copy, with 1.20.1's blending
+net/minecraft/client/renderer/GameRenderer	getPositionTexLightmapColorShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexLightmapColorClient1201	get	-

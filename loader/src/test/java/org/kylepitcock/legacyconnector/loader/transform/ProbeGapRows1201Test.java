@@ -213,6 +213,13 @@ class ProbeGapRows1201Test {
                 RETURN), "CallGaps1201", "fudgeSpawnLocation");
     }
 
+    /** 1.20.1's position_tex_lightmap_color program getter reaches the layer's copy. */
+    @Test
+    void lightmapProgramGetterUsesTheLayersCopy() {
+        assertHelper(call(INVOKESTATIC, "net/minecraft/client/renderer/GameRenderer", "getPositionTexLightmapColorShader",
+                "()Lnet/minecraft/client/renderer/ShaderInstance;", 0, ARETURN), "PositionTexLightmapColorClient1201", "get");
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");
