@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_12_2.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,7 +11,10 @@ import legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.SystemToast;
 import org.junit.jupiter.api.Test;
 
-/** 1.12 vanilla toasts are shown as the modern toasts they are, unless a mod's subclass draws them itself. */
+/**
+ * 1.12 vanilla toasts are shown as the modern toasts they are, unless a mod's subclass draws them itself; a mod's own toast stack
+ * ({@code mc.toastGui = new MyGuiToast()}) runs 1.12.2's queue and takes the game's toasts in place of the modern stack.
+ */
 class LegacyToasts1122Test {
     /** A mod's toast that keeps the vanilla drawing. */
     static class PlainHint extends SystemToast {
@@ -51,5 +55,61 @@ class LegacyToasts1122Test {
         assertSame(SystemToast.mcc$modernClass(), modern.getClass());
         assertEquals(SystemToast.Type.TUTORIAL_HINT, ((net.minecraft.client.gui.components.toasts.Toast) modern).getToken());
         assertSame(legacy, SystemToast.mcc$owner(modern));
+    }
+
+    /** A mod's own stack (Toast Control's kind). */
+    static class OwnStack extends GuiToast {
+        OwnStack() {
+            super(null);
+        }
+    }
+
+    @Test
+    void aModsOwnStackQueuesFindsAndClears() {
+        var stack = new OwnStack();
+        var toast = new OwnDrawing();
+        stack.add(toast);
+        assertEquals(1, stack.toastsQueue.size());
+        assertSame(toast, stack.getToast(OwnDrawing.class, SystemToast.Type.TUTORIAL_HINT));
+        assertNull(stack.getToast(OwnDrawing.class, SystemToast.Type.NARRATOR_TOGGLE));
+        stack.clear();
+        assertTrue(stack.toastsQueue.isEmpty());
+        assertNull(stack.getToast(OwnDrawing.class, SystemToast.Type.TUTORIAL_HINT));
+    }
+
+    @Test
+    void aBlockingQueueKeepsToastsOut() {
+        var stack = new OwnStack();
+        stack.toastsQueue = new java.util.ArrayDeque<>() {
+            @Override
+            public boolean add(legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.IToast t) {
+                return !(t instanceof SystemToast) && super.add(t);
+            }
+        };
+        stack.add(new PlainHint());
+        assertTrue(stack.toastsQueue.isEmpty());
+    }
+
+    @Test
+    void anInstalledStackTakesTheGamesToasts() {
+        var stack = new OwnStack();
+        try {
+            GuiToast.mcc$install(stack);
+            assertSame(stack, GuiToast.mcc$current());
+            var toast = new OwnDrawing();
+            GuiToast.mcc$INSTANCE.add(toast);
+            assertSame(toast, stack.toastsQueue.peekFirst());
+            stack.clear();
+            // a modern toast the game adds joins the stack as its 1.12.2 class, and the game's lookups find it there
+            var hint = new PlainHint();
+            var modern = (net.minecraft.client.gui.components.toasts.Toast) hint.mcc$modern();
+            assertTrue(LegacyToasts1122.addToInstalled(modern));
+            assertSame(hint, stack.toastsQueue.peekLast());
+            assertSame(modern, LegacyToasts1122.findInInstalled(stack, modern.getClass(), SystemToast.Type.TUTORIAL_HINT));
+        } finally {
+            GuiToast.mcc$install(null);
+        }
+        assertSame(GuiToast.mcc$INSTANCE, GuiToast.mcc$current());
+        assertFalse(LegacyToasts1122.addToInstalled(null));
     }
 }
