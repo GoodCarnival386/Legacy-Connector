@@ -33,4 +33,20 @@ if (tick == 0) {
   try { out.push("liveries=" + lg.getSpec().getLiveries() + " color=" + colorOf(CART)); } catch (ex) { out.push("spec " + ex); }
   ["minecraft:red_dye", "minecraft:blue_dye", "minecraft:white_dye", "minecraft:lava_bucket", "minecraft:water_bucket", "minecraft:bucket", "minecraft:coal"].forEach(function (id) { out.push(tryUse(CART, id)); });
   out.join("\n");
+} else if (tick == 12) {
+  // direct: what does the mod's own interactFirst answer, and what does it see (item class, damage, world side)
+  var out2 = [];
+  var lg2 = legacyOf(CART);
+  var P = Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");
+  ["minecraft:red_dye", "minecraft:blue_dye", "minecraft:coal", "minecraft:lava_bucket"].forEach(function (id) {
+    var p = fp();
+    p.getInventory().setItem(p.getInventory().selected, modItem(id, 4));
+    var pl = P.wrap(p);
+    var cur = pl.inventory.getCurrentItem();
+    var r;
+    try { r = lg2.interactFirst(pl); } catch (ex) { r = "threw " + ex; }
+    out2.push(id + ": held=" + (cur == null ? "null" : cur.getItem().getClass().getName() + " dmg " + cur.getItemDamage()) + " interactFirst=" + r + " color=" + colorOf(CART) + " riding=" + (p.getVehicle() != null));
+    if (p.getVehicle() != null) p.stopRiding();
+  });
+  out2.join("\n");
 }
