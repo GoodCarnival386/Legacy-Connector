@@ -4457,6 +4457,11 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(t.fields.containsKey("net/minecraft/world/level/block/PowderSnowCauldronBlock.LEVEL:Lnet/minecraft/world/level/block/state/properties/IntegerProperty;"));
         assertEquals("newSection", t.calls.get("net/minecraft/world/level/chunk/LevelChunkSection.<init>(I"
                 + "Lnet/minecraft/world/level/chunk/PalettedContainer;Lnet/minecraft/world/level/chunk/PalettedContainer;)V").helperName());
+        assertEquals("basePose", t.calls.get("net/minecraft/world/item/ArmorStandItem.randomizePose(Lnet/minecraft/world/entity/decoration/ArmorStand;"
+                + "Ljava/util/Random;)V@special").helperName());
+        assertEquals("ignoreDurabilityDrop", t.calls.get("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop("
+                + "Lnet/minecraft/world/item/ItemStack;ILjava/util/Random;)Z").helperName());
+        assertEquals("net/minecraft/world/level/gameevent/GameEventListenerRegistry", t.classes.get("net/minecraft/world/level/gameevent/GameEventDispatcher"));
         assertEquals("featuresPerStep", t.calls.get("net/minecraft/world/level/biome/BiomeSource.featuresPerStep()Ljava/util/List;").helperName());
         assertEquals("unbind", t.calls.get("com/mojang/blaze3d/vertex/VertexBuffer.unbindVertexArray()V").helperName());
         assertEquals("end", t.calls.get("com/mojang/blaze3d/vertex/BufferUploader._end(Ljava/nio/ByteBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;"

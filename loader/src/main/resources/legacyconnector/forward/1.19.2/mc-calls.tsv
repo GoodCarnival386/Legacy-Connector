@@ -1885,3 +1885,5 @@ net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/pro
 # Transformation.toAffine and Matrix3f.svdDecompose (1.19.3 folded the first into Transformation.ensureDecomposed and moved the second to MatrixUtil)
 com/mojang/math/Transformation	toAffine	(Lorg/joml/Matrix4f;)Lcom/mojang/datafixers/util/Pair;	MathFacade1192	toAffine
 org/joml/Matrix3f	svdDecompose	()Lorg/apache/commons/lang3/tuple/Triple;	MathFacade1192	m3SvdDecompose
+# AdvancementTab.drawContents(poseStack) of 1.18-1.19 (1.20: drawContents(graphics, x, y), drawn at the inside's corner instead of a moved stack)
+net/minecraft/client/gui/screens/advancements/AdvancementTab	drawContents	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	drawAdvancementContents	-
