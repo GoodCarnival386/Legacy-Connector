@@ -537,5 +537,9 @@ net/minecraft/world/level/gameevent/GameEvent	PISTON_EXTEND	Lnet/minecraft/world
 net/minecraft/world/level/gameevent/GameEvent	PISTON_CONTRACT	Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/client/gui/screens/TitleScreen	MINECRAFT_LOGO	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/client/gui/components/LogoRenderer.MINECRAFT_LOGO	-	-
 net/minecraft/client/gui/screens/TitleScreen	MINECRAFT_EDITION	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/client/gui/components/LogoRenderer.MINECRAFT_EDITION	-	-
+# Style.FORMATTING_CODEC (1.20.1 probe): 1.21.1's style codec (adds the optional click/hover events)
+net/minecraft/network/chat/Style	FORMATTING_CODEC	Lcom/mojang/serialization/Codec;	-	none	CallGaps1201.styleFormattingCodec
+# DefaultVertexFormat.BLIT_SCREEN: 1.20.1 had position, uv, colour; 1.21.1's is position only. The layer's format in 1.20.1's order (BlitScreenClient1201)
+com/mojang/blaze3d/vertex/DefaultVertexFormat	BLIT_SCREEN	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	BlitScreenClient1201.format
 # the looting chance condition became the enchanted-bonus chance (1.21; the data converter turns random_chance_with_looting into it): a type comparison finds it
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	RANDOM_CHANCE_WITH_LOOTING	Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	RANDOM_CHANCE_WITH_ENCHANTED_BONUS	-	-
