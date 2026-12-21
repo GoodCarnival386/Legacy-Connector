@@ -84,6 +84,7 @@ public class StructureVillagePieces {
         protected int averageGroundLvl = -1;
         /** The ground the village assembly planned this piece on (-1: none); see {@link #mcc$setGroundLevel}. Not saved: placement only. */
         private int mcc$plannedGround = -1;
+        private boolean mcc$plannedSet;
         private int villagersSpawned;
         protected int structureType;
         protected boolean isZombieInfested;
@@ -133,7 +134,7 @@ public class StructureVillagePieces {
             // fresh component asking with that chunk's box only; a component that keeps the average in a field of its own (out of reach of
             // averageGroundLvl) would get one height per chunk and be built in steps (a mod house by water stood 1-2 blocks lower in the
             // chunks over the water). 1.12 asked once, for the first chunk, and kept the answer for every other one.
-            if (mcc$plannedGround >= 0) return mcc$plannedGround;
+            if (mcc$plannedSet) return mcc$legacyLevel(mcc$plannedGround);
             int sum = 0;
             int count = 0;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -149,7 +150,20 @@ public class StructureVillagePieces {
                     }
                 }
             }
-            return count == 0 ? -1 : sum / count;
+            return count == 0 ? -1 : mcc$legacyLevel(sum / count);
+        }
+
+        /**
+         * A negative average ground level means "no ground" to a 1.12 building. Ground below y 0 (a flat world, the lowered 1.18+ terrain) is
+         * answered as 0 and the piece's heights shifted by the difference ({@code mcc$yBias}, taken off by {@code getYWithOffset}).
+         */
+        private int mcc$legacyLevel(int level) {
+            if (level >= 0) {
+                this.mcc$yBias = 0;
+                return level;
+            }
+            this.mcc$yBias = -level;
+            return 0;
         }
 
         protected static boolean canVillageGoDeeper(StructureBoundingBox structurebb) {
@@ -273,8 +287,9 @@ public class StructureVillagePieces {
 
         /** The ground height the component builds from (set when the village assembly already placed it on its street). */
         public void mcc$setGroundLevel(int y) {
-            this.averageGroundLvl = y;
+            if (y >= 0) this.averageGroundLvl = y; // below 0 the building asks (getAverageGroundLevel) and gets the shifted level
             this.mcc$plannedGround = y;
+            this.mcc$plannedSet = true;
         }
     }
 
