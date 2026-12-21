@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -250,5 +251,24 @@ class CompatBufferBuilderTest {
         assertArrayEquals(new int[] {1, 0}, CompatBufferBuilder.quadOrder(it.unimi.dsi.fastutil.ints.IntArrayList.of(4, 5, 6, 6, 7, 4, 0, 1, 2, 2, 3, 0), 2, 4));
         assertNull(CompatBufferBuilder.quadOrder(it.unimi.dsi.fastutil.ints.IntArrayList.of(0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7), 2, 4));
         assertNull(CompatBufferBuilder.quadOrder(it.unimi.dsi.fastutil.ints.IntArrayList.of(0, 1, 2, 2, 3, 0), 2, 4));
+    }
+
+    /**
+     * 1.16.5's opened members a mod uses next to its raw writes: {@code vertices} counts what was written (the mod takes {@code vertices - 1} as the
+     * index of the vertex it just wrote), {@code ensureCapacity} has nothing to grow, and Forge's {@code getVertexBuilder()} is the builder itself.
+     */
+    @Test
+    void the1165VertexCounterCapacityAndVertexBuilderAnswerAs1165Did() {
+        CompatBufferBuilder builder = new CompatBufferBuilder(256);
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        builder.ensureCapacity(DefaultVertexFormat.POSITION.getVertexSize());
+        builder.vertex(0.0, 0.0, 0.0);
+        builder.endVertex();
+        assertEquals(1, builder.vertices);
+        builder.vertex(1.0, 0.0, 0.0);
+        builder.endVertex();
+        assertEquals(2, builder.vertices);
+        assertSame(builder, builder.getVertexBuilder());
+        builder.discard();
     }
 }

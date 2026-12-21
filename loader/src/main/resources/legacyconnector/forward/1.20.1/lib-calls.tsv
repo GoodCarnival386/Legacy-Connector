@@ -180,6 +180,10 @@ mezz/jei/api/helpers/IPlatformFluidHelper	create	(Lnet/minecraft/world/level/mat
 mezz/jei/api/helpers/IPlatformFluidHelper	create	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;	JeiCompat	createFluid	(Lmezz/jei/api/helpers/IPlatformFluidHelper;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;
 mezz/jei/api/gui/builder/IRecipeSlotBuilder	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IRecipeSlotBuilder;	JeiCompat	addFluidStack	(Lmezz/jei/api/gui/builder/IRecipeSlotBuilder;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IRecipeSlotBuilder;
 mezz/jei/api/gui/builder/IIngredientAcceptor	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;	JeiCompat	addFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Ljava/lang/Object;
+# JEI 15's IngredientSupplierHelper answered its IIngredientSupplier (gone in JEI 19, whose helper answers RecipeIngredientSupplier, an API IIngredientSupplier:
+# lib-classes.tsv), read through JeiCompat
+mezz/jei/library/util/IngredientSupplierHelper	getIngredientSupplier	(Ljava/lang/Object;Lmezz/jei/api/recipe/category/IRecipeCategory;Lmezz/jei/api/runtime/IIngredientManager;)Lmezz/jei/api/ingredients/IIngredientSupplier;	JeiCompat	ingredientSupplier	(Ljava/lang/Object;Lmezz/jei/api/recipe/category/IRecipeCategory;Lmezz/jei/api/runtime/IIngredientManager;)Ljava/lang/Object;
+mezz/jei/api/ingredients/IIngredientSupplier	getIngredients	(Lmezz/jei/api/recipe/RecipeIngredientRole;)Ljava/util/Collection;	JeiCompat	supplierIngredients	(Ljava/lang/Object;Lmezz/jei/api/recipe/RecipeIngredientRole;)Ljava/util/Collection;
 mezz/jei/api/registration/ISubtypeRegistration	useNbtForSubtypes	([Lnet/minecraft/world/item/Item;)V	JeiCompat	useNbtForSubtypes	-
 # Architectury 13: FluidStack carries a component patch, not a tag
 dev/architectury/fluid/FluidStack	getTag	()Lnet/minecraft/nbt/CompoundTag;	ArchitecturyCompat	fluidGetTag	(Ljava/lang/Object;)Lnet/minecraft/nbt/CompoundTag;
@@ -805,3 +809,5 @@ mezz/jei/api/gui/handlers/IGuiProperties	getGuiXSize	()I	=	guiXSize
 mezz/jei/api/gui/handlers/IGuiProperties	getGuiYSize	()I	=	guiYSize
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenWidth	()I	=	screenWidth
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenHeight	()I	=	screenHeight
+# LWJGL 3.2's MemoryUtil.memFree(PointerBuffer): 3.3 frees any CustomBuffer (PointerBuffer is one)
+org/lwjgl/system/MemoryUtil	memFree	(Lorg/lwjgl/PointerBuffer;)V	LwjglCompat	memFree	-

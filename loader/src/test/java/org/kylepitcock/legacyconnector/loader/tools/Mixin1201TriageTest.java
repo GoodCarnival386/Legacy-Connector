@@ -119,6 +119,56 @@ class Mixin1201TriageTest {
     }
 
     @Test
+    void anAccessorWhoseTargetChangedStaticnessIsListed() throws Exception {
+        // a 1.16 static method that 1.21.1 declares as an instance method (HttpTexture.processLegacySkin), reached by a static @Invoker
+        ClassNode host = new ClassNode();
+        host.version = Opcodes.V17;
+        host.access = Opcodes.ACC_PUBLIC;
+        host.name = "net/minecraft/client/renderer/texture/HttpTexture";
+        host.superName = "java/lang/Object";
+        host.methods.add(new MethodNode(Opcodes.ACC_PRIVATE, "processLegacySkin", "(I)I", null, null));
+        host.methods.add(new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "setNoAlpha", "(I)V", null, null));
+        host.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "LEGACY_SIZE", "I", null, null));
+        Path index = tmp.resolve("classes/net/minecraft/client/renderer/texture");
+        Files.createDirectories(index);
+        try (OutputStream o = Files.newOutputStream(index.resolve("HttpTexture.class"))) {
+            o.write(bytes(host));
+        }
+        Mixin1201Triage.loadIndex(tmp.resolve("classes"));
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V17;
+        n.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        n.name = "dev/example/mixin/HttpTextureAccess";
+        n.superName = "java/lang/Object";
+        AnnotationNode m = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        m.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType("net/minecraft/client/renderer/texture/HttpTexture")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(m));
+        for (String[] inv : new String[][] {{"processLegacySkin", "(I)I"}, {"setNoAlpha", "(I)V"}}) {
+            MethodNode mn = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "call$" + inv[0], inv[1], null, null);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            a.values = new ArrayList<>(List.of("value", inv[0]));
+            mn.visibleAnnotations = new ArrayList<>(List.of(a));
+            n.methods.add(mn);
+        }
+        // an instance accessor of a static field: Mixin accepts that shape (it refuses only static accessors of instance members), so it is not listed
+        MethodNode field = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getLegacySize", "()I", null, null);
+        AnnotationNode fa = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        fa.values = new ArrayList<>(List.of("value", "LEGACY_SIZE"));
+        field.visibleAnnotations = new ArrayList<>(List.of(fa));
+        n.methods.add(field);
+        Path j = tmp.resolve("skins.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(j))) {
+            put(z, "dev/example/mixin/HttpTextureAccess.class", bytes(n));
+            put(z, "example.mixins.json", "{\"package\":\"dev.example.mixin\",\"client\":[\"HttpTextureAccess\"]}".getBytes(StandardCharsets.UTF_8));
+        }
+        Mixin1201Triage.Stats st = new Mixin1201Triage.Stats();
+        Mixin1201Triage.triage(j, st);
+        assertEquals(0, st.memberMissing);
+        assertEquals(1, st.staticMismatch.size(), st.staticMismatch.toString());
+        assertTrue(st.machine.contains("@STATIC\tskins.jar\tnet/minecraft/client/renderer/texture/HttpTexture.processLegacySkin\tInvoker\tstatic->instance"), st.machine.toString());
+    }
+
+    @Test
     void parsesHelpers() {
         assertArrayEquals(new int[] {5, 0, 1}, Mixin1201Triage.droppedCounts("5 mixin injection(s), 0 injection point(s) and 1 mixin class(es) were dropped"));
         assertArrayEquals(new int[] {0, 0, 0}, Mixin1201Triage.droppedCounts(null));

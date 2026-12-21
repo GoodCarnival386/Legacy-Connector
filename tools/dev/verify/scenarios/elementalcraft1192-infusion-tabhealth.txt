@@ -9,9 +9,17 @@ wait 40
 expect ^INFUSIONS [1-9]\d*$ :: (function(){var n=0;var it=mc.level.getRecipeManager().getRecipes().iterator();while(it.hasNext()){var h=it.next();var t=h.value().getType();var k=Java.type('net.minecraft.core.registries.BuiltInRegistries').RECIPE_TYPE.getKey(t);if(k!=null&&String(k)=='elementalcraft:infusion')n++;}return 'INFUSIONS '+n;})()
 cmd /scoreboard objectives add hp health
 cmd /scoreboard objectives setdisplay list hp
+# stand on a block: survival in the air above the flat world is a fall to death (the tab list then rightly shows 0)
+# no natural regeneration: with a full food bar the 5 damage heals back within the wait
+cmd /gamerule naturalRegeneration false
+cmd /setblock 0 149 0 minecraft:stone
+cmd /tp @s 0.5 150 0.5
+wait 10
 cmd /gamemode survival
 cmd /damage @s 5
 wait 60
 expect ^HEALTH last=1[0-9] display=1[0-9]$ :: (function(){var P=Java.type('org.kylepitcock.legacyconnector.v1_19_2.migrate.PlayerInfo1192');var info=mc.getConnection().getPlayerInfo(mc.player.getUUID());return 'HEALTH last='+P.getLastHealth(info)+' display='+P.getDisplayHealth(info);})()
 cmd /gamemode creative
-logabsent (Exception|Error)[^\n]*(elementalcraft|PlayerInfo1192)
+# errors in the mod's code or the layer's getter; the mod's own missing pipe-upgrade model warning (it asks a model for every upgrade type,
+# the valve ships only open/close variants; Forge 1.19.2's model bakery logs the same) is not one
+logabsent (Exception|Error)[^\n]*(sirttas|PlayerInfo1192)|(sirttas|PlayerInfo1192)[^\n]*(Exception|Error)

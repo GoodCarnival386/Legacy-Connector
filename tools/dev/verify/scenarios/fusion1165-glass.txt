@@ -13,6 +13,8 @@ cmd /tp @s 0.5 149 0.5 0 10
 cmd /fill -1 149 3 1 151 3 connectedglass:borderless_glass
 wait 40
 expect ^sprites [1-9][0-9]* fusion [1-9][0-9]*$ :: (function(){ var m=mc.getModelManager().getAtlas(Java.type('net.minecraft.client.renderer.texture.TextureAtlas').LOCATION_BLOCKS).texturesByName; var n=0, f=0, other=''; m.forEach(function(k, v){ var s=String(k); if (s.indexOf('connectedglass:borderless_glass/borderless_glass_sub_texture')!=0) return; n++; if (/fusion/.test(v.getClass().getName())) f++; else other=v.getClass().getName(); }); return 'sprites '+n+' fusion '+f+(other?' other '+other:''); })()
+# the block's baked model is Fusion's own and textured (a failed bake leaves the missing model, whose particle sprite is missingno)
+expect ^model ok connectedglass: :: (function(){ var B=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var R=Java.type('net.minecraft.resources.ResourceLocation'); var st=B.BLOCK.get(R.parse('connectedglass:borderless_glass')).defaultBlockState(); var m=mc.getBlockRenderer().getBlockModel(st); if (m===mc.getModelManager().getMissingModel()) return 'missing model'; return 'model ok '+m.getParticleIcon().contents().name(); })()
 expect Player :: mc.player == null ? "none" : "Player"
 shot fusion1165-glass
 logabsent NoSuchMethodError
@@ -21,3 +23,6 @@ logabsent AbstractMethodError
 logabsent Image connectedglass
 logabsent NoSuchFieldException: ister
 logabsent ClientRegistrationHandler
+# a model a mod failed to bake (the layer logs the innermost cause once, vanilla only the wrapper's message)
+logabsent failed to bake; the cause under
+logabsent Unable to bake model

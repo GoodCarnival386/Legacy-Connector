@@ -90,31 +90,110 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
         return resolved;
     }
 
+    /**
+     * Forge 1.19.2's {@code getResource(name)} ({@code PathResourcePack}, renamed to this class in 1.19.3): the stream of the file at
+     * {@link #resolve resolve(name)}. Subclasses override it to serve their files another way, calling it for the plain answer.
+     */
+    protected java.io.InputStream getResource(String name) throws java.io.IOException {
+        Path path = resolve(name);
+        if (!java.nio.file.Files.exists(path)) throw new java.io.FileNotFoundException("Can't find resource " + name + " at " + getSource());
+        return java.nio.file.Files.newInputStream(path, java.nio.file.StandardOpenOption.READ);
+    }
+
+    /**
+     * Whether a subclass overrides {@link #resolve} (Forge 1.19.2-1.20.1 read every file through it: a pack over a jar or an archive maps paths there)
+     * or 1.19.2's {@link #getResource(String)}: then this class reads through them, as Forge did. Packs that override neither read through 1.21.1's
+     * superclass, which reads the same root.
+     */
+    private static final ClassValue<Boolean> READS_THROUGH_LEGACY = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != PathPackResources.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                    if (m.getName().equals("resolve") && java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[] {String[].class})) return true;
+                    if (m.getName().equals("getResource") && java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[] {String.class})) return true;
+                }
+            }
+            return false;
+        }
+    };
+
+    private boolean readsThroughLegacy() {
+        return READS_THROUGH_LEGACY.get(getClass());
+    }
+
     /*
      * Forge 1.20.1 declared these on this class (mods' mixins inject into them, and Mixin only finds methods the target declares itself). The 1.21.1 vanilla
-     * superclass reads the same root, so each one is the superclass's own answer.
+     * superclass reads the same root, so each one is the superclass's own answer, unless a subclass maps paths itself (readsThroughLegacy).
      */
 
     @Override
     public net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> getRootResource(String... paths) {
-        return super.getRootResource(paths);
+        if (!readsThroughLegacy()) return super.getRootResource(paths);
+        return legacyFile(String.join("/", paths));
     }
 
     @Override
     public net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> getResource(net.minecraft.server.packs.PackType type,
             net.minecraft.resources.ResourceLocation location) {
-        return super.getResource(type, location);
+        if (!readsThroughLegacy()) return super.getResource(type, location);
+        return legacyFile(String.join("/", getPathFromLocation(type, location)));
+    }
+
+    /** A file read as Forge did: present when {@link #resolve} finds it, opened through {@link #getResource(String)}. */
+    private net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> legacyFile(String name) {
+        if (name.contains("..")) return null;
+        try {
+            if (!java.nio.file.Files.exists(resolve(name))) return null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+        return () -> getResource(name);
     }
 
     @Override
     public void listResources(net.minecraft.server.packs.PackType type, String namespace, String path,
             net.minecraft.server.packs.PackResources.ResourceOutput output) {
-        super.listResources(type, namespace, path, output);
+        if (!readsThroughLegacy()) {
+            super.listResources(type, namespace, path, output);
+            return;
+        }
+        // Forge 1.19.2-1.20.1: walk resolve(type folder, namespace) below the path; metadata files are read beside their file
+        Path root = resolve(type.getDirectory(), namespace).toAbsolutePath();
+        Path start = root.resolve(path);
+        if (!java.nio.file.Files.isDirectory(start)) return;
+        try (java.util.stream.Stream<Path> files = java.nio.file.Files.walk(start)) {
+            files.filter(java.nio.file.Files::isRegularFile).forEach(file -> {
+                String rel = root.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/");
+                if (rel.endsWith(".mcmeta")) return;
+                net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryBuild(namespace, rel);
+                if (id == null) {
+                    LOGGER.warn("Invalid path in pack: {}:{}, ignoring", namespace, rel);
+                    return;
+                }
+                String name = type.getDirectory() + "/" + namespace + "/" + rel;
+                output.accept(id, () -> getResource(name));
+            });
+        } catch (java.io.IOException | RuntimeException e) {
+            LOGGER.warn("Failed to list path {} in pack {}", start, packId(), e);
+        }
     }
 
     @Override
     public java.util.Set<String> getNamespaces(net.minecraft.server.packs.PackType type) {
-        return super.getNamespaces(type);
+        if (!readsThroughLegacy()) return super.getNamespaces(type);
+        java.util.Set<String> out = new java.util.HashSet<>();
+        Path root = resolve(type.getDirectory());
+        if (!java.nio.file.Files.isDirectory(root)) return out;
+        try (java.util.stream.Stream<Path> dirs = java.nio.file.Files.list(root)) {
+            dirs.filter(java.nio.file.Files::isDirectory).forEach(dir -> {
+                String name = dir.getFileName().toString().replace(dir.getFileSystem().getSeparator(), "");
+                if (net.minecraft.resources.ResourceLocation.isValidNamespace(name)) out.add(name);
+            });
+        } catch (java.io.IOException | RuntimeException e) {
+            LOGGER.warn("Failed to list namespaces of pack {}", packId(), e);
+        }
+        return out;
     }
 
     /** Forge 1.20.1's split of a location into path elements: the pack type's folder, the namespace, then the path's parts. */

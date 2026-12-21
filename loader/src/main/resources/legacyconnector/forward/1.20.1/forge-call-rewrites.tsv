@@ -199,6 +199,10 @@ java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang
 java/lang/Class.getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetConstructor
 java/lang/Class.getDeclaredConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	Early.classGetDeclaredConstructor
 java/lang/Class.getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;	Early.classGetDeclaredField
+# the registry key constants of Registry, which 1.19.3 moved to Registries and BuiltInRegistries, listed with Registry's own fields (a script engine builds
+# its name-to-object wrappers from them: KubeJS)
+java/lang/Class.getDeclaredFields()[Ljava/lang/reflect/Field;	Early.classGetDeclaredFields
+java/lang/Class.getFields()[Ljava/lang/reflect/Field;	Early.classGetFields
 # a mod's @Mod annotation, which the translator moved to the generated <Main>_LcModEntry, read from the main class (LibX's ModX)
 java/lang/Class.getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	Early.classGetAnnotation
 java/lang/Class.isAnnotationPresent(Ljava/lang/Class;)Z	Early.classIsAnnotationPresent
@@ -324,3 +328,6 @@ net/neoforged/neoforgespi/locating/IModFile.getProvider()Llegacyconnector/v1_20_
 net/neoforged/fml/loading/FMLLoader.getNameFunction(Ljava/lang/String;)Ljava/util/Optional;	Early.nameFunction
 # Forge 36-40 KeyBindingMap/KeyMappingLookup.lookupActive: the first active binding of the key (NeoForge's getAll lists them, active modifier first)
 net/neoforged/neoforge/client/settings/KeyMappingLookup.lookupActive(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	keyLookupActive
+# Forge's ForgeEventFactory.gatherCapabilities(type, provider[, parent]) (a mod's own level or chunk class gathers its capabilities when made)
+net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities
+net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities

@@ -377,7 +377,10 @@ net/minecraft/client/renderer/entity/ItemRenderer	SPYGLASS_IN_HAND_MODEL	Lorg/ky
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_LOCATION	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	MISSING_MODEL_VARIANT	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_VARIANT	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	-	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/world/level/gameevent/GameEvent	ENTITY_ROAR	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
-net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round9ClientCompat.positionColorTexShader
+# DefaultVertexFormat.POSITION_COLOR_TEX (removed in 1.20.5): the layer's format in 1.20.1's element order (position, colour, uv); a reordered stand-in fed
+# programs of another order the wrong attributes
+com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_COLOR_TEX	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	PositionColorTexClient1201.format
+net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	PositionColorTexClient1201.shaderShard
 net/minecraft/client/gui/components/toasts/Toast	TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	Round9ClientCompat.toastTexture
 net/neoforged/neoforge/common/Tags$Items	GLASS_WHITE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
 net/neoforged/neoforge/common/Tags$Items	GLASS_ORANGE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
@@ -457,6 +460,7 @@ net/minecraft/core/registries/BuiltInRegistries	ROOT_REGISTRY_NAME	Lnet/minecraf
 net/minecraft/server/packs/FilePackResources	SPLITTER	Lcom/google/common/base/Splitter;	-	none	Round11ClientCompat.filePackSplitter
 net/minecraft/server/level/ChunkHolder	UNLOADED_LEVEL_CHUNK	Lcom/mojang/datafixers/util/Either;	-	none	Round11Compat.unloadedLevelChunk
 net/minecraft/client/gui/components/AbstractWidget	WIDGETS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	Round12ClientCompat.widgetsLocation
+net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip	TEXTURE_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	Round12ClientCompat.bundleLocation
 net/minecraft/world/item/ArmorItem	ARMOR_MODIFIER_UUID_PER_TYPE	Ljava/util/EnumMap;	-	none	Round12Compat.armorModifierUuids
 net/minecraft/world/level/block/entity/Hopper	INSIDE	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	Round12Compat.hopperInside
 net/minecraft/client/renderer/RenderStateShard	RENDERTYPE_ARMOR_GLINT_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER	-	-
@@ -512,7 +516,7 @@ net/neoforged/neoforge/client/model/data/MultipartModelData	PROPERTY	Lnet/neofor
 # block program (BLOCK format) -> rendertype_translucent (same format and samplers); new_entity -> rendertype_entity_translucent (NEW_ENTITY format)
 net/minecraft/client/renderer/RenderStateShard	BLOCK_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
 net/minecraft/client/renderer/RenderStateShard	NEW_ENTITY_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_ENTITY_TRANSLUCENT_SHADER	-	-
-net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	Round7ClientCompat.positionColorTexShader
+net/minecraft/client/renderer/RenderStateShard	POSITION_COLOR_TEX_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	PositionColorTexClient1201.shaderShard
 # --- END ATM8 client gaps
 # Forge's static brewing recipe list (a static @Accessor reads it); NeoForge keeps a registry per server: the layer's list of legacy brewing recipes
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	recipes	Ljava/util/List;	-	none	LegacyBrewing.recipes
@@ -533,3 +537,9 @@ net/minecraft/world/level/gameevent/GameEvent	PISTON_EXTEND	Lnet/minecraft/world
 net/minecraft/world/level/gameevent/GameEvent	PISTON_CONTRACT	Lnet/minecraft/world/level/gameevent/GameEvent;	BLOCK_DEACTIVATE	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/client/gui/screens/TitleScreen	MINECRAFT_LOGO	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/client/gui/components/LogoRenderer.MINECRAFT_LOGO	-	-
 net/minecraft/client/gui/screens/TitleScreen	MINECRAFT_EDITION	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/client/gui/components/LogoRenderer.MINECRAFT_EDITION	-	-
+# Style.FORMATTING_CODEC (1.20.1 probe): 1.21.1's style codec (adds the optional click/hover events)
+net/minecraft/network/chat/Style	FORMATTING_CODEC	Lcom/mojang/serialization/Codec;	-	none	CallGaps1201.styleFormattingCodec
+# DefaultVertexFormat.BLIT_SCREEN: 1.20.1 had position, uv, colour; 1.21.1's is position only. The layer's format in 1.20.1's order (BlitScreenClient1201)
+com/mojang/blaze3d/vertex/DefaultVertexFormat	BLIT_SCREEN	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	BlitScreenClient1201.format
+# the looting chance condition became the enchanted-bonus chance (1.21; the data converter turns random_chance_with_looting into it): a type comparison finds it
+net/minecraft/world/level/storage/loot/predicates/LootItemConditions	RANDOM_CHANCE_WITH_LOOTING	Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	RANDOM_CHANCE_WITH_ENCHANTED_BONUS	-	-

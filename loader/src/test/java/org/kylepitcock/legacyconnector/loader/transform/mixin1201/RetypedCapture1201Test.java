@@ -458,4 +458,29 @@ class RetypedCapture1201Test {
         assertEquals("(I" + LEGACY_MATERIAL + TRIM_TAIL + ")I", h.desc);
         assertTrue(counts.notes.stream().noneMatch(n -> n.contains("converted back")), counts.notes.toString());
     }
+
+    private static final String REPOSITORY = "net/minecraft/server/packs/repository/PackRepository";
+    private static final String SOURCES = "[Lnet/minecraft/server/packs/repository/RepositorySource;";
+    private static final String LEGACY_SOURCES = "[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;";
+    private static final String CALLBACK = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+
+    @Test
+    void constructorSourcesTakenInTheOldShapeAreViewedFromThe1211Ones() {
+        // a 1.16 mod's @Inject(method = "<init>([RepositorySource;)V", at = TAIL) taking (IPackFinder[], CallbackInfo); IPackFinder is the stand-in now
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "addPack", "(" + LEGACY_SOURCES + CALLBACK + ")V", null, null);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("<init>(" + SOURCES + ")V"))));
+        m.visibleAnnotations = new ArrayList<>(List.of(a));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxLocals = 3;
+        m.maxStack = 1;
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(mixin(m), List.of(REPOSITORY), single(REPOSITORY, "<init>", "(" + SOURCES + ")V"), java.util.Map.of(), counts),
+                counts.notes.toString());
+        assertEquals("(" + SOURCES + CALLBACK + ")V", m.desc);
+        var call = (org.objectweb.asm.tree.MethodInsnNode) m.instructions.getFirst().getNext();
+        assertEquals("legacySources", call.name);
+    }
 }

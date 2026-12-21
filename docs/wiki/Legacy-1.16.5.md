@@ -188,6 +188,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Multi-texturing: GL 1.x texture environments (2026-12-21) | 1.16 drew a format with texture coordinates for units 1 and 2 (a mod's own `VertexFormatElement(1/2, FLOAT, UV, 2)`) by GL's texture units: each unit samples its texture through its texture matrix and combines it with the result before it by its `glTexEnv` mode (modulate, replace, decal, blend, add, or `GL_COMBINE` with its own functions, sources and operands). The layer keeps each unit's environment (`TexEnv1165`: `glTexEnvi/f/fv`, `glGetTexEnvi`, `GL_TEXTURE_2D` per unit, `enable/disableTexture`), and such a format's fixed-function program (`legacy_ff_multi.fsh`, float coordinate sets read as `vec2 UV1/UV2`) samples units 0 to 2 and runs the chain. A mod's own render type with that format draws with the program (no core shader samples those sets); a raw-shard type's alpha shard sets the alpha test as 1.16's did (on with `GL_GREATER cutoff`, off for none; the clear switches it off). | Xaero's World Map: the lit map (`MAP_WITH_LIGHT`: tile texture on three units, unit 0 subtracts the light from the brightness, unit 1 adds it back, unit 2 modulates) draws its tiles; scenario xaeromap1165-lit (local GPU). Not reached: the plain type (`MAP_NO_LIGHT`), since every tile of the test world records light. Driver check: 24 multi-texture attribute sets link. |
 | A builder's queued draws and its raw elements (2026-12-21) | A 1.16 `BufferBuilder` queued each `finishDrawing()` and `WorldVertexBufferUploader.draw` took the oldest (a renderer that ends one draw per texture in one builder, then binds and draws each in turn): the layer keeps that queue (`Render1182`, `popNextBuffer`, `vertexCounts`). Raw element writes (`putFloat/putShort/putByte(offset, v)`, `nextElement()`) after a typed `pos(...)` continue that vertex from the first element it still lacks, as 1.16's element index did, and an element of the mod's own goes into the game's builder through NeoForge's `misc(element, data)` (implemented on the game's builder, which kept the no-op). | Xaero's lit map tiles (position + three float coordinate sets per vertex). Vertex1165PopTest (three queued draws, oldest first). |
 | Coremod patches found by a call's old descriptor (2026-12-21) | A JS coremod that places its hook before or after a vanilla call it finds by owner, name and descriptor looked for the old descriptor and silently patched nothing. Calls whose descriptor changed while the value on top of the stack stayed are listed (`JsCoremods1201.CALL_DESCRIPTORS`): `GameRenderer.render(FJZ)V` is `render(DeltaTracker, boolean)`, still called once per frame from `Minecraft.runTick` with `renderLevel` on top. | Xaero's World Map hands the client world to its map from that hook: without it the map screen stayed on "Preparing World Map...". JsCoremodCallDescriptor1201Test. |
+| BYG in the ATM6 pack (2026-12-20) | Oh The Biomes You'll Go 1.3.5 stopped the ATM6 pack at bootstrap and then failed its own loading; five generic causes. A register hook that answers another block than vanilla built (BYG's end stone) leaves vanilla's object never registered: the block registry's freeze leaves such replaced objects out instead of failing (`ReplacedRegistrations`, all versions). A mixin config that leaves one of its package's accessor interfaces unlisted while the mod calls it (an illegal classload on 1.21.1's Mixin) gets it listed. `@Accessor` setters into a field of a layer stand-in (1.16's `FillerBlockType.NETHERRACK`, now a static final of `OrePredicates1171`) get `@Mutable`, as setters into game classes do. 1.16's `Structure.STEP` is declared on the stand-in itself (Mixin does not look at a superclass's fields). Before a world, the built-in biome registry answers the game's own biomes by key (`BIOME.getKey(BIOME.getOrThrow(Biomes.BEACH))`). Scenario `byg1165-end-stone` (client: PASS). |
 
 ## Known limits
 
@@ -408,7 +409,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   per structure set for all dimensions alike.
 - 1.16 biome layers (`newbiome.area`, `newbiome.layer`, `newbiome.context`) are stand-ins with 1.16's algorithms (round 5), so a mod's own layer
   stack runs as it did. In a mod dimension its biome source answers from it; in the overworld a 1.16 world type's biomes join through the climate-based
-  biome placement (each next to its nearest vanilla climate), not by the mod's layer layout.
+  biome placement (each next to its nearest vanilla climate), not by the mod's layer layout. A mod's mixin of a vanilla layer (abnormals_core's
+  `HillsLayerMixin`, which hands out the hill variants mods register through its `BiomeUtil.addHillBiome`) applies to the stand-in: the class table
+  moves its target there, and its selectors and injection points name the stand-in's own types (`Context`, `Area`; loss row 103). Layer values are
+  1.16 biome numbers: as in 1.16, a biome's raw id in the biome registry (`getId`/`byId`) and `Biomes.byId` (Forge 36's `getKeyFromID`) answer
+  them for mods' biomes too (`LegacyBiomeIds1165`). In the vanilla overworld (no layer stack there) each placed biome's hill variant is asked from
+  the layer once and takes the biome's points on hilly terrain ([World generation](World-Generation.md), "Hill variants").
 - A 1.16 mod's own chunk generator (a `ChunkGenerator` or `NoiseChunkGenerator` subclass; 20 jars of the ATM 6 and Modrinth sets) runs inside
   1.21.1's chunk pipeline: its 1.16 overrides (`fillFromNoise`, `buildSurfaceAndBedrock`, `applyCarvers`, `applyBiomeDecoration`, `createBiomes`,
   `createStructures`, `getBaseHeight`, `getBaseColumn`, `getSpawnHeight`, `getMobsAt`) get 1.21.1-shaped bridges (`GeneratorBridge1165`, rows in
@@ -472,13 +478,28 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   code, the step now ends with what it produced and the chunk goes on; the error is logged with its stack once per generator and step, then
   counted, and recorded for the mod (`LegacyGeneratorSteps`, mixin `ChunkStatusTasksLegacyGuardMixin`; every in-place version). Any other
   exception stays as the game has it. Unit test only.
-- A dimension's own grids for vanilla structures. 1.16 spaced each structure by the grid its dimension's settings gave it (Pixelmon's drowned
+- A dimension's own grids for vanilla and mod structures. 1.16 spaced each structure by the grid its dimension's settings gave it (Pixelmon's drowned
   world: ocean ruins, monuments and shipwrecks every 10 chunks); 1.21 spaces a vanilla structure set alike in every dimension. The loader writes
   the grids that differ from 1.16's own beside the dimension (`data/<namespace>/legacyconnector/structure_spacing_1165/<path>.json`, keyed by the
   1.16 structure feature; stronghold rings too), and when that dimension's chunk map makes its structure state, its copy of each such set gets the
   grid, the rest of 1.21's placement kept (frequency, exclusion zone, spread type; `StructureSpacing1165`, mixin
-  `ChunkMapStructureSpacing1165Mixin`). Grids equal to 1.16's own keep 1.21's, as the overworld does. Settings that only code registers are not
-  covered. Unit and loader tests; not seen in a client (Pixelmon 9.1.13, the one such dimension in the test sets, does not construct here yet).
+  `ChunkMapStructureSpacing1165Mixin`). Grids equal to 1.16's own keep 1.21's, as the overworld does. Mods' structures go the same way: a mod
+  structure has one set (its grid registered in code, or the first dimension's), and each dimension whose settings space it otherwise gets its own
+  copy of that set (loss row 100). Settings that only code registers are not covered. Unit and loader tests; the vanilla grids are covered by
+  the client scenario `pixelmon1165-worldgen` (passes); mod grids are not seen in a client.
+  Settings a mod gives one generator at world load (an `@Accessor @Mutable` setter of the generator's `settings` field: YUNG's API, Repurposed
+  Structures and IDAS copy a TerraForged generator's settings per dimension) stay with that generator: `getSettings()` answers them
+  (`Structures1171.setSettings`, `$get$`/`$set$settings` rows in forward/1.17.1 mc-calls.tsv), and as in 1.16's `createStructures` a 1.16/1.17
+  structure does not start in a dimension whose generator's own settings leave its feature out (`ConfiguredStructureFeature1171.findGenerationPoint`).
+  Their grids do not change that dimension's structure sets. Unit test (`GeneratorSettings1171Test`); not seen in a world.
+- A superflat world's 1.16 structures. 1.16 built the flat biome with the configured structure (`FlatLevelGeneratorSettings.STRUCTURE_FEATURES`) of
+  each feature the world's settings listed, and mods added theirs at world load (Structure Gel replaces the map with a copy holding its structure,
+  then adds its structures to every superflat world's settings). A write of the map now reaches the layer's superflat map (`$put$STRUCTURE_FEATURES`,
+  `Structures1165.setFlatStructureFeatures`); each superflat settings object answers its own 1.16 list (`structureSettings()`: the features of the
+  sets its `structure_overrides` names, all when it names none; `FlatStructures1165`), and after the mods' world load handlers (lowest priority) the
+  structure sets holding the listed, mapped structures join that level's sets, placed in the flat biome as 1.16 had it (loss row 54's biome hook).
+  1.16 needed a second load for the flat biome to carry what a mod added at world load; the layer places them from the first. Unit tests
+  (`FlatStructures1165Test`); not seen in a world.
 - Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
   after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
   there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario

@@ -295,6 +295,34 @@ class DataConverter1201Test {
 
     @Test
     void patchouliPotionStacksBecomeComponentArguments() {
+        withNativePatchouli(DataConverter1201Test::patchouliPotionStacks);
+    }
+
+    /** A hosted legacy Patchouli parses the stack strings it was written with: the {Potion:...} tag stays. */
+    @Test
+    void patchouliPotionStacksStayForAHostedLegacyPatchouli() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = id -> false;
+        try {
+            String path = "data/m/patchouli_books/guide/en_us/entries/potion.json";
+            String legacy = "{\"icon\":\"minecraft:potion{Potion:'m:drink'}\"}";
+            same(legacy, one(path, legacy, path));
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void withNativePatchouli(Runnable check) {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = "patchouli"::equals;
+        try {
+            check.run();
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void patchouliPotionStacks() {
         String path = "assets/m/patchouli_books/guide/en_us/entries/potion.json";
         same("""
                 {"icon":"minecraft:potion[minecraft:potion_contents={potion:\\\"m:drink\\\"}]",
@@ -308,6 +336,10 @@ class DataConverter1201Test {
 
     @Test
     void patchouliPotionStackListsConvertEachStack() {
+        withNativePatchouli(DataConverter1201Test::patchouliPotionStackLists);
+    }
+
+    private static void patchouliPotionStackLists() {
         String path = "assets/m/patchouli_books/guide/en_us/entries/potions.json";
         same("""
                 {"pages":[{"type":"patchouli:spotlight",
@@ -1279,5 +1311,32 @@ class DataConverter1201Test {
         String out = r.toString();
         assertTrue(out.contains("\"blocks\":\"#m:rock_candies\""), out);
         assertFalse(out.contains("\"tag\""), out);
+    }
+
+    /** Lithostitched modifiers: the whole mod predicate (any_of, not, nested all_of) is the file's NeoForge condition (ATM9: ctov's byg and croptopia add-ons). */
+    @Test
+    void lithostitchedPredicatesBecomeConditions() {
+        String path = "data/ctov/lithostitched/worldgen_modifier/byg/beach.json";
+        JsonObject o = one(path, "{\"type\":\"lithostitched:add_structure_set_entries\",\"predicate\":{\"type\":\"lithostitched:all_of\",\"predicates\":["
+                + "{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"ctov\"},{\"type\":\"lithostitched:any_of\",\"predicates\":["
+                + "{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"byg\"},{\"type\":\"lithostitched:not\",\"predicate\":"
+                + "{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"terralith\"}}]}]}}", path).getAsJsonObject();
+        same("[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"ctov\"},{\"type\":\"neoforge:or\",\"values\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"byg\"},"
+                + "{\"type\":\"neoforge:not\",\"value\":{\"type\":\"neoforge:mod_loaded\",\"modid\":\"terralith\"}}]}]", o.get("neoforge:conditions"));
+        assertTrue(o.has("predicate"), "the mod's own predicate stays");
+    }
+
+    /** An unknown predicate kind: dropped inside all_of (the rest stays required), no condition when it is an alternative or the only predicate. */
+    @Test
+    void lithostitchedUnknownPredicateKinds() {
+        String path = "data/m/lithostitched/worldgen_modifier/x.json";
+        JsonObject a = one(path, "{\"predicate\":{\"type\":\"lithostitched:all_of\",\"predicates\":[{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"a\"},"
+                + "{\"type\":\"other:kind\"}]}}", path).getAsJsonObject();
+        same("[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"a\"}]", a.get("neoforge:conditions"));
+        JsonObject b = one(path, "{\"predicate\":{\"type\":\"lithostitched:any_of\",\"predicates\":[{\"type\":\"lithostitched:mod_loaded\",\"mod_id\":\"a\"},"
+                + "{\"type\":\"other:kind\"}]}}", path).getAsJsonObject();
+        assertTrue(!b.has("neoforge:conditions"));
+        JsonObject c = one(path, "{\"predicate\":{\"type\":\"lithostitched:true\"}}", path).getAsJsonObject();
+        assertTrue(!c.has("neoforge:conditions"));
     }
 }

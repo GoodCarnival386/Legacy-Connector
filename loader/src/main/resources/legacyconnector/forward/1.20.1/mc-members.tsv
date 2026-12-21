@@ -16,7 +16,6 @@ net/minecraft/world/entity/EquipmentSlot$Type	ARMOR	:*	HUMANOID_ARMOR
 net/minecraft/world/level/storage/loot/parameters/LootContextParams	KILLER_ENTITY	:*	ATTACKING_ENTITY
 net/minecraft/world/level/storage/loot/parameters/LootContextParams	DIRECT_KILLER_ENTITY	:*	DIRECT_ATTACKING_ENTITY
 net/minecraft/world/level/storage/loot/LootContext$EntityTarget	KILLER	:*	ATTACKER
-com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_COLOR_TEX	:*	POSITION_TEX_COLOR
 com/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer	release	()V	close
 net/minecraft/network/FriendlyByteBuf$Writer	accept	*	encode
 net/minecraft/network/FriendlyByteBuf$Reader	apply	*	decode
@@ -76,8 +75,6 @@ net/minecraft/util/random/WeightedEntry$Wrapper	getData	*	data
 net/minecraft/world/level/Explosion	getPosition	*	center
 net/minecraft/core/registries/Registries	DECORATED_POT_PATTERNS	:*	DECORATED_POT_PATTERN
 net/minecraft/core/registries/BuiltInRegistries	DECORATED_POT_PATTERNS	:*	DECORATED_POT_PATTERN
-# --- Minecraft 1.21.1 renamed shader getter (used by Palladium TexturedIcon)
-net/minecraft/client/renderer/GameRenderer	getPositionColorTexShader	()Lnet/minecraft/client/renderer/ShaderInstance;	getPositionTexColorShader
 # 2026-11-13 ATM 9 gap round 2: BlockState.neighborChanged is handleNeighborChanged (same parameters)
 net/minecraft/world/level/block/state/BlockState	neighborChanged	*	handleNeighborChanged
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	neighborChanged	*	handleNeighborChanged
@@ -152,3 +149,5 @@ net/minecraft/client/MouseHandler	lastMouseEventTime	:D	lastHandleMovementTime
 net/minecraft/server/commands/LocateCommand	ERROR_FAILED	:Lcom/mojang/brigadier/exceptions/DynamicCommandExceptionType;	ERROR_STRUCTURE_NOT_FOUND
 # the server list ping's listener captured pingServer's ServerData as "data"; 1.21.1 names the parameter serverData (a mixin's shadow of the capture)
 net/minecraft/client/multiplayer/ServerStatusPinger$1	val$data	:*	val$serverData
+# --- 1.20.1 probe: LevelRenderer.playingRecords (record sounds by jukebox position) is playingJukeboxSongs
+net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs

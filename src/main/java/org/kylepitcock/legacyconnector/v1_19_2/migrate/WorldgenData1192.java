@@ -64,6 +64,15 @@ public final class WorldgenData1192 {
     }
 
     /** The mod a loss of {@code id} is counted on: the mod whose code registered it, else the id's namespace. */
+    /** Whether a 1.16 mod made this biome (its features are its own objects: {@link #ownFeatures1165}). */
+    public static boolean madeBy1165(ResourceLocation biome) {
+        try {
+            return "1.16.5".equals(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(lossOwner(biome)));
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     static String lossOwner(ResourceLocation id) {
         String mod = REGISTERED_BY.get(id);
         return mod != null ? mod : id.getNamespace();

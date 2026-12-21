@@ -641,7 +641,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         e.mcc$local_width = v;
         var host = e.mcc$host();
         if (host != null) host.mcc$setSize(v, mcc$get$height(e));
-        else if (e.mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.setWidth(e.mcc$entity, v);
+        else if (e.mcc$entity != null) org.kylepitcock.legacyconnector.core.LegacyEntitySizes.setWidth(e.mcc$entity, v);
     }
 
     public static float mcc$get$height(Entity e) {
@@ -653,7 +653,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         e.mcc$local_height = v;
         var host = e.mcc$host();
         if (host != null) host.mcc$setSize(mcc$get$width(e), v);
-        else if (e.mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.setHeight(e.mcc$entity, v);
+        else if (e.mcc$entity != null) org.kylepitcock.legacyconnector.core.LegacyEntitySizes.setHeight(e.mcc$entity, v);
     }
 
     /** The chunk the entity stands in, from its position (1.12 updated these fields as the entity moved; mods read them, Erebus' spawner). */
@@ -1566,7 +1566,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$local_height = height;
         var host = mcc$host();
         if (host != null) host.mcc$setSize(width, height);
-        else if (mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.setSize(mcc$entity, width, height);
+        else if (mcc$entity != null) org.kylepitcock.legacyconnector.core.LegacyEntitySizes.setSize(mcc$entity, width, height);
     }
 
     public AxisAlignedBB getEntityBoundingBox() {
