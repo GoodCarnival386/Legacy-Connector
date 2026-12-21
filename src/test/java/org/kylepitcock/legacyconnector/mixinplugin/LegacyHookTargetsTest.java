@@ -51,6 +51,29 @@ class LegacyHookTargetsTest {
         assertFalse(LegacyHookTargets.hooked("test/Exact", "onSheared", "()V"));
     }
 
+    /**
+     * A put-back on another mod's class (JEI's fluid helper) is not applied at all in a pack where no translated mixin hooks the method it
+     * restores: JEI's class stays as JEI built it. Once one hooks it, the put-back is kept. Put-backs not in the list are always kept.
+     */
+    @Test
+    void putBackOnAnotherModsClassIsDroppedUntilHooked() throws Exception {
+        String jei = "org.kylepitcock.legacyconnector.mixin.JeiFluidHelperTooltipLegacy1201Mixin";
+        String[] target = LegacyHookTargets.ONLY_WHEN_HOOKED.get(jei);
+        assertTrue(target != null && LegacyHookTargets.watched(target[0]), "the JEI put-back is listed and its class watched");
+        assertFalse(LegacyHookTargets.keep(jei), "no translated mixin hooks JEI's old method: the put-back is not applied");
+        assertTrue(LegacyHookTargets.keep("org.kylepitcock.legacyconnector.mixin.SheepShearedLegacy1201Mixin"));
+        // a translated mixin on another method of the class does not count
+        LegacyHookTargets.record(target[0], mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "getTooltip(Ljava/util/List;)V"));
+        assertFalse(LegacyHookTargets.keep(jei));
+        LegacyHookTargets.record(target[0], mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", target[1] + target[2]));
+        assertTrue(LegacyHookTargets.keep(jei), "a translated mixin hooks the old method: the put-back is applied");
+        // every listed put-back is a mixin of the layer's config
+        String config = new String(LegacyHookTargetsTest.class.getResourceAsStream("/legacyconnector.mixins.json").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        for (String name : LegacyHookTargets.ONLY_WHEN_HOOKED.keySet())
+            assertTrue(config.contains("\"" + name.substring("org.kylepitcock.legacyconnector.mixin.".length()) + "\""), name + " in legacyconnector.mixins.json");
+    }
+
     @Test
     void onlyThePutBackClassesAreRead() {
         assertTrue(LegacyHookTargets.watched("net/minecraft/world/entity/animal/Sheep"));
