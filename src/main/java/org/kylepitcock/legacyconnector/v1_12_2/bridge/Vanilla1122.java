@@ -323,10 +323,6 @@ public final class Vanilla1122 {
         if (modern instanceof net.minecraft.world.level.block.LeavesBlock) return Material.LEAVES;
         if (modern instanceof net.minecraft.world.level.block.LiquidBlock liquid)
             return liquid.fluid.is(net.minecraft.tags.FluidTags.LAVA) ? Material.LAVA : Material.WATER;
-        // seagrass and kelp stand in water: 1.12 had no plants growing in water, and a cell holding one is a water cell to code that reads materials
-        // (a generator looking for the sea floor must not take the plant for the floor and build on or over it)
-        if (modern instanceof net.minecraft.world.level.block.SeagrassBlock || modern instanceof net.minecraft.world.level.block.TallSeagrassBlock
-                || modern instanceof net.minecraft.world.level.block.KelpBlock || modern instanceof net.minecraft.world.level.block.KelpPlantBlock) return Material.WATER;
         if (modern instanceof net.minecraft.world.level.block.VineBlock) return Material.VINE;
         if (modern instanceof net.minecraft.world.level.block.CarpetBlock || modern instanceof net.minecraft.world.level.block.WoolCarpetBlock) return Material.CARPET;
         if (modern instanceof net.minecraft.world.level.block.CactusBlock) return Material.CACTUS;
