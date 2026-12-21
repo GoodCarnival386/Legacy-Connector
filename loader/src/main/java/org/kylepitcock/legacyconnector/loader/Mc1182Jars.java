@@ -50,7 +50,8 @@ public final class Mc1182Jars {
      * <ol>
      *   <li>a {@code minecraft} range that contains a 1.18 version and no 1.19 or 1.20 one ({@code [1.18.2,1.19)}, {@code [1.18,1.19)}, {@code 1.18.2});</li>
      *   <li>a range open upwards from a 1.18 release ({@code [1.18,)}) with a Forge bound below 38 (a template's {@code [37,)}) or none: 1.18 unless the classes use API added in 1.19 or later;</li>
-     *   <li>Forge 41 or later: not 1.18 (left to {@link Mc1192Jars} and the 1.20.1 rules); a range that only names 1.19 or later: not 1.18;</li>
+     *   <li>Forge 41 or later, or a range that only names 1.19 or later: not 1.18 (left to {@link Mc1192Jars} and the 1.20.1 rules), unless the classes
+     *       use API 1.19 removed and none 1.19 added ({@link #classEvidence}: metadata copied from a newer branch);</li>
      *   <li>Forge 38 to 40 (the Forge of 1.18 to 1.18.2) with no range or one over several versions ({@code [1.18.2,)}), unless the classes use API
      *       added in 1.19 or later;</li>
      *   <li>otherwise (no Forge bound, an older one left from a template, a range of only older versions or a build placeholder): classes that use
@@ -64,8 +65,12 @@ public final class Mc1182Jars {
         boolean has118 = !wide && names118(mc);
         boolean newer = !wide && namesNewer(mc);
         if (has118 && !newer) return "mods.toml depends on minecraft " + mc.strip();
-        if (forgeMajor >= 41) return null;
-        if (newer && !has118) return null;
+        if (forgeMajor >= 41 || (newer && !has118)) {
+            // metadata copied from a 1.19 branch into a 1.18 build (Do a Barrel Roll's 1.18.2 jar: minecraft [1.19,), Forge [42.1,)): classes that use
+            // API 1.19 removed and none that 1.19 added cannot run on 1.19, so they outweigh the declared versions
+            String classes = classEvidence(zip);
+            return classes == null ? null : classes + ", whatever mods.toml declares (minecraft " + (mc == null ? "-" : mc.strip()) + ", Forge bound " + forgeMajor + ")";
+        }
         // a range open upwards from a 1.18 release ([1.18,) next to a template's loaderVersion [37,)) or one that ends before 1.19.2: the jar was built
         // against its lower bound unless its classes use 1.19+ API or SRG ids only 1.19.2 has (Forge 38-40 bounds: below; a multi-version jar with a
         // closed range over later versions, [1.18,1.21), stays with the later rules)

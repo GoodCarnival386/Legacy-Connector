@@ -529,6 +529,10 @@ public final class TargetRemap {
                             scope, newStatic, ret, val, back));
                     continue;
                 }
+                if (f[0].equals("X") && f.length >= 10) {
+                    INSTANCEOF_CALLS.put(f[1] + "|" + f[2], new CallShape1201.InstanceofRow(f[3], f[4], f[5], f[6], f[7].trim(), f[8].trim(), f[9].trim()));
+                    continue;
+                }
                 if (f[0].equals("T") && f.length >= 6) {
                     STAND_IN_CALLS.put(f[1] + "." + f[2] + f[3], "L" + f[4] + ";" + f[5].trim() + f[3]);
                     continue;
@@ -724,6 +728,14 @@ public final class TargetRemap {
     public static synchronized CallShape1201.Row callShape(String owner, String name, String oldDesc) {
         load();
         return CALLS.get(owner + "." + name + oldDesc);
+    }
+
+    private static final Map<String, CallShape1201.InstanceofRow> INSTANCEOF_CALLS = new HashMap<>();
+
+    /** The {@code X} row of a redirected {@code instanceof} in {@code method} found by the {@code @At} target {@code atTarget}, or null. */
+    public static synchronized CallShape1201.InstanceofRow instanceofCall(String method, String atTarget) {
+        load();
+        return INSTANCEOF_CALLS.get(method + "|" + atTarget);
     }
 
     /** {@code T} rows (see {@link #standInCall}). */

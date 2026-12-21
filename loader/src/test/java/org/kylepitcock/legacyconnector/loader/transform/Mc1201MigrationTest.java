@@ -4415,6 +4415,11 @@ class Mc1201MigrationTest implements Opcodes {
                 {"java/lang/Object", "PUTSTATIC", bu, "lastVertexArrayObject", "I", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "forgetBinding"},
                 {"java/lang/Object", "PUTSTATIC", bu, "lastFormat", "Lcom/mojang/blaze3d/vertex/VertexFormat;", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "forgetFormat"},
                 {tc, "PUTFIELD", null, "visible", slots, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192", "setVisible"},
+                {"com/mojang/blaze3d/vertex/VertexBuffer", "PUTFIELD", null, "sequentialIndices", "Z", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "sequentialIndices"},
+                {"com/mojang/blaze3d/vertex/VertexBuffer", "GETFIELD", null, "sequentialIndices", "Z", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "sequentialIndices"},
+                {"net/minecraft/client/renderer/texture/TextureAtlasSprite", "GETFIELD", "net/minecraft/client/renderer/texture/TextureAtlasSprite", "animatedTexture",
+                        "Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;", "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAtlasSprite1192",
+                        "animatedTexture"},
                 {"java/lang/Object", "GETSTATIC", ts, "ACCESSIBILITY_TEXTURE", "Lnet/minecraft/resources/ResourceLocation;", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat", "accessibilityTexture"}};
         int n = 0;
         for (String[] c : cases) {
@@ -4432,7 +4437,7 @@ class Mc1201MigrationTest implements Opcodes {
             };
             MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "touch", "()V", null, null);
             if (op == Opcodes.GETFIELD || op == Opcodes.PUTFIELD) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
-            if (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC) m.instructions.add(new InsnNode(c[4].equals("I") ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
+            if (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC) m.instructions.add(new InsnNode(c[4].equals("I") || c[4].equals("Z") ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
             m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(op, owner, c[3], c[4]));
             if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) m.instructions.add(new InsnNode(c[4].equals("Z") ? Opcodes.POP : Opcodes.POP));
             m.instructions.add(new InsnNode(Opcodes.RETURN));

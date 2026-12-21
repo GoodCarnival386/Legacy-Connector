@@ -354,9 +354,6 @@ class SoftLink1201Test implements Opcodes {
         m.visitVarInsn(ALOAD, 0);
         m.visitFieldInsn(GETFIELD, SUB, "gone", "J");
         m.visitInsn(POP2);
-        m.visitVarInsn(ALOAD, 0);
-        m.visitInsn(LCONST_1);
-        m.visitFieldInsn(PUTFIELD, SUB, "gone", "J");
         m.visitInsn(RETURN);
         SoftLink1201 s = link(c);
         assertEquals(1, s.apply(c));
@@ -368,6 +365,38 @@ class SoftLink1201Test implements Opcodes {
         }
         assertTrue(lconst);
         assertFalse(has(m, ATHROW, null));
+        assertFalse(has(m, INVOKESTATIC, "fieldGetJ"), "a field the mod never writes reads the plain default");
+    }
+
+    @Test
+    void missingFieldTheModWritesKeepsItsValueInTheSideStore() {
+        // a screen's layout field 1.21.1 dropped (TitleScreen.copyrightX): set in init(), read in render(); the read gave 0 before
+        ClassNode c = cls("mod/W", "java/lang/Object");
+        MethodNode m = method(c);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitInsn(LCONST_1);
+        m.visitFieldInsn(PUTFIELD, SUB, "gone", "J");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, SUB, "gone", "J");
+        m.visitInsn(POP2);
+        m.visitLdcInsn("x");
+        m.visitFieldInsn(PUTSTATIC, SUB, "label", "Ljava/lang/String;");
+        m.visitFieldInsn(GETSTATIC, SUB, "label", "Ljava/lang/String;");
+        m.visitInsn(POP);
+        m.visitInsn(DCONST_1);
+        m.visitFieldInsn(PUTSTATIC, SUB, "scale", "D");
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        assertTrue(s.apply(c) > 0);
+        assertEquals(Set.of(SUB + ".gone:J", SUB + ".label:Ljava/lang/String;", SUB + ".scale:D"), s.stats.missingFields);
+        for (AbstractInsnNode in : m.instructions) assertFalse(in instanceof FieldInsnNode);
+        for (String call : new String[] {"fieldSetJ", "fieldGetJ", "fieldSetL", "fieldGetL", "fieldSetD"}) assertTrue(has(m, INVOKESTATIC, call), call);
+        assertTrue(s.stats.lines().stream().anyMatch(l -> l.contains("gone") && l.contains("side store")), String.valueOf(s.stats.lines()));
+        // the operand stack still adds up (wide values, the static slot's receiver under the value)
+        m.maxStack = 8;
+        m.maxLocals = Math.max(m.maxLocals, 1);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier())
+                .analyze(c.name, m));
     }
 
     @Test
@@ -654,6 +683,38 @@ class SoftLink1201Test implements Opcodes {
         assertTrue(s.stats.missingMethods.contains("mod/Boss.createLootContext()Ljava/lang/Object;"));
     }
 
+    /** Each stubbed symbol keeps the methods that refer to it (and the class, for an interface it drops): the gap report judges them; the sets stay whole. */
+    @Test
+    void theSitesOfEveryStandInAreRecorded() {
+        ClassNode n = cls("mod/Gen", "java/lang/Object");
+        n.interfaces.add(GONE);
+        for (String name : List.of("build", "tick")) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, name, "(L" + BASE + ";)V", null, null);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, BASE, "absent", "()V", false));
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            n.methods.add(m);
+        }
+        ClassNode other = cls("mod/Other", "java/lang/Object");
+        MethodNode o = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(L" + BASE + ";)V", null, null);
+        o.instructions.add(new VarInsnNode(ALOAD, 0));
+        o.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, BASE, "alsoAbsent", "()V", false));
+        o.instructions.add(new InsnNode(RETURN));
+        o.maxStack = 1;
+        o.maxLocals = 1;
+        other.methods.add(o);
+        SoftLink1201 s = link(n, other);
+        s.apply(other);
+        s.apply(n);
+        assertEquals(Set.of("mod/Gen.build(L" + BASE + ";)V", "mod/Gen.tick(L" + BASE + ";)V"), s.stats.symbolSites.get("method " + BASE + ".absent()V"));
+        assertEquals(Set.of("mod/Other.run(L" + BASE + ";)V"), s.stats.symbolSites.get("method " + BASE + ".alsoAbsent()V"));
+        assertEquals(Set.of("mod/Gen.<class>"), s.stats.symbolSites.get("class " + GONE));
+        assertEquals(Set.of(BASE + ".absent()V", BASE + ".alsoAbsent()V"), s.stats.missingMethods);
+        assertTrue(s.stats.missingClasses.contains(GONE));
+    }
+
     @Test
     void aMissingMethodWhoseSuperCallsATableRowAnswersGetsThatBodyQuietly() {
         // JEI's GuiIconButton calls this.renderBg (1.19.2 AbstractWidget's empty hook) without overriding it: the @special row's helper is the body
@@ -685,5 +746,27 @@ class SoftLink1201Test implements Opcodes {
         assertTrue(viaHook, "the restored method's body is the row's helper");
         MethodNode rb2 = b.methods.stream().filter(m -> m.name.equals("renderButton")).findFirst().orElseThrow();
         assertTrue(has(rb2, INVOKEVIRTUAL, "renderBg"), "the call stays virtual");
+    }
+
+    /** A field kept in the side store has its sites recorded too: the write in one method, the read in another (the gap report judges both). */
+    @Test
+    void theSitesOfAStoredFieldAreRecorded() {
+        ClassNode c = cls("mod/Screen", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC | ACC_STATIC, "init", "(L" + SUB + ";)V", null, null);
+        init.visitVarInsn(ALOAD, 0);
+        init.visitInsn(ICONST_1);
+        init.visitFieldInsn(PUTFIELD, SUB, "layoutX", "I");
+        init.visitInsn(RETURN);
+        c.methods.add(init);
+        MethodNode render = new MethodNode(ACC_PUBLIC | ACC_STATIC, "render", "(L" + SUB + ";)I", null, null);
+        render.visitVarInsn(ALOAD, 0);
+        render.visitFieldInsn(GETFIELD, SUB, "layoutX", "I");
+        render.visitInsn(IRETURN);
+        c.methods.add(render);
+        SoftLink1201 s = link(c);
+        s.apply(c);
+        assertTrue(has(init, INVOKESTATIC, "fieldSetI") && has(render, INVOKESTATIC, "fieldGetI"), "both sites go through the side store");
+        assertEquals(Set.of("mod/Screen.init(L" + SUB + ";)V", "mod/Screen.render(L" + SUB + ";)I"), s.stats.symbolSites.get("field " + SUB + ".layoutX:I"));
+        assertEquals(Set.of(SUB + ".layoutX:I"), s.stats.missingFields);
     }
 }

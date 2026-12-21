@@ -72,6 +72,89 @@ public final class CallShape1201 {
     }
 
     /**
+     * One {@code X} row: a {@code @Redirect} of an {@code instanceof} test ({@code (Object, Class) -> boolean}, found by the call it follows,
+     * {@code @At(INVOKE, shift = AFTER)}) that 1.21.1 replaced with a call: 1.16's {@code Player.attack} swept when the held item was a
+     * {@code SwordItem}, 1.21.1 when the stack can perform NeoForge's {@code SWORD_SWEEP}. The handler is called from a wrapper of the new call with
+     * what the old test saw ({@code object}: {@code Helper.method@N} of new operand N) and the old class, and {@code combine} answers the new call's
+     * value from the handler's answer and the new operands ({@code (Z, operands...) -> new return}).
+     */
+    public record InstanceofRow(String type, String newOwner, String newName, String newDesc, String object, String combine, String flags) {
+        public String target() {
+            return "L" + newOwner + ";" + newName + newDesc;
+        }
+    }
+
+    /** Moves a redirected {@code instanceof}'s annotation of {@code handler} to a wrapper of the row's new call; true when done. */
+    public static boolean wrapInstanceof(ClassNode node, MethodNode handler, AnnotationNode annotation, InstanceofRow row) {
+        if (!REDIRECT.equals(annotation.desc)) return false;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length != 2 || !ha[0].getDescriptor().equals("Ljava/lang/Object;") || !ha[1].getDescriptor().equals("Ljava/lang/Class;")
+                || !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE)) return false;
+        List<Type> newOps = new ArrayList<>();
+        newOps.add(Type.getObjectType(row.newOwner()));
+        newOps.addAll(List.of(Type.getArgumentTypes(row.newDesc())));
+        Type ret = Type.getReturnType(row.newDesc());
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        String desc = Type.getMethodDescriptor(ret, newOps.toArray(new Type[0]));
+        String name = handler.name + "$mcc1201instanceof";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        int[] slots = new int[newOps.size()];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < newOps.size(); i++) {
+            slots[i] = slot;
+            slot += newOps.get(i).getSize();
+        }
+        int at = row.object().indexOf('@');
+        if (at < 0) return false;
+        int objectOperand = Integer.parseInt(row.object().substring(at + 1));
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
+        if (!isStatic) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        w.instructions.add(new VarInsnNode(newOps.get(objectOperand).getOpcode(Opcodes.ILOAD), slots[objectOperand]));
+        w.instructions.add(helper(row.object().substring(0, at), "(" + newOps.get(objectOperand).getDescriptor() + ")Ljava/lang/Object;"));
+        w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType(row.type())));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        StringBuilder cd = new StringBuilder("(Z");
+        for (int i = 0; i < newOps.size(); i++) {
+            w.instructions.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
+            cd.append(newOps.get(i).getDescriptor());
+        }
+        w.instructions.add(helper(row.combine(), cd.append(')').append(ret.getDescriptor()).toString()));
+        w.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        w.maxLocals = slot;
+        w.maxStack = slot + 4;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        TargetRemap.retire(handler);
+        setTarget(annotation, row.target());
+        clearShift(annotation);
+        if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
+        w.visibleAnnotations.add(annotation);
+        node.methods.add(w);
+        return true;
+    }
+
+    /** Drops the {@code shift} of the annotation's {@code @At}(s): the redirect aims at the new call itself. */
+    @SuppressWarnings("unchecked")
+    private static void clearShift(AnnotationNode injector) {
+        if (injector.values == null) return;
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            List<AnnotationNode> ats = v instanceof AnnotationNode a ? List.of(a) : v instanceof List<?> l ? (List<AnnotationNode>) l : List.of();
+            for (AnnotationNode a : ats) {
+                if (a.values == null) continue;
+                for (int j = 0; j + 1 < a.values.size(); j += 2) {
+                    if ("shift".equals(a.values.get(j))) {
+                        a.values.remove(j + 1);
+                        a.values.remove(j);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Moves {@code annotation} of {@code handler} to a wrapper of the row's new call; true when done. The handler must take exactly the old operands
      * (and, for {@code @WrapOperation}, the {@code Operation} after them).
      */

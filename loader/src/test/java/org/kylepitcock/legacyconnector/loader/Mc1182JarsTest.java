@@ -101,6 +101,12 @@ class Mc1182JarsTest {
     void newerJarsAreNot1182Jars() throws IOException {
         assertEquals(LegacyVersion.V1_19_2, inspect(jar("e.jar", toml("[43,)", "[43,)", "[1.19.2,1.20)"), null)).sourceVersion);
         assertNull(inspect(jar("f.jar", toml("[47,)", "[47,)", "[1.20.1,1.21)"), null)).sourceVersion);
+        // metadata copied from a 1.19 branch (Do a Barrel Roll 2.5.3+1.18.2): the 1.18-only classes outweigh it, unless 1.19+ API is used beside them
+        LegacyJar copied = inspect(jar("copied.jar", toml("[40,)", "[42.1.0,)", "[1.19,)"), "net/minecraft/network/chat/TranslatableComponent net/minecraft/world/item/Item"));
+        assertEquals(LegacyVersion.V1_18_2, copied.sourceVersion);
+        assertTrue(copied.versionEvidence.contains("whatever mods.toml declares"), copied.versionEvidence);
+        assertTrue(inspect(jar("copied2.jar", toml("[40,)", "[42.1.0,)", "[1.19,)"), "net/minecraft/network/chat/TranslatableComponent net/minecraft/util/RandomSource"))
+                .sourceVersion != LegacyVersion.V1_18_2);
         // a range over 1.18 and later versions with a Forge 41+ bound is left to the later detectors
         assertTrue(inspect(jar("g.jar", toml("[43,)", null, "[1.18.2,)"), null)).sourceVersion != LegacyVersion.V1_18_2);
     }
