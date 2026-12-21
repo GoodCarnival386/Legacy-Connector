@@ -197,9 +197,10 @@ public final class ForgeApi1201 {
 
     // ---- entities ------------------------------------------------------------------------------------------------------------
 
-    /** {@code EntityType.Builder.setCustomClientFactory(..)}: vanilla spawning with the type's own factory replaces it. */
+    /** {@code EntityType.Builder.setCustomClientFactory(..)}: the client spawns the type through it ({@code ClientSpawnFactories1201}). */
     public static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.EntityType.Builder<T> builderCustomClientFactory(
             net.minecraft.world.entity.EntityType.Builder<T> builder, java.util.function.BiFunction<?, ?, ?> factory) {
+        org.kylepitcock.legacyconnector.v1_20_1.ClientSpawnFactories1201.remember(builder, factory);
         return builder;
     }
 
