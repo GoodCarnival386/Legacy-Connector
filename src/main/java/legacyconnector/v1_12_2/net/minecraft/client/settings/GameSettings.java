@@ -519,18 +519,32 @@ public class GameSettings {
     }
 
     public static int mcc$get$ambientOcclusion(GameSettings s) {
+        return org.kylepitcock.legacyconnector.v1_12_2.client.DeferredOption.AMBIENT_OCCLUSION.read(GameSettings::mcc$modernAmbientOcclusion);
+    }
+
+    private static int mcc$modernAmbientOcclusion() {
         try {
-            var o = mc().options;
-            return o.ambientOcclusion().get() ? 2 : 0;
+            return mc().options.ambientOcclusion().get() ? 2 : 0;
         } catch (RuntimeException | LinkageError e) {
             return 0;
         }
     }
 
-    /** 1.12: 0 off, 1 minimum, 2 maximum; the modern option is on or off. */
+    /**
+     * 1.12: 0 off, 1 minimum, 2 maximum; the modern option is on or off. The modern option rebuilds every render section on a change
+     * ({@code LevelRenderer.allChanged}), and mods set the field around their own rendering and restore it: the write is visible to legacy reads now
+     * and reaches the option once, on the next render-thread task, only if it still differs (see DeferredOption).
+     */
     public static void mcc$set$ambientOcclusion(GameSettings s, int v) {
         try {
-            mc().options.ambientOcclusion().set(v != 0);
+            var mc = mc();
+            org.kylepitcock.legacyconnector.v1_12_2.client.DeferredOption.AMBIENT_OCCLUSION.write(v, mc::tell, GameSettings::mcc$modernAmbientOcclusion, value -> {
+                try {
+                    mc.options.ambientOcclusion().set(value != 0);
+                } catch (RuntimeException | LinkageError e) {
+                    // no level renderer yet
+                }
+            });
         } catch (RuntimeException | LinkageError e) {
             // no client options (a server)
         }
