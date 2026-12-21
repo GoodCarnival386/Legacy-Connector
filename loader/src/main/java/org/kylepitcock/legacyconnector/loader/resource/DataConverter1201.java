@@ -1251,34 +1251,68 @@ public final class DataConverter1201 {
     }
 
     /**
-     * A Lithostitched worldgen modifier whose predicate requires a mod ({@code lithostitched:mod_loaded}, alone or inside {@code all_of}): 1.20.1 decoded the
-     * predicate first and skipped the modifier of an absent mod, while 1.21.1 decodes the whole file (its processor list or feature references to the absent
-     * mod stay unbound and fail the registry load). The same requirement as a NeoForge condition makes the loader skip the file.
+     * A Lithostitched worldgen modifier's predicate as a NeoForge condition. Lithostitched 1.20.1 decoded the predicate first and skipped the modifier when
+     * it was false, while 1.21.1 decodes the whole file (its processor list or feature references to an absent mod stay unbound and fail the registry
+     * load). Every predicate kind of that version depends only on which mods are loaded ({@code mod_loaded}, {@code all_of}, {@code any_of}, {@code not},
+     * {@code true}), so the same predicate as a NeoForge condition ({@code mod_loaded}, {@code and}, {@code or}, {@code not}, {@code true}) makes the loader
+     * skip the file exactly when the modifier would have been skipped. A kind this does not know is left to the mod: inside {@code all_of} it is dropped
+     * (the rest is still required), anywhere else no condition is derived from the branch that holds it.
      */
     private static void modLoadedPredicate(JsonObject o, Ctx c) {
         if (!o.has("predicate") || !o.get("predicate").isJsonObject()) return;
-        List<String> mods = new ArrayList<>();
-        collectRequiredMods(o.getAsJsonObject("predicate"), mods, 0);
-        if (mods.isEmpty()) return;
+        JsonObject cond = predicateCondition(o.getAsJsonObject("predicate"), 0);
+        if (cond == null || "neoforge:true".equals(cond.get("type").getAsString())) return;
         JsonArray conditions = o.has("neoforge:conditions") && o.get("neoforge:conditions").isJsonArray() ? o.getAsJsonArray("neoforge:conditions") : new JsonArray();
-        for (String mod : mods) {
-            JsonObject cond = new JsonObject();
-            cond.addProperty("type", "neoforge:mod_loaded");
-            cond.addProperty("modid", mod);
-            conditions.add(cond);
-        }
+        if (cond.get("type").getAsString().equals("neoforge:and")) conditions.addAll(cond.getAsJsonArray("values"));
+        else conditions.add(cond);
         o.add("neoforge:conditions", conditions);
         c.hit("forge_conditions");
     }
 
-    private static void collectRequiredMods(JsonObject predicate, List<String> out, int depth) {
-        if (depth > 6 || !predicate.has("type")) return;
+    /** The NeoForge condition of a Lithostitched modifier predicate, or null when it holds a kind with no static answer (see {@link #modLoadedPredicate}). */
+    static JsonObject predicateCondition(JsonObject predicate, int depth) {
+        if (depth > 16 || !predicate.has("type") || !predicate.get("type").isJsonPrimitive()) return null;
         String type = predicate.get("type").getAsString();
-        if (type.equals("lithostitched:mod_loaded") && predicate.has("mod_id")) {
-            out.add(predicate.get("mod_id").getAsString());
-        } else if (type.equals("lithostitched:all_of") && predicate.has("predicates") && predicate.get("predicates").isJsonArray()) {
-            for (JsonElement p : predicate.getAsJsonArray("predicates")) if (p.isJsonObject()) collectRequiredMods(p.getAsJsonObject(), out, depth + 1);
+        if (!type.contains(":")) type = "lithostitched:" + type;
+        JsonObject out = new JsonObject();
+        switch (type) {
+            case "lithostitched:mod_loaded" -> {
+                if (!predicate.has("mod_id") || !predicate.get("mod_id").isJsonPrimitive()) return null;
+                out.addProperty("type", "neoforge:mod_loaded");
+                out.addProperty("modid", predicate.get("mod_id").getAsString());
+            }
+            case "lithostitched:true" -> out.addProperty("type", "neoforge:true");
+            case "lithostitched:not" -> {
+                if (!predicate.has("predicate") || !predicate.get("predicate").isJsonObject()) return null;
+                JsonObject inner = predicateCondition(predicate.getAsJsonObject("predicate"), depth + 1);
+                if (inner == null) return null;
+                out.addProperty("type", "neoforge:not");
+                out.add("value", inner);
+            }
+            case "lithostitched:all_of", "lithostitched:any_of" -> {
+                boolean all = type.endsWith("all_of");
+                if (!predicate.has("predicates") || !predicate.get("predicates").isJsonArray()) return null;
+                JsonArray values = new JsonArray();
+                for (JsonElement p : predicate.getAsJsonArray("predicates")) {
+                    JsonObject inner = p.isJsonObject() ? predicateCondition(p.getAsJsonObject(), depth + 1) : null;
+                    if (inner == null) {
+                        if (all) continue;   // the others are still required
+                        return null;         // an unknown alternative may be the true one
+                    }
+                    values.add(inner);
+                }
+                if (all && values.isEmpty()) {
+                    out.addProperty("type", "neoforge:true");
+                    return out;
+                }
+                out.addProperty("type", all ? "neoforge:and" : "neoforge:or");
+                out.add("values", values);
+            }
+            default -> {
+                return null;
+            }
         }
+        return out;
     }
 
     /** Converts legacy function identifiers and fields inside item-modifier JSON resources. */
