@@ -18,3 +18,11 @@ virtual	*	getSubCompound	(Ljava/lang/String;Z)L{S}net/minecraft/nbt/NBTTagCompou
 virtual	*	isShowAdvancedItemTooltips	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isShowAdvancedItemTooltips
 static	net/minecraftforge/common/ForgeHooks	defaultRecipeGetRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	defaultRecipeGetRemainingItems
 static	net/minecraftforge/common/BiomeDictionary	getTypesForBiome	(L{S}net/minecraft/world/biome/Biome;)[L{S}net/minecraftforge/common/BiomeDictionary$Type;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getTypesForBiome
+# --- 1.11 split skeletons, zombies and elder guardians into entity classes: the 1.10 'type' calls read the class
+virtual	*	getSkeletonType	()L{S}net/minecraft/entity/monster/SkeletonType;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getSkeletonType
+virtual	*	setSkeletonType	(L{S}net/minecraft/entity/monster/SkeletonType;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setSkeletonType
+virtual	*	getZombieType	()L{S}net/minecraft/entity/monster/ZombieType;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getZombieType
+virtual	*	setZombieType	(L{S}net/minecraft/entity/monster/ZombieType;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setZombieType
+virtual	*	isVillager	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isZombieVillager
+virtual	*	isElder	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isElder
+virtual	*	setElder	(Z)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setElder

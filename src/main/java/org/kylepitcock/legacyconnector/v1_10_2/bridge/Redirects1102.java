@@ -186,4 +186,40 @@ public final class Redirects1102 {
     public static legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[] getTypesForBiome(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.getTypes(biome).toArray(new legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[0]);
     }
+
+    // ------------------------------------------------------------------ skeleton, zombie and guardian types (1.11 split them into classes)
+
+    private static final String MONSTER = "legacyconnector.v1_12_2.net.minecraft.entity.monster.";
+
+    /** {@code skeleton.getSkeletonType()}: derived from the entity class. */
+    public static legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType getSkeletonType(Object skeleton) {
+        if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER;
+        if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityStray) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.STRAY;
+        return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.NORMAL;
+    }
+
+    /** {@code skeleton.setSkeletonType(type)}: an entity cannot change its class, so this does nothing (a mod spawns the right class instead). */
+    public static void setSkeletonType(Object skeleton, legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType type) {
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType getZombieType(Object zombie) {
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityHusk) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK;
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager v)
+            return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.ofProfession(v.getProfession());
+        return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.NORMAL;
+    }
+
+    public static void setZombieType(Object zombie, legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType type) {
+    }
+
+    public static boolean isZombieVillager(Object zombie) {
+        return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager;
+    }
+
+    public static boolean isElder(Object guardian) {
+        return guardian instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian;
+    }
+
+    public static void setElder(Object guardian, boolean elder) {
+    }
 }
