@@ -208,8 +208,10 @@ class GuiGaps1165Test implements Opcodes {
     }
 
     /**
-     * 1.16.5 Widget.renderBg(MatrixStack, Minecraft, II) is gone in 1.21.1: a super call to it is the empty hook, while a jar widget's virtual
-     * this.renderBg(...) stays virtual so its subclasses' overrides still run (the 1.19.2 row had caught such calls too: JourneyMap's slider knobs).
+     * 1.16.5 Widget.renderBg(MatrixStack, Minecraft, II) is gone in 1.21.1: a super call to it is the empty hook. A jar widget's virtual
+     * this.renderBg(...) in a class that does not declare it cannot stay a plain call (the JVM resolves it in that class and its supers before any
+     * dispatch): it goes to a helper that calls the receiver's own override, so subclasses' overrides still run (an earlier row sent it to the empty
+     * hook and lost JourneyMap's slider knobs). A class that declares renderBg keeps its plain call.
      */
     @Test
     void widgetRenderBgSuperCallIsTheEmptyHookAndVirtualCallsKeepDispatch() {
@@ -220,9 +222,10 @@ class GuiGaps1165Test implements Opcodes {
         ClassNode slider = cls("test/JarSlider1165", "test/JarButton1165");
         MethodNode sup = body(slider, new MethodInsnNode(INVOKESPECIAL, aw, "renderBg", desc, false));
         apply(button, slider);
-        MethodInsnNode virtual = find(draw, "test/JarButton1165", "renderBg");
-        assertNotNull(virtual, "the virtual renderBg call is kept");
-        assertEquals(INVOKEVIRTUAL, virtual.getOpcode());
+        assertNull(find(draw, "test/JarButton1165", "renderBg"), "no plain call of a method the class does not have");
+        MethodInsnNode virtual = find(draw, "org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192", "renderBg");
+        assertNotNull(virtual, "the virtual renderBg call goes to the dispatching helper");
+        assertEquals(INVOKESTATIC, virtual.getOpcode());
         assertNull(find(sup, aw, "renderBg"), "the super call no longer reaches a removed method");
         assertNotNull(find(sup, "org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165", "renderBg"), "the super call is the empty hook");
     }
