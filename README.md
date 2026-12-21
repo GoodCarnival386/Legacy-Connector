@@ -28,7 +28,7 @@
 
 ## About
 
-Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.2, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to
+Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.12.2, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.7.10, 1.6.4, 1.5.2, 1.4.7, 1.2.5, and Beta 1.7.3** next to
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
@@ -46,6 +46,37 @@ It is meant for the mods that **only exist on these old versions** and never got
 - **Coremods** that patch other mods run as they did. Coremods that patch Minecraft's own classes are replayed at the matching places of the modern game. This is experimental; see the [FAQ](#faq).
 - **Servers too.** Legacy mods run on a dedicated server. Client-only mods are skipped there.
 - **Fast after the first launch.** Translations are cached, and `logs/legacyconnector-report.txt` lists what was detected for each jar.
+
+## Supported versions
+
+| Legacy version | Folder | Maturity | Known to work (examples) |
+|---|---|---|---|
+| Forge 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto 1.21.1. CoFH Core, Thermal Foundation, Redstone Arsenal, Ensorcellation, Terramity, Palladium and Another Furniture reach a world; a 108-mod ATM 9 subset loads on a server, but the whole ATM 9 set does not reach a world in a client yet |
+| 1.19.2 | `mods/1.19.2/` (or `mods/`) | Alpha | Forge 1.19.2 mods are translated to 1.20.1 and then run on the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins). Tested on dedicated servers with ATM 8 subsets; not played in a client yet ([status](docs/wiki/Legacy-1.19.2.md)) |
+| 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4); not played in a client yet ([status](docs/wiki/Legacy-1.18.2.md)) |
+| 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run on the 1.20.1 pipeline. Offline link-checked on 268 jars; not started on a server or played in a client |
+| 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test; not played in a client yet ([status](docs/wiki/Legacy-1.16.5.md)) |
+| 1.12.2 | `mods/1.12.2/` | **Beta** | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft; mod fluids are real fluids with buckets |
+| 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
+| 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
+| 1.9.4 | `mods/1.9.4/` | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
+| 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet), nothing tested in a game client ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
+| 1.7.10 | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
+| 1.6.4 | `mods/1.6.4/` | **Beta** | Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry (played in survival) |
+| 1.5.2 | `mods/1.5.2/` | **Beta** | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft, Forestry |
+| 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
+| 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
+| Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
+
+1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. Work has begun on 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 (nothing loads yet, so they have no row), and 1.13.2 is being estimated. Not planned: the Alpha/early-Beta jar-mod era.
+
+**Forge 1.16.5–1.20.1 mods that cannot load.** A translated mod that throws while it loads is contained and named in `logs/legacyconnector-report.txt`, and the game starts without it (set `quarantine.enabled=true` in `config/legacyconnector.properties` to automatically skip failing jars on the next launch). When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing.
+
+More detail:
+- Per-mod results: the [compatibility site](https://kylebeep.github.io/Legacy-Connector/).
+- Probe figures and known problems: [Compatibility and status](docs/wiki/Compatibility-and-Status.md).
+- Order and reasons: [Version roadmap](docs/wiki/Version-Roadmap.md).
+- What changed recently: the [releases page](https://github.com/KyleBeep/Legacy-Connector/releases) (latest release: **v0.6.0**).
 
 ## Bridges
 
@@ -76,38 +107,6 @@ Some old libraries and mods have modern replacements. **To use a bridge, install
 
 Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `bridges.<name>.enabled=false` and the old library loads instead. More detail for each bridge: [Bridges](docs/wiki/Bridges.md).
 
-## Supported versions
-
-| Legacy version | Folder | Maturity | Known to work (examples) |
-|---|---|---|---|
-| 1.7.10 | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
-| 1.12.2 | `mods/1.12.2/` | **Beta** | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft; mod fluids are real fluids with buckets |
-| 1.6.4 | `mods/1.6.4/` | **Beta** | Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry (played in survival) |
-| 1.5.2 | `mods/1.5.2/` | **Beta** | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft, Forestry |
-| 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
-| Forge 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto 1.21.1. CoFH Core, Thermal Foundation, Redstone Arsenal, Ensorcellation, Terramity, Palladium and Another Furniture reach a world; a 108-mod ATM 9 subset loads on a server, but the whole ATM 9 set does not reach a world in a client yet |
-| Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
-| 1.7.2 | `mods/1.7.2/` (or `mods/1.7.10/`) | Alpha | Forge 1.7.2 mods run on the 1.7.10 shim as they are (the two versions share SRG names and `cpw.mods.fml`); the few members 1.7.10 removed are bridged. Link-checked on 17 real 1.7.2 jars; no server run yet, not played in a client ([details](docs/wiki/Legacy-1.7.2.md)) |
-| 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
-| 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
-| 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
-| 1.9.4 | `mods/1.9.4/` | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
-| 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet), nothing tested in a game client ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
-| 1.19.2 | `mods/1.19.2/` (or `mods/`) | Alpha | Forge 1.19.2 mods are translated to 1.20.1 and then run on the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins). Tested on dedicated servers with ATM 8 subsets; not played in a client yet ([status](docs/wiki/Legacy-1.19.2.md)) |
-| 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4); not played in a client yet ([status](docs/wiki/Legacy-1.18.2.md)) |
-| 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run on the 1.20.1 pipeline. Offline link-checked on 268 jars; not started on a server or played in a client |
-| 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test; not played in a client yet ([status](docs/wiki/Legacy-1.16.5.md)) |
-
-Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), 1.10.2 (started, alpha), 1.9.4 (started, alpha), then 1.8.9. Not planned: the Alpha/early-Beta jar-mod era.
-
-**Forge 1.16.5–1.20.1 mods that cannot load.** A translated mod that throws while it loads is contained and named in `logs/legacyconnector-report.txt`, and the game starts without it (set `quarantine.enabled=true` in `config/legacyconnector.properties` to automatically skip failing jars on the next launch). When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing.
-
-More detail:
-- Per-mod results: the [compatibility site](https://kylebeep.github.io/Legacy-Connector/).
-- Probe figures and known problems: [Compatibility and status](docs/wiki/Compatibility-and-Status.md).
-- Order and reasons: [Version roadmap](docs/wiki/Version-Roadmap.md).
-- What changed recently: the [releases page](https://github.com/KyleBeep/Legacy-Connector/releases) (latest release: **v0.6.0**).
-
 ## Download
 
 > **Notice:** new CurseForge versions are stuck in CurseForge's manual review for now, so the CurseForge file is out of date. The newest builds are only available on GitHub (the [nightly](https://github.com/KyleBeep/Legacy-Connector/releases/tag/nightly) and the [latest release](https://github.com/KyleBeep/Legacy-Connector/releases/latest)) for the time being. Please download from there until the review clears.
@@ -125,7 +124,7 @@ More detail:
    ```
    mods/
      legacyconnector-<version>.jar
-     1.7.10/   1.12.2/   1.6.4/   1.5.2/   1.4.7/   1.20.1/   1.19.2/   1.18.2/   1.17.1/   1.16.5/   b1.7.3/   1.2.5/   1.7.2/   1.11.2/   1.10.2/   1.9.4/
+     1.20.1/   1.19.2/   1.18.2/   1.17.1/   1.16.5/   1.12.2/   1.11.2/   1.10.2/   1.9.4/   1.8.9/   1.7.10/   1.6.4/   1.5.2/   1.4.7/   1.2.5/   b1.7.3/
    ```
 
    Jars you drop into `mods/` itself are moved there on launch (`legacy.autoSortMods=false` turns that off).
@@ -147,7 +146,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
 | `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `theoneprobe1122`, `nei`, `cofhEnergy`, `patchouli`, `mixinbooter`, `crafttweaker1122`, `avaritia1122`, `betterquesting`, `betterquesting1122`, `hqm`, `gtnhmixins`, `minetweaker1710`, `thaumcraft1710`, `tconstruct1710`, `tconstruct1122`, `forestry`) instead of its modern replacement |
-| `versions.minecraft125`, `versions.minecraft172`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.7.2, 1.11.2, 1.10.2, 1.19.2, 1.18.2, 1.17.1, 1.16.5 or Forge 1.20.1 support off |
+| `experimental.forge1201`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft189`, `versions.minecraft125` | `true` | Turn Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.11.2, 1.10.2, 1.9.4, 1.8.9 or 1.2.5 support off |
 | `deepLayer.enabled` | `true` | Spread legacy ores down to the modern world bottom (same total per chunk as the original mod) |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
 | `worldgen.modernDimensionTerrain` | `false` | `eligible`: 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape); `false`: none ([details](docs/wiki/Mod-Dimensions.md#modern-terrain-for-mod-dimensions)) |
@@ -170,6 +169,12 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, `per
 Check the [compatibility site](https://kylebeep.github.io/Legacy-Connector/), then `logs/legacyconnector-report.txt` after a launch. Some mods won't run, by design or because they can't:
 - Mods that only patch the old engine (performance patches, id extenders) are skipped on purpose.
 - Mods that replace Minecraft's classes wholesale (Better Than Wolves and other patched-`minecraft.jar` mods) cannot work.
+</details>
+
+<details>
+<summary><b>Can I mix mods from different Minecraft versions in one pack?</b></summary>
+
+Yes, that is what it is for. A 1.7.10 mod, a 1.12.2 mod, a Forge 1.20.1 mod and modern NeoForge 1.21.1 mods can all be installed at once, each legacy jar in the folder of its own version. They share one world, and they meet through the modern game: items, fluids and energy move between them through NeoForge capabilities (pipes, cables and machines of one version connect to those of another), ore dictionary names become tags, and recipes become data-pack recipes that any mod's items can take part in. What does not cross versions is one mod calling another mod's code: an addon needs its parent mod from the same Minecraft version, and a library a mod requires (for example CodeChickenLib or CoFHCore) has to be the build for that mod's version. Install only one version of the same mod.
 </details>
 
 <details>

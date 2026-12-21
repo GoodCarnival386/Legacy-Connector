@@ -226,6 +226,14 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * {@code Block.appendHoverText(ItemStack, BlockGetter, ...)} became {@code (ItemStack, Item.TooltipContext, ...)}: the context's level as the old
+     * {@code BlockGetter} parameter (a wrapper handler calls the helper with the old parameter's exact type as its return type).
+     */
+    public static net.minecraft.world.level.BlockGetter blockGetterOf(net.minecraft.world.item.Item.TooltipContext context) {
+        return context.level();
+    }
+
+    /**
      * Forge 1.20.1's {@code Entity.updateFluidHeightAndDoFluidPushing(Predicate<FluidState>)} (which fluids to update) became NeoForge's no-argument method,
      * which updates every fluid type: a predicate that accepts every fluid.
      */
@@ -476,6 +484,14 @@ public final class MixinTargetCompat {
     public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
         java.nio.ByteBuffer b = mesh.indexBuffer();
         return b != null ? b : NO_INDICES.duplicate();
+    }
+
+    /**
+     * {@code RenderedBuffer.isEmpty()} of 1.20.1 and older: whether the builder got no vertices. 1.21.1's {@code build()} answers null instead of an
+     * empty mesh, so a null mesh is empty too.
+     */
+    public static boolean meshIsEmpty(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        return mesh == null || mesh.drawState().vertexCount() == 0;
     }
 
     /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */

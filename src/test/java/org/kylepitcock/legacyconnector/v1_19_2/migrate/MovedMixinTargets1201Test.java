@@ -82,14 +82,17 @@ class MovedMixinTargets1201Test {
             }
             if (type.equals("-")) continue;   // no local a @ModifyVariable may reach: such mixins are left out, not retargeted
             Frame<BasicValue>[] frames = new Analyzer<>(new SimpleVerifier()).analyze(owner, m);
-            int stores = 0;
-            for (int i = 0; i < m.instructions.size(); i++) {
-                AbstractInsnNode insn = m.instructions.get(i);
-                if (!(insn instanceof VarInsnNode v) || v.getOpcode() != Opcodes.ASTORE || frames[i] == null) continue;
-                Type stored = frames[i].getStack(frames[i].getStackSize() - 1).getType();
-                if (stored != null && stored.getDescriptor().equals(type)) stores++;
+            // several types (Type+Type): each stored once
+            for (String one : type.split("\\+")) {
+                int stores = 0;
+                for (int i = 0; i < m.instructions.size(); i++) {
+                    AbstractInsnNode insn = m.instructions.get(i);
+                    if (!(insn instanceof VarInsnNode v) || v.getOpcode() != Opcodes.ASTORE || frames[i] == null) continue;
+                    Type stored = frames[i].getStack(frames[i].getStackSize() - 1).getType();
+                    if (stored != null && stored.getDescriptor().equals(one)) stores++;
+                }
+                assertEquals(1, stores, owner + "." + name + " stores of " + one);
             }
-            assertEquals(1, stores, owner + "." + name + " stores of " + type);
         }
     }
 }

@@ -186,6 +186,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+  - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
+    (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
+    `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
+    with an exception. Tests: `UnsafeCompatTest`, `JavaCompatRedirectsTest`.
   - Tests: `ClassOnlyTranslationTest` (loader: a texture from the original, a class from the translation, through the real union
     filesystem), `SplitPackageResolverTest`, `TranslatedJarsTest` (runtime), `ModJarFilesTest` (runtime: a library opening another mod's
     class-only file by path finds its unchanged data files), `ModJarFileRows1201Test` (loader).
@@ -402,7 +406,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
   dropped, tile entities lost and entity spawns refused during generation, empty renders and models, shaders) and the number of probes the
   self tests wrote (`logs/legacyconnector-probe-selftest/<label>.txt`, the `/legacyconnector probe` text of each failing entity or block,
-  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`.
+  at most 40). verify.py reads them as `ledger_<name>` and `selftest_probes`. Besides, `ledger_event_never_posted_pairs` counts the
+  (mod, event) pairs listed in the end-of-session `logs/legacyconnector-degraded.txt` (a file older than the run's log is ignored): the
+  summary line is written before the session's last events are posted, so its `event_never_posted` count moves between identical runs.
+  A baseline compares the keys it holds; `--update` stores the pairs and drops the summary count, so older baselines move over on their
+  next update.
 - **Baseline:** `tools/dev/verify/baseline.json`. A suite FAILS when a "bad" metric (failed mods, problems, failed or unspawned entities, silent
   failures, crash reports, VerifyErrors) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
   counts) is more than 2 percent lower (10 percent for entities alive, which varies between identical runs; a drop of one entity never counts,
@@ -998,6 +1006,9 @@ of the same class is by design), rows repeated word for word in the other tables
 does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
+Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
+chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
+(`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them).
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

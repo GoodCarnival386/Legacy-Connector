@@ -1042,4 +1042,232 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertTrue(selector(h).startsWith("canEnterPose"), selector(h));
     }
+
+    /**
+     * An @Inject at a call 1.21.1 makes on another object (A row with a new owner): 1.19.2 chat rendering drew each line with
+     * {@code font.drawShadow(poseStack, line, x, y, color)}, 1.21.1 with {@code guiGraphics.drawString(font, line, x, y, color)}.
+     */
+    @Test
+    void injectAtACallMadeOnAnotherObjectFollowsIt_chatLineText() {
+        ClassNode n = mixin("m/ChatComponentMixin", "net/minecraft/client/gui/components/ChatComponent");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "beforeLine", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        h.instructions.add(new InsnNode(RETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target",
+                "Lnet/minecraft/client/gui/Font;drawShadow(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/util/FormattedCharSequence;FFI)I", "ordinal", 0));
+        AnnotationNode inj = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inj));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.atDropped);
+        assertEquals("Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I",
+                at.values.get(at.values.indexOf("target") + 1));
+    }
+
+    /**
+     * The chat line hook as a 1.19.2 mod wrote it: a name-only selector into render(PoseStack, int), whose handler takes the pose stack, at the line's
+     * font.drawShadow call. Both changes apply: the handler follows render(GuiGraphics, int, int, int, boolean) and the point the drawString call.
+     */
+    @Test
+    void poseStackInjectAtTheChatLineTextFollowsBothChanges() {
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode n = mixin("m/ChatComponentMixin", "net/minecraft/client/gui/components/ChatComponent");
+        MethodNode h = new MethodNode(ACC_PUBLIC, "beforeName", "(" + ps + "ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;"
+                + "Lcom/llamalad7/mixinextras/sugar/ref/LocalFloatRef;)V", null, null);
+        AnnotationNode share = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Share;");
+        share.values = new ArrayList<>(List.of("value", "opacity"));
+        h.invisibleParameterAnnotations = new List[] {null, null, null, new ArrayList<>(List.of(share))};
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target",
+                "Lnet/minecraft/client/gui/Font;drawShadow(" + ps + "Lnet/minecraft/util/FormattedCharSequence;FFI)I", "ordinal", 0));
+        AnnotationNode inj = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inj));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        StringBuilder sb = new StringBuilder();
+        for (MethodNode m : n.methods) sb.append(m.name).append(m.desc).append(' ').append(m.visibleAnnotations).append('\n');
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes + "\n" + sb);
+        MethodNode injector = null;
+        for (MethodNode m : n.methods) if (m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(inj.desc))) injector = m;
+        assertNotNull(injector, st.repair.notes + "\n" + sb);
+        assertEquals("(Lnet/minecraft/client/gui/GuiGraphics;IIIZLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;"
+                + "Lcom/llamalad7/mixinextras/sugar/ref/LocalFloatRef;)V", injector.desc);
+        // the @Share sugar rides on the wrapper's parameter
+        assertEquals("Lcom/llamalad7/mixinextras/sugar/Share;", injector.invisibleParameterAnnotations[6].get(0).desc);
+        assertEquals("Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I",
+                at.values.get(at.values.indexOf("target") + 1));
+    }
+
+    /** A plain captured local after the callback is not sugar: the wrapper refuses it, and the drop is noted (it was silent). */
+    @Test
+    void aWrapperThatCannotCarryACapturedLocalIsANotedDrop() {
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode n = mixin("m/ChatComponentMixin", "net/minecraft/client/gui/components/ChatComponent");
+        MethodNode h = new MethodNode(ACC_PUBLIC, "beforeName", "(" + ps + "ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;F)V", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        AnnotationNode inj = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "TAIL"));
+        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inj));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.repair.notes.stream().anyMatch(s -> s.contains("cannot be wrapped")), String.valueOf(st.repair.notes));
+        assertEquals(1, st.repair.dropped, String.valueOf(st.repair.notes));
+    }
+
+    /**
+     * A @ModifyArg of the x of the chat line's font.drawShadow(poseStack, text, float x, float y, color), in the all-arguments form with @Share sugar
+     * (a mod that moves the line right): it modifies graphics.drawString(font, text, int x, int y, color)'s x through a wrapper that makes the old
+     * arguments (the pose stack, never read, is null) and casts the answer.
+     */
+    @Test
+    void modifyArgOfAMovedCallFollowsItWithItsValueCast_chatLineX() {
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;", fcs = "Lnet/minecraft/util/FormattedCharSequence;";
+        ClassNode n = mixin("m/ChatComponentMixin", "net/minecraft/client/gui/components/ChatComponent");
+        MethodNode h = new MethodNode(ACC_PUBLIC, "moveText", "(" + ps + fcs + "FFILcom/llamalad7/mixinextras/sugar/ref/LocalIntRef;)F", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 6));
+        h.instructions.add(new VarInsnNode(FLOAD, 4));
+        h.instructions.add(new InsnNode(F2I));
+        h.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "com/llamalad7/mixinextras/sugar/ref/LocalIntRef", "set", "(I)V", true));
+        h.instructions.add(new VarInsnNode(FLOAD, 3));
+        h.instructions.add(new InsnNode(FRETURN));
+        AnnotationNode share = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Share;");
+        share.values = new ArrayList<>(List.of("value", "y"));
+        h.invisibleParameterAnnotations = new List[] {null, null, null, null, null, new ArrayList<>(List.of(share))};
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/client/gui/Font;drawShadow(" + ps + fcs + "FFI)I", "ordinal", 0));
+        AnnotationNode ma = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyArg;");
+        ma.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render")), "at", at, "index", 2));
+        h.visibleAnnotations = new ArrayList<>(List.of(ma));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = null;
+        for (MethodNode m : n.methods) if (m.visibleAnnotations != null && m.visibleAnnotations.contains(ma)) w = m;
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        assertEquals("(Lnet/minecraft/client/gui/Font;" + fcs + "IIILcom/llamalad7/mixinextras/sugar/ref/LocalIntRef;)I", w.desc);
+        assertEquals("Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;" + fcs + "III)I", at.values.get(at.values.indexOf("target") + 1));
+        assertEquals(2, ma.values.get(ma.values.indexOf("index") + 1));
+        assertEquals("Lcom/llamalad7/mixinextras/sugar/Share;", w.invisibleParameterAnnotations[5].get(0).desc);
+        assertEquals(1, calls(w, "toFloat") > 0 ? 1 : 0);
+        // the pose stack the handler never reads: null
+        assertEquals(ACONST_NULL, w.instructions.get(1).getOpcode());
+    }
+
+    /** The same @ModifyArg whose handler reads the pose stack the new call cannot give: not moved. */
+    @Test
+    void modifyArgThatReadsAnUnmakeableArgumentStays() {
+        String ps = "Lcom/mojang/blaze3d/vertex/PoseStack;", fcs = "Lnet/minecraft/util/FormattedCharSequence;";
+        ClassNode n = mixin("m/ChatComponentMixin", "net/minecraft/client/gui/components/ChatComponent");
+        MethodNode h = new MethodNode(ACC_PUBLIC, "moveText", "(" + ps + fcs + "FFI)F", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new VarInsnNode(FLOAD, 3));
+        h.instructions.add(new InsnNode(FRETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/client/gui/Font;drawShadow(" + ps + fcs + "FFI)I"));
+        AnnotationNode ma = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyArg;");
+        ma.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render")), "at", at, "index", 2));
+        h.visibleAnnotations = new ArrayList<>(List.of(ma));
+        n.methods.add(h);
+        run(n);
+        assertTrue(h.visibleAnnotations.contains(ma));
+    }
+
+    private static final String CHAT = "net/minecraft/client/gui/components/ChatComponent";
+    private static final String ADD5 = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V";
+
+    private static AnnotationNode argsOnlyLocal() {
+        AnnotationNode l = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;");
+        l.values = new ArrayList<>(List.of("argsOnly", Boolean.TRUE));
+        return l;
+    }
+
+    /**
+     * A hook at the head of 1.19.2's addMessage(content, signature, addedTime, tag, refresh) that also reads the flag through @Local(argsOnly): it runs at
+     * the head of addMessageToDisplayQueue(message) (the at=HEAD row), its arguments from the message, the flag (both places) from the layer.
+     */
+    @Test
+    void aHeadHookOfTheOldAddMessageRunsWhereEveryShownMessageGoes() {
+        ClassNode n = mixin("m/ChatMixin", CHAT);
+        MethodNode h = new MethodNode(ACC_PRIVATE, "setRefreshing", "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;I"
+                + "Lnet/minecraft/client/GuiMessageTag;ZLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;Z)V", null, null);
+        h.instructions.add(new VarInsnNode(ILOAD, 7));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        h.invisibleParameterAnnotations = new List[] {null, null, null, null, null, null, new ArrayList<>(List.of(argsOnlyLocal()))};
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD"));
+        AnnotationNode inj = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(ADD5)), "at", new ArrayList<Object>(List.of(at))));
+        h.invisibleAnnotations = new ArrayList<>(List.of(inj));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "setRefreshing$mcc1201");
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        assertEquals("(Lnet/minecraft/client/GuiMessage;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", w.desc);
+        assertEquals("addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V", selector(w));
+        // the flag twice: the captured argument and the @Local(argsOnly) one
+        assertEquals(2, calls(w, "refreshing"));
+        assertEquals(1, calls(w, "messageContent"));
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+    }
+
+    /** A @ModifyExpressionValue of the chat width in the old addMessage moves with its call to addMessageToDisplayQueue (S row). */
+    @Test
+    void aValueOfACallInTheOldAddMessageMovesWithIt() {
+        ClassNode n = mixin("m/ChatMixin", CHAT);
+        MethodNode h = new MethodNode(ACC_PRIVATE, "fixWidth", "(I)I", null, null);
+        h.instructions.add(new VarInsnNode(ILOAD, 1));
+        h.instructions.add(new InsnNode(IRETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + CHAT + ";getWidth()I"));
+        AnnotationNode mev = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;");
+        mev.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(ADD5)), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(mev));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals(List.of("addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V"), mev.values.get(1), String.valueOf(st.repair.notes));
+        assertEquals("L" + CHAT + ";getWidth()I", at.values.get(at.values.indexOf("target") + 1));
+    }
+
+    /**
+     * A @ModifyArg of the text wrapped into lines in the old addMessage, reading the refresh flag through @Local(argsOnly): it moves to
+     * addMessageToDisplayQueue (S row) and the flag becomes a variable of the handler set from the layer.
+     */
+    @Test
+    void aModifyArgReadingTheOldFlagMovesAndGetsTheFlagFromTheLayer() {
+        ClassNode n = mixin("m/ChatMixin", CHAT);
+        String ft = "Lnet/minecraft/network/chat/FormattedText;";
+        MethodNode h = new MethodNode(ACC_PRIVATE, "headPosition", "(" + ft + "Z)" + ft, null, null);
+        h.instructions.add(new VarInsnNode(ILOAD, 2));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        h.maxLocals = 3;
+        h.invisibleParameterAnnotations = new List[] {null, new ArrayList<>(List.of(argsOnlyLocal()))};
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target",
+                "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(" + ft + "ILnet/minecraft/client/gui/Font;)Ljava/util/List;"));
+        AnnotationNode ma = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/ModifyArg;");
+        ma.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(ADD5)), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(ma));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        assertEquals("(" + ft + ")" + ft, h.desc, String.valueOf(st.repair.notes));
+        assertEquals(List.of("addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V"), ma.values.get(1));
+        assertEquals(1, calls(h, "refreshing"));
+        // the flag lives in a variable after the text: stored to and read from slot 2
+        assertEquals(ISTORE, h.instructions.get(1).getOpcode());
+        assertEquals(2, ((VarInsnNode) h.instructions.get(1)).var);
+        assertEquals(2, ((VarInsnNode) h.instructions.get(2)).var);
+        assertEquals(1, ((VarInsnNode) h.instructions.get(4)).var);
+    }
 }

@@ -2992,4 +2992,16 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var own = getTeam();
         return own != null && own.isSameTeam(team);
     }
+
+    /** Phantom: the collision box ({@link #getEntityBoundingBox()}); writing it moves the box, not the position, as in 1.12.2. */
+    @Deprecated
+    public AxisAlignedBB boundingBox;
+
+    public static AxisAlignedBB mcc$get$boundingBox(Entity e) {
+        return e.getEntityBoundingBox();
+    }
+
+    public static void mcc$set$boundingBox(Entity e, AxisAlignedBB box) {
+        e.setEntityBoundingBox(box);
+    }
 }

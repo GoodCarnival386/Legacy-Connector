@@ -74,6 +74,11 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$install(value);
     }
 
+    /** The tutorial (1.12.2's, over the modern one; see {@link legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial}). */
+    public legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial getTutorial() {
+        return legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial.mcc$instance();
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast getToastGui() {
         return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$current();
     }

@@ -5,6 +5,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -86,10 +87,87 @@ public final class BuiltinRegistries1192 {
     public static Registry<?> registry(String field) {
         ResourceKey<? extends Registry<?>> key = KEYS.get(field);
         if (key == null) {
-            if (!field.equals("REGISTRY")) LOG.warn("1.19.2 BuiltinRegistries.{} has no 1.21.1 counterpart; the registry of registries stands in for it", field);
+            if (field.equals("REGISTRY")) return root();
+            LOG.warn("1.19.2 BuiltinRegistries.{} has no 1.21.1 counterpart; the registry of registries stands in for it", field);
             return BuiltInRegistries.REGISTRY;
         }
         return standIn(key);
+    }
+
+    private static volatile Registry<?> root;
+
+    /**
+     * {@code BuiltinRegistries.REGISTRY}: the registry of the registries above. Libraries look a registry up by id in {@code Registry.REGISTRY}
+     * first and fall back to this one, so a lookup here also finds every registry that is data driven in 1.21.1 and missing from the static
+     * registry of registries ({@link #rootExtra}); everything else is {@code BuiltInRegistries.REGISTRY}'s.
+     */
+    static Registry<?> root() {
+        Registry<?> r = root;
+        if (r == null) {
+            synchronized (BuiltinRegistries1192.class) {
+                if (root == null) root = (Registry<?>) Proxy.newProxyInstance(Registry.class.getClassLoader(), new Class<?>[] {Registry.class}, new RootHandler());
+                r = root;
+            }
+        }
+        return r;
+    }
+
+    /**
+     * The registries a root lookup answers beyond the static registry of registries: those whose static field the layer already answers with a
+     * view of its own (enchantments, painting variants, banner patterns: a lookup by id gets the same object as the field read), then every data
+     * driven registry of 1.21.1 (world generation, dimension types, damage types, trims, jukebox songs, wolf variants, chat types...) as a
+     * stand-in that answers from the loaded world's registry.
+     */
+    static Registry<?> rootExtra(ResourceLocation id) {
+        if (id == null || BuiltInRegistries.REGISTRY.containsKey(id)) return null;
+        if (id.equals(Registries.ENCHANTMENT.location())) return org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry();
+        if (id.equals(Registries.PAINTING_VARIANT.location())) return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.paintingVariants();
+        if (id.equals(Registries.BANNER_PATTERN.location())) return org.kylepitcock.legacyconnector.v1_20_1.migrate.Round4Compat.bannerPatternRegistry();
+        ResourceKey<? extends Registry<?>> key = dataDriven().get(id);
+        if (key != null) return standIn(key);
+        RegistryAccess world = worldAccess();
+        if (world != null) {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            Optional<? extends Registry<?>> found = world.registry((ResourceKey) ResourceKey.createRegistryKey(id));
+            if (found.isPresent()) return found.get();
+        }
+        return null;
+    }
+
+    private static volatile Map<ResourceLocation, ResourceKey<? extends Registry<?>>> dataDriven;
+
+    /** The registry keys of 1.21.1's data driven registries (loaded per world from data packs), by id. */
+    static Map<ResourceLocation, ResourceKey<? extends Registry<?>>> dataDriven() {
+        Map<ResourceLocation, ResourceKey<? extends Registry<?>>> m = dataDriven;
+        if (m == null) {
+            Map<ResourceLocation, ResourceKey<? extends Registry<?>>> out = new java.util.LinkedHashMap<>();
+            for (var list : List.of(net.minecraft.resources.RegistryDataLoader.WORLDGEN_REGISTRIES, net.minecraft.resources.RegistryDataLoader.DIMENSION_REGISTRIES)) {
+                for (var data : list) out.put(data.key().location(), data.key());
+            }
+            for (ResourceKey<? extends Registry<?>> key : KEYS.values()) out.putIfAbsent(key.location(), key);
+            dataDriven = m = java.util.Collections.unmodifiableMap(out);
+        }
+        return m;
+    }
+
+    private static final class RootHandler implements InvocationHandler {
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if (name.equals("equals") && method.getParameterCount() == 1) return proxy == args[0];
+            if (name.equals("hashCode") && method.getParameterCount() == 0) return System.identityHashCode(proxy);
+            if (name.equals("toString") && method.getParameterCount() == 0) return "LegacyBuiltinRegistries[root]";
+            if (args != null && args.length == 1 && (name.equals("get") || name.equals("getOptional") || name.equals("containsKey"))) {
+                ResourceLocation id = args[0] instanceof ResourceLocation rl ? rl
+                        : args[0] instanceof ResourceKey<?> k && k.registry().equals(Registries.ROOT_REGISTRY_NAME) ? k.location() : null;
+                Registry<?> extra = rootExtra(id);
+                if (extra != null) {
+                    if (name.equals("containsKey")) return Boolean.TRUE;
+                    return name.equals("getOptional") ? Optional.of(extra) : extra;
+                }
+            }
+            return call(method, BuiltInRegistries.REGISTRY, args);
+        }
     }
 
     /** {@code BuiltinRegistries.ACCESS} (and {@code RegistryAccess.BUILTIN}'s value): a {@link RegistryAccess.Frozen}, as 1.19.2's was. */
