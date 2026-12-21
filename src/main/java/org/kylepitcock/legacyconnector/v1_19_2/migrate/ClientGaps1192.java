@@ -60,7 +60,7 @@ public final class ClientGaps1192 {
 
     /** {@code sprite.mainImage} (1.19.3 moved the mip levels to the sprite's contents). */
     public static com.mojang.blaze3d.platform.NativeImage[] mainImage(TextureAtlasSprite sprite) {
-        return sprite.contents().byMipLevel;
+        return LegacyAtlasSprite1192.mainImage(sprite);
     }
 
     private static volatile Field atlasField;
