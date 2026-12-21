@@ -72,6 +72,11 @@ public final class Ids {
         return cls.getClassLoader() != null && LOADER_VERSION.containsKey(spaceKey(cls));
     }
 
+    /** The legacy version ("1.6.4", "1.5.2", "1.4.7") of the mod a class belongs to, null for any other class. */
+    public static String versionOf(Class<?> cls) {
+        return cls.getClassLoader() == null ? null : versionOfClass(cls);
+    }
+
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */
     private static String versionOfClass(Class<?> cls) {
         Object key = spaceKey(cls);

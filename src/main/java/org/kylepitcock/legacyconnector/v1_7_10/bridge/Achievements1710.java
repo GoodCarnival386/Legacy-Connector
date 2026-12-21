@@ -189,6 +189,83 @@ public final class Achievements1710 {
      * under "Getting Wood" and "Acquire Hardware") could never be earned: the modern advancement for the same step decides, and a step
      * without one counts as done. Null for a mod's own achievement.
      */
+    private static final Map<ResourceLocation, Achievement> FOR_ADVANCEMENT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A 1.7.10 achievement standing for an advancement of another version's mod, where that mod's code hands an advancement id to a 1.7.10
+     * API that takes an achievement (1.12.2 Botania's relic lexicon entries over 1.7.10 Botania's): unregistered, unlocked when the player
+     * has the advancement, its icon the advancement's own (from the mod's {@code assets/<ns>/advancements/<path>.json}). One per id.
+     */
+    public static Achievement ofAdvancement(ResourceLocation id) {
+        if (id == null) return null;
+        return FOR_ADVANCEMENT.computeIfAbsent(id, k -> {
+            Achievement a = new Achievement("advancement." + k.getNamespace() + "." + k.getPath().replace('/', '.'),
+                    k.getNamespace() + "." + k.getPath().replace('/', '.'), 0, 0, advancementIcon(k), null);
+            a.mcc$advancement = k;
+            return a;
+        });
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.item.ItemStack advancementIcon(ResourceLocation id) {
+        net.minecraft.world.item.ItemStack modern = net.minecraft.world.item.ItemStack.EMPTY;
+        try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open("assets/" + id.getNamespace() + "/advancements/" + id.getPath() + ".json",
+                Thread.currentThread().getContextClassLoader())) {
+            if (in != null) {
+                var json = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                var icon = json.getAsJsonObject("display").getAsJsonObject("icon");
+                String item = icon.get("item").getAsString().toLowerCase(java.util.Locale.ROOT);
+                int data = icon.has("data") ? icon.get("data").getAsInt() : 0;
+                int colon = item.indexOf(':');
+                String ns = colon < 0 ? "minecraft" : org.kylepitcock.legacyconnector.core.Ids.modernModId(item.substring(0, colon));
+                String path = colon < 0 ? item : item.substring(colon + 1);
+                // a subtype of a newer version's item is its own modern item (mod:name_1)
+                var key = ResourceLocation.tryBuild(ns, data > 0 ? path + "_" + data : path);
+                if (key != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)) {
+                    modern = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(key));
+                } else if ((key = ResourceLocation.tryBuild(ns, path)) != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)) {
+                    modern = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(key));
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            // no icon: the book stands in
+        }
+        if (modern.isEmpty()) modern = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK);
+        return legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(modern);
+    }
+
+    /**
+     * Whether the player has the advancement {@code id}: on the server its progress; on a client without the player's server, the progress the
+     * server sent. An advancement the game does not know (a pack removed it) locks nothing.
+     */
+    public static boolean advancementDone(ResourceLocation id, ServerPlayer sp) {
+        if (sp != null) {
+            var holder = sp.getServer().getAdvancements().get(id);
+            return holder == null || sp.getAdvancements().getOrStartProgress(holder).isDone();
+        }
+        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && ClientAdvancementProgress.done(id);
+    }
+
+    /** The client's copy of the player's advancement progress. */
+    private static final class ClientAdvancementProgress {
+        @SuppressWarnings("unchecked")
+        static boolean done(ResourceLocation id) {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            if (connection == null) return false;
+            var advancements = connection.getAdvancements();
+            var holder = advancements.get(id);
+            // not sent yet (no tree): locked; unknown to a game that sent its tree (a pack removed it): locks nothing
+            if (holder == null) return !advancements.getTree().nodes().isEmpty();
+            try {
+                var f = net.minecraft.client.multiplayer.ClientAdvancements.class.getDeclaredField("progress");
+                f.setAccessible(true);
+                var progress = ((Map<net.minecraft.advancements.AdvancementHolder, net.minecraft.advancements.AdvancementProgress>) f.get(advancements)).get(holder);
+                return progress != null && progress.isDone();
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return false;
+            }
+        }
+    }
+
     public static Boolean vanillaUnlocked(ServerPlayer sp, Achievement a) {
         if (!vanilla().contains(a)) return null;
         return vanillaUnlocked(sp, a.statId);

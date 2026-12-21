@@ -476,6 +476,7 @@ net/minecraft/world/item/ItemStack	equals	(Lnet/minecraft/world/item/ItemStack;Z
 net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	getEntries	()Lnet/neoforged/neoforge/common/util/MutableHashedLinkedMap;	RoundCompat	tabEntries	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasFrostWalker	(Lnet/minecraft/world/entity/LivingEntity;)Z	RoundCompat	hasFrostWalker	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getFireAspect	-
+net/minecraft/world/item/armortrim/ArmorTrim	appendUpgradeHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	ApiCompat	appendUpgradeHoverText	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	RoundCompat	getKnockbackBonus	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasBindingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasBindingCurse	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasVanishingCurse	(Lnet/minecraft/world/item/ItemStack;)Z	RoundCompat	hasVanishingCurse	-
@@ -1899,6 +1900,8 @@ net/minecraft/world/food/FoodProperties	$get$effects	()Ljava/util/List;	LegacyFo
 # AbstractWidget's tooltip moved into a private WidgetTooltipHolder: a widget subclass reads its tooltip, and asks for 1.20.1's positioner
 net/minecraft/client/gui/components/AbstractWidget	$get$tooltip	()Lnet/minecraft/client/gui/components/Tooltip;	Members1201ClientCompat	tooltip	-
 net/minecraft/client/gui/components/AbstractWidget	createTooltipPositioner	()Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;	Members1201ClientCompat	createTooltipPositioner	-
+# a mod's accessor of ModelManager.bakedRegistry (Botania's tiny potato looks its models up by plain location: 1.21.1 keys them by ModelResourceLocation)
+net/minecraft/client/resources/model/ModelManager	$get$bakedRegistry	()Ljava/util/Map;	Members1201ClientCompat	bakedRegistry	(Lnet/minecraft/client/resources/model/ModelManager;)Ljava/util/Map;
 
 # member audit, part 2: the chest minecart/boat lootTable field and chest-vehicle save data of 1.20.1, ItemFrame.getFramedMapId(), the melee distance
 net/minecraft/world/entity/vehicle/AbstractMinecartContainer	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
@@ -2280,3 +2283,37 @@ net/minecraft/client/gui/screens/inventory/BookViewScreen	$get$bookAccess	()Lorg
 net/minecraft/world/inventory/RecipeBookMenu	handlePlacement	(ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	handlePlacement	(Lnet/minecraft/world/inventory/RecipeBookMenu;ZLnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/server/level/ServerPlayer;)V
 net/minecraft/stats/RecipeBook	add	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	recipeBookAdd	(Lnet/minecraft/stats/RecipeBook;Lnet/minecraft/world/item/crafting/Recipe;)V
 net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	gameEventIs	(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/tags/TagKey;)Z
+# members 1.19.2 and 1.20.1 share that 1.21.1 changed (ATM8 1.19.2 link survey, batch E): a pressure plate's sensitivity (now its block set type's),
+# a sapling's tree grower, a hive occupant with preset ticks, the raid leader banner, a trade's first cost and a tempt goal's items (both written)
+net/minecraft/world/level/block/PressurePlateBlock	$get$sensitivity	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	plateSensitivity	(Lnet/minecraft/world/level/block/PressurePlateBlock;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;
+net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupantWithPresetTicks	(Lnet/minecraft/world/entity/Entity;ZI)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupantWithPresetTicks	-
+net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
+net/minecraft/world/item/trading/MerchantOffer	$set$baseCostA	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostA	-
+net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/item/crafting/Ingredient;)V	MiscCompat	setTemptItems	-
+# 1.20.1 ContainerSingleItem defaults over slot 0 (1.21.1: getTheItem/removeTheItem/setTheItem); a call on any implementing class, unless the mod
+# declares the method itself (a respawn spawner block entity saved getFirstItem(), which was soft-linked to an empty stack)
+net/minecraft/world/ticks/ContainerSingleItem	getFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	firstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/ticks/ContainerSingleItem	removeFirstItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201	removeFirstItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/ticks/ContainerSingleItem	setFirstItem	(Lnet/minecraft/world/item/ItemStack;)V	AbstractGaps1201	setFirstItem	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)V
+# ChatScreen.handleChatInput(message, addToRecentChat) answered a boolean in Forge 1.20.1 (screen still open); 1.21.1's returns nothing. A screen of
+# its own that sends chat through it (JourneyMap's fullscreen map chat) sent nothing.
+net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	ClientCompat	handleChatInput	(Lnet/minecraft/client/gui/screens/ChatScreen;Ljava/lang/String;Z)Z
+# BucketItem.canBlockContainFluid(level, pos, state) (Forge 1.20.1, protected): 1.21.1's takes the player first (null: Forge's had none). A bucket of
+# its own that asks it in its use (Supplementaries' lumisene bucket) got the soft-linked default and never filled a block that holds the fluid.
+net/minecraft/world/item/BucketItem	canBlockContainFluid	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	=args	Round8Compat.noPlayer@0,0,1,2	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z
+# B2 G3-1..8: 1.20.1 members 1.21.1 removed or reshaped, called by mods (no row: soft-linked to a no-op, a default or a throw)
+# WolfModel/ColorableAgeableListModel.setColor(r, g, b): one packed colour now (a wolf-like renderer darkens its model while wet)
+net/minecraft/client/model/WolfModel	setColor	(FFF)V	ClientCompat	wolfModelColor	(Lnet/minecraft/client/model/WolfModel;FFF)V
+net/minecraft/client/model/ColorableAgeableListModel	setColor	(FFF)V	ClientCompat	modelColor	(Lnet/minecraft/client/model/ColorableAgeableListModel;FFF)V
+# DownloadedPackSource.getDownloadHeaders() (static): the resource pack download headers (a map mod reads the game version from them)
+net/minecraft/client/resources/DownloadedPackSource	getDownloadHeaders	()Ljava/util/Map;	ClientCompat	downloadHeaders	()Ljava/util/Map;
+# ResourceLocationArgument.getItemModifier(context, name): item modifiers are the reloadable ITEM_MODIFIER registry now (a command's "modifier" id)
+net/minecraft/commands/arguments/ResourceLocationArgument	getItemModifier	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	CallGaps1201	getItemModifier	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;
+# Painting.loadVariant(tag): painting variants are a data-driven registry; read through Painting.VARIANT_MAP_CODEC (a painting item's tooltip)
+net/minecraft/world/entity/decoration/Painting	loadVariant	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	CallGaps1201	loadVariant	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;
+# Advancement.getChildren() / addChild(child): the links live in the AdvancementTree's nodes now (a scripting mod's advancement wrapper)
+net/minecraft/advancements/AdvancementHolder	getChildren	()Ljava/lang/Iterable;	CallGaps1201	getChildren	(Lnet/minecraft/advancements/AdvancementHolder;)Ljava/lang/Iterable;
+net/minecraft/advancements/AdvancementHolder	addChild	(Lnet/minecraft/advancements/AdvancementHolder;)V	CallGaps1201	addChild	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementHolder;)V
+# Forge 1.20.1 ForgeHooksClient.drawForgePingInfo: put back private static on ClientHooks (mixin-targets E row); a mod's own call runs it there
+net/neoforged/neoforge/client/ClientHooks	drawForgePingInfo	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V	ClientCompat	drawForgePingInfo	-

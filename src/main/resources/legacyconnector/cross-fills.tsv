@@ -35,8 +35,9 @@ class	vazkii/botania/api/state/enums/StorageVariant	legacyconnector/v1_12_2/comp
 class	vazkii/botania/common/core/proxy/IProxy	vazkii/botania/common/core/proxy/CommonProxy
 class	vazkii/botania/common/lexicon/BasicLexiconEntry	vazkii/botania/common/lexicon/BLexiconEntry
 class	vazkii/botania/common/lexicon/AlfheimLexiconEntry	vazkii/botania/common/lexicon/ALexiconEntry
-class	vazkii/botania/common/lexicon/RelicLexiconEntry	vazkii/botania/common/lexicon/BLexiconEntry
-# 1.12.2 renamed Botania's lexicon entries (BLexiconEntry -> BasicLexiconEntry, ...); same constructors and methods, so the 1.7.10 class itself (Relic: its own constructor fill)
+class	vazkii/botania/common/lexicon/RelicLexiconEntry	vazkii/botania/common/lexicon/RLexiconEntry
+# 1.12.2 renamed Botania's lexicon entries (BLexiconEntry -> BasicLexiconEntry, ...); same constructors and methods, so the 1.7.10 class itself. Relic:
+# 1.7.10's RLexiconEntry, gated on an achievement where 1.12.2 gates on an advancement (the advancement id converts to an achievement unlocked with it)
 class	vazkii/botania/common/lexicon/CompatLexiconEntry	vazkii/botania/common/lexicon/CLexiconEntry
 class	vazkii/botania/common/lexicon/DogLexiconEntry	vazkii/botania/common/lexicon/DLexiconEntry
 class	vazkii/botania/common/lexicon/HeadLexiconEntry	vazkii/botania/common/lexicon/HLexiconEntry
@@ -71,6 +72,7 @@ members	vazkii/botania/common/integration/corporea/WrappedInventoryBase	org/kyle
 members	vazkii/botania/common/item/equipment/tool/ToolCommons	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	removeBlocksInIteration
 members	vazkii/botania/common/item/lens/Lens	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	getManaToTransfer
 members	vazkii/botania/common/lexicon/BLexiconEntry	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	<init>
+members	vazkii/botania/common/lexicon/RLexiconEntry	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	<init>
 members	vazkii/botania/common/lexicon/page/PageCraftingRecipe	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	<init>
 members	vazkii/botania/common/lib/LibEntityNames	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	DOPPLEGANGER_REGISTRY
 members	vazkii/botania/common/network/PacketHandler	org/kylepitcock/legacyconnector/compat/botania/BotaniaFills	sendTo,sendToServer

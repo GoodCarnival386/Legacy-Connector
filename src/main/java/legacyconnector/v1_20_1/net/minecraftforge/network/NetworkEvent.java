@@ -142,6 +142,30 @@ public class NetworkEvent extends Event {
      * payload's index (an acknowledgement on {@code fml:handshake} ends the server's wait for it). Outside the login exchange the bytes go out on the
      * named channel of this layer as a reply on the same connection.
      */
+    /** Forge's {@code RegistrationChangeType}: whether the other side registered or unregistered a channel. */
+    public enum RegistrationChangeType {
+        REGISTER, UNREGISTER;
+    }
+
+    /**
+     * Forge's event when the other side registers or unregisters a channel at play time ({@code minecraft:register}). NeoForge negotiates the
+     * channels in the configuration phase and has no such packet, so nothing posts it; the class exists for listeners that test for it (a mod's own
+     * copy of Forge's {@code SimpleChannel}, Pixelmon 9: without it the test threw NoClassDefFoundError inside the login exchange and the player
+     * never joined).
+     */
+    public static class ChannelRegistrationChangeEvent extends NetworkEvent {
+        private final RegistrationChangeType changeType;
+
+        public ChannelRegistrationChangeEvent(Context context, RegistrationChangeType changeType) {
+            super(context);
+            this.changeType = changeType;
+        }
+
+        public RegistrationChangeType getRegistrationChangeType() {
+            return changeType;
+        }
+    }
+
     public static class PacketDispatcher {
         /** Forge's own login handshake channel. */
         private static final net.minecraft.resources.ResourceLocation FML_HANDSHAKE = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("fml", "handshake");

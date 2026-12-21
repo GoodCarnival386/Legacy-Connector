@@ -119,8 +119,72 @@ public final class ClientCompat {
         model.renderToBuffer(ps, vc, light, overlay, packColor(r, g, b, a));
     }
 
-    /** {@code EditBox.tick()}: the cursor blink uses the clock now. */
-    public static void editBoxTick(net.minecraft.client.gui.components.EditBox box) {}
+    /**
+     * {@code EditBox.tick()}: the cursor blink uses the clock now, so a plain edit box has nothing to do; a mod's box that overrides it (suggestions,
+     * its own counters) ticks as its screen asks. The override's own {@code super.tick()} lands here too and is answered as the base class: nothing.
+     */
+    public static void editBoxTick(net.minecraft.client.gui.components.EditBox box) {
+        if (box instanceof LegacyTickingEditBox ticking && !SuperCalls.pending(box, "tick()V")) ticking.tick();
+    }
+
+    /**
+     * {@code ChatScreen.handleChatInput(message, addToRecentChat)}: 1.21.1's sends the message the same way and returns nothing; Forge 1.20.1's answered
+     * whether the chat screen was still open afterwards (a command that opened another screen keeps it).
+     */
+    public static boolean handleChatInput(net.minecraft.client.gui.screens.ChatScreen screen, String message, boolean addToRecentChat) {
+        screen.handleChatInput(message, addToRecentChat);
+        return net.minecraft.client.Minecraft.getInstance().screen == screen;
+    }
+
+    /** {@code ColorableAgeableListModel.setColor(r, g, b)} (a wolf model's tint, darker while wet): 1.21.1 takes one packed opaque colour. */
+    public static void modelColor(net.minecraft.client.model.ColorableAgeableListModel<?> model, float r, float g, float b) {
+        model.setColor(net.minecraft.util.FastColor.ARGB32.colorFromFloat(1.0F, r, g, b));
+    }
+
+    private static java.lang.reflect.Method pingInfo;
+    private static boolean pingInfoFailed;
+
+    /**
+     * A mod's own call of Forge 1.20.1's {@code ForgeHooksClient.drawForgePingInfo} (its own server list): the put-back method
+     * ({@code ClientHooksPingInfoLegacy1201Mixin}, private static), so other mods' hooks of it draw; NeoForge itself draws nothing there.
+     */
+    public static void drawForgePingInfo(net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen screen, net.minecraft.client.multiplayer.ServerData server,
+            net.minecraft.client.gui.GuiGraphics graphics, int x, int y, int width, int relativeMouseX, int relativeMouseY) {
+        if (pingInfoFailed) return;
+        try {
+            java.lang.reflect.Method m = pingInfo;
+            if (m == null) {
+                m = net.neoforged.neoforge.client.ClientHooks.class.getDeclaredMethod("drawForgePingInfo", net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen.class,
+                        net.minecraft.client.multiplayer.ServerData.class, net.minecraft.client.gui.GuiGraphics.class, int.class, int.class, int.class, int.class, int.class);
+                m.setAccessible(true);
+                pingInfo = m;
+            }
+            m.invoke(null, screen, server, graphics, x, y, width, relativeMouseX, relativeMouseY);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            pingInfoFailed = true;
+        }
+    }
+
+    /** The same call made on a {@code WolfModel} (the helper's receiver is the call's owner). */
+    public static void wolfModelColor(net.minecraft.client.model.WolfModel<?> model, float r, float g, float b) {
+        modelColor(model, r, g, b);
+    }
+
+    /**
+     * {@code DownloadedPackSource.getDownloadHeaders()} (static in 1.20.1): the headers a server resource pack download is made with. 1.21.1 builds
+     * the same map inside its downloader (private); this is that map for the signed-in user and the running version.
+     */
+    public static java.util.Map<String, String> downloadHeaders() {
+        net.minecraft.WorldVersion version = net.minecraft.SharedConstants.getCurrentVersion();
+        net.minecraft.client.User user = net.minecraft.client.Minecraft.getInstance().getUser();
+        return java.util.Map.of(
+                "X-Minecraft-Username", user.getName(),
+                "X-Minecraft-UUID", com.mojang.util.UndashedUuid.toString(user.getProfileId()),
+                "X-Minecraft-Version", version.getName(),
+                "X-Minecraft-Version-ID", version.getId(),
+                "X-Minecraft-Pack-Format", String.valueOf(version.getPackVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)),
+                "User-Agent", "Minecraft Java/" + version.getName());
+    }
 
     public static float getU(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, double u) {
         return sprite.getU((float) (u / 16.0));

@@ -95,9 +95,16 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `ARM_COLOR`; `renderEquippedItems` posts `RenderPlayerEvent.Specials.Pre`/`Post` and honours its flags, and the read of `renderCape` ->
      `CAPE_FLAG`; `renderFirstPersonArm`'s head for hooks that answer nothing -> `FIRST_PERSON_ARM_START` (when the arm's part was replaced, the
      arm is drawn through it, 1.7.10's arm); `TileEntitySkullRenderer.func_152674_a` before the head model is drawn and at its end -> `SKULL_MODEL` /
-     `SKULL_END` (heads drawn by the modern skull renderer do not pass there). No place: the model drawn again with the hurt or the colour
-     multiplier tint (render calls and colours 4 to 7 of `doRender`; the modern overlay texture tints the one draw) and the held item's colours
-     (the modern item renderer tints each layer). Client scenario `cpm1710-model` (the mod's own default model, exported by its editor).
+     `SKULL_END`; a player head the modern skull renderer draws asks the same place first (`SkullRenderCoremodHookMixin`), and when a hook replaced
+     the head part the head is drawn through the legacy skull renderer (the owner's skin, Steve while there is none, as 1.7.10 drew it); the
+     `renderModel` override a transformer adds to `RenderPlayer` (1.7.10's class inherited it; the loader lists such an added `func_` override's hook
+     at its head, `CoremodHookDiscovery.inherited`) -> `PLAYER_MODEL_RENDER`, first thing in the shim's `renderModel` (a hook answering true drew
+     the model itself: invisible players). The generated additions mixin never copies a method the shim class declares itself, also beside an added
+     interface (`CoremodAdditionMixins`): Mixin would take such an override as an implicit overwrite of the shim's method. Partial: the model drawn again with the hurt or the colour multiplier tint (render calls and colours 4 to 7
+     of `doRender`) and the held item's colours have no place; the modern renderer does the same effect in one pass (the overlay texture tints the
+     one draw, the item renderer tints each layer). Client scenarios `cpm1710-model` (the mod's own default model, exported by its editor) and
+     `cpm1710-model-parts` (a part and a walking animation of its own, armour, a cape, the player invisible alone and on a team that sees friendly invisibles, and the
+     player's head on a block). The shim's `RendererLivingEntity.renderModel` draws an invisible entity the viewer may still see see-through, as 1.7.10 did.
    - `BlockButton`'s arrow check (the class searched, then "pressed all the same" when nothing was found) -> `CoremodSitesGen.BUTTON_PRESS_CLASS` /
      `BUTTON_PRESSED`, deciding 1.21's `ButtonBlock.checkPressed` (`ButtonPressHookMixin`). Client scenario `fisk1710-button`.
    - `ItemRenderer.renderItemInFirstPerson`'s held stack and swing progress reads answered by hooks (Fisk's Superheroes adds its own punch swing) ->

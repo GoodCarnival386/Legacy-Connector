@@ -80,6 +80,39 @@ public final class Enchantments1710 {
         return legacy == null ? -1 : legacy;
     }
 
+    /**
+     * The name a mod enchantment gives itself at {@code level}: 1.4.7 to 1.7.10 tooltips asked {@code Enchantment.getTranslatedName(level)}, which mods
+     * override to answer a fixed English name without a language entry. The modern tooltip asks {@code Enchantment.getFullname}, which only reads the
+     * translation key, so such an enchantment showed its raw key. Null when the enchantment is not a mod's or does not override the method.
+     */
+    public static net.minecraft.network.chat.Component legacyName(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder, int level) {
+        try {
+            var key = holder.unwrapKey().orElse(null);
+            if (key == null) return null;
+            ResourceLocation id = key.location();
+            int legacy = legacyId(id);
+            if (legacy < 0 || legacy >= Enchantment.enchantmentsList.length) return null;
+            Enchantment e = Enchantment.enchantmentsList[legacy];
+            if (e == null || vanilla(e) || !overridesTranslatedName(e.getClass())) return null;
+            String name = e.getTranslatedName(level);
+            return name == null ? null : net.minecraft.network.chat.Component.literal(name);
+        } catch (RuntimeException | LinkageError ex) {
+            return null;
+        }
+    }
+
+    private static boolean overridesTranslatedName(Class<?> c) {
+        for (; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod("getTranslatedName", int.class);
+                return true;
+            } catch (NoSuchMethodException ex) {
+                // keep walking up to the shim class
+            }
+        }
+        return false;
+    }
+
     public static void contribute(Map<String, Supplier<byte[]>> out) {
         Map<String, Set<String>> tags = new TreeMap<>();
         int n = 0;

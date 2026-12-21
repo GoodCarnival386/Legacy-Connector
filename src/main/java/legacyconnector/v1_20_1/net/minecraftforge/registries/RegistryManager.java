@@ -26,12 +26,18 @@ public final class RegistryManager {
             // lookups also answer the world's entries (and stand-ins before a world exists)
             return (ForgeRegistry<V>) (Object) ForgeRegistries.ENCHANTMENTS;
         }
+        if (reg == null && key != null && BIOME.equals(key.toString())) {
+            // biomes: a Forge registry up to 1.20.1 (ForgeRegistries.BIOMES), data-driven in 1.21.1: the legacy registry ForgeRegistries.BIOMES reads, which
+            // answers the world's biomes and, before a world exists, the game's and mods' own (a mod's config reload resolving biome names at server start)
+            return (ForgeRegistry<V>) (Object) ForgeRegistries.BIOMES;
+        }
         // a registry a legacy mod made in the running NewRegistryEvent: NeoForge adds it to the registry of registries after the event
         if (reg == null) reg = org.kylepitcock.legacyconnector.v1_16_5.migrate.Registry1165.made(key);
         return reg == null ? null : ForgeRegistryWrapper.of((net.minecraft.core.Registry) reg);
     }
 
     private static final String ENCHANTMENT = "minecraft:enchantment";
+    private static final String BIOME = "minecraft:worldgen/biome";
 
     public <V> ForgeRegistry<V> getRegistry(ResourceKey<? extends net.minecraft.core.Registry<V>> key) {
         return getRegistry(key.location());

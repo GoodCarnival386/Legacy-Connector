@@ -406,6 +406,16 @@ public final class CoremodSites {
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockPane.class, ENTITY},
             "net/minecraft/block/BlockPane.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#head-cancel");
 
+    /**
+     * BlockLiquid.addCollisionBoxesToList (a coremod override; the game's own is inherited from Block): the hook adds boxes to the list, which stand in for
+     * the liquid's collision shape of that entity (a speedster running over water). Values: liquid, world, x, y, z, box, list, entity.
+     */
+    public static final Site LIQUID_BOXES = site("liquid collision boxes",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid.class, WORLD, int.class, int.class, int.class,
+                    legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.class, List.class, ENTITY},
+            "net/minecraft/block/BlockLiquid.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#head",
+            "net/minecraft/block/BlockLiquid.func_149743_a(Lnet/minecraft/world/World;IIILnet/minecraft/util/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V#tail");
+
     /** BlockBasePressurePlate.updateTick, last thing. Values: plate, world, x, y, z. */
     public static final Site PLATE_TICK = site("pressure plate tick",
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.BlockBasePressurePlate.class, WORLD, int.class, int.class, int.class},
@@ -996,6 +1006,17 @@ public final class CoremodSites {
                 RP + "func_77029_c(Lnet/minecraft/client/entity/AbstractClientPlayer;F)V#after:getfield net/minecraftforge/client/event/RenderPlayerEvent$Specials$Pre.renderCape Z")
                 .returns(boolean.class);
 
+        /**
+         * RenderPlayer.renderModel, an override a transformer adds to the player renderer (1.7.10's RenderPlayer inherited it): a hook that answers true
+         * has drawn the model itself (a player-model mod draws invisible players see-through for those allowed to see them). Place: the shim's
+         * {@code RenderPlayer.renderModel}, first thing. Values: the renderer, the entity, the six render arguments.
+         */
+        public static final Site PLAYER_MODEL_RENDER = site("player model render", new Class<?>[] {PLAYER_RENDERER, LIVING, float.class, float.class,
+                float.class, float.class, float.class, float.class},
+                RP + "func_77036_a(Lnet/minecraft/entity/EntityLivingBase;FFFFFF)V#head-cancel",
+                // the loader lists an added override's hook at the head (CoremodHookDiscovery.inherited)
+                RP + "func_77036_a(Lnet/minecraft/entity/EntityLivingBase;FFFFFF)V#head").returns(boolean.class);
+
         private static final String SKULL = "net/minecraft/client/renderer/tileentity/TileEntitySkullRenderer.func_152674_a(FFFIFILcom/mojang/authlib/GameProfile;)V";
         private static final Class<?>[] SKULL_VALUES = {legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase.class, com.mojang.authlib.GameProfile.class,
                 float.class, float.class, float.class, int.class, float.class, int.class};
@@ -1467,6 +1488,18 @@ public final class CoremodSites {
                 ? shapeOf(boxes, pos) : null;
     }
 
+    /** {@link #LIQUID_BOXES}: the boxes a hook put into the liquid's collision list for this entity, as a shape, or null (the game's own shape). */
+    public static net.minecraft.world.phys.shapes.VoxelShape liquidShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (!(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec) || ec.getEntity() == null
+                || !(getter instanceof net.minecraft.world.level.LevelAccessor level) || !LIQUID_BOXES.active()) return null;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity entity = EntityBridge.wrap(ec.getEntity());
+        List<Object> boxes = new ArrayList<>();
+        legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB mask = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new net.minecraft.world.phys.AABB(pos).inflate(3.0));
+        LIQUID_BOXES.fire(BlockBridge.legacyBlock(state), legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, entity);
+        return boxes.isEmpty() ? null : shapeOf(boxes, pos);
+    }
+
     /** {@link #PLATE_TICK}. */
     public static void plateTick(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         if (PLATE_TICK.active()) PLATE_TICK.fire(BlockBridge.legacyBlock(state), legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
@@ -1616,6 +1649,14 @@ public final class CoremodSites {
         public int failureCount() {
             return failures;
         }
+
+        private int cancelAsked;
+        private int cancelAnswered;
+
+        /** How many times {@link #cancels} was asked here, and how many of those a hook answered "cancel" (diagnostics; scenarios read it). */
+        public int[] cancelCounts() {
+            return new int[] {cancelAsked, cancelAnswered};
+        }
         private Class<?> result;
         private boolean plain;
         private String constant;
@@ -1675,6 +1716,8 @@ public final class CoremodSites {
                 // a coremod that jumps over its return on true (ifne) returns on false
                 if (RETURNS_ON_FALSE.equals(b.op) ? Boolean.FALSE.equals(call(b, values)) : Boolean.TRUE.equals(call(b, values))) cancel = true;
             }
+            cancelAsked++;
+            if (cancel) cancelAnswered++;
             return cancel;
         }
 

@@ -141,6 +141,7 @@ public final class CoremodHookDiscovery {
         for (MethodNode m : before.methods) methods.put(m.name + m.desc, m);
         for (MethodNode m : after.methods) {
             MethodNode old = methods.get(m.name + m.desc);
+            if (old == null) old = inherited(after, m);
             if (old == null) continue;
             Map<String, Integer> seen = new HashMap<>();
             Map<String, Integer> seenRaw = new HashMap<>();
@@ -194,12 +195,15 @@ public final class CoremodHookDiscovery {
      * instructions it repeats, to the instruction the transformer put it after; a key that already names the right place stays as it is.
      */
     /**
-     * The method a coremod called on the object its static call returned ({@code get()} then {@code invokevirtual} on the same class): owner, name, desc;
+     * The method a coremod called on the object its argument-less static call returned ({@code get()} then {@code invokevirtual} on the same class): owner, name, desc;
      * null when the call returns no object of a mod class or nothing is called on it. The call may sit in a later edit of the same method (the diff
      * splits an edit where it kept an instruction of the method between the getter and the call, e.g. an argument load); a second call of a static
      * method of that class first ends the search.
      */
     static String[] instanceCall(List<Run> all, int k, Run run, int at, String getterDesc) {
+        // a getter takes nothing (Handler.get()); a static call with arguments that returns an object of the mod's class is the hook itself
+        // (AppleCore's fireExhaustedEvent(...) returns its event, on which the edit then calls isCanceled)
+        if (!getterDesc.startsWith("()")) return null;
         String ret = getterDesc.substring(getterDesc.indexOf(')') + 1);
         if (!ret.startsWith("L") || !ret.endsWith(";")) return null;
         String type = ret.substring(1, ret.length() - 1);
@@ -328,6 +332,19 @@ public final class CoremodHookDiscovery {
     }
 
     /** A method's instructions as text, one per instruction; labels, line numbers and jump targets are left out (they move with every insertion). */
+    /**
+     * A game method the transformer added to the class as an override (an SRG {@code func_} name, returning nothing; it asks the mod's hook and then,
+     * or instead, calls the inherited one): before, the class inherited it. Compared with an empty body, the override's hook is a place at the head of
+     * that method ({@code Class.func_x(...)#head}), which the layer offers where its class declares the method;
+     * mods' own added methods have other names and stay structural additions. Null for anything else.
+     */
+    static MethodNode inherited(ClassNode after, MethodNode m) {
+        if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0 || !m.name.startsWith("func_") || !m.desc.endsWith(")V")) return null;
+        MethodNode empty = new MethodNode(m.access, m.name, m.desc, null, null);
+        empty.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
+        return empty;
+    }
+
     public static List<String> text(MethodNode m) {
         List<String> out = new ArrayList<>();
         for (AbstractInsnNode insn : m.instructions) {

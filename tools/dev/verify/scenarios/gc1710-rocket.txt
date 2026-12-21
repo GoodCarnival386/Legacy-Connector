@@ -15,7 +15,7 @@ expect EMPTY :: (function(){server.executeBlocking(function(){var p=server.getPl
 cmd /tp @s -4.5 152 -9.5 -40 10
 wait 40
 shot gc1710-rocket-pad
-expect HELD :: (function(){server.executeBlocking(function(){var R=Java.type("net.minecraft.core.registries.BuiltInRegistries"),r=null;R.ITEM.keySet().forEach(function(k){if(String(k)=="galacticraftcore:item.spaceship")r=R.ITEM.get(k);});var p=server.getPlayerList().getPlayers().get(0);p.setItemInHand(Java.type("net.minecraft.world.InteractionHand").MAIN_HAND,new (Java.type("net.minecraft.world.item.ItemStack"))(r));});return "HELD";})()
+expect HELD :: (function(){server.executeBlocking(function(){var R=Java.type("net.minecraft.core.registries.BuiltInRegistries"),r=null;R.ITEM.keySet().forEach(function(k){if(String(k)=="galacticraftcore:spaceship")r=R.ITEM.get(k);});var p=server.getPlayerList().getPlayers().get(0);p.setItemInHand(Java.type("net.minecraft.world.InteractionHand").MAIN_HAND,new (Java.type("net.minecraft.world.item.ItemStack"))(r));});return "HELD";})()
 cmd /tp @s 0.5 149 -6.5 0 10
 wait 20
 shot gc1710-rocket-held-first

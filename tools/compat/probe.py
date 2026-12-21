@@ -212,6 +212,8 @@ def run_gap1201(jar_dir, out, keep_detail=None, mc="1.20.1"):
     listing.write_text(gap1201_targets(), encoding="utf-8")
     cmd = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q", task, f"-PtargetJars=@{listing.as_posix()}",
            f"-PgapJars={pathlib.Path(jar_dir).resolve()}", f"-PgapReport={report}", "-Pgap.translate=true"]
+    if os.environ.get("GAP_HEAP"):   # e.g. 8g: 480 jars did not fit the task's 3g default on the CI runner (OutOfMemoryError, 2026-12-14: no 1.20.1 result)
+        cmd.append("-Pgap.heap=" + os.environ["GAP_HEAP"])
     if os.environ.get("GAP1201_ASSUME_NATIVE"):   # e.g. mcjty/theoneprobe/api/,dev/emi/emi/api/,me/shedaniel/rei/ : API packages of libraries the pack gets as native 1.21.1 builds
         cmd.append("-Pgap.assumeNative=" + os.environ["GAP1201_ASSUME_NATIVE"])   # the report is of the jars AFTER the layer (facades, library bridges, renames)
     translated = os.environ.get("GAP1201_TRANSLATED_DIR") or str(tmp / "translated")   # the translated jars (what the layer leaves): the soft/hard scan reads them,
@@ -683,6 +685,8 @@ def main():
     ap.add_argument("--no-native", action="store_true", help="native 1.21.1 versions: use only the cached answers of tools/compat/native-modrinth.tsv, no Modrinth request")
     ap.add_argument("--refresh-native", action="store_true", help="ask Modrinth again for every jar and rewrite tools/compat/native-modrinth.tsv")
     ap.add_argument("--only", default="", help="regex on the archive file name: probe only those (a mod family alone, e.g. --only buildcraft)")
+    ap.add_argument("--resolve-deps", type=int, default=0, metavar="ROUNDS", help="after the probe, download the mods it found missing (declared mod ids, other mods' API packages; "
+                    "tools/compat/resolve_probe_deps.py, Modrinth) and probe again, up to ROUNDS times, so no mod is rated by another mod's absence")
     a = ap.parse_args()
     NATIVE["lookup"] = native_lookup.Lookup(online=not a.no_native, refresh=a.refresh_native) if a.mc in native_lookup.NATIVE_MC else None
     if a.from_json:
@@ -691,10 +695,23 @@ def main():
         path = a.json or tempfile.mktemp(suffix=".json")
         if a.mc in FORWARD_GAP_TASKS and a.detail_in:
             records_1201(sorted(pathlib.Path(a.jar_dir).glob("*.jar")), a.detail_in, path, a.detail, a.translated_dir, mc=a.mc)
-        elif a.mc in FORWARD_GAP_TASKS:
-            run_gap1201(a.jar_dir, path, a.detail, mc=a.mc)
         else:
-            run_probe(a.jar_dir, path, zips=old_zip_era(a.mc), mc=a.mc, only=a.only)
+            def probe_once():
+                if a.mc in FORWARD_GAP_TASKS:
+                    run_gap1201(a.jar_dir, path, a.detail, mc=a.mc)
+                else:
+                    run_probe(a.jar_dir, path, zips=old_zip_era(a.mc), mc=a.mc, only=a.only)
+            probe_once()
+            for round_no in range(a.resolve_deps):   # missing mods: fetch them and probe again; stops as soon as a round finds nothing new
+                r = subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("resolve_probe_deps.py")), a.mc, str(a.jar_dir), path],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                print(r.stdout.rstrip(), flush=True)
+                last = (r.stdout.strip().splitlines() or [""])[-1]
+                added = int(last.split()[1]) if r.returncode == 0 and last.startswith("resolved ") else 0
+                if not added:
+                    break
+                print(f"dependency round {round_no + 1}: {added} jar(s) added, probing again", flush=True)
+                probe_once()
     else:
         ap.error("jar directory or --from-json required")
     records = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
