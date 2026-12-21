@@ -3693,3 +3693,16 @@ net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRenderers
 # 1.16 HttpUtil.downloadTo (asynchronous, headers, size limit, progress); 1.20.3 made the download synchronous into a hash cache (HttpUtil1165)
 net/minecraft/util/HttpUtil	downloadTo	(Ljava/io/File;Ljava/lang/String;Ljava/util/Map;ILnet/minecraft/util/ProgressListener;Ljava/net/Proxy;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/HttpUtil1165	downloadTo	-
 net/minecraft/Util	failedFuture	(Ljava/lang/Throwable;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/HttpUtil1165	failedFuture	-
+# loss row 103: Forge 36's BiomeRegistry.getKeyFromID (Biomes.byId) answered every biome number of the Forge registry, mods' too (abnormals_core's
+# hills mixin reads a mod parent's number back through it); the layer's own code keeps the vanilla table (DataBiomes1165.byId)
+org/kylepitcock/legacyconnector/v1_16_5/world/DataBiomes1165	byId	(I)Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	key
+# loss row 103: a biome's raw id in 1.16's biome registry was its 1.16 number (vanilla's registered under their numbers, mods' under Forge's ids);
+# getId/byId on a biome registry answer the layer's 1.16 numbering, every other map as it does (LegacyBiomeIds1165.registryGetId)
+net/minecraft/core/IdMap	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
+net/minecraft/core/IdMap	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
+net/minecraft/core/Registry	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
+net/minecraft/core/Registry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
+net/minecraft/core/WritableRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
+net/minecraft/core/WritableRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
+net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
+net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
