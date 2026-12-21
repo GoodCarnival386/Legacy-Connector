@@ -5,7 +5,7 @@ var BR = T("net.minecraft.core.registries.BuiltInRegistries");
 if (tick == 0) {
   var out = "";
   G = {};
-  G.sp = T("net.minecraft.world.entity.EntityType").PIG.create(server.overworld()); G.sp.setPos(0.5, 100, 0.5); server.overworld().addFreshEntity(G.sp);
+  G.sp = BR.ENTITY_TYPE.get(T("net.minecraft.resources.ResourceLocation").parse("warriorsofpastepoch:scavenger_rat")).create(server.overworld()); G.sp.setPos(0.5, 100, 0.5); server.overworld().addFreshEntity(G.sp);
   var effs = BR.MOB_EFFECT;
   var it = effs.entrySet().iterator();
   G.names = [];
