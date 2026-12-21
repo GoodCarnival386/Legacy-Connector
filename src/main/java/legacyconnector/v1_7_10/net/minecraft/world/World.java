@@ -363,13 +363,14 @@ public class World implements IBlockAccess {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof World other)) return false;
-        Level mine = mcc$fullLevel();
-        return mine != null && mine == other.mcc$fullLevel();
+        // the level's identity only (no blocks are read): a mod keying a map by world during chunk generation does not reach the real level
+        Level mine = mcc$levelObject();
+        return mine != null && mine == other.mcc$levelObject();
     }
 
     @Override
     public int hashCode() {
-        Level level = mcc$fullLevel();
+        Level level = mcc$levelObject();
         return level != null ? System.identityHashCode(level) : System.identityHashCode(this);
     }
 

@@ -2207,9 +2207,28 @@ public final class RenderContext {
     public static VertexConsumer modelBuffer() {
         State s = st();
         VertexConsumer buffer = modelBuffer(s);
+        if (buffer == DISCARD) return buffer;
+        // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
+        // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
+        if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
-        return s.textureMatrix != null && s.texture2d && buffer != DISCARD ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
+        return s.textureMatrix != null && s.texture2d ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
     }
+
+    /**
+     * The normal of what is drawn with GL_LIGHTING off outside a screen, as vertex emission sets it: the item's slot normal, the front of a
+     * flat slot, else straight up, not turned by the pose, which takes the full diffuse light.
+     */
+    private static float[] unlitNormal(State s) {
+        if (s.slotNormal != null) return s.slotNormal;
+        if (s.flatSlot != null) {
+            org.joml.Vector3f n = s.flatSlot.normal().transform(new org.joml.Vector3f(0.0F, 0.0F, 1.0F)).normalize();
+            return new float[] {n.x, n.y, n.z};
+        }
+        return UP;
+    }
+
+    private static final float[] UP = {0.0F, 1.0F, 0.0F};
 
     private static VertexConsumer modelBuffer(State s) {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)

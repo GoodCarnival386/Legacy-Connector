@@ -3405,7 +3405,9 @@ net/minecraft/world/item/CrossbowItem	shootProjectile	(Lnet/minecraft/world/leve
 net/minecraft/world/entity/monster/CrossbowAttackMob	getProjectileShotVector	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;F)Lorg/joml/Vector3f;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	projectileShotVector	-
 net/minecraft/world/level/LevelAccessor	getBlockCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	blockCollisions	-
 net/minecraft/world/level/LevelAccessor	getBlockCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	blockCollisions	-
-net/minecraft/world/level/LevelAccessor	hasBlockCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hasBlockCollision	-
+# 1.16.5 noBlockCollision(entity, box, filter): true when NO block the filter accepts collides (allMatch VoxelShape::isEmpty); 1.17 named the
+# inverse hasBlockCollision, so it is no rename
+net/minecraft/world/level/LevelAccessor	noBlockCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiPredicate;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	noBlockCollision	-
 net/minecraft/world/level/LevelAccessor	getEntityCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	entityCollisions	-
 net/minecraft/world/level/LevelAccessor	getCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	collisions	-
 net/minecraft/world/entity/Entity	hasOnePlayerPassenger	()Z	=	hasExactlyOnePlayerPassenger	()Z
@@ -3669,3 +3671,12 @@ net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket	getEntityIds
 net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	onDisconnect
 net/minecraft/world/level/block/EntityBlock	newBlockEntity	(Lnet/minecraft/world/level/BlockGetter;)Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	newBlockEntity
 net/minecraft/world/level/chunk/LevelChunk	removeEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	chunkRemoveEntity
+
+# 1.16 noise terrain members (NoiseGenerator1165)
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	sampleAndClampNoise	(IIIDDDD)D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	sampleAndClampNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;IIIDDDD)D
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	getRandomDensity	(II)D	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	getRandomDensity	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;II)D
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	fillNoiseColumn	([DII)V@special	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	fillNoiseColumn	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;[DII)V
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$islandNoise	()Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	islandNoise	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$chunkCountY	()I	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	chunkCountY	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)I
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	$get$settings	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165	settings	(Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;)Ljava/util/function/Supplier;

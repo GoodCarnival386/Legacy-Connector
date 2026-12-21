@@ -266,6 +266,7 @@ public final class LegacyJarInspector {
 
             if (unique.isEmpty() && jar.coreModClass != null && !jar.coreModClass.isBlank()) jar.containerModIds.addAll(infoById.keySet());
             if (jar.coreModClass != null && !jar.coreModClass.isBlank()) addCoreModContainerIds(zip, jar);
+            if (unique.isEmpty() && jar.coreModClass != null && !jar.coreModClass.isBlank()) CoreModContainers.read(zip, jar);
             if (mc125Evidence != null) {
                 // Minecraft 1.2.5 (opt-in): hosted as 1.4.7 once Notch125To147 has renamed it
                 jar.version = LegacyVersion.V1_4_7;

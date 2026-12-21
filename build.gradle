@@ -297,6 +297,9 @@ configurations {
     legacyLibs { transitive = false }
     // Scala 2.10 needs a configuration of its own: next to 2.11 in one, Gradle's conflict resolution drops it.
     legacyLibsScala210 { transitive = false }
+    // InjectorTargetsKeepThisTest: one configuration per library build (in one, Gradle's conflict resolution keeps only the newest JEI)
+    mixinTargetLibs { transitive = false; canBeConsumed = false; canBeResolved = true }
+    mixinTargetLibsJei1970 { transitive = false; canBeConsumed = false; canBeResolved = true }
 }
 
 configurations {
@@ -394,6 +397,10 @@ dependencies {
     testImplementation 'com.google.code.gson:gson:2.10.1' // book json conversion tests (Gson is not on the test class path otherwise)
     testImplementation project(':loader') // SwitchRegistryTest: the loader's LoaderFlags go into the same documentation page as the runtime's Flags
     testImplementation "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}" // Jei1122ApiTest: the bridge's classes link against the modern JEI API
+    // InjectorTargetsKeepThisTest: full JEI builds whose methods our mixins inject into (19.70 reuses local 0 in FluidHelper.getTooltip); read as
+    // files, never on the class path
+    mixinTargetLibsJei1970('mezz.jei:jei-1.21.1-neoforge:19.70.0.469') { transitive = false }
+    mixinTargetLibs('mezz.jei:jei-1.21.1-neoforge:19.76.1.484') { transitive = false }
     testImplementation "dev.latvian.mods:rhino:2101.2.8-build.91" // compat.kubejs tests: parse and run translated ZenScript in KubeJS 7's Rhino
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Match the launcher's parser; Nashorn otherwise pulls ASM 7 into standalone tests (cannot read Java 21 fixtures).
@@ -411,6 +418,9 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 tasks.withType(Test).configureEach { useJUnitPlatform() }
 tasks.named('test', Test) {
     useJUnitPlatform { excludeTags 'actual-mod' }
+    def targetLibs = configurations.mixinTargetLibs + configurations.mixinTargetLibsJei1970
+    inputs.files(targetLibs)
+    doFirst { systemProperty 'legacyconnector.mixinTargetLibs', targetLibs.files.collect { it.absolutePath }.join(File.pathSeparator) }
     // test classes run in 2 JVMs (each class stays in one; capped by --max-workers): a one-file gate's tests took 61 s instead of 119 s. -PtestForks=N
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
     // ModJarFilesTest opens a class-only translation through the union filesystem, which takes the JDK's private lookup as it does in the game

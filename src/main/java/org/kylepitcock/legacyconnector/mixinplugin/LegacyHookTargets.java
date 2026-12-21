@@ -17,13 +17,32 @@ public final class LegacyHookTargets {
     /** The classes whose put-backs ask {@link #hooked}: only their mixins are read. */
     static final Set<String> WATCHED = Set.of(
             "net/minecraft/world/entity/animal/Sheep",
+            "net/minecraft/server/level/ChunkMap",
             "net/minecraft/world/item/DiggerItem",
             "net/minecraft/world/item/WritableBookItem",
             "net/minecraft/world/item/WrittenBookItem",
             "net/minecraft/world/entity/decoration/HangingEntity",
             "net/minecraft/client/multiplayer/ClientPacketListener",
             "mezz/jei/neoforge/platform/FluidHelper",
-            "net/neoforged/neoforge/client/ClientHooks");
+            "net/neoforged/neoforge/client/ClientHooks",
+            // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils");
+
+    /**
+     * Put-back mixins of the layer applied only when a translated mixin hooks the method they put back: mixin class name -> {owner, name, desc}.
+     * Their target is another mod's class (JEI), which a pack without such a hook must get untouched; the put-backs on Minecraft classes stay
+     * applied and choose their path at run time ({@link #hooked}).
+     */
+    static final java.util.Map<String, String[]> ONLY_WHEN_HOOKED = java.util.Map.of(
+            "org.kylepitcock.legacyconnector.mixin.JeiFluidHelperTooltipLegacy1201Mixin",
+            new String[] {"mezz/jei/neoforge/platform/FluidHelper", "getTooltip",
+                    "(Lmezz/jei/api/gui/builder/ITooltipBuilder;Lnet/neoforged/neoforge/fluids/FluidStack;Lnet/minecraft/world/item/TooltipFlag;)V"});
+
+    /** False for a put-back mixin of {@link #ONLY_WHEN_HOOKED} whose method no translated mixin hooks (call after the class's hooks are recorded). */
+    static boolean keep(String mixinClassName) {
+        String[] t = ONLY_WHEN_HOOKED.get(mixinClassName);
+        return t == null || hooked(t[0], t[1], t[2]);
+    }
 
     /** {@code owner.selector} of every injector or overwrite of a translated mixin on a watched class (selector without its owner part). */
     private static final Set<String> HOOKS = ConcurrentHashMap.newKeySet();

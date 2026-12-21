@@ -467,6 +467,8 @@ def merge(records, mc, date, layer):
                 continue
             entry = {"name": name, "version": (m.get("version") or "").strip(), "mc": mc, "source": "probe", "date": date,
                      "status": status, "notes": note(rec, layer)}
+            if m.get("source") == "coremod container":   # a coremod jar without @Mod: FML listed its plugin's mod container as the mod
+                entry["notes"] = ((entry["notes"] or "") + " Listed by its coremod's mod container (no @Mod).").strip()
             if rec.get("nativeUrl"):   # a hint beside the rating: a native 1.21.1 build also exists
                 entry["nativeUrl"] = rec["nativeUrl"]
             if k == "engine":   # wins over a probe/corpus result on the site, not over a rating that says it works when hosted (docs/assets/site.js)

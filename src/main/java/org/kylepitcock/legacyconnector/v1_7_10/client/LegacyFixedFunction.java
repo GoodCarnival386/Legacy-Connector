@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import org.kylepitcock.legacyconnector.compat.IrisFixedState;
 import org.kylepitcock.legacyconnector.compat.IrisState;
 import org.kylepitcock.legacyconnector.core.glsl.FixedFunctionPrograms;
 
@@ -161,7 +162,8 @@ final class LegacyFixedFunction {
     /** ... and the legacy user clip planes {@code clip} (null: none enabled). */
     static RenderType apply(RenderType type, Kind kind, boolean world, boolean alphaTest, int alphaFunc, float alphaRef, boolean fog, TexProj tex, Clip clip) {
         if (!kind.textured) tex = null;
-        if (!ENABLED || program(kind) == null || world && IrisState.compatPack()) return type;
+        boolean pack = world && IrisState.compatPack();
+        if (!ENABLED || program(kind) == null) return type;
         int func = alphaTest && alphaFunc >= 512 && alphaFunc <= 519 ? alphaFunc : 519;
         float ref = Math.max(0.0F, Math.min(1.0F, alphaRef));
         boolean alphaSame;
@@ -187,6 +189,10 @@ final class LegacyFixedFunction {
         } else {
             fogMode = kind.nativeFog == FOG_NONE ? FOG_FRAME : kind.nativeFog;
             fogSame = kind.nativeFog != FOG_NONE;
+        }
+        if (pack) {
+            // a shader pack's program draws it: the alpha test and fog go to the pack's uniforms around the draw (IrisFixedState)
+            return alphaSame && fogSame ? type : packType(type, kind, func, ref, fogMode, own);
         }
         if (alphaSame && fogSame && tex == null && clip == null) return type;
         if (alphaSame) {
@@ -224,6 +230,64 @@ final class LegacyFixedFunction {
         if (known != null) return known;
         RenderType made = wrap(key);
         TYPES.put(key, made);
+        return made;
+    }
+
+    private record PackKey(RenderType base, int alphaFunc, int alphaRef, int fogMode, LegacyFog.WorldFog own) {}
+
+    private static final java.util.Map<PackKey, RenderType> PACK_TYPES = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<PackKey, RenderType> eldest) {
+            return size() > 512;
+        }
+    });
+
+    /**
+     * Under a shader pack: the base type, drawn by the pack's program in its place, with the legacy alpha test and fog handed to that program's
+     * uniforms from the setup to the clear ({@link IrisFixedState}).
+     */
+    private static RenderType packType(RenderType base, Kind kind, int func, float ref, int fogMode, LegacyFog.WorldFog own) {
+        PackKey key = new PackKey(base, func, Math.round(ref * 1024.0F), fogMode, own);
+        RenderType known = PACK_TYPES.get(key);
+        if (known != null) return known;
+        float alphaRef = key.alphaRef() / 1024.0F;
+        IrisFixedState.Source source = st -> {
+            st.alphaFunc = func;
+            st.alphaRef = alphaRef;
+            float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd(), density = 1.0F;
+            float[] frame = RenderSystem.getShaderFogColor();
+            float r = frame[0], g = frame[1], b = frame[2];
+            int mode = fogMode;
+            if (own != null) {
+                if (!Float.isNaN(own.start())) start = own.start();
+                if (!Float.isNaN(own.end())) end = own.end();
+                if (!Float.isNaN(own.density())) density = own.density();
+                if (!Float.isNaN(own.r())) {
+                    r = own.r();
+                    g = own.g();
+                    b = own.b();
+                }
+            }
+            st.fogMode = mode == FOG_NONE ? IrisFixedState.FOG_NONE : mode == FOG_EXP ? IrisFixedState.GL_EXP : mode == FOG_EXP2 ? IrisFixedState.GL_EXP2
+                    : IrisFixedState.GL_LINEAR;
+            st.fogStart = start;
+            st.fogEnd = end;
+            st.fogDensity = density;
+            st.fogR = r;
+            st.fogG = g;
+            st.fogB = b;
+        };
+        RenderType made = new RenderType(base + "/legacy_pack_" + func + "_" + key.alphaRef() + "_fog" + fogMode
+                + (own == null ? "" : "_" + Integer.toHexString(own.hashCode())), base.format(), base.mode(), base.bufferSize(), base.affectsCrumbling(),
+                base.sortOnUpload(), () -> {
+                    base.setupRenderState();
+                    IrisFixedState.arm(source);
+                }, () -> {
+                    IrisFixedState.disarm(source);
+                    base.clearRenderState();
+                }) {};
+        IrisState.copyBatchingClass(base, made);
+        PACK_TYPES.put(key, made);
         return made;
     }
 

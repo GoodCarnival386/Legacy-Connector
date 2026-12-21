@@ -4,7 +4,6 @@ com/mojang/realmsclient/exception/RealmsServiceException	toString	()Ljava/lang/S
 com/mojang/realmsclient/gui/screens/RealmsBackupInfoScreen	TEXT_UNKNOWN	:Lnet/minecraft/network/chat/Component;	UNKNOWN	gen
 net/minecraft/client/GuiMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/client/GuiMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
-net/minecraft/client/GuiMessageTag	chatFiltered	()Lnet/minecraft/client/GuiMessageTag;	systemSinglePlayer	gen
 net/minecraft/client/Minecraft	createTelemetryManager	()Lnet/minecraft/client/ClientTelemetryManager;	getTelemetryManager	gen
 net/minecraft/client/Minecraft	getServiceSignatureValidator	()Lnet/minecraft/util/SignatureValidator;	getProfileKeySignatureValidator	gen
 net/minecraft/client/OptionInstance$OptionInstanceSliderButton	tooltip	:Lnet/minecraft/client/OptionInstance$TooltipSupplier;	tooltipSupplier	gen
@@ -61,7 +60,6 @@ net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	tr
 net/minecraft/network/chat/OutgoingPlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	:Lnet/minecraft/network/chat/MessageSignature;	signature	gen
-net/minecraft/network/chat/SignedMessageChain$Decoder	UNSIGNED	:Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	REJECT_ALL	gen
 net/minecraft/network/chat/SignedMessageValidator$KeyBased	isChainConsistent	:Z	isChainValid	gen
 net/minecraft/network/protocol/game/ClientboundSetEntityDataPacket	getUnpackedData	()Ljava/util/List;	packedItems	gen
 net/minecraft/network/protocol/login/ClientboundHelloPacket	getNonce	()[B	getChallenge	gen
@@ -82,7 +80,6 @@ net/minecraft/util/FutureChain	executor	:Ljava/util/concurrent/Executor;	checked
 net/minecraft/util/GsonHelper	fromJson	(Lcom/google/gson/Gson;Ljava/lang/String;Lcom/google/gson/reflect/TypeToken;)Ljava/lang/Object;	fromNullableJson	gen
 net/minecraft/util/GsonHelper	fromJson	(Lcom/google/gson/Gson;Ljava/lang/String;Lcom/google/gson/reflect/TypeToken;Z)Ljava/lang/Object;	fromNullableJson	gen
 net/minecraft/world/damagesource/CombatEntry	getSource	()Lnet/minecraft/world/damagesource/DamageSource;	source	gen
-net/minecraft/world/effect/MobEffectInstance$FactorData	effectChangedTimestamp	:I	ticksActive	gen
 net/minecraft/world/effect/MobEffectInstance$FactorData	update	(Lnet/minecraft/world/effect/MobEffectInstance;)V	tick	gen
 net/minecraft/world/entity/Entity	getLevel	()Lnet/minecraft/world/level/Level;	level	gen
 net/minecraft/world/entity/Entity	playAmethystStepSound	(Lnet/minecraft/world/level/block/state/BlockState;)V	playMuffledStepSound	gen
@@ -108,7 +105,6 @@ net/minecraft/world/entity/vehicle/ContainerEntity	getLevel	()Lnet/minecraft/wor
 net/minecraft/world/inventory/InventoryMenu$1	set	(Lnet/minecraft/world/item/ItemStack;)V	setByPlayer	gen
 net/minecraft/world/item/ArmorItem	getSlot	()Lnet/minecraft/world/entity/EquipmentSlot;	getEquipmentSlot	gen
 net/minecraft/world/level/Explosion	getSourceMob	()Lnet/minecraft/world/entity/LivingEntity;	getIndirectSourceEntity	gen
-net/minecraft/world/level/SpawnData	DEFAULT_TYPE	:Ljava/lang/String;	ENTITY_TAG	gen
 net/minecraft/world/level/block/FlowerBlock	getSuspiciousStewEffect	()Lnet/minecraft/world/effect/MobEffect;	getSuspiciousEffect	gen
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	setRecord	(Lnet/minecraft/world/item/ItemStack;)V	setRecordWithoutPlaying	gen
 net/minecraft/world/level/block/entity/SkullBlockEntity	dragonHeadAnimation	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/SkullBlockEntity;)V	animation	gen
