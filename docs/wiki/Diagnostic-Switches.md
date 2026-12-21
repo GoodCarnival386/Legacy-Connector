@@ -13,15 +13,16 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-204 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+205 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (34)
+### Debug (35)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
 | `legacyconnector.audit` | toggle | `true` | loader | Toggle: the translation-time audit of each legacy jar against the shim's liveness index (report section and logs/legacyconnector-audit.json); false skips it. |
 | `legacyconnector.bufferDiag` | flag | `false` | runtime | 1.20.1: diagnostics in the compat buffer builder. |
 | `legacyconnector.constructionWaitMs` | int | `30000` | runtime | How many milliseconds a translated 1.16.5 to 1.19.2 Forge mod waits at most, at construction, for each required hosted dependency to finish its own (Forge constructed dependencies first; FML 4 runs them in parallel). |
+| `legacyconnector.contentIds` | flag | `false` | runtime | The content summary also logs every legacy item and block by registry name (items with legacy id and metadata), the block self test the names it placed (also LEGACYCONNECTOR_CONTENT_IDS in the environment). |
 | `legacyconnector.coremodGuards` | toggle | `true` | runtime | false switches off the guards around coremod hook calls (for timing). |
 | `legacyconnector.coremodHooks.report` | string | `unset` | runtime | full: the coremod hook discovery prints every site instead of a summary. |
 | `legacyconnector.crossFitEveryGap` | flag | `false` | loader | true: the cross-version fit lists every reference that keeps a mod from counting as loaded for another version's mods (load report notes), not only the first, and skips its cache. |

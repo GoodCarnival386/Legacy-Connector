@@ -42,8 +42,8 @@ public final class LegacyContentSummary {
         }
         LoggerFactory.getLogger("LegacyConnector/Content").info("Legacy content: {} mods, {} items, {} blocks, {} entity types, {} spawn eggs{}", byMod.size(),
                 items, blocks, entities, org.kylepitcock.legacyconnector.v1_7_10.entity.LegacySpawnEggs.ids().size(), sb);
-        // the ids behind the counts, for comparing two builds by registry name (-Dlegacyconnector.contentIds=true or LEGACYCONNECTOR_CONTENT_IDS=1)
-        if (Boolean.getBoolean("legacyconnector.contentIds") || System.getenv("LEGACYCONNECTOR_CONTENT_IDS") != null) {
+        // the ids behind the counts, for comparing two builds by registry name (Flags.CONTENT_IDS, or LEGACYCONNECTOR_CONTENT_IDS=1 in the environment)
+        if (org.kylepitcock.legacyconnector.core.flags.Flags.CONTENT_IDS.on() || System.getenv("LEGACYCONNECTOR_CONTENT_IDS") != null) {
             Map<String, java.util.List<String>> ids = new TreeMap<>();
             BuiltInRegistries.ITEM.entrySet().forEach(e -> {
                 if (e.getValue() instanceof LegacyItemHolder || e.getValue() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Item
