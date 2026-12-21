@@ -85,6 +85,25 @@ public final class BiomeSources1192 {
         return unnamed(biome);
     }
 
+    /**
+     * Whether the world's biome {@code holder} is the biome object a legacy mod holds: the registry's object, or the one the mod built in code and
+     * registered under the holder's id (the registry holds the copy read from the data the layer wrote, so a mod's {@code b == myBiome} never
+     * matches it; a biome search with such a test scanned its whole radius every time).
+     */
+    public static boolean is(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder, Object biome) {
+        if (holder == null || biome == null) return false;
+        if (holder.value() == biome) return true;
+        var key = holder.unwrapKey();
+        return key.isPresent() && WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.BIOME, key.get().location()) == biome;
+    }
+
+    /** The biome object a legacy mod knows for the world's {@code holder}: the one it built in code under the holder's id, else the registry's. */
+    public static net.minecraft.world.level.biome.Biome legacyValue(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder) {
+        var key = holder.unwrapKey();
+        Object own = key.isPresent() ? WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.BIOME, key.get().location()) : null;
+        return own instanceof net.minecraft.world.level.biome.Biome b ? b : holder.value();
+    }
+
     private static final java.util.concurrent.atomic.AtomicInteger UNNAMED = new java.util.concurrent.atomic.AtomicInteger();
 
     /** A direct holder for a biome no registration names (a chunk holding it cannot be saved); the first few are reported with where they came from. */

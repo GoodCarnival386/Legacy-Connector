@@ -40,5 +40,10 @@ class BiomeResolve1192Test {
         assertEquals(id, holder.unwrapKey().orElseThrow());
         assertTrue(holder.value() == fromData, "the registry's own object");
         assertTrue(BiomeSources1192.resolve(registry, plains()).unwrapKey().isEmpty(), "no registration names it: direct");
+        // a search with the mod's own object (b == myBiome) matches the world's holder of that id
+        assertTrue(BiomeSources1192.is(holder, inCode));
+        assertTrue(BiomeSources1192.is(holder, fromData));
+        assertTrue(!BiomeSources1192.is(holder, plains()), "another object of no registration");
+        assertTrue(BiomeSources1192.legacyValue(holder) == inCode);
     }
 }
