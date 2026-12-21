@@ -53,9 +53,9 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
             imageHeight = legacy.mcc$ySize();
         }
         super.init();
-        if (legacy != null) {
+        if (legacy != null && !initGuard.running()) {
             failed = false;
-            guard(() -> {
+            initGuard.run(() -> guard(() -> {
                 legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
                 // a mod's initGui may change the size: follow it
                 imageWidth = legacy.mcc$xSize();
@@ -64,9 +64,12 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 // Tinkers' tool tables), the slots and the background are laid out from them
                 leftPos = legacy.getGuiLeft();
                 topPos = legacy.getGuiTop();
-            });
+            }));
         }
     }
+
+    /** initGui is not entered again from inside itself (a resize the init caused rebuilds the screen, #470). */
+    private final ReentryGuard initGuard = new ReentryGuard();
 
     private void syncSlots() {
         for (var slot : menu.slots) if (slot instanceof LegacySlot1122 ls) ls.syncPosition();
