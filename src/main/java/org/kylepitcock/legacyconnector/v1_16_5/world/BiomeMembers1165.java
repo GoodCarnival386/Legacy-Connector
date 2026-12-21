@@ -174,6 +174,17 @@ public final class BiomeMembers1165 {
         return builder;
     }
 
+    /** 1.16's {@code MobSpawnSettings.Builder.playerCanSpawn} field (read through a mod's accessor): whether {@code setPlayerCanSpawn()} was called. */
+    public static boolean builderPlayerCanSpawn(MobSpawnSettings.Builder builder) {
+        return PLAYER_SPAWN_BUILDERS.contains(builder);
+    }
+
+    /** A write of 1.16's {@code MobSpawnSettings.Builder.playerCanSpawn} field (a mod's accessor): as {@code setPlayerCanSpawn()}, or undone. */
+    public static void setBuilderPlayerCanSpawn(MobSpawnSettings.Builder builder, boolean value) {
+        if (value) PLAYER_SPAWN_BUILDERS.add(builder);
+        else PLAYER_SPAWN_BUILDERS.remove(builder);
+    }
+
     /** {@code MobSpawnSettings.Builder.build()} of a 1.16 jar: the settings, remembering whether the builder was made player spawn friendly. */
     public static MobSpawnSettings buildSpawns(MobSpawnSettings.Builder builder) {
         MobSpawnSettings settings = builder.build();

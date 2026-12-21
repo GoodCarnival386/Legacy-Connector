@@ -277,6 +277,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         public static final ToolMaterial STONE = new ToolMaterial("STONE", 1, 131, 4.0F, 1.0F, 5);
         public static final ToolMaterial IRON = new ToolMaterial("IRON", 2, 250, 6.0F, 2.0F, 14);
         public static final ToolMaterial DIAMOND = new ToolMaterial("DIAMOND", 3, 1561, 8.0F, 3.0F, 10);
+        /** 1.8's name of the diamond tier. */
+        public static final ToolMaterial EMERALD = DIAMOND;
         public static final ToolMaterial GOLD = new ToolMaterial("GOLD", 0, 32, 12.0F, 0.0F, 22);
 
         private final String name;

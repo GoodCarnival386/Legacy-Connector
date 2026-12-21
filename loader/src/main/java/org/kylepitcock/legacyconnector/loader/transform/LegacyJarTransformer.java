@@ -152,7 +152,10 @@ public final class LegacyJarTransformer {
     private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
         boolean from1112 = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2;
         LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(from1112 ? source : version), shim, demand);
-        if (from1112) remapper.sourceRenames(org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
+        if (from1112) {
+            remapper.sourceRenames(org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
+            remapper.sourceMembers(org.kylepitcock.legacyconnector.loader.mapping.ForwardMembers.forVersion(source));
+        }
         remapper.crossVersion(crossVersion);
         remapper.crossFills(crossVersionFit.fills().getOrDefault(version.family(), CrossFillTable.NONE));
         return remapper;

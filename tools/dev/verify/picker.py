@@ -25,7 +25,7 @@ prints TSV lines `suite<TAB>status<TAB>ver<TAB>fragment<TAB>path<TAB>note`.
 """
 import os, re, sys, zipfile
 
-VERSIONS = ["1.12.2", "1.11.2", "1.10.2", "1.7.10", "1.7.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.20.1", "1.19.2", "1.18.2", "1.16.5", "b1.7.3"]
+VERSIONS = ["1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.7.10", "1.7.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.20.1", "1.19.2", "1.18.2", "1.16.5", "b1.7.3"]
 NAME_TOKEN = re.compile(r"(?<![\d.])(1\.(?:12\.2|11\.2|7\.10|6\.4|5\.2|4\.7|2\.5|20\.1|19\.2|18\.2|16\.5)|b1\.7\.3)(?![\d])")
 # a Minecraft version the layer does not host (1.21.1 native libraries, 1.17.1 jars, ...) in the name of a jar of an unlabelled folder:
 # the jar is labelled with it, so a loose fragment of a legacy line never picks it (three-part versions 1.13.x to 1.29.x, or mc1.21 / mc.1.21.1)
@@ -34,7 +34,7 @@ OTHER_TOKEN = re.compile(r"(?<!\d)(?<!\d\.)(1\.(?:1[3-9]|2\d)\.\d+)(?![\d])|mc[.
 FOLDER = {
     "test-mods-1122": "1.12.2", "1.12.2 test mods": "1.12.2", "1.12.2": "1.12.2", "1.12.2-content": "1.12.2", "test-mods-1122-fetched": "1.12.2", "mods-1122": "1.12.2",
     "test-mods-164": "1.6.4", "1.6.4": "1.6.4", "test-mods-152": "1.5.2", "1.5.2": "1.5.2", "test-mods-147": "1.4.7", "1.4.7": "1.4.7",
-    "test-mods-1112": "1.11.2", "1.11.2": "1.11.2", "test-mods-1102": "1.10.2", "1.10.2": "1.10.2", "1.2.5": "1.2.5", "test-mods-172": "1.7.2", "1.7.2": "1.7.2", "test-mods-1201": "1.20.1", "test-mods-1201-corpus": "1.20.1", "test-mods-1201-a": "1.20.1", "test-mods-1201-terramity": "1.20.1", "1.20.1": "1.20.1",
+    "test-mods-1112": "1.11.2", "1.11.2": "1.11.2", "test-mods-194": "1.9.4", "1.9.4": "1.9.4", "test-mods-1102": "1.10.2", "1.10.2": "1.10.2", "1.2.5": "1.2.5", "test-mods-172": "1.7.2", "1.7.2": "1.7.2", "test-mods-1201": "1.20.1", "test-mods-1201-corpus": "1.20.1", "test-mods-1201-a": "1.20.1", "test-mods-1201-terramity": "1.20.1", "1.20.1": "1.20.1",
     "test-mods-1165": "1.16.5", "1.16.5": "1.16.5", "test-mods-b173": "b1.7.3", "b1.7.3": "b1.7.3", "test-mods-1710-extra": "1.7.10", "1.7.10": "1.7.10", "mods-1710": "1.7.10",
 }
 

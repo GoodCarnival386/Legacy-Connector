@@ -67,6 +67,13 @@ public final class Mc1165Jars {
                 String mcp = mcpNames(zip);
                 if (mcp != null) return "mods.toml depends on minecraft " + mc.strip() + ", but the classes use MCP names (" + mcp.replace('/', '.') + "...), which 1.17 and later never have";
             }
+            // a 1.16 build that kept its 1.15 template's range: classes that use MCP names only 1.16 has (AbstractBlock, the util.math.vector
+            // package, RegistryKey) cannot be a 1.15 build; a 1.15 jar with 1.15 classes stays refused
+            if (!LegacyJarInspector.rangeContains(mc, new int[] {1, 17, 1}) && forgeMajor < 32) {
+                String marker = only116(zip);
+                if (marker != null) return "mods.toml depends on minecraft " + mc.strip() + ", but the classes use " + marker.replace('/', '.')
+                        + ", a class Minecraft 1.15 and older never had (a 1.16 build that kept its template's range)";
+            }
             return null;
         }
         if (forgeMajor >= 32) {
@@ -187,6 +194,27 @@ public final class Mc1165Jars {
             }
         }
         return found != null ? "classes use " + found.replace('/', '.') + " (Minecraft 1.16 MCP names)" : null;
+    }
+
+    /**
+     * MCP classes that 1.16 introduced and 1.15 never had: {@link #MCP_116} without {@code ServerWorld} (1.14 and 1.15 have it too). Evidence strong
+     * enough to overrule a 1.15 range.
+     */
+    static final String[] MCP_ONLY_116 = {
+            "net/minecraft/util/math/vector/Vector3d", "net/minecraft/util/math/vector/Vector3i", "net/minecraft/util/math/vector/Matrix4f",
+            "net/minecraft/block/AbstractBlock", "net/minecraft/util/RegistryKey", "net/minecraft/util/text/IFormattableTextComponent",
+            "net/minecraft/util/math/vector/Quaternion", "net/minecraft/world/ISeedReader"};
+
+    /** The first class of {@link #MCP_ONLY_116} the jar's classes reference (no class with Mojang names), or null. */
+    static String only116(ZipFile zip) throws IOException {
+        String found = null;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs == null) continue;
+            if (mojangIn(refs) != null) return null;
+            if (found == null) for (String marker : MCP_ONLY_116) if (refs.contains(marker)) { found = marker; break; }
+        }
+        return found;
     }
 
     private static boolean inFolder(Path path) {

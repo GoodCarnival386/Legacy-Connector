@@ -53,7 +53,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
  * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}) and
  * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}) and
- * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}).
+ * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}) and
+ * {@code paramLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#paramLocals}).
  */
 public final class TargetRemap {
     /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
@@ -99,6 +100,28 @@ public final class TargetRemap {
                 for (String d : f.substring("sameLocals=".length()).split("\\+")) if (d.equals(type.getDescriptor())) return true;
             }
             return false;
+        }
+
+        /**
+         * {@code paramLocals=Z+I}: the variables of these types follow the argmap: an old parameter the row passes on (an index token) is the same
+         * variable in the new method, one the row derives or drops is gone, and the body's own variables of that type keep their order after the
+         * parameters (Forge 1.19.2's {@code ModelBlockRenderer.tesselateBlock(.., queryModelSpecificData)} lost its last boolean parameter: the
+         * ambient-occlusion flag it stored next is boolean ordinal 1 in 1.21.1, not 2). Unlike {@link #sameLocals}, which keeps every ordinal.
+         */
+        public boolean paramLocals(Type type) {
+            for (String f : flags) {
+                if (!f.startsWith("paramLocals=")) continue;
+                for (String d : f.substring("paramLocals=".length()).split("\\+")) if (d.equals(type.getDescriptor())) return true;
+            }
+            return false;
+        }
+
+        /** The new parameter index that old parameter {@code p} is passed on as (an index token), or -1 when the row derives or drops it. */
+        public int passedAs(int p) {
+            if (p < 0 || p >= argMap.size()) return -1;
+            String tok = argMap.get(p).trim();
+            if (tok.isEmpty() || !tok.chars().allMatch(Character::isDigit)) return -1;
+            return Integer.parseInt(tok);
         }
 
         /**
