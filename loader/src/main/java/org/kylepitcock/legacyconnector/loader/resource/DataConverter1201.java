@@ -415,7 +415,8 @@ public final class DataConverter1201 {
             generic(root, c, true);
             outs.add(new Out(np, bytes(root)));
         } else if (patchouli) {
-            patchouliBookContents(root, c);
+            // only the native Patchouli reads stack strings with components; a hosted legacy build parses the {Potion:...} tag it was written with
+            if (nativeBuild.test("patchouli")) patchouliBookContents(root, c);
             outs.add(new Out(np, c.categories.contains("patchouli_potion_stack") ? bytes(root) : data));
         } else if (dir.equals("recipe") && root.isJsonObject()) {
             outs.addAll(recipe(np, root.getAsJsonObject(), c));

@@ -295,6 +295,34 @@ class DataConverter1201Test {
 
     @Test
     void patchouliPotionStacksBecomeComponentArguments() {
+        withNativePatchouli(DataConverter1201Test::patchouliPotionStacks);
+    }
+
+    /** A hosted legacy Patchouli parses the stack strings it was written with: the {Potion:...} tag stays. */
+    @Test
+    void patchouliPotionStacksStayForAHostedLegacyPatchouli() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = id -> false;
+        try {
+            String path = "data/m/patchouli_books/guide/en_us/entries/potion.json";
+            String legacy = "{\"icon\":\"minecraft:potion{Potion:'m:drink'}\"}";
+            same(legacy, one(path, legacy, path));
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void withNativePatchouli(Runnable check) {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = "patchouli"::equals;
+        try {
+            check.run();
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void patchouliPotionStacks() {
         String path = "assets/m/patchouli_books/guide/en_us/entries/potion.json";
         same("""
                 {"icon":"minecraft:potion[minecraft:potion_contents={potion:\\\"m:drink\\\"}]",
@@ -308,6 +336,10 @@ class DataConverter1201Test {
 
     @Test
     void patchouliPotionStackListsConvertEachStack() {
+        withNativePatchouli(DataConverter1201Test::patchouliPotionStackLists);
+    }
+
+    private static void patchouliPotionStackLists() {
         String path = "assets/m/patchouli_books/guide/en_us/entries/potions.json";
         same("""
                 {"pages":[{"type":"patchouli:spotlight",

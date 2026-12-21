@@ -198,6 +198,12 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | `MipmapGenerator.generateMipLevels(image, levels)` (1.19.3 takes the levels made so far) | `Sprites1165.generateMipLevels`: the image alone as the levels made so far (stage C row, 1.16.5-1.19.2). Not checked in a client |
 | log4j 2.17 `ScriptManager.addScript` (no result; 2.19 answers whether the script was registered) | `Log4j1192.addScript` drops the answer (stage C row). Since 2.19 log4j adds only scripts of languages allowed by its configuration, and it reports a script it leaves out itself |
 | Forge's `BufferBuilder.getVertexFormat()` | a method of the 1.20.1 builder stand-in (`CompatBufferBuilder`): the format of the last `begin` |
+| `Class.getFields()` / `getDeclaredFields()` of `Registry` (a script engine building name-to-object wrappers from the registry key constants; 1.19.3 moved them to `Registries` and `BuiltInRegistries`) | `ReflectionCompat` lists the moved public static fields with `Registry`'s own (`JavaCompatRedirects` rows), so a script's `"zombie"` reaches `EntityType` again (KubeJS Ponder scripts calling `createEntity(string, Vec3)`). Not checked in a client |
+| Forge 1.18.2's registry field `holders`, read by reflection twice to remove a block a mod builds and never registers (a stand-in for rendering) | `ReflectiveFields1201`: the registry's unregistered intrusive holders (`RegistryHolders1182`) |
+| Recipes and loot tables a mod's own pack serves (a pack filled at run time, a script mod's `kubejs/data` folder written in the pack's version) | `PackPaths1201.content` converts them as the loader converts a jar's files (`DataConverter1201`): a loot table's nested `name`, `set_nbt` and the like |
+| `Sheets` read before the registries are loaded (a mod's client class): decorated pot materials of patterns registered later were missing | `Sheets1201.flush` adds the missing pattern materials at client setup |
+| Item stack strings with a legacy potion tag in Patchouli books | rewritten to the 1.21.1 component form only when the native Patchouli reads the books; a hosted 1.18.2 Patchouli parses the tag form it was written for |
+| A load handler that calls a member another installed mod lacks (two mods whose versions do not match: Supplementaries 1.5.18 and Configured 2.0.1) | `LoadGuard1201` contains it and keeps the mod: leaving it out on the next launch would not help, and the original loader also failed only that part |
 
 ## Link numbers (ATM 7: 338 jars, offline survey `gap1182`)
 
@@ -237,6 +243,12 @@ reference it.
   source is left out of the data packs (in ATM 7: Mythic Botany's Alfheim).
 - Textures a Forge 1.18.2 model listed in `getMaterials` no longer decide what is stitched: 1.19.3+ atlases list their own sources (all of
   `textures/block` and `textures/item` are in the block atlas).
+- Errors that are the same on Forge 1.18.2 and so are no loss (ATM 7, pack run f43): model files no blockstate refers to but 1.21.1 loads
+  anyway (1.18.2 loaded only referenced models: Supplementaries' planter models with a trailing comma and `rope_knot_loader.json`, Create's track
+  templates with `to` beyond 32, AE2's `${color}` cable templates); book data the mod wrote wrong (`"sortnum": "9"`, an `extra_recipe_mappings`
+  array, a spotlight `#tag` that Patchouli 1.18.2 reads as `tag:`); a loot table for a block the mod no longer registers (Chimes' capiz chimes); a
+  tag naming an item the mod disabled (Create Crafts & Additions' iron spool); Blood Magic's integration asking for a Mystical Agriculture class
+  that version no longer has.
 - Mixins aimed at members 1.19 removed (`RegistryAccess$Writable`, `DimensionType.registerBuiltin`) fail to apply; the mod loads without them.
 - Mods written for the `kotlinforforge` or `kotori_scala` language loaders load only when a NeoForge 1.21.1 build of that language provider is installed.
 - Engine and performance mods (Embeddium, Oculus, ModernFix, FerriteCore, Observable, ...) are left out, as for every version

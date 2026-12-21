@@ -13,6 +13,8 @@ import net.minecraft.world.item.crafting.RecipeManager;
  *   <li>{@code Item.maxDamage}, {@code Item.maxStackSize}: the item's default data components ({@link ItemComponentFields1201}).</li>
  *   <li>{@code RegistryObject.value} (Forge, now NeoForge's {@code DeferredHolder}): the bound entry or null.</li>
  *   <li>{@code PoiType.TYPE_BY_STATE} (1.16-1.18): a live view of the state-to-POI map in the old value type ({@link PoiStates1201}).</li>
+ *   <li>{@code holders} of a registry (Forge 1.18.2's wrapper, then its holder helper): the registry's unregistered intrusive holders
+ *   ({@link org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryHolders1182}).</li>
  *   <li>Any other field 1.21.1 lacks that an access row answers: that row's helper ({@link FieldAccessRows1201}).</li>
  * </ul>
  */
@@ -99,6 +101,11 @@ public final class ReflectiveFields1201 {
                 && cls.isAssignableFrom(net.neoforged.neoforge.registries.DeferredHolder.class)) {
             return holder.isBound() ? holder.get() : null;
         }
+        // Forge 1.18.2's registry wrapper field holders (a helper whose own holders field mapped objects to their holders)
+        if ("holders".equals(name) && instance instanceof net.minecraft.core.MappedRegistry<?> registry && !hasField(instance.getClass(), name)) {
+            return org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryHolders1182.of(registry);
+        }
+        if ("holders".equals(name) && instance instanceof org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryHolders1182 view) return view.holders;
         // 1.16-1.18's PoiType.TYPE_BY_STATE (BlockState -> PoiType): a live view of 1.21.1's state map in PoiTypes
         if ("TYPE_BY_STATE".equals(name) && cls == net.minecraft.world.entity.ai.village.poi.PoiType.class) return PoiStates1201.VIEW;
         // ModelBakery.unbakedCache (1.20.1 and older): it held the block state variants too, now in topLevelModels
