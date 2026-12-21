@@ -118,6 +118,15 @@ class Compaction(unittest.TestCase):
         self.assertEqual(got[("1.7.10", "corpus", "1")], "works")
         self.assertEqual(len(data["mods"]), 4)
 
+    def test_save_writes_one_spelling(self):
+        import tempfile
+        e = lambda n, mc: {"name": n, "date": "2026-12-01", "status": "works", "version": "1", "source": "client", "mc": mc, "notes": ""}
+        data = {"mods": [e("MineChem", "1.6.4"), e("Minechem", "1.7.10")]}
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "mods.json"
+            self.assertEqual(cm.save(data, path), (0, 1))
+            self.assertEqual({x["name"] for x in cm.json.loads(path.read_text(encoding="utf-8"))["mods"]}, {"Minechem"})
+
     def test_committed_data_is_compact(self):
         data = cm.json.loads(cm.DATA.read_text(encoding="utf-8"))
         keys = [cm.key(x) for x in data["mods"]]

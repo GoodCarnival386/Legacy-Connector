@@ -53,10 +53,13 @@ body:
         - "1.18.2"
         - "1.17.1"
         - "1.16.5"
-        - "1.11.2"
+        - "1.11.2 (alpha)"
+        - "1.10.2 (alpha)"
+        - "1.9.4 (alpha)"
+        - "1.8.9 (alpha)"
         - "1.2.5"
         - "Beta 1.7.3"
-        - "Other (1.8 - 1.10.2 are not supported)"
+        - "Other (not supported)"
     validations:
       required: true
 
