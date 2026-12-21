@@ -265,7 +265,7 @@ public final class MiddleClientCompat {
     }
 
     public static void moveCursorToStart(net.minecraft.client.gui.components.EditBox box) {
-        box.moveCursorToStart(false);
+        box.moveCursorToStart(EditBoxShift1201.shiftPressed(box)); // 1.20.1 read the box's shiftPressed
     }
 
     public static void putNonPlayerEntity(net.minecraft.client.multiplayer.ClientLevel level, int id, net.minecraft.world.entity.Entity entity) {

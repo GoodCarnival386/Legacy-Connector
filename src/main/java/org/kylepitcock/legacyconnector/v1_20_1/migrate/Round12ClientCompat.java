@@ -31,14 +31,14 @@ public final class Round12ClientCompat {
 
     // ---- text fields: the "select" flag became a parameter ------------------------------------------------------------------------------------
 
-    /** {@code EditBox.moveCursorToEnd()} (1.20.1): 1.21.1 takes whether the selection extends; the old call never extended it. */
+    /** {@code EditBox.moveCursorToEnd()} (1.20.1): 1.21.1 takes whether the selection extends; the old call read the box's {@code shiftPressed} ({@link EditBoxShift1201}). */
     public static void moveCursorToEnd(EditBox box) {
-        box.moveCursorToEnd(false);
+        box.moveCursorToEnd(EditBoxShift1201.shiftPressed(box));
     }
 
     /** {@code EditBox.moveCursor(delta)} (1.20.1): see {@link #moveCursorToEnd}. */
     public static void moveCursor(EditBox box, int delta) {
-        box.moveCursor(delta, false);
+        box.moveCursor(delta, EditBoxShift1201.shiftPressed(box));
     }
 
     // ---- the widgets texture -------------------------------------------------------------------------------------------------------------------

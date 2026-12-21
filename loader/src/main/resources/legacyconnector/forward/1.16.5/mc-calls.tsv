@@ -670,6 +670,7 @@ net/minecraft/client/multiplayer/ClientLevel	removeEntity	(I)V	org/kylepitcock/l
 net/minecraft/client/multiplayer/ClientLevel	getSkyColor	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	getSkyColor	-
 net/minecraft/client/multiplayer/ClientLevel$ClientLevelData	getHorizonHeight	()D	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	getHorizonHeight	-
 net/minecraft/client/gui/screens/Screen	$get$buttons	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	buttons	-
+net/minecraft/client/gui/screens/Screen	$set$buttons	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	setButtons	-
 net/minecraft/client/gui/screens/Screen	getNarrationMessage	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	getNarrationMessage	-
 net/minecraft/client/gui/screens/Screen	renderWrappedToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;IILnet/minecraft/client/gui/Font;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	renderWrappedToolTip	-
 net/minecraft/client/gui/screens/Screen	renderToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;IILnet/minecraft/client/gui/Font;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Renderers1165	renderToolTip	-
