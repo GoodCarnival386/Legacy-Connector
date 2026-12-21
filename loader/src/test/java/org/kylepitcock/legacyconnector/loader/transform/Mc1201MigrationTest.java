@@ -1675,18 +1675,20 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
-    void directMinecraftCallsUseRenamedMemberTable() {
+    void removedPositionColorTexShaderGetterUsesTheLayerProgram() {
         String gameRenderer = "net/minecraft/client/renderer/GameRenderer";
         String shaderInstance = "net/minecraft/client/renderer/ShaderInstance";
         String desc = "()L" + shaderInstance + ";";
-        ClassNode c = cls("test/PalladiumIcon", "java/lang/Object");
+        ClassNode c = cls("test/ShaderIcon", "java/lang/Object");
         MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "shader", desc);
         m.instructions.add(new MethodInsnNode(INVOKESTATIC, gameRenderer, "getPositionColorTexShader", desc, false));
         m.instructions.add(new InsnNode(ARETURN));
 
         assertEquals(1, apply(c).calls);
-        assertNotNull(find(m, gameRenderer, "getPositionTexColorShader"),
-                "the 1.20.1 shader getter must be renamed to its 1.21.1 equivalent");
+        // not position_tex_color: that program numbers its attributes in another order than 1.20.1's POSITION_COLOR_TEX buffers
+        assertNotNull(find(m, MIGRATE + "PositionColorTexClient1201", "get"),
+                "the removed 1.20.1 shader getter must answer the layer's position_color_tex program");
+        assertNull(find(m, gameRenderer, "getPositionTexColorShader"));
         verify(c);
     }
 
