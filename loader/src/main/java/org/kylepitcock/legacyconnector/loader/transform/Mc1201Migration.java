@@ -110,6 +110,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapChatSerializerSuper(node);
         swapBiomeSourceSuper(node);
         swapDamageSourceSuper(node, c);
         swapLootContextSuper(node);
@@ -568,6 +569,28 @@ public final class Mc1201Migration {
                     call.owner = standIn;
                     if (call.name.equals("<init>")) call.desc = ctorDesc;   // other super calls (writeToJson...) keep the descriptor the stand-in declares
                 }
+            }
+        }
+        node.superName = standIn;
+    }
+
+    /**
+     * A class extending the 1.20.1/1.19.2 chat {@code Component.Serializer} or {@code Style.Serializer}, which were Gson adapters then (a mod's own text
+     * adapter that writes extra component kinds and hands the rest to the base): in 1.21.1 both only hold codecs and static methods, so Gson refuses the
+     * object. Such a class extends the layer's adapter for that type instead, which reads and writes through the 1.21.1 codecs; the mod's own
+     * {@code serialize}/{@code deserialize} overrides still win, and its superclass calls follow.
+     */
+    private static void swapChatSerializerSuper(ClassNode node) {
+        final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer";
+        String standIn;
+        if ("net/minecraft/network/chat/Component$Serializer".equals(node.superName)) standIn = mig;
+        else if ("net/minecraft/network/chat/Style$Serializer".equals(node.superName)) standIn = mig + "$StyleAdapter";
+        else return;
+        String base = node.superName;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(base)) call.owner = standIn;
             }
         }
         node.superName = standIn;
