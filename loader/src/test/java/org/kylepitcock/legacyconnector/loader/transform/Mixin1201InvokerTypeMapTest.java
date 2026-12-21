@@ -121,6 +121,57 @@ class Mixin1201InvokerTypeMapTest {
         assertNull(r.supply()[1]);
     }
 
+    /**
+     * An invoker of the private {@code ModelPart.compile(pose, consumer, light, overlay, r, g, b, a)}: 1.21.1 takes one packed colour. The colour comes from
+     * the four old floats ({@code ClientCompat.packColor@4+5+6+7}), and a call of the invoker with its old descriptor goes through a bridge that packs it.
+     */
+    @Test
+    void modelPartCompileInvokerPacksTheColour() {
+        String pose = "(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        String old = pose + "IIFFFF)V";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "invokeCompile", old, "compile");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.reshapeBridgedInvoker(m, "net/minecraft/client/model/geom/ModelPart", "m/ModelPartInvoker", st,
+                Mc1201Tables.get(), new Mc1201Hierarchy()));
+        assertEquals(pose + "III)V", m.desc);
+        Mixin1201.Reshaped r = st.reshapedInvokers.get("m/ModelPartInvoker.invokeCompile" + old);
+        assertArrayEquals(new int[] {0, 1, 2, 3, -1}, r.from());
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientCompat.packColor@4+5+6+7", r.supply()[4]);
+        assertEquals(r.newDesc(), Mixin1201.Reshaped.decode(r.encode()).newDesc());
+        assertArrayEquals(r.supply(), Mixin1201.Reshaped.decode(r.encode()).supply());
+
+        org.objectweb.asm.tree.ClassNode caller = new org.objectweb.asm.tree.ClassNode();
+        caller.version = org.objectweb.asm.Opcodes.V17;
+        caller.access = org.objectweb.asm.Opcodes.ACC_PUBLIC;
+        caller.name = "mod/Layer";
+        caller.superName = "java/lang/Object";
+        org.objectweb.asm.tree.MethodNode draw = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, "draw", "(Lm/ModelPartInvoker;)V", null, null);
+        draw.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 1));
+        draw.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+        draw.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+        draw.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0));
+        draw.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0));
+        for (int i = 0; i < 4; i++) draw.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_1));
+        draw.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEINTERFACE, "m/ModelPartInvoker", "invokeCompile", old, true));
+        draw.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        caller.methods.add(draw);
+        assertEquals(1, Mixin1201.redirectReshapedInvokers(java.util.List.of(caller), st));
+        org.objectweb.asm.tree.MethodNode bridge = caller.methods.get(1);
+        boolean packs = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("packColor")) {
+                packs = mi.desc.equals("(FFFF)I");
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(packs, "the bridge packs the four floats");
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        caller.accept(w);
+        org.objectweb.asm.tree.ClassNode back = new org.objectweb.asm.tree.ClassNode();
+        new org.objectweb.asm.ClassReader(w.toByteArray()).accept(back, 0);
+        for (var x : back.methods) org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> new org.objectweb.asm.tree.analysis.Analyzer<>(
+                new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(back.name, x));
+    }
+
     /** 1.20.1's clouds were built into a BufferBuilder; 1.21.1's private {@code buildClouds} takes the tesselator: the builder's tesselator is passed. */
     @Test
     void buildCloudsGetsTheBuildersTesselator() {
