@@ -171,6 +171,10 @@ net/minecraft/server/MinecraftServer	getLootData	()Lorg/kylepitcock/legacyconnec
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
+# the root registry names the enchantment registry (built in in 1.20.1, data driven in 1.21.1, served by the layer's view): HolderCompat.registryKeySet
+net/minecraft/core/Registry	registryKeySet	()Ljava/util/Set;	HolderCompat	registryKeySet	(Lnet/minecraft/core/Registry;)Ljava/util/Set;
+net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;	HolderCompat	registryGet	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;
+net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	HolderCompat	registryGetOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;
 net/minecraft/world/item/ArmorItem	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V	=args	ArmorCompat.holder@0,1,ArmorCompat.properties@0+1+2	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/world/item/ArmorItem	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;	ArmorCompat	getMaterial	-
 net/minecraft/world/item/Equipable	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	ArmorCompat	getEquipSound	-

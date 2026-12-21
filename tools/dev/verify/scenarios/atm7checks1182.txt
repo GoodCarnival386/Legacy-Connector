@@ -29,7 +29,10 @@ cmd /weather clear
 cmd /fill 1 -60 -4 7 -59 -4 connectedglass:clear_glass_pane
 cmd /fill 1 -58 -4 7 -58 -4 connectedglass:scratched_glass_pane
 cmd /setblock 8 -60 -4 connectedglass:clear_glass
-cmd /tp @s 4.5 -60 1.5 facing 4.5 -59 -4
+cmd /fill 10 -60 -4 12 -58 -4 connectedglass:clear_glass
+# a clear glass wall and a pane in the row take Fusion's connected texture: their quads with the level's model data differ from unconnected ones
+expect ^wall connects pane connects$ :: (function(){ var BP=Java.type('net.minecraft.core.BlockPos'), D=Java.type('net.minecraft.core.Direction'), RS=Java.type('net.minecraft.util.RandomSource'), MD=Java.type('net.neoforged.neoforge.client.model.data.ModelData'); function uvs(pos, side){ var st=mc.level.getBlockState(pos); var m=mc.getBlockRenderer().getBlockModel(st); var md=m.getModelData(mc.level, pos, st, mc.level.getModelData(pos)); function u(d){ var q=m.getQuads(st, side, RS.create(), d, null); var o=[]; for (var i=0; i<q.size(); i++) o.push(q.get(i).getSprite().contents().name()+java.util.Arrays.toString(q.get(i).getVertices())); return o.join(); } return u(md) != u(MD.EMPTY); } return 'wall ' + (uvs(new BP(11,-59,-4), D.SOUTH) ? 'connects' : 'apart') + ' pane ' + (uvs(new BP(4,-60,-4), null) ? 'connects' : 'apart'); })()
+cmd /tp @s 6.5 -60 2.5 facing 6.5 -59 -4
 wait 20
 # survival only on the ground (the spawn is high above the flat world)
 cmd /gamemode survival @s

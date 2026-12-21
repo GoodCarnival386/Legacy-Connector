@@ -41,9 +41,13 @@ public final class LegacyEntityData {
         return accessor;
     }
 
-    /** Called at the start of {@code Builder.build()}: defines the recorded ids of vanilla classes the builder's entity belongs to and that nobody defined. */
+    /**
+     * Called at the start of {@code Builder.build()}: defines the recorded ids of vanilla classes the builder's entity belongs to and that nobody defined.
+     * {@code ownCount} is the entity class's own id count: ids past it come from an array grown for a legacy id, and the builder mixin gives the ones
+     * nobody defined a placeholder, so only a hole below it (which {@code build()} refuses) is reported.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void fillHoles(Object entity, Object[] itemsById, SynchedEntityData.Builder builder) {
+    public static void fillHoles(Object entity, Object[] itemsById, SynchedEntityData.Builder builder, int ownCount) {
         if (RESERVED.isEmpty() || entity == null) return;
         if (DIAG && entity != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/EntityData").info("build {} ids {} on {}", entity.getClass().getName(), itemsById.length, Thread.currentThread().getName());
         for (Reserved r : RESERVED) {
@@ -53,7 +57,7 @@ public final class LegacyEntityData {
             if (value == null) continue;
             builder.define((EntityDataAccessor) r.accessor(), value);
         }
-        for (int i = 0; i < itemsById.length; i++) {
+        for (int i = 0; i < Math.min(ownCount, itemsById.length); i++) {
             if (itemsById[i] == null && REPORTED.add(entity.getClass().getName() + "#" + i)) {
                 StringBuilder known = new StringBuilder();
                 for (Reserved r : RESERVED) known.append(r.owner().getSimpleName()).append('#').append(r.accessor().id()).append(' ');
