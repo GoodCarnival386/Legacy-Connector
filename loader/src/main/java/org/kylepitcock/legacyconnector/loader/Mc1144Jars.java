@@ -63,7 +63,8 @@ public final class Mc1144Jars {
         if (Mc1165Jars.mojangApi(zip) != null) return null;
         String classes = classEvidence(zip);
         if (classes != null) return classes;
-        if (wide && forgeMajor < 0 && inFolder(path)) return "the file is in mods/" + FOLDER + "/";
+        // the folder is the user's word: it decides when nothing above ruled 1.14 out (no 1.15+ Forge, no range without 1.14, no Mojang names)
+        if (inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         return null;
     }
 

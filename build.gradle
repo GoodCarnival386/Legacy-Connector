@@ -723,6 +723,8 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     } as CommandLineArgumentProvider)
 }
 }
+// 1.14.4 (docs/wiki/Legacy-1.14.4.md): like gap1165, with forward stage Z0 and the 1.15.2 stage first (the jars are recognised as 1.14.4 per jar)
+registerGap('gap1144', '1.14.4', ':loader:genSrgMojang1144', 'generated/srg-mojang-1144/legacyconnector/mappings/1.14.4/srg-mojang.tsv')
 registerGap('gap1201', '1.20.1', ':loader:genSrgMojang1201', 'generated/srg-mojang/legacyconnector/mappings/1.20.1/srg-mojang.tsv')
 // 1.19.2 (docs/wiki/Legacy-1.19.2.md): ./gradlew gap1192 -PtargetJars=... -PgapJars=<dir of 1.19.2 jars> [-Pgap.translate=true]: the report names unresolved symbols
 // by the 1.19.2 table; with -Pgap.translate=true the jars go through the real transformer first, which runs forward stage C for the jars it detects as 1.19.2
