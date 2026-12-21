@@ -957,6 +957,8 @@ parameter or `@Shadow` typed `Reference2ObjectArrayMap` crashed every pack with 
 Prefer injectors that need no such type (inject at `RETURN`/`NEW`, public accessors, MixinExtras `WrapOperation`) and check the table in the audit. The suite
 `atm9-1201-stable` carries FerriteCore as a guard, so a regression of this kind fails `tools/dev/verify.sh` without a manual pack test.
 
+**Rule for layer helpers (learned 2026-12-21):** a helper class that the forward tables name must not touch a Minecraft class in its static initialiser. Mods call helpers very early (a config read while mixins are still being prepared); a Minecraft class loaded then cannot take mixins any more and ModernFix aborts the launch (`MixinTargetAlreadyLoaded`). Build such values on first use (a holder class). `HelperStaticInitTest` scans every table-named helper; the ones that broke the rule when it came in are listed in `src/test/resources/legacyconnector/helper-clinit-baseline.txt`, which may only shrink.
+
 ## State across world loads
 
 A single-player session keeps its JVM when the player quits to the title and opens another world, so every static field of the layer and of the

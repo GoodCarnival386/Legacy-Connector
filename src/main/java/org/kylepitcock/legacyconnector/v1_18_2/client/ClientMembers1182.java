@@ -178,4 +178,10 @@ public final class ClientMembers1182 {
     private static org.joml.Quaternionf xyzDegrees(org.joml.Vector3f r) {
         return new org.joml.Quaternionf().rotationXYZ((float) Math.toRadians(r.x()), (float) Math.toRadians(r.y()), (float) Math.toRadians(r.z()));
     }
+
+    /** {@code listener.handleChat(packet)} with a mod's own chat packet ({@code ChatPacket1182.chatPacket}): 1.19's system chat handler shows it. */
+    public static void handleChat(net.minecraft.client.multiplayer.ClientPacketListener listener,
+            net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet) {
+        listener.handleSystemChat(packet);
+    }
 }

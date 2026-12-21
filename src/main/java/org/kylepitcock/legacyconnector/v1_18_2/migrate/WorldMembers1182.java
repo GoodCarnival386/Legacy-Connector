@@ -235,4 +235,9 @@ public final class WorldMembers1182 {
         mob.setItemSlot(slot, net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(random, stack, (int) (5.0F + chance * random.nextInt(18)),
                 access, table));
     }
+
+    /** The search time {@code LocateCommand.showLocateResult} reports since 1.19.3 (1.18.2's form had none): none measured. */
+    public static java.time.Duration noSearchTime() {
+        return java.time.Duration.ZERO;
+    }
 }
