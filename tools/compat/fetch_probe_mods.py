@@ -47,6 +47,13 @@ def newest_version(project_id, mc):
     return versions[0] if versions else None
 
 
+def for_version(version, mc):
+    """Whether a Modrinth version lists the Minecraft version among its game versions. A dependency pinned by version id is fetched as
+    pinned, which may be a build for another Minecraft version; the version number in a FILE NAME is no evidence (a mod's own version
+    often looks like a game version: a 1.19.2 build named alexsmobs-1.21.1.jar)."""
+    return mc in (version.get("game_versions") or [])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mc")
@@ -88,6 +95,8 @@ def main():
             try:
                 if dep.get("version_id"):
                     v = json.loads(get(f"{API}/version/{dep['version_id']}"))
+                    if not for_version(v, a.mc):   # pinned to a build of another game version: the newest one for this version instead
+                        v = newest_version(dep["project_id"], a.mc)
                 else:
                     v = newest_version(dep["project_id"], a.mc)
                 if not v:
@@ -135,7 +144,7 @@ def main():
         try:
             seen_projects.add(h["project_id"])
             v = newest_version(h["project_id"], a.mc)
-            if not v:
+            if not v or not for_version(v, a.mc):
                 continue
             fetch(v, False)
             fetch_deps(v, 0)
@@ -146,4 +155,5 @@ def main():
           f"{stats['failed']} failed ({len(hits)} projects)")
 
 
-main()
+if __name__ == "__main__":
+    main()

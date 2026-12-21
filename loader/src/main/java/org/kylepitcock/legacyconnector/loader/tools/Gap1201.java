@@ -86,6 +86,9 @@ public final class Gap1201 {
         if (runtime != null && Files.isRegularFile(Path.of(runtime))) {
             for (String l : Files.readAllLines(Path.of(runtime))) if (!l.isBlank() && l.trim().endsWith(".jar")) present.add(l.trim());
         }
+        // a library the target list names in another version than the game's runtime classpath (the newest one in a shared Gradle cache, a
+        // 6.0 alpha of jopt-simple where 1.21.1 ships 5.0.4) is left out: indexed first, it would win over the version the game loads
+        targets = withoutOtherVersions(targets, present);
         if (!present.isEmpty()) {
             targets = targets + "," + String.join(",", present);
             System.out.println("indexed as present: " + (present.size() - nativeJars) + " runtime librar(ies), " + nativeJars + " native mod jar(s) beside the set");
@@ -139,6 +142,38 @@ public final class Gap1201 {
                 else classRenames.put(a[0], a[1]);
             });
         }
+    }
+
+    /**
+     * The comma-separated {@code targets} without the Maven artifacts (a Gradle cache path {@code .../files-2.1/group/name/version/hash/file.jar})
+     * that {@code present} holds in another version.
+     */
+    static String withoutOtherVersions(String targets, List<String> present) {
+        Map<String, String> versions = new HashMap<>();
+        for (String p : present) {
+            String[] c = mavenCoordinates(p);
+            if (c != null) versions.put(c[0], c[1]);
+        }
+        if (versions.isEmpty()) return targets;
+        List<String> kept = new ArrayList<>();
+        for (String t : targets.split(",")) {
+            String[] c = mavenCoordinates(t.trim());
+            if (c != null && versions.containsKey(c[0]) && !versions.get(c[0]).equals(c[1])) {
+                System.out.println("target library left out for the game's version " + versions.get(c[0]) + ": " + c[0] + " " + c[1]);
+                continue;
+            }
+            kept.add(t);
+        }
+        return String.join(",", kept);
+    }
+
+    /** {"group:name", version} of a jar in a Gradle module cache, else null. */
+    static String[] mavenCoordinates(String path) {
+        String[] parts = path.replace('\\', '/').split("/");
+        for (int i = 0; i + 4 < parts.length; i++) {
+            if (parts[i].equals("files-2.1")) return new String[] {parts[i + 1] + ":" + parts[i + 2], parts[i + 3]};
+        }
+        return null;
     }
 
     /** The target jars are indexed twice: first without, then only their jar-in-jar libraries. */
@@ -324,6 +359,8 @@ public final class Gap1201 {
     /** Offline report of a translated run: the symbols the soft link replaced by stand-ins, per original jar (still unresolved references of the mod: kind "soft" in the detail file). */
     private static final Map<String, Set<String>> SOFT = java.util.Collections.synchronizedMap(new TreeMap<>());
     /** The part of {@link #SOFT} inside mixin handler bodies (soft-linked since issue 302) and the references still unresolved inside mixin classes, per original jar. */
+    /** Per translated jar: the methods ({@code class.name(desc)}, {@code class.<class>}) that refer to each soft-linked symbol (SoftLink1201's sites). */
+    private static final Map<String, Map<String, Set<String>>> SOFT_SITES = java.util.Collections.synchronizedMap(new TreeMap<>());
     private static final Map<String, Set<String>> SOFT_MIXIN = java.util.Collections.synchronizedMap(new TreeMap<>());
     /** A mixin class's targets and the members it adds to them: its methods and fields that are not {@code @Shadow}, and its interfaces. */
     record MixinAdds(List<String> targets, List<String> methods, List<String> fields, List<String> interfaces) {}
@@ -358,6 +395,12 @@ public final class Gap1201 {
             }
         }
         return out;
+    }
+
+    /** A mixin whose every target is a data generator ({@code isGenerator}): it applies only in data generation. False for a class that is no mixin. */
+    static boolean datagenMixin(ClassNode n, java.util.function.Predicate<String> isGenerator) {
+        List<String> targets = mixinTargets(n);
+        return !targets.isEmpty() && targets.stream().allMatch(isGenerator);
     }
 
     private static boolean annotated(List<org.objectweb.asm.tree.AnnotationNode> a, List<org.objectweb.asm.tree.AnnotationNode> b, String desc) {
@@ -648,6 +691,28 @@ public final class Gap1201 {
      * Engine and performance mods the layer never loads ({@code engine-mods.tsv}, matched by mod id as the loader matches them): a jar whose mods are all
      * such mods is left out and listed, so its references do not count as gaps.
      */
+    /**
+     * A jar the loader does not take as a legacy mod ({@code LegacyJarInspector.inspect} answers null: a modern build, or a language provider such as
+     * Kotlin for Forge 4 beside its native 5) is not loaded from the legacy folder, as {@code CheckJar} reports ("not a legacy Forge mod"). Translated with
+     * the set, its classes were peers the library tables then left alone (callers of Kotlin for Forge 4's delegate kept the old calls). An unreadable jar
+     * stays: the survey reports it as it is.
+     */
+    static List<Path> dropNotLegacy(List<Path> mods) {
+        List<Path> out = new ArrayList<>();
+        for (Path m : mods) {
+            try {
+                if (org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspect(m) == null) {
+                    System.out.println("left out (not a legacy Forge mod, the game does not load it): " + m.getFileName());
+                    continue;
+                }
+            } catch (IOException | RuntimeException e) {
+                // unreadable: kept, the survey reports what it can
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
     static List<Path> dropEngineMods(List<Path> mods) {
         var engine = org.kylepitcock.legacyconnector.loader.LibraryBridges.engineMods();
         List<Path> out = new ArrayList<>();
@@ -770,8 +835,11 @@ public final class Gap1201 {
         mods = dropEngineMods(mods);
         mods = dropOlderDuplicates(mods);
         mods = dropNativeWins(mods);
+        mods = dropNotLegacy(mods);
         // the class headers of the jars as written: the translator empties data generators and drops their interfaces, so whether a class is one is read here
         originalSupers = classHeaders(mods);
+        // who refers to the classes of the jars' data generation packages, read as written (the translator empties the generators that refer to them)
+        DatagenReferrers referrers = datagenReferrers(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
@@ -836,6 +904,8 @@ public final class Gap1201 {
             th.setDaemon(true);
             return th;
         });
+        onlyFromDatagen = onlyFromDatagen(referrers.byFamily(), referrers.excluded(), c -> dataProvider(c, own));
+        if (!onlyFromDatagen.isEmpty()) System.out.println("data generation by its callers alone: " + onlyFromDatagen.size() + " class famil(ies) of data generation packages");
         List<java.util.concurrent.Future<Checked>> checks = new ArrayList<>();
         for (Path mod : mods) checks.add(pool.submit(() -> checkJar(mod, own)));
         pool.shutdown();
@@ -854,7 +924,14 @@ public final class Gap1201 {
             for (String x : checked.datagen()) datagenOnly.computeIfAbsent(x, k -> new TreeSet<>()).add(checked.jar());
             int refs = checked.refs();
             String jar = checked.jar();
+            Map<String, Set<String>> softSites = SOFT_SITES.getOrDefault(jar, Map.of());
             for (String x : SOFT.getOrDefault(jar, Set.of())) {
+                // a stand-in referred to only from data generation code (a data generator, a method taking one) is listed with the generators' references,
+                // as the same reference would be if it had linked; one run-time site, or a site the translation did not name, keeps it counted
+                if (onlyDatagenSites(softSites.get(x), checked.datagenClasses(), checked.datagenMethods())) {
+                    datagenOnly.computeIfAbsent(x, k -> new TreeSet<>()).add(jar);
+                    continue;
+                }
                 int sp = x.indexOf(' ');
                 String sym = x.substring(sp + 1);
                 switch (sp < 0 ? "method" : x.substring(0, sp)) {
@@ -903,6 +980,9 @@ public final class Gap1201 {
         ranked(out, "Optional, not in this set (package root, by number of jars)", absent);
         out.printf("%nNot counted: %d unresolved reference(s) made from data generators (DataProvider subclasses): they run only in a mod's own data generation, never in a pack%n", datagenOnly.size());
         ranked(out, "Data generation only", datagenOnly);
+        // the classes taken as data generation by their callers alone (no DataProvider super class): listed, so a run-time class taken by mistake shows
+        out.printf("%nData generation by its callers alone (classes of data generation packages only data generators refer to): %d famil(ies)%n", onlyFromDatagen.size());
+        new TreeSet<>(onlyFromDatagen).forEach(f -> out.println("  " + f));
         System.out.println("not counted (data generators, never run in a pack): " + datagenOnly.size() + " symbol(s); listed in the report");
         System.out.println("not counted (mods or libraries not in this set): " + absent.size() + " package root(s), "
                 + absent.values().stream().mapToInt(Set::size).sum() + " jar x root reference(s); listed in the report");
@@ -1041,6 +1121,7 @@ public final class Gap1201 {
                 lj.sourceVersion = detectedSource(m);
                 var res = transformer.transform(lj, t, peers);
                 if (res.softLinked > 0) SOFT.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softSymbols);
+                if (!res.softSites.isEmpty()) SOFT_SITES.put(m.getFileName().toString(), new TreeMap<>(res.softSites));
                 if (!res.softMixinSymbols.isEmpty()) SOFT_MIXIN.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softMixinSymbols);
                 if (res.softLinked > 0) System.out.println("soft-linked " + res.softLinked + " symbol(s) in " + m.getFileName());
                 if (res.softLinked > 0 && LoaderFlags.GAP_SOFTLIST.on()) res.notes.stream().filter(n -> n.startsWith("Soft link: ") && n.length() > 40).forEach(n -> System.out.println("  " + m.getFileName() + " " + n));
@@ -1168,10 +1249,27 @@ public final class Gap1201 {
     }
 
     /** One jar's references that do not link: its missing classes, methods and fields, those inside mixin bodies, and its reference count. */
-    private record Checked(String jar, int refs, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> mixinSyms, Set<String> datagen) {}
+    private record Checked(String jar, int refs, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> mixinSyms, Set<String> datagen,
+            Set<String> datagenClasses, Set<String> datagenMethods) {}
+
+    /**
+     * Whether every site of a soft-linked symbol ({@code class.name(desc)} or {@code class.<class>}) is data generation code: a method of a data generator
+     * class, or a method the report judged data generation by itself (one taking a data generator). False without sites.
+     */
+    static boolean onlyDatagenSites(Set<String> sites, Set<String> datagenClasses, Set<String> datagenMethods) {
+        if (sites == null || sites.isEmpty()) return false;
+        for (String site : sites) {
+            int paren = site.indexOf('(');
+            int dot = site.lastIndexOf('.', paren < 0 ? site.length() : paren);
+            if (dot < 0) return false;
+            if (!datagenClasses.contains(site.substring(0, dot)) && !datagenMethods.contains(site)) return false;
+        }
+        return true;
+    }
 
     private Checked checkJar(Path mod, Map<String, Cls> own) throws IOException {
         Set<String> mc = new TreeSet<>(), mm = new TreeSet<>(), mf = new TreeSet<>(), mixinSyms = new TreeSet<>(), datagen = new TreeSet<>();
+        Set<String> genClasses = new HashSet<>(), genMethods = new HashSet<>();
         int refs = 0;
         try (ZipFile zip = new ZipFile(mod.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
@@ -1184,7 +1282,11 @@ public final class Gap1201 {
                     continue;
                 }
                 boolean mixin = isMixin(n);
-                if (!mixin && dataProvider(n.name, own)) {
+                // a mixin whose every target is a data generator (an accessor of vanilla's RecipeProvider, a mixin into the model builders) applies only
+                // in data generation: its targets never load in a running game. A mixin with one run-time target stays counted
+                boolean datagenMixin = mixin && datagenMixin(n, t -> dataProvider(t, own));
+                if (datagenMixin || !mixin && (dataProvider(n.name, own) || onlyFromDatagen.contains(family(n.name)))) {
+                    genClasses.add(n.name);
                     // a data generator runs only in the mod's own data generation run, never in a pack: its references are listed apart, not counted
                     Set<String> dc = new TreeSet<>(), dm = new TreeSet<>(), df = new TreeSet<>();
                     refs += check(n, own, dc, dm, df);
@@ -1192,6 +1294,24 @@ public final class Gap1201 {
                     dm.forEach(x -> datagen.add("method " + x));
                     df.forEach(x -> datagen.add("field " + x));
                     continue;
+                }
+                if (!mixin) {
+                    // a method taking a data generator (a helper or lambda handed a lang/tag/loot provider: GTCEu's BlockLang.init(RegistrateLangProvider))
+                    // is called only from data generation as well: its references are listed with the generators' ones
+                    List<MethodNode> gen = new ArrayList<>();
+                    for (MethodNode mn : n.methods) if (takesDataProvider(mn.desc, own)) gen.add(mn);
+                    if (!gen.isEmpty()) {
+                        for (MethodNode mn : gen) genMethods.add(n.name + "." + mn.name + mn.desc);
+                        ClassNode g = new ClassNode();
+                        g.name = n.name;
+                        g.methods = gen;
+                        Set<String> dc = new TreeSet<>(), dm = new TreeSet<>(), df = new TreeSet<>();
+                        refs += check(g, own, dc, dm, df);
+                        dc.forEach(x -> datagen.add("class " + x));
+                        dm.forEach(x -> datagen.add("method " + x));
+                        df.forEach(x -> datagen.add("field " + x));
+                        n.methods.removeAll(gen);
+                    }
                 }
                 Set<String> c2 = mixin ? new TreeSet<>() : mc, m2 = mixin ? new TreeSet<>() : mm, f2 = mixin ? new TreeSet<>() : mf;
                 refs += check(n, own, c2, m2, f2);
@@ -1211,12 +1331,124 @@ public final class Gap1201 {
                 String src = new java.util.jar.Manifest(zip.getInputStream(manifestEntry)).getMainAttributes().getValue("LegacyConnector-Source");
                 if (src != null) jar = src; // a translated jar is named after the original
             }
-            return new Checked(jar, refs, mc, mm, mf, mixinSyms, datagen);
+            return new Checked(jar, refs, mc, mm, mf, mixinSyms, datagen, genClasses, genMethods);
         }
     }
 
     /** Direct supertypes of every class of the surveyed jars as written (before translation). */
     private Map<String, List<String>> originalSupers = Map.of();
+    /** The class families (a top-level class and its nested classes) of data generation packages that only data generators refer to. */
+    private Set<String> onlyFromDatagen = Set.of();
+
+    /** Per family of a data generation package: the classes of other families that refer to it; families no rule may take (mixins, entry points, services). */
+    record DatagenReferrers(Map<String, Set<String>> byFamily, Set<String> excluded) {}
+
+    /** The top-level class of a class name: its nested classes are one family with it. */
+    static String family(String name) {
+        int d = name.indexOf('$');
+        return d < 0 ? name : name.substring(0, d);
+    }
+
+    /**
+     * A family the rule may judge: a mod's class in a package named for data generation ({@code data}, {@code datagen}, {@code datagens} as a path segment:
+     * Mystical Agriculture's {@code data/recipe} builders, LibX's {@code datagen/loot} builders). The game's, Forge's and NeoForge's classes are judged by
+     * their own rules.
+     */
+    static boolean datagenPackage(String family) {
+        if (family.startsWith("net/minecraft/") || family.startsWith("net/minecraftforge/") || family.startsWith("net/neoforged/")) return false;
+        int slash = family.lastIndexOf('/');
+        if (slash < 0) return false;
+        String pkg = "/" + family.substring(0, slash) + "/";
+        return pkg.contains("/data/") || pkg.contains("/datagen/") || pkg.contains("/datagens/");
+    }
+
+    /**
+     * The families of data generation packages that only data generation code refers to: at least one class of another family refers to the family, and
+     * every one of those is a data generator ({@code isGenerator}) or of a family found here (a builder used by another builder). Such a class is called
+     * only while the data generators run, never in a pack (Mystical Agriculture's recipe builders, called from its RecipeProvider). A family nothing refers
+     * to (reached by reflection or by a name in a file) or one in {@code excluded} is not taken; one run-time referrer, in any jar of the set, keeps it.
+     */
+    static Set<String> onlyFromDatagen(Map<String, Set<String>> byFamily, Set<String> excluded, java.util.function.Predicate<String> isGenerator) {
+        Set<String> out = new HashSet<>();
+        for (boolean changed = true; changed; ) {
+            changed = false;
+            for (var e : byFamily.entrySet()) {
+                if (out.contains(e.getKey()) || excluded.contains(e.getKey()) || e.getValue().isEmpty()) continue;
+                boolean all = true;
+                for (String r : e.getValue()) {
+                    if (!isGenerator.test(r) && !out.contains(family(r))) {
+                        all = false;
+                        break;
+                    }
+                }
+                if (all) {
+                    out.add(e.getKey());
+                    changed = true;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** An annotation that makes a class an entry point the game or another mod finds by itself: a mixin, {@code @Mod}, an event subscriber, a plugin. */
+    static boolean entryPointAnnotation(String desc) {
+        return desc.equals("Lorg/spongepowered/asm/mixin/Mixin;") || desc.endsWith("/Mod;") || desc.contains("EventBusSubscriber") || desc.endsWith("Plugin;");
+    }
+
+    /** The referrers of every data generation package family of the jars (top-level classes, as written), and the families no rule may take. */
+    private static DatagenReferrers datagenReferrers(List<Path> jars) throws IOException {
+        Map<String, Set<String>> byFamily = new HashMap<>();
+        Set<String> excluded = new HashSet<>();
+        for (Path jar : jars) {
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                for (var en = zip.entries(); en.hasMoreElements(); ) {
+                    ZipEntry e = en.nextElement();
+                    String entry = e.getName();
+                    if (entry.startsWith("META-INF/services/") && !e.isDirectory()) {
+                        for (String line : new String(zip.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                            String c = line.strip();
+                            if (!c.isEmpty() && !c.startsWith("#")) excluded.add(family(c.replace('.', '/')));
+                        }
+                        continue;
+                    }
+                    if (!entry.endsWith(".class") || entry.startsWith("META-INF/")) continue;
+                    try {
+                        referrers(zip.getInputStream(e).readAllBytes(), byFamily, excluded);
+                    } catch (RuntimeException ex) {
+                        // an unreadable class refers to nothing the rule could use
+                    }
+                }
+            }
+        }
+        return new DatagenReferrers(byFamily, excluded);
+    }
+
+    /** Adds the class's references to families of data generation packages (other than its own) to {@code byFamily}; an entry point's family to {@code excluded}. */
+    static void referrers(byte[] bytes, Map<String, Set<String>> byFamily, Set<String> excluded) {
+        ClassReader r = new ClassReader(bytes);
+        String self = r.getClassName(), own = family(self);
+        Set<String> seen = new HashSet<>();
+        org.objectweb.asm.commons.Remapper collect = new org.objectweb.asm.commons.Remapper() {
+            @Override
+            public String map(String internalName) {
+                String f = family(internalName);
+                if (!f.equals(own) && datagenPackage(f) && seen.add(f)) {
+                    synchronized (byFamily) {
+                        byFamily.computeIfAbsent(f, k -> new HashSet<>()).add(self);
+                    }
+                }
+                return internalName;
+            }
+        };
+        ClassNode header = new ClassNode();
+        r.accept(new org.objectweb.asm.commons.ClassRemapper(header, collect), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        if (datagenPackage(own)) {
+            byFamily.computeIfAbsent(own, k -> new HashSet<>());
+            for (var list : java.util.Arrays.asList(header.visibleAnnotations, header.invisibleAnnotations)) {
+                if (list != null) for (var a : list) if (entryPointAnnotation(a.desc)) excluded.add(own);
+            }
+        }
+    }
 
     /** The direct supertypes of the classes of the jars, read from the class headers only (in parallel). */
     static Map<String, List<String>> classHeaders(List<Path> jars) {
@@ -1225,13 +1457,21 @@ public final class Gap1201 {
             try (ZipFile zip = new ZipFile(j.toFile())) {
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
+                    if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) {
+                        // a jar-in-jar library is translated (and its data generators shelled) with the mod: Registrate's loot tables, which a mod's
+                        // loot callback takes, are judged as written too
+                        try (var nested = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip.getInputStream(e).readAllBytes()))) {
+                            for (ZipEntry ne; (ne = nested.getNextEntry()) != null; ) {
+                                if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) header(nested.readAllBytes(), out);
+                            }
+                        } catch (IOException | RuntimeException ignored) {
+                            // unreadable nested jar
+                        }
+                        continue;
+                    }
                     if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
                     try {
-                        ClassReader r = new ClassReader(zip.getInputStream(e).readAllBytes());
-                        List<String> sup = new ArrayList<>();
-                        if (r.getSuperName() != null) sup.add(r.getSuperName());
-                        sup.addAll(List.of(r.getInterfaces()));
-                        out.putIfAbsent(r.getClassName(), sup);
+                        header(zip.getInputStream(e).readAllBytes(), out);
                     } catch (RuntimeException | IOException ignored) {
                         // unreadable entry
                     }
@@ -1241,6 +1481,22 @@ public final class Gap1201 {
             }
         });
         return out;
+    }
+
+    private static void header(byte[] bytes, Map<String, List<String>> out) {
+        ClassReader r = new ClassReader(bytes);
+        List<String> sup = new ArrayList<>();
+        if (r.getSuperName() != null) sup.add(r.getSuperName());
+        sup.addAll(List.of(r.getInterfaces()));
+        out.putIfAbsent(r.getClassName(), sup);
+    }
+
+    /** Whether a parameter of the method descriptor is a data generator type (Minecraft's DataProvider, or a class implementing it). */
+    private boolean takesDataProvider(String desc, Map<String, Cls> own) {
+        for (Type t : Type.getArgumentTypes(desc)) {
+            if (t.getSort() == Type.OBJECT && dataProvider(t.getInternalName(), own)) return true;
+        }
+        return false;
     }
 
     /**
@@ -1269,7 +1525,11 @@ public final class Gap1201 {
                 String c = todo.poll();
                 if (c == null || !seen.add(c)) continue;
                 // Forge 1.20.1's own data generators (a jar as written names them, the target index holds only their NeoForge successors)
-                if (c.equals("net/minecraft/data/DataProvider") || c.startsWith("net/minecraftforge/common/data/") || c.startsWith("net/minecraftforge/client/model/generators/"))
+                // Minecraft's net/minecraft/data package is data generation (the loot sub-providers a Registrate loot callback is handed are no
+                // DataProvider themselves), except its worldgen bootstrap classes, which the game also runs
+                if (c.startsWith("net/minecraft/data/") && !c.startsWith("net/minecraft/data/worldgen/") || c.startsWith("net/minecraftforge/common/data/") || c.startsWith("net/minecraftforge/client/model/generators/")
+                        // the same generators under NeoForge's names (the report reads the translated jars)
+                        || c.startsWith("net/neoforged/neoforge/common/data/") || c.startsWith("net/neoforged/neoforge/client/model/generators/"))
                     return true;
                 List<String> sup = supersOf.apply(c);
                 if (sup != null) todo.addAll(sup);

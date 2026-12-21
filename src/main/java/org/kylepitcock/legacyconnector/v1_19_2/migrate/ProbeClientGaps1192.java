@@ -70,4 +70,9 @@ public final class ProbeClientGaps1192 {
     public static PlayerChatMessage playerChatMessage(ClientChatReceivedEvent event) {
         return event instanceof ClientChatReceivedEvent.Player player ? player.getPlayerChatMessage() : null;
     }
+
+    /** {@code FontManager.reloadListener} (1.19.2 kept a separate listener; since 1.19.3 the font manager is the reload listener itself). */
+    public static net.minecraft.server.packs.resources.PreparableReloadListener fontReloadListener(net.minecraft.client.gui.font.FontManager manager) {
+        return manager;
+    }
 }

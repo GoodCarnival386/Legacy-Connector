@@ -329,6 +329,8 @@ public final class ForgeApiRewrites1201 {
             // Forge's Event.getPhase() (JourneyMap's HUD handler asks it on RenderGameOverlayEvent.PostLayer): NeoForge's Event and no stand-in has it
             "getPhase");
     static final String CANCELABLE = "Lnet/minecraftforge/eventbus/api/Cancelable;";
+    /** The same annotation after the class remap, which moves the whole Forge event bus package to NeoForge's (no such annotation exists there). */
+    static final String CANCELABLE_REMAPPED = "Lnet/neoforged/bus/api/Cancelable;";
     static final String CANCELLABLE_EVENT = "net/neoforged/bus/api/ICancellableEvent";
 
     /**
@@ -340,7 +342,8 @@ public final class ForgeApiRewrites1201 {
         boolean annotated = false;
         for (var list : java.util.List.of(node.visibleAnnotations == null ? java.util.List.<org.objectweb.asm.tree.AnnotationNode>of() : node.visibleAnnotations,
                 node.invisibleAnnotations == null ? java.util.List.<org.objectweb.asm.tree.AnnotationNode>of() : node.invisibleAnnotations)) {
-            for (var a : list) if (CANCELABLE.equals(a.desc)) annotated = true;
+            // the pass runs after the remap: the annotation carries the event bus package's new name by then
+            for (var a : list) if (CANCELABLE.equals(a.desc) || CANCELABLE_REMAPPED.equals(a.desc)) annotated = true;
         }
         if (!annotated || node.interfaces.contains(CANCELLABLE_EVENT)) return false;
         node.interfaces.add(CANCELLABLE_EVENT);

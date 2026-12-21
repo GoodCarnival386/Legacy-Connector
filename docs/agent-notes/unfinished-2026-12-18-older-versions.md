@@ -45,13 +45,18 @@ The unresolved ones are mod-against-mod version mismatches in the archive, not l
 was in the folder. Thermal Expansion 3.0.0.2 needs another CoFH Core than the archive's 2.0.0.b7 (60 missing members).
 Layer gaps by jars (stubs and audit):
 1. `Entity.getShadowSize()` overridden, never called (6; also 8 in 1.7.2 and 1.7.10 jars): the shadow size of mod entities is ignored.
+   **Done** (2026-12-21 check): `client/ShadowOffset1710` measures the shadow from `posY + getShadowSize()`.
 2. `Container.retrySlotClick` overridden, never called (5): shift-click retries of mod containers.
+   **Done** (2026-12-21 check): `gui/LegacyMenu` runs 1.7.10's shift-click loop for containers that override it.
 3. `Item.getShareTag()` overridden, never called (5): items that keep their NBT off the client.
+   **Done** (2026-12-21): `v1_7_10/bridge/ShareTags1710` on the stack codec (beside 1.12.2's share tag): such a stack is sent without the
+   components its tag held; test `ShareTags1710Test`, not checked on a dedicated server with a client.
 4. CodeChickenLib 1.6.4 render API: `CCRenderState.useNormals`, `useModelColours`, `CCModel.render(..., IUVTransformation, ...)`,
    `IconTransformation`, `RayTracer.retraceBlock` (2-3 each; Forge Multipart family).
 5. `WorldChunkManager.getRainfall` / `findBiomePosition` overridden, never called (3).
 6. `EntityLivingBase.getDropItemId` (6) and `Block.getBlockTexture(IBlockAccess,IIII)I` (1.4.7, 6) are audit false positives: bridge methods
-   exist (`forward/1.6.4`, `forward/1.4.7`), the audit does not see them. To allowlist.
+   exist (`forward/1.6.4`, `forward/1.4.7`), the audit does not see them. **Done** (2026-12-21): the audit (`TranslationAudit.bridgeCallees`)
+   counts an override a live synthetic bridge of its class calls as reached, for every version, instead of an allowlist row.
 
 ### 1.5.2 (39 files: 26 link, 2 unresolved, 3 missing dependency, 2 skipped, 6 not legacy) and 1.4.7 (48: 34 link, 4 unresolved, 3 missing dependency, 7 not legacy)
 
@@ -60,7 +65,11 @@ and the Forge universal zip. 1.4.7 unresolved: Thermal Expansion 2.2.2.2 (anothe
 
 No unresolved layer symbols. Single-jar stubs only: `ItemTool.damageVsEntity` (int field), `LivingAttackEvent.ammount`, `BlockRailBase$Rail`
 / `RailLogic` (1.4.7 rail shape), `DamageSource.explosion2`, `ItemBucket.tryPlaceContainedLiquid(World,DDDIII)`, Forestry API members of other
-Forestry versions. Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
+Forestry versions.
+2026-12-21: `damageVsEntity` (int) already had G/S rows (`Redirects147`); `LivingAttackEvent.ammount` got an int facade
+(`v1_6_4/facade`), `DamageSource.explosion2` a field row (forward/1.4.7), `tryPlaceContainedLiquid(World,DDDIII)` a call rule (forward/1.5.2).
+The rail shape too: 1.4.7 `RailLogic` is renamed onto the shim's inner `BlockRailBase$Rail` (forward/1.4.7/class-renames.tsv, a
+constructor rule passing the rail as the outer instance), its refresh and 1.5.2/1.6.4's `func_94511_a` are `func_150655_a`. Not run in a game. Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
 `Entity.getTexture()` overridden never called (2, 1.4.7 entity texture path), `Block.getBlockBrightness` (2).
 
 ### 1.2.5 (60 files: 31 link, 3 unresolved, 11 skipped server builds, 15 not legacy)
@@ -68,7 +77,7 @@ Forestry versions. Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmle
 Unresolved: Forestry client 1.4.8.6 (its own `BeeGenome` constructors of another build), IC2 client 1.103 (BuildCraft 2.x
 `DefaultProps.TEXTURE_TRIGGERS`, `LiquidData`), LogisticsPipes client 0.4.1 (BuildCraft 2.x internals, 25). All three are built against
 mod versions the archive does not pair with them. Audit: `BaseMod.load`/`modsLoaded`/`addRenderer` override-shim-only (34/12/10) are the
-ModLoader entry points the layer calls by reflection (allowlist candidates), `getBlockTextureFromSideAndMetadata` (16) bridged.
+ModLoader entry points the layer calls by reflection (allowlisted 2026-12-21), `getBlockTextureFromSideAndMetadata` (16) bridged.
 
 ### 1.7.2 (66 jars: 47 link, 1 missing dependency, 18 not legacy)
 

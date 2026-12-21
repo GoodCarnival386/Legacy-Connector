@@ -1273,7 +1273,7 @@ public final class Forge1201Transformer {
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
-        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim) : null;
+        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim).tables(tables()) : null;
         int palladiumKubejsChanges = 0;
         int palladiumKubejsClassesDropped = 0;
         int palladiumAddonPackChanges = 0;
@@ -1436,6 +1436,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += GlRemoved1165Pass.apply(node);
                 // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
+                // 1.16.5: a registry held, passed or returned as a Codec (1.16's Registry implemented Codec): its byNameCodec() there
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RegistryCodec1165Pass.apply(node);
                 // 1.16.5: static Level.isInWorldBounds / isOutsideBuildHeight answer the height of the level the calling method holds
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += LevelHeight1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
@@ -2061,6 +2063,7 @@ public final class Forge1201Transformer {
             result.softLinked = soft.stats.symbols();
             result.softSymbols.addAll(soft.stats.symbolList());
             result.softMixinSymbols.addAll(soft.stats.mixinSymbols);
+            result.softSites.putAll(soft.stats.symbolSites);
             if (!soft.stats.mixinSymbols.isEmpty()) {
                 result.notes.add("Mixin warning: " + soft.stats.mixinSymbols.size() + " reference(s) inside mixin handler bodies do not exist in 1.21.1 and were replaced by stand-ins (that handler misbehaves or throws when it runs): "
                         + String.join(", ", soft.stats.mixinSymbols.stream().limit(12).map(x -> x.replace('/', '.')).toList()));

@@ -790,3 +790,23 @@ net/minecraft/client/Options	$get$ambientOcclusion	()Lorg/kylepitcock/legacyconn
 net/minecraft/client/Options	$set$ambientOcclusion	(Lorg/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Options1165	setAmbientOcclusion	-
 # 1.18.2 pack format of a pack type for a game version; 1.19 asks the version (Resources1182)
 net/minecraft/server/packs/PackType	getVersion	(Lnet/minecraft/WorldVersion;)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	getVersion	-
+# LevelStorageAccess.levelPath (1.16.5-1.18.2; 1.19 made it levelDirectory): the world folder, a read of it the level directory's path (Misc1182); without the row the read became null and Simple Backups' world backup threw
+net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess	$get$levelPath	()Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	levelPath	(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;)Ljava/nio/file/Path;
+# ATM 7 lane (2026-12-21): instance fields 1.19 dropped or retyped that the f48 boot's soft links read as null (the reads threw later):
+# Explosion.toBlow (a List; ObjectArrayList since 1.19: Ars Nouveau and Tinkers explosions fill and shuffle it), ChunkGenerator.runtimeBiomeSource
+# (1.19 kept only biomeSource), ItemFrameRenderer.minecraft (the client); ModelBakery.STATIC_DEFINITIONS written (the 1.16.5 row, as the field row)
+net/minecraft/world/level/Explosion	$get$toBlow	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	toBlow	(Lnet/minecraft/world/level/Explosion;)Ljava/util/List;
+net/minecraft/world/level/chunk/ChunkGenerator	$get$runtimeBiomeSource	()Lnet/minecraft/world/level/biome/BiomeSource;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	runtimeBiomeSource	(Lnet/minecraft/world/level/chunk/ChunkGenerator;)Lnet/minecraft/world/level/biome/BiomeSource;
+net/minecraft/client/renderer/entity/ItemFrameRenderer	$get$minecraft	()Lnet/minecraft/client/Minecraft;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	itemFrameMinecraft	(Lnet/minecraft/client/renderer/entity/ItemFrameRenderer;)Lnet/minecraft/client/Minecraft;
+net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setStaticDefinitions	-
+# 1.18.2's BufferUploader binding caches, which a mod that binds its own vertex array and buffers zeroes so vanilla binds its own again (Quartz):
+# 1.21.1 keeps one cache (lastImmediateBuffer), which a write invalidates
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastVertexArrayObject	(I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetBinding	(I)V
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastVertexBufferObject	(I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetBinding	(I)V
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastIndexBufferObject	(I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetBinding	(I)V
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastFormat	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetFormat	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+# 1.18.2 VertexBuffer.sequentialIndices was a flag (a mod filling the buffer itself, CC: Tweaked's monitor VBO); 1.19 made it the shared index buffer
+com/mojang/blaze3d/vertex/VertexBuffer	$set$sequentialIndices	(Z)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	sequentialIndices	(Lcom/mojang/blaze3d/vertex/VertexBuffer;Z)V
+com/mojang/blaze3d/vertex/VertexBuffer	$get$sequentialIndices	()Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	sequentialIndices	(Lcom/mojang/blaze3d/vertex/VertexBuffer;)Z
+# a component replacing the toasts sizes its own slot array (ToastControl: the configured toast count); the read row above answers that array
+net/minecraft/client/gui/components/toasts/ToastComponent	$set$visible	([Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192	setVisible	(Ljava/lang/Object;[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;)V

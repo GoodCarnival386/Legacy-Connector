@@ -19,7 +19,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * follows where Forge 36 posted it ({@link RenderFogEvent1165#post}). The fog is measured around the camera (1.16's eye-radial distance).
  * Getters carry the Forge 36 and the later names.
  */
-public class FogDensity1165 extends Event implements ICancellableEvent {
+/* Forge 36's EntityViewRenderEvent.FogDensity extended EntityViewRenderEvent, which a 1.16 jar reads as NeoForge's ViewportEvent: so does this
+ * (a mod's code handing it to a method taking the base event verifies). ViewportEvent is abstract: native mods cannot listen to it. */
+public class FogDensity1165 extends net.neoforged.neoforge.client.event.ViewportEvent implements ICancellableEvent {
     private static boolean installed;
 
     private final ViewportEvent.RenderFog fog;
@@ -32,6 +34,7 @@ public class FogDensity1165 extends Event implements ICancellableEvent {
     }
 
     public FogDensity1165(ViewportEvent.RenderFog fog, float density) {
+        super(fog == null ? null : fog.getRenderer(), fog == null ? null : fog.getCamera(), fog == null ? 0 : fog.getPartialTick());
         this.fog = fog;
         this.density = density;
     }

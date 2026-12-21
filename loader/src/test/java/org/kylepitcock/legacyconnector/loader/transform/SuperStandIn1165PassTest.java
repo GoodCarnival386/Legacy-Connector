@@ -62,4 +62,25 @@ class SuperStandIn1165PassTest {
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165", c.superName);
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165", ((MethodInsnNode) init.instructions.get(1)).owner);
     }
+
+    /** A 1.16 mod's cauldron block extends the layer's cauldron, which keeps 1.16's level 0..3 in its states; vanilla's class stays elsewhere. */
+    @Test
+    void aSubclassOfTheCauldronExtendsTheLayersCauldron() {
+        String cauldron = "net/minecraft/world/level/block/CauldronBlock";
+        String desc = "(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V";
+        ClassNode c = new ClassNode();
+        c.version = Opcodes.V17;
+        c.access = Opcodes.ACC_PUBLIC;
+        c.name = "mod/Cauldron";
+        c.superName = cauldron;
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cauldron, "<init>", desc, false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        c.methods.add(init);
+        SuperStandIn1165Pass.apply(c);
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165", c.superName);
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165", ((MethodInsnNode) init.instructions.get(2)).owner);
+    }
 }

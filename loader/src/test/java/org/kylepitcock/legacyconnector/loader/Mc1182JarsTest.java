@@ -101,8 +101,30 @@ class Mc1182JarsTest {
     void newerJarsAreNot1182Jars() throws IOException {
         assertEquals(LegacyVersion.V1_19_2, inspect(jar("e.jar", toml("[43,)", "[43,)", "[1.19.2,1.20)"), null)).sourceVersion);
         assertNull(inspect(jar("f.jar", toml("[47,)", "[47,)", "[1.20.1,1.21)"), null)).sourceVersion);
+        // metadata copied from a 1.19 branch (Do a Barrel Roll 2.5.3+1.18.2): the 1.18-only classes outweigh it, unless 1.19+ API is used beside them
+        LegacyJar copied = inspect(jar("copied.jar", toml("[40,)", "[42.1.0,)", "[1.19,)"), "net/minecraft/network/chat/TranslatableComponent net/minecraft/world/item/Item"));
+        assertEquals(LegacyVersion.V1_18_2, copied.sourceVersion);
+        assertTrue(copied.versionEvidence.contains("whatever mods.toml declares"), copied.versionEvidence);
+        assertTrue(inspect(jar("copied2.jar", toml("[40,)", "[42.1.0,)", "[1.19,)"), "net/minecraft/network/chat/TranslatableComponent net/minecraft/util/RandomSource"))
+                .sourceVersion != LegacyVersion.V1_18_2);
         // a range over 1.18 and later versions with a Forge 41+ bound is left to the later detectors
         assertTrue(inspect(jar("g.jar", toml("[43,)", null, "[1.18.2,)"), null)).sourceVersion != LegacyVersion.V1_18_2);
+    }
+
+    @Test
+    void anOpenRangeFrom118WithATemplateForgeBoundIsA1182Jar() throws IOException {
+        // FindMe 3.0.6: minecraft [1.18,), loaderVersion and forge [37,) (the 1.17 template's bound), no 1.18-only class or SRG id
+        LegacyJar j = inspect(jar("open.jar", toml("[37,)", "[37,)", "[1.18,)"), null));
+        assertEquals(LegacyVersion.V1_18_2, j.sourceVersion);
+        assertEquals("1.18.0", j.sourceVersionDetail);
+        assertTrue(j.versionEvidence.contains("[1.18,)"), j.versionEvidence);
+        // the same range on a jar whose classes use 1.19+ API is not a 1.18 jar
+        assertTrue(inspect(jar("open2.jar", toml("[37,)", "[37,)", "[1.18,)"), "net/minecraft/util/RandomSource")).sourceVersion != LegacyVersion.V1_18_2);
+        // a multi-version jar's closed range over later versions stays with the later rules
+        assertTrue(inspect(jar("multi.jar", toml("[37,)", null, "[1.18,1.21)"), null)).sourceVersion != LegacyVersion.V1_18_2);
+        // a range open from 1.17 stays a 1.17.1 jar (its own lower bound)
+        // a range open from 1.17 stays a 1.17.1 jar (its own lower bound)
+        assertEquals(LegacyVersion.V1_17_1, inspect(jar("from117.jar", toml("[37,)", null, "[1.17,)"), null)).sourceVersion);
     }
 
     @Test

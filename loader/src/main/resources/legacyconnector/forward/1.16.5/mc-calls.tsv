@@ -3330,6 +3330,11 @@ net/minecraft/world/item/WrittenBookItem	getGeneration	(Lnet/minecraft/world/ite
 net/minecraft/world/item/CrossbowItem	addChargedProjectile	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	addChargedProjectile
 net/minecraft/world/item/SpawnEggItem	$get$color1	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	eggBackground
 net/minecraft/world/item/SpawnEggItem	$get$color2	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	eggHighlight
+# 1.16 instance fields a soft link answered with the default value (Fields1165): ToolItem.blocks, WeightedRandom.Item.weight, FoliagePlacer.offset
+net/minecraft/world/item/DiggerItem	$get$blocks	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Fields1165	diggerBlocks
+net/minecraft/util/random/WeightedEntry$IntrusiveBase	$get$weight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Fields1165	weight
+net/minecraft/util/random/WeightedEntry$IntrusiveBase	$set$weight	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Fields1165	setWeight
+net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer	$get$offset	()Lnet/minecraft/util/valueproviders/UniformInt;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Fields1165	foliageOffset
 net/minecraft/world/item/DiggerItem	$get$attackDamageBaseline	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	diggerAttackDamage
 net/minecraft/world/item/Item	$set$maxDamage	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setItemMaxDamage
 # Item fields of 1.16 (1.20.5: the item's default components), read and written after construction (mixin accessors of those fields too)

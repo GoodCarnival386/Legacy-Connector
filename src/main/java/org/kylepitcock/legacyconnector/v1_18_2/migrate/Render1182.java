@@ -83,7 +83,7 @@ public final class Render1182 {
     /** {@code BufferUploader.end(bufferBuilder)}: draws the oldest draw the builder's {@code end()} finished (nothing for one without vertices). */
     public static void upload(CompatBufferBuilder builder) {
         MeshData mesh = takeEnded(builder);
-        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        if (mesh != null) org.kylepitcock.legacyconnector.v1_20_1.migrate.LightmapColorDraws1201.drawWithShader(mesh);
     }
 
     /** {@code vertexBuffer.upload(bufferBuilder)}: binds the VBO (1.16.5–1.18.2 bound it internally), uploads the mesh {@link #end} finished, and unbinds. */
@@ -141,5 +141,49 @@ public final class Render1182 {
             net.neoforged.neoforge.client.model.data.ModelData data) {
         return model.getQuads(state, side, Random1182.source(random), data == null ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : data,
                 LAYER.get());
+    }
+
+    /**
+     * A write of 1.18.2's {@code BufferUploader} binding caches ({@code lastVertexArrayObject}, {@code lastVertexBufferObject},
+     * {@code lastIndexBufferObject}): a mod bound its own objects and tells vanilla to bind again; 1.21.1 keeps one cache, invalidated here.
+     */
+    public static void forgetBinding(int ignored) {
+        com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+    }
+
+    /** A write of 1.18.2's {@code BufferUploader.lastFormat}: as {@link #forgetBinding}. */
+    public static void forgetFormat(com.mojang.blaze3d.vertex.VertexFormat ignored) {
+        com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+    }
+
+    /**
+     * A write of 1.18.2's {@code VertexBuffer.sequentialIndices} (boolean): a mod that filled the buffer itself (its vertex data, {@code format},
+     * {@code mode}, {@code indexCount}) asks for the shared quad index buffer. 1.18.2 bound it at each draw; 1.21.1 keeps the index buffer and the
+     * vertex attributes in the buffer's vertex array, set up by its own {@code upload}, and draws with the index type of {@code sequentialIndices}.
+     * True sets the vertex array up as that upload does (the format's attributes over the mod's vertex data, the shared index buffer sized for
+     * {@code indexCount}); false forgets the shared buffer (the mod's own indices).
+     */
+    public static void sequentialIndices(com.mojang.blaze3d.vertex.VertexBuffer buffer, boolean sequential) {
+        if (!sequential) {
+            buffer.sequentialIndices = null;
+            return;
+        }
+        com.mojang.blaze3d.systems.RenderSystem.assertOnRenderThread();
+        if (buffer.mode == null) return;
+        buffer.bind();
+        com.mojang.blaze3d.vertex.VertexFormat format = buffer.getFormat();
+        if (format != null) {
+            com.mojang.blaze3d.platform.GlStateManager._glBindBuffer(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, buffer.vertexBufferId);
+            format.setupBufferState();
+        }
+        com.mojang.blaze3d.systems.RenderSystem.AutoStorageIndexBuffer indices = com.mojang.blaze3d.systems.RenderSystem.getSequentialBuffer(buffer.mode);
+        indices.bind(buffer.indexCount);
+        buffer.sequentialIndices = indices;
+        com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+    }
+
+    /** A read of 1.18.2's {@code VertexBuffer.sequentialIndices}. */
+    public static boolean sequentialIndices(com.mojang.blaze3d.vertex.VertexBuffer buffer) {
+        return buffer.sequentialIndices != null;
     }
 }
