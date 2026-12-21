@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import org.kylepitcock.legacyconnector.core.client.BuilderElements;
+import org.kylepitcock.legacyconnector.core.client.StaleBuilders;
 import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,12 +14,16 @@ import org.spongepowered.asm.mixin.Shadow;
  * baker takes it, written into the vertex's slot for that element (vanilla's builder kept the default, which drops it, so a format with an element
  * of its own, such as a second float texture coordinate set, could not be filled and the vertex failed with "Missing elements"). An element the
  * vertex has already had, or one its format lacks, is ignored as {@code setUv} and the other setters ignore it. Also answers which elements the
- * open vertex still lacks ({@link BuilderElements}), the element index of a 1.16 builder that a mod's raw writes continue from.
+ * open vertex still lacks ({@link BuilderElements}), the element index of a 1.16 builder that a mod's raw writes continue from. A builder the buffer
+ * source already ended forwards the write to its live successor ({@link StaleBuilders}).
  */
 @Mixin(BufferBuilder.class)
 public abstract class BufferBuilderMiscElementMixin implements VertexConsumer, BuilderElements {
     @Shadow
     private int elementsToFill;
+
+    @Shadow
+    private boolean building;
 
     @Shadow
     private long beginElement(VertexFormatElement element) {
@@ -27,6 +32,11 @@ public abstract class BufferBuilderMiscElementMixin implements VertexConsumer, B
 
     @Override
     public VertexConsumer misc(VertexFormatElement element, int... rawData) {
+        // a builder the buffer source already ended writes to the one that followed it, as the other writes do (BufferBuilderStaleForwardMixin)
+        BufferBuilder self = (BufferBuilder) (Object) this;
+        BufferBuilder to = StaleBuilders.target(self, b -> (BufferBuilder) ((StaleBuilders.Link) b).legacyconnector$successor(),
+                b -> ((BufferBuilderMiscElementMixin) (Object) b).building);
+        if (to != self) return to.misc(element, rawData);
         long at = beginElement(element);
         if (at == -1L) return this;
         int bytes = Math.min(element.byteSize(), rawData.length * 4);
