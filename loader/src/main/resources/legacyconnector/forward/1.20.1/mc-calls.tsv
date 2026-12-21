@@ -2413,3 +2413,25 @@ net/neoforged/neoforge/registries/holdersets/AnyHolderSet	<init>	(Lnet/minecraft
 net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	=pop	clearGrid	()V
 # 1.19.2 ChunkGenerator.structureSets (moved out of the generator in 1.19.3): a generator's own read (Twilight Forest's codec getter) answers the stand-in registry
 net/minecraft/world/level/chunk/ChunkGenerator	$get$structureSets	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	structureSets	(Ljava/lang/Object;)Lnet/minecraft/core/Registry;
+# Item.Properties fields of 1.20.1 (data components since 1.20.5) read and written by a mod's Properties subclass (a field-by-field copy)
+net/minecraft/world/item/Item$Properties	$get$maxStackSize	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	maxStackSize	(Ljava/lang/Object;)I
+net/minecraft/world/item/Item$Properties	$set$maxStackSize	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setMaxStackSize	(Ljava/lang/Object;I)V
+net/minecraft/world/item/Item$Properties	$get$maxDamage	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	maxDamage	(Ljava/lang/Object;)I
+net/minecraft/world/item/Item$Properties	$set$maxDamage	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setMaxDamage	(Ljava/lang/Object;I)V
+net/minecraft/world/item/Item$Properties	$get$rarity	()Lnet/minecraft/world/item/Rarity;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	rarity	(Ljava/lang/Object;)Lnet/minecraft/world/item/Rarity;
+net/minecraft/world/item/Item$Properties	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setRarity	(Ljava/lang/Object;Lnet/minecraft/world/item/Rarity;)V
+net/minecraft/world/item/Item$Properties	$get$foodProperties	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	food	(Ljava/lang/Object;)Lnet/minecraft/world/food/FoodProperties;
+net/minecraft/world/item/Item$Properties	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setFood	(Ljava/lang/Object;Lnet/minecraft/world/food/FoodProperties;)V
+net/minecraft/world/item/Item$Properties	$get$isFireResistant	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	fireResistant	(Ljava/lang/Object;)Z
+net/minecraft/world/item/Item$Properties	$set$isFireResistant	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	setFireResistant	(Ljava/lang/Object;Z)V
+# Item.rarity (a field until 1.20.5): the item's rarity component
+net/minecraft/world/item/Item	$get$rarity	()Lnet/minecraft/world/item/Rarity;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PropertiesFields1201	itemRarity	(Ljava/lang/Object;)Lnet/minecraft/world/item/Rarity;
+# a Gui subclass writing the size before it draws (Create's overlays): reads answer the window's scaled size
+net/minecraft/client/gui/Gui	$set$screenWidth	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	setGuiScreenSize	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/Gui	$set$screenHeight	(I)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	setGuiScreenSize	(Ljava/lang/Object;I)V
+# LevelRenderer.playingRecords (1.20.1) is playingJukeboxSongs since 1.21 (Quark's ambient discs read it)
+net/minecraft/client/renderer/LevelRenderer	$get$playingRecords	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/ShadowFields1201	playingRecords	(Ljava/lang/Object;)Ljava/util/Map;
+# ItemFrameRenderer's own renderNameTag(ItemFrame, ...) (a frame renderer subclass calling it: Tinkers' fancy item frames); 1.21 added the partial tick
+net/minecraft/client/renderer/entity/ItemFrameRenderer	renderNameTag	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
+# PlaceRecipe.placeRecipe with a recipe (1.21.1 takes its holder): a recipe book component placing a ghost recipe itself (Farmer's Delight cooking pot)
+net/minecraft/recipebook/PlaceRecipe	placeRecipe	(IIILnet/minecraft/world/item/crafting/Recipe;Ljava/util/Iterator;I)V	=args	0,1,2,AbstractGaps1201.recipeHolder@3,4,5	(IIILnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/Iterator;I)V

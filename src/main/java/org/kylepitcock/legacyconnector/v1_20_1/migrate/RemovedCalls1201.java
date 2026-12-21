@@ -228,6 +228,22 @@ public final class RemovedCalls1201 {
      */
     public static void canUpdate(Entity entity, boolean value) {}
 
+    /** {@code Potions.EMPTY_ID} (Forge 1.20.1: the key of the empty potion, which 1.21 dropped): the same key, {@code minecraft:empty}. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.item.alchemy.Potion> emptyPotionId() {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.POTION,
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
+    }
+
+    private static final java.util.Set<Object> DATA_FIX_TYPES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code SharedConstants.DATA_FIX_TYPES_TO_OPTIMIZE} (1.20.1: the data fixer types the game optimised ahead of time; gone since 1.20.5, fixers
+     * build on use): an empty set mods may add to, read by nothing.
+     */
+    public static java.util.Set<Object> dataFixTypesToOptimize() {
+        return DATA_FIX_TYPES;
+    }
+
     /** {@code PlayerList.getPlayerForLogin(GameProfile)}: the client options were added; a new player has the defaults. */
     public static ServerPlayer getPlayerForLogin(net.minecraft.server.players.PlayerList list, com.mojang.authlib.GameProfile profile) {
         return list.getPlayerForLogin(profile, net.minecraft.server.level.ClientInformation.createDefault());
