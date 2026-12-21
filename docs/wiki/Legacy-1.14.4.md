@@ -18,3 +18,20 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 
 Override bridges (`Block.use` boolean -> `InteractionResult`, `BlockEntityRenderer`/`EntityRenderer`/`Model` render shapes), the `BlockRenderLayer` -> render type helper,
 the `BufferBuilder` chain shapes, constructor rows, Forge 28 stand-ins (`GuiUtils`, config events, the `IModel` system), probe and server runs. Order: the estimate's worklist.
+
+## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
+
+MCPConfig of both versions hands one `func_` id to methods that Mojang's mappings name differently in different classes. `SrgMojangTable` (strict for every other version) keeps the first
+name under the bare id and adds `id@owner` rows (owner = the MCP class that declares that method) for every owner; `Mcp1165Names.byOwner` answers a call by its owner, then by the
+superclasses of the jar's own classes (a mod class that extends a game class asks that class), and falls back to the bare id's first name where the owner cannot decide
+(strings, descriptors, a mod class whose chain leaves the jar without meeting a row). The generator logs the count once; the list is written beside the table (`srg-mojang.tsv.conflicts.tsv`, not packed).
+Both versions have the same single conflicting id (measured 2026-12-21):
+
+| id | owner (MCP class) | Mojang name |
+|---|---|---|
+| `func_175456_n` | `net.minecraft.entity.MobEntity` | `resetAmbientSoundTime` (the bare id's name) |
+| `func_175456_n` | `net.minecraft.entity.monster.ZombieEntity` | `addBehaviourGoals` |
+| `func_175456_n` | `net.minecraft.entity.monster.DrownedEntity` | `addBehaviourGoals` |
+| `func_175456_n` | `net.minecraft.entity.monster.ZombiePigmanEntity` | `addBehaviourGoals` |
+
+Tests: `SrgMojangTableTest.conflictingIdsKeepEveryOwnersNameWhenTolerated`, `Mcp1165ConflictingIdTest`.
