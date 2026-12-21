@@ -155,6 +155,8 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     public static void mcc$set$playerNetServerHandler(EntityPlayerMP p, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer handler) {
         p.mcc$netHandler = handler;
+        // a mod's handler subclass that overrides a packet method gets the host's packets (1.6.4 mods; HandlerOverrides164)
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.track(p.mcc$serverPlayer(), handler);
     }
 
     /**
@@ -165,6 +167,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         if (before == null || now == null || before == now || before.mcc$netHandler == null) return;
         before.mcc$netHandler.playerEntity = now;
         now.mcc$netHandler = before.mcc$netHandler;
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.track(now.mcc$serverPlayer(), now.mcc$netHandler);
     }
 
     /** Whether the player respawns at their spawn point even without a bed or anchor there (the point was set by a command). */

@@ -328,6 +328,7 @@
     "BaseSpawnerHookMixin",
     "EnchantmentHelperLegacyHookMixin",
     "ServerGamePacketActivityHookMixin",
+    "ServerGamePacketLegacyHandlerMixin",
     "FoodDataExhaustionHookMixin",
     "PlayerCanEatHookMixin",
     "LightningFireHookMixin",

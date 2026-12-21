@@ -373,11 +373,13 @@ translated in place) meet through that modern object. One copy of a mod serves t
   mod. Methods keep the JVM's order, which never matched the source order.
 - **Fields by their old names (1.6.4 and older).** A mod of 1.6.4 or older that asks for a game field by name (`getDeclaredField`, its own
   version's MCP name, SRG id or notch name) on a class or field 1.7.10 renamed gets the 1.7.10 field through the same forward tables the loader
-  renames its bytecode with (`NotchNames.forwardField`; the runtime carries copies of the tables under `legacyconnector/forward-names/`):
+  renames its bytecode with (`NotchNames.forwardField`; methods the same way, `forwardMethods`, each candidate tried with the given parameter types; the runtime carries copies of the tables under `legacyconnector/forward-names/`):
   Smart Moving 14.6 reads `NetServerHandler.ticksForFloatKick` ("f"), 1.7.10's `NetHandlerPlayServer.floatingTickCount`. 1.6.4's
   `NetworkListenThread` (`server.getNetworkThread()`, gone in 1.7.10) is a live view of the players' legacy connection handlers: a mod that
-  swaps a player's handler for its own subclass (`connections.set(i, handler)`) makes it that player's `playerNetServerHandler`; the
-  host's network still handles the packets, so the replaced handler's own packet methods are not called.
+  swaps a player's handler for its own subclass (`connections.set(i, handler)`) makes it that player's `playerNetServerHandler`. When
+  that subclass overrides `handleFlying` or `handlePlace`, the host's movement and use / place packets go to the override as 1.6.4 packets, and
+  its `super` call runs the host's own handling of the same packet (`HandlerOverrides164`): Smart Moving 14.6 turns its movement hunger
+  batch on and off around it and lifts the eye height of an item used while crawling. Other packet methods are not dispatched yet.
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
