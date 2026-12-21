@@ -71,4 +71,30 @@ class RemovedFieldReads1192Test implements Opcodes {
         assertEquals("parameterSource", c.name);
         assertEquals("(L" + preset + ";)Ljava/util/function/Function;", c.desc);
     }
+
+    @Test
+    void playerChatMessageSignerIsBuiltFromTheMessage() {
+        String msg = "net/minecraft/network/chat/PlayerChatMessage";
+        String signer = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192;";
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/ChatReader";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "read", "(L" + msg + ";)Ljava/lang/Object;", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, msg, "signer", "()" + signer, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, CHAIN);
+        MethodInsnNode c = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode x) c = x;
+        assertNotNull(c);
+        assertEquals(INVOKESTATIC, c.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192", c.owner);
+        assertEquals("of", c.name);
+        assertEquals("(L" + msg + ";)" + signer, c.desc);
+    }
 }

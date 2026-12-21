@@ -440,6 +440,32 @@ final class Mixin1201 {
         return n;
     }
 
+    /**
+     * {@code @Mixin(targets = "...")} strings the jar's refmap maps to another class: a Forge jar built from an Architectury common module names its
+     * private targets in Yarn ({@code net.minecraft.world.chunk.WorldChunk$DirectBlockEntityTickInvoker}), which Mixin reads through the refmap the layer
+     * removes; the refmap's (Mojang) class replaces the string.
+     */
+    static int refmapStringTargets(AnnotationNode mixin, Map<String, String> refmap) {
+        if (refmap == null || refmap.isEmpty() || mixin.values == null) return 0;
+        int n = 0;
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!"targets".equals(mixin.values.get(i)) || !(mixin.values.get(i + 1) instanceof List<?> list)) continue;
+            List<Object> out = new ArrayList<>(list.size());
+            for (Object o : list) {
+                String v = o instanceof String str ? refmap.get(str) : null;
+                if (v != null && !v.isEmpty() && v.indexOf(';') < 0 && v.indexOf('(') < 0 && v.indexOf(':') < 0
+                        && !v.replace('.', '/').equals(((String) o).replace('.', '/'))) {
+                    out.add(v.replace('.', '/'));
+                    n++;
+                } else {
+                    out.add(o);
+                }
+            }
+            mixin.values.set(i + 1, out);
+        }
+        return n;
+    }
+
     private static <V> Map<String, V> alias(Map<String, V> map, String name, String alias) {
         if (!map.containsKey(name)) return map;
         Map<String, V> out = new java.util.HashMap<>(map);
@@ -477,6 +503,8 @@ final class Mixin1201 {
         if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
         if (mixin == null) return 0;
         st.mixinClasses++;
+        int refmapped = refmapStringTargets(mixin, st.refmapNames.get(node.name));
+        if (refmapped > 0) st.repair.notes.add("Mixin " + node.name + ": " + refmapped + " string target(s) in other names than Mojang's read through the refmap (as Mixin does)");
         int nested = nestedStringTargets(mixin, h);
         if (nested > 0) st.repair.notes.add("Mixin " + node.name + ": " + nested + " string target(s) naming a nested class with a dot read as the nested class (as Mixin does through the refmap)");
         List<String> targets = targets(mixin);
@@ -662,6 +690,13 @@ final class Mixin1201 {
                 st.repair.notes.add("Mixin " + node.name + ": extended " + was + " (not a parent of " + lostParent + " in 1.21.1) and used none of it; it extends Object now");
                 lostParent = null;
             }
+        }
+        // a HUD or screen mixin that extends GuiComponent (the layer's LegacyGuiComponent) only to draw with its helpers: 1.20 took GuiComponent out of the
+        // targets' parents; the helpers become static calls and the mixin extends Object
+        if (lostParent != null && GUI_COMPONENT.equals(node.superName) && reparentGuiComponentMixin(node)) {
+            st.repair.notes.add("Mixin " + node.name + ": extended GuiComponent (not a parent of " + lostParent + " in 1.21.1); its drawing helpers are static calls"
+                    + " and it extends Object now");
+            lostParent = null;
         }
         if (lostParent != null) {
             st.dropped.add(node.name + " (its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1)");
@@ -2890,6 +2925,73 @@ final class Mixin1201 {
      * itself (the parent contributes nothing but its constructor), the copy extends {@code Object} instead. A constructor that only hands its arguments to
      * the parent's (a mixin's constructor never runs) then calls {@code Object()}. False when it uses an inherited member or a constructor does more.
      */
+    /** The layer's stand-in for 1.19.2's {@code GuiComponent}. */
+    static final String GUI_COMPONENT = "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent";
+    private static final String GUI_1192 = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192";
+
+    /** The instance methods of {@link #GUI_COMPONENT}, each the static {@code Gui1192} helper of the same name that takes the component first. */
+    private static final Set<String> GUI_COMPONENT_INSTANCE = Set.of(
+            "hLine(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V", "vLine(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V",
+            "fillGradient(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIII)V", "blit(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIII)V",
+            "blitOutlineBlack(IILjava/util/function/BiConsumer;)V", "getBlitOffset()I", "setBlitOffset(I)V");
+
+    /**
+     * Re-parents a mixin that extends {@code GuiComponent} onto Object: inherited instance helpers become {@code Gui1192} calls taking the mixin (the
+     * target object at run time, so the blit offset is kept per target), inherited static ones calls of the stand-in, the {@code blitOffset} field its
+     * getter and setter, the super constructor Object's. False (and nothing changed) when the mixin uses anything else of its parent.
+     */
+    static boolean reparentGuiComponentMixin(ClassNode node) {
+        if (!GUI_COMPONENT.equals(node.superName)) return false;
+        Set<String> own = new HashSet<>();
+        for (FieldNode f : node.fields) own.add(f.name + ":" + f.desc);
+        for (MethodNode m : node.methods) own.add(m.name + m.desc);
+        List<org.objectweb.asm.tree.AbstractInsnNode> uses = new ArrayList<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && (mi.owner.equals(node.name) || mi.owner.equals(GUI_COMPONENT))) {
+                if (mi.owner.equals(node.name) && own.contains(mi.name + mi.desc)) continue;
+                if (mi.name.equals("<init>")) {
+                    if (!mi.owner.equals(GUI_COMPONENT) || !mi.desc.equals("()V") || !m.name.equals("<init>")) return false;
+                } else if (mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC && !GUI_COMPONENT_INSTANCE.contains(mi.name + mi.desc)) {
+                    return false;
+                }
+                uses.add(mi);
+            } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && (fi.owner.equals(node.name) || fi.owner.equals(GUI_COMPONENT))) {
+                if (fi.owner.equals(node.name) && own.contains(fi.name + ":" + fi.desc)) continue;
+                boolean isStatic = fi.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC || fi.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC;
+                if (!isStatic && !(fi.name.equals("blitOffset") && fi.desc.equals("I"))) return false;
+                uses.add(fi);
+            }
+        }
+        for (org.objectweb.asm.tree.AbstractInsnNode in : uses) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                if (mi.name.equals("<init>")) {
+                    mi.owner = "java/lang/Object";
+                } else if (mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC) {
+                    mi.owner = GUI_COMPONENT;
+                    mi.itf = false;
+                } else {
+                    mi.setOpcode(org.objectweb.asm.Opcodes.INVOKESTATIC);
+                    mi.owner = GUI_1192;
+                    mi.desc = "(Ljava/lang/Object;" + mi.desc.substring(1);
+                    mi.itf = false;
+                }
+            } else {
+                org.objectweb.asm.tree.FieldInsnNode fi = (org.objectweb.asm.tree.FieldInsnNode) in;
+                if (fi.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC || fi.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC) {
+                    fi.owner = GUI_COMPONENT;
+                } else {
+                    boolean get = fi.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD;
+                    MethodNode holder = null;
+                    for (MethodNode m : node.methods) if (m.instructions.contains(fi)) holder = m;
+                    holder.instructions.set(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, GUI_1192,
+                            get ? "getBlitOffset" : "setBlitOffset", get ? "(Ljava/lang/Object;)I" : "(Ljava/lang/Object;I)V", false));
+                }
+            }
+        }
+        node.superName = "java/lang/Object";
+        return true;
+    }
+
     static boolean reparentSplitCopy(ClassNode node) {
         String parent = node.superName;
         if (parent == null || parent.equals("java/lang/Object")) return false;
@@ -4013,9 +4115,12 @@ final class Mixin1201 {
      * A selector spelled in other names than Mojang's: Forge jars built from an Architectury common module keep that module's Yarn names in the annotations
      * ({@code renderLeftText(Lnet/minecraft/client/util/math/MatrixStack;)V}) and resolve them through the refmap, which the layer removes. When the refmap
      * value of the exact annotation string names an SRG member whose Mojang name is not the annotation's, the value (owner, SRG name, descriptor in Mojang
-     * class names) replaces it, and the usual SRG and table rules take it from there. A Mojang-named annotation (the refmap value is its own SRG id) stays.
+     * class names) replaces it, and the usual SRG and table rules take it from there; so does one whose owner or descriptor names other classes than the
+     * value's (same member name, Yarn class names). A Mojang-named annotation (the refmap value is its own SRG id) stays.
      * Injector selectors and {@code @At} targets only: accessor and invoker names go through {@link #nameImpliedAccessor}, which asks the target first.
      */
+    private static final String RANDOM_1182 = "Ljava/util/Random;";
+
     static String refmapSpelling(String spec, Ctx ctx) {
         if (ctx.refmap == null || spec.isEmpty()) return spec;
         String v = ctx.refmap.get(spec);
@@ -4024,8 +4129,15 @@ final class Mixin1201 {
         Matcher mapped = MEMBER.matcher(v);
         if (!own.matches() || !mapped.matches()) return spec;
         String mojang = ctx.srg.get(mapped.group(2));
-        if (mojang == null || mojang.equals(own.group(2))) return spec;
+        if (mojang == null) return spec;
+        // the member keeps its name but the annotation spells its owner or descriptor in Yarn classes (Neruina's
+        // Lnet/minecraft/block/BlockState;randomTick(...)): the refmap's owner and descriptor are the Mojang ones. Parts the annotation leaves out stay out
+        boolean otherClasses = own.group(1) != null && !own.group(1).equals(mapped.group(1)) || own.group(3) != null && !own.group(3).equals(mapped.group(3));
+        if (mojang.equals(own.group(2)) && !otherClasses) return spec;
         ctx.st.refmapSpellings++;
+        // a 1.18.2 refmap names the vanilla Random parameters of the time; 1.19 made every one of them a RandomSource (Random1182Pass does the same for
+        // the annotations it can read, which a refmap value is not yet then)
+        if (v.startsWith("Lnet/minecraft/") && v.contains(RANDOM_1182)) v = v.replace(RANDOM_1182, "Lnet/minecraft/util/RandomSource;");
         return v;
     }
 

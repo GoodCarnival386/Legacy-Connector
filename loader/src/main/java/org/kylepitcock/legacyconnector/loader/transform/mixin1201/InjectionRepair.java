@@ -2387,6 +2387,18 @@ public final class InjectionRepair {
             else if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode a) at = a;
         }
         String target = at == null ? null : string(at, "target");
+        // a redirected instanceof that 1.21.1 replaced with a call (X rows), found by the call it follows
+        if (target != null && CallShape1201.REDIRECT.equals(injector.desc)) {
+            List<Object> methods = stringList(injector, "method");
+            Matcher sm = methods != null && methods.size() == 1 && methods.get(0) instanceof String text ? SELECTOR.matcher(text) : null;
+            CallShape1201.InstanceofRow xrow = sm != null && sm.matches() ? TargetRemap.instanceofCall(sm.group(2), target) : null;
+            if (xrow != null && CallShape1201.wrapInstanceof(node, handler, injector, xrow)) {
+                counts.atRepaired++;
+                counts.notes.add("Mixin " + id + ": the redirected instanceof " + xrow.type().replace('/', '.') + " in " + sm.group(2) + " is the call "
+                        + xrow.newName() + xrow.newDesc() + " of " + xrow.newOwner().replace('/', '.') + " in 1.21.1: a wrapper of the call asks the handler");
+                return true;
+            }
+        }
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return false;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));

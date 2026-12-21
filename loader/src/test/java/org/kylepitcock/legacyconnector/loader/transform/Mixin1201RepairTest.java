@@ -463,6 +463,40 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void yarnClassesInAnAtTargetWithTheSameMemberNameAreReadThroughTheRefmap() {
+        // Neruina (Architectury, 1.18.2): @At(target = "Lnet/minecraft/block/BlockState;randomTick(...)V") keeps the Mojang member name but Yarn classes
+        ClassNode n = mixin("m/LevelHook", "net/minecraft/server/level/ServerLevel");
+        MethodNode h = new MethodNode(ACC_PRIVATE, "hook", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        String yarn = "Lnet/minecraft/block/BlockState;randomTick(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/random/Random;)V";
+        // the 1.18.2 refmap value still takes java.util.Random: 1.21.1's randomTick takes a RandomSource
+        String srg = "Lnet/minecraft/world/level/block/state/BlockState;m_222972_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;"
+                + "Ljava/util/Random;)V";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", yarn));
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("tickChunk")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inject));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/LevelHook", Map.of(yarn, srg));
+        Mixin1201.apply(n, Map.of("m_222972_", "randomTick"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        String target = String.valueOf(at.values.get(3));
+        assertTrue(target.startsWith("Lnet/minecraft/world/level/block/state/BlockState;randomTick(Lnet/minecraft/server/level/ServerLevel;"), target);
+        assertTrue(target.endsWith("Lnet/minecraft/util/RandomSource;)V"), target);
+        assertEquals(1, st.refmapSpellings);
+    }
+
+    @Test
+    void aYarnStringTargetIsReadThroughTheRefmap() {
+        AnnotationNode mixin = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("targets", new ArrayList<Object>(List.of("net.minecraft.world.chunk.WorldChunk$DirectBlockEntityTickInvoker", "a.b.C"))));
+        assertEquals(1, Mixin1201.refmapStringTargets(mixin, Map.of("net.minecraft.world.chunk.WorldChunk$DirectBlockEntityTickInvoker",
+                "net/minecraft/world/level/chunk/LevelChunk$BoundTickingBlockEntity", "a.b.C", "a/b/C")));
+        assertEquals(List.of("net/minecraft/world/level/chunk/LevelChunk$BoundTickingBlockEntity", "a.b.C"), mixin.values.get(1));
+    }
+
+    @Test
     void explicitNameTheTargetHasIsLeftAlone() {
         // a 1.20.1 jar names the Mojang member already: its refmap entry never overrides a value the 1.21.1 target has
         ClassNode n = mixin("m/FireInvoker3", "net/minecraft/world/level/block/FireBlock");
