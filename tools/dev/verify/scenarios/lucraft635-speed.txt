@@ -4,6 +4,9 @@
 # Wall running: sprinting into an 8-block wall climbs it (the mod sets motionY 0.8 while the player collides sideways). Phasing: the
 # mod's LivingUpdateEvent handler sets noClip, and the player walks through the wall (1.12.2 posted that event after the player's own
 # start of tick reset noClip; PlayerLivingUpdate1122Mixin). Water running: sprinting over a pool keeps the player on the surface.
+# Ground hold: while a fast runner is not jumping the mod pushes it down (motionY -1) over solid ground, reading isJumping as
+# EntityLivingBase.getDeclaredFields()[49], its index in Forge's patched class (LegacyFieldOrder). Jumping at speed must still lift the player
+# (a wrong field that reads false would cancel every jump).
 mods: 1.12.2 LucraftCore-1.12.2
 mods: 1.12.2 SpeedsterHeroes-1.12.2
 wait 20
@@ -46,4 +49,12 @@ expect ^sampling$ :: (function(){var S=Java.type("java.lang.System");var T=Java.
 walk forward 12 sprint
 expect ^WATERRUN maxY=.* overPool=true minPoolY=14[89]\.\d+ wet=false$ :: (function(){var S=Java.type("java.lang.System");S.getProperties().put("lc635run","0");return "WATERRUN "+S.getProperties().get("lc635samp");})()
 shot waterrun
+cmd /tp @s 0.5 149 38.5 0 0
+wait 20
+expect ^sampling$ :: (function(){var S=Java.type("java.lang.System");var T=Java.type("java.lang.Thread");S.getProperties().put("lc635run","1");var t=new T(function(){var maxY=-1e9,maxV=0;while(S.getProperties().get("lc635run")=="1"){var p=mc.player;var y=p.getY(),z=p.getZ();var v=Math.sqrt(p.getDeltaMovement().x*p.getDeltaMovement().x+p.getDeltaMovement().z*p.getDeltaMovement().z);if(v>maxV)maxV=v;if(z<54&&y>maxY)maxY=y;S.getProperties().put("lc635samp","maxY="+maxY.toFixed(2)+" maxV="+maxV.toFixed(2)+" step="+p.maxUpStep()+" z="+z.toFixed(2));T.sleep(5);}});t.setDaemon(true);t.start();return "sampling";})()
+js mc.options.keyJump.setDown(true); "jump down"
+walk forward 4 sprint
+js mc.options.keyJump.setDown(false); "jump up"
+wait 20
+expect ^JUMP maxY=1(50\.[0-9]|5[1-9]\.).*$ :: (function(){var S=Java.type("java.lang.System");S.getProperties().put("lc635run","0");var r="JUMP "+S.getProperties().get("lc635samp");log.info("DIAG "+r);return r;})()
 logabsent A coremod hook failed
