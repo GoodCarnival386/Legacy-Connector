@@ -28,23 +28,23 @@ It's **built for mods that only exist on these old versions** and never got a 1.
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
 | --- | --- | --- | --- |
-| **1.7.10** | `mods/1.7.10/` | ✅ Beta (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft |
-| **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
-| **1.6.4** | `mods/1.6.4/` | ✅ Beta | Tinkers' Construct, Mo' Creatures, Twilight Forest, Forestry |
-| **1.5.2** | `mods/1.5.2/` | ✅ Beta | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft |
-| **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | **Forge 1.20.1** | `mods/1.20.1/` | 🧪 Alpha (remapped in place) | CoFH Core, Thermal Foundation, Terramity, Palladium, Another Furniture |
-| **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
-| 1.7.2 | `mods/1.7.2/` | 🧪 Alpha | Forge 1.7.2 mods, run on the 1.7.10 layer as they are |
-| 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
-| 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
-| 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
-| 1.9.4 | `mods/1.9.4/` | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
-| 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.1 | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
+| **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
+| 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
+| 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
+| 1.9.4 | `mods/1.9.4/` | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
+| 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
+| **1.7.10** | `mods/1.7.10/` | ✅ Beta (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft |
+| 1.7.2 | `mods/1.7.2/` | 🧪 Alpha | Forge 1.7.2 mods, run on the 1.7.10 layer as they are |
+| **1.6.4** | `mods/1.6.4/` | ✅ Beta | Tinkers' Construct, Mo' Creatures, Twilight Forest, Forestry |
+| **1.5.2** | `mods/1.5.2/` | ✅ Beta | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft |
+| **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
+| 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
+| **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
 Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), 1.10.2 (started, alpha), 1.9.4 (started, alpha), then 1.8.9. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 
