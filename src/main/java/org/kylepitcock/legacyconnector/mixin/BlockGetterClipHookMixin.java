@@ -15,9 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Coremod hook site (generic, {@code CoremodSitesCollision.RAY_START/RAY_RESULT}): 1.7.10 coremods patched {@code World.rayTraceBlocks} to be told where
  * a trace runs and to answer its hit (a block whose box reaches into other blocks' space is hit there). The modern trace of a level is
  * {@code BlockGetter.clip}; the hooks are asked at its end. A no-op without such hooks.
+ * <p>Priority 1100: Lithium overwrites {@code clip} (priority 1000), and Mixin refuses an injector of the same priority into a method another
+ * mixin merged, whatever its {@code require}; the whole mixin then fails to apply.
  */
 @CoremodHook
-@Mixin(BlockGetter.class)
+@Mixin(value = BlockGetter.class, priority = 1100)
 public interface BlockGetterClipHookMixin {
     @Inject(method = "clip", at = @At("RETURN"), cancellable = true, require = 0)
     private void legacyconnector$coremodRayTrace(ClipContext context, CallbackInfoReturnable<BlockHitResult> cir) {
