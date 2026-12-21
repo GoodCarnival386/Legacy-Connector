@@ -167,4 +167,15 @@ public final class ClientMembers1182 {
     public static org.kylepitcock.legacyconnector.v1_16_5.client.Option1165[] videoOptions() {
         return new org.kylepitcock.legacyconnector.v1_16_5.client.Option1165[0];
     }
+
+    /** Forge's {@code TransformationHelper.toTransformation(itemTransform)} (gone in NeoForge): translation, XYZ degrees rotation, scale, right rotation. */
+    public static com.mojang.math.Transformation toTransformation(net.minecraft.client.renderer.block.model.ItemTransform t) {
+        if (t == null || t == net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM) return com.mojang.math.Transformation.identity();
+        return new com.mojang.math.Transformation(new org.joml.Vector3f(t.translation), xyzDegrees(t.rotation), new org.joml.Vector3f(t.scale),
+                xyzDegrees(t.rightRotation));
+    }
+
+    private static org.joml.Quaternionf xyzDegrees(org.joml.Vector3f r) {
+        return new org.joml.Quaternionf().rotationXYZ((float) Math.toRadians(r.x()), (float) Math.toRadians(r.y()), (float) Math.toRadians(r.z()));
+    }
 }

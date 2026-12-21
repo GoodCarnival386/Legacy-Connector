@@ -885,3 +885,8 @@ net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$get$difficult
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$set$difficulty	(Lnet/minecraft/world/Difficulty;)V	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	setDifficulty	-
 net/minecraft/network/syncher/SynchedEntityData	set	(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setData	-
 net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	getData	-
+# Mob.enchantSpawnedArmor(chance, slot) of 1.18.2 (Tinkers' earth slime helmets); Forge's TransformationHelper.toTransformation(ItemTransform)
+# (Sophisticated Storage barrel models); ForgeHooksClient.renderMainMenu(screen, poseStack, font, width, height, alpha) (PackMenu)
+net/minecraft/world/entity/Mob	enchantSpawnedArmor	(FLnet/minecraft/world/entity/EquipmentSlot;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	enchantSpawnedArmor	-
+net/neoforged/neoforge/common/util/TransformationHelper	toTransformation	(Lnet/minecraft/client/renderer/block/model/ItemTransform;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	toTransformation	-
+net/neoforged/neoforge/client/ClientHooks	renderMainMenu	(Lnet/minecraft/client/gui/screens/TitleScreen;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/Font;III)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@1,2,3,4,5	(Lnet/minecraft/client/gui/screens/TitleScreen;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;III)V

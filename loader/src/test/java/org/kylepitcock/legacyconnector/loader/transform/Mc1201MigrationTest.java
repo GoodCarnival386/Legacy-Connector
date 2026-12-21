@@ -4457,6 +4457,9 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(t.fields.containsKey("net/minecraft/world/level/block/PowderSnowCauldronBlock.LEVEL:Lnet/minecraft/world/level/block/state/properties/IntegerProperty;"));
         assertEquals("newSection", t.calls.get("net/minecraft/world/level/chunk/LevelChunkSection.<init>(I"
                 + "Lnet/minecraft/world/level/chunk/PalettedContainer;Lnet/minecraft/world/level/chunk/PalettedContainer;)V").helperName());
+        assertEquals("enchantSpawnedArmor", t.calls.get("net/minecraft/world/entity/Mob.enchantSpawnedArmor(FLnet/minecraft/world/entity/EquipmentSlot;)V").helperName());
+        assertEquals("toTransformation", t.calls.get("net/neoforged/neoforge/common/util/TransformationHelper.toTransformation("
+                + "Lnet/minecraft/client/renderer/block/model/ItemTransform;)Lcom/mojang/math/Transformation;").helperName());
         assertEquals("addMessage", t.calls.get("net/minecraft/client/gui/components/ChatComponent.addMessage(Lnet/minecraft/network/chat/Component;I)V").helperName());
         assertEquals("startedLayers", t.calls.get("net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection.$get$hasLayer()Ljava/util/Set;").helperName());
         assertEquals("difficultyButton", t.calls.get("net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.$get$difficultyButton()"
