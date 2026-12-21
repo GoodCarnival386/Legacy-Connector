@@ -809,6 +809,17 @@ class DataConverter1201Test {
     }
 
     @Test
+    void spawnEntriesWithoutMobsAreLeftOutAndZeroMinimumsBecomeOne() {
+        JsonElement converted = one("data/m/worldgen/structure/monument.json", """
+                {"type":"minecraft:jigsaw","spawn_overrides":{"monster":{"bounding_box":"piece","spawns":[
+                  {"type":"minecraft:guardian","weight":1,"minCount":0,"maxCount":0},
+                  {"type":"minecraft:drowned","weight":2,"minCount":0,"maxCount":3}]}}}
+                """, "data/m/worldgen/structure/monument.json");
+        JsonArray spawns = converted.getAsJsonObject().getAsJsonObject("spawn_overrides").getAsJsonObject("monster").getAsJsonArray("spawns");
+        same("[{\"type\":\"minecraft:drowned\",\"weight\":2,\"minCount\":1,\"maxCount\":3}]", spawns);
+    }
+
+    @Test
     void worldgenForgeConditionsMoveToNeoForgeAndMergeWithoutLoss() {
         JsonElement migrated = one("data/palladium/worldgen/structure/example.json", """
                 {
