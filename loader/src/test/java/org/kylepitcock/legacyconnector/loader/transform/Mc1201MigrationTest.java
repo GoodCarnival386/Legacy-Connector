@@ -4422,6 +4422,11 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("=args:removeRegionTicket", t.calls.get("net/minecraft/server/level/ServerChunkCache.releaseTickingTicket" + ticket).helper());
         assertEquals("null,0,1", t.calls.get("net/minecraft/world/level/block/entity/CampfireBlockEntity.placeFood(Lnet/minecraft/world/item/ItemStack;I)Z").helperName());
         assertTrue(Mc1201Tables.forSource("1.19.2").calls.containsKey(disk + ".targets()Ljava/util/List;"), "1.19.2 jars still had the record");
+        String material = "(Lnet/minecraft/world/level/block/entity/BannerPattern;)Lnet/minecraft/client/resources/model/Material;";
+        assertEquals("bannerMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material).helperName());
+        assertEquals("shieldMaterial", t.calls.get("net/minecraft/client/renderer/Sheets.createShieldMaterial" + material).helperName());
+        assertTrue(!Mc1201Tables.forSource("1.19.2").calls.containsKey("net/minecraft/client/renderer/Sheets.createBannerMaterial" + material),
+                "1.19 takes a pattern key");
 
         ClassNode node = new ClassNode();
         node.version = Opcodes.V17;
