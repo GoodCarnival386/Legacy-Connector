@@ -42,9 +42,26 @@ public final class LegacyModException extends RuntimeException {
         return plain != null ? plain + " [" + t + "]" : t + hint;
     }
 
+    /** The one sentence the chat line and the log add when a mod refused the version of a library or API it found. */
+    public static final String VERSION_REFUSED = "the mod refuses this version of its library; install the matching version it names";
+
+    /** True when the failure (or a cause) is a version check of the mod itself: an exception named for a version mismatch, or a message saying versions must match. */
+    public static boolean versionRefused(Throwable t) {
+        for (int depth = 0; t != null && depth < 8; depth++, t = t.getCause()) {
+            if (t.getClass().getName().contains("VersionMismatch")) return true;
+            String lower = String.valueOf(t.getMessage()).toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("version numbers must match") || lower.contains("version does not match") || lower.contains("versions do not match")
+                    || lower.contains("version mismatch")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** A plain-words reason for the failures that are not layer defects (null otherwise). */
     static String plainReason(Throwable t) {
         String m = String.valueOf(t.getMessage());
+        if (versionRefused(t)) return VERSION_REFUSED + " (" + m.lines().findFirst().orElse(m).trim() + ")";
         if (m.contains("net/java/games/input") || m.contains("net.java.games.input")) {
             return "needs LWJGL joystick libs (JInput, net.java.games.input), which this game does not ship";
         }

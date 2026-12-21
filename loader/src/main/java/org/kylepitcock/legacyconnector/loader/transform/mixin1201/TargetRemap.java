@@ -52,7 +52,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
  * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}) and
- * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}).
+ * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}) and
+ * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}).
  */
 public final class TargetRemap {
     /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
@@ -84,6 +85,20 @@ public final class TargetRemap {
          */
         public boolean keepsLocals() {
             return flags.contains("locals");
+        }
+
+        /**
+         * {@code sameLocals=F+I}: the old body's parameters and locals of these types are the new body's first ones of that type, in the same order (an
+         * old parameter the row derives is a local the new body stores first: 1.21.1's LevelRenderer.renderLevel stores the partial tick its DeltaTracker
+         * gives, then the render distance, as 1.16-1.20's took the partial tick and stored the render distance), so a {@code @ModifyVariable} selecting a
+         * value of such a type by ordinal selects the same variable in the new method.
+         */
+        public boolean sameLocals(Type type) {
+            for (String f : flags) {
+                if (!f.startsWith("sameLocals=")) continue;
+                for (String d : f.substring("sameLocals=".length()).split("\\+")) if (d.equals(type.getDescriptor())) return true;
+            }
+            return false;
         }
 
         /**
