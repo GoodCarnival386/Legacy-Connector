@@ -91,7 +91,7 @@ public final class CoremodAdditionMixins {
                 };
                 boolean ownTransformer = classes.containsKey(c.transformer().replace('.', '/'));
                 mixin = mixin(c.before(), c.after(), packageOf(jar), classes.keySet(), done, ownTransformer, shim == null || shim.contains(shimClass), shimHas,
-                        CoremodInPlaceSwaps.selector(jar.version, shim), c.transformer());
+                        CoremodInPlaceSwaps.selector(jar.version, shim), c.transformer(), CoremodInPlaceSwaps.inherits(shim, jar.version, c.before().name));
             } catch (RuntimeException e) {
                 continue; // an unreadable change: the class stays as the shim has it
             }
@@ -126,6 +126,12 @@ public final class CoremodAdditionMixins {
      */
     static ClassNode mixin(ClassNode before, ClassNode after, String pkg, Set<String> jarClasses, Set<String> done, boolean ownTransformer, boolean shimHasClass,
             Predicate<String> shimHas, java.util.function.Function<String, String> selector, String transformer) {
+        return mixin(before, after, pkg, jarClasses, done, ownTransformer, shimHasClass, shimHas, selector, transformer, m -> false);
+    }
+
+    /** {@code shimInherits}: a shim superclass of the class declares the method ({@code name+desc}, SRG): a replaced one is swapped as an override. */
+    static ClassNode mixin(ClassNode before, ClassNode after, String pkg, Set<String> jarClasses, Set<String> done, boolean ownTransformer, boolean shimHasClass,
+            Predicate<String> shimHas, java.util.function.Function<String, String> selector, String transformer, Predicate<String> shimInherits) {
         if (!shimHasClass) return null;
         List<String> interfaces = new ArrayList<>();
         boolean addedInterface = false;
@@ -146,7 +152,7 @@ public final class CoremodAdditionMixins {
         for (MethodNode m : before.methods) oldMethods.add(m.name + m.desc);
         List<String> leftAlone = new ArrayList<>();
         List<CoremodInPlaceSwaps.Swap> swaps = new ArrayList<>();
-        for (CoremodInPlaceSwaps.Swap s : CoremodInPlaceSwaps.find(before, after, shimHas, leftAlone)) {
+        for (CoremodInPlaceSwaps.Swap s : CoremodInPlaceSwaps.find(before, after, shimHas, shimInherits, leftAlone)) {
             if (done.add(before.name + " swap " + s.method())) swaps.add(s);
         }
         Map<String, CoremodInPlaceSwaps.Swap> movedOriginals = new java.util.HashMap<>();
@@ -174,25 +180,37 @@ public final class CoremodAdditionMixins {
             if (!done.add(before.name + " " + m.name + m.desc)) continue;
             CoremodInPlaceSwaps.Swap moved = movedOriginals.get(m.name + m.desc);
             if (moved != null) {
-                // the original body, moved aside by the transformer: the shim's own method stands for it
-                mixin.methods.add(CoremodInPlaceSwaps.movedOriginal(m, before.name, moved));
+                // the original body, moved aside by the transformer: the shim's own method stands for it (an inherited one: the superclass's)
+                mixin.methods.add(moved.inherited() ? CoremodInPlaceSwaps.superCall(m, after.superName, moved) : CoremodInPlaceSwaps.movedOriginal(m, before.name, moved));
                 continue;
             }
-            MethodNode copy = new MethodNode((m.access & ~(Opcodes.ACC_FINAL | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC, m.name, m.desc, m.signature,
-                    m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
-            m.accept(copy);
-            state(copy.instructions, before.name, added);
-            copy.maxStack += 2;
-            for (AbstractInsnNode insn : copy.instructions) if (insn instanceof InvokeDynamicInsnNode && mixin.version < Opcodes.V1_8) mixin.version = Opcodes.V1_8;
-            mixin.methods.add(copy);
+            mixin.methods.add(copy(m, before.name, added, mixin));
         }
-        for (CoremodInPlaceSwaps.Swap s : swaps) CoremodInPlaceSwaps.apply(mixin, after, s, selector.apply(s.method()));
+        for (CoremodInPlaceSwaps.Swap s : swaps) {
+            if (!s.inherited()) {
+                CoremodInPlaceSwaps.apply(mixin, after, s, selector.apply(s.method()));
+                continue;
+            }
+            // the shim class inherits the method: the transformer's body becomes its override, like a method the transformer added
+            for (MethodNode m : after.methods) if ((m.name + m.desc).equals(s.method()) && done.add(before.name + " " + m.name + m.desc)) mixin.methods.add(copy(m, before.name, added, mixin));
+        }
         if (!swaps.isEmpty() || !leftAlone.isEmpty()) {
             LOG.info("Legacy Connector: coremod transformer {} replaced {} method(s) of {}: swapped in place on the shim class: {}{}", transformer.isEmpty() ? "?" : transformer,
                     swaps.size() + leftAlone.size(), before.name, swaps.stream().map(CoremodInPlaceSwaps.Swap::method).toList(), leftAlone.isEmpty() ? "" : "; left alone: " + leftAlone);
         }
         if (methodsOnly && mixin.methods.isEmpty()) return null;
         return mixin;
+    }
+
+    /** A method of the transformed class as a public method of the mixin (added fields read through the per-object state). */
+    private static MethodNode copy(MethodNode m, String owner, Set<String> added, ClassNode mixin) {
+        MethodNode copy = new MethodNode((m.access & ~(Opcodes.ACC_FINAL | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC, m.name, m.desc, m.signature,
+                m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
+        m.accept(copy);
+        state(copy.instructions, owner, added);
+        copy.maxStack += 2;
+        for (AbstractInsnNode insn : copy.instructions) if (insn instanceof InvokeDynamicInsnNode && mixin.version < Opcodes.V1_8) mixin.version = Opcodes.V1_8;
+        return copy;
     }
 
     /** Reads and writes of an added instance field become calls of the per-object state (the same calls as direct accesses elsewhere: {@link CoremodAddedFields}). */

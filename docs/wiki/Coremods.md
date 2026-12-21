@@ -174,10 +174,17 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    result. The added method that carries the original body, instruction for instruction, arms a one-shot guard (`CoremodSwapGuard`) and calls the shim
    method, whose injection then lets the shim's own body run. A change counts as a replacement when the original body moved into an added method, or
    when the new body keeps none of the old body's calls and field accesses; an insertion stays a hook. Fail closed: a replaced method the shim class
-   does not declare, or whose moved original differs from the old body, is left alone and named once per class in the log ("swapped in place on the shim
-   class: ...; left alone: ..."). The hook list drops the sites a swap takes, so a dispatch never runs twice. This makes the shim method itself dispatch;
-   which of the game's own calls reach it is up to the player swap slots, and Player API's client slots (Smart Moving) come next. Unit test: `CoremodInPlaceSwapsTest` (synthetic
-   Player-API-style change).
+   neither declares nor inherits, or whose moved original differs from the old body, is left alone and named once per class in the log ("swapped in place
+   on the shim class: ...; left alone: ..."). A replaced method the shim class only inherits (Player API's `moveEntityWithHeading`, `jump`, `isOnLadder`
+   on `EntityPlayerSP`) becomes an override in the mixin with the transformer's body, and its moved original calls the superclass method. The hook list
+   drops the sites a swap takes, so a dispatch never runs twice. The class swap list (`coremod-swaps-<mc>.txt`) gets an `inplace` line per class with
+   the swapped and added overrides a shim superclass declares; at run time the player swap slots dispatch those from the modern player (slots
+   `TRAVEL`, `JUMP`, `LADDER` on top of tick, living update, sneaking, eye height...: `LivingEntity.travel`, `jumpFromGround`, `onClimbable`, each
+   guarded by `SwapGuard` against re-entry), and the start of a game logs which methods are reached from the modern player and which run only when
+   legacy code calls them ("Legacy coremod in-place swap: EntityPlayerSP keeps its shim class..."). A coremod jar without `@Mod` gets its mixin through
+   its plugin's mod container (`CoreModContainers`, see Structural additions above). Unit test: `CoremodInPlaceSwapsTest` (synthetic Player-API-style
+   change, inherited method); client scenario `smartmoving1710` (Player API, Render Player API, Smart Moving, Smart Render: the player API interface,
+   walking, jumping and sneaking, slot counts).
 4. **Guard.** `CoremodHookGuard` reads a hook's own leading checks (`if (entity == null) return false`, `if (!(entity instanceof X)) return false`) and skips
    the call, and the work of building legacy views for it, when the hook would return at once. It exists for hot places such as collision boxes.
    A hook on `World.getCollidingBoundingBoxes` answers only the collision queries of an entity's movement (`Entity.collide`, marked by

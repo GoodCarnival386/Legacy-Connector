@@ -394,7 +394,10 @@ public abstract class EntityLivingBase extends Entity {
     public boolean isOnLadder() {
         // a hosted mob's modern onClimbable asks this method when the mod overrides it: the base answers with the vanilla rule instead
         if (mcc$host() != null) return mcc$host().mcc$superOnClimbable();
-        return mcc$entity != null && mcc$living().onClimbable();
+        if (mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.LADDER)) {
+            return mcc$living().onClimbable();
+        }
     }
 
     public boolean isPlayerSleeping() {
@@ -684,7 +687,19 @@ public abstract class EntityLivingBase extends Entity {
 
     /** Vanilla movement for one tick; legacy flying/swimming mobs override this. */
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (mcc$host() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superTravel(strafe, forward);
+        if (mcc$host() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyLivingHost h) {
+            h.mcc$superTravel(strafe, forward);
+            return;
+        }
+        // any other living entity (a player, a vanilla mob): the game's travel; inside a swap dispatch (a coremod's override of this method
+        // calling super) with the vertical input of the game's call, which 1.7.10's two arguments do not carry
+        if (mcc$host() == null && mcc$entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            var pending = org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime.pending(living, org.kylepitcock.legacyconnector.core.swap.SwapSlot.TRAVEL);
+            double up = pending != null && pending[2] instanceof net.minecraft.world.phys.Vec3 v ? v.y : 0.0;
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(living, org.kylepitcock.legacyconnector.core.swap.SwapSlot.TRAVEL)) {
+                living.travel(new net.minecraft.world.phys.Vec3(strafe, up, forward));
+            }
+        }
     }
 
     public void moveFlying(float strafe, float forward, float friction) {
@@ -711,7 +726,21 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     protected void jump() {
-        if (mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyMobHost m) m.mcc$jump();
+        if (mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyMobHost m) {
+            m.mcc$jump();
+            return;
+        }
+        // any other living entity: the game's jump (a coremod's override of this method calling super lands here)
+        if (mcc$host() == null && mcc$entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(living, org.kylepitcock.legacyconnector.core.swap.SwapSlot.JUMP)) {
+                living.jumpFromGround();
+            }
+        }
+    }
+
+    /** {@link #jump} for the class swap's dispatch ({@code PlayerSwaps1710}), which sits outside this package. */
+    public static void mcc$swapJump(EntityLivingBase entity) {
+        entity.jump();
     }
 
     public float getRotationYawHead() {

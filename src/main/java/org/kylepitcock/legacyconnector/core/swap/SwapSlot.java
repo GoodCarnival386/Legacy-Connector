@@ -43,7 +43,13 @@ public enum SwapSlot {
     /** EntityPlayerMP.clonePlayer: copying the old player into the new one at respawn ({@code ServerPlayer.restoreFrom}, called on the new player). */
     CLONE("clonePlayer", "restoreFrom"),
     /** Entity.setInPortal: standing in a portal block ({@code Entity.setAsInsidePortal}; the shim's super call replays it with the pending arguments). */
-    PORTAL("setInPortal", "setAsInsidePortal");
+    PORTAL("setInPortal", "setAsInsidePortal"),
+    /** EntityLivingBase.moveEntityWithHeading (1.12: travel): walking, swimming and flying by the movement input ({@code LivingEntity.travel}). */
+    TRAVEL("moveEntityWithHeading", "travel"),
+    /** EntityLivingBase.jump ({@code LivingEntity.jumpFromGround}). */
+    JUMP("jump", "jumpFromGround"),
+    /** EntityLivingBase.isOnLadder ({@code LivingEntity.onClimbable}). */
+    LADDER("isOnLadder", "onClimbable");
 
     public final String legacy;
     public final String modern;

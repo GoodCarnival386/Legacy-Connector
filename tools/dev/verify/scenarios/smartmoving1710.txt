@@ -1,0 +1,30 @@
+# Player API 1.4 + Render Player API 1.4 + Smart Moving 15.6 + Smart Render 2.1 (1.7.10; test jars in <test jars>/smartmoving/jars-1710).
+# Player API's transformer replaces methods of EntityPlayerSP / EntityPlayerMP in place (X() -> ClientPlayerAPI.X(this), the original body kept as
+# localX()) and adds overrides (jump, isOnLadder, moveEntityWithHeading -> the API). The loader (CoremodInPlaceSwaps) puts both into the coremod
+# mixin on the shim player classes: a method the shim class declares gets a HEAD injection, one it inherits becomes an override whose moved
+# original calls super. The run time's swap slots (PlayerSwaps1710) then call those methods from the modern player (tick, aiStep, travel, jump,
+# onClimbable, isShiftKeyDown, getEyeHeight), so Smart Moving's code runs where 1.7.10 ran it.
+# Checks: the API interface is on the shim client player, the slots dispatch while the player walks, jumps and sneaks, and the player still
+# moves (walk and jump change the position). Not judged here: Smart Moving's own moves (climbing a 1-wide gap, crawling, sliding), which need its
+# key bindings; see the shots.
+mods: 1.7.10 PlayerAPI-1.7.10-1.4
+mods: 1.7.10 RenderPlayerAPI-1.7.10-1.4
+mods: 1.7.10 SmartMoving-1.7.10-15.6
+mods: 1.7.10 SmartRender-1.7.10-2.1
+world: minecraft:flat
+wait 40
+expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
+expect ^API true$ :: (function(){var r='API false';try{var C=Java.type('legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP').class;var it=C.getInterfaces();for(var i=0;i<it.length;i++)if(String(it[i].getName()).indexOf('IClientPlayerAPI')>=0)r='API true';}catch(x){r='API err '+x;}log.info(r);return r;})()
+js (function(){var p=mc.player;var Sy=java.lang.System;Sy.setProperty('lc.sm.x',''+p.getX());Sy.setProperty('lc.sm.z',''+p.getZ());return 'start '+p.getX()+' '+p.getZ();})()
+walk forward 30
+expect ^MOVED true :: (function(){var p=mc.player;var Sy=java.lang.System;var d=Math.abs(p.getX()-Number(Sy.getProperty('lc.sm.x')))+Math.abs(p.getZ()-Number(Sy.getProperty('lc.sm.z')));var r='MOVED '+(d>0.5)+' '+d.toFixed(2);log.info(r);return r;})()
+js (function(){java.lang.System.setProperty('lc.sm.y',''+mc.player.getY());return 'y '+mc.player.getY();})()
+jump
+expect ^AIR true :: (function(){var p=mc.player;var r='AIR '+(!p.onGround()||p.getY()>Number(java.lang.System.getProperty('lc.sm.y'))+0.05)+' y='+p.getY().toFixed(2);log.info(r);return r;})()
+wait 20
+sneak
+wait 10
+shot smartmoving-sneak
+expect ^SLOTS tick=[1-9]\d* living=[1-9]\d* travel=[1-9]\d* :: (function(){var R=Java.type('org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime');var S=Java.type('org.kylepitcock.legacyconnector.core.swap.SwapSlot');var r='SLOTS tick='+R.dispatched(S.TICK)+' living='+R.dispatched(S.LIVING_UPDATE)+' travel='+R.dispatched(S.TRAVEL)+' jump='+R.dispatched(S.JUMP)+' ladder='+R.dispatched(S.LADDER)+' sneak='+R.dispatched(S.SNEAKING)+' eye='+R.dispatched(S.EYE_HEIGHT);log.info(r);return r;})()
+shot smartmoving-walk
+logabsent InvalidInjectionException|InjectionError|Mixin apply for mod \S+ failed|A swapped player class's \S+ override failed|StackOverflowError
