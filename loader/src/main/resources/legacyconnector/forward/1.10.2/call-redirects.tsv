@@ -7,3 +7,11 @@ special	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativeta
 # --- World: 1.11 dropped the stack of canBlockBePlaced (mayPlace) and renamed notifyBlockOfStateChange
 virtual	*	canBlockBePlaced	(L{S}net/minecraft/block/Block;L{S}net/minecraft/util/math/BlockPos;ZL{S}net/minecraft/util/EnumFacing;L{S}net/minecraft/entity/Entity;L{S}net/minecraft/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	canBlockBePlaced
 virtual	*	notifyBlockOfStateChange	(L{S}net/minecraft/util/math/BlockPos;L{S}net/minecraft/block/Block;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	notifyBlockOfStateChange
+# --- calls 1.11 reshaped
+virtual	*	sendStatusMessage	(L{S}net/minecraft/util/text/ITextComponent;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	sendStatusMessage
+virtual	*	getInput	()Ljava/util/ArrayList;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	shapelessInput
+virtual	*	displayAllRelevantItems	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	displayAllRelevantItems
+virtual	*	getSubCompound	(Ljava/lang/String;Z)L{S}net/minecraft/nbt/NBTTagCompound;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getSubCompound
+virtual	*	isShowAdvancedItemTooltips	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isShowAdvancedItemTooltips
+static	net/minecraftforge/common/ForgeHooks	defaultRecipeGetRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	defaultRecipeGetRemainingItems
+static	net/minecraftforge/common/BiomeDictionary	getTypesForBiome	(L{S}net/minecraft/world/biome/Biome;)[L{S}net/minecraftforge/common/BiomeDictionary$Type;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getTypesForBiome

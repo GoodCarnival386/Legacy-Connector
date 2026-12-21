@@ -126,4 +126,50 @@ public final class Redirects1102 {
     public static void notifyBlockOfStateChange(Object world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block) {
         ((legacyconnector.v1_12_2.net.minecraft.world.World) world).neighborChanged(pos, block, pos);
     }
+
+    // ------------------------------------------------------------------ other calls 1.11 reshaped
+
+    /** 1.11 renamed ENTITY_EXPERIENCE_ORB_TOUCH to ..._PICKUP. */
+    public static final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent ENTITY_EXPERIENCE_ORB_TOUCH = legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+
+    /** The stack in the hand of any living entity (a block placer is an entity, not always a player). */
+    public static ItemStack heldItem(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity, EnumHand hand) {
+        return entity == null || hand == null ? null : out(entity.getHeldItem(hand));
+    }
+
+    /** 1.10 {@code sendStatusMessage(message)}: a message above the hotbar. */
+    public static void sendStatusMessage(Object player, legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent message) {
+        ((EntityPlayer) player).sendStatusMessage(message, true);
+    }
+
+    /** {@code ShapelessOreRecipe.getInput()} was an {@code ArrayList<Object>} (a copy: the recipe's ingredients are the shim's). */
+    public static java.util.ArrayList<Object> shapelessInput(Object recipe) {
+        return new java.util.ArrayList<>(((legacyconnector.v1_12_2.net.minecraftforge.oredict.ShapelessOreRecipe) recipe).getInput());
+    }
+
+    /** {@code tab.displayAllRelevantItems(List)}: the list form of 1.11's NonNullList. */
+    public static void displayAllRelevantItems(Object tab, List<ItemStack> list) {
+        NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
+        ((CreativeTabs) tab).displayAllRelevantItems(target);
+        if (target != list) list.addAll(target);
+    }
+
+    /** {@code stack.getSubCompound(key, create)}. */
+    public static NBTTagCompound getSubCompound(Object stack, String key, boolean create) {
+        ItemStack s = (ItemStack) stack;
+        return create ? s.getOrCreateSubCompound(key) : s.getSubCompound(key);
+    }
+
+    public static boolean isShowAdvancedItemTooltips(Object event) {
+        return ((legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.ItemTooltipEvent) event).getFlags().isAdvanced();
+    }
+
+    /** {@code ForgeHooks.defaultRecipeGetRemainingItems(inventory)}: an array, null where nothing remains. */
+    public static ItemStack[] defaultRecipeGetRemainingItems(legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting inventory) {
+        return stackArray(legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.defaultRecipeGetRemainingItems(inventory));
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[] getTypesForBiome(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.getTypes(biome).toArray(new legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[0]);
+    }
 }
