@@ -153,7 +153,7 @@ public final class ForwardMembers {
 
     /** Source versions hosted as 1.12.2 (1.8.9): their tables name classes as 1.12.2 does (the class renames apply first), the lookups run over 1.12.2's hierarchy. */
     private boolean hosted() {
-        return LegacyVersion.hostedOn1122Chain(version);
+        return LegacyVersion.isSourceOn1122(version);
     }
 
     private String finalName(String c) {

@@ -55,9 +55,9 @@ class Mc189JarsTest {
         assertEquals(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9.forward());
         assertEquals("legacyconnector/v1_12_2/", LegacyVersion.V1_8_9.linkPrefix());
         assertFalse(LegacyVersion.V1_8_9.numericIds());
-        assertTrue(LegacyVersion.hostedOn1122Chain(LegacyVersion.V1_8_9));
-        assertTrue(LegacyVersion.hostedOn1122Chain(LegacyVersion.V1_11_2));
-        assertFalse(LegacyVersion.hostedOn1122Chain(null));
+        assertTrue(LegacyVersion.isSourceOn1122(LegacyVersion.V1_8_9));
+        assertTrue(LegacyVersion.isSourceOn1122(LegacyVersion.V1_11_2));
+        assertFalse(LegacyVersion.isSourceOn1122(null));
         assertEquals("1.8.9", LegacyVersion.V1_8_9.forwardTableIds().get(LegacyVersion.V1_8_9.forwardTableIds().size() - 1));
         assertTrue(LegacyVersion.V1_8_9.forwardTableIds().contains("1.11.2"), "the 1.11.2 stage is part of the chain");
     }

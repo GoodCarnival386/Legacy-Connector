@@ -186,13 +186,13 @@ public enum LegacyVersion {
             case V1_2_5 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
             case V1_5_2 -> List.of(V1_6_4.id, id);
             // 1.8.9 to 1.12.2: every stage after its own, oldest last (a folder that does not exist is skipped); rows are keyed by the names the jar has when it reaches the stage
-            case V1_8_9 -> List.of(V1_11_2.id, "1.10.2", "1.9.4", id);
+            case V1_8_9 -> List.of(V1_11_2.id, "1.10.2", "1.9-1.10", "1.9.4", id);
             default -> List.of(id);
         };
     }
 
     /** True for the source versions that are hosted as 1.12.2 through the forward tables of {@link #forwardTableIds()} (1.11.2, 1.8.9; null: false). */
-    public static boolean hostedOn1122Chain(LegacyVersion source) {
+    public static boolean isSourceOn1122(LegacyVersion source) {
         return source == V1_11_2 || source == V1_8_9;
     }
 

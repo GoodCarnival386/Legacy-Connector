@@ -14,3 +14,4 @@ virtual	*	swingItem	()V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects1
 virtual	*	getEquipmentInSlot	(I)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getEquipmentInSlot
 virtual	*	getCurrentArmor	(I)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getCurrentArmor
 virtual	*	setCurrentItemOrArmor	(IL{S}net/minecraft/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setCurrentItemOrArmor
+# NOTE: registerBlock/registerItem/findItem below duplicate rows V9 keeps in forward/1.9-1.10/ (Redirects194); the chain lists 1.9-1.10 before 1.8.9, so these win. Delete them and their Redirects189 helpers once V9 is on master and delegate.
