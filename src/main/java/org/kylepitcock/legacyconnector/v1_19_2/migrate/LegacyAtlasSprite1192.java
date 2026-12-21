@@ -45,6 +45,16 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
         else contents().byMipLevel = mainImage;
     }
 
+    /**
+     * A read of 1.18.2-1.19.2's {@code sprite.animatedTexture} (1.19.3 moved the animation into the sprite's contents): the one a legacy sprite class
+     * wrote, else the contents' own. A class that copies another sprite (its images and this) takes that sprite's contents in {@link #adopt}, so the copy
+     * keeps animating with the original.
+     */
+    public static SpriteContents.AnimatedTexture animatedTexture(TextureAtlasSprite sprite) {
+        if (sprite instanceof LegacyAtlasSprite1192 legacy && legacy.animatedTexture != null) return legacy.animatedTexture;
+        return sprite.contents().animatedTexture;
+    }
+
     /** 1.19.2's upload of the sprite's images to the atlas: here the contents are uploaded by the atlas. */
     protected void upload(int x, int y, NativeImage[] images) {}
 
