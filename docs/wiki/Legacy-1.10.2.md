@@ -57,4 +57,24 @@ download `tools/compat/fetch_probe_mods.py 1.10.2 <dir>`.
 
 ## Results
 
-(filled in as the probe and the server runs complete)
+Offline probe, 2026-12-21 (121 jars from Modrinth, 8 of them dependencies; `probe.py test-mods-1102 --mc 1.10.2`):
+
+| Result | Jars |
+| --- | --- |
+| links (every reference resolves) | 98 |
+| missing dependency | 5 |
+| not legacy (native or other version) | 7 |
+| obsolete (engine / performance mods) | 7 |
+
+No jar has an unresolved reference. 61 of the 98 still call a stubbed shim member (the same 1.12.2 shim stubs 1.12.2 and 1.11.2 mods meet); the worklist is the `stubbed` list of each record.
+Round 1 listed 615 distinct stubbed members, round 2 (after the held-stack hooks, `neighborChanged`/`getMapColor`, status messages, shapeless `getInput`, sub compounds, tooltip flag,
+remaining items, biome types) 590. The rest of the 1.10.2 / 1.9.4 shared deltas (`GameRegistry.registerBlock/registerItem`, `registerModEntity` without a registry name,
+`EntityList` maps, `notifyNeighborsOfStateChange`, `Entity.move`, spawner `setEntityName`) live in `forward/1.9-1.10/` (worker V9).
+
+Not tested in a game client. Server run results: see the section below once the `mc1102` suite has run.
+
+### Known gaps
+
+- Skeleton and zombie types (`getSkeletonType`, `ZombieType`): 1.11 split them into entity classes; no translation yet.
+- Banner patterns, `EntityList` spawner logic, `getEntityIdFromItem`.
+- `Block.addCollisionBoxToList` (6 vs 7 arguments) is a guess, not seen in a corpus mod.
