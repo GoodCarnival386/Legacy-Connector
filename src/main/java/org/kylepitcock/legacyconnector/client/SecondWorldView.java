@@ -67,7 +67,7 @@ public final class SecondWorldView {
 
     // ------------------------------------------------------------------ a whole second view: renderWorld
 
-    /** Whether a whole second view is being drawn (the level renderer then keeps its own view area, visibility and compile queue). */
+    /** Whether a whole second view is being drawn (the level renderer then keeps its own view area and visibility, and skips its own compile pass). */
     private static boolean wholeView;
 
     public static boolean drawingWholeView() {
@@ -79,7 +79,9 @@ public final class SecondWorldView {
      * bound framebuffer (a camera monitor, a mirror, a portal texture). The view uses the game's field of view and render distance and the
      * sections the level renderer has compiled: those in the view's frustum within the render distance, nearest first. Nothing of the main
      * view changes: its camera, cull frustum, visible sections, translucency sort position, projection, fog and target are restored after,
-     * the view area does not move and no section is marked dirty or queued for compiling. One call draws one frame; how often is the
+     * the view area does not move and no section is marked dirty. Sections this view shows that were already dirty are rebuilt as the main
+     * view rebuilds its own (1.12 updated the chunks of the view it drew), so a change only this view looks at shows up in it; the main
+     * view's own compile pass is skipped for the frame. One call draws one frame; how often is the
      * caller's choice. Returns false when nothing was drawn (no level, another world, or already inside a second view).
      */
     public static boolean renderWorld(Entity camera, float partialTick, com.mojang.blaze3d.pipeline.RenderTarget target) {
@@ -108,7 +110,14 @@ public final class SecondWorldView {
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
         float[] fogColor = RenderSystem.getShaderFogColor().clone();
         var fogShape = RenderSystem.getShaderFogShape();
+        // renderLevel prepares the block entity and entity dispatchers with this view's camera; anything drawn before the next frame reads them
+        var beDispatcher = mc.getBlockEntityRenderDispatcher();
+        var entityDispatcher = mc.getEntityRenderDispatcher();
+        var savedBeCamera = beDispatcher.camera;
+        var savedEntityCamera = entityDispatcher.camera;
+        var savedOrientation = entityDispatcher.cameraOrientation() == null ? null : new org.joml.Quaternionf(entityDispatcher.cameraOrientation());
 
+        Runnable sodiumRestore = null;
         wholeView = true;
         try {
             mc.mainRenderTarget = target;
@@ -116,6 +125,8 @@ public final class SecondWorldView {
             RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
             lr.prepareCullFrustum(position, rotation, projection);
             visibleFrom(lr, lr.cullingFrustum, position, far);
+            // Sodium draws from its own section lists, which the skipped setupRender would have built: build them for this camera
+            sodiumRestore = org.kylepitcock.legacyconnector.compat.SodiumSecondView.begin(view, lr.cullingFrustum);
             // the main view's translucent sections keep their sort: the view seems to stand where they were sorted from
             lr.xTransparentOld = position.x;
             lr.yTransparentOld = position.y;
@@ -129,6 +140,7 @@ public final class SecondWorldView {
             }
             return false;
         } finally {
+            if (sodiumRestore != null) sodiumRestore.run();
             wholeView = false;
             mc.mainRenderTarget = savedTarget;
             lr.cullingFrustum = savedFrustum;
@@ -142,24 +154,44 @@ public final class SecondWorldView {
             RenderSystem.setShaderFogEnd(fogEnd);
             RenderSystem.setShaderFogColor(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
             RenderSystem.setShaderFogShape(fogShape);
+            beDispatcher.camera = savedBeCamera;
+            entityDispatcher.camera = savedEntityCamera;
+            if (savedOrientation != null) entityDispatcher.overrideCameraOrientation(savedOrientation);
             target.bindWrite(true);
         }
     }
 
-    /** The compiled sections in the frustum within {@code range} blocks of the position, nearest first, as the level's visible list. */
+    /**
+     * The sections in the frustum within {@code range} blocks of the position, nearest first, as the level's visible list: the compiled ones
+     * with blocks or block entities. A dirty section among them (changed since it was compiled, e.g. a block placed where only this view looks)
+     * is rebuilt the way the main view rebuilds its own (asynchronously; it keeps its old compiled state until the new one is uploaded), as
+     * 1.12's renderWorld updated the chunks of the view it drew. Nothing is marked dirty here: the frame costs at most its own sections.
+     */
     private static void visibleFrom(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.client.renderer.culling.Frustum frustum,
             net.minecraft.world.phys.Vec3 position, double range) {
         var out = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
+        var rebuild = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
+        var light = Minecraft.getInstance().level.getLightEngine();
         double max = (range + 16.0) * (range + 16.0);
         for (var section : lr.viewArea.sections) {
             if (section == null) continue;
-            var compiled = section.getCompiled();
-            if (compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED || compiled.hasNoRenderableLayers()) continue;
             var o = section.getOrigin();
             double dx = o.getX() + 8 - position.x, dy = o.getY() + 8 - position.y, dz = o.getZ() + 8 - position.z;
             if (dx * dx + dy * dy + dz * dz > max) continue;
             if (!frustum.isVisible(section.getBoundingBox())) continue;
+            if (section.isDirty() && light.lightOnInSection(net.minecraft.core.SectionPos.of(o))) rebuild.add(section);
+            var compiled = section.getCompiled();
+            if (compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED) continue;
+            if (compiled.hasNoRenderableLayers() && compiled.getRenderableBlockEntities().isEmpty()) continue;
             out.add(section);
+        }
+        if (!rebuild.isEmpty()) {
+            var cache = new net.minecraft.client.renderer.chunk.RenderRegionCache();
+            var dispatcher = lr.getSectionRenderDispatcher();
+            for (var section : rebuild) {
+                section.rebuildSectionAsync(dispatcher, cache);
+                section.setNotDirty();
+            }
         }
         out.sort(java.util.Comparator.comparingDouble(s -> s.getOrigin().distToCenterSqr(position)));
         lr.visibleSections.clear();

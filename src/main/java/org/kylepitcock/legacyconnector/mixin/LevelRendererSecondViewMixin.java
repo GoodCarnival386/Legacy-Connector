@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * While a whole second view is drawn ({@link SecondWorldView#renderWorld}) the level renderer keeps the main view's state: it does not
- * move its view area, rebuild its visibility graph or queue section compiles for the second camera, and does not capture the frustum.
- * The second view brings its own visible sections.
+ * move its view area, rebuild its visibility graph or run its own compile pass for the second camera, and does not capture the frustum.
+ * The second view brings its own visible sections and rebuilds the dirty ones among them itself.
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererSecondViewMixin {
