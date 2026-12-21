@@ -842,6 +842,7 @@ net/minecraft/client/gui/screens/Screen	renderToolTip	(Lcom/mojang/blaze3d/verte
 # screen calls (session mc1165-fc-screens, 2026-12-18; helpers v1_16_5/client/ScreenCalls1165): chat sent from a screen (1.19: ChatScreen.handleChatInput),
 # Forge 36's screen factory lookup with the window id and title, and drawing methods that take a GuiGraphics since 1.20
 net/minecraft/client/gui/screens/Screen	sendMessage	(Ljava/lang/String;Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	sendMessage	-
+net/minecraft/client/gui/screens/Screen	sendMessage	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	sendMessage	-
 net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	getScreenFactory	-
 net/minecraft/client/gui/screens/LevelLoadingScreen	renderChunks	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/server/level/progress/StoringChunkProgressListener;IIII)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	renderChunks	-
 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderFloatingItem	(Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenCalls1165	renderFloatingItem	-
