@@ -624,6 +624,8 @@ public class CompatBufferBuilder implements VertexConsumer {
     /** A builder that holds ready vertex data for one draw: quads of the format, as if written (a mixin that set 1.20.1's buffer fields directly). */
     public void beginWith(java.nio.ByteBuffer data, VertexFormat format, int vertices) {
         if (real != null) dropBuilding();
+        // 1.20.1 took the given buffer in place of its own, which a mod may have freed first (freeMemory): the data is copied into new memory then
+        if (own == null && tesselator == null) own = new ByteBufferBuilder(Math.max(256, vertices * format.getVertexSize()));
         begin(VertexFormat.Mode.QUADS, format);
         java.nio.ByteBuffer slice = data.duplicate();
         slice.limit(Math.min(slice.limit(), slice.position() + vertices * format.getVertexSize()));
