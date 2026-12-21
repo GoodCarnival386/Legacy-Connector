@@ -128,17 +128,18 @@ public final class Forward1102 {
 
     /** @return the last instruction added after the call (to continue after it), or null when the call needed nothing */
     private static AbstractInsnNode call(MethodNode m, MethodInsnNode call, Hierarchy h, Names n) {
+        if (call.owner.equals(HELPERS)) return null; // the conversions themselves (the entry code of an override sits in the method body)
         Type[] args = Type.getArgumentTypes(call.desc);
         Type ret = Type.getReturnType(call.desc);
         AbstractInsnNode last = null;
         boolean convertsArgs = false;
         for (Type a : args) convertsArgs |= a.getDescriptor().equals(n.stackDesc);
-        if (convertsArgs && !call.owner.startsWith("org/kylepitcock/legacyconnector/v1_10_2/") && intoShim(call, h)) {
+        if (convertsArgs && intoShim(call, h)) {
             argumentsIn(m, call, args, n);
         }
         String rd = ret.getDescriptor();
         String helper = rd.equals(n.stackDesc) ? "out" : rd.equals(n.resultDesc) ? "outResult" : null;
-        if (helper != null && !call.owner.equals(HELPERS)) {
+        if (helper != null) {
             MethodInsnNode out = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, helper, "(" + rd + ")" + rd, false);
             m.instructions.insert(call, out);
             m.maxStack = Math.max(m.maxStack, 2);
