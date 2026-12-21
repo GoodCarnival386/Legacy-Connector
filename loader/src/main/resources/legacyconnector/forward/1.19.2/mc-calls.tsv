@@ -1861,6 +1861,11 @@ net/minecraft/server/packs/VanillaPackResources	$get$ROOT_DIR_BY_TYPE	()Ljava/ut
 # 1.19.2 KeyboardHandler.sendRepeatsToGui, removed in 1.19.3: key repeats always reach the screen (Keyboard1192)
 net/minecraft/client/KeyboardHandler	$get$sendRepeatsToGui	()Z	org/kylepitcock/legacyconnector/v1_19_2/client/Keyboard1192	sendRepeatsToGui	-
 net/minecraft/client/KeyboardHandler	$set$sendRepeatsToGui	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/client/Keyboard1192	setSendRepeatsToGui	-
+# 1.19.3 folded the message signer into the signed body: PlayerChatMessage.signer() is built from its sender, time and salt
+net/minecraft/network/chat/PlayerChatMessage	signer	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192	of	-
+# fields 1.19.3 dropped that mods read through their own @Accessor: the font manager became the reload listener; a tags provider keeps the registry's key
+net/minecraft/client/gui/font/FontManager	$get$reloadListener	()Lnet/minecraft/server/packs/resources/PreparableReloadListener;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	fontReloadListener	-
+net/minecraft/data/tags/TagsProvider	$get$registry	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	tagsProviderRegistry	-
 # ATM 7 lane (2026-12-21): title and world creation screen fields that lasted to 1.19.2: the splash text (1.20 keeps a SplashRenderer; PackMenu's menu
 # skipped its splash on null) and whether the world options show (1.16.5's displayOptions, renamed in 1.17; 1.19.4 put them on a tab)
 net/minecraft/client/gui/screens/TitleScreen	$get$splash	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Splashes1192	titleSplash	(Lnet/minecraft/client/gui/screens/TitleScreen;)Ljava/lang/String;
