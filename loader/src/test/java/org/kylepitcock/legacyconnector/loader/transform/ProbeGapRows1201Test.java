@@ -67,6 +67,15 @@ class ProbeGapRows1201Test {
                 "BlitScreenClient1201", "blitShader");
     }
 
+    /** ClientBundleTooltip.Texture (dropped in 1.21.1) is the layer's enum of the bundle sheet's regions. */
+    @Test
+    void bundleTooltipRegionsAreTheLayersEnum() throws Exception {
+        try (var in = ForwardStage.D_1201.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(t.contains("net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip$Texture\t" + MIGRATE + "BundleTooltipTexture1201"));
+        }
+    }
+
     @Test
     void removedMobLeashMembersUseTheHelpers() {
         assertHelper(getField("net/minecraft/world/entity/Mob", "leashHolder", "Lnet/minecraft/world/entity/Entity;"), "CallGaps1201", "leashHolder");
