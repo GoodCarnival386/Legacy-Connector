@@ -49,7 +49,16 @@ public final class CoremodInPlaceSwaps {
     private CoremodInPlaceSwaps() {}
 
     /** One replaced method ({@code name+desc}, SRG) and the added method that carries its original body ({@code name+desc}, or null). */
-    public record Swap(String method, String moved) {
+    /**
+     * One replaced method. {@code inherited}: the shim class does not declare the method itself but inherits it from a shim superclass (the vanilla
+     * class overrode it: Player API's {@code EntityPlayerSP.onLivingUpdate}); then the transformer's body is added as an override and the moved
+     * original calls {@code super}, which is the shim's implementation.
+     */
+    public record Swap(String method, String moved, boolean inherited) {
+        public Swap(String method, String moved) {
+            this(method, moved, false);
+        }
+
         String name() {
             return method.substring(0, method.indexOf('('));
         }
@@ -69,6 +78,11 @@ public final class CoremodInPlaceSwaps {
      * methods that are not swapped, with the reason.
      */
     public static List<Swap> find(ClassNode before, ClassNode after, Predicate<String> shimDeclares, List<String> leftAlone) {
+        return find(before, after, shimDeclares, m -> false, leftAlone);
+    }
+
+    /** {@link #find(ClassNode, ClassNode, Predicate, List)}; {@code shimInherits}: a shim superclass declares the method ({@code name+desc}, SRG). */
+    public static List<Swap> find(ClassNode before, ClassNode after, Predicate<String> shimDeclares, Predicate<String> shimInherits, List<String> leftAlone) {
         Map<String, MethodNode> old = new HashMap<>();
         for (MethodNode m : before.methods) old.put(m.name + m.desc, m);
         Set<String> movedTaken = new HashSet<>();
@@ -90,12 +104,13 @@ public final class CoremodInPlaceSwaps {
                 }
             }
             if (moved == null && !keepsNothing(wasText, nowText)) continue; // an insertion: a hook
-            if (!shimDeclares.test(m.name)) {
-                leftAlone.add(m.name + m.desc + " (the shim class does not declare it)");
+            boolean own = shimDeclares.test(m.name);
+            if (!own && !shimInherits.test(m.name + m.desc)) {
+                leftAlone.add(m.name + m.desc + " (the shim class neither declares nor inherits it)");
                 continue;
             }
             if (moved != null) movedTaken.add(moved);
-            out.add(new Swap(m.name + m.desc, moved));
+            out.add(new Swap(m.name + m.desc, moved, !own));
         }
         return out;
     }
@@ -112,14 +127,15 @@ public final class CoremodInPlaceSwaps {
     }
 
     /**
-     * Adds a swap to {@code mixin}: the transformer's body as {@code mcc$api$<name>} and the HEAD injection that runs it. {@code target}: the injection
+     * Adds a swap to {@code mixin}: the transformer's body as {@code mcc$api$<name>} and the HEAD injection {@code mcc$swap$<name>} that runs it, both
+     * named after the shim method (the run time's swap slots find them by that name, {@code AbstractPlayerSwaps}). {@code target}: the injection
      * selector of the method as the translated shim class has it ({@code name(desc)}; mixin strings are not renamed by the translation).
      */
     static void apply(ClassNode mixin, ClassNode after, Swap swap, String target) {
         MethodNode body = null;
         for (MethodNode m : after.methods) if ((m.name + m.desc).equals(swap.method())) body = m;
         if (body == null) return;
-        String name = swap.name();
+        String name = target.indexOf('(') > 0 ? target.substring(0, target.indexOf('(')) : swap.name();
         String desc = swap.desc();
         MethodNode api = new MethodNode(Opcodes.ACC_PUBLIC, API_PREFIX + name, desc, body.signature,
                 body.exceptions == null ? null : body.exceptions.toArray(new String[0]));
@@ -200,6 +216,39 @@ public final class CoremodInPlaceSwaps {
         return m;
     }
 
+    /** The moved original of an inherited swap: the shim superclass's method ({@code super.X(...)}; {@code superOwner}: the class's superclass, legacy name). */
+    static MethodNode superCall(MethodNode added, String superOwner, Swap swap) {
+        MethodNode m = new MethodNode((added.access & ~(Opcodes.ACC_FINAL | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED | Opcodes.ACC_ABSTRACT)) | Opcodes.ACC_PUBLIC,
+                added.name, added.desc, added.signature, added.exceptions == null ? null : added.exceptions.toArray(new String[0]));
+        Type[] args = Type.getArgumentTypes(added.desc);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        int slot = 1;
+        for (Type a : args) {
+            m.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+            slot += a.getSize();
+        }
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, superOwner, swap.name(), swap.desc(), false);
+        m.visitInsn(Type.getReturnType(added.desc).getOpcode(Opcodes.IRETURN));
+        m.visitMaxs(slot + 1, slot);
+        return m;
+    }
+
+    /**
+     * The shim class does not declare the method ({@code name+desc}, SRG) itself but one of its shim superclasses does (same readable name and
+     * arity), given the shim index.
+     */
+    static Predicate<String> inherits(ShimIndex index, LegacyVersion version, String className) {
+        if (index == null) return m -> false;
+        var info = index.get(version.shimPrefix() + className);
+        if (info == null) return m -> false;
+        McpMappings mappings = McpMappings.forVersion(version);
+        return m -> {
+            String name = m.substring(0, m.indexOf('('));
+            String mapped = mappings.method(name);
+            return inheritsFromShim(index, info.superName, mapped != null ? mapped : name, Type.getArgumentTypes(m.substring(name.length())).length);
+        };
+    }
+
     private static void box(MethodNode h, Type t) {
         String owner = switch (t.getSort()) {
             case Type.BOOLEAN -> "java/lang/Boolean";
@@ -252,29 +301,101 @@ public final class CoremodInPlaceSwaps {
         };
     }
 
-    /** The hooks of {@code hooks} whose site is a method a swap takes (the swap's dispatch replaces them); the rest is returned unchanged. */
-    static List<CoremodHookDiscovery.Hook> dropSwapped(List<CoremodHookDiscovery.Hook> hooks, List<CoremodHookScan.Change> changes, String mc) {
+    /** The methods swapped in place ({@code class.name+desc}, SRG), given this start's shim index; empty without one. */
+    static Set<String> swapped(List<CoremodHookScan.Change> changes, String mc) {
         ShimIndex index = shim;
         LegacyVersion version = null;
         for (LegacyVersion v : LegacyVersion.values()) if (v.id().equals(mc)) version = v;
-        if (index == null || version == null || hooks.isEmpty()) return hooks;
-        Set<String> sites = new HashSet<>();
+        Set<String> sites = new java.util.TreeSet<>();
+        if (index == null || version == null) return sites;
         for (CoremodHookScan.Change c : changes) {
             try {
-                for (Swap s : find(c.before(), c.after(), declares(index, version, c.before().name), new ArrayList<>())) {
-                    sites.add(c.before().name + "." + s.method() + "#");
+                for (Swap s : find(c.before(), c.after(), declares(index, version, c.before().name), inherits(index, version, c.before().name), new ArrayList<>())) {
+                    sites.add(c.before().name + "." + s.method());
                 }
             } catch (RuntimeException e) {
-                // an unreadable change keeps its hooks
+                // an unreadable change: no swap, its hooks stay
             }
         }
+        return sites;
+    }
+
+    /** The hooks of {@code hooks} whose site is a method a swap takes (the swap's dispatch replaces them); the rest is returned unchanged. */
+    static List<CoremodHookDiscovery.Hook> dropSwapped(List<CoremodHookDiscovery.Hook> hooks, List<CoremodHookScan.Change> changes, String mc) {
+        if (hooks.isEmpty()) return hooks;
+        Set<String> sites = swapped(changes, mc);
         if (sites.isEmpty()) return hooks;
         List<CoremodHookDiscovery.Hook> out = new ArrayList<>();
         for (CoremodHookDiscovery.Hook h : hooks) {
             boolean taken = false;
-            for (String s : sites) if (h.site().startsWith(s)) taken = true;
+            for (String s : sites) if (h.site().startsWith(s + "#")) taken = true;
             if (!taken) out.add(h);
         }
         return out;
+    }
+
+    /**
+     * The methods of the Minecraft class that the run time's swap slots must reach on the shim class, as {@code name/arity} in the shim's (MCP) names:
+     * the swapped ones and the overrides the transformer added of a method a shim superclass declares (Player API's {@code jump} on the client
+     * player). Both live in the coremod mixin on the shim class.
+     */
+    static Set<String> slotMethods(CoremodHookScan.Change c, ShimIndex index, LegacyVersion version) {
+        Set<String> out = new java.util.TreeSet<>();
+        McpMappings mappings = McpMappings.forVersion(version);
+        String shimClass = version.shimPrefix() + c.before().name;
+        if (index == null || index.get(shimClass) == null) return out;
+        for (Swap s : find(c.before(), c.after(), declares(index, version, c.before().name), inherits(index, version, c.before().name), new ArrayList<>())) {
+            String mapped = mappings.method(s.name());
+            out.add((mapped != null ? mapped : s.name()) + "/" + Type.getArgumentTypes(s.desc()).length);
+        }
+        Set<String> had = new java.util.HashSet<>();
+        for (MethodNode m : c.before().methods) had.add(m.name + m.desc);
+        for (MethodNode m : c.after().methods) {
+            if (had.contains(m.name + m.desc) || m.name.startsWith("<") || (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0) continue;
+            String mapped = mappings.method(m.name);
+            String name = mapped != null ? mapped : m.name;
+            int arity = Type.getArgumentTypes(m.desc).length;
+            if (inheritsFromShim(index, index.get(shimClass).superName, name, arity)) out.add(name + "/" + arity);
+        }
+        return out;
+    }
+
+    /** Whether the shim class {@code cls} or one of its shim superclasses declares a method of that name and arity. */
+    private static boolean inheritsFromShim(ShimIndex index, String cls, String name, int arity) {
+        for (int depth = 0; cls != null && depth < 32; depth++) {
+            var info = index.get(cls);
+            if (info == null) return false;
+            for (String key : info.methods.keySet()) {
+                if (key.startsWith(name + "(") && Type.getArgumentTypes(key.substring(name.length())).length == arity) return true;
+            }
+            cls = info.superName;
+        }
+        return false;
+    }
+
+    /**
+     * Adds the classes with in-place swaps to the class swap list, one line per method the swap slots reach ({@code inplace TAB class TAB - TAB
+     * name/arity TAB -}, see {@link #slotMethods}); the run time ({@code ClassSwaps}, {@code AbstractPlayerSwaps}) dispatches those slots to the
+     * shim class's methods, where the coremod mixin runs the transformer's code.
+     */
+    static void list(List<CoremodHookScan.Change> changes, java.nio.file.Path file, String mc) throws java.io.IOException {
+        ShimIndex index = shim;
+        LegacyVersion version = null;
+        for (LegacyVersion v : LegacyVersion.values()) if (v.id().equals(mc)) version = v;
+        if (index == null || version == null) return;
+        StringBuilder text = new StringBuilder();
+        Set<String> seen = new java.util.HashSet<>();
+        for (CoremodHookScan.Change c : changes) {
+            Set<String> methods;
+            try {
+                methods = slotMethods(c, index, version);
+            } catch (RuntimeException e) {
+                continue; // an unreadable change: no slots
+            }
+            for (String m : methods) if (seen.add(c.before().name + " " + m)) text.append("inplace\t").append(c.before().name).append("\t-\t").append(m).append("\t-\n");
+        }
+        if (text.isEmpty()) return;
+        java.nio.file.Files.createDirectories(file.getParent());
+        java.nio.file.Files.writeString(file, text, java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
     }
 }

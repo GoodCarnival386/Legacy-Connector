@@ -20,6 +20,12 @@ public class LegacyLootContextBuilder1192 {
     @Nullable
     private RandomSource random;
     private long seed;
+    /**
+     * 1.19.2's {@code luck} field (mods read and set it through access transformers). {@link #params()} and {@link #create} pass a value a mod set on
+     * the field to the 1.21.1 builder; a wrapped vanilla builder keeps its own luck until then.
+     */
+    public float luck;
+    private float passedLuck;
 
     public LegacyLootContextBuilder1192(ServerLevel level) {
         this(new LootParams.Builder(level));
@@ -61,7 +67,15 @@ public class LegacyLootContextBuilder1192 {
 
     /** The 1.21.1 builder holding the parameters. */
     public LootParams.Builder params() {
+        passLuck();
         return params;
+    }
+
+    private void passLuck() {
+        if (luck != passedLuck) {
+            params.withLuck(luck);
+            passedLuck = luck;
+        }
     }
 
     public LegacyLootContextBuilder1192 withRandom(RandomSource random) {
@@ -82,6 +96,8 @@ public class LegacyLootContextBuilder1192 {
     }
 
     public LegacyLootContextBuilder1192 withLuck(float luck) {
+        this.luck = luck;
+        this.passedLuck = luck;
         params.withLuck(luck);
         return this;
     }
@@ -122,6 +138,7 @@ public class LegacyLootContextBuilder1192 {
 
     /** {@code builder.create(paramSet)}: the parameters checked against the set, then a 1.21.1 context with this builder's random. */
     public LootContext create(LootContextParamSet set) {
+        passLuck();
         return new LootContext.Builder(params.create(set)).withOptionalRandomSource(random()).create(java.util.Optional.empty());
     }
 }

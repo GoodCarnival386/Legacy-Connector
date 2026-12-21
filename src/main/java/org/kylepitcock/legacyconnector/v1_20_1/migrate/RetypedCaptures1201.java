@@ -14,4 +14,9 @@ public final class RetypedCaptures1201 {
     public static GameProfile gameProfile(ResolvableProfile profile) {
         return profile == null ? null : profile.gameProfile();
     }
+
+    /** A recipe's lookup provider as the registry access 1.20.1 passed: the provider itself in a running game, else the empty access. */
+    public static net.minecraft.core.RegistryAccess registryAccess(net.minecraft.core.HolderLookup.Provider provider) {
+        return provider instanceof net.minecraft.core.RegistryAccess access ? access : net.minecraft.core.RegistryAccess.EMPTY;
+    }
 }

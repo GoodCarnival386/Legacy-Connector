@@ -50,10 +50,9 @@ public final class BiomeSources1192 {
         if (server == null) {
             // asked while the world's data loads (vanilla reads a generator's possible biomes then, and keeps the answer): the registry being loaded
             // holds the same holders the server will have; only a biome object of that registry is looked up there (never one of an earlier world)
+            // (a biome a mod built in code by the id it registered it under, as below)
             var loading = org.kylepitcock.legacyconnector.v1_16_5.newbiome.LegacyBiomeIds1165.loadingRegistry();
-            var key = loading == null ? java.util.Optional.<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>>empty()
-                    : loading.getResourceKey(biome);
-            return key.isPresent() ? loading.getHolderOrThrow(key.get()) : net.minecraft.core.Holder.direct(biome);
+            return loading == null ? unnamed(biome) : resolve(loading, biome);
         }
         var registry = server.registryAccess().registry(net.minecraft.core.registries.Registries.BIOME).orElse(null);
         if (registry == null) return net.minecraft.core.Holder.direct(biome);
@@ -68,7 +67,11 @@ public final class BiomeSources1192 {
         return holder;
     }
 
-    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> resolve(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry,
+    /**
+     * {@code biome} as a holder of {@code registry}: its own entry, else the entry under the id a mod registered the object under in code (the registry
+     * holds the copy read from the data the layer wrote), else direct (which a chunk cannot save: "Unregistered holder").
+     */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> resolve(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry,
             net.minecraft.world.level.biome.Biome biome) {
         var key = registry.getResourceKey(biome);
         if (key.isPresent()) return registry.getHolderOrThrow(key.get());
@@ -78,6 +81,37 @@ public final class BiomeSources1192 {
         if (id != null) {
             var found = registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id));
             if (found.isPresent()) return found.get();
+        }
+        return unnamed(biome);
+    }
+
+    /**
+     * Whether the world's biome {@code holder} is the biome object a legacy mod holds: the registry's object, or the one the mod built in code and
+     * registered under the holder's id (the registry holds the copy read from the data the layer wrote, so a mod's {@code b == myBiome} never
+     * matches it; a biome search with such a test scanned its whole radius every time).
+     */
+    public static boolean is(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder, Object biome) {
+        if (holder == null || biome == null) return false;
+        if (holder.value() == biome) return true;
+        var key = holder.unwrapKey();
+        return key.isPresent() && WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.BIOME, key.get().location()) == biome;
+    }
+
+    /** The biome object a legacy mod knows for the world's {@code holder}: the one it built in code under the holder's id, else the registry's. */
+    public static net.minecraft.world.level.biome.Biome legacyValue(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder) {
+        var key = holder.unwrapKey();
+        Object own = key.isPresent() ? WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.BIOME, key.get().location()) : null;
+        return own instanceof net.minecraft.world.level.biome.Biome b ? b : holder.value();
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger UNNAMED = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** A direct holder for a biome no registration names (a chunk holding it cannot be saved); the first few are reported with where they came from. */
+    static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> unnamed(net.minecraft.world.level.biome.Biome biome) {
+        int n = UNNAMED.getAndIncrement();
+        if (n < 3) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").warn("A legacy mod handed back a biome no registration names ({}); chunks holding it "
+                    + "cannot be saved", biome, n == 0 ? new Throwable("where the biome came from") : null);
         }
         return net.minecraft.core.Holder.direct(biome);
     }

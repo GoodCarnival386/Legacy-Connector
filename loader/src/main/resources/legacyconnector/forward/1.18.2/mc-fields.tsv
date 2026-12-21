@@ -197,3 +197,5 @@ net/minecraft/world/level/levelgen/NoiseSettings	FLOATING_ISLANDS_NOISE_SETTINGS
 # effects there for their dimensions' ids. 1.21.1's forType asks NeoForge's DimensionSpecialEffectsManager instead, so the field is a view whose
 # entries the manager answers too (DimensionEffects1165, DimensionEffects1165Mixin). In stage B so 1.16.5, 1.17.1 and 1.18.2 jars share it
 net/minecraft/client/renderer/DimensionSpecialEffects	EFFECTS	Lit/unimi/dsi/fastutil/objects/Object2ObjectMap;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/DimensionEffects1165.effects
+# 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
+net/minecraft/world/entity/animal/TropicalFish	COMMON_VARIANTS	[I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.fishCommonVariants

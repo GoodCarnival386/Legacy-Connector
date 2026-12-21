@@ -212,6 +212,13 @@ net/minecraft/util/ExtraCodecs$XorCodec	com/mojang/serialization/codecs/XorCodec
 # MinMaxBounds is an interface in 1.21.1; a mod subclass extends LegacyMinMaxBounds, whose factories keep the 1.20.1 nullable arguments
 net/minecraft/advancements/critereon/MinMaxBounds$BoundsFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFactory
 net/minecraft/advancements/critereon/MinMaxBounds$BoundsFromReaderFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFromReaderFactory
+# 1.20.1 StatePropertiesPredicate matchers (an abstract class with exact and ranged kinds; one package-private record in 1.21.1): the layer's 1.20.1-shaped classes
+net/minecraft/advancements/critereon/StatePropertiesPredicate$PropertyMatcher	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPropertyMatcher1201
+net/minecraft/advancements/critereon/StatePropertiesPredicate$ExactPropertyMatcher	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPropertyMatcher1201$Exact
+net/minecraft/advancements/critereon/StatePropertiesPredicate$RangedPropertyMatcher	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPropertyMatcher1201$Ranged
+# 1.20.1 EntitySubPredicate.Type (reads "type_specific" JSON) and Types.TYPES (by name); map codecs in a registry in 1.21.1
+net/minecraft/advancements/critereon/EntitySubPredicate$Type	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEntitySubPredicate1201$Type
+net/minecraft/advancements/critereon/EntitySubPredicate$Types	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEntitySubPredicate1201$Types
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent$ImpactResult	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult
 net/minecraft/world/effect/HealthBoostMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect
 # 1.20.2 dropped LootDataManager.CompositePredicate (a predicate file holding a list); a list of conditions decodes to AllOfCondition since
@@ -242,3 +249,10 @@ net/minecraft/network/protocol/game/ClientboundDisconnectPacket	net/minecraft/ne
 net/minecraft/client/gui/screens/multiplayer/WarningScreen	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen
 # FrameTimer (removed in 1.20.2 for the debug chart sample loggers): the client's or the server's timer, drawn by the matching 1.21.1 chart
 net/minecraft/util/FrameTimer	org/kylepitcock/legacyconnector/v1_20_1/migrate/FrameTimer1201
+# ClientBundleTooltip.Texture (the bundle sheet's regions), dropped in 1.21.1: the layer's enum with 1.20.1's constants and values
+net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip$Texture	org/kylepitcock/legacyconnector/v1_20_1/migrate/BundleTooltipTexture1201
+# ChunkHolder.ChunkLoadingFailure (gone since 1.20.5 with the Either chunk futures): the failure side of the Either the layer builds from a ChunkResult (BetterF3)
+net/minecraft/server/level/ChunkHolder$ChunkLoadingFailure	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyChunkLoadingFailure
+# PackMetadataSectionSerializer (1.20.5: PackMetadataSection.TYPE, a codec type): the 1.19.2 stand-in; an instanceof or cast of it also takes the
+# game's TYPE (Mc1201Migration), so a pack that answers its pack.mcmeta section only for that serializer answers 1.21.1's (moonlight's dynamic packs)
+net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192

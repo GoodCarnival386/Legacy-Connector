@@ -78,6 +78,32 @@ public final class Render1165 {
         RenderSystem.setShaderTexture(0, location);
     }
 
+    /** The shader texture slots ({@code RenderSystem.setShaderTexture}): 1.21.1 binds slot {@code i} to the program's {@code Sampler<i>}. */
+    private static final int SHADER_TEXTURES = 12;
+
+    /**
+     * A mod's raw texture bind on the active unit: {@code GlStateManager.bindTexture}, {@code RenderSystem.bindTexture}, {@code Texture.bindTexture},
+     * {@code GL11.glBindTexture(GL_TEXTURE_2D, id)}. 1.16's draws sampled the texture bound to each unit in GL; 1.17+ programs sample the shader
+     * texture slots, bound by {@code ShaderInstance.apply}. So the texture also goes to the slot of the unit it was bound on: unit 0 is the texture,
+     * units 1 and 2 the overlay and the lightmap in both versions (1.16 bound them to GL_TEXTURE1/2, 1.21.1 to Sampler1/2). A draw then samples what
+     * the mod bound last, as in 1.16, until a render type's shard or another bind sets the slot again.
+     */
+    public static void bindTexture(int texture) {
+        RenderSystem.bindTexture(texture);
+        shaderTextureOfActiveUnit(texture);
+    }
+
+    /** {@code texture.bindTexture()} (1.16 {@code Texture.bindTexture}, 1.21.1 {@code AbstractTexture.bind}): see {@link #bindTexture(int)}. */
+    public static void bindTexture(net.minecraft.client.renderer.texture.AbstractTexture texture) {
+        texture.bind();
+        shaderTextureOfActiveUnit(texture.getId());
+    }
+
+    private static void shaderTextureOfActiveUnit(int texture) {
+        int unit = com.mojang.blaze3d.platform.GlStateManager._getActiveTexture() - org.lwjgl.opengl.GL13.GL_TEXTURE0;
+        if (unit >= 0 && unit < SHADER_TEXTURES) RenderSystem.setShaderTexture(unit, texture);
+    }
+
     /**
      * {@code Framebuffer.bindRead()}: 1.16 bound the target's colour texture in GL, and the fixed-function draw after it sampled
      * that. 1.17+ shaders sample {@link RenderSystem}'s slot 0 instead, so the target's texture goes there too (else the quad
@@ -308,6 +334,9 @@ public final class Render1165 {
         // formats whose own program 1.20.5 removed: vanilla's clouds program has position_tex_color_normal's code and attributes;
         // position_tex_lightmap_color is the layer's (CoreShaders1165). Without them the previous shader drew with mismatched attributes.
         if (format == DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL) return GameRenderer::getRendertypeCloudsShader;
+        // 1.16-1.20.1's POSITION_COLOR_TEX is the layer's format in its own element order, drawn by the layer's position_color_tex program
+        if (format == org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201.FORMAT)
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201::get;
         if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR && org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165.positionTexLightmapColor() != null)
             return org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::positionTexLightmapColor;
         return null;

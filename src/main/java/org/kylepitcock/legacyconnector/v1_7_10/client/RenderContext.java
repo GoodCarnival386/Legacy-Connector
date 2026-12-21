@@ -1458,7 +1458,7 @@ public final class RenderContext {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/SkyDebug").info("sky geometry: texture {} blend {} additive {} additiveAlpha {} depthTest {} depthWrite {} fog {} tex2d {} colour {} {} {} {}",
                         texture, s.blend, s.additive, s.additiveAlpha, s.depthTest, s.depthWrite, s.fog, s.texture2d, s.r, s.g, s.b, s.a);
         }
-        if (!gui && IrisState.compatPack()) {
+        if (!gui && IrisState.overridingShaders()) {
             VertexConsumer shaderPack = shaderPackBuffer(s, buffers, texture);
             if (shaderPack != null) return shaderPack;
         }
@@ -2241,13 +2241,13 @@ public final class RenderContext {
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
-            if (s.additive && IrisState.compatPack()) {
+            if (s.additive && IrisState.overridingShaders()) {
                 if (IrisState.compatShadowPass()) return DISCARD;
                 return buffers.getBuffer(programmed(s, statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false)));
             }
             if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), false), LegacyFixedFunction.Kind.EYES));
             if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), false), LegacyFixedFunction.Kind.LIT));
-            if (IrisState.compatPack() && binaryAlphaOverlay(s)) {
+            if (IrisState.overridingShaders() && binaryAlphaOverlay(s)) {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
@@ -2336,7 +2336,7 @@ public final class RenderContext {
             return null;
         }
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.compatPack(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, f.overlay, f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
@@ -2461,7 +2461,7 @@ public final class RenderContext {
 
     private static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.compatPack(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, f.overlay, f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }

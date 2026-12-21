@@ -170,6 +170,14 @@ public final class Loot1192 {
                 .map(net.minecraft.core.Holder::value).orElse(net.minecraft.world.level.storage.loot.LootTable.EMPTY);
     }
 
+    /** {@code context.getCondition(id)}: the predicate of that id through the context's resolver (1.20 made predicates registry entries), or null. */
+    public static net.minecraft.world.level.storage.loot.predicates.LootItemCondition condition(net.minecraft.world.level.storage.loot.LootContext context,
+            ResourceLocation id) {
+        return context.getResolver().get(net.minecraft.core.registries.Registries.PREDICATE,
+                        net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PREDICATE, id))
+                .map(net.minecraft.core.Holder::value).orElse(null);
+    }
+
     /**
      * {@code table.fill(container, context)}: 1.20 fills from parameters and a seed; this keeps the old body over the context (the rolled stacks are
      * split and spread over the shuffled empty slots).

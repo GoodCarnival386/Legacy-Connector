@@ -40,4 +40,15 @@ public final class StaleBuilders {
         }
         return null;
     }
+
+    /**
+     * The builder a write made on {@code self} goes to: {@code self} while it builds, else the live builder that followed it ({@link #live}), else
+     * {@code self} again (the write fails or is dropped there as before). For writes a mixin forwards from inside the method itself (NeoForge's
+     * {@code misc(element, data)}, which the layer adds to the game's builder).
+     */
+    public static <T> T target(T self, UnaryOperator<T> successor, Predicate<T> building) {
+        if (building.test(self)) return self;
+        T live = live(self, successor, building);
+        return live != null ? live : self;
+    }
 }

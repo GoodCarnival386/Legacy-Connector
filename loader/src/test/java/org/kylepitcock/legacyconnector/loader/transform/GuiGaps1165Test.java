@@ -206,4 +206,24 @@ class GuiGaps1165Test implements Opcodes {
 
         assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_18_2/migrate/ChatHud1182", "trimmedMessages", "(L" + chat + ";)Ljava/util/List;"));
     }
+
+    /**
+     * 1.16.5 Widget.renderBg(MatrixStack, Minecraft, II) is gone in 1.21.1: a super call to it is the empty hook, while a jar widget's virtual
+     * this.renderBg(...) stays virtual so its subclasses' overrides still run (the 1.19.2 row had caught such calls too: JourneyMap's slider knobs).
+     */
+    @Test
+    void widgetRenderBgSuperCallIsTheEmptyHookAndVirtualCallsKeepDispatch() {
+        String aw = "net/minecraft/client/gui/components/AbstractWidget";
+        String desc = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V";
+        ClassNode button = cls("test/JarButton1165", "net/minecraft/client/gui/components/Button");
+        MethodNode draw = body(button, new MethodInsnNode(INVOKEVIRTUAL, "test/JarButton1165", "renderBg", desc, false));
+        ClassNode slider = cls("test/JarSlider1165", "test/JarButton1165");
+        MethodNode sup = body(slider, new MethodInsnNode(INVOKESPECIAL, aw, "renderBg", desc, false));
+        apply(button, slider);
+        MethodInsnNode virtual = find(draw, "test/JarButton1165", "renderBg");
+        assertNotNull(virtual, "the virtual renderBg call is kept");
+        assertEquals(INVOKEVIRTUAL, virtual.getOpcode());
+        assertNull(find(sup, aw, "renderBg"), "the super call no longer reaches a removed method");
+        assertNotNull(find(sup, "org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165", "renderBg"), "the super call is the empty hook");
+    }
 }

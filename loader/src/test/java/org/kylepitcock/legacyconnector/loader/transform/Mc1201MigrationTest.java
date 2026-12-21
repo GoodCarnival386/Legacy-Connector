@@ -199,6 +199,75 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(findDeclared(recipe, "getResultItem", shaped), "the class inherits the default");
     }
 
+    /**
+     * A 1.18.2 mod interface over BakedModel whose default {@code getQuads(state, side, rand, data)} picks the model's key from the model data (Immersive
+     * Engineering's cache key models): the interface gets the 1.21.1 five-argument default through Render1182 and extends the marker it calls through, so
+     * the game's call reaches the data form instead of NeoForge's three-argument default with empty data. The implementing class inherits it.
+     */
+    @Test
+    void a1182ModelInterfaceWithADefaultDataGetQuadsGetsThe1211Default() {
+        String baked = "net/minecraft/client/resources/model/BakedModel";
+        String head = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;";
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String old = "(" + head + "Ljava/util/Random;" + md + ")Ljava/util/List;";
+        String shaped = "(" + head + "Lnet/minecraft/util/RandomSource;" + md + "Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;";
+        ClassNode itf = cls("mod/ICacheKeyProvider", "java/lang/Object");
+        itf.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        itf.interfaces.add(baked);
+        MethodNode def = method(itf, ACC_PUBLIC, "getQuads", old);
+        def.instructions.add(new InsnNode(ACONST_NULL));
+        def.instructions.add(new InsnNode(ARETURN));
+        def.maxStack = 1;
+        def.maxLocals = 5;
+        ClassNode model = cls("mod/GeneralModel", "java/lang/Object");
+        model.interfaces.add(itf.name);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(itf);
+        h.add(model);
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        Mc1201Migration.apply(itf, h, t);
+        Mc1201Migration.apply(model, h, t);
+
+        MethodNode bridge = findDeclared(itf, "getQuads", shaped);
+        assertNotNull(bridge, "the interface gets the 1.21.1-shaped default");
+        assertEquals(0, bridge.access & ACC_ABSTRACT);
+        assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "getQuads"));
+        assertTrue(itf.interfaces.contains("org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyQuads1182"), "the interface extends the marker");
+        assertNull(findDeclared(model, "getQuads", shaped), "the class inherits the default");
+    }
+
+    /**
+     * Forge 37-47 models declare {@code useAmbientOcclusion(state)} (and from Forge 41 {@code useAmbientOcclusion(state, renderType)}); 1.21.1 asks
+     * {@code useAmbientOcclusion(state, data, renderType)}. A 1.18.2 and a 1.20.1 model each get exactly one such bridge, through AmbientOcclusionClient1201.
+     */
+    @Test
+    void forge37To47AmbientOcclusionOverridesAnswerThe1211Method() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String shaped = "(" + state + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)Lnet/neoforged/neoforge/common/util/TriState;";
+        for (String source : List.of("1.18.2", "1.20.1")) {
+            ClassNode model = cls("mod/CompositeModel", "java/lang/Object");
+            model.interfaces.add("net/minecraft/client/resources/model/BakedModel");
+            MethodNode byState = method(model, ACC_PUBLIC, "useAmbientOcclusion", "(" + state + ")Z");
+            byState.instructions.add(new InsnNode(ICONST_0));
+            byState.instructions.add(new InsnNode(IRETURN));
+            byState.maxStack = 1;
+            byState.maxLocals = 2;
+            MethodNode byType = method(model, ACC_PUBLIC, "useAmbientOcclusion", "(" + state + "Lnet/minecraft/client/renderer/RenderType;)Z");
+            byType.instructions.add(new InsnNode(ICONST_1));
+            byType.instructions.add(new InsnNode(IRETURN));
+            byType.maxStack = 1;
+            byType.maxLocals = 3;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(model);
+            Mc1201Migration.apply(model, h, Mc1201Tables.forSource(source));
+            long bridges = model.methods.stream().filter(m -> m.name.equals("useAmbientOcclusion") && m.desc.equals(shaped)).count();
+            assertEquals(1, bridges, source);
+            MethodNode bridge = findDeclared(model, "useAmbientOcclusion", shaped);
+            assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_20_1/migrate/AmbientOcclusionClient1201", "useAmbientOcclusion"), source);
+            assertTrue(model.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAmbientOcclusionClient1201"), source);
+        }
+    }
+
     private static MethodInsnNode specialCall(MethodNode m, String owner) {
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESPECIAL && c.owner.equals(owner)) return c;
@@ -1001,6 +1070,29 @@ class Mc1201MigrationTest implements Opcodes {
             assertNotNull(find(x, MIGRATE + "RemovedCalls1201", "blockZ"));
         }
         verify(c);
+    }
+
+    /** GeckoLib 4.9's armor bone getters take the renderer's model: {@code getLeftArmBone()} is {@code getLeftArmBone(getGeoModel())} ({@code =args this>getter}). */
+    @Test
+    void armorBoneGetterTakesTheRenderersOwnModel() {
+        String renderer = "software/bernie/geckolib/renderer/GeoArmorRenderer";
+        String bone = "Lsoftware/bernie/geckolib/cache/object/GeoBone;";
+        ClassNode c = cls("test/ArmorBones", renderer);
+        MethodNode m = method(c, ACC_PUBLIC, "arm", "()" + bone);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, renderer, "getLeftArmBone", "()" + bone, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxLocals = 1;
+        m.maxStack = 1;
+
+        apply(c);
+        MethodInsnNode call = find(m, renderer, "getLeftArmBone");
+        assertNotNull(call);
+        assertEquals("(Lsoftware/bernie/geckolib/model/GeoModel;)" + bone, call.desc);
+        MethodInsnNode model = find(m, renderer, "getGeoModel");
+        assertNotNull(model, "the model comes from the receiver");
+        assertEquals("()Lsoftware/bernie/geckolib/model/GeoModel;", model.desc);
+        assertEquals(DUP, model.getPrevious().getOpcode());
     }
 
     @Test
@@ -4269,6 +4361,93 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Trees1182", call.owner);
         assertEquals("placeLog", call.name);
         assertEquals(d, call.desc);
+    }
+
+    /**
+     * ATM7 boot f48: instance fields 1.19 dropped or retyped, read by subclasses (Ars Nouveau's and Tinkers' explosions fill and shuffle toBlow, Botania's
+     * skyblock generator hands runtimeBiomeSource to the blender): the reads go to the helpers instead of reading null.
+     */
+    @Test
+    void a1182SubclassReadOfADroppedInstanceFieldGoesToItsHelper() {
+        String[][] cases = {
+                {"net/minecraft/world/level/Explosion", "toBlow", "Ljava/util/List;", "toBlow"},
+                {"net/minecraft/world/level/chunk/ChunkGenerator", "runtimeBiomeSource", "Lnet/minecraft/world/level/biome/BiomeSource;", "runtimeBiomeSource"},
+                {"net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess", "levelPath", "Ljava/nio/file/Path;", "levelPath"}};
+        for (String[] c : cases) {
+            ClassNode node = new ClassNode();
+            node.version = Opcodes.V17;
+            node.access = Opcodes.ACC_PUBLIC;
+            node.name = "mod/Sub" + c[3];
+            node.superName = c[0].contains("$") ? "java/lang/Object" : c[0];
+            String owner = c[0].contains("$") ? c[0] : node.name;
+            MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "read", "(L" + owner + ";)" + c[2], null, null);
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, c[1], c[2]));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+            MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow(() -> new AssertionError(c[1] + ": not rewritten"));
+            assertEquals(Opcodes.INVOKESTATIC, call.getOpcode(), c[1]);
+            assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182", call.owner, c[1]);
+            assertEquals(c[3], call.name, c[1]);
+        }
+    }
+
+    /**
+     * ATM7 boot f48, the other soft-linked fields: client fields a subclass reads (PackMenu's splash, lostcities' world options flag), writes of the
+     * BufferUploader binding caches (Quartz) and of a toast component's slot array (ToastControl), and the title screen's accessibility texture.
+     */
+    @Test
+    void a1182SubclassWriteOrClientReadOfADroppedFieldGoesToItsHelper() {
+        String ts = "net/minecraft/client/gui/screens/TitleScreen";
+        String cw = "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen";
+        String bu = "com/mojang/blaze3d/vertex/BufferUploader";
+        String tc = "net/minecraft/client/gui/components/toasts/ToastComponent";
+        String slots = "[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;";
+        // super class, opcode, field owner (null: the mod class), name, descriptor, expected helper owner, expected helper name
+        String[][] cases = {
+                {ts, "GETFIELD", null, "splash", "Ljava/lang/String;", "org/kylepitcock/legacyconnector/v1_19_2/migrate/Splashes1192", "titleSplash"},
+                {cw, "GETFIELD", null, "worldGenSettingsVisible", "Z", "org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165", "displayOptions"},
+                {"java/lang/Object", "PUTSTATIC", bu, "lastVertexArrayObject", "I", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "forgetBinding"},
+                {"java/lang/Object", "PUTSTATIC", bu, "lastFormat", "Lcom/mojang/blaze3d/vertex/VertexFormat;", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "forgetFormat"},
+                {tc, "PUTFIELD", null, "visible", slots, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192", "setVisible"},
+                {"java/lang/Object", "GETSTATIC", ts, "ACCESSIBILITY_TEXTURE", "Lnet/minecraft/resources/ResourceLocation;", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat", "accessibilityTexture"}};
+        int n = 0;
+        for (String[] c : cases) {
+            ClassNode node = new ClassNode();
+            node.version = Opcodes.V17;
+            node.access = Opcodes.ACC_PUBLIC;
+            node.name = "mod/Field" + (n++);
+            node.superName = c[0];
+            String owner = c[2] == null ? node.name : c[2];
+            int op = switch (c[1]) {
+                case "GETFIELD" -> Opcodes.GETFIELD;
+                case "PUTFIELD" -> Opcodes.PUTFIELD;
+                case "PUTSTATIC" -> Opcodes.PUTSTATIC;
+                default -> Opcodes.GETSTATIC;
+            };
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "touch", "()V", null, null);
+            if (op == Opcodes.GETFIELD || op == Opcodes.PUTFIELD) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+            if (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC) m.instructions.add(new InsnNode(c[4].equals("I") ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(op, owner, c[3], c[4]));
+            if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) m.instructions.add(new InsnNode(c[4].equals("Z") ? Opcodes.POP : Opcodes.POP));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 2;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+            MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst()
+                    .orElseThrow(() -> new AssertionError(c[3] + ": not rewritten"));
+            assertEquals(Opcodes.INVOKESTATIC, call.getOpcode(), c[3]);
+            assertEquals(c[5], call.owner, c[3]);
+            assertEquals(c[6], call.name, c[3]);
+        }
     }
 
     /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */

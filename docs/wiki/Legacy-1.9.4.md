@@ -59,7 +59,25 @@ Before the 1.9-1.10 rows: 150 link, 4 unresolved, 2 missing a dependency, 5 engi
 - The biggest remaining stubbed members are the ones of the 1.10.2 and 1.11.2 stages (above) and: the old fluid API (`IFluidHandler`/`FluidContainerRegistry` with `EnumFacing`, 7 jars; synthesized
   empty), `BlockDispenser.getFacing(int)`/`IBlockSource.getBlockMetadata()` (8), `Block.neighborChanged(state, world, pos, block)` (5), `EntityZombie`/`EntitySkeleton` type ids (1.10 had `SkeletonType`), `ShapedRecipes(int, int, ItemStack[], ItemStack)`,
   `EntityEggInfo(String, int, int)`.
-- Not run on a server yet: the server run waits for the merged 1.10.2 stage (without it the null-as-empty stacks make most 1.9 mods misbehave).
+- Second probe round (old fluid API, `VillagerRegistry`, `ShapedRecipes`/`EntityEggInfo` constructors, dispenser and piston statics, `customCraftingMaterial`, `GameType` move): 391 distinct stubbed members (489 jar uses), still 151 jars link.
+  What is left are single-jar members (`EntitySkeleton`/`EntityZombie` type ids, `FMLMissingMappingsEvent`, JEI `IGuiItemStackGroup.set`, banner patterns, client constructors) and a mod's own array-returning `IRecipe.getRemainingItems`.
+
+### Server run (headless, suite `mc194`, 2026-12-21)
+
+11 jars (CodeChickenLib/Core, BiomesOPlenty, Bookshelf, EnderStorage, CraftableCreatures, ChocoCraftPlus, EnderUtilities, RebornCore, TechReborn, SolarFluxReborn): 302 blocks, 1111 items, 19 entities,
+block self test 604 placed / 560 stayed / 0 with problems, item placement 518 of 519 (the failing one is Biomes O' Plenty's eyebulb, a plant that needs soil), no crash report, no verify error.
+First run: Craftable Creatures failed in init (`VillagerRegistry.getRegistry()` was missing); the same pass showed `VillagerRegistry.register` (ChocoCraft's profession) as an empty stub. Both exist now, and the old side-aware
+`IFluidHandler`, `IFluidContainerItem` and `FluidContainerRegistry` too (a tile entity that implements the old handler answers the fluid capability through `OldFluidHandlers1122`). After that no mod fails.
+Not tested in a game client.
+
+### Second server set (suite `mc194b`, 2026-12-21)
+
+26 more jars (ActuallyAdditions, BloodMagic, Guide-API, Quark, DragonMounts, EnchantingPlus, ExtremeReactors, zerocore, refinedstorage, RFTools + RFTools Dimensions + McJtyLib,
+StorageDrawers, Teletubbies, weaponmod, Reforged, immcraft, Translocators, ChickenChunks, notenoughwands, VillageNames, ToughAsNails, ...): 0 mods failed,
+490 blocks, 1570 items, 45 entities, 711 of 714 items placed. Not tried in a game client. Defects this set found and the generic fixes: old `SoundEvent.registerSound(String)` (by reflection),
+`PersistentRegistryManager.createRegistry` (the registry is also an `IForgeRegistry`), `IMCMessage.getFunctionValue` with Guava `Optional`/`Function` (call redirect), `ShapelessRecipes.recipeItems`
+as `List<ItemStack>` (member forward), bone meal during chunk generation (grows through the generation region), a reflective `Loader.MC_VERSION` read answers the calling mod's own version,
+array-returning `IRecipe.getRemainingItems` overrides (return conversion). CodeChickenCore logs "Failed to inject MCPDeobfuscation Transformer": harmless (the layer runs no LaunchClassLoader transformers; that one only patches vanilla classes in a dev environment).
 
 ## Testing
 

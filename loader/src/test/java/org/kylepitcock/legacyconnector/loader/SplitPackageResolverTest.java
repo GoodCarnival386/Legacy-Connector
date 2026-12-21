@@ -90,6 +90,20 @@ class SplitPackageResolverTest {
     }
 
     @Test
+    void theApisAuthorKeepsItsCopyOverARicherShadedOne() {
+        Path mek = Path.of("mekanism.jar");
+        Path pipez = Path.of("pipez.jar");
+        var sizes = java.util.Map.of(mek, java.util.Map.of("mekanism/api/recipes", 40, "mekanism/api/recipes/chemical", 6, "mekanism/common", 900),
+                pipez, java.util.Map.of("mekanism/api/recipes", 45, "de/maxhenkel/pipez", 120));
+        assertEquals(mek, SplitPackageResolver.apiAuthor("mekanism/api/recipes", List.of(pipez, mek), sizes));
+        // no author among the copies, or a generic root: the member count decides as before
+        assertNull(SplitPackageResolver.apiAuthor("mekanism/api/recipes", List.of(pipez), sizes));
+        var shaded = java.util.Map.of(mek, java.util.Map.of("com/api/x", 1, "com/a", 3), pipez, java.util.Map.of("com/api/x", 1, "com/b", 3));
+        assertNull(SplitPackageResolver.apiAuthor("com/api/x", List.of(pipez, mek), shaded));
+        assertNull(SplitPackageResolver.apiAuthor("mekanism/apitools", List.of(pipez, mek), sizes), "only an api folder");
+    }
+
+    @Test
     void hostProvidedPackagesAreDropped() {
         assertTrue(SplitPackageResolver.droppedWith("org/openjdk/nashorn/api/scripting", Set.of()));
         assertTrue(SplitPackageResolver.droppedWith("org/openjdk/nashorn/internal/objects", Set.of()));

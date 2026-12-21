@@ -809,3 +809,14 @@ mezz/jei/api/gui/handlers/IGuiProperties	getGuiXSize	()I	=	guiXSize
 mezz/jei/api/gui/handlers/IGuiProperties	getGuiYSize	()I	=	guiYSize
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenWidth	()I	=	screenWidth
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenHeight	()I	=	screenHeight
+# LWJGL 3.2's MemoryUtil.memFree(PointerBuffer): 3.3 frees any CustomBuffer (PointerBuffer is one)
+org/lwjgl/system/MemoryUtil	memFree	(Lorg/lwjgl/PointerBuffer;)V	LwjglCompat	memFree	-
+# GeckoLib 4.8 armor bone getters read the renderer's own model; 4.9's take it (a mod calling the inherited getter; overrides: lib-bridges.tsv)
+software/bernie/geckolib/renderer/GeoArmorRenderer	getHeadBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getBodyBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getRightArmBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getLeftArmBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getRightLegBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getLeftLegBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getRightBootBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
+software/bernie/geckolib/renderer/GeoArmorRenderer	getLeftBootBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;

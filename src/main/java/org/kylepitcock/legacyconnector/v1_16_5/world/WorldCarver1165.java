@@ -204,6 +204,18 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
         return true;
     }
 
+    /**
+     * 1.16's {@code canReach(chunkX, chunkZ, x, z, branch, branchCount, width)}: whether a tunnel at (x, z) with that many steps left can still reach the
+     * chunk being carved (1.18 made it static over a chunk position); a mod's carver skips the rest of a tunnel that cannot.
+     */
+    protected boolean canReach(int chunkX, int chunkZ, double x, double z, int branch, int branchCount, float width) {
+        double dx = x - (chunkX * 16 + 8);
+        double dz = z - (chunkZ * 16 + 8);
+        double left = branchCount - branch;
+        double reach = width + 2.0F + 16.0F;
+        return dx * dx + dz * dz - left * left <= reach * reach;
+    }
+
     /** 1.16's {@code canReplaceBlock(state)}: one of the carver's {@link #replaceableBlocks}. */
     protected boolean canReplaceBlock(BlockState state) {
         return replaceableBlocks.contains(state.getBlock());

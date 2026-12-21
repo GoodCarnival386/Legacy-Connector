@@ -55,6 +55,8 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyBiomeClimate1122.register();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.Spawns1122.register();
         org.kylepitcock.legacyconnector.v1_12_2.entity.ModAttributeSync1122.install();
+        org.kylepitcock.legacyconnector.v1_12_2.advancement.AdvancementDisplays1122.install();
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.RecipeTransfer1122.install();
     }
 
     /** The modern server's lifecycle as FML's server events, sent to every 1.12.2 mod's {@code @Mod.EventHandler} methods. */
@@ -535,7 +537,9 @@ public final class Platform1122 implements LegacyPlatform {
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS));
         // hybrid blocks swapped into an older parent's fields that no 1.12.2 registry took (the parent's 1.12.2 release registered them itself)
         org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.registerUnclaimedHybrids();
+        MISSING_BLOCK_HOLDERS.clear();
         injectObjectHolders(); // Forge fills the holders after each registry event: item registration reads block holders
+        java.util.Set<String> blocksMissingForItems = new java.util.TreeSet<>(MISSING_BLOCK_HOLDERS);
         // Forge registers the enabled universal bucket during the item registry event.
         org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.registerForgeBucket();
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(
@@ -581,6 +585,9 @@ public final class Platform1122 implements LegacyPlatform {
         MISSING_HOLDERS.clear();
         injectObjectHolders();
         if (!MISSING_HOLDERS.isEmpty()) LOG.warn("Object holders with nothing registered under their name: {}", MISSING_HOLDERS);
+        // block holders the item registry event saw empty although the name exists by now: item blocks made from them got a null block
+        blocksMissingForItems.removeAll(MISSING_HOLDERS);
+        if (!blocksMissingForItems.isEmpty()) LOG.warn("Block holders still empty when the items were registered (their names came later): {}", blocksMissingForItems);
         injectItemStackHolders(); // Forge injects these after all registry events, before init
         // declared version bridges: another version's old names of a hosted 1.12.2 mod get its items
         org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.registerItems("1.12.2",
@@ -597,7 +604,9 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     private static final java.util.Set<String> LOG_MODDED_HOLDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> MISMATCHED_HOLDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.Set<String> MISSING_HOLDERS = new java.util.TreeSet<>();
+    private static final java.util.Set<String> MISSING_BLOCK_HOLDERS = new java.util.TreeSet<>();
 
     /** Populate static stack holders from the active item registry, preserving metadata and SNBT. */
     private static void injectItemStackHolders() {
@@ -704,6 +713,9 @@ public final class Platform1122 implements LegacyPlatform {
         if (value == null || !f.getType().isInstance(value)) {
             if (value == null && (legacyconnector.v1_12_2.net.minecraft.block.Block.class.isAssignableFrom(f.getType())
                     || legacyconnector.v1_12_2.net.minecraft.item.Item.class.isAssignableFrom(f.getType()))) MISSING_HOLDERS.add(name);
+            if (value == null && legacyconnector.v1_12_2.net.minecraft.block.Block.class.isAssignableFrom(f.getType())) MISSING_BLOCK_HOLDERS.add(name);
+            // found under the name, but not the field's type: the holder stays as it was (Forge 1.12 did the same); say why, once per field
+            if (value != null && MISMATCHED_HOLDERS.add(f.getDeclaringClass().getName() + "." + f.getName())) LOG.warn(HolderMismatch1122.describe(f, name, value));
             return;
         }
         try {

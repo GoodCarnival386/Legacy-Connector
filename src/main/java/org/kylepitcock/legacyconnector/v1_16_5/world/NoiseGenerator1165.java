@@ -513,6 +513,34 @@ public final class NoiseGenerator1165 extends ChunkGenerator {
         return t == null ? 0 : t.cellCountY;
     }
 
+    /** 1.16 {@code generator.chunkHeight}: the height of a noise cell in blocks. */
+    public static int chunkHeight(NoiseBasedChunkGenerator generator) {
+        NoiseTerrain1165 t = TERRAINS.get(generator);
+        return t == null ? 0 : t.cellHeight;
+    }
+
+    /** 1.16 {@code generator.chunkWidth}: the width of a noise cell in blocks. */
+    public static int chunkWidth(NoiseBasedChunkGenerator generator) {
+        NoiseTerrain1165 t = TERRAINS.get(generator);
+        return t == null ? 0 : t.cellWidth;
+    }
+
+    /** 1.16 {@code generator.chunkCountX} (and {@code chunkCountZ}): the noise cells across a chunk, 16 / the cell width. */
+    public static int chunkCountX(NoiseBasedChunkGenerator generator) {
+        NoiseTerrain1165 t = TERRAINS.get(generator);
+        return t == null || t.cellWidth == 0 ? 0 : 16 / t.cellWidth;
+    }
+
+    /**
+     * 1.16 {@code generator.generateBaseState(density, y)}: the settings' default block where the density is positive, else the default fluid below
+     * the sea level, else air.
+     */
+    public static BlockState generateBaseState(NoiseBasedChunkGenerator generator, double density, int y) {
+        if (density > 0.0) return generator.generatorSettings().value().defaultBlock();
+        if (y < generator.getSeaLevel()) return generator.generatorSettings().value().defaultFluid();
+        return AIR;
+    }
+
     /** 1.16 {@code generator.settings}: a supplier of its settings (1.21.1 keeps a holder). */
     public static Supplier<NoiseGeneratorSettings> settings(NoiseBasedChunkGenerator generator) {
         Holder<NoiseGeneratorSettings> holder = generator.generatorSettings();

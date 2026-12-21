@@ -28,6 +28,11 @@ public final class ForgeModelBakery {
     private static ModelEvent.RegisterAdditional current;
 
     private final ModelBakery bakery;
+    /**
+     * {@code ModelBakery.resourceManager} of Forge 40's bakery, read directly by mods that widened it (Quark's tiny potato models list their files
+     * with it): the game's resource manager when the bakery was handed out.
+     */
+    public final net.minecraft.server.packs.resources.ResourceManager resourceManager;
 
     private ForgeModelBakery() {
         this(null);
@@ -35,6 +40,8 @@ public final class ForgeModelBakery {
 
     private ForgeModelBakery(ModelBakery bakery) {
         this.bakery = bakery;
+        Minecraft mc = Minecraft.getInstance();
+        this.resourceManager = mc == null ? null : mc.getResourceManager();
     }
 
     /**

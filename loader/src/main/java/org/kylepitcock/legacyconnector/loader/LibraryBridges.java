@@ -262,6 +262,8 @@ public final class LibraryBridges {
      */
     private static List<String> modIds(LegacyJar jar) {
         if (jar.hasMods()) return jar.mods.stream().map(m -> m.legacyId).toList();
+        // a ModLauncher service jar without mod metadata goes by its manifest id (MixinBootstrap, SerializationIsBad)
+        if (!jar.transformationServices.isEmpty() && jar.serviceId != null) return List.of(jar.serviceId);
         if (jar.coreModClass != null && !jar.coreModClass.isBlank()) return jar.containerModIds;
         return List.of();
     }
@@ -319,7 +321,9 @@ public final class LibraryBridges {
                 out.add(b);
                 continue;
             }
-            if (b.modernModId == null || modern.contains(b.modernModId)
+            // CodeChickenLib's API is the layer's own stand-in whenever no real library is there (the check above), with or without JEI: legacy
+            // mods that used it went looking for it through ChickenBones' DepLoader, which no longer downloads it, and died on a missing class
+            if (b.modernModId == null || modern.contains(b.modernModId) || "codechicken/lib/".equals(b.apiRoot)
                     || b.legacyModId != null && forced.contains(b.legacyModId.toLowerCase(Locale.ROOT))) out.add(b);
         }
         return out;

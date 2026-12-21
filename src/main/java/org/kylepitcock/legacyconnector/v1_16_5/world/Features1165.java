@@ -67,6 +67,32 @@ public final class Features1165 {
         return block == Blocks.DIRT || block == Blocks.GRASS_BLOCK || block == Blocks.PODZOL || block == Blocks.COARSE_DIRT || block == Blocks.MYCELIUM;
     }
 
+    /** 1.16's {@code Feature.isStone(Block)}: stone, granite, diorite or andesite (1.18: a state and the base stone tag). */
+    public static boolean isStone(Block block) {
+        return block == Blocks.STONE || block == Blocks.GRANITE || block == Blocks.DIORITE || block == Blocks.ANDESITE;
+    }
+
+    /**
+     * 1.16's {@code OreFeature.doPlace(level, random, config, x0, x1, z0, z1, y0, y1, x, y, z, width, height)} that a mod's ore feature calls: the game's
+     * own blob, given the level as the generation level 1.16 placed features in and the mod's random as a random source (its sequence goes on).
+     */
+    public static boolean oreDoPlace(OreFeature feature, LevelAccessor level, Random random, OreConfiguration config, double minX, double maxX, double minZ,
+            double maxZ, double minY, double maxY, int x, int y, int z, int width, int height) {
+        return feature.doPlace((WorldGenLevel) level, Random1182.source(random), config, minX, maxX, minZ, maxZ, minY, maxY, x, y, z, width, height);
+    }
+
+    /** 1.16's {@code HugeFungusFeature.placeStem(level, random, config, pos, height, planted)} (opened by a mod's access transformer). */
+    public static void fungusPlaceStem(net.minecraft.world.level.levelgen.feature.HugeFungusFeature feature, LevelAccessor level, Random random,
+            net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration config, BlockPos pos, int height, boolean planted) {
+        feature.placeStem((WorldGenLevel) level, Random1182.source(random), config, pos, height, planted);
+    }
+
+    /** 1.16's {@code HugeFungusFeature.placeHat(level, random, config, pos, height, planted)}. */
+    public static void fungusPlaceHat(net.minecraft.world.level.levelgen.feature.HugeFungusFeature feature, LevelAccessor level, Random random,
+            net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration config, BlockPos pos, int height, boolean planted) {
+        feature.placeHat((WorldGenLevel) level, Random1182.source(random), config, pos, height, planted);
+    }
+
     /** 1.16's {@code TreeFeature.isGrassOrDirtOrFarmland(level, pos)}. */
     public static boolean isGrassOrDirtOrFarmland(LevelSimulatedReader level, BlockPos pos) {
         return level.isStateAtPosition(pos, state -> isDirt(state.getBlock()) || state.is(Blocks.FARMLAND));

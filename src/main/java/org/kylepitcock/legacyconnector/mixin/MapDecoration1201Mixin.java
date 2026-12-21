@@ -11,9 +11,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * 1.20.1's open {@code MapDecoration} on 1.21.1's record: Forge's {@code render(int)} is put back (a mod's subclass overrides it), and a subclass the
- * loader listed stores its own type, so it reaches the client as itself ({@link MapDecorations1201}).
+ * loader listed stores its own type, so it reaches the client as itself ({@link MapDecorations1201}). Applied before the mods' mixins (priority 100), so an
+ * injector of a mod into {@code render(int)} finds the method (mixin-targets.tsv, E row).
  */
-@Mixin(MapDecoration.class)
+@Mixin(value = MapDecoration.class, priority = 100)
 public abstract class MapDecoration1201Mixin implements LegacyDecorationRender {
     @ModifyVariable(method = "<init>", at = @At(value = "FIELD", opcode = org.objectweb.asm.Opcodes.PUTFIELD,
             target = "Lnet/minecraft/world/level/saveddata/maps/MapDecoration;type:Lnet/minecraft/core/Holder;"), argsOnly = true, require = 0)

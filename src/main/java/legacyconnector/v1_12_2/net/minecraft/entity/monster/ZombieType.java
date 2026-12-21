@@ -46,4 +46,9 @@ public enum ZombieType {
         for (ZombieType t : values()) if (t.villager && t.profession == profession) return t;
         return VILLAGER_FARMER;
     }
+
+    public static ZombieType getByOrdinal(int ordinal) {
+        ZombieType[] all = values();
+        return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NORMAL;
+    }
 }

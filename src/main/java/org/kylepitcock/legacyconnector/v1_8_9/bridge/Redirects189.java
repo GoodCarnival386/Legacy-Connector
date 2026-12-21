@@ -256,6 +256,23 @@ public final class Redirects189 {
         return all;
     }
 
+    /** {@code block.getRegistryName()} / {@code item.getRegistryName()} of 1.8 answered a String ("modid:name"). */
+    public static String registryName(Object entry) {
+        legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry<?> e = (legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry<?>) entry;
+        ResourceLocation name = e.getRegistryName();
+        return name == null ? null : name.toString();
+    }
+
+    /** {@code enchantment.effectId}. */
+    public static int enchantmentId(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment) {
+        return legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentID(enchantment);
+    }
+
+    /** {@code potion.id}. */
+    public static int potionId(legacyconnector.v1_12_2.net.minecraft.potion.Potion potion) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.Potion.getIdFromPotion(potion);
+    }
+
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */
     public static int biomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(biome);

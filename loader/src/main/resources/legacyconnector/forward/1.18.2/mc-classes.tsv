@@ -186,3 +186,16 @@ net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftPiece	net/
 net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftRoom	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftRoom	hand
 net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftStairs	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftStairs	hand
 net/minecraft/world/level/levelgen/feature/MineshaftFeature$Type	net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure$Type	hand
+# 1.16.5 stage rows a 1.18.2 jar needs as well (the same class, gone from 1.21.1; copied by an exact match against the 1.18.2 probe's unresolved references)
+net/minecraft/client/gui/components/TooltipAccessor	org/kylepitcock/legacyconnector/v1_16_5/client/gui/TooltipAccessor1165	hand
+com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
+net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylepitcock/legacyconnector/v1_16_5/client/InterpolationData1165	hand
+net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/legacyconnector/v1_16_5/client/SpriteLoader1165	hand
+# 1.19 renamed the glow lichen feature and its configuration to multiface growth (the configuration gained the block it places: GlowLichen1182)
+net/minecraft/world/level/levelgen/feature/GlowLichenFeature	net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature	hand
+net/minecraft/world/level/levelgen/feature/configurations/GlowLichenConfiguration	net/minecraft/world/level/levelgen/feature/configurations/MultifaceGrowthConfiguration	hand
+# 1.18.2 CycleButton.TooltipSupplier: a Function<T, List<FormattedCharSequence>>; withTooltip converts it (v1_18_2/client/gui/CycleTooltips1182)
+net/minecraft/client/gui/components/CycleButton$TooltipSupplier	java/util/function/Function	hand
+# 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
+net/minecraft/client/AmbientOcclusionStatus	org/kylepitcock/legacyconnector/v1_16_5/client/AmbientOcclusionStatus1165	hand
+net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	hand

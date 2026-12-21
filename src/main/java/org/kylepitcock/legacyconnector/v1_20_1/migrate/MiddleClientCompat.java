@@ -56,8 +56,9 @@ public final class MiddleClientCompat {
         return info.getSkin().elytraTexture();
     }
 
+    /** 1.20.1 {@code PlayerInfo.isSkinLoaded()}: the skin manager has this profile's skin (1.21.1 loads it as a future). */
     public static boolean isSkinLoaded(PlayerInfo info) {
-        return true;
+        return CallGapsClient1201.skinLoaded(info.getProfile());
     }
 
     public static String getModelName(AbstractClientPlayer player) {

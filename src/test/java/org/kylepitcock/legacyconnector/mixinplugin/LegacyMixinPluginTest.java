@@ -116,4 +116,17 @@ class LegacyMixinPluginTest {
                 LegacyMixinPlugin.shippedWith("union:/cache/other-1.0.jar%23217!/", Map.of("union:/cache/other-1.0.jar%23217!/", Set.of("other"))), dependencies));
         assertFalse(LegacyMixinPlugin.declaresDependency(Set.of("addon"), LegacyMixinPlugin.shippedWith(outer, ids), Map.of("addon", Set.of("lib"))));
     }
+
+    /** The degraded report keeps 200 characters: the dropped-injection summary leads with the counts and the examples, not the explanation. */
+    @Test
+    void dropSummaryKeepsCountsAndExamples() {
+        String line = "5 mixin injection(s), 0 injection point(s) and 0 mixin class(es) were dropped at translation (their 1.20.1 target no longer exists "
+                + "or changed shape in 1.21.1); that part of the mod does nothing, e.g. net/minecraft/A.b()V, net/minecraft/C.d";
+        assertEquals("5 mixin injection(s), 0 injection point(s) and 0 mixin class(es) dropped; e.g. net/minecraft/A.b()V, net/minecraft/C.d",
+                LegacyMixinPlugin.compactDropSummary(line));
+        assertEquals("0 mixin injection(s), 0 injection point(s) and 2 mixin class(es) dropped",
+                LegacyMixinPlugin.compactDropSummary("0 mixin injection(s), 0 injection point(s) and 2 mixin class(es) were dropped at translation (their "
+                        + "1.20.1 target no longer exists or changed shape in 1.21.1); that part of the mod does nothing"));
+        assertEquals("something else", LegacyMixinPlugin.compactDropSummary("something else"));
+    }
 }

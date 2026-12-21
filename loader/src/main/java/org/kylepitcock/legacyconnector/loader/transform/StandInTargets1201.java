@@ -72,7 +72,9 @@ final class StandInTargets1201 {
         if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 && node.superName != null && !node.superName.equals("java/lang/Object")
                 && !above(target, node.superName, h)) return "super class " + node.superName;
         for (FieldNode f : node.fields) {
-            if (has(f.visibleAnnotations, f.invisibleAnnotations, SHADOW) && !members.contains(f.name + ":" + f.desc)) return "@Shadow " + f.name + ":" + f.desc;
+            // an enum's compiler-made $VALUES is not a declared member, but an enum that declares values() has it (the enum-extension idiom shadows it)
+            if (has(f.visibleAnnotations, f.invisibleAnnotations, SHADOW) && !members.contains(f.name + ":" + f.desc)
+                    && !(f.name.equals("$VALUES") && f.desc.equals("[L" + target + ";") && members.contains("values()[L" + target + ";"))) return "@Shadow " + f.name + ":" + f.desc;
         }
         for (MethodNode m : node.methods) {
             if ((has(m.visibleAnnotations, m.invisibleAnnotations, SHADOW) || has(m.visibleAnnotations, m.invisibleAnnotations, OVERWRITE))
@@ -84,7 +86,9 @@ final class StandInTargets1201 {
                 if (!anyMember(members, names(value(acc), m.name, "get", "set", "is"), ":" + desc)) return "accessor " + m.name + m.desc;
             }
             AnnotationNode inv = find(m, INVOKER);
-            if (inv != null && !anyMember(members, names(value(inv), m.name, "call", "invoke"), m.desc)) return "invoker " + m.name + m.desc;
+            // a constructor invoker answers the constructed object: its parameters name the constructor (the enum-extension idiom)
+            String invokerDesc = inv != null && "<init>".equals(value(inv)) ? Type.getMethodDescriptor(Type.VOID_TYPE, Type.getArgumentTypes(m.desc)) : m.desc;
+            if (inv != null && !anyMember(members, names(value(inv), m.name, "call", "invoke"), invokerDesc)) return "invoker " + m.name + m.desc;
             for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (list == null) continue;
                 for (AnnotationNode a : list) {

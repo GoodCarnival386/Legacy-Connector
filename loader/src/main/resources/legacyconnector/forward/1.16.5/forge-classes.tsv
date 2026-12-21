@@ -212,6 +212,7 @@ net/minecraftforge/client/event/InputUpdateEvent	net/minecraftforge/client/event
 net/minecraftforge/client/event/GuiContainerEvent	net/minecraftforge/client/event/ContainerScreenEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	net/minecraftforge/client/event/ContainerScreenEvent$DrawForeground	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawBackground	net/minecraftforge/client/event/ContainerScreenEvent$DrawBackground	hand
+net/minecraftforge/event/entity/ProjectileImpactEvent	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165	hand
 net/minecraftforge/event/entity/ProjectileImpactEvent$Arrow	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Arrow	hand
 net/minecraftforge/event/entity/ProjectileImpactEvent$Fireball	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Fireball	hand
 net/minecraftforge/event/entity/ProjectileImpactEvent$Throwable	org/kylepitcock/legacyconnector/v1_16_5/migrate/ProjectileImpact1165$Throwable	hand

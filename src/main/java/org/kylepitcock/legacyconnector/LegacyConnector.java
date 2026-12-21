@@ -259,6 +259,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.v1_18_2.world.ModDimensions1182.install();
         org.kylepitcock.legacyconnector.v1_16_5.world.TwinOres1165.register(modBus);
         org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
+        org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.registerTypes(modBus);   // the feature grid placement (1.16 features that pick their own chunk)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
         PLACEMENT_MODIFIERS.register(modBus);

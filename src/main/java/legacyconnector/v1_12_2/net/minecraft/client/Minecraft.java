@@ -69,11 +69,13 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return mc.getToastGui();
     }
 
+    /** A mod's own toast stack replaces the game's (1.12.2's stack runs in place of the modern one, {@code GuiToast.mcc$install}). */
     public static void mcc$set$toastGui(Minecraft mc, legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast value) {
+        legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$install(value);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast getToastGui() {
-        return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$INSTANCE;
+        return legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$current();
     }
 
     /** The game directory (mods build paths from it). */
@@ -280,7 +282,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public static boolean mcc$get$inGameHasFocus(Minecraft m) {
-        return mc().screen == null && mc().mouseHandler.isMouseGrabbed();
+        // a hidden test client never grabs the mouse (TestWindow): with no screen open it stands for the focused game a player has
+        return mc().screen == null && (mc().mouseHandler.isMouseGrabbed() || org.kylepitcock.legacyconnector.v1_7_10.client.TestWindow.hidden());
     }
 
     /** The modern game's focus is its mouse grab (no screen open): a write grabs or releases it. */
