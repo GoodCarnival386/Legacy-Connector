@@ -228,6 +228,19 @@ public final class Redirects189 {
 
     // ------------------------------------------------------------------ hands and equipment
 
+    /** {@code item.getSubItems(item, tab, list)} of 1.8 to 1.10 (a plain list): what 1.11 and later put into a {@code NonNullList}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void getSubItems(Object receiver, Item item, legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> out = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
+        ((Item) receiver).getSubItems(tab, out);
+        list.addAll(out);
+    }
+
+    /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */
+    public static int biomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
+        return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(biome);
+    }
+
     /** {@code EntityPlayer.swingItem()}. */
     public static void swingItem(Object receiver) {
         ((EntityLivingBase) receiver).swingArm(EnumHand.MAIN_HAND);
