@@ -90,9 +90,9 @@ def analyse(records, miss, native_by_jar, libs):
         if r["result"] == "obsolete" and r.get("notTranslated"):
             cat = "not_translated"   # Fabric/Quilt/NeoForge jar the loader skips (probe.not_translated)
         elif r["result"] == "obsolete":
-            cat = "library_native"
+            cat = "library_native"   # replaced by the native 1.21.1 build of the same mod id (libraries.tsv), or a Forge language provider (probe.language_provider)
         elif r.get("engine"):
-            cat = "engine"   # engine/performance mod (engine-mods.tsv): never hosted, in no percentage, whatever its link result   # replaced by the native 1.21.1 build of the same mod id (libraries.tsv)
+            cat = "engine"   # engine/performance mod (engine-mods.tsv): never hosted, in no percentage, whatever its link result
         elif r["result"] == "links":
             cat = "links"
         else:
