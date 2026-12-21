@@ -55,7 +55,8 @@ Layer gaps by jars (stubs and audit):
    `IconTransformation`, `RayTracer.retraceBlock` (2-3 each; Forge Multipart family).
 5. `WorldChunkManager.getRainfall` / `findBiomePosition` overridden, never called (3).
 6. `EntityLivingBase.getDropItemId` (6) and `Block.getBlockTexture(IBlockAccess,IIII)I` (1.4.7, 6) are audit false positives: bridge methods
-   exist (`forward/1.6.4`, `forward/1.4.7`), the audit does not see them. To allowlist.
+   exist (`forward/1.6.4`, `forward/1.4.7`), the audit does not see them. **Done** (2026-12-21): the audit (`TranslationAudit.bridgeCallees`)
+   counts an override a live synthetic bridge of its class calls as reached, for every version, instead of an allowlist row.
 
 ### 1.5.2 (39 files: 26 link, 2 unresolved, 3 missing dependency, 2 skipped, 6 not legacy) and 1.4.7 (48: 34 link, 4 unresolved, 3 missing dependency, 7 not legacy)
 
@@ -75,7 +76,7 @@ Left: the 1.4.7 rail shape (`BlockRailBase$Rail` / `RailLogic`). Audit: `Minecra
 Unresolved: Forestry client 1.4.8.6 (its own `BeeGenome` constructors of another build), IC2 client 1.103 (BuildCraft 2.x
 `DefaultProps.TEXTURE_TRIGGERS`, `LiquidData`), LogisticsPipes client 0.4.1 (BuildCraft 2.x internals, 25). All three are built against
 mod versions the archive does not pair with them. Audit: `BaseMod.load`/`modsLoaded`/`addRenderer` override-shim-only (34/12/10) are the
-ModLoader entry points the layer calls by reflection (allowlist candidates), `getBlockTextureFromSideAndMetadata` (16) bridged.
+ModLoader entry points the layer calls by reflection (allowlisted 2026-12-21), `getBlockTextureFromSideAndMetadata` (16) bridged.
 
 ### 1.7.2 (66 jars: 47 link, 1 missing dependency, 18 not legacy)
 
