@@ -43,21 +43,23 @@ public final class PredicateGaps1201 {
     }
 
     /**
-     * {@code new BlockPredicate(tag, blocks, properties, nbt)}; null or "any" parts are absent. APPROXIMATION: when a tag and a block set are both
-     * given (1.20.1 asked for both), the block set is kept; 1.21.1 holds one of them.
+     * {@code new BlockPredicate(tag, blocks, properties, nbt)}; null or "any" parts are absent. A tag and a block set given together match a block that
+     * is in both, as in 1.20.1 ({@link TagFilteredHolderSet1201}).
      */
     public static BlockPredicate newBlockPredicate(@Nullable TagKey<Block> tag, @Nullable Set<Block> blocks, @Nullable StatePropertiesPredicate properties,
             @Nullable NbtPredicate nbt) {
-        Optional<HolderSet<Block>> set = blocks != null
-                ? Optional.of(HolderSet.direct(Block::builtInRegistryHolder, List.copyOf(blocks)))
+        Optional<HolderSet<Block>> set = blocks != null && tag != null
+                ? Optional.of(new TagFilteredHolderSet1201<>(blocks.stream().<Holder<Block>>map(Block::builtInRegistryHolder).toList(), tag))
+                : blocks != null ? Optional.of(HolderSet.direct(Block::builtInRegistryHolder, List.copyOf(blocks)))
                 : tag != null ? Optional.of(BuiltInRegistries.BLOCK.getOrCreateTag(tag)) : Optional.empty();
         return new BlockPredicate(set, state(properties), nbt == null || nbt.tag().isEmpty() ? Optional.empty() : Optional.of(nbt));
     }
 
-    /** {@code new FluidPredicate(tag, fluid, properties)}; null or "any" parts are absent (as for blocks, a fluid wins over a tag). */
+    /** {@code new FluidPredicate(tag, fluid, properties)}; null or "any" parts are absent; a tag and a fluid together match the fluid only while it is in the tag. */
     public static FluidPredicate newFluidPredicate(@Nullable TagKey<Fluid> tag, @Nullable Fluid fluid, @Nullable StatePropertiesPredicate properties) {
-        Optional<HolderSet<Fluid>> set = fluid != null
-                ? Optional.of(HolderSet.direct(fluid.builtInRegistryHolder()))
+        Optional<HolderSet<Fluid>> set = fluid != null && tag != null
+                ? Optional.of(new TagFilteredHolderSet1201<>(List.<Holder<Fluid>>of(fluid.builtInRegistryHolder()), tag))
+                : fluid != null ? Optional.of(HolderSet.direct(fluid.builtInRegistryHolder()))
                 : tag != null ? Optional.of(BuiltInRegistries.FLUID.getOrCreateTag(tag)) : Optional.empty();
         return new FluidPredicate(set, state(properties));
     }
@@ -69,24 +71,30 @@ public final class PredicateGaps1201 {
     /** {@code BlockPredicate.tag}: the tag the predicate names, else null. */
     @Nullable
     public static TagKey<Block> blockTag(BlockPredicate predicate) {
+        if (predicate.blocks().orElse(null) instanceof TagFilteredHolderSet1201<Block> both) return both.tag();
         return predicate.blocks().flatMap(HolderSet::unwrapKey).orElse(null);
     }
 
     /** {@code BlockPredicate.blocks}: the blocks it lists (not a tag), else null. */
     @Nullable
     public static Set<Block> blockSet(BlockPredicate predicate) {
+        if (predicate.blocks().orElse(null) instanceof TagFilteredHolderSet1201<Block> both) {
+            return both.members().stream().map(Holder::value).collect(Collectors.toSet());
+        }
         return predicate.blocks().flatMap(s -> s.unwrap().right()).map(l -> l.stream().map(Holder::value).collect(Collectors.toSet())).orElse(null);
     }
 
     /** {@code FluidPredicate.tag}: the tag the predicate names, else null. */
     @Nullable
     public static TagKey<Fluid> fluidTag(FluidPredicate predicate) {
+        if (predicate.fluids().orElse(null) instanceof TagFilteredHolderSet1201<Fluid> both) return both.tag();
         return predicate.fluids().flatMap(HolderSet::unwrapKey).orElse(null);
     }
 
     /** {@code FluidPredicate.fluid}: the one fluid it lists, else null. */
     @Nullable
     public static Fluid fluidFluid(FluidPredicate predicate) {
+        if (predicate.fluids().orElse(null) instanceof TagFilteredHolderSet1201<Fluid> both) return both.members().get(0).value();
         return predicate.fluids().flatMap(s -> s.unwrap().right()).filter(l -> l.size() == 1).map(l -> l.get(0).value()).orElse(null);
     }
 
