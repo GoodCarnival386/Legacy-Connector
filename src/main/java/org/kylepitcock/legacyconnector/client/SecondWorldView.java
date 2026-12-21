@@ -219,7 +219,7 @@ public final class SecondWorldView {
                     + " projection " + RenderSystem.getProjectionMatrix().equals(projection, 1.0E-5F)
                     + " modelViewIdentity " + isIdentity(RenderSystem.getModelViewMatrix())
                     + " camera " + position + " yaw " + view.getYRot() + " pitch " + view.getXRot()
-                    + " entity " + camera.position() + " eye " + camera.getEyeHeight() + firstOnScreen(lr, position, rotation, projection);
+                    + " entity " + camera.position() + " eye " + camera.getEyeHeight() + firstOnScreen(lr, position, rotation, projection, target);
             if (!own.isEmpty()) {
                 var frustum = lr.cullingFrustum;
                 DetachedSection.drawLayer(own, RenderType.solid(), position, frustum, rotation, projection);
@@ -262,14 +262,25 @@ public final class SecondWorldView {
 
     /** Where the first block entity of the frame's sections falls on screen (normalized device coordinates of its center). */
     private static String firstOnScreen(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.world.phys.Vec3 position, Matrix4f rotation,
-            Matrix4f projection) {
+            Matrix4f projection, com.mojang.blaze3d.pipeline.RenderTarget target) {
         for (var section : lr.visibleSections) {
             for (var be : section.getCompiled().getRenderableBlockEntities()) {
                 var p = be.getBlockPos();
                 var v = new org.joml.Vector4f((float) (p.getX() + 0.5 - position.x), (float) (p.getY() + 0.5 - position.y),
                         (float) (p.getZ() + 0.5 - position.z), 1.0F);
                 new Matrix4f(projection).mul(rotation).transform(v);
-                return String.format(java.util.Locale.ROOT, " firstNdc %.2f %.2f %.2f w %.2f", v.x / v.w, v.y / v.w, v.z / v.w, v.w);
+                float nx = v.x / v.w, ny = v.y / v.w, nz = v.z / v.w;
+                double dx = p.getX() + 0.5 - position.x, dy = p.getY() + 0.5 - position.y, dz = p.getZ() + 0.5 - position.z;
+                String depth = " depthAtPixel offscreen";
+                int px = (int) ((nx * 0.5F + 0.5F) * target.width), py = (int) ((ny * 0.5F + 0.5F) * target.height);
+                if (v.w > 0 && px >= 0 && py >= 0 && px < target.width && py < target.height) {
+                    // the target is still bound: the depth buffer at the block entity's pixel against its own depth (window space)
+                    float[] d = new float[1];
+                    org.lwjgl.opengl.GL11.glReadPixels(px, py, 1, 1, org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT, org.lwjgl.opengl.GL11.GL_FLOAT, d);
+                    depth = String.format(java.util.Locale.ROOT, " pixel %d %d depthAtPixel %.6f ownDepth %.6f", px, py, d[0], nz * 0.5F + 0.5F);
+                }
+                return String.format(java.util.Locale.ROOT, " firstNdc %.2f %.2f %.2f w %.2f distance %.2f direction %.2f %.2f %.2f", nx, ny, nz, v.w,
+                        Math.sqrt(dx * dx + dy * dy + dz * dz), dx, dy, dz) + depth;
             }
         }
         return " firstNdc none";
