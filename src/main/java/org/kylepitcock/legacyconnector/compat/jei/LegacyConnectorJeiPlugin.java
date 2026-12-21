@@ -284,7 +284,31 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         jeiRuntime = runtime;
         NeiBridge.lookupOpener = (usage, ingredient) -> show(runtime, usage, ingredient);
         List<net.minecraft.world.item.ItemStack> hidden = NeiBridge.hiddenItems();
+        hidden = new ArrayList<>(hidden);
+        hidden.addAll(unnamedTechnicalItems());
         if (!hidden.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
+    }
+
+    /**
+     * Items of blocks their mod never named ("tile.null", e.g. a planted crop block or a multiblock part) are technical: they have no creative tab and
+     * nothing to show but the translation key, yet JEI lists every registered item that is in no tab. Hidden from the list (recipes still work).
+     */
+    private static List<net.minecraft.world.item.ItemStack> unnamedTechnicalItems() {
+        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+        try {
+            for (legacyconnector.v1_7_10.net.minecraft.item.Item item : org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.modItems()) {
+                try {
+                    String unlocalized = item.getUnlocalizedName();
+                    if (item.getCreativeTab() != null || unlocalized == null || !(unlocalized.equals("tile.null") || unlocalized.equals("item.null"))) continue;
+                    for (net.minecraft.world.item.Item variant : item.mcc$variants.values()) out.add(new net.minecraft.world.item.ItemStack(variant));
+                } catch (RuntimeException | LinkageError e) {
+                    // an item whose name lookup throws stays listed
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // no legacy items loaded
+        }
+        return out;
     }
 
     @Override
