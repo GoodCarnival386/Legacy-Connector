@@ -12,4 +12,12 @@ public class TooltipPostBackground1165 extends TooltipPost1165 {
             ItemStack stack, List<? extends FormattedText> lines, PoseStack pose, int x, int y, Font font, int width, int height) {
         super(graphics, components, stack, lines, pose, x, y, font, width, height);
     }
+
+    /**
+     * Forge 36's constructor {@code (stack, lines, matrixStack, x, y, font, width, height)}: a mod that draws a tooltip itself posts the event after its
+     * own background or text. No 1.21.1 graphics or tooltip components belong to that drawing (the mod drew with its pose stack): none are given.
+     */
+    public TooltipPostBackground1165(ItemStack stack, List<? extends FormattedText> lines, PoseStack pose, int x, int y, Font font, int width, int height) {
+        super(null, List.of(), stack, lines, pose, x, y, font, width, height);
+    }
 }
