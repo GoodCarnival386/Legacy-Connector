@@ -75,14 +75,14 @@ function blBiomeAudit() {
   var tally = {}, mismatch = 0, same = 0, total = 0, samples = [];
   for (var x = p.getX() - 160; x < p.getX() + 160; x += 16) for (var z = p.getZ() - 160; z < p.getZ() + 160; z += 16) {
     total++;
-    var modern = "" + lvl.getBiome(new BL_BP(x, p.getY(), z)).unwrapKey().get().location();
-    var lb = w.getBiome(new LBP(x, p.getY(), z));
+    var modern = "" + lvl.getBiome(new BL_BP(x|0, p.getY()|0, z|0)).unwrapKey().get().location();
+    var lb = w.getBiome(new LBP(x|0, p.getY()|0, z|0));
     var lname = lb == null ? "null" : ("" + lb.getRegistryName());
     var lcls = lb == null ? "null" : ("" + lb.getClass().getName());
-    var viaBridge = BB.legacy(lvl.getBiome(new BL_BP(x, p.getY(), z)));
+    var viaBridge = BB.legacy(lvl.getBiome(new BL_BP(x|0, p.getY()|0, z|0)));
     var ident = (viaBridge === lb);
     var provName = "?";
-    try { var pb = prov.getBiome(new LBP(x, 0, z)); provName = pb == null ? "null" : ("" + pb.getRegistryName()); } catch (e) { provName = "threw " + e; }
+    try { var pb = prov.getBiome(new LBP(x|0, 0, z|0)); provName = pb == null ? "null" : ("" + pb.getRegistryName()); } catch (e) { provName = "threw " + e; }
     var key = modern + " | legacy=" + lname + " | provider=" + provName + " | sameObj=" + ident;
     tally[key] = (tally[key] || 0) + 1;
     if (!(provName == lname)) mismatch++; else same++;
