@@ -60,7 +60,7 @@ class InjectorTargetsKeepThisTest {
 
     @BeforeAll
     static void openLibs() throws IOException {
-        String libs = System.getProperty("legacyconnector.mixinTargetLibs", "");
+        String libs = org.kylepitcock.legacyconnector.core.flags.Flags.MIXIN_TARGET_LIBS.get("");
         for (String p : libs.split(File.pathSeparator)) if (!p.isBlank() && new File(p).isFile()) LIBS.add(new ZipFile(p));
     }
 
