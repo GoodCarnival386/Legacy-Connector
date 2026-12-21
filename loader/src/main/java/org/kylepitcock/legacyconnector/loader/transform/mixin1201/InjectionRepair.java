@@ -1914,6 +1914,8 @@ public final class InjectionRepair {
         String selector = prefix + (re.newName() != null ? re.newName() : name) + re.newDesc();
         if (MODIFY_VARIABLE.equals(injector)) {
             if (headParameter(a, handler, desc, re)) return Outcome.repair(selector, List.of());
+            Outcome followed = paramLocalsVariable(idx, handler, a, name, desc, re, selector);
+            if (followed != null) return followed;
             // a @ModifyVariable of a value selected by type and ordinal only (no index, name or argsOnly; the handler takes the value alone) where the
             // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
             if (ha.length != 1 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
@@ -1947,6 +1949,92 @@ public final class InjectionRepair {
         if (!REDIRECT.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
         for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
         return Outcome.remap(selector, re.capturing(natural));
+    }
+
+    /**
+     * A {@code @ModifyVariable} selecting a value by type and ordinal (no index, name or argsOnly, no sugar) in a target whose row maps that type's
+     * variables through the argmap ({@link TargetRemap.Entry#paramLocals}): the ordinal is recounted for the new method (an old parameter the row passes on
+     * keeps its variable, the body's own variables keep their order after the parameters), and one that selected a parameter 1.21.1 no longer takes is
+     * dead (there is no such value to replace). The handler may also capture the target's old parameters after the value: Mixin accepts any prefix of the
+     * target's parameters, so the ones the new method still passes in place stay and trailing ones the new method lacks are cut from the handler when its
+     * body never reads them. Null when the row or the handler does not fit.
+     */
+    private static Outcome paramLocalsVariable(HostIndex idx, MethodNode handler, AnnotationNode a, String name, String desc, TargetRemap.Entry re,
+            String selector) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (ha.length == 0 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.paramLocals(ha[0])) return null;
+        if (!(value(a, "ordinal") instanceof Integer ordinal) || ordinal < 0) return null;
+        if (handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
+        Type t = ha[0];
+        Type[] oldArgs = Type.getArgumentTypes(desc);
+        Type[] newArgs = Type.getArgumentTypes(re.newDesc());
+        List<Integer> oldOfType = new ArrayList<>();
+        List<Integer> newOfType = new ArrayList<>();
+        for (int i = 0; i < oldArgs.length; i++) if (oldArgs[i].equals(t)) oldOfType.add(i);
+        for (int i = 0; i < newArgs.length; i++) if (newArgs[i].equals(t)) newOfType.add(i);
+        int newOrdinal;
+        if (ordinal < oldOfType.size()) {
+            int p = oldOfType.get(ordinal);
+            int j = re.passedAs(p);
+            if (j < 0 || j >= newArgs.length || !newArgs[j].equals(t))
+                return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the variable the injector replaces is its parameter " + p
+                        + ", which the new method no longer takes");
+            newOrdinal = newOfType.indexOf(j);
+        } else {
+            newOrdinal = ordinal - oldOfType.size() + newOfType.size();
+        }
+        int captured = ha.length - 1;
+        if (captured > oldArgs.length) return null;
+        int keep = 0;
+        while (keep < captured && keep < newArgs.length && ha[1 + keep].equals(oldArgs[keep]) && re.passedAs(keep) == keep && newArgs[keep].equals(oldArgs[keep])) keep++;
+        for (int k = keep; k < captured; k++) if (!ha[1 + k].equals(oldArgs[k])) return null;
+        if (keep < captured && !unreadTrailingParameters(handler, 1 + keep)) return null;
+        String gone = callGone(idx, singleAt(a));
+        if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
+        if (keep < captured) dropTrailingParameters(handler, 1 + keep);
+        setValue(a, "ordinal", newOrdinal);
+        return Outcome.repair(selector, List.of());
+    }
+
+    /** True when the handler's parameters from index {@code from} on are never read or written in its body (and carry no local annotations). */
+    private static boolean unreadTrailingParameters(MethodNode handler, int from) {
+        if (handler.instructions == null || handler.visibleLocalVariableAnnotations != null || handler.invisibleLocalVariableAnnotations != null) return false;
+        int[] range = trailingSlots(handler, from);
+        for (AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+            int v = in instanceof VarInsnNode var ? var.var : in instanceof org.objectweb.asm.tree.IincInsnNode inc ? inc.var : -1;
+            if (v >= range[0] && v < range[1]) return false;
+        }
+        return true;
+    }
+
+    /** First slot of parameter {@code from} and the first slot after the last parameter. */
+    private static int[] trailingSlots(MethodNode handler, int from) {
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        int slot = (handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        int first = -1;
+        for (int i = 0; i < args.length; i++) {
+            if (i == from) first = slot;
+            slot += args[i].getSize();
+        }
+        return new int[] {first < 0 ? slot : first, slot};
+    }
+
+    /** Cuts the handler's parameters from index {@code from} on (unread, see {@link #unreadTrailingParameters}); its later locals move down. */
+    private static void dropTrailingParameters(MethodNode handler, int from) {
+        int[] range = trailingSlots(handler, from);
+        int width = range[1] - range[0];
+        for (AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof VarInsnNode var && var.var >= range[1]) var.var -= width;
+            else if (in instanceof org.objectweb.asm.tree.IincInsnNode inc && inc.var >= range[1]) inc.var -= width;
+        }
+        if (handler.localVariables != null) {
+            handler.localVariables.removeIf(lv -> lv.index >= range[0] && lv.index < range[1]);
+            for (var lv : handler.localVariables) if (lv.index >= range[1]) lv.index -= width;
+        }
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        if (handler.parameters != null && handler.parameters.size() > from) handler.parameters.subList(from, handler.parameters.size()).clear();
+        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(args, from));
+        handler.signature = null;
     }
 
     /**

@@ -3757,3 +3757,16 @@ net/minecraft/world/entity/Entity	$get$glowing	()Z	org/kylepitcock/legacyconnect
 net/minecraft/world/entity/Entity	$set$glowing	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setGlowingTag	-
 net/minecraft/world/entity/projectile/Arrow	setFixedColor	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowSetFixedColor	-
 net/minecraft/world/entity/LivingEntity	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	defaultLootTable	-
+# worldgen tail (2026-12-21): a column bounding box, a structure block's load, registry writes answering the value, a dragon fight subclass,
+# the chunk player provider's stream
+net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	columnBox	(IIII)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;
+net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;Z)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	loadStructure	-
+net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerValue	-
+net/minecraft/core/WritableRegistry	registerOrOverride	(Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerOrOverrideValue	-
+net/minecraft/core/MappedRegistry	registerOrOverride	(Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	registerOrOverrideValue	(Lnet/minecraft/core/WritableRegistry;Ljava/util/OptionalInt;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Ljava/lang/Object;
+net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V@special	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.dragonFightData@2	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/world/level/dimension/end/EndDragonFight$Data;)V
+net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	providerPlayers	-
+# a spawner entry's tag written (its holder keeps its tag object), a look controller's one-tick flag (1.17: a countdown)
+net/minecraft/world/level/SpawnData	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setSpawnTag	-
+net/minecraft/world/entity/ai/control/LookControl	$get$hasWanted	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	lookHasWanted	-
+net/minecraft/world/entity/ai/control/LookControl	$set$hasWanted	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setLookHasWanted	-
