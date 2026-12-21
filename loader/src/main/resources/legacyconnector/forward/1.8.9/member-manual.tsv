@@ -3,3 +3,11 @@
 M	net/minecraft/entity/player/EntityPlayer	getCurrentEquippedItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
 M	net/minecraft/entity/player/EntityPlayer	getHeldItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
 M	net/minecraft/world/WorldProvider	getDimensionId	()I	getDimension
+# fields of 1.8.9 that are methods, objects or computed in 1.12
+G	net/minecraft/entity/Entity	dataWatcher	Lnet/minecraft/entity/DataWatcher;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	dataWatcher	(Lnet/minecraft/entity/Entity;)Lnet/minecraft/entity/DataWatcher;
+G	net/minecraftforge/event/entity/player/PlayerInteractEvent	action	Lnet/minecraftforge/event/entity/player/PlayerInteractEvent$Action;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	interactAction	(Lnet/minecraftforge/event/entity/player/PlayerInteractEvent;)Lnet/minecraftforge/event/entity/player/PlayerInteractEvent$Action;
+G	net/minecraftforge/event/entity/player/PlayerInteractEvent	pos	Lnet/minecraft/util/math/BlockPos;	=	getPos	()Lnet/minecraft/util/math/BlockPos;
+G	net/minecraftforge/event/entity/player/PlayerInteractEvent	face	Lnet/minecraft/util/EnumFacing;	=	getFace	()Lnet/minecraft/util/EnumFacing;
+G	net/minecraftforge/event/entity/player/PlayerInteractEvent	world	Lnet/minecraft/world/World;	=	getWorld	()Lnet/minecraft/world/World;
+G	net/minecraftforge/event/entity/living/LivingHurtEvent	ammount	F	=	getAmount	()F
+S	net/minecraftforge/event/entity/living/LivingHurtEvent	ammount	F	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setAmmount	(Lnet/minecraftforge/event/entity/living/LivingHurtEvent;F)V

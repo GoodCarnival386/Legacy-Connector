@@ -5,6 +5,7 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.DataWatcher;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
@@ -21,6 +22,8 @@ import legacyconnector.v1_12_2.net.minecraft.util.SoundEvent;
 import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingHurtEvent;
+import legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistry;
 import org.kylepitcock.legacyconnector.v1_11_2.bridge.Redirects1112;
@@ -160,6 +163,27 @@ public final class Redirects189 {
     /** A mob sound hook's name as the event ({@code null} stays {@code null}: no sound). */
     public static Object soundOf(Object name) {
         return name == null ? null : sound((String) name);
+    }
+
+    // ------------------------------------------------------------------ fields that became methods or objects
+
+    private static final java.util.Map<Entity, DataWatcher> WATCHERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code entity.dataWatcher}: one facade per entity over its data manager. */
+    public static DataWatcher dataWatcher(Entity entity) {
+        return entity == null ? null : WATCHERS.computeIfAbsent(entity, DataWatcher::new);
+    }
+
+    /** {@code PlayerInteractEvent.action}, computed from the 1.12 subclass. */
+    public static PlayerInteractEvent.Action interactAction(PlayerInteractEvent event) {
+        if (event instanceof PlayerInteractEvent.RightClickBlock) return PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK;
+        if (event instanceof PlayerInteractEvent.LeftClickBlock) return PlayerInteractEvent.Action.LEFT_CLICK_BLOCK;
+        return PlayerInteractEvent.Action.RIGHT_CLICK_AIR;
+    }
+
+    /** {@code LivingHurtEvent.ammount = x} (1.8 had a public field). */
+    public static void setAmmount(LivingHurtEvent event, float amount) {
+        event.setAmount(amount);
     }
 
     // ------------------------------------------------------------------ sounds
