@@ -35,14 +35,18 @@ public final class CommandFunctionCompat {
             ServerFunctionManager manager,
             CommandFunction<CommandSourceStack> function,
             CommandSourceStack source) {
-        int commands;
-        try {
-            commands = function.instantiate(null, manager.getDispatcher()).entries().size();
-        } catch (net.minecraft.commands.FunctionInstantiationException e) {
-            commands = 0;
-        }
+        int commands = commandCount(function, manager.getDispatcher());
         manager.execute(function, source);
         return commands;
+    }
+
+    /** The number of commands a function runs at its top level (0 when it cannot be instantiated). */
+    static int commandCount(CommandFunction<CommandSourceStack> function, com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
+        try {
+            return function.instantiate(null, dispatcher).entries().size();
+        } catch (net.minecraft.commands.FunctionInstantiationException e) {
+            return 0;
+        }
     }
 
     /**
