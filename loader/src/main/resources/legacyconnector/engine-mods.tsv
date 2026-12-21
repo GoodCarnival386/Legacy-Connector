@@ -112,6 +112,8 @@ vintagefix	1.12.2	VintageFix	ModernFix + FerriteCore	1.12 loading/memory patches
 maxpotidext	1.12.2	Max Potion ID Extender		potion ID limit extender (patches the 1.12 potion registry); 1.21.1 has no ID limits
 sledgehammer	1.12.2	Sledgehammer		1.12.2 bug-fix and tweak patches (mixins into the 1.12 engine, booted from LaunchWrapper's Mixin state); not applicable to 1.21.1
 universaltweaks	1.12.2	Universal Tweaks	ModernFix + FerriteCore	1.12 bug-fix/performance patches to the 1.12 engine; not applicable to 1.21.1
+gnetum	1.12.2	Gnetum	ImmediatelyFast	1.12 HUD performance patch: spreads the 1.12 HUD renderer's redraws over several frames through mixins into that renderer; the 1.21.1 HUD is drawn by its own layers
+fastquit	1.12.2	FastQuit		1.12 engine patch: returns to the title screen while the 1.12 integrated server saves in the background; 1.21.1 has a different quit and save flow
 alfheim	1.12.2	Alfheim	built into 1.21.1	1.12 lighting engine replacement; 1.21.1 has its own lighting engine
 surge	1.12.2	Surge	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1
 texfix	1.12.2	TexFix	FerriteCore	1.12 texture memory patches; not applicable to 1.21.1

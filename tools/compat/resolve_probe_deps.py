@@ -22,7 +22,7 @@ API = "https://api.modrinth.com/v2"
 UA = {"User-Agent": "KyleBeep/legacy-connector-linkprobe"}
 # names that are never "another mod": Java, libraries, Minecraft/Forge and the APIs the layer bridges itself (same lists as probe.py's cause())
 NOT_A_MOD = ("java.", "javax.", "sun.", "jdk.", "com.sun.", "com.google.", "org.apache.", "org.objectweb.", "org.lwjgl.", "io.netty.",
-             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "scala.",
+             "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.", "kotlin.", "kotlinx.", "scala.",
              "legacyconnector.", "org.kylepitcock.legacyconnector.", "net.minecraft.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.",
              "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
 # ids FML or the layer answers itself: never a download
@@ -157,27 +157,37 @@ def wanted_packages(records, own=None):
     return roots
 
 
-def declares_id(data, mod_id):
-    """Does this jar (bytes) declare the mod id? mcmod.info, mods.toml, or a class carrying FML's @Mod annotation with that id."""
+MCMOD_ID = re.compile(r"""["']?modid["']?\s*[:=]\s*["']([^"']+)["']""", re.I)
+
+
+def id_match(data, mod_id):
+    """How surely this jar (bytes) is the mod with that id: 2 = its mcmod.info or mods.toml declares it, 1 = a jar without such
+    metadata has a class carrying FML's @Mod annotation with that text, 0 = not it. A jar whose metadata names other ids is not it, even
+    when a class mentions the id (a mod that names another one, as treasuresmod's main class names 'artifacts')."""
     want = mod_id.lower()
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             names = z.namelist()
+            declared = {i.lower() for i in toml_ids(data)[0]}   # [[mods]] only: a dependency's modId is not the jar's
             for n in names:
-                low = n.lower()
-                if low.endswith("mcmod.info") or low.endswith("mods.toml"):
-                    text = z.read(n).decode("utf-8", "replace").lower()
-                    if re.search(r"""["']?modid["']?\s*[:=]\s*["']""" + re.escape(want) + r"""["']""", text):
-                        return True
+                if n.lower().endswith("mcmod.info"):
+                    declared.update(i.lower() for i in MCMOD_ID.findall(z.read(n).decode("utf-8", "replace")))
+            if declared:
+                return 2 if want in declared else 0
             needle = mod_id.encode("utf-8")
             for n in names:
                 if n.endswith(".class") and n.count("/") <= 6:
                     b = z.read(n)
                     if any(a in b for a in MOD_ANNOTATIONS) and needle in b:
-                        return True
+                        return 1
     except Exception:
-        return False
-    return False
+        return 0
+    return 0
+
+
+def declares_id(data, mod_id):
+    """Is this jar (bytes) the mod with that id at all (see id_match)?"""
+    return id_match(data, mod_id) > 0
 
 
 def has_package(data, packages):
@@ -270,7 +280,8 @@ def main():
                 print(f"  dependency {dep['project_id']}: {e}", file=sys.stderr)
 
     def resolve(terms, accept, why, exact=None):
-        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first."""
+        """Tries the search hits of the terms; keeps the first candidate `accept(bytes)` confirms. exact: a name that puts a hit first.
+        accept may answer a strength (0 = no, 2 = sure): a weaker match is kept only when no later candidate is a sure one."""
         hits, seen = [], set()
         for t in terms:
             for h in search(t):
@@ -279,6 +290,7 @@ def main():
                     hits.append(h)
         if exact:
             hits.sort(key=lambda h: 0 if norm(h.get("slug")) == norm(exact) or norm(h.get("title")) == norm(exact) else 1)
+        weak = None
         for h in hits:
             if h["project_id"] in tried or state["tries"] >= a.max_tries:
                 continue
@@ -291,15 +303,22 @@ def main():
             except Exception as e:
                 print(f"  {h.get('slug')}: {e}", file=sys.stderr)
                 continue
-            if data and accept(data):
+            strength = accept(data) if data else 0
+            if strength is True or (strength and strength >= 2):
                 keep(name, data, why, v)
                 return True
+            if strength and weak is None:
+                weak = (name, data, v)
+                continue
             tried.add(h["project_id"])
+        if weak:
+            keep(weak[0], weak[1], why, weak[2])
+            return True
         return False
 
     unresolved = []
     for mod_id, jars in sorted(ids.items()):
-        if not resolve([mod_id], lambda d, i=mod_id: declares_id(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
+        if not resolve([mod_id], lambda d, i=mod_id: id_match(d, i), f"mod id {mod_id}, required by {sorted(jars)[0]}", exact=mod_id):
             unresolved.append(f"id {mod_id}")
     for root, w in sorted(roots.items()):
         pk = w["packages"]
