@@ -723,7 +723,7 @@ def main():
         for r in records:
             if r.get("mc") == "1.4.7":
                 r["mc"] = "1.2.5"
-    if a.mc in ("1.11.2", "1.10.2"):   # 1.10.2 and 1.11.2 jars are hosted as 1.12.2 (docs/wiki/Legacy-1.11.2.md): the link check labels them 1.12.2, they are 1.11.2 results
+    if a.mc in ("1.11.2", "1.10.2", "1.9.4"):   # 1.9.4, 1.10.2 and 1.11.2 jars are hosted as 1.12.2 (docs/wiki/Legacy-1.11.2.md): the link check labels them 1.12.2, they are 1.11.2 results
         for r in records:
             if r.get("mc") == "1.12.2":
                 r["mc"] = a.mc
