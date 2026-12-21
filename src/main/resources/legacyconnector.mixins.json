@@ -553,6 +553,7 @@
     "RenderSystemCurrentColourMixin",
     "BlockRenderDispatcherLiquidMixin",
     "ClientExtensionsManagerAccess",
+    "BlockModelAmbientOcclusionAccess",
     "GuiGraphicsHudMeasureMixin",
     "GuiGraphicsTooltipPost1165Mixin",
     "GuiGraphicsTooltipTextFirstMixin",
