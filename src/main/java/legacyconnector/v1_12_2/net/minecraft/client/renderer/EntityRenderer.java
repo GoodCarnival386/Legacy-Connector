@@ -167,7 +167,12 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public void updateCameraAndRender(float partialTicks, long nanoTime) {
     }
 
+    /**
+     * Draws the world from the render view entity into the bound framebuffer. The game draws its own view itself, so a mod calls this
+     * for a second view (a camera monitor, a mirror): {@code SecondWorldView.renderWorld}, which leaves the main view as it was.
+     */
     public void renderWorld(float partialTicks, long finishTimeNano) {
+        org.kylepitcock.legacyconnector.v1_12_2.client.SecondView1122.renderWorld(partialTicks);
     }
 
     /** The totem-of-undying style item pop-up. */

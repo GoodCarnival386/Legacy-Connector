@@ -1,0 +1,28 @@
+package org.kylepitcock.legacyconnector.mixin;
+
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
+import org.kylepitcock.legacyconnector.client.SecondWorldView;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * While a whole second view is drawn ({@link SecondWorldView#renderWorld}) the level renderer keeps the main view's state: it does not
+ * move its view area, rebuild its visibility graph or queue section compiles for the second camera, and does not capture the frustum.
+ * The second view brings its own visible sections.
+ */
+@Mixin(LevelRenderer.class)
+public abstract class LevelRendererSecondViewMixin {
+    @Inject(method = "setupRender", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$keepMainSetup(Camera camera, Frustum frustum, boolean captured, boolean spectator, CallbackInfo ci) {
+        if (SecondWorldView.drawingWholeView()) ci.cancel();
+    }
+
+    @Inject(method = "compileSections", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$keepMainQueue(Camera camera, CallbackInfo ci) {
+        if (SecondWorldView.drawingWholeView()) ci.cancel();
+    }
+}

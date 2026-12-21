@@ -64,4 +64,125 @@ public final class SecondWorldView {
             drawing = false;
         }
     }
+
+    // ------------------------------------------------------------------ a whole second view: renderWorld
+
+    /** Whether a whole second view is being drawn (the level renderer then keeps its own view area, visibility and compile queue). */
+    private static boolean wholeView;
+
+    public static boolean drawingWholeView() {
+        return wholeView;
+    }
+
+    /**
+     * Draws the client level as seen from {@code camera} into {@code target}, as legacy {@code EntityRenderer.renderWorld} drew it into the
+     * bound framebuffer (a camera monitor, a mirror, a portal texture). The view uses the game's field of view and render distance and the
+     * sections the level renderer has compiled: those in the view's frustum within the render distance, nearest first. Nothing of the main
+     * view changes: its camera, cull frustum, visible sections, translucency sort position, projection, fog and target are restored after,
+     * the view area does not move and no section is marked dirty or queued for compiling. One call draws one frame; how often is the
+     * caller's choice. Returns false when nothing was drawn (no level, another world, or already inside a second view).
+     */
+    public static boolean renderWorld(Entity camera, float partialTick, com.mojang.blaze3d.pipeline.RenderTarget target) {
+        if (!RenderSystem.isOnRenderThread() || drawing || wholeView || camera == null || target == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        var lr = mc.levelRenderer;
+        if (mc.level == null || lr == null || lr.viewArea == null || camera.level() != mc.level) return false;
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.flushPending();
+
+        var view = new net.minecraft.client.Camera();
+        view.setup(mc.level, camera, false, false, partialTick);
+        double fov = mc.options.fov().get().intValue();
+        float far = mc.options.getEffectiveRenderDistance() * 16.0F;
+        Matrix4f projection = new Matrix4f().setPerspective((float) Math.toRadians(fov),
+                (float) target.width / (float) Math.max(1, target.height), 0.05F, far * 4.0F);
+        Matrix4f rotation = new Matrix4f().rotation(view.rotation().conjugate(new org.joml.Quaternionf()));
+        var position = view.getPosition();
+
+        // what the main view holds now
+        var savedTarget = mc.getMainRenderTarget();
+        var savedFrustum = lr.cullingFrustum;
+        var savedSections = new java.util.ArrayList<>(lr.visibleSections);
+        double tx = lr.xTransparentOld, ty = lr.yTransparentOld, tz = lr.zTransparentOld;
+        Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        var savedSorting = RenderSystem.getVertexSorting();
+        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
+        float[] fogColor = RenderSystem.getShaderFogColor().clone();
+        var fogShape = RenderSystem.getShaderFogShape();
+
+        wholeView = true;
+        try {
+            mc.mainRenderTarget = target;
+            target.bindWrite(true);
+            RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+            lr.prepareCullFrustum(position, rotation, projection);
+            visibleFrom(lr, lr.cullingFrustum, position, far);
+            // the main view's translucent sections keep their sort: the view seems to stand where they were sorted from
+            lr.xTransparentOld = position.x;
+            lr.yTransparentOld = position.y;
+            lr.zTransparentOld = position.z;
+            lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
+            return true;
+        } catch (RuntimeException e) {
+            if (!failureLogged) {
+                failureLogged = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/SecondView").warn("A legacy second world view could not be drawn", e);
+            }
+            return false;
+        } finally {
+            wholeView = false;
+            mc.mainRenderTarget = savedTarget;
+            lr.cullingFrustum = savedFrustum;
+            lr.visibleSections.clear();
+            lr.visibleSections.addAll(savedSections);
+            lr.xTransparentOld = tx;
+            lr.yTransparentOld = ty;
+            lr.zTransparentOld = tz;
+            RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+            RenderSystem.setShaderFogStart(fogStart);
+            RenderSystem.setShaderFogEnd(fogEnd);
+            RenderSystem.setShaderFogColor(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
+            RenderSystem.setShaderFogShape(fogShape);
+            target.bindWrite(true);
+        }
+    }
+
+    /** The compiled sections in the frustum within {@code range} blocks of the position, nearest first, as the level's visible list. */
+    private static void visibleFrom(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.client.renderer.culling.Frustum frustum,
+            net.minecraft.world.phys.Vec3 position, double range) {
+        var out = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
+        double max = (range + 16.0) * (range + 16.0);
+        for (var section : lr.viewArea.sections) {
+            if (section == null) continue;
+            var compiled = section.getCompiled();
+            if (compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED || compiled.hasNoRenderableLayers()) continue;
+            var o = section.getOrigin();
+            double dx = o.getX() + 8 - position.x, dy = o.getY() + 8 - position.y, dz = o.getZ() + 8 - position.z;
+            if (dx * dx + dy * dy + dz * dz > max) continue;
+            if (!frustum.isVisible(section.getBoundingBox())) continue;
+            out.add(section);
+        }
+        out.sort(java.util.Comparator.comparingDouble(s -> s.getOrigin().distToCenterSqr(position)));
+        lr.visibleSections.clear();
+        lr.visibleSections.addAll(out);
+    }
+
+    /** A delta tracker at one partial tick (the frame of the caller). */
+    private static net.minecraft.client.DeltaTracker fixedDelta(float partialTick) {
+        return new net.minecraft.client.DeltaTracker() {
+            @Override
+            public float getGameTimeDeltaTicks() {
+                return partialTick;
+            }
+
+            @Override
+            public float getGameTimeDeltaPartialTick(boolean runsNormally) {
+                return partialTick;
+            }
+
+            @Override
+            public float getRealtimeDeltaTicks() {
+                return partialTick;
+            }
+        };
+    }
 }
