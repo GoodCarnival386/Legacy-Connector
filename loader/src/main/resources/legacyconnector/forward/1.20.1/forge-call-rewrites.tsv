@@ -337,3 +337,5 @@ net/neoforged/neoforge/client/settings/KeyMappingLookup.lookupActive(Lcom/mojang
 # Forge's ForgeEventFactory.gatherCapabilities(type, provider[, parent]) (a mod's own level or chunk class gathers its capabilities when made)
 net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities
 net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities
+# the living tick event: NeoForge fires it from the level before tick(), so a mod's copy of the tick sees it passed (not cancelled, not fired twice)
+net/neoforged/neoforge/common/CommonHooks.onLivingTick(Lnet/minecraft/world/entity/LivingEntity;)Z	Tail.onLivingTick

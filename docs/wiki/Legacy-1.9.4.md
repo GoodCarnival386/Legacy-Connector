@@ -59,7 +59,16 @@ Before the 1.9-1.10 rows: 150 link, 4 unresolved, 2 missing a dependency, 5 engi
 - The biggest remaining stubbed members are the ones of the 1.10.2 and 1.11.2 stages (above) and: the old fluid API (`IFluidHandler`/`FluidContainerRegistry` with `EnumFacing`, 7 jars; synthesized
   empty), `BlockDispenser.getFacing(int)`/`IBlockSource.getBlockMetadata()` (8), `Block.neighborChanged(state, world, pos, block)` (5), `EntityZombie`/`EntitySkeleton` type ids (1.10 had `SkeletonType`), `ShapedRecipes(int, int, ItemStack[], ItemStack)`,
   `EntityEggInfo(String, int, int)`.
-- Not run on a server yet: the server run waits for the merged 1.10.2 stage (without it the null-as-empty stacks make most 1.9 mods misbehave).
+- Second probe round (old fluid API, `VillagerRegistry`, `ShapedRecipes`/`EntityEggInfo` constructors, dispenser and piston statics, `customCraftingMaterial`, `GameType` move): 391 distinct stubbed members (489 jar uses), still 151 jars link.
+  What is left are single-jar members (`EntitySkeleton`/`EntityZombie` type ids, `FMLMissingMappingsEvent`, JEI `IGuiItemStackGroup.set`, banner patterns, client constructors) and a mod's own array-returning `IRecipe.getRemainingItems`.
+
+### Server run (headless, suite `mc194`, 2026-12-21)
+
+11 jars (CodeChickenLib/Core, BiomesOPlenty, Bookshelf, EnderStorage, CraftableCreatures, ChocoCraftPlus, EnderUtilities, RebornCore, TechReborn, SolarFluxReborn): 302 blocks, 1111 items, 19 entities,
+block self test 604 placed / 560 stayed / 0 with problems, item placement 518 of 519 (the failing one is Biomes O' Plenty's eyebulb, a plant that needs soil), no crash report, no verify error.
+First run: Craftable Creatures failed in init (`VillagerRegistry.getRegistry()` was missing); the same pass showed `VillagerRegistry.register` (ChocoCraft's profession) as an empty stub. Both exist now, and the old side-aware
+`IFluidHandler`, `IFluidContainerItem` and `FluidContainerRegistry` too (a tile entity that implements the old handler answers the fluid capability through `OldFluidHandlers1122`). After that no mod fails.
+Not tested in a game client.
 
 ## Testing
 

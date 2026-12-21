@@ -58,6 +58,7 @@ class ProbeGaps1192RowsTest {
 
     @Test
     void stageDRowsHaveTheirHelpers() throws Exception {
-        assertEquals(21, check("1.20.1", Map.of("PredicateBuilders1201", PredicateBuilders1201.class)), "rows checked");
+        // 20: the FluidPredicate constructor row goes to PredicateGaps1201.newFluidPredicate (PredicateBuilders1201.fluidPredicate calls it)
+        assertEquals(20, check("1.20.1", Map.of("PredicateBuilders1201", PredicateBuilders1201.class)), "rows checked");
     }
 }

@@ -7,3 +7,6 @@
 1.9.4 CraftableCreatures
 1.9.4 ChocoCraftPlus
 1.9.4 enderutilities-1.9.4
+1.9.4 RebornCore
+1.9.4 TechReborn
+1.9.4 SolarFluxReborn

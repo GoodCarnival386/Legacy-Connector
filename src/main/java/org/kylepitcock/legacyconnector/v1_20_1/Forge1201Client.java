@@ -57,6 +57,7 @@ final class Forge1201Client {
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201::register);
         // 1.20.1's blit_screen program (position, uv, colour; matrices, colour modulator, alpha blending) for mods that read GameRenderer.blitShader
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.BlitScreenClient1201::register);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionTexLightmapColorClient1201::register);
         // 1.20.1's tab button sheet, which 1.21.1 ships only as sprites, rebuilt from them on every resource reload
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.TabButtonSheetClient1201::register);
         // Forge 1.18.2 client events and registries (forward stage B): key bindings, tooltip factories, model registry, stitch, level-last

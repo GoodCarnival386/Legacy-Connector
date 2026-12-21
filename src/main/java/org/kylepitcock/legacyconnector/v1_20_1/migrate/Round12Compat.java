@@ -108,11 +108,6 @@ public final class Round12Compat {
         return entity.level() instanceof ServerLevel level ? level : null;
     }
 
-    /** {@code DiggerItem.speed} (1.20.1 protected field: the tier's mining speed, copied in the constructor). */
-    public static float diggerSpeed(DiggerItem item) {
-        return item.getTier().getSpeed();
-    }
-
     /** {@code ServerPlayer.latency} (1.20.1 field kept up to date by the keep-alive): the connection's measured latency. */
     public static int playerLatency(ServerPlayer player) {
         return player.connection == null ? 0 : player.connection.latency();
