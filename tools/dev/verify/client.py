@@ -203,18 +203,29 @@ _FILE_VERSIONS = set(MC_VERSIONS) - {"1.8", "1.9", "1.17"}
 _DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
 
 
-def jar_version(path, root=None):
-    """The Minecraft version a jar is for: the nearest folder named for one (1.2.5, 1_2_5 or 1-2-5; below `root` when given, the root's own name included), else the
-    first version token of the file name; None when neither names one."""
+def folder_version(path, root=None):
+    """The Minecraft version the nearest folder of a jar is named for (1.2.5, 1_2_5 or 1-2-5; below `root` when given, the root's own name
+    included), or None."""
     rel = os.path.relpath(path, os.path.dirname(root)) if root else path
     for part in reversed(re.split(r"[\\/]", rel)[:-1]):
         part = re.sub(r"[_-]", ".", part)  # a folder may spell the version 1_2_5 or 1-2-5
         if part in MC_VERSIONS:
             return part
+    return None
+
+
+def file_version(path):
+    """The Minecraft version a jar's file name names: its first whole dotted number that is one (see MC_VERSIONS), or None."""
     for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
         if m.group(0) in _FILE_VERSIONS:
             return m.group(0)
     return None
+
+
+def jar_version(path, root=None):
+    """The Minecraft version a jar is for: the one its file name names (file_version), else its folder's (folder_version); None when neither
+    names one. The file name comes first: a native jei-1.21.1-... filed in 1.12.2/ beside the legacy jars it serves is a 1.21.1 jar."""
+    return file_version(path) or folder_version(path, root)
 
 
 def version_matches(jar_ver, wanted):
@@ -246,8 +257,9 @@ def find_jar(fragment, roots=None, version=None):
         marked = {h: jar_version(h, r) for h in hits}
         if want:
             tiers = ([h for h in hits if marked[h] and version_matches(marked[h], want)], [h for h in hits if marked[h] is None])
-        else:  # '.': a jar for the host (1.21.1) or one that names no version
-            tiers = ([h for h in hits if marked[h] is None or version_matches(marked[h], "1.21.1")],)
+        else:  # '.': a jar for the host (1.21.1), then one marked nowhere; never one marked for a legacy version (a Forge 1.18 Kotlin for
+            # Forge filed in 1.18.2/)
+            tiers = ([h for h in hits if marked[h] and version_matches(marked[h], "1.21.1")], [h for h in hits if marked[h] is None])
         for tier in tiers:
             if tier:
                 tier = sorted(tier)
