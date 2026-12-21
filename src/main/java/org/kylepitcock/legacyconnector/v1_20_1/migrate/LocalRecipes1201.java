@@ -54,6 +54,7 @@ public final class LocalRecipes1201 {
 
     /** This game runs the server the recipe packet comes from (singleplayer, or the host of a LAN world): false on a dedicated server and a remote client. */
     static boolean localServer() {
+        if (localForTests != null) return localForTests;
         try {
             net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             return server != null && !server.isDedicatedServer();
@@ -61,6 +62,9 @@ public final class LocalRecipes1201 {
             return false;
         }
     }
+
+    /** Tests: answers {@link #localServer} (null asks the running server again). */
+    static volatile Boolean localForTests;
 
     static void clear() {
         WRITTEN.clear();

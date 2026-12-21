@@ -1883,7 +1883,16 @@ public final class InjectionRepair {
         if (at0 == null || !at0.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         String selector = prefix + (re.newName() != null ? re.newName() : name) + re.newDesc();
-        if (MODIFY_VARIABLE.equals(injector)) return headParameter(a, handler, desc, re) ? Outcome.repair(selector, List.of()) : null;
+        if (MODIFY_VARIABLE.equals(injector)) {
+            if (headParameter(a, handler, desc, re)) return Outcome.repair(selector, List.of());
+            // a @ModifyVariable of a value selected by type and ordinal only (no index, name or argsOnly; the handler takes the value alone) where the
+            // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
+            if (ha.length != 1 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
+            AnnotationNode mvAt = singleAt(a);
+            String mvGone = callGone(idx, mvAt);
+            if (mvGone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + mvGone + " the injector hooks is not made there");
+            return Outcome.repair(selector, List.of());
+        }
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
         AnnotationNode at = singleAt(a);
         String gone = callGone(idx, at);

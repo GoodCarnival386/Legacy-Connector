@@ -188,9 +188,9 @@ class NoiseSettings1165Test {
         assertEquals(10, grids.getAsJsonObject("minecraft:monument").get("spacing").getAsInt());
         assertEquals(5, grids.getAsJsonObject("minecraft:monument").get("separation").getAsInt());
         assertEquals(0, grids.getAsJsonObject("minecraft:stronghold").get("count").getAsInt());
-        // 1.16's own village grid keeps 1.21's; a mod structure's grid becomes its structure set, not this
+        // 1.16's own village grid keeps 1.21's; a mod structure's grid is written as given (its set may have another dimension's grid)
         assertNull(grids.get("minecraft:village"));
-        assertNull(grids.get("m:tower"));
+        assertEquals(20, grids.getAsJsonObject("m:tower").get("spacing").getAsInt());
         // settings that keep every 1.16 grid write nothing
         assertNull(NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}"), new DataConverter1201.Stats())
                 .get("data/m/" + NoiseSettings1165.VANILLA_GRIDS_FOLDER + "/other.json"));
