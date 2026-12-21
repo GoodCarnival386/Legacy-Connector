@@ -13,7 +13,9 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * Forge 1.12's share tag on the network form of a stack ({@code ItemStack.OPTIONAL_STREAM_CODEC}, the anonymous {@code ItemStack$1}):
  * a hosted 1.12 item that overrides getNBTShareTag / getShareTag sends that tag, and one that overrides readNBTShareTag keeps what it
- * makes of a received one ({@link org.kylepitcock.legacyconnector.v1_12_2.bridge.ShareTags1122}). Every other stack is untouched.
+ * makes of a received one ({@link org.kylepitcock.legacyconnector.v1_12_2.bridge.ShareTags1122}). Forge 1.7.10's share tag (a hosted 1.7.10
+ * or older item whose getShareTag answers false sends no tag) is applied on the same call
+ * ({@link org.kylepitcock.legacyconnector.v1_7_10.bridge.ShareTags1710}). Every other stack is untouched.
  */
 @Mixin(targets = "net.minecraft.world.item.ItemStack$1")
 public abstract class ItemStackShareTag1122Mixin {
@@ -21,7 +23,8 @@ public abstract class ItemStackShareTag1122Mixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/core/component/PatchedDataComponentMap;asPatch()Lnet/minecraft/core/component/DataComponentPatch;"))
     private DataComponentPatch legacyconnector$shareTag(PatchedDataComponentMap components, Operation<DataComponentPatch> original,
             RegistryFriendlyByteBuf buffer, ItemStack stack) {
-        return org.kylepitcock.legacyconnector.v1_12_2.bridge.ShareTags1122.outgoing(stack, original.call(components));
+        DataComponentPatch sent = org.kylepitcock.legacyconnector.v1_12_2.bridge.ShareTags1122.outgoing(stack, original.call(components));
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.ShareTags1710.outgoing(stack, sent);
     }
 
     @ModifyReturnValue(method = "decode(Lnet/minecraft/network/RegistryFriendlyByteBuf;)Lnet/minecraft/world/item/ItemStack;", at = @At("RETURN"))

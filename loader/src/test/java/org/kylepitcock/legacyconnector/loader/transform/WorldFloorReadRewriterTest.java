@@ -55,6 +55,26 @@ class WorldFloorReadRewriterTest implements Opcodes {
         return n;
     }
 
+    /** {@code int y = 0; [y++;] world.getBlock(x, y, z);} */
+    private static ClassNode readingLocal(boolean changed) {
+        ClassNode n = reading(WORLD, "getBlock", GET, ICONST_0, INVOKEVIRTUAL);
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "test", "(L" + WORLD + ";III)V", null, null);
+        m.visitInsn(ICONST_0);
+        m.visitVarInsn(ISTORE, 4);
+        if (changed) m.visitIincInsn(4, 1);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ILOAD, 1);
+        m.visitVarInsn(ILOAD, 4);
+        m.visitVarInsn(ILOAD, 3);
+        m.visitMethodInsn(INVOKEVIRTUAL, WORLD, "getBlock", GET, false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        m.maxStack = 4;
+        m.maxLocals = 5;
+        n.methods.set(0, m);
+        return n;
+    }
+
     private static List<String> calls(ClassNode n) {
         List<String> out = new ArrayList<>();
         for (AbstractInsnNode i : n.methods.get(0).instructions) {
@@ -72,6 +92,18 @@ class WorldFloorReadRewriterTest implements Opcodes {
         ClassNode meta = reading(ACCESS, "getBlockMetadata", "(III)I", ICONST_0, INVOKEINTERFACE);
         assertEquals(1, WorldFloorReadRewriter.apply(meta, hierarchy(), LegacyVersion.V1_7_10));
         assertEquals(List.of("BuildHeight.floorMeta(L" + ACCESS + ";III)I"), calls(meta));
+    }
+
+    @Test
+    void anAirCheckAndALocalHoldingZeroAreFloorReadsToo() {
+        ClassNode air = reading(WORLD, "isAirBlock", "(III)Z", ICONST_0, INVOKEVIRTUAL);
+        assertEquals(1, WorldFloorReadRewriter.apply(air, hierarchy(), LegacyVersion.V1_7_10));
+        assertEquals(List.of("BuildHeight.floorAir(L" + ACCESS + ";III)Z"), calls(air));
+
+        ClassNode local = readingLocal(false);
+        assertEquals(1, WorldFloorReadRewriter.apply(local, hierarchy(), LegacyVersion.V1_7_10));
+        assertEquals(List.of("BuildHeight.floorBlock(L" + ACCESS + ";III)L" + BLOCK + ";"), calls(local));
+        assertEquals(0, WorldFloorReadRewriter.apply(readingLocal(true), hierarchy(), LegacyVersion.V1_7_10), "a counter that moved on from 0");
     }
 
     @Test

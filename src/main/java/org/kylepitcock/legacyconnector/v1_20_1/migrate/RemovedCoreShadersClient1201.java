@@ -38,15 +38,19 @@ public final class RemovedCoreShadersClient1201 {
         }
     }
 
-    /** The call row's helper for {@code getBlockShader()}: the program, or vanilla's solid block program (same format) when it did not load. */
+    /**
+     * The call row's helper for {@code getBlockShader()}: the program, or vanilla's solid block program (same format) when it did not load or while
+     * an Iris shader pack replaces the core shaders ({@link LayerPrograms1201}).
+     */
     public static ShaderInstance block() {
-        ShaderInstance current = block;
-        return current != null ? current : GameRenderer.getRendertypeSolidShader();
+        return LayerPrograms1201.pick(block, GameRenderer::getRendertypeSolidShader);
     }
 
-    /** The call row's helper for {@code getNewEntityShader()}: the program, or vanilla's translucent entity program (same format) when it did not load. */
+    /**
+     * The call row's helper for {@code getNewEntityShader()}: the program, or vanilla's translucent entity program (same format) when it did not load
+     * or while an Iris shader pack replaces the core shaders ({@link LayerPrograms1201}).
+     */
     public static ShaderInstance newEntity() {
-        ShaderInstance current = newEntity;
-        return current != null ? current : GameRenderer.getRendertypeEntityTranslucentShader();
+        return LayerPrograms1201.pick(newEntity, GameRenderer::getRendertypeEntityTranslucentShader);
     }
 }
