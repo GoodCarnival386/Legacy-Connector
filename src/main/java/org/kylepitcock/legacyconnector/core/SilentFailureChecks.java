@@ -61,6 +61,8 @@ public final class SilentFailureChecks {
         check("1.7.10 entity tracker: an entity removed this tick can still be looked up", this::trackerRemovedEntity);
         check("oredict: an ore name registered for (id, damage) tags only that subtype", this::oreTagsPerSubtype);
         check("1.20.1 commands: a translated result consumer gets the parsed context of the command that ran", this::commandResultContext);
+        check("1.20.1 packs: a translated write of Pack.required replaces the pack's selection record", this::packSelectionWrite);
+        check("1.20.1 registries: a translated read of MappedRegistry.toId sees the registry's ids", this::registryToId);
         LOG.info("SILENT FAILURE CHECKS: {} passed, {} failed", passed, failures.size());
         for (String f : failures) LOG.error("SILENT FAILURE CHECK FAILED: {}", f);
         if (Flags.SELF_TEST_FAIL_FAST.on() && !failures.isEmpty()) {
@@ -149,6 +151,54 @@ public final class SilentFailureChecks {
                 });
         server.getCommands().performPrefixedCommand(source, CONTEXT_PROBE_COMMAND);
         return contextProblems(calls[0], seen.get());
+    }
+
+    /**
+     * A mod's {@code @Mutable @Accessor} write of 1.20.1's {@code Pack.required} is translated to {@code RemovedCalls1201.setPackRequired}, which replaces
+     * the pack's {@code PackSelectionConfig} through the layer's PackSelectionAccess1201 mixin. Flips {@code required} of an available pack through that
+     * path, reads the record back, and writes the old value back the same way: a mixin that did not apply throws (ClassCastException) or leaves the
+     * record as it was.
+     */
+    private List<String> packSelectionWrite() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var packs = server.getPackRepository().getAvailablePacks();
+        if (packs.isEmpty()) return List.of("no available pack to write to");
+        net.minecraft.server.packs.repository.Pack pack = packs.iterator().next();
+        net.minecraft.server.packs.PackSelectionConfig before = pack.selectionConfig();
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.setPackRequired(pack, !before.required());
+        net.minecraft.server.packs.PackSelectionConfig written = pack.selectionConfig();
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.RemovedCalls1201.setPackRequired(pack, before.required());
+        return packSelectionProblems(before, written, pack.selectionConfig());
+    }
+
+    /**
+     * A mod's read of 1.20.1's {@code MappedRegistry.toId} is translated to {@code RegistryInternals1201.toId}, a view over
+     * the 1.21.1 map through the layer's MappedRegistryToIdAccess1201 mixin. Read-only: the view must give the item registry's own id of an item.
+     */
+    private List<String> registryToId() {
+        var registry = (net.minecraft.core.MappedRegistry<net.minecraft.world.item.Item>) BuiltInRegistries.ITEM;
+        var view = org.kylepitcock.legacyconnector.v1_20_1.migrate.RegistryInternals1201.toId(registry);
+        return toIdProblems(BuiltInRegistries.ITEM.getId(net.minecraft.world.item.Items.STONE), view.getInt(net.minecraft.world.item.Items.STONE),
+                BuiltInRegistries.ITEM.size(), view.size());
+    }
+
+    /** What is wrong with the view's answer (empty: the registry's id of the probe item and the registry's size). */
+    static List<String> toIdProblems(int id, int viewId, int size, int viewSize) {
+        List<String> out = new ArrayList<>();
+        if (viewId != id) out.add("the view gave id " + viewId + ", the registry " + id);
+        if (viewSize != size) out.add("the view holds " + viewSize + " entries, the registry " + size);
+        return out;
+    }
+
+    /** What is wrong with a flip of {@code required} and its undo (empty: only {@code required} changed, and the undo gave the old record back). */
+    static List<String> packSelectionProblems(net.minecraft.server.packs.PackSelectionConfig before, net.minecraft.server.packs.PackSelectionConfig written,
+            net.minecraft.server.packs.PackSelectionConfig restored) {
+        List<String> out = new ArrayList<>();
+        if (written.required() == before.required()) out.add("the write left required at " + before.required() + ": PackSelectionAccess1201 did not apply");
+        else if (written.defaultPosition() != before.defaultPosition() || written.fixedPosition() != before.fixedPosition())
+            out.add("the write changed more than required: " + before + " became " + written);
+        if (!restored.equals(before)) out.add("writing the old value back gave " + restored + ", not " + before);
+        return out;
     }
 
     /** What is wrong with what the consumer got (empty: one call with the parsed context of the probe command). */

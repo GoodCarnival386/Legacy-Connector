@@ -242,6 +242,8 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 
 **Where do I put the mods?** Each legacy version has its own folder, see Installation above.
 
+**Can I mix mods from different Minecraft versions in one pack?** Yes, that is what it is for. A 1.7.10 mod, a 1.12.2 mod, a Forge 1.20.1 mod and modern NeoForge 1.21.1 mods can all be installed at once, each legacy jar in the folder of its own version. They share one world, and they meet through the modern game: items, fluids and energy move between them through NeoForge capabilities (pipes, cables and machines of one version connect to those of another), ore dictionary names become tags, and recipes become data-pack recipes that any mod's items can take part in. What does not cross versions is one mod calling another mod's code: an addon needs its parent mod from the same Minecraft version, and a library a mod requires (for example CodeChickenLib or CoFHCore) has to be the build for that mod's version. Install only one version of the same mod.
+
 **Will mod X work?** Check the compatibility site. After a launch, `logs/legacyconnector-report.txt` lists each legacy jar, what was detected, and any references that could not be translated or are only stubbed. Mods that only patch the old engine are skipped on purpose, and coremods that patch Minecraft's own classes are only partly supported (see above).
 
 **Does it work on a dedicated server?** Yes. Legacy mods run on a dedicated server too; client-only mods are skipped there.

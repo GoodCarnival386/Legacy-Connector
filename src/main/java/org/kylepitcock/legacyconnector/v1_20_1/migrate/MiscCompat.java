@@ -36,6 +36,14 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 public final class MiscCompat {
     private MiscCompat() {}
 
+    /**
+     * DFU 6's {@code Codec.optionalField(name, codec)} (1.20.1): a value that fails to parse reads as absent. DFU 7 made the two-argument form strict and
+     * added a {@code lenient} flag; the old behaviour is the lenient one.
+     */
+    public static <F> com.mojang.serialization.MapCodec<java.util.Optional<F>> optionalField(String name, com.mojang.serialization.Codec<F> codec) {
+        return com.mojang.serialization.Codec.optionalField(name, codec, true);
+    }
+
     /** {@code PackResources.location()} of a pack written for 1.20.1, which only has {@code packId()}. */
     /**
      * {@code StringRepresentable.fromEnum(Enum::values)}: a mod that copies vanilla's own pattern for {@code ArmorMaterials} (Brutality) hands in the values of the

@@ -1304,6 +1304,10 @@ net/neoforged/neoforge/client/model/data/MultipartModelData	builder	()Lorg/kylep
 net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	Round12Compat	doEnchantDamageEffects
 net/minecraft/client/gui/components/EditBox	moveCursorToEnd	()V	Round12ClientCompat	moveCursorToEnd
 net/minecraft/client/gui/components/EditBox	moveCursor	(I)V	Round12ClientCompat	moveCursor
+# EditBox.shiftPressed (1.14-1.20.1; 1.20.2 made it the boolean of the four cursor moves above): kept per box, set by keyPressed as before
+# (EditBoxShiftPressed1201Mixin) and read by the old one-argument moves
+net/minecraft/client/gui/components/EditBox	$get$shiftPressed	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/EditBoxShift1201	shiftPressed	-
+net/minecraft/client/gui/components/EditBox	$set$shiftPressed	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/EditBoxShift1201	setShiftPressed	-
 net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	=args	Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,0,1	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
 net/minecraft/world/entity/LivingEntity	dropAllDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V
@@ -2498,7 +2502,7 @@ net/minecraft/client/renderer/entity/ItemFrameRenderer	renderNameTag	(Lnet/minec
 net/minecraft/recipebook/PlaceRecipe	placeRecipe	(IIILnet/minecraft/world/item/crafting/Recipe;Ljava/util/Iterator;I)V	=args	0,1,2,AbstractGaps1201.recipeHolder@3,4,5	(IIILnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/Iterator;I)V
 # a vanilla packet carried inside a mod packet by its numeric id (CreativeCore's packet field type): since 1.20.5 the play protocol's codec writes and reads it with its own id
 net/minecraft/network/ConnectionProtocol	getProtocolForPacket	(Lnet/minecraft/network/protocol/Packet;)Lnet/minecraft/network/ConnectionProtocol;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	protocolOf	-
-net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	packetId	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;
+net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)I	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	packetIdInt	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)I
 net/minecraft/network/ConnectionProtocol	createPacket	(Lnet/minecraft/network/protocol/PacketFlow;ILnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/network/protocol/Packet;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	createPacket	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;ILnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/network/protocol/Packet;
 net/minecraft/network/protocol/Packet	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	write	(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/FriendlyByteBuf;)V
 # EntityFlagsPredicate.Builder's Boolean fields (Optional<Boolean> since 1.20.5) read and written by a mod's builder subclass (LootJS)
@@ -2570,5 +2574,24 @@ com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
 # a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
 net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
 com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-
+# mixin accessors and invokers of members 1.21.1 reshaped (probe of the top 1.20.1 mods, 2026-12-21; the helpers serve plain calls and accesses too)
+# EnchantmentMenu.getEnchantmentList gained the registries (1.20.5); a zip pack's FilePackResources.zipFile is opened through its shared zip access (1.20.2)
+net/minecraft/world/inventory/EnchantmentMenu	getEnchantmentList	(Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enchantmentList
+net/minecraft/server/packs/FilePackResources	$get$zipFile	()Ljava/util/zip/ZipFile;	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackInternals1192	zipFile	-
+# Pack.required / defaultPosition / fixedPosition became one PackSelectionConfig record (1.20.5): a write replaces the record (PackSelectionAccess1201)
+net/minecraft/server/packs/repository/Pack	$set$required	(Z)V	RemovedCalls1201	setPackRequired	-
+net/minecraft/server/packs/repository/Pack	$set$defaultPosition	(Lnet/minecraft/server/packs/repository/Pack$Position;)V	RemovedCalls1201	setPackDefaultPosition	-
+net/minecraft/server/packs/repository/Pack	$set$fixedPosition	(Z)V	RemovedCalls1201	setPackFixedPosition	-
+# ClientLevel.addEntity(id, entity) (1.20.2: the entity's own id): the entity that held the id leaves first
+net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/entity/Entity;)V	CallGapsClient1201	addEntity	-
 # Forge's ITeleporter.getPortalInfo default on the vanilla PortalForcer (NeoForge 1.21.1: no ITeleporter): a forcer that is a teleporter answers, else the default function
 net/minecraft/world/level/portal/PortalForcer	getPortalInfo	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	ApiCompat	portalForcerInfo	(Lnet/minecraft/world/level/portal/PortalForcer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;
+# Forge 1.20.1 still adds Minecraft.getSearchTreeManager() (1.19.3 made the vanilla field private): the layer's search registry
+net/minecraft/client/Minecraft	getSearchTreeManager	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry	searchTreeManager	(Lnet/minecraft/client/Minecraft;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry;
+# MappedRegistry internals a library edits directly to take an entry out again: holdersInOrder (a cache 1.21.1 no longer keeps) and toId
+# (Object2IntMap in 1.20.1, Reference2IntMap in 1.21.1, both identity-keyed)
+net/minecraft/core/MappedRegistry	$get$holdersInOrder	()Ljava/util/List;	RegistryInternals1201	holdersInOrder	-
+net/minecraft/core/MappedRegistry	$set$holdersInOrder	(Ljava/util/List;)V	RegistryInternals1201	setHoldersInOrder	-
+net/minecraft/core/MappedRegistry	$get$toId	()Lit/unimi/dsi/fastutil/objects/Object2IntMap;	RegistryInternals1201	toId	-
+# DFU 6 Codec.optionalField(name, codec): lenient (a value that fails to parse reads as absent)
+com/mojang/serialization/Codec	optionalField	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/MapCodec;	MiscCompat	optionalField	-
