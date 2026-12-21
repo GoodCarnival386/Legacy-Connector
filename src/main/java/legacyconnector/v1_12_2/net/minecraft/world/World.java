@@ -401,18 +401,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Server thread: forgets generator-spawned entities that joined the level (they are in the list now) or were removed. */
     private void mcc$pruneGenerated() {
+        long now = mcc$liveLevel() instanceof ServerLevel s ? s.getServer().getTickCount() : 0L;
+        // an entity whose chunk never joined the level (the proto chunk was dropped or regenerated: its entities are lost without being removed)
+        // would stand in the list for ever and fill the caps of mods that count by it: forgotten after a minute
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> gone = e -> e.isRemoved() || e.isAddedToLevel() || now - mcc$generatedAt.getOrDefault(e, now) > 1200L;
         if (!mcc$generatedByChunk.isEmpty()) {
             mcc$generatedByChunk.values().removeIf(list -> {
-                list.removeIf(e -> e.isRemoved() || e.isAddedToLevel());
+                list.removeIf(gone::test);
                 return list.isEmpty();
             });
         }
-        if (mcc$generated.isEmpty()) return;
+        if (mcc$generated.isEmpty()) {
+            mcc$generatedAt.clear();
+            return;
+        }
         mcc$generated.removeIf(e -> {
             var m = e.mcc$modern();
-            return m == null || m.isRemoved() || m.isAddedToLevel();
+            return m == null || gone.test(m);
         });
+        mcc$generatedAt.keySet().removeIf(gone::test);
     }
+
+    /** The server tick each generator-spawned entity was added at (see mcc$pruneGenerated). */
+    private final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.entity.Entity, Long> mcc$generatedAt = new java.util.concurrent.ConcurrentHashMap<>();
     private long mcc$entityListKey = Long.MIN_VALUE;
     private List<TileEntity> mcc$tileList;
     private long mcc$tileListKey = Long.MIN_VALUE;
@@ -1916,6 +1927,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             rememberGenerated(modern);
             if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) {
                 mcc$generated.add(entity);
+                if (acc() instanceof net.minecraft.server.level.WorldGenRegion gr) mcc$generatedAt.put(modern, (long) gr.getServer().getTickCount());
                 mcc$generatedByChunk.computeIfAbsent(modern.chunkPosition().toLong(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(modern);
             }
         }

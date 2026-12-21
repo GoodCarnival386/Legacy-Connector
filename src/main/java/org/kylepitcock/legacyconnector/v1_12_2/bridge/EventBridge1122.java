@@ -672,12 +672,12 @@ public final class EventBridge1122 {
         // a player throws an item out: posted before the item entity is spawned, as Forge 1.12 did (mods look for items next to it, e.g. to revive a tamed mob)
         bus.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {
             boolean listeners = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent.class);
-            if (LOG.isDebugEnabled()) LOG.debug("ItemTossEvent: legacy listeners={}, legacy player={}", listeners, player(e.getPlayer()) != null);
+            if (listeners && LOG.isInfoEnabled()) LOG.info("ItemTossEvent for {}: legacy player={}", e.getEntity().getItem(), player(e.getPlayer()) != null);
             if (!listeners || player(e.getPlayer()) == null) return;
             if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item)) return;
             var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent(item, player(e.getPlayer()));
             boolean canceled = post(legacy);
-            if (LOG.isDebugEnabled()) LOG.debug("ItemTossEvent: canceled by a legacy handler={}", canceled);
+            if (LOG.isInfoEnabled()) LOG.info("ItemTossEvent: canceled by a legacy handler={}", canceled);
             if (canceled) e.setCanceled(true);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) -> {

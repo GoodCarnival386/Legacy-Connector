@@ -17,7 +17,7 @@ function nbRun(label, fn) { try { fn(); } catch (e) { nbOut(label + " threw " + 
 function nbLegacy(e) {
   try {
     var w = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(e);
-    return w.getClass().getName() + " item=" + w.getItem() + " dead=" + w.isDead + " age=" + w.age;
+    return w.getClass().getName() + " item=" + w.getItem() + " displayName=[" + w.getItem().getDisplayName() + "] dimension=" + w.dimension + " dead=" + w.isDead + " age=" + w.age;
   } catch (x) { return "unreadable " + x; }
 }
 if (tick == 20) nbRun("platform", function () {
@@ -38,8 +38,10 @@ if (tick == 60 && nbPlayer != null) nbRun("toss", function () {
   var stack = new (Java.type("net.minecraft.world.item.ItemStack"))(Items.DIAMOND_SWORD);
   stack.set(Java.type("net.minecraft.core.component.DataComponents").CUSTOM_NAME, Java.type("net.minecraft.network.chat.Component").literal("Netherbane"));
   nbT0 = tick;
-  var item = nbPlayer.drop(stack, true); // the two-argument drop is the one that posts ItemTossEvent (CommonHooks.onPlayerTossEvent)
-  nbOut("drop returned " + item);
+  var inv = nbPlayer.getInventory();
+  inv.setItem(inv.selected, stack);
+  var item = nbPlayer.drop(true); // the Q key: ServerPlayer.drop(boolean) posts ItemTossEvent (CommonHooks.onPlayerTossEvent)
+  nbOut("drop returned " + item + (item ? " legacy: " + nbLegacy(item) : ""));
 });
 if (nbT0 > 0 && (tick - nbT0) % 100 == 0 && tick - nbT0 <= 900) nbRun("census", function () {
   var lvl = nbPlayer.level(), p = nbPlayer.blockPosition();
