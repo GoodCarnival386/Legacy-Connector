@@ -354,6 +354,11 @@ public final class RemovedCalls1201 {
         return java.util.Optional.ofNullable(value);
     }
 
+    /** {@code ItemStackLinkedSet.hashStackAndTag(stack)}: the hash of the item and its data, 1.21.1's components standing for the tag (0 for null). */
+    public static int hashStackAndTag(@javax.annotation.Nullable net.minecraft.world.item.ItemStack stack) {
+        return net.minecraft.world.item.ItemStack.hashItemAndComponents(stack);
+    }
+
     /** {@code LocationPredicate.inStructure(ResourceKey)}: a predicate on the structure registered under the key. */
     public static net.minecraft.advancements.critereon.LocationPredicate inStructure(net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure> key) {
         var structure = MigrateContext.provider().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key);
@@ -662,4 +667,87 @@ public final class RemovedCalls1201 {
     public static net.minecraft.world.level.Level levelOf(net.minecraft.world.entity.Entity entity) {
         return entity.level();
     }
+    /** 1.20.1's {@code AdvancementRewards.getRecipes()}: the recipe ids as an array; 1.21.1 keeps them as a list ({@code recipes()}). */
+    public static net.minecraft.resources.ResourceLocation[] advancementRecipes(net.minecraft.advancements.AdvancementRewards rewards) {
+        return rewards.recipes().toArray(new net.minecraft.resources.ResourceLocation[0]);
+    }
+
+    /**
+     * 1.20.1's {@code PlayerList.respawn(player, keepEverything)}. Vanilla passed {@code true} only for the return from the End (the player changes
+     * dimension and keeps everything) and {@code false} after death; 1.21.1 adds that as the removal reason, and its own two callers pair the flag with
+     * {@code CHANGED_DIMENSION} and {@code KILLED} the same way.
+     */
+    public static ServerPlayer respawn(net.minecraft.server.players.PlayerList list, ServerPlayer player, boolean keepEverything) {
+        return list.respawn(player, keepEverything, keepEverything ? Entity.RemovalReason.CHANGED_DIMENSION : Entity.RemovalReason.KILLED);
+    }
+
+    /**
+     * 1.20.1's {@code CommandSourceStack.withCallback(ResultConsumer)}: 1.21.1 reports a command's result through a {@code CommandResultCallback}
+     * (success, result) instead. The consumer gets the context of the command that ran, as in 1.20.1: 1.21.1's {@code ExecuteCommand} still hands it to
+     * {@code ExecutionCommandSource.resultConsumer()}, which calls the callback, and {@link #withCommandContext} keeps it for the call. Where 1.21.1
+     * fires the callback without a parsed command (a fork that failed before it ran, a function's return), the context holds only the source stack.
+     */
+    public static net.minecraft.commands.CommandSourceStack withCallback(net.minecraft.commands.CommandSourceStack stack,
+            com.mojang.brigadier.ResultConsumer<net.minecraft.commands.CommandSourceStack> consumer) {
+        if (consumer == null) return stack.withCallback(net.minecraft.commands.CommandResultCallback.EMPTY);
+        // the source the consumer sees is the stack it was set on (1.20.1 handed it the context of the command run with this stack)
+        java.util.concurrent.atomic.AtomicReference<net.minecraft.commands.CommandSourceStack> self = new java.util.concurrent.atomic.AtomicReference<>(stack);
+        net.minecraft.commands.CommandSourceStack withIt = stack.withCallback((success, result) -> {
+            com.mojang.brigadier.context.CommandContext<?> ran = RUNNING_COMMAND.get();
+            @SuppressWarnings("unchecked")
+            com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> ctx = ran != null && ran.getSource() instanceof net.minecraft.commands.CommandSourceStack
+                    ? (com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack>) ran : sourceContext(self.get());
+            consumer.onCommandComplete(ctx, success, result);
+        });
+        self.set(withIt);
+        return withIt;
+    }
+
+    /** The context of the command whose result is being reported right now (set only while 1.21.1's result consumer runs). */
+    private static final ThreadLocal<com.mojang.brigadier.context.CommandContext<?>> RUNNING_COMMAND = new ThreadLocal<>();
+
+    /**
+     * Wraps 1.21.1's command result consumer ({@code ExecutionCommandSource.resultConsumer()}, which passes the result on to the source's callback) so
+     * a legacy consumer set through {@link #withCallback} sees the parsed context of the command, as 1.20.1's dispatcher handed it over.
+     */
+    public static <S> com.mojang.brigadier.ResultConsumer<S> withCommandContext(com.mojang.brigadier.ResultConsumer<S> original) {
+        return (ctx, success, result) -> {
+            com.mojang.brigadier.context.CommandContext<?> outer = RUNNING_COMMAND.get();
+            RUNNING_COMMAND.set(ctx);
+            try {
+                original.onCommandComplete(ctx, success, result);
+            } finally {
+                if (outer == null) RUNNING_COMMAND.remove();
+                else RUNNING_COMMAND.set(outer);
+            }
+        };
+    }
+
+    /** A command context holding only its source (no input, arguments or nodes). */
+    static <S> com.mojang.brigadier.context.CommandContext<S> sourceContext(S source) {
+        return new com.mojang.brigadier.context.CommandContext<>(source, "", java.util.Map.of(), null, null, java.util.List.of(),
+                com.mojang.brigadier.context.StringRange.at(0), null, null, false);
+    }
+    /** A write of 1.20.1's {@code Pack.required}: the pack's selection config with only that value changed (see PackSelectionAccess1201). */
+    public static void setPackRequired(net.minecraft.server.packs.repository.Pack pack, boolean required) {
+        net.minecraft.server.packs.PackSelectionConfig c = pack.selectionConfig();
+        selection(pack, new net.minecraft.server.packs.PackSelectionConfig(required, c.defaultPosition(), c.fixedPosition()));
+    }
+
+    /** A write of 1.20.1's {@code Pack.defaultPosition}. */
+    public static void setPackDefaultPosition(net.minecraft.server.packs.repository.Pack pack, net.minecraft.server.packs.repository.Pack.Position position) {
+        net.minecraft.server.packs.PackSelectionConfig c = pack.selectionConfig();
+        selection(pack, new net.minecraft.server.packs.PackSelectionConfig(c.required(), position, c.fixedPosition()));
+    }
+
+    /** A write of 1.20.1's {@code Pack.fixedPosition}. */
+    public static void setPackFixedPosition(net.minecraft.server.packs.repository.Pack pack, boolean fixed) {
+        net.minecraft.server.packs.PackSelectionConfig c = pack.selectionConfig();
+        selection(pack, new net.minecraft.server.packs.PackSelectionConfig(c.required(), c.defaultPosition(), fixed));
+    }
+
+    private static void selection(net.minecraft.server.packs.repository.Pack pack, net.minecraft.server.packs.PackSelectionConfig config) {
+        ((org.kylepitcock.legacyconnector.mixin.PackSelectionAccess1201) pack).legacyconnector$setSelectionConfig(config);
+    }
+
 }

@@ -124,6 +124,42 @@ public final class NoiseSettings1165 {
         return p.getOrThrow(key).value();
     }
 
+    /** The game presets whose router 1.16 settings borrow ({@link #preset}). */
+    private static final java.util.List<net.minecraft.resources.ResourceKey<NoiseGeneratorSettings>> PRESETS = java.util.List.of(NoiseGeneratorSettings.OVERWORLD,
+            NoiseGeneratorSettings.AMPLIFIED, NoiseGeneratorSettings.LARGE_BIOMES, NoiseGeneratorSettings.NETHER, NoiseGeneratorSettings.CAVES,
+            NoiseGeneratorSettings.END, NoiseGeneratorSettings.FLOATING_ISLANDS);
+
+    /**
+     * {@code value} with the router and surface rule of the world's own preset when it borrowed them from the game's built-in preset ({@link #preset}
+     * reads the built-in registries, as a mod builds its settings in code before any world exists). The built-in router's density functions and
+     * noises are holders of that registry set: a generator holding them directly cannot be written into the world's level.dat ("is not valid in
+     * current registry set": the world's generation settings were not saved and the world could not be opened again). Other settings are returned
+     * as they are.
+     */
+    public static NoiseGeneratorSettings rebind(NoiseGeneratorSettings value, net.minecraft.core.HolderLookup.Provider world) {
+        if (value == null || world == null) return value;
+        var lookup = world.lookup(net.minecraft.core.registries.Registries.NOISE_SETTINGS).orElse(null);
+        if (lookup == null) return value;
+        for (var key : PRESETS) {
+            NoiseGeneratorSettings builtin;
+            try {
+                builtin = preset(key);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (builtin.noiseRouter() != value.noiseRouter()) continue;
+            var own = lookup.get(key).orElse(null);
+            if (own == null || own.value().noiseRouter() == value.noiseRouter()) return value;
+            NoiseGeneratorSettings made = new NoiseGeneratorSettings(value.noiseSettings(), value.defaultBlock(), value.defaultFluid(), own.value().noiseRouter(),
+                    own.value().surfaceRule(), value.spawnTarget(), value.seaLevel(), value.disableMobGeneration(), value.aquifersEnabled(), value.oreVeinsEnabled(),
+                    value.useLegacyRandomSource());
+            int[] bedrock = BEDROCK.get(value);
+            if (bedrock != null) BEDROCK.put(made, bedrock);
+            return made;
+        }
+        return value;
+    }
+
     private static boolean stone(net.minecraft.world.level.block.state.BlockState block) {
         return block != null && block.is(net.minecraft.world.level.block.Blocks.STONE);
     }

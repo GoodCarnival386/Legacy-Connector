@@ -128,4 +128,39 @@ public final class ProbeGaps1192 {
     public static boolean clientLightReady(LevelChunk chunk) {
         return true;
     }
+
+    private static volatile java.lang.reflect.Field tagsProviderKey;
+
+    /**
+     * {@code TagsProvider.registry} (1.19.2 held the registry; 1.19.3 keeps its key and a lookup future): the built-in registry of that key, or null for a
+     * data-driven registry, which has no built-in instance.
+     */
+    @Nullable
+    public static Registry<?> tagsProviderRegistry(net.minecraft.data.tags.TagsProvider<?> provider) {
+        try {
+            java.lang.reflect.Field f = tagsProviderKey;
+            if (f == null) {
+                f = net.minecraft.data.tags.TagsProvider.class.getDeclaredField("registryKey");
+                f.setAccessible(true);
+                tagsProviderKey = f;
+            }
+            net.minecraft.resources.ResourceKey<?> key = (net.minecraft.resources.ResourceKey<?>) f.get(provider);
+            return key == null ? null : net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key.location());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static volatile com.google.common.collect.ImmutableList<net.minecraft.sounds.SoundEvent> goatHornSounds;
+
+    /** {@code SoundEvents.GOAT_HORN_SOUND_VARIANTS} as 1.19.2 had it: the sound events of the goat horn variants (1.21.1 keeps holders of them). */
+    public static com.google.common.collect.ImmutableList<net.minecraft.sounds.SoundEvent> goatHornSounds() {
+        com.google.common.collect.ImmutableList<net.minecraft.sounds.SoundEvent> out = goatHornSounds;
+        if (out == null) {
+            com.google.common.collect.ImmutableList.Builder<net.minecraft.sounds.SoundEvent> b = com.google.common.collect.ImmutableList.builder();
+            for (net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> h : net.minecraft.sounds.SoundEvents.GOAT_HORN_SOUND_VARIANTS) b.add(h.value());
+            goatHornSounds = out = b.build();
+        }
+        return out;
+    }
 }

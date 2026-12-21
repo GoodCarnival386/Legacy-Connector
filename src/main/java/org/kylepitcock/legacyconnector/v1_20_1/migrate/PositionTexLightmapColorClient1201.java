@@ -33,9 +33,14 @@ public final class PositionTexLightmapColorClient1201 {
 
     /**
      * The call row's helper for {@code GameRenderer.getPositionTexLightmapColorShader()}: the program, or (when it did not load) the 1.16.5
-     * instance of the same files (no blending of its own), or as a last resort vanilla's position_tex_color program (APPROXIMATION: its third
-     * attribute is the colour, so the draw's colours would be wrong).
+     * instance of the same files (no blending of its own), or as a last resort vanilla's position_tex_color program (the same code; a draw in this
+     * format is then repacked without the lightmap, {@link LightmapColorDraws1201}, as it is under a shader pack).
      */
+    /** The program when it loaded (the draw path tells it from vanilla's). */
+    static ShaderInstance loaded() {
+        return shader;
+    }
+
     public static ShaderInstance get() {
         ShaderInstance current = shader;
         if (current != null) return current;

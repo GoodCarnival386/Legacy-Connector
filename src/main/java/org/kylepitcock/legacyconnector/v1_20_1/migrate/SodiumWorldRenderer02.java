@@ -50,6 +50,15 @@ public final class SodiumWorldRenderer02 {
         call(x, z, false);
     }
 
+    /**
+     * {@code scheduleRebuildForChunk(x, y, z, important)} (Sodium 0.2-0.4): the section is marked dirty on the level renderer, which Sodium hooks to
+     * schedule its own rebuild (and vanilla rebuilds without Sodium). {@code important} only asked for an earlier rebuild.
+     */
+    public void scheduleRebuildForChunk(int x, int y, int z, boolean important) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.levelRenderer != null) mc.levelRenderer.setSectionDirty(x, y, z);
+    }
+
     private void call(int x, int z, boolean add) {
         if (!resolve()) {
             return;

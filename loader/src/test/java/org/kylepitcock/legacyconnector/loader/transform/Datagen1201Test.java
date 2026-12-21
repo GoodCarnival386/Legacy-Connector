@@ -915,4 +915,21 @@ class Datagen1201Test implements Opcodes {
         for (var in : clinit.instructions) ops.add(in.getOpcode());
         assertEquals(List.of(ACONST_NULL, DUP, LDC, POP, POP, PUTSTATIC, NEW, DUP, INVOKESPECIAL, POP, RETURN), ops);
     }
+
+    /**
+     * The pass runs after the class remap: a class extending a Forge run-time class extends its NeoForge successor or the layer's facade by then. Such a
+     * class implementing a mod interface that only looks like data generation by name is still a run-time class (it was shelled when the guard knew only
+     * Forge's own package).
+     */
+    @Test
+    void aClassExtendingARemappedForgeClassIsNotShelledForAnInterfaceName() {
+        for (String sup : List.of("net/neoforged/neoforge/client/model/BakedModelWrapper", "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityProvider")) {
+            ClassNode n = cls("m/client/WrappedModel", sup);
+            n.interfaces = new java.util.ArrayList<>(List.of("m/datagen/ModelStateProvider"));
+            method(n, ACC_PUBLIC, "quads", "()Ljava/lang/Object;", null, null);
+            Datagen1201.apply(List.of(n));
+            assertEquals(sup, n.superName, sup);
+            assertEquals(1L, n.methods.stream().filter(x -> x.name.equals("quads")).count(), sup);
+        }
+    }
 }

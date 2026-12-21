@@ -45,3 +45,7 @@ net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension.getBuffer()Ln
 net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modListIsLoaded
 # Forge 36: a world type's "Customize" screen, kept with the type (ForgeWorldType1165.registerEditor)
 net/neoforged/neoforge/client/ForgeWorldTypeScreens.registerFactory(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165;Lorg/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165.registerEditor
+# Forge 36 ModFile.findResource(String): one slash-separated path (Forge 37: the segments, findResource(String...))
+net/neoforged/fml/loading/moddiscovery/ModFile.findResource(Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modFileFindResource
+# Forge 36 RegistryObject.of(name, Supplier<Class>) (Forge 37 kept only the class forms): the registry of the supplied entry class
+net/neoforged/neoforge/registries/DeferredHolder.create(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.registryObjectOf

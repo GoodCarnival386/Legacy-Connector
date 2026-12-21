@@ -125,6 +125,7 @@ net/minecraft/client/renderer/MultiBufferSource	immediate	(Lorg/kylepitcock/lega
 net/minecraft/client/renderer/MultiBufferSource	immediateWithBuffers	(Ljava/util/Map;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediateWithBuffers
 net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	ClientCompat	renderPart
 net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V@special	=colour	-	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+net/minecraft/client/model/geom/ModelPart	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	=args	0,1,2,3,ClientCompat.packColor@4+5+6+7	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	ClientCompat	renderToBuffer
 net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V@special	=colour	-	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 net/minecraft/client/gui/components/EditBox	tick	()V	ClientCompat	editBoxTick
@@ -515,6 +516,8 @@ net/minecraft/world/item/crafting/Ingredient	<init>	(Ljava/util/Set;Lnet/minecra
 net/minecraft/world/item/crafting/Ingredient	<init>	(Lnet/minecraft/world/item/ItemStack;)V	=args	RoundCompat.strictCustom@0	(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V
 net/minecraft/world/item/crafting/Ingredient	of	(Lnet/minecraft/nbt/CompoundTag;[Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/crafting/Ingredient;	RoundCompat	partialIngredient	-
 net/minecraft/server/packs/repository/Pack	readMetaAndCreate	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;Lnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack;	RoundCompat	readMetaAndCreate	-
+# 1.20.1 Pack.resources: a one-method open(id) supplier (Pack.ResourcesSupplier is LegacyResourcesSupplier to mods)
+net/minecraft/server/packs/repository/Pack	$get$resources	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;	RoundCompat	packResources	-
 net/minecraft/server/packs/PathPackResources	<init>	(Ljava/lang/String;Ljava/nio/file/Path;Z)V	RoundCompat	newPathPack	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;)V	RoundCompat	newModConfig	-
@@ -810,6 +813,8 @@ net/minecraft/world/item/ArmorItem$Type	values	()[Lnet/minecraft/world/item/Armo
 com/mojang/serialization/Codec	dispatch	(Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;	=args	0,RoundCompat.mapCodecs@1	(Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;
 com/mojang/serialization/Codec	dispatch	(Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;	=args	0,1,RoundCompat.mapCodecs@2	(Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;
 com/mojang/serialization/Codec	dispatchStable	(Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;	=args	0,RoundCompat.mapCodecs@1	(Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;
+# DFU 6's KeyDispatchCodec.unsafe (plain decoder by key, encoder by value; DFU 8 dispatches over one map codec per key)
+com/mojang/serialization/codecs/KeyDispatchCodec	unsafe	(Ljava/lang/String;Lcom/mojang/serialization/Codec;Ljava/util/function/Function;Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/codecs/KeyDispatchCodec;	RoundCompat	keyDispatchUnsafe	-
 com/mojang/serialization/Codec	dispatchMap	(Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/MapCodec;	=args	0,RoundCompat.mapCodecs@1	(Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/MapCodec;
 com/mojang/serialization/Codec	dispatchMap	(Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/MapCodec;	=args	0,1,RoundCompat.mapCodecs@2	(Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;)Lcom/mojang/serialization/MapCodec;
 # Codec.partialDispatch: the subtype function gives a DataResult of the codec (a MapCodec in DFU 8). A dispatch on a primitive codec (Codec.STRING)
@@ -1299,6 +1304,10 @@ net/neoforged/neoforge/client/model/data/MultipartModelData	builder	()Lorg/kylep
 net/minecraft/world/entity/Entity	doEnchantDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	Round12Compat	doEnchantDamageEffects
 net/minecraft/client/gui/components/EditBox	moveCursorToEnd	()V	Round12ClientCompat	moveCursorToEnd
 net/minecraft/client/gui/components/EditBox	moveCursor	(I)V	Round12ClientCompat	moveCursor
+# EditBox.shiftPressed (1.14-1.20.1; 1.20.2 made it the boolean of the four cursor moves above): kept per box, set by keyPressed as before
+# (EditBoxShiftPressed1201Mixin) and read by the old one-argument moves
+net/minecraft/client/gui/components/EditBox	$get$shiftPressed	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/EditBoxShift1201	shiftPressed	-
+net/minecraft/client/gui/components/EditBox	$set$shiftPressed	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/EditBoxShift1201	setShiftPressed	-
 net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	=args	Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,0,1	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
 net/minecraft/world/entity/LivingEntity	dropAllDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V
@@ -2447,6 +2456,24 @@ net/minecraft/advancements/critereon/FluidPredicate	$get$fluid	()Lnet/minecraft/
 net/minecraft/advancements/critereon/BlockPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/BlockPredicate;	PredicateGaps1201	blockFromJson	-
 net/minecraft/advancements/critereon/BlockPredicate	serializeToJson	()Lcom/google/gson/JsonElement;	PredicateGaps1201	blockToJson	-
 net/minecraft/advancements/critereon/MinMaxBounds	serializeToJson	()Lcom/google/gson/JsonElement;	PredicateGaps1201	boundsToJson	-
+# 1.20.1 StatePropertiesPredicate(list of matchers) and its properties field: the matchers are LegacyPropertyMatcher1201 on the mod side
+net/minecraft/advancements/critereon/StatePropertiesPredicate	<init>	(Ljava/util/List;)V	LegacyPropertyMatcher1201	predicate	-
+net/minecraft/advancements/critereon/StatePropertiesPredicate	$get$properties	()Ljava/util/List;	LegacyPropertyMatcher1201	listOf	-
+# 1.20.1 LocationPredicate constructor and fields (x/y/z bounds, one biome, one structure; optional parts and holder sets in 1.21.1)
+net/minecraft/advancements/critereon/LocationPredicate	<init>	(Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Boolean;Lnet/minecraft/advancements/critereon/LightPredicate;Lnet/minecraft/advancements/critereon/BlockPredicate;Lnet/minecraft/advancements/critereon/FluidPredicate;)V	PredicateGaps1201	newLocation	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$x	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	PredicateGaps1201	locationX	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$y	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	PredicateGaps1201	locationY	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$z	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;	PredicateGaps1201	locationZ	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$biome	()Lnet/minecraft/resources/ResourceKey;	PredicateGaps1201	locationBiome	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$structure	()Lnet/minecraft/resources/ResourceKey;	PredicateGaps1201	locationStructure	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$dimension	()Lnet/minecraft/resources/ResourceKey;	PredicateGaps1201	locationDimension	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$smokey	()Ljava/lang/Boolean;	PredicateGaps1201	locationSmokey	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$light	()Lnet/minecraft/advancements/critereon/LightPredicate;	PredicateGaps1201	locationLight	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$block	()Lnet/minecraft/advancements/critereon/BlockPredicate;	PredicateGaps1201	locationBlock	-
+net/minecraft/advancements/critereon/LocationPredicate	$get$fluid	()Lnet/minecraft/advancements/critereon/FluidPredicate;	PredicateGaps1201	locationFluid	-
+# 1.20.1 EnchantmentPredicate.enchantment (one enchantment or null; a holder set in 1.21.1) and ItemStackLinkedSet.hashStackAndTag (hashItemAndComponents)
+net/minecraft/advancements/critereon/EnchantmentPredicate	$get$enchantment	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	PredicateGaps1201	enchantmentOf	-
+net/minecraft/world/item/ItemStackLinkedSet	hashStackAndTag	(Lnet/minecraft/world/item/ItemStack;)I	RemovedCalls1201	hashStackAndTag	-
 # 1.21.1 constructors with another parameter: the pack folder's symlink validator (the game's own), the tooltip widget's rectangle
 net/minecraft/server/packs/repository/FolderRepositorySource	<init>	(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;)V	=args	0,1,2,PredicateGaps1201.packFolderValidator@0	(Ljava/nio/file/Path;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/PackSource;Lnet/minecraft/world/level/validation/DirectoryValidator;)V
 net/minecraft/client/gui/screens/inventory/tooltip/BelowOrAboveWidgetTooltipPositioner	<init>	(Lnet/minecraft/client/gui/components/AbstractWidget;)V	=args	CallGapsClient1201.widgetRectangle@0	(Lnet/minecraft/client/gui/navigation/ScreenRectangle;)V
@@ -2475,7 +2502,7 @@ net/minecraft/client/renderer/entity/ItemFrameRenderer	renderNameTag	(Lnet/minec
 net/minecraft/recipebook/PlaceRecipe	placeRecipe	(IIILnet/minecraft/world/item/crafting/Recipe;Ljava/util/Iterator;I)V	=args	0,1,2,AbstractGaps1201.recipeHolder@3,4,5	(IIILnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/Iterator;I)V
 # a vanilla packet carried inside a mod packet by its numeric id (CreativeCore's packet field type): since 1.20.5 the play protocol's codec writes and reads it with its own id
 net/minecraft/network/ConnectionProtocol	getProtocolForPacket	(Lnet/minecraft/network/protocol/Packet;)Lnet/minecraft/network/ConnectionProtocol;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	protocolOf	-
-net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	packetId	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)Ljava/lang/Integer;
+net/minecraft/network/ConnectionProtocol	getPacketId	(Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)I	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	packetIdInt	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;Lnet/minecraft/network/protocol/Packet;)I
 net/minecraft/network/ConnectionProtocol	createPacket	(Lnet/minecraft/network/protocol/PacketFlow;ILnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/network/protocol/Packet;	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	createPacket	(Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/protocol/PacketFlow;ILnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/network/protocol/Packet;
 net/minecraft/network/protocol/Packet	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/VanillaPackets1201	write	(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/FriendlyByteBuf;)V
 # EntityFlagsPredicate.Builder's Boolean fields (Optional<Boolean> since 1.20.5) read and written by a mod's builder subclass (LootJS)
@@ -2532,3 +2559,39 @@ net/minecraft/world/level/block/entity/BannerBlockEntity	$get$itemPatterns	()Lne
 net/minecraft/world/item/BlockItem	setBlockEntityData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/nbt/CompoundTag;)V	Round9Compat	setBlockEntityData	-
 # SimpleCookingSerializer.defaultCookingTime (1.21.1: the codec's cookingtime default): read back through the codec (moonlight's smelting templates)
 net/minecraft/world/item/crafting/SimpleCookingSerializer	$get$defaultCookingTime	()I	Round6Compat	defaultCookingTime	-
+# a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
+net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-
+# 1.20.1 calls the 1.21.1 API reshaped (link probe of the top 1.20.1 mods, 2026-12-21)
+net/minecraft/advancements/AdvancementRewards	getRecipes	()[Lnet/minecraft/resources/ResourceLocation;	RemovedCalls1201	advancementRecipes	-
+net/minecraft/server/players/PlayerList	respawn	(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;	RemovedCalls1201	respawn	-
+net/minecraft/commands/CommandSourceStack	withCallback	(Lcom/mojang/brigadier/ResultConsumer;)Lnet/minecraft/commands/CommandSourceStack;	RemovedCalls1201	withCallback	-
+com/mojang/blaze3d/systems/RenderSystem	assertOnGameThread	()V	=	assertOnRenderThread
+net/minecraft/client/gui/screens/options/VideoSettingsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Options;)V	=args	0,CallGapsClient1201.minecraft@,1	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/Options;)V
+# ATM 8 lane (2026-12-21): the static neighbour danger check of 1.20.1 and older (1.20.5: a pathfinding context and coordinates)
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	checkNeighbourBlocks	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos$MutableBlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	PathfinderCompat1201	checkNeighbourBlocks	-
+# RenderedBuffer.isEmpty(): 1.21.1's build() answers null for a builder that got no vertices
+com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
+# a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
+net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
+com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-
+# mixin accessors and invokers of members 1.21.1 reshaped (probe of the top 1.20.1 mods, 2026-12-21; the helpers serve plain calls and accesses too)
+# EnchantmentMenu.getEnchantmentList gained the registries (1.20.5); a zip pack's FilePackResources.zipFile is opened through its shared zip access (1.20.2)
+net/minecraft/world/inventory/EnchantmentMenu	getEnchantmentList	(Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	enchantmentList
+net/minecraft/server/packs/FilePackResources	$get$zipFile	()Ljava/util/zip/ZipFile;	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackInternals1192	zipFile	-
+# Pack.required / defaultPosition / fixedPosition became one PackSelectionConfig record (1.20.5): a write replaces the record (PackSelectionAccess1201)
+net/minecraft/server/packs/repository/Pack	$set$required	(Z)V	RemovedCalls1201	setPackRequired	-
+net/minecraft/server/packs/repository/Pack	$set$defaultPosition	(Lnet/minecraft/server/packs/repository/Pack$Position;)V	RemovedCalls1201	setPackDefaultPosition	-
+net/minecraft/server/packs/repository/Pack	$set$fixedPosition	(Z)V	RemovedCalls1201	setPackFixedPosition	-
+# ClientLevel.addEntity(id, entity) (1.20.2: the entity's own id): the entity that held the id leaves first
+net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/entity/Entity;)V	CallGapsClient1201	addEntity	-
+# Forge's ITeleporter.getPortalInfo default on the vanilla PortalForcer (NeoForge 1.21.1: no ITeleporter): a forcer that is a teleporter answers, else the default function
+net/minecraft/world/level/portal/PortalForcer	getPortalInfo	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;	ApiCompat	portalForcerInfo	(Lnet/minecraft/world/level/portal/PortalForcer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPortalInfo;
+# Forge 1.20.1 still adds Minecraft.getSearchTreeManager() (1.19.3 made the vanilla field private): the layer's search registry
+net/minecraft/client/Minecraft	getSearchTreeManager	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry	searchTreeManager	(Lnet/minecraft/client/Minecraft;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry;
+# MappedRegistry internals a library edits directly to take an entry out again: holdersInOrder (a cache 1.21.1 no longer keeps) and toId
+# (Object2IntMap in 1.20.1, Reference2IntMap in 1.21.1, both identity-keyed)
+net/minecraft/core/MappedRegistry	$get$holdersInOrder	()Ljava/util/List;	RegistryInternals1201	holdersInOrder	-
+net/minecraft/core/MappedRegistry	$set$holdersInOrder	(Ljava/util/List;)V	RegistryInternals1201	setHoldersInOrder	-
+net/minecraft/core/MappedRegistry	$get$toId	()Lit/unimi/dsi/fastutil/objects/Object2IntMap;	RegistryInternals1201	toId	-
+# DFU 6 Codec.optionalField(name, codec): lenient (a value that fails to parse reads as absent)
+com/mojang/serialization/Codec	optionalField	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/MapCodec;	MiscCompat	optionalField	-

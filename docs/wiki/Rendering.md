@@ -244,6 +244,32 @@ changed in between and are put back (loader `transform/Shaders1201`, runtime `v1
 
 Shader attributes are bound the same way in both versions (the vertex format's names), and post-processing chains kept their file format.
 
+## Shader packs: layer-built programs
+
+Some core programs that 1.16.5-1.20.1 code draws with are gone from 1.21.1 (`block` and `new_entity` after 1.19.4, the rest in 1.20.5): `getBlockShader`, `getNewEntityShader`,
+`getPositionColorTexShader`, `getPositionTexColorNormalShader` and `getPositionTexLightmapColorShader`. Their 1.20.1 call rows (stage D, which
+every 1.16.5-1.19.2 jar passes last) answer programs the layer builds itself. While an Iris shader pack renders the level, Iris 1.8.14 skips
+every draw whose program is not one of its own (`MixinShaderInstance.iris$shouldSkipThis`, unless its `allowUnknownShaders` option is on), and
+answers its own programs for vanilla's `GameRenderer` getters. A layer-built program would therefore draw nothing under a pack. Iris has no way
+to take an extra program (its `ShaderKey` is a fixed enum, and its API registers none), so the layer hands the draw to a vanilla getter instead:
+
+- `v1_20_1/migrate/LayerPrograms1201.pick(own, vanilla)` answers the layer's program normally, and the vanilla getter of the same vertex format
+  and element order when the program did not load or while `IrisState.overridingShaders()`: block → `rendertype_solid`, new entity →
+  `rendertype_entity_translucent`, position_tex_color_normal → `rendertype_clouds`, position_color_tex → `rendertype_beacon_beam`.
+  The element order matters, not only the elements: a draw feeds attribute *i* from the mesh's *i*-th element, and a program binds its
+  attribute names in its own format's order.
+- `position_tex_lightmap_color` has no vanilla program in its element order. Its 1.17-1.20.4 code is `position_tex_color`'s (texture times
+  colour, below alpha 0.1 dropped, times `ColorModulator`; the lightmap coordinates are declared and never applied), so
+  `v1_20_1/migrate/LightmapColorDraws1201` repacks such a mesh at upload without the lightmap element and draws it with `position_tex_color`
+  (`CompatBufferBuilder.end`, the `BufferUploader.drawWithShader` row, `Render1182.upload`). It does this under a pack, and whenever the
+  current program is a `POSITION_TEX_COLOR` one (the getter's fallback when the layer's program did not load). Meshes with a sorted index
+  buffer are drawn unchanged.
+- 1.16.5 Tesselator draws pick their program by format (`Render1165.shaderFor`); 1.16's `POSITION_COLOR_TEX` maps to the layer's 1.20.1
+  format and its program (`PositionColorTexClient1201`).
+
+Without a pack, every draw uses the layer's own program as before. The screen blit program (`BlitScreenClient1201`) is left as it is: screen blits
+happen outside the pack's level render, where Iris skips nothing.
+
 ## Iris and Sodium
 
 Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their bytecode. While a shader pack is in use every legacy draw of
@@ -440,6 +466,37 @@ on the client. `playRecord` always plays, because no world plays records itself.
 open screen as their parent (`ClientGui1122`): options, language, sounds, video, controls, and since 2026-12-21 skin customization
 (`GuiCustomizeSkin`), chat settings (`ScreenChatOptions`) and the snooper settings (`GuiSnooper`, shown as the modern telemetry screen, its
 successor). Not tested in a game client.
+
+## 1.12.2 chat screens, toast stacks and the server ping (client)
+
+- **Chat screens.** A 1.12.2 `GuiChat` opened as itself is the modern chat screen. A mod's subclass (JourneyMap's chat over its full
+  map) is shown as the legacy screen it is, so `GuiChat` carries 1.12.2's own chat: the input line, up and down through the sent
+  messages, Tab completion (`setCompletions`), page up and down and the wheel scrolling the chat, clicks and hovers on chat components
+  (`GuiNewChat.getChatComponent`, `GuiScreen.handleComponentHover`), and Enter sending the message. While such a screen is open the modern
+  chat counts as open (`ChatComponentLegacyChatMixin`), so it shows its whole history as it did in 1.12.2.
+- **Toast stacks.** The game's own toast stack is the modern one. A mod that puts its own stack in place
+  (`mc.toastGui = new MyGuiToast()`, Toast Control) gets 1.12.2's stack: the `visible` slots, the `toastsQueue` (a mod's queue decides
+  which toasts get in) and `GuiToast.ToastInstance`'s slide in and out. That stack replaces the modern one (`ToastComponentLegacyStackMixin`):
+  toasts the game adds enter it as their 1.12.2 class (`AdvancementToast`, `RecipeToast`, `SystemToast`, `TutorialToast`; a native mod's
+  toast is a modded one), the game's lookups (a system toast updating itself) search it, and the game draws it in place of the modern stack.
+  A modern toast wider or taller than 1.12.2's 160 by 32 slot (a long or multi-line system toast) is scaled down to fit the slot, against
+  its right edge (`LegacyToasts1122.fitInSlot`), so it covers neither the next slot nor the screen edge.
+- **Tutorial toasts.** A mod builds 1.12.2's `TutorialToast(Icons, title, subtitle, progressBar)` (VoxelMap): it is the modern tutorial toast
+  with the icon of the same name, `hide()` and `setProgress()` drive it.
+- **Tutorial.** `Minecraft.getTutorial()` is 1.12.2's tutorial over the modern one: `TutorialSteps` and `gameSettings.tutorialStep` are the
+  modern steps and option by name, and `setStep` sets both. A mod's own `ITutorialStep` in the tutorial's private `tutorialStep` field
+  (VoxelMap puts its welcome step there by reflection) is the tutorial's step, as in 1.12.2: while it is there the modern tutorial ticks it
+  and hands it the movement, mouse, look, block-hit, inventory and pickup input (`TutorialLegacyStep1122Mixin`) in place of its own step;
+  when the mod's step sets the next step, the modern tutorial takes over again.
+- **Player list.** `GuiPlayerTabOverlay` is the modern tab list: `header`/`footer` are the server's, `getPlayerName` follows 1.12.2's rule
+  (display name, else the name with the team's prefix and suffix), `drawPing` and the hearts of `drawScoreboardValues` are the modern list's
+  own (a number objective is drawn in yellow at the right end, as 1.12.2 did), and `NetworkPlayerInfo.getPlayerTeam()` is the player's team.
+- **Server ping.** `NetworkManager.createNetworkManagerAndConnect` opens a modern client connection; the mod's status handshake
+  (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
+  requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
+  `/ping`). Mods may open status connections only: a login handshake is refused with a warning.
+
+Not tested in a game client.
 
 ## Legacy HUD overlays: automatic layout and the editor
 

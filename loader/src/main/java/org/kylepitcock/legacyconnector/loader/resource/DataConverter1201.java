@@ -638,6 +638,7 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        copyRemovedVanillaTags(out, stats);
         dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
@@ -856,6 +857,37 @@ public final class DataConverter1201 {
             } catch (RuntimeException ignored) {
                 // not a tag object: left as it is
             }
+        }
+    }
+
+    /**
+     * Vanilla tags 1.21 removed whose contents NeoForge's convention tag holds ({@code minecraft:music_discs}: 1.21 has jukebox songs, NeoForge keeps
+     * the discs in {@code c:music_discs}). A legacy mod's read of the old tag goes to the convention tag (the field and tag key rows), so the entries a
+     * hosted jar's data adds to the old tag are added to the convention tag too. Keys: the 1.21.1 paths after {@link #mapPath}. Public: the runtime's
+     * {@code ConventionTags1201} maps a key a mod builds by name with the same table.
+     */
+    public static final Map<String, String> REMOVED_VANILLA_TAGS = Map.of("data/minecraft/tags/item/music_discs.json", "data/c/tags/item/music_discs.json");
+
+    /**
+     * Each converted file of a {@link #REMOVED_VANILLA_TAGS} tag also adds its entries to the convention tag: {@code replace} is false there (the old
+     * tag's {@code replace: true} cleared vanilla's own entries of it, which the convention tag must keep), merged with a convention tag file of the jar.
+     */
+    static void copyRemovedVanillaTags(Map<String, byte[]> out, Stats stats) {
+        for (var e : REMOVED_VANILLA_TAGS.entrySet()) {
+            byte[] old = out.get(e.getKey());
+            if (old == null) continue;
+            JsonObject root;
+            try {
+                root = JsonParser.parseString(new String(old, StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (RuntimeException notATag) {
+                continue;
+            }
+            JsonObject copy = new JsonObject();
+            copy.addProperty("replace", false);
+            copy.add("values", root.has("values") && root.get("values").isJsonArray() ? root.getAsJsonArray("values").deepCopy() : new JsonArray());
+            byte[] previous = out.get(e.getValue());
+            out.put(e.getValue(), previous != null ? mergeTags(previous, bytes(copy)) : bytes(copy));
+            stats.add("removed_vanilla_tag_copied");
         }
     }
 

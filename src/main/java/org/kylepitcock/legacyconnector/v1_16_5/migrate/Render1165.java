@@ -334,6 +334,9 @@ public final class Render1165 {
         // formats whose own program 1.20.5 removed: vanilla's clouds program has position_tex_color_normal's code and attributes;
         // position_tex_lightmap_color is the layer's (CoreShaders1165). Without them the previous shader drew with mismatched attributes.
         if (format == DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL) return GameRenderer::getRendertypeCloudsShader;
+        // 1.16-1.20.1's POSITION_COLOR_TEX is the layer's format in its own element order, drawn by the layer's position_color_tex program
+        if (format == org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201.FORMAT)
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201::get;
         if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR && org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165.positionTexLightmapColor() != null)
             return org.kylepitcock.legacyconnector.v1_16_5.client.CoreShaders1165::positionTexLightmapColor;
         return null;

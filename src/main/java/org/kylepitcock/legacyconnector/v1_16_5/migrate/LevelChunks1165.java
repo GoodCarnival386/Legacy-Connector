@@ -282,8 +282,9 @@ public final class LevelChunks1165 {
         try {
             chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
                 Biome biome = biomes.getNoiseBiome(x, y, z);
-                Holder<Biome> holder = biome == null ? null : registry.wrapAsHolder(biome);
-                return holder != null ? holder : fallback;
+                Holder<Biome> holder = biome == null ? null : org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.resolve(registry, biome);
+                // a biome no registration names: the chunk could not be saved with it ("Unregistered holder")
+                return holder != null && holder.unwrapKey().isPresent() ? holder : fallback;
             }, null);
         } catch (RuntimeException e) {
             // a biome the client registry lacks: the chunk keeps the default biomes the constructor gave it

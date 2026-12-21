@@ -17,6 +17,6 @@ public abstract class AdvancementVisibilityHook1122Mixin {
             target = "Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;accept(Lnet/minecraft/advancements/AdvancementNode;Z)V"),
             index = 1, require = 0)
     private static boolean legacyconnector$coremodVisible(AdvancementNode node, boolean visible) {
-        return CoremodSitesGame1122b.VISIBILITY.listed() ? CoremodSitesGame1122b.visible(node, visible) : visible;
+        return CoremodSitesGame1122b.VISIBILITY.listed() || CoremodSitesGame1122b.visibilitySwapped() ? CoremodSitesGame1122b.visible(node, visible) : visible;
     }
 }

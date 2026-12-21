@@ -13,6 +13,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -108,5 +109,32 @@ class RecordStandIns1165Test {
         assertNull(moduleInfo.superName);
         assertNull(RecordStandIns1165.swapSuper(moduleInfo));
         assertNull(moduleInfo.superName);
+    }
+    /**
+     * A 1.16 DimensionType subclass reads the inherited DEFAULT_END through its own class (javac names the subclass as the owner); its superclass is the
+     * generated base by the time the body is rewritten, and the hierarchy answers the record above that base, so the field row still applies.
+     */
+    @Test
+    void aSubclassReadingAnInheritedConstantThroughItselfGetsTheRow() {
+        ClassNode sub = subclass("mod/world/ModDimensionType", DIM, DIM14);
+        MethodNode read = new MethodNode(ACC_PUBLIC | Opcodes.ACC_STATIC, "end", "()L" + DIM + ";", null, null);
+        read.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, sub.name, "DEFAULT_END", "L" + DIM + ";"));
+        read.instructions.add(new InsnNode(Opcodes.ARETURN));
+        sub.methods.add(read);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(sub);
+        Mc1201Migration.apply(sub, h, Mc1201Tables.loadChain(ForwardStage.chainFrom("1.16.5")));   // the row may sit in any later stage with the shape
+        assertEquals("mod/world/$LegacyDimensionType", sub.superName);
+        assertEquals(DIM, Mc1201Hierarchy.generatedRecordBase(sub.superName));
+        assertTrue(h.minecraftAncestors(sub.name).contains(DIM), h.minecraftAncestors(sub.name).toString());
+        boolean helper = false, field = false;
+        for (AbstractInsnNode in : read.instructions.toArray()) {
+            if (in instanceof MethodInsnNode call && call.owner.equals("org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165")
+                    && call.name.equals("dimensionType")) helper = true;
+            if (in instanceof FieldInsnNode f && f.name.equals("DEFAULT_END")) field = true;
+        }
+        assertTrue(helper && !field, "DEFAULT_END comes from the row's helper");
+        assertEquals("net/minecraft/advancements/critereon/ItemPredicate", Mc1201Hierarchy.generatedRecordBase("mod/x/$LegacyItemPredicate"));
+        assertNull(Mc1201Hierarchy.generatedRecordBase("mod/x/$LegacyNothing"));
     }
 }

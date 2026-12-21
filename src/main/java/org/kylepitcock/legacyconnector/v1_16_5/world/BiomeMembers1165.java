@@ -213,7 +213,7 @@ public final class BiomeMembers1165 {
      */
     public static BlockPos findBiomeHorizontal(BiomeSource source, int x, int y, int z, int radius, int step, Predicate<Biome> biomes, Random random,
             boolean findClosest) {
-        Pair<BlockPos, Holder<Biome>> found = source.findBiomeHorizontal(x, y, z, radius, step, h -> biomes.test(h.value()), Random1182.source(random),
+        Pair<BlockPos, Holder<Biome>> found = source.findBiomeHorizontal(x, y, z, radius, step, h -> biomes.test(h.value()) || biomes.test(org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.legacyValue(h)), Random1182.source(random),
                 findClosest, Biomes1165.samplerFor(source));
         return found == null ? null : found.getFirst();
     }

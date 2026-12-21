@@ -295,4 +295,45 @@ class MovedInjectorSplitTest implements Opcodes {
         assertEquals("INVOKE", at.values.get(at.values.indexOf("value") + 1));
         assertEquals("Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", at.values.get(at.values.indexOf("target") + 1));
     }
+
+    @Test
+    void shadowFieldOfAMethodThatMovedToAStaticMethodIsReadThroughItsParameter() {
+        // a CombatTracker mixin on prepareForDamage (1.21.1: the static FallLocation.getCurrentFallLocation(LivingEntity)) reads this.mob
+        String tracker = "net/minecraft/world/damagesource/CombatTracker";
+        String living = "Lnet/minecraft/world/entity/LivingEntity;";
+        ClassNode n = mixin("m/CombatTrackerMixin", tracker, "java/lang/Object");
+        org.objectweb.asm.tree.FieldNode mob = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE | ACC_FINAL, "mob", living, null, null);
+        mob.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(mob);
+        MethodNode h = new MethodNode(ACC_PRIVATE, "setInWater", "(Z)Z", null, null);
+        h.instructions.add(new VarInsnNode(ALOAD, 0));
+        h.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "m/CombatTrackerMixin", "mob", living));
+        h.instructions.add(new VarInsnNode(ASTORE, 2));
+        h.instructions.add(new VarInsnNode(ALOAD, 2));
+        h.instructions.add(new TypeInsnNode(INSTANCEOF, PLAYER));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new VarInsnNode(ILOAD, 1));
+        h.instructions.add(new InsnNode(IRETURN));
+        h.maxLocals = 3;
+        h.maxStack = 2;
+        AnnotationNode mev = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;");
+        AnnotationNode point = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        point.values = new ArrayList<>(List.of("value", "INVOKE", "target", living + "isInWater()Z"));
+        mev.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("prepareForDamage")), "at", new ArrayList<Object>(List.of(point))));
+        h.visibleAnnotations = new ArrayList<>(List.of(mev));
+        n.methods.add(h);
+        Mixin1201.Stats st = run(n);
+        ClassNode moved = st.addedNodes.isEmpty() ? n : st.addedNodes.get(0);
+        assertTrue(st.dropped.isEmpty(), String.valueOf(st.dropped));
+        assertEquals(List.of("net/minecraft/world/damagesource/FallLocation"), targets(moved));
+        MethodNode handler = moved.methods.stream().filter(m -> m.name.startsWith("setInWater")).findFirst().orElseThrow();
+        assertEquals("(Z" + living + ")Z", handler.desc);
+        assertTrue((handler.access & ACC_STATIC) != 0, "the handler no longer reads the mixin instance");
+        assertNotNull(handler.visibleParameterAnnotations[1]);
+        AnnotationNode local = handler.visibleParameterAnnotations[1].get(0);
+        assertEquals("Lcom/llamalad7/mixinextras/sugar/Local;", local.desc);
+        assertEquals(Boolean.TRUE, value(local, "argsOnly"));
+        for (AbstractInsnNode in : handler.instructions) assertFalse(in instanceof org.objectweb.asm.tree.FieldInsnNode, "no field read left");
+        assertTrue(moved.fields.isEmpty(), "the shadow is gone");
+    }
 }

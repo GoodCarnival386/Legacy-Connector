@@ -145,3 +145,4 @@ net/minecraft/world/entity/ItemSteerable	getSteeringSpeed	()F	-	-	-	mark:org/kyl
 net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControllingPassenger	()Lnet/minecraft/world/entity/LivingEntity;	-	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.livingController	-
 # a 1.19.2 mob's animateHurt() override (Naturalist's tortoise): 1.21.1 calls animateHurt(yaw)
 net/minecraft/world/entity/LivingEntity	animateHurt	()V	animateHurt	(F)V	-	-	-
+net/minecraft/client/gui/components/AbstractSelectionList	renderItem	(Lcom/mojang/blaze3d/vertex/PoseStack;IIFIIIII)V	renderItem	(Lnet/minecraft/client/gui/GuiGraphics;IIFIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,1,2,3,4,5,6,7,8	-	-

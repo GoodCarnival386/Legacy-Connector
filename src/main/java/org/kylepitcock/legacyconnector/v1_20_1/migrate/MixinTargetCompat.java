@@ -226,6 +226,14 @@ public final class MixinTargetCompat {
     }
 
     /**
+     * {@code Block.appendHoverText(ItemStack, BlockGetter, ...)} became {@code (ItemStack, Item.TooltipContext, ...)}: the context's level as the old
+     * {@code BlockGetter} parameter (a wrapper handler calls the helper with the old parameter's exact type as its return type).
+     */
+    public static net.minecraft.world.level.BlockGetter blockGetterOf(net.minecraft.world.item.Item.TooltipContext context) {
+        return context.level();
+    }
+
+    /**
      * Forge 1.20.1's {@code Entity.updateFluidHeightAndDoFluidPushing(Predicate<FluidState>)} (which fluids to update) became NeoForge's no-argument method,
      * which updates every fluid type: a predicate that accepts every fluid.
      */
@@ -478,6 +486,14 @@ public final class MixinTargetCompat {
         return b != null ? b : NO_INDICES.duplicate();
     }
 
+    /**
+     * {@code RenderedBuffer.isEmpty()} of 1.20.1 and older: whether the builder got no vertices. 1.21.1's {@code build()} answers null instead of an
+     * empty mesh, so a null mesh is empty too.
+     */
+    public static boolean meshIsEmpty(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        return mesh == null || mesh.drawState().vertexCount() == 0;
+    }
+
     /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */
     private static final java.util.Set<com.mojang.blaze3d.vertex.MeshData.DrawState> SORTED_DRAW_STATES =
             java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().concurrencyLevel(2).makeMap());
@@ -500,7 +516,7 @@ public final class MixinTargetCompat {
 
     /** {@code BufferUploader.drawWithShader(RenderedBuffer)} of a builder that wrote no vertex: 1.21.1's {@code build()} answers null for it, 1.20.1's empty buffer drew nothing. */
     public static void uploadShader(com.mojang.blaze3d.vertex.MeshData mesh) {
-        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        if (mesh != null) LightmapColorDraws1201.drawWithShader(mesh);
     }
 
     /** {@code BufferUploader.draw(RenderedBuffer)}, see {@link #uploadShader}. */
@@ -513,6 +529,31 @@ public final class MixinTargetCompat {
      * handler's parameter is the layer's {@link LegacyEnchantment} (the translated 1.20.1 class): the holder's legacy enchantment, a mod's replacement
      * of a vanilla one included, as every other conversion answers it.
      */
+    /** X row of {@code Player.attack}: what 1.16's sweep test asked {@code instanceof SwordItem} of, the held stack's item. */
+    public static Object itemOf(net.minecraft.world.item.ItemStack stack) {
+        return stack.getItem();
+    }
+
+    /**
+     * X row of {@code Player.attack}: 1.16 swept when the held item was a {@code SwordItem}, 1.21.1 when the stack can perform
+     * {@code SWORD_SWEEP}. A mod's redirect of the old test answered for the item; where its answer differs from the old test's, it is the mod's
+     * change and stands; where it agrees, the stack's own ability answers (an item that sweeps through NeoForge keeps sweeping).
+     */
+    public static boolean swordSweep(boolean handler, net.minecraft.world.item.ItemStack stack, net.neoforged.neoforge.common.ItemAbility ability) {
+        boolean now = stack.canPerformAction(ability);
+        if (ability != net.neoforged.neoforge.common.ItemAbilities.SWORD_SWEEP) return now;
+        boolean old = stack.getItem() instanceof net.minecraft.world.item.SwordItem;
+        return handler != old ? handler : now;
+    }
+
+    /**
+     * W row of {@code Player.attack}: 1.16 swept the entities in {@code target.getBoundingBox().inflate(1, 0.25, 1)}; 1.21.1 asks
+     * {@code stack.getSweepHitBox(player, target)}, whose default is that box. A mod's redirect answered the box before the inflation.
+     */
+    public static Object sweepBox(Object box) {
+        return box instanceof net.minecraft.world.phys.AABB b ? b.inflate(1.0D, 0.25D, 1.0D) : box;
+    }
+
     public static LegacyEnchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         return LegacyEnchantments.legacy(enchantment);
     }
@@ -745,6 +786,30 @@ public final class MixinTargetCompat {
         }
         return same ? original : out;
     }
+    /**
+     * 1.20.1 {@code Minecraft}'s first resource reload ended in a lambda of the constructor that captured the realms client, the reload and the game
+     * config ({@code lambda$new$5}); 1.21.1's ({@code lambda$new$8}) captures them in a {@code GameLoadCookie}. A hook at its start gets these as null
+     * (what it is there for is the end of the reload and its error). {@link #INITIAL_RELOAD_HOOKS} counts the hooks run this way (a check that the
+     * remapped lambda selector is really reached).
+     */
+    public static com.mojang.realmsclient.client.RealmsClient noRealmsClient() {
+        INITIAL_RELOAD_HOOKS.incrementAndGet();
+        return null;
+    }
+
+    /** How many hooks into the end of the first resource reload ran through {@link #noRealmsClient} (read by tests and probes). */
+    public static final java.util.concurrent.atomic.AtomicInteger INITIAL_RELOAD_HOOKS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** See {@link #noRealmsClient}. */
+    public static net.minecraft.server.packs.resources.ReloadInstance noReloadInstance() {
+        return null;
+    }
+
+    /** See {@link #noRealmsClient}. */
+    public static net.minecraft.client.main.GameConfig noGameConfig() {
+        return null;
+    }
+
     /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
     public static net.minecraft.resources.ResourceLocation nullLocation() {
         return null;

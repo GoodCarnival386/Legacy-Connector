@@ -31,7 +31,6 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumColor120
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCommandFunction1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCoreLightningBoltMixin1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCoreOverlay1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCorePlayerSkin1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCrossbowApi1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCrossbowItem1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumCustomProjectile1201;
@@ -43,8 +42,6 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumGeckoRen
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumKubeJS1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumLootCompat1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumMixinCompat1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumPlayerSkinFetcher1201;
-import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumPowersScreen1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumProjectileExplosion1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumRenderLayer1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumRendererRotation1201;
@@ -1276,7 +1273,7 @@ public final class Forge1201Transformer {
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
-        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim) : null;
+        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim).tables(tables()) : null;
         int palladiumKubejsChanges = 0;
         int palladiumKubejsClassesDropped = 0;
         int palladiumAddonPackChanges = 0;
@@ -1288,7 +1285,6 @@ public final class Forge1201Transformer {
         int palladiumAccessoryScreenChanges = 0;
         int palladiumAddonPackCheckboxChanges = 0;
         int palladiumAdvancementWidgetChanges = 0;
-        int palladiumPowersScreenChanges = 0;
         int palladiumSelectionListChanges = 0;
         int palladiumSuitStandChanges = 0;
         int illageAndSpillageRagnoChanges = 0;
@@ -1299,8 +1295,6 @@ public final class Forge1201Transformer {
         int palladiumGeckoAnimationChanges = 0;
         int palladiumGeckoModelAnimationChanges = 0;
         int palladiumCommandFunctionChanges = 0;
-        int palladiumPlayerSkinChanges = 0;
-        int palladiumPlayerSkinFetcherChanges = 0;
         int palladiumFlightHandlerChanges = 0;
         int palladiumFlightTakeoffGraceChanges = 0;
         int palladiumFlightStateTraceChanges = 0;
@@ -1346,6 +1340,10 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
+            // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
+            viaCalls += InheritedShadows1201.apply(node, hierarchy);
+            // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
+            viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
             viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
@@ -1363,9 +1361,8 @@ public final class Forge1201Transformer {
             int palladiumSuitStandChange = compatPasses.run(node, PalladiumSuitStand1201::apply);
             palladiumSuitStandChanges += palladiumSuitStandChange;
             illageAndSpillageRagnoChanges += compatPasses.run(node, IllageAndSpillageRagno1201::apply);
-            // IE 1.16.5: the shadow-pass flush Iris calls by name
-            if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165))
-                viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
+            // IE 1.16.5 to 1.20.1: the shadow-pass flush Iris calls by name (the pass only touches IE's holder that lacks it)
+            viaCalls += compatPasses.run(node, org.kylepitcock.legacyconnector.loader.transform.compat.ImmersiveEngineeringIrisShadow1165::apply);
             int palladiumRendererRotationChange = compatPasses.run(node, PalladiumRendererRotation1201::apply);
             palladiumRendererRotationChanges += palladiumRendererRotationChange;
             int palladiumTailoringScreenChange = compatPasses.run(node, PalladiumTailoringScreen1201::apply);
@@ -1385,6 +1382,10 @@ public final class Forge1201Transformer {
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             viaCalls += AccessorCasts1201.apply(node, accessorMixins);
             viaCalls += GenericEventGuards1201.apply(node);
+            // Java deserialization behind the layer's deny-by-default filter (as on the shim versions)
+            viaCalls += JavaCompatRedirects.guardDeserialization(node);
+            // a Forge registry delegate read by reflection is the modern holder: a cast to the delegate type converts it
+            viaCalls += DelegateCasts1182.apply(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
@@ -1395,15 +1396,10 @@ public final class Forge1201Transformer {
             viaCalls += GuardedLookups1201.apply(node);
             // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
             viaCalls += ForgeNamespace1201.apply(node);
+            // DFU 4-6 codec.optionalFieldOf read a value that failed to parse as absent; DFU 8's optionalFieldOf fails the decode: the lenient form
+            viaCalls += LenientOptionalFields1201.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
-            // Replace the removed SkinTextureCallback API before the generic soft-link pass.
-            int palladiumPlayerSkinFetcherChange = compatPasses.run(node, PalladiumPlayerSkinFetcher1201::apply);
-            palladiumPlayerSkinFetcherChanges += palladiumPlayerSkinFetcherChange;
-            // Adapt before Mc1201Migration redirects AddLayers.getSkin(String) to ClientCompat.getSkin.
-            // The PalladiumCore adapter must see and retarget the original lookup before that generic pass.
-            int palladiumPlayerSkinChange = compatPasses.run(node, PalladiumCorePlayerSkin1201::apply);
-            palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
             if (!olderSource()) viaCalls += FrameNames1192Pass.apply1201(node, hierarchy);
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
             if (olderSource()) {
@@ -1446,6 +1442,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += GlRemoved1165Pass.apply(node);
                 // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += NotSet1165Pass.apply(node);
+                // 1.16.5: a registry held, passed or returned as a Codec (1.16's Registry implemented Codec): its byNameCodec() there
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RegistryCodec1165Pass.apply(node);
                 // 1.16.5: static Level.isInWorldBounds / isOutsideBuildHeight answer the height of the level the calling method holds
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += LevelHeight1165Pass.apply(node);
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
@@ -1534,8 +1532,6 @@ public final class Forge1201Transformer {
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
             SlimeDimensions1201.apply(node);
-            int palladiumPowersScreenChange = compatPasses.run(node, PalladiumPowersScreen1201::apply);
-            palladiumPowersScreenChanges += palladiumPowersScreenChange;
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
             palladiumSelectionListChanges += palladiumSelectionListChange;
             int mixinResigned = 0;
@@ -1591,11 +1587,11 @@ public final class Forge1201Transformer {
             migrated.put(node, containedHandlers + vertexBridges + mixinResigned + viaCalls + changed.total() + palladiumChanges + palladiumAddonPackChange
                     + palladiumWidgetButtonChange + palladiumMixinChange + palladiumCrossbowChange + palladiumCrossbowApiChange + palladiumLootChange
                     + palladiumAccessoryScreenChange + palladiumAddonPackCheckboxChange
-                    + palladiumAdvancementWidgetChange + palladiumPowersScreenChange
+                    + palladiumAdvancementWidgetChange
                     + palladiumSelectionListChange + palladiumSuitStandChange
                     + palladiumTailoringScreenChange + palladiumSheepColorChange
-                    + palladiumRendererRotationChange + palladiumRenderLayerChange + palladiumPlayerSkinChange
-                    + palladiumPlayerSkinFetcherChange + palladiumCommandFunctionChange
+                    + palladiumRendererRotationChange + palladiumRenderLayerChange
+                    + palladiumCommandFunctionChange
                     + palladiumFlightHandlerChange + palladiumFlightTakeoffGraceChange + palladiumFlightStateTraceChange
                     + palladiumFlightInputTraceChange + palladiumCustomProjectileChange
                     + palladiumProjectileExplosionChange + palladiumCustomProjectileRendererChange
@@ -1890,6 +1886,7 @@ public final class Forge1201Transformer {
             int storageBoxChanges = StorageBox1201.apply(node);
             if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
+            if (org.kylepitcock.legacyconnector.loader.transform.compat.FlywheelSodiumPredicate1201.apply(node, result.notes) > 0) migrated.merge(node, 1, Integer::sum);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylepitcock.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
@@ -2072,6 +2069,7 @@ public final class Forge1201Transformer {
             result.softLinked = soft.stats.symbols();
             result.softSymbols.addAll(soft.stats.symbolList());
             result.softMixinSymbols.addAll(soft.stats.mixinSymbols);
+            result.softSites.putAll(soft.stats.symbolSites);
             if (!soft.stats.mixinSymbols.isEmpty()) {
                 result.notes.add("Mixin warning: " + soft.stats.mixinSymbols.size() + " reference(s) inside mixin handler bodies do not exist in 1.21.1 and were replaced by stand-ins (that handler misbehaves or throws when it runs): "
                         + String.join(", ", soft.stats.mixinSymbols.stream().limit(12).map(x -> x.replace('/', '.')).toList()));
@@ -2117,10 +2115,6 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium TreeAbilityWidget tooltip frame lookup migrated from removed AdvancementWidgetType#getIndex() to the preserved 1.21.1 enum order: "
                     + palladiumAdvancementWidgetChanges + " call site(s)");
         }
-        if (palladiumPowersScreenChanges > 0) {
-            result.notes.add("Palladium PowersScreen suppresses the modern Screen background/blur hook while preserving its custom contents: "
-                    + palladiumPowersScreenChanges + " screen class(es)");
-        }
         if (palladiumSelectionListChanges > 0) {
             result.notes.add("Palladium list widgets: " + palladiumSelectionListChanges
                     + " bytecode site(s) migrated (legacy x0 position fields to getX/setX, three legacy render preferences to 1.21.1 hooks, and verified no-op narration overrides)");
@@ -2148,14 +2142,6 @@ public final class Forge1201Transformer {
         if (palladiumCommandFunctionChanges > 0) {
             result.notes.add("Palladium CommandAbility and EnergyBeamAbility command-function execution migrated to the 1.21.1 queued API: "
                     + palladiumCommandFunctionChanges + " call site(s)");
-        }
-        if (palladiumPlayerSkinChanges > 0) {
-            result.notes.add("PalladiumCore player-skin lambda migrated in place from String to NeoForge PlayerSkin.Model; the original AddLayers callback and per-entity exception handling are preserved: "
-                    + palladiumPlayerSkinChanges + " lambda(s)");
-        }
-        if (palladiumPlayerSkinFetcherChanges > 0) {
-            result.notes.add("Palladium PlayerSkinFetcher migrated from the removed SkinTextureCallback to SkinManager.getOrLoad / CompletableFuture.whenComplete: "
-                    + palladiumPlayerSkinFetcherChanges + " fetcher class(es)");
         }
         if (ownUnit) {
             String suffix = "_l" + VER.id().replaceAll("[^a-z0-9]", "");

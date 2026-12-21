@@ -1581,8 +1581,9 @@ public final class InjectionRepair {
         String name = m.group(2);
         String desc = m.group(3);
         if (desc != null && desc.indexOf(')') < 0) return Outcome.KEEP;
-        if (unmappedOrSynthetic(name) && !movedIntoHost) return Outcome.KEEP;
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
+        // a compiler-named method (lambda$new$5) keeps its selector, unless a table row names its 1.21.1 counterpart for the handler's arguments
+        if (unmappedOrSynthetic(name) && !movedIntoHost && !syntheticRow(owners, name, desc != null ? desc : hint != null ? hint : capturedVoidDesc(handler), idx)) return Outcome.KEEP;
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
             HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, TargetRemap.renamed(owner, name, idx.allSupers(owner))) : null;
@@ -1599,6 +1600,12 @@ public final class InjectionRepair {
     private static final Pattern UNMAPPED = Pattern.compile("^(m|f)_\\d+_$|^(method|field)_\\d+$|^func_\\d+_\\w+$");
 
     /** Names the proof does not judge: synthetic members of vanilla, and SRG or intermediary names that no table moved (a name that is not Mojang's proves nothing). */
+    private static boolean syntheticRow(List<String> owners, String name, String oldDesc, HostIndex idx) {
+        if (oldDesc == null || !name.startsWith("lambda$")) return false;
+        for (String owner : owners) if (idx.hasClass(owner) && TargetRemap.method(owner, name, oldDesc, idx.allSupers(owner)) != null) return true;
+        return false;
+    }
+
     private static boolean unmappedOrSynthetic(String name) {
         return name.startsWith("lambda$") || name.startsWith("access$") || UNMAPPED.matcher(name).matches();
     }
@@ -1803,6 +1810,24 @@ public final class InjectionRepair {
                 if (i == null || i.isEmpty() || i.size() > ParamAlignment.MAX_INSERTED) continue;
                 cands.add(d);
                 ins = i;
+            }
+            if (cands.isEmpty() && !localsCapture) {
+                // a name-only selector into a 1.19.2 GUI method that now takes a GuiGraphics where the handler captures a PoseStack (AbstractWidget.renderButton,
+                // ChatComponent.render, which also gained parameters): as with a full descriptor, the handler gets the graphics object's pose stack
+                String graphics = null;
+                List<String> args = null;
+                for (String d : decl) {
+                    if (!callbackFits(voidCb, d)) continue;
+                    List<String> aligned = graphicsAlignment(captured, Type.getArgumentTypes(d));
+                    if (aligned == null) continue;
+                    if (graphics != null) {
+                        graphics = null;
+                        break;
+                    }
+                    graphics = d;
+                    args = aligned;
+                }
+                if (graphics != null) return Outcome.remap(prefix + name + graphics, new TargetRemap.Entry(graphics, args, "", List.of("graphics")));
             }
             if (cands.size() != 1) return localsCapture ? Outcome.KEEP : Outcome.dead("no overload of " + name + " takes the handler's parameters " + paramText(captured) + " (the 1.21.1 signature differs and the change is not an added parameter)");
             return finish(original, decl.size() > 1 ? prefix + name + cands.get(0) : original, leading(ins, captured.size()));
@@ -2216,8 +2241,34 @@ public final class InjectionRepair {
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
 
+    /**
+     * The handler's captured parameters matched in order onto {@code na}: each is the same type or a {@code PoseStack} where {@code na} has a
+     * {@code GuiGraphics} (at least one), and the parameters of {@code na} none matches are added ones (at most {@link ParamAlignment#MAX_INSERTED}).
+     * Per captured parameter its new index, or {@link #POSE_OF}{@code @index} for a pose stack; null when they do not align so.
+     */
+    static List<String> graphicsAlignment(List<Type> captured, Type[] na) {
+        if (captured.isEmpty() || na.length < captured.size() || na.length - captured.size() > ParamAlignment.MAX_INSERTED) return null;
+        List<String> out = new ArrayList<>();
+        boolean swapped = false;
+        int j = 0;
+        for (Type c : captured) {
+            boolean matched = false;
+            for (; j < na.length && !matched; j++) {
+                boolean same = na[j].equals(c);
+                boolean graphics = c.getSort() == Type.OBJECT && c.getInternalName().equals(POSE_STACK) && na[j].getSort() == Type.OBJECT
+                        && na[j].getInternalName().equals(GUI_GRAPHICS);
+                if (!same && !graphics) continue;
+                out.add(same ? Integer.toString(j) : POSE_OF + "@" + j);
+                swapped |= graphics;
+                matched = true;
+            }
+            if (!matched) return null;
+        }
+        return swapped ? out : null;
+    }
+
     /** The one overload that is {@code oldDesc} with some {@code PoseStack} parameters now {@code GuiGraphics}, or null. */
-    static String graphicsOverload(String oldDesc, List<String> candidates, boolean voidCb) {
+    public static String graphicsOverload(String oldDesc, List<String> candidates, boolean voidCb) {
         Type[] o = Type.getArgumentTypes(oldDesc);
         String found = null;
         for (String d : candidates) {
@@ -2349,6 +2400,18 @@ public final class InjectionRepair {
             else if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode a) at = a;
         }
         String target = at == null ? null : string(at, "target");
+        // a redirected instanceof that 1.21.1 replaced with a call (X rows), found by the call it follows
+        if (target != null && CallShape1201.REDIRECT.equals(injector.desc)) {
+            List<Object> methods = stringList(injector, "method");
+            Matcher sm = methods != null && methods.size() == 1 && methods.get(0) instanceof String text ? SELECTOR.matcher(text) : null;
+            CallShape1201.InstanceofRow xrow = sm != null && sm.matches() ? TargetRemap.instanceofCall(sm.group(2), target) : null;
+            if (xrow != null && CallShape1201.wrapInstanceof(node, handler, injector, xrow)) {
+                counts.atRepaired++;
+                counts.notes.add("Mixin " + id + ": the redirected instanceof " + xrow.type().replace('/', '.') + " in " + sm.group(2) + " is the call "
+                        + xrow.newName() + xrow.newDesc() + " of " + xrow.newOwner().replace('/', '.') + " in 1.21.1: a wrapper of the call asks the handler");
+                return true;
+            }
+        }
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return false;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
