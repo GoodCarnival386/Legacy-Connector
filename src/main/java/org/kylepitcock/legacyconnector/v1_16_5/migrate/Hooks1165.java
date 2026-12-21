@@ -107,7 +107,7 @@ public final class Hooks1165 {
      * inherits it, unbound (an {@code invokespecial} from that class): the game's own answer without the 1.16 overrides, for a {@code self:} row whose
      * question the overrides do not take (calling the method virtually would land in the bridge again). Null when no class of the hierarchy is marked.
      */
-    static java.lang.invoke.MethodHandle aboveOverrides(Class<?> type, String name, java.lang.invoke.MethodType methodType, Class<?>... markers) {
+    public static java.lang.invoke.MethodHandle aboveOverrides(Class<?> type, String name, java.lang.invoke.MethodType methodType, Class<?>... markers) {
         Class<?> top = null;
         for (Class<?> c = type; c != null; c = c.getSuperclass()) {
             for (Class<?> i : c.getInterfaces()) for (Class<?> m : markers) if (i == m) top = c;
