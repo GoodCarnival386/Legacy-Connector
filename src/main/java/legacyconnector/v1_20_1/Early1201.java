@@ -245,6 +245,16 @@ public final class Early1201 {
      * components) is answered with a static stand-in holding null: an item stack key that reflects {@code ItemStack.capNBT} in its static initializer
      * failed on the first server tick and stopped the server.
      */
+    /** {@code Class.getDeclaredFields()}: {@code Registry}'s include the registry key constants 1.19.3 moved out (ReflectionCompat). */
+    public static java.lang.reflect.Field[] classGetDeclaredFields(Class<?> owner) {
+        return org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredFields(owner);
+    }
+
+    /** {@code Class.getFields()}: as {@link #classGetDeclaredFields}, for the public fields. */
+    public static java.lang.reflect.Field[] classGetFields(Class<?> owner) {
+        return org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.withMovedRegistryFields(owner, owner.getFields());
+    }
+
     public static java.lang.reflect.Field classGetDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
         // Java 8's final-field hack (Field.modifiers, hidden since Java 12): a placeholder whose writes mark the field writable (FinalFields1201)
         if (owner == java.lang.reflect.Field.class && "modifiers".equals(name)) return FinalFields1201.MODIFIERS;

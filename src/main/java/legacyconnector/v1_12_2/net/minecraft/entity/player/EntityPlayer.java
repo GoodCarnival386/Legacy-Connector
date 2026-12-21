@@ -211,12 +211,12 @@ public abstract class EntityPlayer extends EntityLivingBase {
      */
     public static float mcc$get$eyeHeight(EntityPlayer p) {
         if (p.mcc$entity == null) return p.getDefaultEyeHeight();
-        float stored = org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.storedEyeHeight(p.mcc$entity);
+        float stored = org.kylepitcock.legacyconnector.core.LegacyEntitySizes.storedEyeHeight(p.mcc$entity);
         return Float.isNaN(stored) ? p.mcc$entity.getEyeHeight(net.minecraft.world.entity.Pose.STANDING) : stored;
     }
 
     public static void mcc$set$eyeHeight(EntityPlayer p, float v) {
-        if (p.mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.setEyeHeight(p.mcc$entity, v);
+        if (p.mcc$entity != null) org.kylepitcock.legacyconnector.core.LegacyEntitySizes.setEyeHeight(p.mcc$entity, v);
     }
 
     public static int mcc$get$xpCooldown(EntityPlayer p) {

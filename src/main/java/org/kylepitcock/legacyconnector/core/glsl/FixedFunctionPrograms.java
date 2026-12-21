@@ -118,7 +118,7 @@ public final class FixedFunctionPrograms {
         var pack = Minecraft.getInstance().getVanillaPackResources();
         ResourceProvider provider = rl -> {
             byte[] b = rl.equals(json) ? jsonBytes : rl.equals(vsh) ? vshBytes : null;
-            if (b == null) return resources.getResource(rl); // legacy_ff.fsh and the game's includes
+            if (b == null) return fallback(resources, pack, rl); // legacy_ff.fsh and the game's includes
             return Optional.of(new Resource(pack, () -> new ByteArrayInputStream(b)));
         };
         try {
@@ -135,6 +135,32 @@ public final class FixedFunctionPrograms {
                     a.signature(), error);
             return null;
         }
+    }
+
+    /**
+     * A file the program reads besides its own ({@code legacy_ff.fsh}, the game's {@code fog.glsl} and other includes): from the game's resources, or,
+     * while those are not loaded yet (a legacy mod drawing during the first resource load, such as a "generating" overlay its pack listing shows),
+     * from the vanilla pack and then this jar, so the program is made the same way at any time and a format is never given up for that.
+     */
+    static Optional<Resource> fallback(ResourceProvider resources, net.minecraft.server.packs.PackResources vanilla, ResourceLocation rl) {
+        Optional<Resource> found = Optional.empty();
+        try {
+            found = resources.getResource(rl);
+        } catch (RuntimeException ignored) {
+            // a resource manager being replaced: the fallbacks below
+        }
+        if (found.isPresent()) return found;
+        if (vanilla != null) {
+            var supplier = vanilla.getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, rl);
+            if (supplier != null) return Optional.of(new Resource(vanilla, supplier));
+        }
+        String path = "/assets/" + rl.getNamespace() + "/" + rl.getPath();
+        if (FixedFunctionPrograms.class.getResource(path) == null) return Optional.empty();
+        return Optional.of(new Resource(vanilla, () -> {
+            var in = FixedFunctionPrograms.class.getResourceAsStream(path);
+            if (in == null) throw new java.io.FileNotFoundException(path);
+            return in;
+        }));
     }
 
     // ------------------------------------------------------------------ uniforms

@@ -154,6 +154,7 @@ public final class CoremodHookScan {
             List<CoremodHookDiscovery.Hook> hooks = CoremodInPlaceSwaps.dropSwapped(hooks(changes), changes, mc);
             CoremodAdditionMixins.record(mc, changes);
             CoremodClassSwaps.write(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")), mc);
+            CoremodInPlaceSwaps.list(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")), mc);
             writeStructure(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-structure-")), mc);
             if (hooks.isEmpty()) {
                 Files.deleteIfExists(file);

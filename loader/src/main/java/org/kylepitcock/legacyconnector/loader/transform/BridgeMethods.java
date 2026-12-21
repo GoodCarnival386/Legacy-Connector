@@ -120,6 +120,17 @@ public final class BridgeMethods {
                 stack += 2;
                 continue;
             }
+            if (src <= HELD_BASE) {
+                // 1.10's hooks were handed the held stack, 1.11's read it themselves: the stack in the player's hand (null when empty, the mod's convention)
+                int enc = HELD_BASE - src;
+                int player = enc / 64, hand = enc % 64;
+                il.add(new VarInsnNode(Opcodes.ALOAD, slots[player]));
+                il.add(new VarInsnNode(Opcodes.ALOAD, slots[hand]));
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS_1102, "heldItem", "(L" + newArgs[player].getInternalName() + ";L" + newArgs[hand].getInternalName() + ";)L"
+                        + oldArgs[i].getInternalName() + ";", false));
+                stack += 3;
+                continue;
+            }
             if (src == BLOCK_ITEM || src == PLAYER) {
                 // helpers take and return Object so the table needs no shim types
                 if (src == BLOCK_ITEM) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -155,7 +166,10 @@ public final class BridgeMethods {
             if (oldRet.getSize() > 0) il.add(new InsnNode(oldRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
         } else if (oldRet.getSort() == Type.VOID) {
             // an old void hook the engine now asks a result of (1.4.7 onBlockEventReceived/receiveClientEvent): "handled", true for a boolean, else the default
-            il.add(new InsnNode(newRet.getSort() == Type.BOOLEAN ? Opcodes.ICONST_1 : CtorChooser.defaultConst(newRet)));
+            int same = -1;
+            for (int k = 0; k < newArgs.length && newRet.getSort() == Type.OBJECT; k++) if (newArgs[k].equals(newRet)) same = k;
+            if (same >= 0) il.add(new VarInsnNode(Opcodes.ALOAD, slots[same])); // 1.10 Slot.onPickupFromSlot was void, 1.11's onTake answers the stack it was given
+            else il.add(new InsnNode(newRet.getSort() == Type.BOOLEAN ? Opcodes.ICONST_1 : CtorChooser.defaultConst(newRet)));
         } else if (oldRet.getSort() == Type.INT && newRet.getSort() == Type.OBJECT && newRet.getInternalName().equals(h.relocate("net/minecraft/util/IIcon"))) {
             // 1.4.7's sprite sheet index -> the sprite of that index in the owner's sheet (the owner, this, is the block or item)
             il.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -368,6 +382,9 @@ public final class BridgeMethods {
      * {@code none} (the new method dropped it: a bridge passes the default value, a rewritten call drops the argument).
      */
     static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4;
+    /** {@code held<p>_<h>}: the stack in the hand of new parameter p (the player) in the hand of new parameter h; encoded as {@code HELD_BASE - (p * 64 + h)}. */
+    static final int HELD_BASE = -1000;
+    private static final String HELPERS_1102 = "org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102";
 
     private static int sourceToken(String t) {
         return switch (t) {
@@ -375,7 +392,13 @@ public final class BridgeMethods {
             case "blockItem" -> BLOCK_ITEM;
             case "player" -> PLAYER;
             case "none" -> NONE;
-            default -> Integer.parseInt(t);
+            default -> {
+                if (t.startsWith("held")) {
+                    String[] ph = t.substring(4).split("_");
+                    yield HELD_BASE - (Integer.parseInt(ph[0]) * 64 + Integer.parseInt(ph[1]));
+                }
+                yield Integer.parseInt(t);
+            }
         };
     }
 
