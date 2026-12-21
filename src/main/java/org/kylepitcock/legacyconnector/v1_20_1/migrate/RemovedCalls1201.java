@@ -622,4 +622,9 @@ public final class RemovedCalls1201 {
     public static MobEffectEvent.Applicable effectApplicable(LivingEntity entity, MobEffectInstance instance) {
         return new MobEffectEvent.Applicable(entity, instance, (Entity) null);
     }
+
+    /** The level of an entity, as an argument of a 1.21.1 constructor that takes it beside the entity ({@code new EntityMobGriefingEvent(entity)}). */
+    public static net.minecraft.world.level.Level levelOf(net.minecraft.world.entity.Entity entity) {
+        return entity.level();
+    }
 }

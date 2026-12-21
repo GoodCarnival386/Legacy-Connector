@@ -314,12 +314,24 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
             // a file that lists only rerouted shadows (no drop, no neutralised member) names no loss: nothing for the degraded summary
             if (droppedEntries(text).isEmpty() && !text.contains((char) 10 + "neutralised ")) continue;
             org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MIXIN, owner,
-                    "mixin injections dropped at translation", nl < 0 ? text : text.substring(0, nl));
+                    "mixin injections dropped at translation", compactDropSummary(nl < 0 ? text : text.substring(0, nl)));
             // every dropped injection, injection point and mixin class is also a loss of that mod in the problems report (one place for all drops)
             for (String entry : droppedEntries(text))
                 org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
                         owner, entry, "dropped at translation");
         }
+    }
+
+    /**
+     * The summary line of a file's drops for the degraded report, which keeps 200 characters of a message: the counts and the examples, without the
+     * explanation between them (the category already says it; the log keeps the full sentence). Before, the cut fell before the first example.
+     */
+    static String compactDropSummary(String line) {
+        int why = line.indexOf(" (their ");
+        int eg = line.indexOf(", e.g. ");
+        if (why < 0) return line;
+        String counts = line.substring(0, why).replace(" were dropped at translation", " dropped");
+        return eg < why ? counts : counts + "; e.g. " + line.substring(eg + ", e.g. ".length());
     }
 
     static java.util.List<String> droppedEntries(String text) {
