@@ -1273,7 +1273,7 @@ public final class Forge1201Transformer {
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
-        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim) : null;
+        SoftLink1201 soft = softLinkEnabled() ? new SoftLink1201(nodes, hierarchy).shim(shim).tables(tables()) : null;
         int palladiumKubejsChanges = 0;
         int palladiumKubejsClassesDropped = 0;
         int palladiumAddonPackChanges = 0;
