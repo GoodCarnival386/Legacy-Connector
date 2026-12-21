@@ -59,4 +59,26 @@ class CraftingContainerRoundTripTest {
         assertInstanceOf(BridgeHelpers.GridContainer.class, BridgeHelpers.container(CraftingInput.EMPTY), "the shared empty input is never mapped");
         assertNotSame(empty, BridgeHelpers.container(CraftingInput.EMPTY));
     }
+
+    /**
+     * ATM9 heap census: a mod's lookup tested every crafting recipe against one legacy grid and each test made a new input and origin entry. The
+     * grid gives the same input while it holds the same stacks, and a new one as soon as a stack is replaced or changed in place.
+     */
+    @Test
+    void anUnchangedGridGivesTheSameInputAndAChangedOneANewOne() {
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        NonNullList<ItemStack> items = NonNullList.of(ItemStack.EMPTY, dirt);
+        TransientCraftingContainer inv = new TransientCraftingContainer(null, 1, 1, items);
+        var first = BridgeHelpers.input(RecipeType.CRAFTING, inv);
+        assertSame(first, BridgeHelpers.input(RecipeType.CRAFTING, inv), "the same stacks: the same input");
+        dirt.grow(1);
+        var grown = BridgeHelpers.input(RecipeType.CRAFTING, inv);
+        assertNotSame(first, grown, "a stack changed in place: a new input");
+        org.junit.jupiter.api.Assertions.assertEquals(2, ((CraftingInput) grown).getItem(0).getCount());
+        items.set(0, new ItemStack(Items.STONE)); // the grid's own list (setItem tells a menu this test has none of)
+        var replaced = BridgeHelpers.input(RecipeType.CRAFTING, inv);
+        assertNotSame(grown, replaced, "a stack replaced: a new input");
+        assertSame(Items.STONE, ((CraftingInput) replaced).getItem(0).getItem());
+        assertSame(inv, BridgeHelpers.container(replaced));
+    }
 }
