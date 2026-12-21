@@ -204,4 +204,26 @@ public final class Misc1182 {
             throw new IllegalStateException("StructureTemplatePool.templates", e);
         }
     }
+
+    /**
+     * 1.18.2's {@code ServerLevel.findNearestBiome(test, pos, radius, step)}: a horizontal search at the position's height. 1.19's 3D search is asked with a
+     * vertical step taller than any world, so it stays on that height too.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.mojang.datafixers.util.Pair findNearestBiome(net.minecraft.server.level.ServerLevel level, java.util.function.Predicate test,
+            net.minecraft.core.BlockPos pos, int radius, int step) {
+        return level.findClosestBiome3d(test, pos, radius, step, 8192);
+    }
+
+    /**
+     * 1.18.2's {@code EntityPredicate.Builder.catType(texture)}: a cat whose texture is that one. 1.19 made cat types a registry; the variant with that
+     * texture is matched (none: the builder is left as it was, so the predicate matches any cat, which 1.18.2 did for an unknown texture only on load).
+     */
+    public static net.minecraft.advancements.critereon.EntityPredicate.Builder catType(net.minecraft.advancements.critereon.EntityPredicate.Builder builder,
+            net.minecraft.resources.ResourceLocation texture) {
+        for (var variant : net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.holders().toList()) {
+            if (variant.value().texture().equals(texture)) return builder.subPredicate(net.minecraft.advancements.critereon.EntitySubPredicates.catVariant(variant));
+        }
+        return builder;
+    }
 }

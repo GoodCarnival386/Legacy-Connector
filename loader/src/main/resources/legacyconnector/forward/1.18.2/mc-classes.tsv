@@ -194,3 +194,5 @@ net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/lega
 # 1.19 renamed the glow lichen feature and its configuration to multiface growth (the configuration gained the block it places: GlowLichen1182)
 net/minecraft/world/level/levelgen/feature/GlowLichenFeature	net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature	hand
 net/minecraft/world/level/levelgen/feature/configurations/GlowLichenConfiguration	net/minecraft/world/level/levelgen/feature/configurations/MultifaceGrowthConfiguration	hand
+# 1.18.2 CycleButton.TooltipSupplier: a Function<T, List<FormattedCharSequence>>; withTooltip converts it (v1_18_2/client/gui/CycleTooltips1182)
+net/minecraft/client/gui/components/CycleButton$TooltipSupplier	java/util/function/Function	hand
