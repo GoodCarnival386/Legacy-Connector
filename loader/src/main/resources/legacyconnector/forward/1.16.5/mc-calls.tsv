@@ -951,6 +951,9 @@ net/minecraft/client/multiplayer/ClientLevel	$get$entitiesById	()Lit/unimi/dsi/f
 net/minecraft/client/multiplayer/ClientLevel	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientWorld1165	setMapData	-
 # ItemOverrides.overrideModels (1.21.1 keeps each model in its BakedOverride), read directly or by an instance mixin accessor (session mc1165-forge-client)
 net/minecraft/client/renderer/block/model/ItemOverrides	$get$overrideModels	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	overrideModels	-
+# ItemOverrides.overrides / overrideModels assigned and filled by a subclass's constructor: lists that rebuild 1.21.1's baked arrays
+net/minecraft/client/renderer/block/model/ItemOverrides	$set$overrideModels	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setOverrideModels	-
+net/minecraft/client/renderer/block/model/ItemOverrides	$get$overrides	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	overrides	-
 # ModelRenderer.cubeList (ModelPart.cubes): a mutable ObjectList in 1.16, immutable when baked since 1.17; read directly or by a mixin accessor: the part's own mutable list (Parts1165)
 net/minecraft/client/model/geom/ModelPart	$get$cubes	()Lit/unimi/dsi/fastutil/objects/ObjectList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	cubes	-
 # level, chunk and server round 3 (2026-12-17): Forge 36 members of levels, chunks, block entities, spawners and the server (LevelChunks1165)
@@ -3445,3 +3448,7 @@ org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$se
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$registryHolder	()Lnet/minecraft/core/RegistryAccess;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	registryHolder	-
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$settings	()Lnet/minecraft/world/level/levelgen/WorldGenSettings;	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	settings	-
 org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$settings	(Lnet/minecraft/world/level/levelgen/WorldGenSettings;)V	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setSettings	-
+# 1.16 Entity.getIndirectPassengers() answered a new Collection (a HashSet); 1.17 an Iterable of the same entities
+net/minecraft/world/entity/Entity	getIndirectPassengers	()Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	indirectPassengers	-
+# Forge 36 IForgeWorldServer (extended by IServerWorld, i.e. ServerLevelAccessor): getWorldServer() is vanilla's getLevel() since 1.17
+net/minecraft/world/level/ServerLevelAccessor	getWorldServer	()Lnet/minecraft/server/level/ServerLevel;	=	getLevel	()Lnet/minecraft/server/level/ServerLevel;

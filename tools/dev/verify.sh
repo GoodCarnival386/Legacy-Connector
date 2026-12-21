@@ -172,7 +172,7 @@ run_suite() {
   drop_slot
 
   # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
-  "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" > "build/devtools/verify-$s-metrics.json"
+  "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" "$D/logs/legacyconnector-degraded.txt" > "build/devtools/verify-$s-metrics.json"
   note=""; [ -n "$timedout" ] && note="$timedout"
   "$PY" - "$s" "build/devtools/verify-$s-metrics.json" "$note" > "$RESULTS.$s.tmp" <<'PYEOF'
 import json, sys
