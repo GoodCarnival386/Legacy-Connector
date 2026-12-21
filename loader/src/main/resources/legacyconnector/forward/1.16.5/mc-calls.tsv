@@ -475,6 +475,8 @@ net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/
 # 1.16 BannerPattern enum members (a data registry since 1.20.5): Banners1165 (session mc1165-forge-client, found by the first client start)
 net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
 net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
+# 1.16's enum field BannerPattern.filename (field_191014_N), read directly or by reflection (Supplementaries' flag textures): the pattern's file name, as getFilename
+net/minecraft/world/level/block/entity/BannerPattern	$get$filename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename
 net/minecraft/world/level/block/entity/BannerPattern	location	(Z)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	location	-
 net/minecraft/client/resources/model/ModelState	getPartTransformation	(Ljava/lang/Object;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getPartTransformation	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(IIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawTexturedModalRect	-
