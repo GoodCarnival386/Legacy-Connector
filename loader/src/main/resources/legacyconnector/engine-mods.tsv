@@ -127,3 +127,5 @@ fixeroo	1.12.2	Fixeroo		1.12 bug-fix/performance patches; not applicable to 1.21
 stellar_core	1.12.2	Stellar Core	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1
 observable	1.16.5,1.18.2,1.19.2,1.20.1	Observable	Spark	profiler (mixins into the world's entity and block entity ticking); use Spark
 irisflw	1.18.2	Oculus Flywheel Compat	Iris Flywheel Compat	shader-pack add-on for Oculus and Flywheel's renderer; install the native 1.21.1 version
+modelfix	1.18.2,1.19.2,1.20.1	Model Gap Fix		patches the 1.19 item-model generator and atlas sprites (gaps in item models); engine-only fix with no content
+packetfixer	1.18.2,1.19.2,1.20.1	PacketFixer	PacketFixer (native 1.21.1)	raises network packet and NBT size limits of its own Minecraft version; engine-only fix with no content
