@@ -59,6 +59,22 @@ public final class Redirects1112 {
         return register(entry);
     }
 
+    /** {@code IMCMessage.getFunctionValue}: the mod's descriptor has Guava's {@code Optional} and {@code Function}, the shim's has the JDK's. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.common.base.Optional imcFunction(Object receiver,
+            Class inType, Class outType) {
+        java.util.Optional<java.util.function.Function> found = (java.util.Optional) ((legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCMessage) receiver).getFunctionValue(inType, outType);
+        if (found.isEmpty()) return com.google.common.base.Optional.absent();
+        java.util.function.Function f = found.get();
+        class Wrapper implements com.google.common.base.Function, java.util.function.Function {
+            @Override
+            public Object apply(Object in) {
+                return f.apply(in);
+            }
+        }
+        return com.google.common.base.Optional.of(new Wrapper());
+    }
+
     // ------------------------------------------------------------------ recipes in code
 
     private static ResourceLocation nameFor(ItemStack output) {
