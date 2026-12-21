@@ -216,6 +216,7 @@ public final class SecondWorldView {
             PROBE.setLength(0);
             probeRotation = rotation;
             probeProjection = projection;
+            probeCamera = position;
             try {
                 lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
             } finally {
@@ -299,6 +300,7 @@ public final class SecondWorldView {
 
     // diagnostics of the frame being drawn: the matrices its batches and block entities were drawn with
     private static Matrix4f probeRotation, probeProjection;
+    private static net.minecraft.world.phys.Vec3 probeCamera = net.minecraft.world.phys.Vec3.ZERO;
     private static final StringBuilder PROBE = new StringBuilder();
 
     /** A batch of the frame is being drawn: are RenderSystem's matrices the frame's? (Diagnostics; called only during a whole view.) */
@@ -315,7 +317,11 @@ public final class SecondWorldView {
     public static void probeBlockEntity(net.minecraft.world.level.block.entity.BlockEntity be, com.mojang.blaze3d.vertex.PoseStack pose) {
         if (probeRotation == null || PROBE.length() > 900) return;
         var m = pose.last().pose();
-        PROBE.append(" be ").append(be.getBlockPos().toShortString()).append(" poseIdentity ").append(isIdentity(m))
+        var p = be.getBlockPos();
+        // renderLevel translated the pose by (pos - camera position): the camera position it used, against this frame's camera
+        PROBE.append(String.format(java.util.Locale.ROOT, " be %s translate %.3f %.3f %.3f usedCamera %.3f %.3f %.3f frameCamera %.3f %.3f %.3f rotation %.2f %.2f %.2f / %.2f %.2f %.2f / %.2f %.2f %.2f",
+                p.toShortString(), m.m30(), m.m31(), m.m32(), p.getX() - m.m30(), p.getY() - m.m31(), p.getZ() - m.m32(),
+                probeCamera.x, probeCamera.y, probeCamera.z, m.m00(), m.m01(), m.m02(), m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22()))
                 .append(" modelView ").append(RenderSystem.getModelViewMatrix().equals(probeRotation, 1.0E-4F) ? "frame" : "other");
     }
 
