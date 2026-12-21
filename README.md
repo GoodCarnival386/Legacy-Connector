@@ -47,35 +47,6 @@ It is meant for the mods that **only exist on these old versions** and never got
 - **Servers too.** Legacy mods run on a dedicated server. Client-only mods are skipped there.
 - **Fast after the first launch.** Translations are cached, and `logs/legacyconnector-report.txt` lists what was detected for each jar.
 
-## Bridges
-
-Some old libraries and mods have modern replacements. **To use a bridge, install the modern mod from the second column next to Legacy Connector.** That's all: the old library isn't loaded, and the old mods that need it use the modern one instead. If the modern mod isn't installed, the old library loads as usual.
-
-| If a legacy mod needs... | Install this modern mod | What you get |
-| --- | --- | --- |
-| Baubles | **Curios** | Bauble items go in Curios slots |
-| NotEnoughItems or JEI (1.12.2) | **JEI** or **EMI** | The old mods' recipe pages show up in JEI. With EMI and no JEI, NotEnoughItems recipe pages show up in EMI |
-| Waila | **Jade** | Old mods' tooltips show in Jade |
-| Patchouli (1.12.2) | **Patchouli** | Old mods' guide books open in Patchouli |
-| Forestry add-ons (1.7.10) | **Forestry Community Edition** | Gendustry, Magic Bees and other add-ons: their bees, mutations, machine recipes and backpacks become Forestry content |
-| RPLE colored lights (1.7.10) | **Colorful Lighting** | RPLE itself is not loaded. The light colors from your `config/rple` files, your RPLE jar and the mods that register colors become Colorful Lighting's colors |
-| Fluidlogged API (1.12.2) | nothing, built in | Old blocks that hold water use the game's own waterlogging |
-| Farmer's Delight Legacy add-ons (1.12.2) | **Farmer's Delight** | Old add-ons' cooking pot and cutting board recipes, heat sources and knives go into the modern mod. They need the Farmer's Delight Legacy jar as an API library, as for Tinkers' below |
-| Twilight Forest add-ons (1.12.2) | **Twilight Forest** | Old add-ons use the modern mod. They need the Twilight Forest 1.12.2 jar as an API library, as for Tinkers' below |
-| CoFH RF / Redstone Flux | nothing, built in | Old machines and modern cables connect (1 RF = 1 FE) |
-| MixinBooter (1.12.2) | nothing, built in | Mods that need it just work |
-| CraftTweaker add-ons (1.12.2) | **CraftTweaker** | Old add-ons' commands and recipe changes work with it |
-| MineTweaker 3 add-ons (1.7.10) | **CraftTweaker** | Same, for 1.7.10 add-ons. Your own old `.zs` scripts are not run: write them for CraftTweaker |
-| Thaumcraft 6 add-ons (1.12.2) | **Thaumaturge** | Old Thaumcraft 6 add-ons use Thaumaturge's aspects and recipes |
-| Thaumcraft 4 add-ons (1.7.10) | **Thaumaturge** | Optional extra mod for pack authors, built with your own Thaumcraft 4 jar as API: add-on recipes, item aspects, essentia tiles and wand vis go to Thaumaturge, and add-ons that call Thaumcraft 4's own `ConfigItems` classes load (server-tested with Automagy, Thaumic Exploration, Thaumic Tinkerer, Thaumic Horizons, Thaumic Energistics, Forbidden Magic; not tried in a client; infusion enchantments are not bridged) ([examples/thaumaturge-tc4-api](examples/thaumaturge-tc4-api)) |
-| Tinkers' Construct add-ons (1.12.2) | **Modern Foundry** or **Neo Tinkers'** | Install either one. Old add-ons that use Tinkers' API (fluids, materials, tool rendering) work with it. They need the original 1.12.2 Tinkers jar: put it in `mods/1.12.2/api/`, or just leave it in `mods` and Legacy Connector moves it there for you ([how](docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |
-| Tinkers' Construct add-ons (1.7.10) | **Modern Foundry** or **Neo Tinkers'** | Install either one. The old Tinkers' Construct then does not run (its jar is still needed for add-ons). The tool materials, melting, casting and alloys that add-ons add go into the modern mod. Add-ons that need the old mod's own items or blocks will not work |
-| Avaritiaddons (1.12.2) | **Re:Avaritia** | Old extreme crafting recipes map to the modern mod |
-| Better Questing quest books (1.7.10, 1.12.2) | **FTB Quests** | Install FTB Quests: the quest book in `config/betterquesting` converts automatically on first start (once per change, never over a book you edited) and Better Questing itself is not loaded. Saved player progress is not imported automatically |
-| Hardcore Questing Mode quest books (1.7.10) | **FTB Quests** | Install FTB Quests: the quest book in `config/hqm` (`quests.hqm`) converts automatically on first start (once per change, never over a book you edited) and Hardcore Questing itself is not loaded. Reputations, reputation tasks and rewards, quest triggers and saved player progress are not carried over |
-
-Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `bridges.<name>.enabled=false` and the old library loads instead. More detail for each bridge: [Bridges](docs/wiki/Bridges.md).
-
 ## Supported versions
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
@@ -107,6 +78,35 @@ More detail:
 - Probe figures and known problems: [Compatibility and status](docs/wiki/Compatibility-and-Status.md).
 - Order and reasons: [Version roadmap](docs/wiki/Version-Roadmap.md).
 - What changed recently: the [releases page](https://github.com/KyleBeep/Legacy-Connector/releases) (latest release: **v0.6.0**).
+
+## Bridges
+
+Some old libraries and mods have modern replacements. **To use a bridge, install the modern mod from the second column next to Legacy Connector.** That's all: the old library isn't loaded, and the old mods that need it use the modern one instead. If the modern mod isn't installed, the old library loads as usual.
+
+| If a legacy mod needs... | Install this modern mod | What you get |
+| --- | --- | --- |
+| Baubles | **Curios** | Bauble items go in Curios slots |
+| NotEnoughItems or JEI (1.12.2) | **JEI** or **EMI** | The old mods' recipe pages show up in JEI. With EMI and no JEI, NotEnoughItems recipe pages show up in EMI |
+| Waila | **Jade** | Old mods' tooltips show in Jade |
+| Patchouli (1.12.2) | **Patchouli** | Old mods' guide books open in Patchouli |
+| Forestry add-ons (1.7.10) | **Forestry Community Edition** | Gendustry, Magic Bees and other add-ons: their bees, mutations, machine recipes and backpacks become Forestry content |
+| RPLE colored lights (1.7.10) | **Colorful Lighting** | RPLE itself is not loaded. The light colors from your `config/rple` files, your RPLE jar and the mods that register colors become Colorful Lighting's colors |
+| Fluidlogged API (1.12.2) | nothing, built in | Old blocks that hold water use the game's own waterlogging |
+| Farmer's Delight Legacy add-ons (1.12.2) | **Farmer's Delight** | Old add-ons' cooking pot and cutting board recipes, heat sources and knives go into the modern mod. They need the Farmer's Delight Legacy jar as an API library, as for Tinkers' below |
+| Twilight Forest add-ons (1.12.2) | **Twilight Forest** | Old add-ons use the modern mod. They need the Twilight Forest 1.12.2 jar as an API library, as for Tinkers' below |
+| CoFH RF / Redstone Flux | nothing, built in | Old machines and modern cables connect (1 RF = 1 FE) |
+| MixinBooter (1.12.2) | nothing, built in | Mods that need it just work |
+| CraftTweaker add-ons (1.12.2) | **CraftTweaker** | Old add-ons' commands and recipe changes work with it |
+| MineTweaker 3 add-ons (1.7.10) | **CraftTweaker** | Same, for 1.7.10 add-ons. Your own old `.zs` scripts are not run: write them for CraftTweaker |
+| Thaumcraft 6 add-ons (1.12.2) | **Thaumaturge** | Old Thaumcraft 6 add-ons use Thaumaturge's aspects and recipes |
+| Thaumcraft 4 add-ons (1.7.10) | **Thaumaturge** | Optional extra mod for pack authors, built with your own Thaumcraft 4 jar as API: add-on recipes, item aspects, essentia tiles and wand vis go to Thaumaturge, and add-ons that call Thaumcraft 4's own `ConfigItems` classes load (server-tested with Automagy, Thaumic Exploration, Thaumic Tinkerer, Thaumic Horizons, Thaumic Energistics, Forbidden Magic; not tried in a client; infusion enchantments are not bridged) ([examples/thaumaturge-tc4-api](examples/thaumaturge-tc4-api)) |
+| Tinkers' Construct add-ons (1.12.2) | **Modern Foundry** or **Neo Tinkers'** | Install either one. Old add-ons that use Tinkers' API (fluids, materials, tool rendering) work with it. They need the original 1.12.2 Tinkers jar: put it in `mods/1.12.2/api/`, or just leave it in `mods` and Legacy Connector moves it there for you ([how](docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |
+| Tinkers' Construct add-ons (1.7.10) | **Modern Foundry** or **Neo Tinkers'** | Install either one. The old Tinkers' Construct then does not run (its jar is still needed for add-ons). The tool materials, melting, casting and alloys that add-ons add go into the modern mod. Add-ons that need the old mod's own items or blocks will not work |
+| Avaritiaddons (1.12.2) | **Re:Avaritia** | Old extreme crafting recipes map to the modern mod |
+| Better Questing quest books (1.7.10, 1.12.2) | **FTB Quests** | Install FTB Quests: the quest book in `config/betterquesting` converts automatically on first start (once per change, never over a book you edited) and Better Questing itself is not loaded. Saved player progress is not imported automatically |
+| Hardcore Questing Mode quest books (1.7.10) | **FTB Quests** | Install FTB Quests: the quest book in `config/hqm` (`quests.hqm`) converts automatically on first start (once per change, never over a book you edited) and Hardcore Questing itself is not loaded. Reputations, reputation tasks and rewards, quest triggers and saved player progress are not carried over |
+
+Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `bridges.<name>.enabled=false` and the old library loads instead. More detail for each bridge: [Bridges](docs/wiki/Bridges.md).
 
 ## Download
 
