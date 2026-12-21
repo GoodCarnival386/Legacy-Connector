@@ -91,4 +91,8 @@ public final class CallGapsClient1201 {
         if (mc.options.japaneseGlyphVariants().get()) set.add(net.minecraft.client.gui.font.FontOption.JAPANESE_VARIANTS);
         return set;
     }
+    /** The client, for a 1.20.1 constructor that took no {@code Minecraft} where 1.21.1's takes one ({@code VideoSettingsScreen(Screen, Options)}). */
+    public static net.minecraft.client.Minecraft minecraft() {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
 }

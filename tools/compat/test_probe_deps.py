@@ -83,6 +83,40 @@ class DeclaredDependencies(unittest.TestCase):
         self.assertEqual({}, resolve_probe_deps.declared_dependencies(records, jars.get))
 
 
+def mod_jar(mcmod=None, classes=None):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        if mcmod is not None:
+            z.writestr("mcmod.info", mcmod)
+        for name, body in (classes or {}).items():
+            z.writestr(name, body)
+    return buf.getvalue()
+
+
+MOD = b"Lnet/minecraftforge/fml/common/Mod;"
+
+
+class Candidates(unittest.TestCase):
+    def test_the_jar_that_declares_the_id_beats_one_that_only_mentions_it(self):
+        named = mod_jar('[{"modid": "artifacts"}]', {"artifacts/Artifacts.class": MOD + b"artifacts"})
+        mentions = mod_jar('[{"modid": "treasuresmod"}]', {"com/x/treasuresmod/Main.class": MOD + b"artifacts"})
+        self.assertEqual(2, resolve_probe_deps.id_match(named, "artifacts"))
+        self.assertEqual(0, resolve_probe_deps.id_match(mentions, "artifacts"))
+        self.assertEqual(2, resolve_probe_deps.id_match(jar(TOML), "parentmod"))
+        self.assertEqual(0, resolve_probe_deps.id_match(jar(TOML), "libmod"))   # a dependency is not the jar's own id
+
+    def test_a_jar_without_metadata_is_matched_by_its_mod_class(self):
+        bare = mod_jar(None, {"a/Main.class": MOD + b"artifacts"})
+        self.assertEqual(1, resolve_probe_deps.id_match(bare, "artifacts"))
+        self.assertTrue(resolve_probe_deps.declares_id(bare, "artifacts"))
+
+    def test_kotlin_runtime_packages_are_no_mods_package(self):
+        records = [{"jar": "a.jar", "result": "unresolved",
+                    "missing": ["kotlinx.coroutines.Job", "kotlin.jvm.functions.Function0", "com.example.thing.Api"]}]
+        roots = resolve_probe_deps.wanted_packages(records)
+        self.assertEqual(["com.example"], sorted(roots))
+
+
 class FetchVersion(unittest.TestCase):
     def test_a_version_is_taken_by_its_game_versions_not_its_file_name(self):
         self.assertTrue(fetch_probe_mods.for_version({"game_versions": ["1.19", "1.19.2"], "files": [{"filename": "alexsmobs-1.21.1.jar"}]}, "1.19.2"))

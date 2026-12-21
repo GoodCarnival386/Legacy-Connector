@@ -305,7 +305,61 @@ public final class Mc1201Tables {
         if (r == null) r = members.get(owner + "." + name + (desc.startsWith(":") ? ":*" : "*"));
         // a bare name (an @Accessor's explicit value: no descriptor) may name a field
         if (r == null && desc.equals("*")) r = members.get(owner + "." + name + ":*");
+        if (r == null) r = inheritedRename(owner, name, desc);
         return r != null ? r : name;
+    }
+
+    /** The old names the member rows rename: the walk over super types starts only for one of them. */
+    private volatile Set<String> renamedNames;
+
+    private Set<String> renamedNames() {
+        Set<String> n = renamedNames;
+        if (n == null) {
+            n = new java.util.HashSet<>();
+            for (String key : members.keySet()) {
+                int dot = key.indexOf('.');
+                int end = dot + 1;
+                while (end < key.length() && "(:*".indexOf(key.charAt(end)) < 0) end++;
+                n.add(key.substring(dot + 1, end));
+            }
+            renamedNames = n;
+        }
+        return n;
+    }
+
+    /**
+     * The row of a Minecraft super type of {@code owner}, for a renamed member reached through a Minecraft subclass: 1.20.1 code names the class it
+     * reads the member through ({@code IntegratedServer.tickTimes} is MinecraftServer's {@code tickTimesNanos}, {@code BlockState.spawnParticlesOnBreak}
+     * BlockStateBase's {@code spawnTerrainParticles}), the rows the class that declares it. Null for a mod class (Mc1201Migration follows those), and
+     * never past a class that still declares the old name in 1.21.1: that member keeps its name.
+     */
+    private String inheritedRename(String owner, String name, String desc) {
+        if (owner == null || members.isEmpty() || !renamedNames().contains(name)) return null;
+        List<String> supers = Mc1201Hierarchy.minecraftSupersOf(owner);
+        if (supers.isEmpty() || declaresIn1211(owner, name, desc)) return null;
+        for (String s : supers) {
+            String r = members.get(s + "." + name + desc);
+            if (r == null) r = members.get(s + "." + name + (desc.startsWith(":") ? ":*" : "*"));
+            if (r == null && desc.equals("*")) r = members.get(s + "." + name + ":*");
+            if (r != null) return r;
+            if (declaresIn1211(s, name, desc)) return null;
+        }
+        return null;
+    }
+
+    /** Whether the 1.21.1 class declares a member of that old name (desc as in {@link #renamedMember}; {@code *} and {@code :*} match any). */
+    private static boolean declaresIn1211(String owner, String name, String desc) {
+        McMembers1201.Members m = McMembers1201.get(owner);
+        if (m == null) return false;
+        if (desc.startsWith(":")) {
+            if (!desc.equals(":*")) return m.fields().contains(name + desc);
+            for (String f : m.fields()) if (f.startsWith(name + ":")) return true;
+            return false;
+        }
+        if (!desc.equals("*")) return m.methods().contains(name + desc);
+        for (String x : m.methods()) if (x.startsWith(name + "(")) return true;
+        for (String f : m.fields()) if (f.startsWith(name + ":")) return true;
+        return false;
     }
 
     /** The rows of {@code mc-X.tsv} followed by those of {@code lib-X.tsv} (the 1.20.1 library bridges: same formats, kept in their own files). */

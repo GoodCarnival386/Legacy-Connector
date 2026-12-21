@@ -2557,6 +2557,12 @@ net/minecraft/world/item/BlockItem	setBlockEntityData	(Lnet/minecraft/world/item
 net/minecraft/world/item/crafting/SimpleCookingSerializer	$get$defaultCookingTime	()I	Round6Compat	defaultCookingTime	-
 # a mod tracking an objective again (each data reload): no second add packet; 1.21.1 clients disconnect on it, 1.20.1 logged it
 net/minecraft/server/ServerScoreboard	startTrackingObjective	(Lnet/minecraft/world/scores/Objective;)V	LegacyScoreboard1201	startTrackingObjective	-
+# 1.20.1 calls the 1.21.1 API reshaped (link probe of the top 1.20.1 mods, 2026-12-21)
+net/minecraft/advancements/AdvancementRewards	getRecipes	()[Lnet/minecraft/resources/ResourceLocation;	RemovedCalls1201	advancementRecipes	-
+net/minecraft/server/players/PlayerList	respawn	(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;	RemovedCalls1201	respawn	-
+net/minecraft/commands/CommandSourceStack	withCallback	(Lcom/mojang/brigadier/ResultConsumer;)Lnet/minecraft/commands/CommandSourceStack;	RemovedCalls1201	withCallback	-
+com/mojang/blaze3d/systems/RenderSystem	assertOnGameThread	()V	=	assertOnRenderThread
+net/minecraft/client/gui/screens/options/VideoSettingsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Options;)V	=args	0,CallGapsClient1201.minecraft@,1	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/Options;)V
 # ATM 8 lane (2026-12-21): the static neighbour danger check of 1.20.1 and older (1.20.5: a pathfinding context and coordinates)
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	checkNeighbourBlocks	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos$MutableBlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	PathfinderCompat1201	checkNeighbourBlocks	-
 # RenderedBuffer.isEmpty(): 1.21.1's build() answers null for a builder that got no vertices
