@@ -114,6 +114,20 @@ public final class Redirects1102 {
         if (target != list) list.addAll(target);
     }
 
+    /** A call {@code item.getSubItems(item, tab, list)} on a shim item: 1.11 dropped the item argument and wants a NonNullList. */
+    public static void callSubItems(Object item, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
+        NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
+        ((Item) item).getSubItems(tab, target);
+        if (target != list) list.addAll(target);
+    }
+
+    /** A call {@code block.getSubBlocks(item, tab, list)} on a shim block. */
+    public static void callSubBlocks(Object block, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
+        NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
+        ((Block) block).getSubBlocks(tab, target);
+        if (target != list) list.addAll(target);
+    }
+
     // ------------------------------------------------------------------ World
 
     /** {@code world.canBlockBePlaced(block, pos, skipCollisionCheck, side, placer, stack)}: 1.11's {@code mayPlace} without the stack. */
@@ -125,5 +139,87 @@ public final class Redirects1102 {
     /** {@code world.notifyBlockOfStateChange(pos, block)}: tells the block at the position that a neighbour changed (1.11: {@code neighborChanged(pos, block, fromPos)}). */
     public static void notifyBlockOfStateChange(Object world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block) {
         ((legacyconnector.v1_12_2.net.minecraft.world.World) world).neighborChanged(pos, block, pos);
+    }
+
+    // ------------------------------------------------------------------ other calls 1.11 reshaped
+
+    /** 1.11 renamed ENTITY_EXPERIENCE_ORB_TOUCH to ..._PICKUP. */
+    public static final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent ENTITY_EXPERIENCE_ORB_TOUCH = legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+
+    /** The stack in the hand of any living entity (a block placer is an entity, not always a player). */
+    public static ItemStack heldItem(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity, EnumHand hand) {
+        return entity == null || hand == null ? null : out(entity.getHeldItem(hand));
+    }
+
+    /** 1.10 {@code sendStatusMessage(message)}: a message above the hotbar. */
+    public static void sendStatusMessage(Object player, legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent message) {
+        ((EntityPlayer) player).sendStatusMessage(message, true);
+    }
+
+    /** {@code ShapelessOreRecipe.getInput()} was an {@code ArrayList<Object>} (a copy: the recipe's ingredients are the shim's). */
+    public static java.util.ArrayList<Object> shapelessInput(Object recipe) {
+        return new java.util.ArrayList<>(((legacyconnector.v1_12_2.net.minecraftforge.oredict.ShapelessOreRecipe) recipe).getInput());
+    }
+
+    /** {@code tab.displayAllRelevantItems(List)}: the list form of 1.11's NonNullList. */
+    public static void displayAllRelevantItems(Object tab, List<ItemStack> list) {
+        NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
+        ((CreativeTabs) tab).displayAllRelevantItems(target);
+        if (target != list) list.addAll(target);
+    }
+
+    /** {@code stack.getSubCompound(key, create)}. */
+    public static NBTTagCompound getSubCompound(Object stack, String key, boolean create) {
+        ItemStack s = (ItemStack) stack;
+        return create ? s.getOrCreateSubCompound(key) : s.getSubCompound(key);
+    }
+
+    public static boolean isShowAdvancedItemTooltips(Object event) {
+        return ((legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.ItemTooltipEvent) event).getFlags().isAdvanced();
+    }
+
+    /** {@code ForgeHooks.defaultRecipeGetRemainingItems(inventory)}: an array, null where nothing remains. */
+    public static ItemStack[] defaultRecipeGetRemainingItems(legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting inventory) {
+        return stackArray(legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.defaultRecipeGetRemainingItems(inventory));
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[] getTypesForBiome(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.getTypes(biome).toArray(new legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[0]);
+    }
+
+    // ------------------------------------------------------------------ skeleton, zombie and guardian types (1.11 split them into classes)
+
+    private static final String MONSTER = "legacyconnector.v1_12_2.net.minecraft.entity.monster.";
+
+    /** {@code skeleton.getSkeletonType()}: derived from the entity class. */
+    public static legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType getSkeletonType(Object skeleton) {
+        if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER;
+        if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityStray) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.STRAY;
+        return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.NORMAL;
+    }
+
+    /** {@code skeleton.setSkeletonType(type)}: an entity cannot change its class, so this does nothing (a mod spawns the right class instead). */
+    public static void setSkeletonType(Object skeleton, legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType type) {
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType getZombieType(Object zombie) {
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityHusk) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK;
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager v)
+            return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.ofProfession(v.getProfession());
+        return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.NORMAL;
+    }
+
+    public static void setZombieType(Object zombie, legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType type) {
+    }
+
+    public static boolean isZombieVillager(Object zombie) {
+        return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager;
+    }
+
+    public static boolean isElder(Object guardian) {
+        return guardian instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian;
+    }
+
+    public static void setElder(Object guardian, boolean elder) {
     }
 }

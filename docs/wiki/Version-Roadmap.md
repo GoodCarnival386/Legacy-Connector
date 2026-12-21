@@ -44,7 +44,7 @@ whether any of the above keeps working.
 
 ## Not planned
 
-- **1.8 to 1.11.2:** were out of scope (decision of 2026-10-25); **pulled forward by the maintainer on 2026-12-13**, in the order 1.11.2 -> 1.10.2 -> 1.9.4 -> 1.8.9, one at a time, each as a forward layer over the 1.12.2 shim ([1.11.2 estimate](Legacy-1.11.2-Estimate.md), [1.11.2 status](Legacy-1.11.2.md), 1.8.9 started 2026-12-21: [1.8.9 estimate](Legacy-1.8.9-Estimate.md), [1.8.9 status](Legacy-1.8.9.md); [1.10.2 status](Legacy-1.10.2.md), started 2026-12-21).
+- **1.8 to 1.11.2:** were out of scope (decision of 2026-10-25); **pulled forward by the maintainer on 2026-12-13**, in the order 1.11.2 -> 1.10.2 -> 1.9.4 -> 1.8.9, one at a time, each as a forward layer over the 1.12.2 shim ([1.11.2 estimate](Legacy-1.11.2-Estimate.md), [1.11.2 status](Legacy-1.11.2.md), 1.8.9 started 2026-12-21: [1.8.9 estimate](Legacy-1.8.9-Estimate.md), [1.8.9 status](Legacy-1.8.9.md); [1.10.2 status](Legacy-1.10.2.md), [1.9.4 status](Legacy-1.9.4.md), started 2026-12-21).
 - **Beta, Alpha, 1.0 to 1.1 (ModLoader/jar-mod era):** most mods patch `minecraft.jar` itself (replaced vanilla classes), which cannot be translated as a standalone jar.
   Exception, started on request (2026-11-06): **Beta 1.7.3** ModLoader / Forge 1.0 mods, whose standalone mods (IndustrialCraft 2,
   RedPower, NetherCraft, Portal Gun, Minefactory Renewed) translate: [Legacy b1.7.3](Legacy-b1.7.3.md). Its `ModLoader`/`BaseMod` emulation

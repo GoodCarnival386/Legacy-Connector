@@ -35,6 +35,7 @@ public final class ContentKeys {
             }
             case V1_12_2:
             case V1_11_2:
+            case V1_9_4:
             case V1_8_9:
             default: {
                 var legacy = Convert.standIn1122(stack);

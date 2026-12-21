@@ -74,6 +74,12 @@ public enum LegacyVersion {
      */
     V1_7_2("1.7.2", "legacyconnector/v1_7_10/", "legacyconnector_synth/v1_7_10/"),
     /**
+     * Minecraft 1.9.4 (Forge 12.17.x; also 1.9 and 1.9.2 jars), a SOURCE version only: translated as {@link #V1_12_2} like {@link #V1_11_2} ({@link LegacyJar#sourceVersion}
+     * records it), with the tables of {@code forward/1.9.4/} (1.9.4 to 1.10.2) in front of those of 1.10.2 and 1.11.2 ({@link #forwardTableIds()}) and the 1.9.4 MCP names
+     * ({@link Mc194Jars}). No shim of its own. Last of the enum, so the other versions keep their ordinals.
+     */
+    V1_9_4("1.9.4", "legacyconnector/v1_12_2/", "legacyconnector_synth/v1_12_2/"),
+    /**
      * Minecraft 1.19.2 (Forge 43.x), a SOURCE version only: such a jar has the class model of 1.20.1 (Mojang class names, SRG member ids) and is translated
      * in place like a {@link #V1_20_1} jar ({@link LegacyJar#version} is 1.20.1, {@link LegacyJar#sourceVersion} is this), with forward stage C
      * ({@code legacyconnector/forward/1.19.2/}: 1.19.2 to 1.20.1) in front of stage D and the 1.19.2 SRG names under the 1.20.1 ones ({@link Mc1192Jars}).
@@ -169,14 +175,14 @@ public enum LegacyVersion {
 
     /** The family whose shim this version's jars link against (1.5.2 and 1.6.4 use the 1.7.10 one), or null when it has its own shim. */
     public LegacyVersion forward() {
-        if (this == V1_11_2 || this == V1_10_2 || this == V1_8_9) return V1_12_2;
+        if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9) return V1_12_2;
         if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5) return V1_20_1;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5 || this == V1_7_2 ? V1_7_10 : null;
     }
 
     /** True for the source versions older than 1.12.2 that are translated as 1.12.2 jars with forward tables on top (1.11.2, 1.10.2). */
     public boolean isSourceOn1122() {
-        return this == V1_11_2 || this == V1_10_2 || this == V1_8_9;
+        return this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9;
     }
 
     /** True for the versions with numeric block and item ids (1.4.7, 1.5.2 and 1.6.4): they share the id facade and the notch-name handling. */
@@ -199,6 +205,8 @@ public enum LegacyVersion {
             case V1_2_5 -> List.of(V1_6_4.id, V1_5_2.id, V1_4_7.id);
             case V1_10_2 -> List.of(V1_11_2.id, "1.9-1.10", id); // 1.10.2 mods have every 1.11.2 delta too; "1.9-1.10" holds what 1.9.4 and 1.10.2 share (may be absent)
             case V1_5_2 -> List.of(V1_6_4.id, id);
+            // 1.9.4 jars pass the stages 1.9.4 -> 1.10.2 -> 1.11.2 -> 1.12.2: the later stages' tables first, the jar's own last (a missing folder is skipped)
+            case V1_9_4 -> List.of(V1_11_2.id, "1.9-1.10", "1.10.2", id);
             // 1.8.9 to 1.12.2: every stage after its own, oldest last (a folder that does not exist is skipped); rows are keyed by the names the jar has when it reaches the stage
             case V1_8_9 -> List.of(V1_11_2.id, "1.10.2", "1.9-1.10", "1.9.4", id);
             default -> List.of(id);
