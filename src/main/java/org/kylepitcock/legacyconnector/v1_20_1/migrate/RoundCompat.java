@@ -444,9 +444,38 @@ public final class RoundCompat {
                 return type.getMethod("toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
             } catch (NoSuchMethodException e) {
                 return false;
+            } catch (LinkageError | RuntimeException e) {
+                // getMethod resolves every method signature of the class: an item with a client-only type in one (a HumanoidModel for its armor
+                // model) cannot be reflected on a dedicated server. Its class files answer without loading any other type.
+                return declaresToString(type);
             }
         }
     };
+
+    /** Whether a class between {@code type} and {@code Item} declares a concrete {@code toString()}, read from the class files (no other type is loaded). */
+    static boolean declaresToString(Class<?> type) {
+        for (Class<?> c = type; c != null && c != net.minecraft.world.item.Item.class && c != Object.class; c = c.getSuperclass()) {
+            String resource = c.getName().replace('.', '/') + ".class";
+            byte[] bytes;
+            try (java.io.InputStream in = c.getClassLoader() != null ? c.getClassLoader().getResourceAsStream(resource)
+                    : ClassLoader.getSystemResourceAsStream(resource)) {
+                if (in == null) continue;
+                bytes = in.readAllBytes();
+            } catch (java.io.IOException e) {
+                continue;
+            }
+            boolean[] found = {false};
+            new org.objectweb.asm.ClassReader(bytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    if (name.equals("toString") && descriptor.equals("()Ljava/lang/String;") && (access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) found[0] = true;
+                    return null;
+                }
+            }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            if (found[0]) return true;
+        }
+        return false;
+    }
 
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
     public static String rarityName(net.minecraft.world.item.Rarity rarity) {
