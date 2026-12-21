@@ -328,3 +328,6 @@ net/neoforged/neoforgespi/locating/IModFile.getProvider()Llegacyconnector/v1_20_
 net/neoforged/fml/loading/FMLLoader.getNameFunction(Ljava/lang/String;)Ljava/util/Optional;	Early.nameFunction
 # Forge 36-40 KeyBindingMap/KeyMappingLookup.lookupActive: the first active binding of the key (NeoForge's getAll lists them, active modifier first)
 net/neoforged/neoforge/client/settings/KeyMappingLookup.lookupActive(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lnet/minecraft/client/KeyMapping;	keyLookupActive
+# Forge's ForgeEventFactory.gatherCapabilities(type, provider[, parent]) (a mod's own level or chunk class gathers its capabilities when made)
+net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities
+net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities

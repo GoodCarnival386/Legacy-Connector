@@ -26,7 +26,9 @@ public final class LegacyHookTargets {
             "mezz/jei/neoforge/platform/FluidHelper",
             "net/neoforged/neoforge/client/ClientHooks",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils");
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
+            // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
+            "net/minecraft/server/packs/FilePackResources");
 
     /**
      * Put-back mixins of the layer applied only when a translated mixin hooks the method they put back: mixin class name -> {owner, name, desc}.

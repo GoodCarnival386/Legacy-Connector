@@ -4,7 +4,7 @@
 # private factory) and tests events for ChannelRegistrationChangeEvent; its shrine pools hold an element of weight 0 (left out by the loader).
 # Then the Drowned World: its 1.16 settings give vanilla ocean structures a 10/5 grid, but its own biomes (pixelmon:drowned_*) never held those
 # structures (Pixelmon adds only its own to biomes), so 1.16 placed none there and the dimension has no vanilla ocean set now either
-# (StructureSpacing1165 logs that the grids name no set placed in it). And SpawningHeightmap (a 1.16 Heightmap built on a chunk with a predicate)
+# (StructureSpacing1165 logs that the grids change no set placed in it). And SpawningHeightmap (a 1.16 Heightmap built on a chunk with a predicate)
 # against a scan of the column with Pixelmon's own predicate (the first block from the top that does not "see sky" in its spawner config: tree
 # trunks do, so vanilla's heightmaps differ there by design), in a normal world. Before, a column read 0 for "not computed yet" in 1.16 and -64
 # now, so every column after a chunk's first answered -64 (Heightmaps1165). In a normal world because Pixelmon's own scan stops at y 0 (1.16's

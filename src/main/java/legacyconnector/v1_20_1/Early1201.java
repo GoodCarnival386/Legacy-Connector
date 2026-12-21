@@ -127,12 +127,18 @@ public final class Early1201 {
             // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
             if (value == null || !field.getType().isInstance(value)) return;
         }
-        field.set(target, value);
+        try {
+            field.set(target, value);
+        } catch (IllegalAccessException e) {
+            // a static final the mod made writable the Java 8 way (FinalFields1201)
+            if (!FinalFields1201.put(field, target, value)) throw e;
+        }
     }
 
     /** {@code Field.getInt} in mod code: a stand-in of an item field that became a data component ({@link ComponentFields1201}) reads the component. */
     public static int fieldGetInt(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.getInt(field, target);
+        if (FinalFields1201.isModifiers(field)) return FinalFields1201.getModifiers(target);
         // a stand-in of a field 1.21.1 no longer has (an access row's helper answers it, ReflectedFields1165): its value unboxed, as Field.getInt widens
         if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
             Object value = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
@@ -153,7 +159,15 @@ public final class Early1201 {
             org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.set(field, target, value);
             return;
         }
-        field.setInt(target, value);
+        if (FinalFields1201.isModifiers(field)) {
+            FinalFields1201.setModifiers(target, value);
+            return;
+        }
+        try {
+            field.setInt(target, value);
+        } catch (IllegalAccessException e) {
+            if (!FinalFields1201.put(field, target, value)) throw e;
+        }
     }
 
     /**
@@ -242,6 +256,8 @@ public final class Early1201 {
     }
 
     public static java.lang.reflect.Field classGetDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
+        // Java 8's final-field hack (Field.modifiers, hidden since Java 12): a placeholder whose writes mark the field writable (FinalFields1201)
+        if (owner == java.lang.reflect.Field.class && "modifiers".equals(name)) return FinalFields1201.MODIFIERS;
         // Forge's field where NeoForge's class has a different one of the same name (the item model shaper's locations): the stand-in
         if ("locations".equals(name)) {
             java.lang.reflect.Field forgeFirst = org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.forgeFieldFirst(owner, name);

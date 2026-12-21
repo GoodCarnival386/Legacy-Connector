@@ -106,6 +106,10 @@ public final class ReflectiveFields1201 {
             return org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryHolders1182.of(registry);
         }
         if ("holders".equals(name) && instance instanceof org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryHolders1182 view) return view.holders;
+        // PackRepository.sources: the live set, where a 1.16 client pack finder a mod adds replaces the game's finder (PackSources1165)
+        if ("sources".equals(name) && instance instanceof net.minecraft.server.packs.repository.PackRepository repository) {
+            return org.kylepitcock.legacyconnector.v1_16_5.migrate.PackSources1165.view(repository);
+        }
         // 1.16-1.18's PoiType.TYPE_BY_STATE (BlockState -> PoiType): a live view of 1.21.1's state map in PoiTypes
         if ("TYPE_BY_STATE".equals(name) && cls == net.minecraft.world.entity.ai.village.poi.PoiType.class) return PoiStates1201.VIEW;
         // ModelBakery.unbakedCache (1.20.1 and older): it held the block state variants too, now in topLevelModels
