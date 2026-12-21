@@ -988,3 +988,5 @@ net/minecraft/world/item/crafting/RecipeSerializer	REPAIR_ITEM	Lorg/kylepitcock/
 # index, LIQUID_CARVERS (read as CARVERS, the status before it)
 net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	selectedTab	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.selectedTab
 net/minecraft/world/level/chunk/status/ChunkStatus	LIQUID_CARVERS	Lnet/minecraft/world/level/chunk/status/ChunkStatus;	CARVERS	-	-
+# TitleScreen.ACCESSIBILITY_TEXTURE (to 1.19.2): the accessibility icon, a sprite now (as AbstractWidget's, forward/1.20.1)
+net/minecraft/client/gui/screens/TitleScreen	ACCESSIBILITY_TEXTURE	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat.accessibilityTexture

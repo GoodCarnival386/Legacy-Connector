@@ -4397,6 +4397,59 @@ class Mc1201MigrationTest implements Opcodes {
         }
     }
 
+    /**
+     * ATM7 boot f48, the other soft-linked fields: client fields a subclass reads (PackMenu's splash, lostcities' world options flag), writes of the
+     * BufferUploader binding caches (Quartz) and of a toast component's slot array (ToastControl), and the title screen's accessibility texture.
+     */
+    @Test
+    void a1182SubclassWriteOrClientReadOfADroppedFieldGoesToItsHelper() {
+        String ts = "net/minecraft/client/gui/screens/TitleScreen";
+        String cw = "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen";
+        String bu = "com/mojang/blaze3d/vertex/BufferUploader";
+        String tc = "net/minecraft/client/gui/components/toasts/ToastComponent";
+        String slots = "[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;";
+        // super class, opcode, field owner (null: the mod class), name, descriptor, expected helper owner, expected helper name
+        String[][] cases = {
+                {ts, "GETFIELD", null, "splash", "Ljava/lang/String;", "org/kylepitcock/legacyconnector/v1_19_2/migrate/Splashes1192", "titleSplash"},
+                {cw, "GETFIELD", null, "worldGenSettingsVisible", "Z", "org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165", "displayOptions"},
+                {"java/lang/Object", "PUTSTATIC", bu, "lastVertexArrayObject", "I", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "forgetBinding"},
+                {"java/lang/Object", "PUTSTATIC", bu, "lastFormat", "Lcom/mojang/blaze3d/vertex/VertexFormat;", "org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182", "forgetFormat"},
+                {tc, "PUTFIELD", null, "visible", slots, "org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192", "setVisible"},
+                {"java/lang/Object", "GETSTATIC", ts, "ACCESSIBILITY_TEXTURE", "Lnet/minecraft/resources/ResourceLocation;", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round15ClientCompat", "accessibilityTexture"}};
+        int n = 0;
+        for (String[] c : cases) {
+            ClassNode node = new ClassNode();
+            node.version = Opcodes.V17;
+            node.access = Opcodes.ACC_PUBLIC;
+            node.name = "mod/Field" + (n++);
+            node.superName = c[0];
+            String owner = c[2] == null ? node.name : c[2];
+            int op = switch (c[1]) {
+                case "GETFIELD" -> Opcodes.GETFIELD;
+                case "PUTFIELD" -> Opcodes.PUTFIELD;
+                case "PUTSTATIC" -> Opcodes.PUTSTATIC;
+                default -> Opcodes.GETSTATIC;
+            };
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "touch", "()V", null, null);
+            if (op == Opcodes.GETFIELD || op == Opcodes.PUTFIELD) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+            if (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC) m.instructions.add(new InsnNode(c[4].equals("I") ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(op, owner, c[3], c[4]));
+            if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) m.instructions.add(new InsnNode(c[4].equals("Z") ? Opcodes.POP : Opcodes.POP));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 2;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+            MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst()
+                    .orElseThrow(() -> new AssertionError(c[3] + ": not rewritten"));
+            assertEquals(Opcodes.INVOKESTATIC, call.getOpcode(), c[3]);
+            assertEquals(c[5], call.owner, c[3]);
+            assertEquals(c[6], call.name, c[3]);
+        }
+    }
+
     /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */
     @Test
     void the1182StartsForFeatureCallGoesToTheHelper() {

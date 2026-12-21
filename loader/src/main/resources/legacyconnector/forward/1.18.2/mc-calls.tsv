@@ -799,3 +799,11 @@ net/minecraft/world/level/Explosion	$get$toBlow	()Ljava/util/List;	org/kylepitco
 net/minecraft/world/level/chunk/ChunkGenerator	$get$runtimeBiomeSource	()Lnet/minecraft/world/level/biome/BiomeSource;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	runtimeBiomeSource	(Lnet/minecraft/world/level/chunk/ChunkGenerator;)Lnet/minecraft/world/level/biome/BiomeSource;
 net/minecraft/client/renderer/entity/ItemFrameRenderer	$get$minecraft	()Lnet/minecraft/client/Minecraft;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	itemFrameMinecraft	(Lnet/minecraft/client/renderer/entity/ItemFrameRenderer;)Lnet/minecraft/client/Minecraft;
 net/minecraft/client/resources/model/ModelBakery	$put$STATIC_DEFINITIONS	(Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165	setStaticDefinitions	-
+# 1.18.2's BufferUploader binding caches, which a mod that binds its own vertex array and buffers zeroes so vanilla binds its own again (Quartz):
+# 1.21.1 keeps one cache (lastImmediateBuffer), which a write invalidates
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastVertexArrayObject	(I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetBinding	(I)V
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastVertexBufferObject	(I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetBinding	(I)V
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastIndexBufferObject	(I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetBinding	(I)V
+com/mojang/blaze3d/vertex/BufferUploader	$put$lastFormat	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	forgetFormat	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+# a component replacing the toasts sizes its own slot array (ToastControl: the configured toast count); the read row above answers that array
+net/minecraft/client/gui/components/toasts/ToastComponent	$set$visible	([Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192	setVisible	(Ljava/lang/Object;[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ToastInstance1192;)V
