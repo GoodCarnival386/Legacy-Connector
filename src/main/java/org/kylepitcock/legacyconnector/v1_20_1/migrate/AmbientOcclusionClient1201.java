@@ -16,8 +16,8 @@ import net.neoforged.neoforge.common.util.TriState;
  * <p>A model's own method may make a super call of the old shape into the interface default, which the layer answers by asking the 1.21.1 method
  * again ({@link Round7ClientCompat}); re-entered on the same model, the next form of Forge's chain answers instead, so it never loops.
  */
-public final class AmbientOcclusion1201 {
-    private AmbientOcclusion1201() {}
+public final class AmbientOcclusionClient1201 {
+    private AmbientOcclusionClient1201() {}
 
     private static final ClassValue<MethodHandle> BY_STATE = declared(MethodType.methodType(boolean.class, BlockState.class));
     private static final ClassValue<MethodHandle> BY_TYPE = declared(MethodType.methodType(boolean.class, BlockState.class, RenderType.class));

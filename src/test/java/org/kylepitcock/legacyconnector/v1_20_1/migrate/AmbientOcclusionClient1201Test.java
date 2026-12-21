@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.TriState;
 import org.junit.jupiter.api.Test;
 
-class AmbientOcclusion1201Test {
+class AmbientOcclusionClient1201Test {
     /** Forge 41-47 shape: both forms; the render-type one answers. */
     public static class ByType {
         public boolean useAmbientOcclusion(BlockState state) {
@@ -36,37 +36,37 @@ class AmbientOcclusion1201Test {
         }
 
         public boolean useAmbientOcclusion(BlockState state, RenderType type) {
-            return AmbientOcclusion1201.useAmbientOcclusion(this, state, null, type) == TriState.TRUE;
+            return AmbientOcclusionClient1201.useAmbientOcclusion(this, state, null, type) == TriState.TRUE;
         }
     }
 
     /** Its state form makes the super call: the chain ends in the model's own flag (DEFAULT). */
     public static class StateSuperCalling {
         public boolean useAmbientOcclusion(BlockState state) {
-            return AmbientOcclusion1201.useAmbientOcclusion(this, state, null, null) != TriState.FALSE;
+            return AmbientOcclusionClient1201.useAmbientOcclusion(this, state, null, null) != TriState.FALSE;
         }
     }
 
     @Test
     void theRenderTypeFormAnswersFirst() {
-        assertEquals(TriState.TRUE, AmbientOcclusion1201.useAmbientOcclusion(new ByType(), null, null, null));
+        assertEquals(TriState.TRUE, AmbientOcclusionClient1201.useAmbientOcclusion(new ByType(), null, null, null));
     }
 
     @Test
     void theStateFormAnswersWhenAlone() {
-        assertEquals(TriState.FALSE, AmbientOcclusion1201.useAmbientOcclusion(new ByState(), null, null, null));
+        assertEquals(TriState.FALSE, AmbientOcclusionClient1201.useAmbientOcclusion(new ByState(), null, null, null));
     }
 
     @Test
     void aModelWithNeitherFormLeavesItToTheGame() {
-        assertEquals(TriState.DEFAULT, AmbientOcclusion1201.useAmbientOcclusion(new Object(), null, null, null));
+        assertEquals(TriState.DEFAULT, AmbientOcclusionClient1201.useAmbientOcclusion(new Object(), null, null, null));
     }
 
     @Test
     void aSuperCallGoesDownForgesChainInsteadOfLooping() {
         SuperCalling model = new SuperCalling();
-        assertEquals(TriState.FALSE, AmbientOcclusion1201.useAmbientOcclusion(model, null, null, null));
+        assertEquals(TriState.FALSE, AmbientOcclusionClient1201.useAmbientOcclusion(model, null, null, null));
         assertEquals(1, model.stateCalls);
-        assertEquals(TriState.TRUE, AmbientOcclusion1201.useAmbientOcclusion(new StateSuperCalling(), null, null, null));
+        assertEquals(TriState.TRUE, AmbientOcclusionClient1201.useAmbientOcclusion(new StateSuperCalling(), null, null, null));
     }
 }

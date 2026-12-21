@@ -238,7 +238,7 @@ class Mc1201MigrationTest implements Opcodes {
 
     /**
      * Forge 37-47 models declare {@code useAmbientOcclusion(state)} (and from Forge 41 {@code useAmbientOcclusion(state, renderType)}); 1.21.1 asks
-     * {@code useAmbientOcclusion(state, data, renderType)}. A 1.18.2 and a 1.20.1 model each get exactly one such bridge, through AmbientOcclusion1201.
+     * {@code useAmbientOcclusion(state, data, renderType)}. A 1.18.2 and a 1.20.1 model each get exactly one such bridge, through AmbientOcclusionClient1201.
      */
     @Test
     void forge37To47AmbientOcclusionOverridesAnswerThe1211Method() {
@@ -263,8 +263,8 @@ class Mc1201MigrationTest implements Opcodes {
             long bridges = model.methods.stream().filter(m -> m.name.equals("useAmbientOcclusion") && m.desc.equals(shaped)).count();
             assertEquals(1, bridges, source);
             MethodNode bridge = findDeclared(model, "useAmbientOcclusion", shaped);
-            assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_20_1/migrate/AmbientOcclusion1201", "useAmbientOcclusion"), source);
-            assertTrue(model.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAmbientOcclusion1201"), source);
+            assertNotNull(find(bridge, "org/kylepitcock/legacyconnector/v1_20_1/migrate/AmbientOcclusionClient1201", "useAmbientOcclusion"), source);
+            assertTrue(model.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAmbientOcclusionClient1201"), source);
         }
     }
 
