@@ -23,6 +23,7 @@ import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceMetadata;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.textures.SpriteContentsConstructor;
@@ -78,14 +79,21 @@ public abstract class SpriteLoaderLegacy1201Mixin {
         return lc$atlas instanceof LegacyAtlasPoints1192 points ? points : null;
     }
 
-    /** The sprite being read on this thread: {metadata the atlas asks for (ResourceMetadata), the constructor it was given, 1.19.2's atlas points or null}. */
+    @Unique
+    private static final java.util.concurrent.atomic.AtomicBoolean LC$FAILED_ATLAS_STEP = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * The sprite being read on this thread: {metadata the atlas asks for (ResourceMetadata), the constructor it was given, 1.19.2's atlas points or null,
+     * the resource manager the atlas loads from}.
+     */
     @Unique
     private static final ThreadLocal<Object[]> LC$SPRITE = new ThreadLocal<>();
 
     @WrapOperation(method = "loadAndStitch(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceLocation;ILjava/util/concurrent/Executor;Ljava/util/Collection;)Ljava/util/concurrent/CompletableFuture;",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/atlas/SpriteResourceLoader;create(Ljava/util/Collection;)Lnet/minecraft/client/renderer/texture/atlas/SpriteResourceLoader;"),
             require = 0)
-    private SpriteResourceLoader lc$legacyLoader(Collection<MetadataSectionSerializer<?>> sections, Operation<SpriteResourceLoader> original) {
+    private SpriteResourceLoader lc$legacyLoader(Collection<MetadataSectionSerializer<?>> sections, Operation<SpriteResourceLoader> original,
+            @Local(argsOnly = true) ResourceManager resourceManager) {
         LegacyAtlasPoints1192 atlas = lc$legacyAtlas();
         if (!LC$LEGACY && atlas == null) return original.call(sections);
         return (location, resource, constructor) -> {
@@ -97,7 +105,7 @@ public abstract class SpriteLoaderLegacy1201Mixin {
                 return null;
             }
             Object[] outer = LC$SPRITE.get();
-            LC$SPRITE.set(new Object[] {metadata, constructor, atlas});
+            LC$SPRITE.set(new Object[] {metadata, constructor, atlas, resourceManager});
             try {
                 return loadSprite(location, resource);
             } finally {
@@ -137,7 +145,16 @@ public abstract class SpriteLoaderLegacy1201Mixin {
     private static FrameSize lc$legacyFrameSize(ResourceLocation location, Resource resource, FrameSize framesize) {
         Object[] sprite = LC$SPRITE.get();
         if (sprite == null || !(sprite[2] instanceof LegacyAtlasPoints1192 atlas)) return framesize;
-        LegacySpriteInfo1192 info = atlas.legacyconnector$spriteInfo(location, resource);
+        LegacySpriteInfo1192 info;
+        try {
+            info = atlas.legacyconnector$spriteInfo(location, resource, sprite.length > 3 ? (ResourceManager) sprite[3] : null);
+        } catch (RuntimeException | LinkageError e) {
+            // a legacy mixin on the atlas step failed: the texture keeps 1.21.1's frame size, and the reload goes on (it would roll back every pack)
+            if (LC$FAILED_ATLAS_STEP.compareAndSet(false, true)) {
+                LC$LOGGER.error("A legacy mixin on the atlas's per-texture step failed on {}; such textures keep their own frame size (logged once)", location, e);
+            }
+            return framesize;
+        }
         return info == null ? null : new FrameSize(info.width, info.height);
     }
 
