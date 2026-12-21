@@ -1401,6 +1401,7 @@ public final class Forge1201Transformer {
             // The PalladiumCore adapter must see and retarget the original lookup before that generic pass.
             int palladiumPlayerSkinChange = compatPasses.run(node, PalladiumCorePlayerSkin1201::apply);
             palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
+            if (!olderSource()) viaCalls += FrameNames1192Pass.apply1201(node, hierarchy);
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
             if (olderSource()) {
                 viaCalls += StageInterfaces.apply(node, source);
