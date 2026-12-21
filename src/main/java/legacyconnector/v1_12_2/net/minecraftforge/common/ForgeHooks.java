@@ -379,7 +379,8 @@ public class ForgeHooks {
 
     /**
      * True when a mod canceled the entity's update. An entity in a modern world had its update event posted by the game's own tick
-     * (the event bridge posts {@code LivingUpdateEvent} before every living entity's tick, and skips the tick when it is canceled), so
+     * (the event bridge posts {@code LivingUpdateEvent} before every living entity's tick, a player's at its living tick after the
+     * player's own start of tick, and skips that tick when it is canceled), so
      * only an entity outside the modern game gets it posted here.
      */
     public static boolean onLivingUpdate(EntityLivingBase entity) {
