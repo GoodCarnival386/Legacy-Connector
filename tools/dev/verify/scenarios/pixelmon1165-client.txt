@@ -33,7 +33,9 @@ shot pixelmon-title
 logabsent "realmsButton" is null
 logabsent Failed to patch lifecycle fields
 logabsent does not have member field 'org.apache.logging.log4j.Logger LOGGER'
-logabsent ClientProxy.registerRenderers
+# a failure in registerRenderers itself (the layer's attribution line names the mod's top frame); with perf mods ModernFix logs a stack through it for
+# every renderer layer added off the render thread (Pixelmon builds its player renderers in client setup, on a worker thread as in 1.16): not this
+logabsent Exception at com\.pixelmonmod\.pixelmon\.client\.ClientProxy\.registerRenderers
 logabsent getRichPresence()" is null
 logabsent IncompatibleClassChangeError:
 logabsent NoSuchMethodError:
