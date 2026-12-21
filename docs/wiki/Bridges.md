@@ -690,10 +690,24 @@ once started, `1.12.2 advancements loaded by the server: X of N`.
   display, so where a hook is listed the server also sends each display a mod built, written by the mod's own `DisplayInfo.write`, when a player
   joins and after each reload; the client reads each through the hook (else 1.12's `DisplayInfo.read`) and the legacy view returns it
   (`AdvancementDisplays1122`). The readers of the vanilla triggers keep the conditions they read: a unit test reads all 1093 criteria of the 1.12.2
-  client jar's advancement files (`LC_MC1122_JAR`) and checks each comes back unchanged. `PlayerAdvancements.progress`, `visible`, `visibilityChanged` (adding marks the advancement's tree for a
+  client jar's advancement files (`LC_MC1122_JAR`) and checks each comes back unchanged. "Advancement done" (`AdvancementProgress.isDone`, first
+  thing, both sides) lets a hook decide completion, e.g. requirements with negated `!criterion` names. A requirement name a code-built builder gives
+  without a criterion becomes a criterion that is never met, so 1.21 accepts the requirements and the hook still sees the name. (BNBGamingCore's own
+  transformer looks for `isDone` by its MCP name, which a production 1.12.2 game does not have, so its hook never applied there either and Triumph's
+  negated requirements behave as in 1.12: vanilla completion.)
+- A mod's subclass of a vanilla instance with its own test (Triumph's `InventoryChangeTriggerExtended`, `PlacedBlockTriggerInstanceExtended`,
+  `EnterBlockTriggerInstanceExtended`) keeps its instance where the shim's trigger keeps legacy listeners: inventory_changed, placed_block and
+  enter_block (`LegacyListeners1122`; the modern triggers' firing asks them, `LegacyCriterionListeners1122Mixin`, `LegacyEnterBlockListeners1122Mixin`).
+  The shim instances have 1.12's `test` methods again. A subclass of any other vanilla trigger's instance is decided by the modern trigger on the
+  vanilla conditions (logged). `InventoryChangeTrigger.listeners` and `Listeners.listeners` are a read-only snapshot of the legacy listeners.
+- A coremod that replaces `PlayerAdvancements.shouldBeVisible` (BNBGamingCore) is applied to the shim class in place (`CoremodInPlaceSwaps`), so it
+  is no hook site: the modern visibility check then asks the legacy view's `shouldBeVisible`, which runs the coremod's body.
+- The recipe registry (`CraftingManager.REGISTRY`, `ForgeRegistries.RECIPES`) finds the game's own recipes by name, as 1.12 held vanilla's
+  (`GameRecipe1122`: name, result, ingredients, grid size; crafting stays the game's). A vanilla 1.12 recipe named after an item 1.21 renamed
+  (`speckled_melon`) is the recipe of the modern item, here and in converted `recipe_unlocked` conditions. The recipes are those of the current
+  reload (`ReloadRecipes`), so advancements built in the same reload find them. `PlayerAdvancements.progress`, `visible`, `visibilityChanged` (adding marks the advancement's tree for a
   visibility update) and `shouldBeVisible`, and `AdvancementProgress.criteria`/`requirements`, are views of the modern player's.
-- **Not done:** 1.12 `.mcfunction` rewards, `killing_blow` and damage-type conditions, item/entity NBT conditions, the hook in
-  `AdvancementProgress.isDone` (requirements with negated `!criterion` names).
+- **Not done:** 1.12 `.mcfunction` rewards, `killing_blow` and damage-type conditions, item/entity NBT conditions.
 
 ## 1.7.10 and 1.11.2 achievements
 
