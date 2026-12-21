@@ -64,7 +64,10 @@ and the Forge universal zip. 1.4.7 unresolved: Thermal Expansion 2.2.2.2 (anothe
 
 No unresolved layer symbols. Single-jar stubs only: `ItemTool.damageVsEntity` (int field), `LivingAttackEvent.ammount`, `BlockRailBase$Rail`
 / `RailLogic` (1.4.7 rail shape), `DamageSource.explosion2`, `ItemBucket.tryPlaceContainedLiquid(World,DDDIII)`, Forestry API members of other
-Forestry versions. Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
+Forestry versions.
+2026-12-21: `damageVsEntity` (int) already had G/S rows (`Redirects147`); `LivingAttackEvent.ammount` got an int facade
+(`v1_6_4/facade`), `DamageSource.explosion2` a field row (forward/1.4.7), `tryPlaceContainedLiquid(World,DDDIII)` a call rule (forward/1.5.2).
+Left: the 1.4.7 rail shape (`BlockRailBase$Rail` / `RailLogic`). Audit: `MinecraftForgeClient.preloadTexture` empty (6, harmless: 1.4.7 texture sheets are loaded on use),
 `Entity.getTexture()` overridden never called (2, 1.4.7 entity texture path), `Block.getBlockBrightness` (2).
 
 ### 1.2.5 (60 files: 31 link, 3 unresolved, 11 skipped server builds, 15 not legacy)
