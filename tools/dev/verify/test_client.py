@@ -387,6 +387,44 @@ class StaleLaunchTest(unittest.TestCase):
         self.assertIn(os.path.join(self.tmp, "game.jar"), missing)
 
 
+class PerfJarsTest(unittest.TestCase):
+    """The client copies the performance mods as quick-shots.sh does: EuphoriaPatcher only beside a Complementary shaderpack (without one it
+    writes a download link to the system clipboard, which hidden test clients share with the user)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def jar(self, folder, name, mod_id):
+        import zipfile
+        os.makedirs(folder, exist_ok=True)
+        p = os.path.join(folder, name)
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("META-INF/neoforge.mods.toml", '[[mods]]\nmodId="%s"\n' % mod_id)
+        return p
+
+    def test_shaderpackPatcherOnlyBesideItsPack(self):
+        perf = os.path.join(self.tmp, "perf")
+        game = os.path.join(self.tmp, "game")
+        mods = os.path.join(game, "mods")
+        os.makedirs(mods)
+        sodium = self.jar(perf, "sodium.jar", "sodium")
+        patcher = self.jar(perf, "EuphoriaPatcher.jar", "euphoria_patcher")
+        import io
+        import contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            kept = client.perf_jars(perf, mods)
+        self.assertEqual([sodium], kept)
+        self.assertIn("skipping EuphoriaPatcher.jar", out.getvalue())
+        os.makedirs(os.path.join(game, "shaderpacks"))
+        open(os.path.join(game, "shaderpacks", "ComplementaryReimagined_r5.zip"), "w").close()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sorted([sodium, patcher]), sorted(client.perf_jars(perf, mods)))
+
+
 @unittest.skipIf(os.name == "nt", "kill_java.py is the Linux/macOS path (Windows uses kill-client.ps1)")
 class KillTest(unittest.TestCase):
     """kill_java.py client: a client that names its game directory is stopped alone, and a game directory is not a prefix match."""
