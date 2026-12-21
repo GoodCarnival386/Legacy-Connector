@@ -20,6 +20,8 @@
 
 
 
+# 1.19.4 gave animateHurt the attack yaw: vanilla calls the new form, which reaches a mod's override of the old one (1.19.2 drew the hurt tilt without a yaw)
+net/minecraft/world/entity/LivingEntity	animateHurt	()V	animateHurt	(F)V	-	-	-
 # ====================================================================================================
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
