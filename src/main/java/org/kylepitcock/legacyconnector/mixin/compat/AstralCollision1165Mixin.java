@@ -33,7 +33,7 @@ public abstract class AstralCollision1165Mixin {
         AstralCollision1165.enter(movement);
     }
 
-    @WrapOperation(method = COLLIDE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;collectColliders(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"), require = 0, require = 0)
+    @WrapOperation(method = COLLIDE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;collectColliders(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"), require = 0)
     private static List<VoxelShape> legacyconnector$astralVoxelCollision(Entity entity, Level level, List<VoxelShape> entityShapes, AABB area,
             Operation<List<VoxelShape>> original) {
         return AstralCollision1165.withExtraBoxes(original.call(entity, level, entityShapes, area), entity, area);
