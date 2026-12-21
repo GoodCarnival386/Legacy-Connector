@@ -100,12 +100,14 @@ public final class ModJarFiles {
 
     // new JarFile(...)
 
+    // a name goes through java.io.File as JarFile(String) did: legacy code passes a URL's path ("/C:/Users/..." on Windows: Applied
+    // Energistics 2 listing its recipe files), which File reads as C:\Users\... and Path.of rejects
     public static JarFile jarFile(String name) throws IOException {
-        return TranslatedJars.openJar(Path.of(name), true);
+        return TranslatedJars.openJar(new File(name).toPath(), true);
     }
 
     public static JarFile jarFile(String name, boolean verify) throws IOException {
-        return TranslatedJars.openJar(Path.of(name), verify);
+        return TranslatedJars.openJar(new File(name).toPath(), verify);
     }
 
     public static JarFile jarFile(File file) throws IOException {
