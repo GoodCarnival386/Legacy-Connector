@@ -4,7 +4,7 @@ var __p = String(java.lang.System.getProperty("legacyconnector.serverTickScript"
 load(__p.substring(0, __p.lastIndexOf("/") + 1) + "lib-reika.js");
 var WBR = { wrap: function (l) { return Java.type("legacyconnector.v1_7_10.net.minecraft.world.World").mcc$wrap(l); } };
 var LB = Java.type("legacyconnector.v1_7_10.net.minecraft.init.Blocks");
-var X = 300, Z = 300;
+var X = 800, Z = 800;
 var NF = Java.type("net.neoforged.neoforge.common.NeoForge");
 var EP = Java.type("net.neoforged.bus.api.EventPriority");
 var PSE = Java.type("net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition");
@@ -62,6 +62,8 @@ if (tick == 0) {
     var ex = lvl().explode(null, X + 203.5, 100.5, Z + 3.5, 4.0, Java.type("net.minecraft.world.level.Level$ExplosionInteraction").TNT);
     out.push("explode returned " + ex + " class " + (ex == null ? "-" : ex.getClass().getName()) + " toBlow=" + (ex == null ? "-" : ex.getToBlow().size()) + " cube now " + cube(X + 203, 100, Z + 3) + " centre block " + lvl().getBlockState(bp(X + 203, 100, Z + 3)));
   } catch (ex2) { out.push("diag " + ex2); }
+  var MH2 = Java.type("legacyconnector.v1_7_10.net.minecraft.util.MathHelper");
+  out.push("MathHelper.floor_double(-60.5)=" + MH2.floor_double(-60.5) + " (1.7.10: -61) floor_float(-0.5)=" + MH2.floor_float(-0.5) + " (1.7.10: -1)");
   // a door through the legacy placement call
   var ID = Java.type("legacyconnector.v1_7_10.net.minecraft.item.ItemDoor");
   SOUNDS.length = 0;
