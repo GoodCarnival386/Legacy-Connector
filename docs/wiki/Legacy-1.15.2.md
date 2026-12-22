@@ -4,7 +4,8 @@ Forge 1.15.2 mods (Forge 31; Forge 29 and 30 jars, 1.15 and 1.15.1, come along) 
 the jar gets Mojang's 1.15.2 names, is translated with the 1.15.2 to 1.16.5 tables (**forward stage A0**), then goes through A1 (1.16.5 to 1.17.1), A2, B, C and D
 ([Legacy-1.16.5](Legacy-1.16.5.md)). There is no shim of its own. The measurements and the plan are in [Legacy-1.15.2-Estimate](Legacy-1.15.2-Estimate.md).
 
-Status: recognition, the name step and the first table rows exist. **Nothing has been played in a game client, and no server has loaded a 1.15.2 jar yet.**
+Status: recognition, the name step and stage A0's tables cover the common API; the offline link probe rates 124 of 200 corpus jars "links" (see below).
+**Nothing has been played in a game client.** Server runs: see "Results".
 
 ## How a jar is recognised
 
@@ -12,28 +13,83 @@ Status: recognition, the name step and the first table rows exist. **Nothing has
 `LegacyJar.version` = `V1_20_1`, `LegacyJar.sourceVersion` = `V1_15_2`. A `mods.toml` jar is a 1.15.2 jar when
 
 - its `minecraft` range contains a 1.15 version and no 1.16 or later one (`[1.15.2,1.16)`, `1.15.2`), and its classes use no MCP class only 1.16 has or Mojang-named package;
-- it has no (or a wide) range and needs Forge 29 to 31 under the same class conditions;
+- its range holds 1.15 and later versions too (`[1.15.2,1.16]`, `[1.15,)`), or it has no range or only a wide Forge one, and its classes show 1.15: an MCP class 1.16 removed
+  (`Vec3d`, `Block$Properties`, `SharedMonsterAttributes`, DFU 2's `Dynamic`, the `client.renderer` vector classes, `Dimension`, `Biome$SpawnListEntry`, `IAttributeInstance`,
+  `AbstractAttributeMap`, the tag `Wrapper`s), or a call or override of one of 12 SRG method ids 1.15 has and 1.16.5 does not (`drawStringWithShadow`, `getFormattedText`,
+  `appendSibling`, `TileEntity.read`, ...); a 1.16-only class or Mojang API still makes it a 1.16.5 jar;
 - or it has neither and sits in `mods/1.15.2/`.
 
-A range that holds 1.16 as well (`[1.15.2,)`) and a 1.16 build that kept its 1.15 template's range stay with `Mc1165Jars`. Switch: `versions.minecraft1152`
-(default `true`), system property `-Dlegacyconnector.mc1152`. The translation cache key carries the source version.
+Before this rule 29 of the 200 corpus jars were translated as 1.16.5 jars and kept their 1.15 SRG ids. The class markers are "older than 1.16", not "1.15":
+a 1.14.4 recogniser must be asked before `Mc1152Jars`. Switch: `versions.minecraft1152` (default `true`), system property `-Dlegacyconnector.mc1152`. The translation
+cache key carries the source version.
 
 ## Names and tables
 
 - Name step: `transform.Mcp1165Names.get("1.15.2")` renames MCP classes and `func_`/`field_` ids to Mojang's 1.15.2 names, with tables built at build time (never committed) by
   `:loader:genSrgMojang1152` from MCPConfig `1.15.2-20200515.085601` and Mojang's 1.15.2 `client.txt` (SHA-1 checked), written to `legacyconnector/mappings/1.15.2/`. A 1.15.2 jar's ids are
   all 1.15.2's, so `SrgMojangTable.loadChain` lets the 1.15.2 table win over 1.16.5's.
-- Stage A0: `ForwardStage.A0_1152`, tables `legacyconnector/forward/1.15.2/` (same files as the neighbouring stages; keys are Mojang 1.15.2 names, rows name the final classes), helpers
-  in `org/kylepitcock/legacyconnector/v1_15_2/migrate/` (none yet).
+- Stage A0: `ForwardStage.A0_1152`, tables `legacyconnector/forward/1.15.2/` (same files as the neighbouring stages, plus `mc-defaults.tsv` and `stand-in-supers.tsv`; class keys
+  are Mojang 1.15.2 names, member and call keys the final host names), helpers in `org/kylepitcock/legacyconnector/v1_15_2/migrate/`.
+- Generated rows (re-run after a table change): `tools/dev/gen_member_renames_1152.py --work <dir>` (183 member renames proven by an SRG id both versions have under another
+  name), `tools/dev/gen_tag_fields_1152.py` (the 1.15 tag constants, typed `Tag`), `tools/dev/gen_gui_rows_1152.py` (the pose-less `GuiComponent` drawing calls).
+- Loader pass: `Attributes1152Pass` (a living entity's own `registerAttributes()` runs at the end of its constructors). `Rows1152Test` checks that every A0 call row names a
+  helper with the descriptor the loader calls.
+- Two table rules with a test each: a bridge whose super calls go through a helper names a method 1.21.1 has (`ForwardedSuperTargetTest`; a row that stops at a later stage's
+  old shape ends in NoSuchMethodError at the first `super` call), and a member row is keyed by the class's name in 1.15.2, not the new one (`MemberRowOwnerTest`).
 - Offline delta: `py -3 tools/compat/forward_delta_mojang.py test-mods-1152 --work <cache dir>` (the same tool serves any pair of versions it has sources for).
 
-## Corpus (2026-12-21)
+## What stage A0 translates
 
-`tools/compat/fetch_probe_mods.py 1.15.2 test-mods-1152` (Modrinth, 200 jars, gitignored). Against 1.16.5: 47 of 200 jars have no gap, 82 at most 3 gap symbols, 120 at most 10;
-506 changed-signature, 398 missing-member, 95 missing-class, 125 removed-override symbols. Top rows and the plan: [the estimate](Legacy-1.15.2-Estimate.md).
+- Text: 1.15's mutable `Style` is a stand-in (`LegacyStyle1152`) written back to its component; `appendSibling`/`appendText`, `getFormattedText`, `setStyle`, `deepCopy`, `HoverEvent`.
+- GUI: the pose-less `render`/`renderButton`/`renderBg` overrides get the 1.16 shape (bridges; the 1.19.2 stage takes them to `GuiGraphics`); string constructors of buttons, text
+  boxes, sliders, confirm screens, `ExtendedButton`; `Font.draw*`, `GuiComponent` drawing, tooltips (also Forge's `GuiUtils.drawHoveringText`/`drawGradientRect`), key names,
+  `thirdPersonView`, `fancyGraphics`, `FontManager.get` (the game's font).
+- Dimensions: 1.15's `DimensionType` and `Dimension` are stand-ins keyed by the level key (`LegacyDimensionType1152`, `LegacyDimension1152`); `getDimension`, `entity.dimension`,
+  `server.getLevel(type)`, `changeDimension`, Forge's `DimensionManager.getWorld`. Mod dimensions (`ModDimension`, `registerDimension`) are not translated.
+- Entities: attributes (`Attributes1152`: every 1.15 mod entity type gets a supplier, and `registerAttributes()` runs again, see the pass); `mobInteract` and
+  `interactLivingEntity` answered a boolean (bridges, and `=post` call rows that also serve super calls); sitting (`isSitting`/`setSitting`, `SitGoal` stand-in).
+- Blocks and block entities: `load(CompoundTag)` gets 1.16's `load(BlockState, CompoundTag)`; `lightValue`, `getMaterial(state)`, `Material.isAlwaysDestroyable`, static
+  `isFaceSturdy`, `getTickDelay`, `PooledMutableBlockPos` (a stand-in for try-with-resources).
+- Loot: 1.15's condition and function serializers (name and class) are stand-ins over the layer's JSON serializer; `register(serializer)` registers a 1.21.1 type, which the
+  condition or function class answers from `getType()` (mc-defaults.tsv); `BLOCK_POS` reads as `ORIGIN`, a 1.15 jar's reads give the block position and its writes take one.
+- World generation: features, decorators, surface builders, carvers and structures built from a DFU 2 deserializer get a codec reading through it (`Worldgen1152.codec`;
+  such a codec cannot write); `Feature.place` and `ConfiguredFeature.place` took an `IWorld`; the decorators 1.16 folded into composable ones (`COUNT_RANGE`, `COUNT_HEIGHTMAP`,
+  `CHANCE_RANGE`, ... with their configurations) place as 1.15 did through placement modifiers (`LegacyDecorator1152`; heights 1.15 drew with headroom above a heightmap go on
+  the surface); the ore filler enum is `RuleTest`. Biomes: `biome.addFeature(step, feature)` and `biome.getMobs(category).add(spawn)` are recorded per biome id and handed to the
+  biome by the layer's biome modifier (the native extension point); before a world, `ForgeRegistries.BIOMES`, `Registry.BIOME` and `Biomes.X` answer the game's own biomes.
+  `addCarver`, `addStructureStart` and `addSpawn` in code work the same way, and the structure constants 1.15 kept in `Feature` are found there.
+  Removals from biome lists have no effect, and biomes a 1.15 mod builds itself (`Biome.Builder`) are not translated yet.
+- Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
+  `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
+  1.21.1 passes one; hardness and light are taken once per state.
+- World types: `LegacyLevelType1152` answers which vanilla type the running world has (a client can tell only flat from not flat). A mod's own type can be created and looked
+  up, but it is not offered on the create-world screen and no world is made with it.
+- Storage and resources: `world.getSaveHandler()` (a stand-in answering the world folder), `server.getStorageSource()`, `server.getResources()` (a loader registered there joins
+  every later data reload, not the initial load, which 1.21.1 runs before the server starts).
+- Tags: the wrappers and the 1.15 tag constants. Small: about 60 removed members (`LazyOptional.filter`, `NbtUtils` UUID compounds, `PlantType` enum constants, lightning bolts,
+  game event packet ids, level names, `netherBedExplosion`, projectile owners, ...).
 
-## Done / next
+## Results
 
-Done: recognition, toggle, name step, class moves (UseOnContext, BlockPlaceContext, Block$Properties, Language, FishingHook, ...), the first member renames (`getColoredString`, `canDestroySpecial`, `isUnderLiquid`, recipe builders).
-Next, in the order of the estimate: text components and `Style`, `PoseStack` rendering overrides, `Dimension`/`DimensionType`, attributes, tags, world generation (`Feature` constructors, `Biome` building).
-Limits: Realms classes are not carried; dimension mods (`ModDimension`) need adapters not written yet; `Style` mutators (1.15 mutates, 1.16 copies) need a stand-in, not a rename.
+First headless server run with mods loaded (2026-12-22, suite `mc1152`): the five small mods load, 0 fail, 80 items register (Fantasy Weapons 77, xptome 2, Void Totem 1; Ageing Spawners and BetterBurning register nothing by design); no crash, no verify error. None of them has a block, block entity or entity, and no gameplay was tried.
+An earlier run was green without a single mod: `mods/1.15.2/` was not scanned (`ScannedFoldersTest`), so check `mods_loaded_1201` before trusting a pass.
+
+Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modrinth jars, gitignored):
+
+| run | links | obsolete | unresolved |
+|---|---|---|---|
+| before stage A0 (p0) | 39 | 17 | 144 |
+| A0 batch 1, recognition fix (p2) | 74 | 17 | 109 |
+| A0 batch 2 (p4) | 83 | 17 | 100 |
+| A0 batches 3 to 5 (p5) | 113 | 17 | 70 |
+| A0 batch 6 (p6) | 124 | 17 | 59 |
+
+"Links" means every reference resolves, not that the mod works. The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
+(`Biome.Builder`, 6), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
+
+## Limits
+
+Realms classes are not carried. Mod dimensions and mod world types need adapters not written yet.
+`BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
+created by a mod has no stable ordinal in a switch. `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
+every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).
