@@ -34,10 +34,11 @@ class SourceCoremodSrgNamesTest {
     @TempDir(cleanup = CleanupMode.NEVER)
     static Path temp;
     private static Path vanilla;
+    private static Path vanilla1710;
 
     private static final String PLUGIN = """
             package %1$s;
-            public class Plugin implements net.minecraftforge.fml.relauncher.IFMLLoadingPlugin {
+            public class Plugin implements %2$s.fml.relauncher.IFMLLoadingPlugin {
                 public static boolean obf;
                 public String[] getASMTransformerClass() { return new String[] {"%1$s.Transformer"}; }
                 public String getModContainerClass() { return null; }
@@ -76,31 +77,39 @@ class SourceCoremodSrgNamesTest {
             """;
 
     @BeforeAll
-    static void vanillaClass() throws Exception {
+    static void vanillaClasses() throws Exception {
+        // setRotationAngles, and a method whose obfuscated name is that of another method in the coremod's own version
+        vanilla = client("bpx", "a", "(FFFFFFLvg;)V", "a", "(Z)V");
+        vanilla1710 = client("bhm", "a", "(FFFFFFLsa;)V", "b", "(F)V");
+    }
+
+    /** A client jar with one class. */
+    private static Path client(String name, String... methods) throws Exception {
         ClassWriter w = new ClassWriter(0);
-        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "bpx", null, "java/lang/Object", null);
-        // setRotationAngles, and a method of 1.12.2 whose obfuscated name is that of another method in the coremod's own version
-        for (String[] m : new String[][] {{"a", "(FFFFFFLvg;)V"}, {"a", "(Z)V"}}) {
-            var mv = w.visitMethod(Opcodes.ACC_PUBLIC, m[0], m[1], null, null);
+        w.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        for (int i = 0; i < methods.length; i += 2) {
+            var mv = w.visitMethod(Opcodes.ACC_PUBLIC, methods[i], methods[i + 1], null, null);
             mv.visitCode();
             mv.visitInsn(Opcodes.RETURN);
             mv.visitMaxs(0, 8);
             mv.visitEnd();
         }
         w.visitEnd();
-        vanilla = temp.resolve("client.jar");
-        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(vanilla))) {
-            out.putNextEntry(new JarEntry("bpx.class"));
+        Path jar = temp.resolve(name + "-client.jar");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
+            out.putNextEntry(new JarEntry(name + ".class"));
             out.write(w.toByteArray());
         }
+        return jar;
     }
 
     private static LegacyJar coremod(String pkg, String test, String action, LegacyVersion source) throws Exception {
-        Path api = temp.resolve("api.jar");
-        if (!Files.exists(api)) EmbeddedJar.find("/META-INF/legacyconnector/coremod-api/1.12.2").extract(api);
+        LegacyVersion host = source == LegacyVersion.V1_7_2 ? LegacyVersion.V1_7_10 : LegacyVersion.V1_12_2;
+        Path api = temp.resolve("api-" + host.id() + ".jar");
+        if (!Files.exists(api)) EmbeddedJar.find("/META-INF/legacyconnector/coremod-api/" + host.id()).extract(api);
         Path src = Files.createDirectories(temp.resolve("src-" + pkg));
         Path classes = Files.createDirectories(temp.resolve("classes-" + pkg));
-        Path plugin = Files.writeString(src.resolve("Plugin.java"), PLUGIN.formatted(pkg));
+        Path plugin = Files.writeString(src.resolve("Plugin.java"), PLUGIN.formatted(pkg, host == LegacyVersion.V1_7_10 ? "cpw.mods" : "net.minecraftforge"));
         Path transformer = Files.writeString(src.resolve("Transformer.java"), TRANSFORMER.formatted(pkg, test, action));
         var compiler = ToolProvider.getSystemJavaCompiler();
         assertNotNull(compiler);
@@ -114,7 +123,7 @@ class SourceCoremodSrgNamesTest {
             }
         }
         LegacyJar j = new LegacyJar(jar);
-        j.version = LegacyVersion.V1_12_2;
+        j.version = host;
         j.sourceVersion = source;
         j.coreModClass = pkg + ".Plugin";
         return j;
@@ -122,14 +131,14 @@ class SourceCoremodSrgNamesTest {
 
     private static LegacyCoreModTransformers load(LegacyJar jar) throws Exception {
         Path cache = Files.createTempDirectory(temp, "cache-");
-        LegacyCoreModTransformers t = LegacyCoreModTransformers.load(List.of(jar), cache, temp, "SERVER", null, LegacyVersion.V1_12_2);
+        LegacyCoreModTransformers t = LegacyCoreModTransformers.load(List.of(jar), cache, temp, "SERVER", null, jar.version);
         assertFalse(t.isEmpty());
         return t;
     }
 
     private static List<String> hooks(LegacyJar jar) throws Exception {
         List<String> out = new ArrayList<>();
-        for (var h : CoremodHookScan.hooks(CoremodHookScan.changes(load(jar), vanilla, "1.12.2"))) out.add(h.toString());
+        for (var h : CoremodHookScan.hooks(CoremodHookScan.changes(load(jar), jar.version == LegacyVersion.V1_7_10 ? vanilla1710 : vanilla, jar.version.id()))) out.add(h.toString());
         return out;
     }
 
@@ -139,7 +148,7 @@ class SourceCoremodSrgNamesTest {
     void srgIdCoremodPatches1122sMethod() throws Exception {
         LegacyJar jar = coremod("byid", BY_ID, "hook(m, \"(Lnet/minecraft/client/renderer/VertexBuffer;)V\");", LegacyVersion.V1_10_2);
         assertTrue(SourceCoremodNames.bySrgId(jar));
-        assertTrue(LegacyCoreModTransformers.obfuscatedNames(jar, true));
+        assertTrue(LegacyCoreModTransformers.obfuscatedNames(jar, SourceCoremodNames.kind(jar)));
         List<String> hooks = hooks(jar);
         // once, at the method with the id; not at 1.12.2's own a(Z)V, and with the class name 1.12.2 has
         assertEquals(1, hooks.size(), hooks.toString());
@@ -176,13 +185,57 @@ class SourceCoremodSrgNamesTest {
         assertTrue(load(jar).srgSources("1.12.2").isEmpty());
     }
 
+    private static final String UNMAP = "%s.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper.INSTANCE.unmap(\"net/minecraft/world/World\")";
+
+    /** Names from FML's remapper are the hosting version's and are read back, in Minecraft's classes and in a mod's. */
+    @Test
+    void namesFromTheRemapperAreKept() throws Exception {
+        for (LegacyVersion v : new LegacyVersion[] {LegacyVersion.V1_10_2, LegacyVersion.V1_7_2}) {
+            LegacyJar jar = coremod("unmap" + v.ordinal(), BY_ID, "hook(m, \"(L\" + " + UNMAP.formatted(v == LegacyVersion.V1_7_2 ? "cpw.mods" : "net.minecraftforge") + " + \";)V\");", v);
+            List<String> hooks = hooks(jar);
+            assertEquals(1, hooks.size(), hooks.toString());
+            assertTrue(hooks.get(0).endsWith("Hooks.pose(Lnet/minecraft/world/World;)V"), hooks.get(0));
+            // the transformer only looks at the class name: the same class as a mod's
+            ClassWriter w = new ClassWriter(0);
+            w.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "net/minecraft/client/model/ModelBiped", null, "java/lang/Object", null);
+            var mv = w.visitMethod(Opcodes.ACC_PUBLIC, "func_78087_a", "()V", null, null);
+            mv.visitCode();
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(0, 1);
+            mv.visitEnd();
+            w.visitEnd();
+            byte[] out = load(jar).apply("net/minecraft/client/model/ModelBiped", w.toByteArray());
+            assertTrue(new String(out, java.nio.charset.StandardCharsets.ISO_8859_1).contains("(Lnet/minecraft/world/World;)V"), v.id());
+        }
+    }
+
+    @Test
+    void a172CoremodBySrgIdSeesNoNotchNames() throws Exception {
+        String test = "m.name.equals(Plugin.obf ? \"func_78087_a\" : \"setRotationAngles\") || m.name.equals(\"b\") && m.desc.equals(\"(F)V\")";
+        List<String> hooks = hooks(coremod("byid172", test, "hook(m, \"(Ljava/lang/Object;)V\");", LegacyVersion.V1_7_2));
+        assertEquals(1, hooks.size(), hooks.toString());
+        assertTrue(hooks.get(0).contains("ModelBiped.func_78087_a("), hooks.get(0));
+    }
+
+    @Test
+    void a172NotchWriterIsToldMcpNames() throws Exception {
+        LegacyJar jar = coremod("writer172", "m.name.equals(\"a\")",
+                "c.fields.add(new FieldNode(1, \"told\", Plugin.obf ? \"Lbnn;\" : \"Lnet/minecraft/client/renderer/entity/RenderPlayer;\", null, null)); break;", LegacyVersion.V1_7_2);
+        assertEquals(SourceCoremodNames.Kind.NOTCH, SourceCoremodNames.kind(jar));
+        var changes = CoremodHookScan.changes(load(jar), vanilla1710, "1.7.10");
+        assertEquals(1, changes.size());
+        assertEquals("Lnet/minecraft/client/renderer/entity/RenderPlayer;", changes.get(0).after().fields.get(0).desc);
+        assertEquals(1, SourceCoremodNotes.apply(List.of(jar)).size());
+    }
+
     @Test
     void criterion() {
         // a target known by three names; ids in a list; only obfuscated names; mostly obfuscated names
-        assertTrue(SourceCoremodNames.bySrgId(List.of("setRotationAngles", "func_78087_a", "a", "(FFFFFFLnet/minecraft/entity/Entity;)V", "(FFFFFFLrw;)V")));
-        assertTrue(SourceCoremodNames.bySrgId(List.of("(Ljava/util/List;)V", "func_175708_f,func_175670_e")));
-        assertFalse(SourceCoremodNames.bySrgId(List.of("buh", "(Lbtv;)Z", "field_147037_w")));
-        assertFalse(SourceCoremodNames.bySrgId(List.of("func_180548_c", "(Lbnk;)V", "(Lbln;Ljava/lang/String;)V", "(Lgl;)V")));
+        assertEquals(SourceCoremodNames.Kind.SRG_ID, SourceCoremodNames.kind(List.of("setRotationAngles", "func_78087_a", "a", "(FFFFFFLnet/minecraft/entity/Entity;)V", "(FFFFFFLrw;)V")));
+        assertEquals(SourceCoremodNames.Kind.SRG_ID, SourceCoremodNames.kind(List.of("(Ljava/util/List;)V", "func_175708_f,func_175670_e")));
+        assertEquals(SourceCoremodNames.Kind.NOTCH, SourceCoremodNames.kind(List.of("buh", "(Lbtv;)Z", "field_147037_w")));
+        assertEquals(SourceCoremodNames.Kind.NOTCH, SourceCoremodNames.kind(List.of("func_180548_c", "(Lbnk;)V", "(Lbln;Ljava/lang/String;)V", "(Lgl;)V")));
+        assertEquals(SourceCoremodNames.Kind.OTHER, SourceCoremodNames.kind(List.of("setRotationAngles", "(Ljava/util/List;)V")));
     }
 
     @Test
