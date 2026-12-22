@@ -55,11 +55,11 @@ public final class Achievements1112 {
         Achievements1710.write(entries, out, "1.11.2");
     }
 
-    private static net.minecraft.world.item.ItemStack iconOf(Achievement a) {
+    /** The icon as a modern stack; mods build theirs with {@code new ItemStack(item)}, which no modern stack stands behind yet. */
+    static net.minecraft.world.item.ItemStack iconOf(Achievement a) {
         var legacy = a.icon;
         if (legacy == null || legacy.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
-        var modern = legacy.mcc$backing();
-        return modern == null ? net.minecraft.world.item.ItemStack.EMPTY : modern;
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(legacy);
     }
 
     /** Whether the player earned the achievement: recorded in the player's data, or for a vanilla one, its modern advancement. */
