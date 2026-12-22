@@ -126,4 +126,21 @@ class MemberGaps1201Test {
         ids.clear();
         assertEquals(-1, mapper.getId("a"));
     }
+
+    @Test
+    void aBuilderReadsAnAdvancementOf1201FromJson() {
+        var json = com.google.gson.JsonParser.parseString("{\"display\":{\"icon\":{\"item\":\"minecraft:stone\",\"nbt\":\"{}\"},\"title\":\"t\",\"description\":\"d\"},"
+                + "\"criteria\":{\"a\":{\"trigger\":\"minecraft:impossible\"}}}").getAsJsonObject();
+        var id = ResourceLocation.withDefaultNamespace("test");
+        var made = AdvancementCompat.builderFromJson(json, new LegacyDeserializationContext(id)).build(id).value();
+        assertTrue(made.display().orElseThrow().getIcon().is(net.minecraft.world.item.Items.STONE));
+        assertEquals(java.util.Set.of("a"), made.criteria().keySet());
+        assertTrue(json.getAsJsonObject("display").getAsJsonObject("icon").has("item"), "the mod's own JSON is left alone");
+    }
+
+    @Test
+    void anItemWithoutEnchantmentsCallsNoVisitor() {
+        MemberGaps1201.visitEnchantments((enchantment, level) -> org.junit.jupiter.api.Assertions.fail(), net.minecraft.world.item.ItemStack.EMPTY);
+        MemberGaps1201.visitEnchantments((enchantment, level) -> org.junit.jupiter.api.Assertions.fail(), java.util.List.of(net.minecraft.world.item.ItemStack.EMPTY));
+    }
 }
