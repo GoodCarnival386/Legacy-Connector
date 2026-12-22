@@ -21,6 +21,9 @@ public class InventoryPlayer implements IInventory {
     @Deprecated
     public int currentItem;
     public EntityPlayer player;
+    /** Phantom field: the stack on the cursor ({@link #mcc$get$itemStack}; mods reach it by field position). */
+    @Deprecated
+    private ItemStack itemStack;
     public boolean inventoryChanged;
 
     private final Inventory mcc$inv;
@@ -41,6 +44,14 @@ public class InventoryPlayer implements IInventory {
         ItemStack[] out = new ItemStack[4];
         for (int i = 0; i < 4; i++) out[i] = ItemStack.mcc$wrap(inv.mcc$inv.armor.get(i));
         return out;
+    }
+
+    public static ItemStack mcc$get$itemStack(InventoryPlayer inv) {
+        return inv.player == null ? null : inv.getItemStack();
+    }
+
+    public static void mcc$set$itemStack(InventoryPlayer inv, ItemStack stack) {
+        if (inv.player != null) inv.setItemStack(stack);
     }
 
     public static int mcc$get$currentItem(InventoryPlayer inv) {
