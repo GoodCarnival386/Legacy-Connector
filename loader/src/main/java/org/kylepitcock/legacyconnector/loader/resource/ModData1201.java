@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -27,7 +28,8 @@ final class ModData1201 {
 
     private record Row(String mod, String target, String form) {}
 
-    private static final Map<String, Row> ITEM = new HashMap<>(), LOOT = new HashMap<>();
+    private static final Map<String, Row> ITEM = new HashMap<>(), LOOT = new HashMap<>(), INGREDIENT = new HashMap<>();
+    private static final Map<String, List<Row>> RECIPE = new HashMap<>();
     private static final Map<String, String> OPERATIONS = Map.of("ADDITION", "add_value", "MULTIPLY_BASE", "add_multiplied_base", "MULTIPLY_TOTAL", "add_multiplied_total");
 
     static {
@@ -37,7 +39,14 @@ final class ModData1201 {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] c = line.split("\t");
                 if (c.length != 5) throw new IllegalStateException(RESOURCE + ": " + line);
-                (c[0].equals("item") ? ITEM : LOOT).put(c[2], new Row(c[1], c[3], c[4]));
+                Row row = new Row(c[1], c[3], c[4]);
+                switch (c[0]) {
+                    case "item" -> ITEM.put(c[2], row);
+                    case "loot" -> LOOT.put(c[2], row);
+                    case "ingredient" -> INGREDIENT.put(c[2], row);
+                    case "recipe" -> RECIPE.computeIfAbsent(c[2], k -> new ArrayList<>()).add(row);
+                    default -> throw new IllegalStateException(RESOURCE + ": " + line);
+                }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -117,6 +126,41 @@ final class ModData1201 {
                 }
                 recipeStacks(o.get(k), c);
             }
+        }
+    }
+
+    /** The fields of a native mod's recipe type that changed shape, and its renamed ingredient types; before {@link #recipeStacks}. */
+    static void recipe(String type, JsonObject o, DataConverter1201.Ctx c) {
+        for (Row row : RECIPE.getOrDefault(type, List.of())) {
+            JsonElement value = o.get(row.target);
+            String name = row.form.substring(row.form.indexOf(':') + 1);
+            if (row.form.startsWith("object:") && value instanceof JsonPrimitive) {
+                JsonObject object = new JsonObject();
+                object.add(name, value);
+                o.add(row.target, object);
+                c.hit("recipe_field");
+            } else if (row.form.startsWith("stack:")) {
+                for (JsonElement e : value instanceof JsonArray a ? a : List.<JsonElement>of()) {
+                    if (!(e instanceof JsonObject entry) || !(entry.get("item") instanceof JsonPrimitive)) continue;
+                    JsonObject stack = new JsonObject();
+                    for (String k : new String[] {"item", "count", "nbt"}) if (entry.has(k)) stack.add(k, entry.remove(k));
+                    entry.add(name, DataConverter1201.stack(stack, c, "recipe_result"));
+                }
+            }
+        }
+        ingredientTypes(o, c);
+    }
+
+    private static void ingredientTypes(JsonElement e, DataConverter1201.Ctx c) {
+        if (e instanceof JsonArray a) {
+            a.forEach(x -> ingredientTypes(x, c));
+        } else if (e instanceof JsonObject o) {
+            Row row = o.get("type") instanceof JsonPrimitive p && p.isString() ? INGREDIENT.get(p.getAsString()) : null;
+            if (row != null) {
+                o.addProperty("type", row.target);
+                c.hit("recipe_ingredient");
+            }
+            for (String k : o.keySet()) ingredientTypes(o.get(k), c);
         }
     }
 

@@ -1595,7 +1595,10 @@ public final class DataConverter1201 {
             }
             // any other recipe type of a mod keeps its own shape, but the NBT ingredients inside it (forge:partial_nbt...) are read by the 1.21.1 ingredient codec
             nbtIngredientsDeep(o, c);
-            if (nativeBuild.test(type.substring(0, Math.max(0, type.indexOf(':'))))) ModData1201.recipeStacks(o, c);
+            if (nativeBuild.test(type.substring(0, Math.max(0, type.indexOf(':'))))) {
+                ModData1201.recipe(type, o, c);
+                ModData1201.recipeStacks(o, c);
+            }
             return;
         }
         if (!vanilla) type = singleItem ? "minecraft:stonecutting" : "minecraft:crafting_shaped";

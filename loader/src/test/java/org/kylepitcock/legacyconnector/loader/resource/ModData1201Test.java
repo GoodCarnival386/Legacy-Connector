@@ -20,7 +20,7 @@ class ModData1201Test {
     @BeforeEach
     void installed() {
         before = DataConverter1201.nativeBuild;
-        DataConverter1201.nativeBuild = id -> id.equals("irons_spellbooks") || id.equals("patchouli");
+        DataConverter1201.nativeBuild = id -> id.equals("irons_spellbooks") || id.equals("patchouli") || id.equals("farmersdelight");
     }
 
     @AfterEach
@@ -52,6 +52,17 @@ class ModData1201Test {
         same("[{\"id\":\"a:tequila\",\"amount\":250}]", r.get("results"));
         // the hosted serializer of a translated mod is handed the form it was written for
         same("[{\"Amount\":250,\"FluidName\":\"a:tequila\"}]", r.getAsJsonObject(DataConverter1201.ORIGINAL_KEY).get("results"));
+    }
+
+    @Test
+    void aCuttingRecipesResultsAreStacksWithAChance() {
+        JsonObject r = one("data/a/recipes/cut.json", """
+                {"type":"farmersdelight:cutting","ingredients":[{"item":"a:cake"}],"sound":"minecraft:item.axe.strip",
+                 "tool":{"type":"farmersdelight:tool_action","action":"axe_strip"},
+                 "result":[{"item":"a:slice","count":7},{"item":"a:crumb","chance":0.1}]}""");
+        same("[{\"item\":{\"id\":\"a:slice\",\"count\":7}},{\"chance\":0.1,\"item\":{\"id\":\"a:crumb\"}}]", r.get("result"));
+        same("{\"type\":\"farmersdelight:item_ability\",\"action\":\"axe_strip\"}", r.get("tool"));
+        same("{\"sound_id\":\"minecraft:item.axe.strip\"}", r.get("sound"));
     }
 
     @Test

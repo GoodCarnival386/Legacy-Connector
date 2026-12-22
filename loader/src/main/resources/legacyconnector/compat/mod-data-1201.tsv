@@ -4,6 +4,9 @@
 # item	<mod id>	<key in the 1.20.1 item tag>	<data component of the native build>	<form>
 #   form: same = the same value; lower = the text in lower case; unit = a flag, present when true; rename:old=new = the same object with a field renamed
 # loot	<mod id>	<loot function>	<object the native build reads the fields from>	<fields 1.20.1 also took from the function itself>
+# recipe	<mod id>	<recipe type>	<field>	<form>
+#   form: stack:name = each entry's item, count and nbt are one stack in the field <name> (a chance stays beside it); object:name = the text is that field of an object
+# ingredient	<mod id>	<ingredient type>	<its name now>	same
 item	irons_spellbooks	ISB_Spells	irons_spellbooks:spell_container	rename:Improved=improved
 item	irons_spellbooks	irons_spellbooks:spell_container	irons_spellbooks:spell_container	same
 item	irons_spellbooks	irons_spellbooks:upgrade_data	irons_spellbooks:upgrade_data	same
@@ -15,3 +18,6 @@ item	irons_spellbooks	irons_spellbooks:casting_implement	irons_spellbooks:castin
 item	irons_spellbooks	irons_spellbooks:bottle_type	irons_spellbooks:potion_bottle_type	lower
 loot	irons_spellbooks	irons_spellbooks:randomize_spell	spell_filter	school,spells,force
 loot	irons_spellbooks	irons_spellbooks:randomize_ring_enhancement	spell_filter	school,spells,force
+recipe	farmersdelight	farmersdelight:cutting	result	stack:item
+recipe	farmersdelight	farmersdelight:cutting	sound	object:sound_id
+ingredient	farmersdelight	farmersdelight:tool_action	farmersdelight:item_ability	same
