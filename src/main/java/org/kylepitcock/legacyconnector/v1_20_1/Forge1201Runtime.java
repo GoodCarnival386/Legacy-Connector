@@ -280,6 +280,14 @@ public final class Forge1201Runtime {
         };
     }
 
+    /** Whether {@code source} (a {@link #sourceVersion}) is a version before 1.16.5: 1.15.2, 1.14.4 or 1.13.2, whose jars pass the 1.15.2 stage. */
+    public static boolean before1165(String source) {
+        return switch (source) {
+            case "1.15.2", "1.14.4", "1.13.2" -> true;
+            default -> false;
+        };
+    }
+
     // ---- tick events ------------------------------------------------------------------------------------------------------
 
     private static void onServerTickPre(ServerTickEvent.Pre e) {
