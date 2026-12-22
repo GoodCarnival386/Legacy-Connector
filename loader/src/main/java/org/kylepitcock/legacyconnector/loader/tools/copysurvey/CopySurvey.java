@@ -75,7 +75,8 @@ public final class CopySurvey {
                 for (MethodNode m : c.methods) plain.put(c.name + "." + m.name + m.desc, text(m));
             }
             // a class Forge added to Minecraft's packages is Forge's, not Minecraft's
-            patched.removeIf(c -> !plain.containsKey(c.name));
+            // (one without a package is a class only the server jar has, which the names do not know: it stays, its overrides count)
+            patched.removeIf(c -> !plain.containsKey(c.name) && c.name.contains("/"));
         }
         Map<String, String> now = new HashMap<>();
         for (ClassNode c : patched) for (MethodNode m : c.methods) now.put(c.name + "." + m.name + m.desc, text(m));
@@ -83,7 +84,7 @@ public final class CopySurvey {
         System.out.println("Minecraft " + args[1] + ": " + old.size() + " classes, " + (forge.isEmpty() ? "without Forge's patches" : "as Forge patched them"));
         CopyRules rules = new CopyRules(old, version, shim, libraries, liveness, args.length > 7 ? Integer.parseInt(args[7]) : 40);
         List<Set<String>> resolvers = resolvers(Path.of(args[4]), version);
-        StringBuilder out = new StringBuilder("member\toutcome\treason\tdetail\tmethods\tinstructions\tforge\tclosure\n");
+        StringBuilder out = new StringBuilder("member\toutcome\treason\tdetail\tmethods\tinstructions\tforge\tclosure\tneeds\n");
         Map<String, Integer> totals = new TreeMap<>();
         List<String> lines = Files.readAllLines(Path.of(args[5]), StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).toList();
         rules.used(lines.stream().map(l -> slashes(l.startsWith("~") ? l.substring(1) : l)).toList());
@@ -92,15 +93,31 @@ public final class CopySurvey {
             String shown = superOnly ? line.substring(1) : line;
             String member = slashes(shown);
             CopyRules.Verdict v = rules.judge(member, superOnly, answered(member, version, rules, old, resolvers));
+            String needs = v.outcome() == CopyRules.Outcome.REFUSED ? needs(rules, member, superOnly, v.reason()) : "";
             boolean needsForge = false;
             for (String k : v.closure()) if (now.containsKey(k) && !plain.isEmpty() && !now.get(k).equals(plain.get(k))) needsForge = true;
             out.append(shown).append('\t').append(v.outcome()).append('\t').append(v.reason() == null ? "" : v.reason()).append('\t').append(v.detail()).append('\t')
                     .append(v.methods()).append('\t').append(v.instructions()).append('\t').append(needsForge ? "forge" : "").append('\t')
-                    .append(rules.legacy(String.join(" ", v.outcome() == CopyRules.Outcome.COPYABLE ? v.closure() : Set.of()))).append('\n');
+                    .append(rules.legacy(String.join(" ", v.outcome() == CopyRules.Outcome.COPYABLE ? v.closure() : Set.of()))).append('\t').append(needs).append('\n');
             totals.merge(v.outcome() + (v.reason() == null ? "" : " " + v.reason()), 1, Integer::sum);
         }
         Files.writeString(Path.of(args[6]), out, StandardCharsets.UTF_8);
         totals.forEach((k, n) -> System.out.println("  " + n + " " + k));
+    }
+
+    /** The rules that would have to go, in the order they are met, until the member is copyable; ends with STUB or TOO_LARGE when no rule of ours is the limit. */
+    private static String needs(CopyRules rules, String member, boolean superOnly, CopyRules.Reason first) {
+        Set<CopyRules.Reason> off = new java.util.LinkedHashSet<>();
+        CopyRules.Reason next = first;
+        while (next != null && next != CopyRules.Reason.STUB && next != CopyRules.Reason.TOO_LARGE && off.add(next)) {
+            rules.relax(off);
+            next = rules.judge(member, superOnly, false).reason();
+        }
+        rules.relax(Set.of());
+        StringBuilder out = new StringBuilder();
+        for (CopyRules.Reason r : off) out.append(out.isEmpty() ? "" : "+").append(r);
+        if (next != null) out.append(out.isEmpty() ? "" : "+").append(next);
+        return out.toString();
     }
 
     /** The link report prints names with dots; only the member's own dot stays one. */

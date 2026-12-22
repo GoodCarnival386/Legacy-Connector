@@ -76,6 +76,14 @@ class CopyRulesTest {
         int own = 3;
     }
 
+    static class Old_View {
+        private int id = 4;
+
+        int id2() {
+            return id * 2;
+        }
+    }
+
     static class Old_Screen {
         static int width() {
             return 320;
@@ -218,6 +226,12 @@ class CopyRulesTest {
 
     static class Shim_SubStack extends Shim_Stack {}
 
+    /** Holds a modern object beside the old-looking field. */
+    static class Shim_View {
+        private int id = 4;
+        Object modern = this;
+    }
+
     static class Shim_Block {
         int id() {
             return hashCode();
@@ -293,6 +307,24 @@ class CopyRulesTest {
     }
 
     @Test
+    void aPrivateFieldOfAViewIsNotTrusted() throws IOException {
+        CopyRules rules = rules(40);
+        CopyRules.Verdict v = rules.judge(key("View", "id2()I"), false, false);
+        assertEquals(CopyRules.Reason.INSTANCE_STATE, v.reason(), v.detail());
+        assertTrue(v.detail().contains("keeps its state elsewhere"), v.detail());
+    }
+
+    @Test
+    void aRelaxedRuleShowsTheNextObstacle() throws IOException {
+        CopyRules rules = rules(40);
+        rules.relax(Set.of(CopyRules.Reason.INSTANCE_STATE));
+        assertEquals(CopyRules.Outcome.COPYABLE, rules.judge(key("Stack", "split(I)I"), false, false).outcome());
+        assertEquals(CopyRules.Reason.STUB, rules.judge(key("Helper", "stackHollow(LStack;)I"), false, false).reason());
+        rules.relax(Set.of());
+        assertEquals(CopyRules.Reason.INSTANCE_STATE, rules.judge(key("Stack", "split(I)I"), false, false).reason());
+    }
+
+    @Test
     void theSizeLimitCounts() throws IOException {
         CopyRules.Verdict v = rules(2).judge(key("Helper", "chain(I)I"), false, false);
         assertEquals(CopyRules.Reason.TOO_LARGE, v.reason());
@@ -325,7 +357,7 @@ class CopyRulesTest {
         return rules(40).judge(key(cls, member), false, false);
     }
 
-    private static final Set<String> SHIM = Set.of("Stack", "SubStack", "Block");
+    private static final Set<String> SHIM = Set.of("Stack", "SubStack", "Block", "View");
 
     private static String place(String simple) {
         return (SHIM.contains(simple) ? V.shimPrefix() : V.synthPrefix()) + PLACES.getOrDefault(simple, "net/minecraft/test/" + simple);
@@ -361,7 +393,7 @@ class CopyRulesTest {
                 shim.put(n.name, ClassInfo.of(n));
             }
         }
-        assertEquals(3, shim.size());
+        assertEquals(4, shim.size());
         assertTrue(old.size() > 6);
         ShimLiveness liveness = new ShimLiveness();
         liveness.stubs.put(place("Stack") + ".hollow()I", "C:0");

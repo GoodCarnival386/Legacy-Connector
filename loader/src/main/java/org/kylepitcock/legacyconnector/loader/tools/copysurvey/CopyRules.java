@@ -24,6 +24,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
@@ -128,6 +129,7 @@ final class CopyRules {
     private final Map<String, Link> links = new HashMap<>();
     /** Generated classes some mod constructs or extends (with everything above them): only those have instances. */
     private final Set<String> constructed = new HashSet<>();
+    private Set<Reason> relaxed = Set.of();
 
     CopyRules(OldGame old, LegacyVersion version, ShimIndex shim, ClassLoader libraries, ShimLiveness liveness, int limit) {
         this.old = old;
@@ -136,6 +138,15 @@ final class CopyRules {
         this.hierarchy = new Hierarchy(shim, libraries, Map.of(), version);
         this.liveness = liveness;
         this.limit = limit;
+    }
+
+    /** Measures what one rule costs: with a reason in {@code relaxed} the judge goes on as if that obstacle did not matter. Such a copy would not be right. */
+    void relax(Set<Reason> reasons) {
+        relaxed = reasons;
+    }
+
+    private void refuse(Reason reason, String detail) {
+        if (!relaxed.contains(reason)) throw new Refusal(reason, detail);
     }
 
     /** Tells the rules which members the mods use ({@code owner.name+desc}): a constructor among them means that instances of its class exist. */
@@ -172,9 +183,12 @@ final class CopyRules {
     private Verdict judgeField(ClassNode cls, String name, String desc) {
         OldGame.OldField f = old.field(cls.name, name, desc);
         if (f == null) return Verdict.of(Outcome.NOT_FOUND, "field");
-        if (client(cls.name)) throw new Refusal(Reason.CLIENT, "field of a client class");
+        if (client(cls.name)) refuse(Reason.CLIENT, "field of a client class");
         if ((f.field().access & Opcodes.ACC_STATIC) == 0) {
-            if (hierarchy.isShim(cls.name)) throw new Refusal(Reason.INSTANCE_STATE, "an instance field the shim object does not have");
+            if (hierarchy.isShim(cls.name)) {
+                refuse(Reason.INSTANCE_STATE, "an instance field the shim object does not have");
+                return closure();
+            }
             instances(f.owner().name);
             return closure(new Need('C', f.owner().name, "", ""));
         }
@@ -187,15 +201,18 @@ final class CopyRules {
         if (isEnum(cls) && (name.equals("values") || name.equals("valueOf"))) return Verdict.of(Outcome.ANSWERED, "enum");
         if (m == null) return Verdict.of(Outcome.NOT_FOUND, "method");
         if ((m.method().access & Opcodes.ACC_ABSTRACT) != 0) return Verdict.of(Outcome.NO_BODY, "");
-        if (client(cls.name) || clientOnly(m.method())) throw new Refusal(Reason.CLIENT, "client class or client-only method");
+        if (client(cls.name) || clientOnly(m.method())) refuse(Reason.CLIENT, "client class or client-only method");
         if (name.equals("<init>")) {
-            if (hierarchy.isShim(cls.name)) throw new Refusal(Reason.CONSTRUCTOR, adapted ? "the shim's nearest constructor runs instead" : "constructor of a hand-written class");
+            if (hierarchy.isShim(cls.name)) {
+                refuse(Reason.CONSTRUCTOR, adapted ? "the shim's nearest constructor runs instead" : "constructor of a hand-written class");
+                return closure(new Need('S', cls.name, name, desc));
+            }
             return closure(new Need('C', cls.name, "", ""), new Need('S', cls.name, name, desc));
         }
         if (sameAsStub(m.method())) return Verdict.of(Outcome.STUB_RIGHT, "");
         boolean isStatic = (m.method().access & Opcodes.ACC_STATIC) != 0;
         if (!isStatic && hierarchy.isSynth(cls.name) && shimImplements(cls.name, name + desc)) return Verdict.of(Outcome.ANSWERED, "the shim implements it above");
-        if (superOnly) throw new Refusal(Reason.CALLBACK, "only the old game called it: mods override it and call super");
+        if (superOnly) refuse(Reason.CALLBACK, "only the old game called it: mods override it and call super");
         if (isStatic || (m.method().access & Opcodes.ACC_PRIVATE) != 0) return closure(new Need('S', cls.name, name, desc));
         if (hierarchy.isShim(cls.name) || gameObject(cls.name) != null) return closure(new Need('M', cls.name, name, desc));
         // a synthesized plain class: its instances have to be made by the copy as well
@@ -204,7 +221,7 @@ final class CopyRules {
     }
 
     private void instances(String cls) {
-        if (gameObject(cls) == null && !constructed.contains(cls)) throw new Refusal(Reason.NO_INSTANCE, "no mod makes one and the layer has none to give");
+        if (gameObject(cls) == null && !constructed.contains(cls)) refuse(Reason.NO_INSTANCE, "no mod makes one and the layer has none to give");
     }
 
     // ------------------------------------------------------------------ the closure
@@ -238,7 +255,7 @@ final class CopyRules {
 
     /** What {@code n} needs, added to {@code more}; the number of instructions it brings itself. */
     private int expand(Need n, List<Need> more) {
-        if (client(n.owner)) throw new Refusal(Reason.CLIENT, legacy(n.owner));
+        if (client(n.owner)) refuse(Reason.CLIENT, legacy(n.owner));
         return switch (n.kind) {
             case 'C' -> expandClass(n.owner, more);
             case 'F' -> expandStatic(n, more);
@@ -253,13 +270,13 @@ final class CopyRules {
         }
         int access = m.method().access;
         if ((access & Opcodes.ACC_ABSTRACT) != 0) throw new Refusal(Reason.STUB, "abstract " + legacy(n.key()));
-        if ((access & (Opcodes.ACC_NATIVE | Opcodes.ACC_SYNCHRONIZED)) != 0) throw new Refusal(Reason.LOCKS, "native or synchronized " + legacy(n.key()));
-        if (clientOnly(m.method())) throw new Refusal(Reason.CLIENT, "client-only " + legacy(n.key()));
+        if ((access & (Opcodes.ACC_NATIVE | Opcodes.ACC_SYNCHRONIZED)) != 0) refuse(Reason.LOCKS, "native or synchronized " + legacy(n.key()));
+        if (clientOnly(m.method())) refuse(Reason.CLIENT, "client-only " + legacy(n.key()));
         if (n.kind == 'M' && (access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL)) == 0) {
             for (OldGame.OldMethod o : old.overrides(n.owner, n.name, n.desc)) {
                 // an override in a class whose objects can exist without the copy: the base code would answer wrong for them
                 if ((hierarchy.isShim(o.owner().name) || gameObject(o.owner().name) != null) && !sameBody(o.method(), m.method())) {
-                    throw new Refusal(Reason.OVERRIDDEN, legacy(o.owner().name) + " has its own " + n.name);
+                    refuse(Reason.OVERRIDDEN, legacy(o.owner().name) + " has its own " + n.name);
                 }
             }
         }
@@ -272,7 +289,7 @@ final class CopyRules {
         ClassNode c = old.get(name);
         if (c == null || !hierarchy.isSynth(name)) throw new Refusal(Reason.STUB, "class " + legacy(name));
         String root = gameObject(name);
-        if (root != null) throw new Refusal(Reason.GAME_OBJECT, legacy(name) + " is a " + root.substring(root.lastIndexOf('/') + 1));
+        if (root != null) refuse(Reason.GAME_OBJECT, legacy(name) + " is a " + root.substring(root.lastIndexOf('/') + 1));
         List<String> parents = new ArrayList<>(c.interfaces);
         parents.add(c.superName);
         for (String p : parents) {
@@ -308,14 +325,14 @@ final class CopyRules {
         if (f == null) throw new Refusal(Reason.STUB, "missing " + legacy(n.key()));
         if ((f.field().access & Opcodes.ACC_STATIC) == 0) throw new Refusal(Reason.INSTANCE_STATE, legacy(n.key()));
         if (f.field().value != null && (f.field().access & Opcodes.ACC_FINAL) != 0) return 1;
-        if ((f.field().access & Opcodes.ACC_FINAL) == 0) throw new Refusal(Reason.STATIC_STATE, "not final: " + legacy(f.key()));
-        if (old.assignedLater.contains(f.key())) throw new Refusal(Reason.STATIC_STATE, "assigned later: " + legacy(f.key()));
+        if ((f.field().access & Opcodes.ACC_FINAL) == 0) refuse(Reason.STATIC_STATE, "not final: " + legacy(f.key()));
+        if (old.assignedLater.contains(f.key())) refuse(Reason.STATIC_STATE, "assigned later: " + legacy(f.key()));
         Type t = Type.getType(f.field().desc);
         if (t.getSort() == Type.ARRAY) {
-            if (old.arraysWritten.contains(f.key())) throw new Refusal(Reason.STATIC_STATE, "array written later: " + legacy(f.key()));
+            if (old.arraysWritten.contains(f.key())) refuse(Reason.STATIC_STATE, "array written later: " + legacy(f.key()));
             t = t.getElementType();
         }
-        if (t.getSort() == Type.OBJECT && !constantType(t.getInternalName())) throw new Refusal(Reason.STATIC_STATE, legacy(f.key()));
+        if (t.getSort() == Type.OBJECT && !constantType(t.getInternalName())) refuse(Reason.STATIC_STATE, legacy(f.key()));
         MethodNode init = f.owner().methods.stream().filter(m -> m.name.equals("<clinit>")).findFirst().orElse(null);
         if (init == null) return 1; // never set: its default
         List<AbstractInsnNode> slice = initialiser(f, init);
@@ -396,7 +413,7 @@ final class CopyRules {
     /** Refuses the instruction or adds what it needs. {@code initialised}: the static field whose initialiser is being read. */
     private void scan(AbstractInsnNode i, ClassNode from, List<Need> more, OldGame.OldField initialised) {
         switch (i) {
-            case InsnNode x when x.getOpcode() == Opcodes.MONITORENTER -> throw new Refusal(Reason.LOCKS, "synchronized block");
+            case InsnNode x when x.getOpcode() == Opcodes.MONITORENTER -> refuse(Reason.LOCKS, "synchronized block");
             case FieldInsnNode f -> field(f, more, initialised);
             case MethodInsnNode m -> method(m.getOpcode(), m.owner, m.name, m.desc, m.itf, more);
             case InvokeDynamicInsnNode d -> {
@@ -431,11 +448,11 @@ final class CopyRules {
 
     private void type(String name, String how) {
         clientType(name);
-        if (hierarchy.isSynth(name)) throw new Refusal(Reason.STUB, how + legacy(name));
+        if (hierarchy.isSynth(name)) refuse(Reason.STUB, how + legacy(name));
     }
 
     private void clientType(String name) {
-        if (client(name)) throw new Refusal(Reason.CLIENT, legacy(name));
+        if (client(name)) refuse(Reason.CLIENT, legacy(name));
     }
 
     private void field(FieldInsnNode f, List<Need> more, OldGame.OldField initialised) {
@@ -447,17 +464,17 @@ final class CopyRules {
         Link link = links.computeIfAbsent(f.getOpcode() + f.owner + "." + f.name + ":" + f.desc, k -> link(new FieldInsnNode(f.getOpcode(), f.owner, f.name, f.desc)));
         if (link.problem == null) {
             String hollow = link.members.stream().map(x -> hollowField(x, of, write)).filter(java.util.Objects::nonNull).findFirst().orElse(null);
-            if (hollow != null) throw new Refusal(isStatic ? Reason.STATIC_STATE : Reason.INSTANCE_STATE, hollow);
+            if (hollow != null) refuse(isStatic ? Reason.STATIC_STATE : Reason.INSTANCE_STATE, hollow);
             return;
         }
         if (of == null) throw new Refusal(Reason.STUB, link.problem);
         if (isStatic) {
-            if (write) throw new Refusal(Reason.STATIC_STATE, "writes " + legacy(of.key()));
+            if (write) refuse(Reason.STATIC_STATE, "writes " + legacy(of.key()));
             more.add(new Need('F', of.owner().name, f.name, f.desc));
         } else if (hierarchy.isSynth(of.owner().name) && gameObject(of.owner().name) == null) {
             more.add(new Need('C', of.owner().name, "", ""));
         } else {
-            throw new Refusal(Reason.INSTANCE_STATE, legacy(of.key()));
+            refuse(Reason.INSTANCE_STATE, legacy(of.key()));
         }
     }
 
@@ -465,7 +482,7 @@ final class CopyRules {
         if (owner.startsWith("[")) return;
         clientType(owner);
         boolean game = hierarchy.isSynth(owner) || hierarchy.isShim(owner);
-        if (game && REGISTERS.matcher(name).matches()) throw new Refusal(Reason.REGISTERS, legacy(owner) + "." + name);
+        if (game && REGISTERS.matcher(name).matches()) refuse(Reason.REGISTERS, legacy(owner) + "." + name);
         Link link = links.computeIfAbsent(op + owner + "." + name + desc, k -> link(new MethodInsnNode(op, owner, name, desc, itf)));
         if (link.problem == null) {
             for (AbstractInsnNode x : link.members) {
@@ -553,6 +570,7 @@ final class CopyRules {
             fieldKey = declaring(f.owner, f.name + ":" + f.desc, true);
         }
         if (fieldKey == null) return null;
+        if (x instanceof FieldInsnNode && !write && ownState(fieldKey)) return "the shim object keeps its state elsewhere, not only in " + legacy(fieldKey);
         if (write) return liveness.read(fieldKey) == 'R' ? null : "nothing reads the shim's " + legacy(fieldKey);
         char written = liveness.written(fieldKey);
         if (written == 'W') return null;
@@ -560,6 +578,29 @@ final class CopyRules {
         if (written == 'I' && was != null && ((was.field().access & Opcodes.ACC_FINAL) != 0
                 || (was.field().access & Opcodes.ACC_STATIC) != 0 && !old.assignedLater.contains(was.key()))) return null;
         return "nothing fills the shim's " + legacy(fieldKey);
+    }
+
+    /**
+     * A field that was private, in a hand-written class that also has instance fields the old class did not have: such an object is often a view of a modern one and
+     * leaves its old-looking fields empty then, so only the shim's own methods know the answer.
+     */
+    private boolean ownState(String fieldKey) {
+        int dot = fieldKey.indexOf('.');
+        String owner = fieldKey.substring(0, dot);
+        ClassInfo c = hierarchy.isShim(owner) ? hierarchy.find(owner) : null;
+        ClassNode was = c == null ? null : old.get(owner);
+        if (was == null) return false;
+        Set<String> before = new HashSet<>();
+        boolean hidden = false; // by the old access: the build widens the shim's
+        for (FieldNode f : was.fields) {
+            before.add(f.name);
+            hidden |= (f.name + ":" + f.desc).equals(fieldKey.substring(dot + 1)) && (f.access & Opcodes.ACC_PRIVATE) != 0;
+        }
+        if (!hidden) return false;
+        for (Map.Entry<String, Integer> f : c.fields.entrySet()) {
+            if ((f.getValue() & Opcodes.ACC_STATIC) == 0 && !before.contains(f.getKey().substring(0, f.getKey().indexOf(':')))) return true;
+        }
+        return false;
     }
 
     private boolean isStaticField(String key) {

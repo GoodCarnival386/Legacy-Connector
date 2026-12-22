@@ -69,6 +69,15 @@ def report(mods, verdicts, mc, limit):
     out += ["", f"Closure limit used: {limit} methods. Copyable at a limit of: " + ", ".join(f"{n}: {sum(1 for m in sized.values() if m <= n)}" for n in LIMITS) + ".",
             f"Copyable members whose code Forge had changed: {sum(1 for s in copy if verdicts[s]['forge'])}."]
 
+    if any(v.get("needs") for v in verdicts.values()):
+        needs = collections.defaultdict(set)
+        for s, v in verdicts.items():
+            if v["outcome"] == "REFUSED":
+                needs[v["needs"]].add(s)
+        out += ["", "Refused members by the rules that would have to go before they were copyable (STUB or TOO_LARGE at the end: not even then; a copy made that way would not be right):", "",
+                "| Rules | Members | Mods |", "|---|---:|---:|"]
+        out += [f"| {k} | {len(ms)} | {len(set().union(*(users[s] for s in ms)))} |" for k, ms in sorted(needs.items(), key=lambda kv: -len(kv[1]))]
+
     def bad(members, fixed):
         return [s for s in members if verdicts[s]["outcome"] not in fixed]
     now = {n for n, ms in mods.items() if not bad(ms, FINE)}
