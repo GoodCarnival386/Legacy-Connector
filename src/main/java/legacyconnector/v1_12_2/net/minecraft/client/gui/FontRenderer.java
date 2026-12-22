@@ -93,8 +93,23 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         return net.minecraft.network.chat.Style.EMPTY.withFont(net.minecraft.client.Minecraft.UNIFORM_FONT);
     }
 
+    /**
+     * 1.12 read the sheet's glyph widths and the unicode glyph sizes again here. Drawing with the game font does not use them, but mods
+     * read both arrays by reflection to lay out text with renderers of their own (some keep references to them
+     * and would draw every glyph 0 wide while they are empty), so they are filled in place.
+     */
     @Override
     public void onResourceManagerReload(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager manager) {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
+        mcc$sheetRead = false;
+        mcc$readSheet();
+        try (var in = net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                .open(net.minecraft.resources.ResourceLocation.withDefaultNamespace("font/glyph_sizes.bin"))) {
+            in.readNBytes(glyphWidth, 0, glyphWidth.length);
+        } catch (java.io.IOException | RuntimeException e) {
+            byte[] sizes = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyFontPages.glyphSizes();
+            if (sizes != null) System.arraycopy(sizes, 0, glyphWidth, 0, Math.min(sizes.length, glyphWidth.length));
+        }
     }
 
     public int drawStringWithShadow(String text, float x, float y, int color) {
@@ -269,21 +284,12 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             var res = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResourceOrThrow(r.locationFontTexture.mcc$modern());
             try (var in = res.open(); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
                 int w = image.getWidth(), h = image.getHeight();
-                int rowH = h / 16, cell = w / 16;
-                float scale = 8.0F / cell;
-                for (int c = 0; c < 256; c++) {
-                    int col = c % 16, row = c / 16;
-                    int x;
-                    for (x = cell - 1; x >= 0; x--) {
-                        boolean clear = true;
-                        for (int y = 0; y < rowH && clear; y++) {
-                            int px = col * cell + x, py = row * cell + y;
-                            if (px < w && py < h && (image.getPixelRGBA(px, py) >>> 24) != 0) clear = false;
-                        }
-                        if (!clear) break;
-                    }
-                    charWidth[c] = c == 32 ? 4 : (int) (0.5D + (x + 1) * scale) + 1;
+                int[] pixels = new int[w * h];
+                // NativeImage is ABGR: alpha is the top byte, which is all the measurement looks at
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) pixels[x + y * w] = image.getPixelRGBA(x, y);
                 }
+                org.kylepitcock.legacyconnector.core.client.LegacyFontWidths.measure(pixels, w, h, charWidth);
             }
         }
 

@@ -751,6 +751,8 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void afterPostInit() {
         Loader.mcc$distributeState(LoaderState.AVAILABLE);
+        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$registerNumbered(); // 1.8 biomes, registered by number only
+        legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$fillArrays(org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems());
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes(); // mods' own registries are filled by now
         org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.register(); // ore blocks whose subtypes need different block tags: one block each
         org.kylepitcock.legacyconnector.v1_12_2.bridge.TwinOres1122.register(); // the ore dictionary is complete by now
