@@ -53,6 +53,19 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.item = item;
         this.stackSize = item == null ? 0 : amount;
         this.itemDamage = meta;
+        if ((meta & 0x6000) != 0 && item != null && item.mcc$vanillaModern == net.minecraft.world.item.Items.POTION) mcc$potion18(meta);
+    }
+
+    /**
+     * 1.8 kept a potion's kind in its damage value (8193 regeneration, 16384 and up: splash; bit 13 or 14 is set in all of them, which no 1.9+ potion
+     * has): the stack becomes the potion 1.9+ names in the {@code Potion} tag.
+     */
+    private void mcc$potion18(int meta) {
+        if ((meta & 0x4000) != 0) this.item = legacyconnector.v1_12_2.net.minecraft.init.Items.SPLASH_POTION;
+        this.itemDamage = 0;
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("Potion", "minecraft:" + org.kylepitcock.legacyconnector.v1_8_9.bridge.PotionMeta189.type(meta));
+        this.stackTagCompound = tag;
     }
 
     public ItemStack(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
