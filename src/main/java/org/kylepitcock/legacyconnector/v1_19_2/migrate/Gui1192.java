@@ -733,4 +733,9 @@ public final class Gui1192 {
     public static void drawAdvancementContents(net.minecraft.client.gui.screens.advancements.AdvancementTab tab, PoseStack poseStack) {
         tab.drawContents(graphics(poseStack), 0, 0);
     }
+
+    /** 1.19.2's {@code TitleScreen.WarningLabel.render(poseStack, alpha)}. */
+    public static void renderWarningLabel(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyWarningLabel1201 label, PoseStack ps, int alpha) {
+        label.render(graphics(ps), alpha);
+    }
 }

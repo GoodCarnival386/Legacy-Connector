@@ -488,29 +488,37 @@ public final class SplitPackageResolver {
     }
 
     /**
-     * For an offline link check ({@code CheckJar}): the jars as the game's class loaders see them once {@link #resolve} has merged their shared packages.
-     * A jar whose shared packages the game serves from another jar's copy (two mods shading two versions of a library: the richest copy serves both) gets
-     * a copy at {@code dir} with those packages as the shared library holds them; the others keep their file. Nothing is written for the game. Host
-     * packages ({@link #dropped}) and packages kept by their owner jar stay as they are.
+     * What a jar loses when it runs together with another jar of the set: the members its classes use that its own copy of a shared package has and the
+     * copy the game serves ({@code servedBy}'s) lacks, as {@code owner.name desc} in dotted form.
      */
-    public static Map<Path, Path> checkView(List<Path> jars, Path dir) throws IOException {
-        Plan plan = plan(jars, Set.of(), Set.of());
-        Map<Path, Path> view = new java.util.LinkedHashMap<>();
-        if (plan.shared().isEmpty()) return view;
-        Map<Path, Set<String>> sharedMineOf = new HashMap<>();
+    public record Conflict(Path jar, Path servedBy, List<String> members) {}
+
+    /**
+     * For an offline link check: the conflicts a launch with these jars would have in their shared packages, by {@link #resolve}'s own decision
+     * ({@link #sharedCopies}). A check rates each jar against its OWN classes, because a probe's set is a download and no pack: judged by the copy that
+     * wins in the whole set, a mod that works alone was rated as failing because an unrelated mod or a fork of it was downloaded too (Hbm's Nuclear Tech
+     * and its forks). What a pack with both jars would break is listed here instead, beside the rating. Jars that share a mod id are alternatives, never
+     * installed together: only the first of them takes part. Nothing is written.
+     *
+     * @param modIds the mod ids each jar declares; a jar without an entry is no alternative of any other
+     */
+    public static List<Conflict> conflicts(List<Path> jars, Map<Path, Set<String>> modIds) throws IOException {
+        List<Path> set = withoutAlternatives(jars, modIds);
+        Plan plan = plan(set, Set.of(), Set.of());
+        List<Conflict> out = new ArrayList<>();
+        if (plan.shared().isEmpty()) return out;
         Map<Path, Map<String, byte[]>> collected = new HashMap<>();
-        for (Path jar : jars) {
+        for (Path jar : set) {
             Set<String> sharedMine = strippedPackages(jar, plan.packageSizes(), plan.shared(), plan.keptBy());
             sharedMine.removeAll(plan.keptBy().keySet());
             sharedMine.removeIf(SplitPackageResolver::dropped);
             if (sharedMine.isEmpty()) continue;
-            sharedMineOf.put(jar, sharedMine);
             Map<String, byte[]> mine = new TreeMap<>();
             try (ZipFile zip = new ZipFile(jar.toFile())) {
                 Enumeration<? extends ZipEntry> en = zip.entries();
                 while (en.hasMoreElements()) {
                     ZipEntry e = en.nextElement();
-                    if (!sharedEntry(e.getName(), e.isDirectory(), sharedMine)) continue;
+                    if (!e.getName().endsWith(".class") || !sharedEntry(e.getName(), e.isDirectory(), sharedMine)) continue;
                     try (InputStream in = zip.getInputStream(e)) {
                         mine.put(e.getName(), in.readAllBytes());
                     }
@@ -518,47 +526,145 @@ public final class SplitPackageResolver {
             }
             collected.put(jar, mine);
         }
-        List<String> libraries = new ArrayList<>();
-        Map<String, Path> from = sharedCopies(jars, collected, plan, libraries);
-        for (String l : libraries) System.out.println("shared library: " + l);
-        Files.createDirectories(dir);
-        int n = 0;
-        for (Path jar : jars) {
-            Set<String> sharedMine = sharedMineOf.get(jar);
-            if (sharedMine == null) continue;
-            Map<String, byte[]> seen = new TreeMap<>();
-            for (var e : from.entrySet()) {
-                String name = e.getKey();
-                if (sharedMine.contains(name.substring(0, name.lastIndexOf('/')))) seen.put(name, collected.get(e.getValue()).get(name));
-            }
+        Map<String, Path> from = sharedCopies(set, collected, plan, new ArrayList<>());
+        for (Path jar : set) {
             Map<String, byte[]> own = collected.get(jar);
-            boolean same = seen.size() == own.size();
-            for (var e : seen.entrySet()) if (same && !java.util.Arrays.equals(e.getValue(), own.get(e.getKey()))) same = false;
-            if (same) continue; // its own copy is the one the game loads
-            Path copy = dir.resolve(String.valueOf(n++)).resolve(jar.getFileName().toString()); // the same file name: reports name the jar by it
-            Files.createDirectories(copy.getParent());
-            try (ZipFile zip = new ZipFile(jar.toFile());
-                    java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(copy))) {
-                Enumeration<? extends ZipEntry> en = zip.entries();
-                while (en.hasMoreElements()) {
-                    ZipEntry e = en.nextElement();
-                    if (own.containsKey(e.getName()) || e.isDirectory()) continue;
-                    out.putNextEntry(new ZipEntry(e.getName()));
-                    try (InputStream in = zip.getInputStream(e)) {
-                        in.transferTo(out);
-                    }
-                    out.closeEntry();
+            if (own == null || own.entrySet().stream().allMatch(e -> java.util.Arrays.equals(e.getValue(), collected.get(from.get(e.getKey())).get(e.getKey())))) continue;
+            Map<Path, Set<String>> lost = lostMembers(jar, own, from, collected);
+            for (Path other : byName(lost.keySet())) out.add(new Conflict(jar, other, List.copyOf(lost.get(other))));
+        }
+        return out;
+    }
+
+    /** The jars that can be installed together: of several jars declaring one mod id (a mod and its forks, two builds of a mod) the first. */
+    static List<Path> withoutAlternatives(List<Path> jars, Map<Path, Set<String>> modIds) {
+        Set<String> taken = new HashSet<>();
+        List<Path> out = new ArrayList<>();
+        for (Path jar : jars) {
+            Set<String> ids = new HashSet<>();
+            for (String id : modIds.getOrDefault(jar, Set.of())) if (id != null) ids.add(id.toLowerCase(java.util.Locale.ROOT));
+            if (!Collections.disjoint(taken, ids)) continue;
+            taken.addAll(ids);
+            out.add(jar);
+        }
+        return out;
+    }
+
+    /** The class headers of a jar as one view of its classes: its own copies, or the copies served to it. */
+    private static final class Members {
+        final String superName;
+        final List<String> interfaces;
+        final Set<String> declared = new HashSet<>();
+
+        Members(byte[] bytes) {
+            org.objectweb.asm.tree.ClassNode n = new org.objectweb.asm.tree.ClassNode();
+            new org.objectweb.asm.ClassReader(bytes).accept(n, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            superName = n.superName;
+            interfaces = n.interfaces;
+            n.methods.forEach(m -> declared.add(m.name + m.desc));
+            n.fields.forEach(f -> declared.add(f.name + ":" + f.desc));
+        }
+    }
+
+    /**
+     * The references of the jar that link against its own copies and not against the served ones, by the jar that serves the class declaring the member.
+     * References of the classes the jar does not run itself (its copy lost to another jar's) do not count.
+     */
+    private static Map<Path, Set<String>> lostMembers(Path jar, Map<String, byte[]> own, Map<String, Path> from, Map<Path, Map<String, byte[]>> collected) throws IOException {
+        Map<String, Members> mine = new HashMap<>();
+        List<byte[]> run = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            Enumeration<? extends ZipEntry> en = zip.entries();
+            while (en.hasMoreElements()) {
+                ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (!n.endsWith(".class") || n.startsWith("META-INF/")) continue;
+                byte[] bytes;
+                try (InputStream in = zip.getInputStream(e)) {
+                    bytes = in.readAllBytes();
                 }
-                for (var e : seen.entrySet()) {
-                    out.putNextEntry(new ZipEntry(e.getKey()));
-                    out.write(e.getValue());
-                    out.closeEntry();
+                try {
+                    mine.put(n.substring(0, n.length() - 6), new Members(bytes));
+                } catch (RuntimeException unreadable) {
+                    continue; // a damaged class links nowhere: the link check itself reports it
+                }
+                if (!own.containsKey(n) || jar.equals(from.get(n))) run.add(bytes);
+            }
+        }
+        Map<String, Members> served = new HashMap<>(mine);
+        for (var e : from.entrySet()) {
+            String name = e.getKey().substring(0, e.getKey().length() - 6);
+            if (e.getValue().equals(jar) || !own.containsKey(e.getKey())) continue;
+            try {
+                served.put(name, new Members(collected.get(e.getValue()).get(e.getKey())));
+            } catch (RuntimeException unreadable) {
+                served.remove(name);
+            }
+        }
+        // a class only another copy has can stand between a served class and the member it inherits
+        java.util.function.Function<String, Members> servedOrOther = name -> served.computeIfAbsent(name, k -> {
+            Path other = from.get(k + ".class");
+            try {
+                return other == null ? null : new Members(collected.get(other).get(k + ".class"));
+            } catch (RuntimeException unreadable) {
+                return null;
+            }
+        });
+        Map<Path, Set<String>> lost = new HashMap<>();
+        Set<String> seen = new HashSet<>();
+        for (byte[] bytes : run) {
+            org.objectweb.asm.tree.ClassNode n = new org.objectweb.asm.tree.ClassNode();
+            new org.objectweb.asm.ClassReader(bytes).accept(n, org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            for (var m : n.methods) {
+                for (var insn : m.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode c) lose(c.owner, c.name + c.desc, mine::get, servedOrOther, from, seen, lost);
+                    else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f) lose(f.owner, f.name + ":" + f.desc, mine::get, servedOrOther, from, seen, lost);
+                    else if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+                        for (Object a : d.bsmArgs) {
+                            if (!(a instanceof org.objectweb.asm.Handle h)) continue;
+                            boolean field = h.getTag() <= org.objectweb.asm.Opcodes.H_PUTSTATIC;
+                            lose(h.getOwner(), h.getName() + (field ? ":" : "") + h.getDesc(), mine::get, servedOrOther, from, seen, lost);
+                        }
+                    }
                 }
             }
-            view.put(jar, copy);
         }
-        return view;
+        return lost;
     }
+
+    private static void lose(String owner, String key, java.util.function.Function<String, Members> mine, java.util.function.Function<String, Members> served,
+            Map<String, Path> from, Set<String> seen, Map<Path, Set<String>> lost) {
+        if (!seen.add(owner + "." + key)) return;
+        String declaring = declaring(owner, key, mine, new HashSet<>());
+        if (declaring == null || declaring.equals(UNKNOWN) || declaring(owner, key, served, new HashSet<>()) != null) return;
+        Path by = from.get(declaring + ".class");
+        if (by != null) lost.computeIfAbsent(by, k -> new TreeSet<>()).add((owner + "." + key).replace('/', '.'));
+    }
+
+    /** The answer of {@link #declaring} when a supertype outside the view (Minecraft, the JDK, another mod) may declare the member. */
+    private static final String UNKNOWN = "?";
+
+    /** The class of the view that declares the member, looked up as the JVM does from {@code owner}; {@link #UNKNOWN}, or null when nothing has it. */
+    private static String declaring(String owner, String key, java.util.function.Function<String, Members> view, Set<String> seen) {
+        if (owner == null || !seen.add(owner)) return null;
+        if (owner.equals("java/lang/Object")) return OBJECT_METHODS.contains(key.substring(0, Math.max(0, key.indexOf('(')))) ? UNKNOWN : null;
+        Members c = view.apply(owner);
+        if (c == null) return UNKNOWN;
+        if (c.declared.contains(key)) return owner;
+        if (key.startsWith("<init>")) return null; // constructors are not inherited
+        boolean unknown = false;
+        List<String> supers = new ArrayList<>();
+        supers.add(c.superName);
+        supers.addAll(c.interfaces);
+        for (String s : supers) {
+            String d = declaring(s, key, view, seen);
+            if (UNKNOWN.equals(d)) unknown = true;
+            else if (d != null) return d;
+        }
+        return unknown ? UNKNOWN : null;
+    }
+
+    private static final Set<String> OBJECT_METHODS = Set.of("toString", "equals", "hashCode", "clone", "finalize", "getClass", "notify", "notifyAll", "wait");
 
     /** Visible for tests: the decision for a package given the host's packages. */
     static boolean droppedWith(String pkg, Set<String> host) {

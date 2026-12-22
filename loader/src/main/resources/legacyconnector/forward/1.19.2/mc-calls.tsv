@@ -2026,3 +2026,7 @@ net/minecraft/world/level/levelgen/feature/HugeFungusFeature	placeHat	(Lnet/mine
 net/neoforged/fml/loading/FMLConfig	runVersionCheck	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	runVersionCheck	-
 net/minecraft/client/renderer/texture/TextureAtlasSprite	getUniqueFrames	()Ljava/util/stream/IntStream;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Render1192	getUniqueFrames	-
 net/minecraft/world/entity/animal/Rabbit$RabbitGroupData	<init>	(I)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165.rabbitVariant@0	(Lnet/minecraft/world/entity/animal/Rabbit$Variant;)V
+net/minecraft/server/packs/PackResources	init	(Lnet/minecraft/server/packs/PackType;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	initPack	-
+net/minecraft/server/packs/PackResources	initForNamespace	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	initPackNamespace	-
+net/neoforged/neoforge/common/loot/IGlobalLootModifier	getJson	(Lcom/mojang/serialization/Dynamic;)Lcom/google/gson/JsonElement;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	dynamicJson	(Lcom/mojang/serialization/Dynamic;)Lcom/google/gson/JsonElement;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningLabel1201	render	(Lcom/mojang/blaze3d/vertex/PoseStack;I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	renderWarningLabel	-
