@@ -84,6 +84,17 @@ class LibraryMixinFit1201Test implements Opcodes {
             cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "draw", "(IZ)V", null, null).visitEnd();
             cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "size", "(I)I", null, null).visitEnd();
             cw.visitMethod(ACC_PUBLIC | ACC_STATIC | ACC_NATIVE, "fill", "(I)V", null, null).visitEnd();
+            var lambda = cw.visitMethod(ACC_PRIVATE, "lambda$new$1", "(I)V", null, null);
+            lambda.visitCode();
+            lambda.visitVarInsn(ALOAD, 0);
+            lambda.visitFieldInsn(GETFIELD, name, "count", "I");
+            lambda.visitInsn(POP);
+            lambda.visitInsn(RETURN);
+            lambda.visitMaxs(1, 2);
+            lambda.visitEnd();
+            cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "<init>", "(J)V", null, null).visitEnd();
+            cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "render", "(Ljava/lang/String;)V", null, null).visitEnd();
+            cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "render", "(Ljava/lang/Object;)V", null, null).visitEnd();
         }
         cw.visitEnd();
         z.putNextEntry(new ZipEntry(name + ".class"));
@@ -154,6 +165,14 @@ class LibraryMixinFit1201Test implements Opcodes {
         assertTrue(isMixin(n));
     }
 
+    private static void assertOneHookLost(ClassNode n, String member) {
+        Mixin1201.Stats st = run(n);
+        assertTrue(isMixin(n), st.dropped.toString());
+        assertTrue(st.droppedClasses.isEmpty());
+        assertEquals(1, st.repair.dropped, st.repair.droppedTargets.toString());
+        assertTrue(st.droppedSummary().contains(member), st.droppedSummary());
+    }
+
     @Test
     void aClassOfANestedJarIsRead() {
         assertNotNull(NativeClasses1201.declared(RENDERER));
@@ -172,10 +191,75 @@ class LibraryMixinFit1201Test implements Opcodes {
     }
 
     @Test
-    void theOldDescriptorInTheSelectorIsNotEnough() {
+    void theOldDescriptorInTheSelectorCostsOnlyThatHook() {
         ClassNode n = mixin(RENDERER, ACC_PUBLIC);
         method(n, "old", "(I" + CI + ")V", INJECT, "draw(I)V");
-        assertGone(n, RENDERER + ".draw(I)V");
+        method(n, "fine", "(I" + CIR + ")V", INJECT, "size");
+        assertOneHookLost(n, RENDERER + ".draw(I)V");
+    }
+
+    /** Mixin only warns for captured locals that changed, and says nothing when an {@code @Inject} has several target methods. */
+    @Test
+    void hooksMixinSkipsByItselfDoNotTakeTheMixinWithThem() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        MethodNode m = method(n, "locals", "(I" + CI + "J)V", INJECT, "draw");
+        m.visibleAnnotations.get(0).values.addAll(List.of("locals", new String[] {SP + "injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        assertOneHookLost(n, RENDERER + ".draw");
+        n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "either", "(J" + CI + ")V", INJECT, "draw", "size");
+        assertOneHookLost(n, RENDERER + ".draw");
+    }
+
+    /** The number of a lambda moved on to another one, which lacks the call the hook sits on: Mixin finds no place and never compares the parameters. */
+    @Test
+    void aHookWithoutAPlaceInTheMethodCostsOnlyItself() {
+        for (String member : List.of("Lsome/Processor;process(I)V", "Lsome/Processor;state:I")) {
+            ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+            at(method(n, "old", "(J" + CI + ")V", INJECT, "lambda$new$1"), member);
+            assertOneHookLost(n, RENDERER + ".lambda$new$1");
+        }
+        for (String member : List.of("L" + RENDERER + ";count:I", "count")) {
+            ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+            at(method(n, "old", "(J" + CI + ")V", INJECT, "lambda$new$1"), member);
+            assertGone(n, RENDERER + ".lambda$new$1");
+        }
+        ClassNode refused = mixin(RENDERER, ACC_PUBLIC);
+        at(method(refused, "old", "(I" + CI + ")V", INJECT, "fill"), "Lsome/Processor;process(I)V");
+        assertGone(refused, RENDERER + ".fill"); // an instance handler of a static method: refused with or without a place
+        String question = RENDERER + " lambda$new$1(I)V count";
+        assertEquals("true", NativeClasses1201.answer("native-calls", question));
+        assertEquals("false", NativeClasses1201.answer("native-calls", question + "er"));
+    }
+
+    private static void at(MethodNode m, String member) {
+        List<Object> v = m.visibleAnnotations.get(0).values;
+        AnnotationNode at = (AnnotationNode) ((List<?>) v.get(v.indexOf("at") + 1)).get(0);
+        at.values = new ArrayList<>(List.of("value", member.contains("(") ? "INVOKE" : "FIELD", "target", member));
+    }
+
+    /** The constructor takes a hook like any method, static or not; one with other parameters is refused. */
+    @Test
+    void aHookOfTheConstructorIsJudgedByItsParameters() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "none", "(" + CI + ")V", INJECT, "<init>");
+        method(n, "all", "(J" + CI + ")V", INJECT, "<init>");
+        assertKept(n);
+        n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "old", "(I" + CI + ")V", INJECT, "<init>");
+        assertGone(n, RENDERER + ".<init>");
+    }
+
+    /** Mixin takes the first declared overload of a bare name: the narrower one of a class whose type parameter changed, not the bridge the hook fits. */
+    @Test
+    void aBareNameGetsTheOverloadTheHookFits() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "bridge", "(Ljava/lang/Object;" + CI + ")V", INJECT, "render");
+        assertKept(n);
+        AnnotationNode a = n.methods.get(0).visibleAnnotations.get(0);
+        assertEquals(List.of("render(Ljava/lang/Object;)V"), a.values.get(a.values.indexOf("method") + 1));
+        n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "neither", "(I" + CI + ")V", INJECT, "render");
+        assertGone(n, RENDERER + ".render");
     }
 
     @Test

@@ -1165,7 +1165,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(runtimeProviders::kept);
             final org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.Answers depAnswers = (kind, q) -> switch (kind) {
                 case "peer" -> peerAnswers.answer(q);
-                case "native-info", "native-declared", "native-presence", "native-libpkg", "native-moved" -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.answer(kind, q);
+                case "native-info", "native-declared", "native-calls", "native-presence", "native-libpkg", "native-moved" -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.answer(kind, q);
                 case "loaded-mod" -> String.valueOf(org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.loadedAnswer(q));
                 case "hosted-version" -> org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.hostedVersionAnswer(q);
                 case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);

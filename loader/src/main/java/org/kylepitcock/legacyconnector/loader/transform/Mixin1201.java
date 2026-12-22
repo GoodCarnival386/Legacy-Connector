@@ -230,6 +230,7 @@ final class Mixin1201 {
 
     /** Mixins into a native library's classes against the installed build ({@link LibraryMixinFit1201}); true when the whole mixin class was given up. */
     private static boolean libraryTargets(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
+        LibraryMixinFit1201.pickOverloads(node, targets);
         String misfit = LibraryMixinFit1201.misfit(node, targets);
         if (misfit != null) {
             st.dropped.add(node.name + " (" + misfit + ")");
@@ -242,7 +243,7 @@ final class Mixin1201 {
         for (String gone : LibraryMixinFit1201.gone(node, targets)) {
             String[] f = gone.split("\t", -1);
             st.repair.dropped++;
-            st.repair.droppedTargets.add("method\t" + f[0] + "\tthe hook of " + node.name + " finds no such method" + LibraryMixinFit1201.INSTALLED + "\t" + f[1]);
+            st.repair.droppedTargets.add("method\t" + f[0] + "\tthe hook of " + node.name + " " + f[2] + LibraryMixinFit1201.INSTALLED + "\t" + f[1]);
         }
         for (String member : LibraryMixinFit1201.trimAccessors(node, targets)) {
             st.repair.dropped++;

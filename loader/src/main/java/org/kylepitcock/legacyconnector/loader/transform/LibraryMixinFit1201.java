@@ -28,7 +28,8 @@ import org.objectweb.asm.tree.MethodNode;
  * <ul>
  *   <li>a mixin class with a hook, shadow or overwrite the library's class cannot take is given up as a whole ({@link #misfit});</li>
  *   <li>an accessor interface stays (the mod casts to it), without the methods whose member is gone ({@link #trimAccessors});</li>
- *   <li>a hook of a method the library no longer has by any shape finds nothing and does no harm: it is only reported ({@link #gone}).</li>
+ *   <li>a hook Mixin itself leaves out (its method is gone or has another descriptor, or its captured locals changed) does no harm: it is only reported
+ *   ({@link #gone}).</li>
  * </ul>
  * What the jar does not say (an unknown class, a selector form not understood) is never held against a mixin.
  */
@@ -72,7 +73,7 @@ final class LibraryMixinFit1201 {
         return null;
     }
 
-    /** The hooks whose method the library no longer has by name ({@code target.method TAB injector}): Mixin finds nothing for them, that part does nothing. */
+    /** The hooks Mixin leaves out, their mixin otherwise applied: {@code target.method TAB injector TAB reason}. */
     static List<String> gone(ClassNode node, List<String> targets) {
         List<String> out = new ArrayList<>();
         for (String target : targets) {
@@ -81,11 +82,16 @@ final class LibraryMixinFit1201 {
             for (MethodNode m : node.methods) {
                 for (AnnotationNode a : annotations(m)) {
                     if (!InjectionRepair.isInjector(a.desc)) continue;
-                    List<Matcher> selectors = selectors(a);
+                    List<Matcher> selectors = selectors(a).stream().filter(s -> s.group(1) == null || s.group(1).equals(target)).toList();
                     if (selectors.isEmpty()) continue;
-                    if (selectors.stream().allMatch(s -> (s.group(1) == null || s.group(1).equals(target)) && named(info, s.group(2)).isEmpty())) {
-                        out.add(target + "." + selectors.get(0).group(2) + "\t" + a.desc.substring(a.desc.lastIndexOf('/') + 1));
-                    }
+                    Map<String, String> chosen = chosen(a, target, info);
+                    String reason;
+                    if (chosen.isEmpty()) reason = "finds no such method";
+                    else if (chosen.entrySet().stream().noneMatch(e -> takes(m, a, e.getValue(), e.getKey().substring(e.getValue().length()), info))) reason = "does not fit the method";
+                    else continue;
+                    Matcher first = selectors.get(0);
+                    out.add(target + "." + first.group(2) + (chosen.isEmpty() && first.group(3) != null && !named(info, first.group(2)).isEmpty() ? first.group(3) : "")
+                            + "\t" + a.desc.substring(a.desc.lastIndexOf('/') + 1) + "\t" + reason);
                 }
             }
         }
@@ -152,33 +158,102 @@ final class LibraryMixinFit1201 {
         return NativeClasses1201.declared(target);
     }
 
+    /** Why Mixin refuses the hook, and with it the whole mixin; null when it takes the hook or only skips it ({@link #gone} reports the skipped ones). */
     private static String hook(MethodNode handler, AnnotationNode a, String target, NativeClasses1201.Info info) {
-        for (Matcher s : selectors(a)) {
-            if (s.group(1) != null && !s.group(1).equals(target)) continue;
-            List<String> overloads = named(info, s.group(2));
-            if (overloads.isEmpty()) continue;
-            String desc = s.group(3);
-            List<String> chosen = desc == null ? overloads : overloads.stream().filter(desc::equals).toList();
-            if (chosen.isEmpty()) {
-                if (otherSelectorMatches(a, target, info)) continue; // one selector per version of the library
-                return s.group(2) + desc + ": the method has another shape" + INSTALLED;
-            }
-            if (chosen.stream().noneMatch(d -> fits(handler, a.desc, s.group(2), d, info.statics().contains(s.group(2) + d)))) {
-                return s.group(2) + ": the hook " + handler.name + " does not fit the method" + INSTALLED;
+        Map<String, String> chosen = chosen(a, target, info);
+        for (var e : chosen.entrySet()) {
+            String name = e.getValue(), desc = e.getKey().substring(name.length());
+            boolean isStatic = info.statics().contains(e.getKey());
+            if (!modifiersFit(handler, a.desc, name, isStatic) || !fits(handler, a.desc, desc) && !skipped(a, chosen.size())) {
+                // an instance handler of a static method is refused before Mixin looks for the place
+                boolean early = a.desc.equals(INJECT) && isStatic && !name.startsWith("<") && (handler.access & Opcodes.ACC_STATIC) == 0;
+                if (!early && !reaches(a, target, e.getKey())) continue;
+                return name + ": the hook " + handler.name + " does not fit the method" + INSTALLED;
             }
         }
         return null;
     }
 
-    private static boolean otherSelectorMatches(AnnotationNode a, String target, NativeClasses1201.Info info) {
-        return selectors(a).stream().anyMatch(s -> (s.group(1) == null || s.group(1).equals(target))
-                && (s.group(3) == null ? !named(info, s.group(2)).isEmpty() : info.methods().contains(s.group(2) + s.group(3))));
+    /**
+     * Whether the injector finds a place in the method {@code name + desc}. Without one Mixin never compares the handler: a lambda's number that now belongs
+     * to another lambda ({@code lambda$new$9}) has the call the hook sits on no more. False only when every {@code @At} names a call or field the method lacks.
+     */
+    private static boolean reaches(AnnotationNode a, String target, String method) {
+        Object at = value(a, "at");
+        List<?> all = at instanceof List<?> l ? l : at == null ? List.of() : List.of(at);
+        for (Object o : all) {
+            if (!(o instanceof AnnotationNode n) || !(value(n, "value") instanceof String kind) || !Set.of("INVOKE", "INVOKE_ASSIGN", "FIELD").contains(kind)
+                    || !(value(n, "target") instanceof String member) || NativeClasses1201.calls(target, method, member)) return true;
+        }
+        return all.isEmpty();
     }
 
-    /** Whether Mixin accepts the handler for a target method {@code name + desc}. */
-    private static boolean fits(MethodNode handler, String injector, String name, String desc, boolean isStatic) {
+    /**
+     * Whether Mixin leaves a hook out whose parameters do not fit, instead of refusing the mixin: an {@code @Inject} with more than one target method, or one
+     * that captures locals (every capture is {@code CAPTURE_FAILSOFT} by now, see {@link Mixin1201}).
+     */
+    private static boolean skipped(AnnotationNode a, int targets) {
+        return a.desc.equals(INJECT) && (targets > 1 || value(a, "locals") instanceof String[] e && e.length == 2 && !"NO_CAPTURE".equals(e[1]));
+    }
+
+    /**
+     * The methods Mixin picks for the injector's selectors ({@code name + desc} to name): the one a descriptor spells out, or the first declared of a bare
+     * name. A selector that matches none is no error, as no injector requires a match ({@code require} is 0 in every translated mixin).
+     */
+    private static Map<String, String> chosen(AnnotationNode a, String target, NativeClasses1201.Info info) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (Matcher s : selectors(a)) {
+            if (s.group(1) != null && !s.group(1).equals(target)) continue;
+            List<String> overloads = named(info, s.group(2));
+            if (s.group(3) != null) {
+                if (overloads.contains(s.group(3))) out.put(s.group(2) + s.group(3), s.group(2));
+            } else if (!overloads.isEmpty()) {
+                out.put(s.group(2) + overloads.get(0), s.group(2));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A bare name means the first declared overload to Mixin. When the library gained overloads and the hook fits another one (a renderer whose type
+     * parameter got a narrower bound: the old signature is now the bridge method), the selector gets that one's descriptor. Returns the number changed.
+     */
+    @SuppressWarnings("unchecked")
+    static int pickOverloads(ClassNode node, List<String> targets) {
+        NativeClasses1201.Info info = targets.size() == 1 ? info(targets.get(0)) : null;
+        if (info == null) return 0;
+        int changed = 0;
+        for (MethodNode m : node.methods) {
+            for (AnnotationNode a : annotations(m)) {
+                if (!InjectionRepair.isInjector(a.desc) || selectors(a).isEmpty() || !(value(a, "method") instanceof List<?> l)) continue;
+                List<Object> names = (List<Object>) l;
+                for (int i = 0; i < names.size(); i++) {
+                    Matcher s = selectors(a).get(i);
+                    if (s.group(3) != null || s.group(1) != null) continue;
+                    String name = s.group(2);
+                    List<String> overloads = named(info, name);
+                    if (overloads.size() < 2 || takes(m, a, name, overloads.get(0), info)) continue;
+                    List<String> fitting = overloads.stream().filter(d -> takes(m, a, name, d, info)).toList();
+                    if (fitting.size() != 1) continue;
+                    names.set(i, name + fitting.get(0));
+                    changed++;
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static boolean takes(MethodNode handler, AnnotationNode a, String name, String desc, NativeClasses1201.Info info) {
+        return modifiersFit(handler, a.desc, name, info.statics().contains(name + desc)) && fits(handler, a.desc, desc);
+    }
+
+    private static boolean modifiersFit(MethodNode handler, String injector, String name, boolean isStatic) {
         boolean handlerStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
-        if (!name.startsWith("<") && (isStatic && !handlerStatic || injector.equals(INJECT) && isStatic != handlerStatic)) return false;
+        return name.startsWith("<") || !(isStatic && !handlerStatic || injector.equals(INJECT) && isStatic != handlerStatic);
+    }
+
+    /** Whether the handler's parameters are the ones Mixin expects for a target method of this descriptor. */
+    private static boolean fits(MethodNode handler, String injector, String desc) {
         Type[] target = Type.getArgumentTypes(desc);
         Type returns = Type.getReturnType(desc);
         Type[] all = Type.getArgumentTypes(handler.desc);
