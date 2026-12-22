@@ -231,6 +231,12 @@ public final class ClientCompat {
         return net.minecraft.client.resources.DefaultPlayerSkin.get(id).texture();
     }
 
+    /** {@code new DefaultPlayerSkin.SkinType(texture, model)}: the record is {@code PlayerSkin} now; the default skins have no url, cape or elytra and count as secure. */
+    public static net.minecraft.client.resources.PlayerSkin newDefaultSkin(net.minecraft.resources.ResourceLocation texture,
+            net.minecraft.client.resources.PlayerSkin.Model model) {
+        return new net.minecraft.client.resources.PlayerSkin(texture, null, null, null, model, true);
+    }
+
     private static volatile ModelViewStack modelView;
 
     /**
