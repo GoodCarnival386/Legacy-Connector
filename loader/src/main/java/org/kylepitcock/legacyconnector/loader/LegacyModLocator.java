@@ -341,27 +341,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * optionally next to {@code __MACOSX/} or a manifest-only {@code META-INF/}): Forge's archive reader took classes by their package, but
      * assets and mcmod.info under the folder were never found. Repacked here with the folder removed and unpacked to a sibling directory so
      * {@code ModContainer.getSource()} is a real folder for mods that list their own files; returns {@code [unwrappedJar, unpackedDir]} or
-     * null when the archive is not shaped like that.
+     * null when the archive is not shaped like that. The second shape is the ModLoader era's: files to copy into minecraft.jar or .minecraft, in a folder
+     * ("minecraft/mod_X.class", "Jar/...") next to a readme or pictures ({@link #classFolder}); entries outside that folder keep their place.
      */
     static Path[] unwrapRootFolder(Path archive, Path nestedDir) {
         String lower = archive.getFileName().toString().toLowerCase(Locale.ROOT);
         if (!lower.endsWith(".zip") && !lower.endsWith(".jar")) return null;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile())) {
-            String root = null;
+            String root = onlyRootFolder(zip);
+            if (root == null) root = classFolder(zip);
+            if (root == null) return null;
             var entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                String n = entries.nextElement().getName();
-                if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store")
-                        || n.equals("META-INF/") || n.equalsIgnoreCase("META-INF/MANIFEST.MF")) continue;
-                int slash = n.indexOf('/');
-                if (slash <= 0) return null;
-                String top = n.substring(0, slash + 1);
-                if (root == null) root = top;
-                else if (!root.equals(top)) return null;
-            }
-            if (root == null || root.equalsIgnoreCase("META-INF/") || root.equals("assets/") || root.equals("mods/") || root.equals("net/") || root.equals("cpw/")) return null;
-            // a mod's own package folder is not a wrapper: the folder has to hold the archive's root files (assets, mcmod.info)
-            if (zip.getEntry(root + "assets/") == null && zip.getEntry(root + "mcmod.info") == null && zip.getEntry(root + "pack.mcmeta") == null) return null;
             Files.createDirectories(nestedDir);
             String base = archive.getFileName().toString().replaceAll("(?i)[.](zip|jar)$", "");
             Path target = nestedDir.resolve(base + "-unwrapped.jar");
@@ -373,13 +363,15 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 return new Path[] {target, dir};
             }
             Files.createDirectories(dir);
+            Set<String> written = new java.util.HashSet<>();
             try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(target))) {
-                entries = zip.entries();
                 while (entries.hasMoreElements()) {
                     ZipEntry e = entries.nextElement();
                     String n = e.getName();
                     if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store") || n.equals(root) || e.isDirectory()) continue;
-                    String rel = n.substring(root.length());
+                    boolean inside = n.startsWith(root);
+                    String rel = inside ? n.substring(root.length()) : n;
+                    if (!inside && zip.getEntry(root + n) != null || !written.add(rel)) continue; // the folder's own file wins
                     byte[] bytes;
                     try (var in = zip.getInputStream(e)) {
                         bytes = in.readAllBytes();
@@ -400,6 +392,51 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.debug("Legacy Connector: could not unwrap the root folder of {}", archive, e);
             return null;
         }
+    }
+
+    /** The single top-level folder that holds the whole archive with its root files (assets, mcmod.info), or null. */
+    private static String onlyRootFolder(ZipFile zip) {
+        String root = null;
+        var entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            String n = entries.nextElement().getName();
+            if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store")
+                    || n.equals("META-INF/") || n.equalsIgnoreCase("META-INF/MANIFEST.MF")) continue;
+            int slash = n.indexOf('/');
+            if (slash <= 0) return null;
+            String top = n.substring(0, slash + 1);
+            if (root == null) root = top;
+            else if (!root.equals(top)) return null;
+        }
+        if (root == null || root.equalsIgnoreCase("META-INF/") || root.equals("assets/") || root.equals("mods/") || root.equals("net/") || root.equals("cpw/")) return null;
+        // a mod's own package folder is not a wrapper: the folder has to hold the archive's root files (assets, mcmod.info)
+        if (zip.getEntry(root + "assets/") == null && zip.getEntry(root + "mcmod.info") == null && zip.getEntry(root + "pack.mcmeta") == null) return null;
+        return root;
+    }
+
+    /**
+     * The folder all classes of the archive sit in although their own names do not say so ("minecraft/mod_X.class" declares the class {@code mod_X}), or null: such a class can never be
+     * loaded from where it lies. A normal jar is left after its first class; classes in several folders (a client and a server build side by side) are not decided here.
+     */
+    private static String classFolder(ZipFile zip) throws IOException {
+        String root = null;
+        for (var en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            String n = e.getName();
+            if (e.isDirectory() || !n.endsWith(".class") || n.startsWith("__MACOSX/")) continue;
+            if (n.startsWith("META-INF/")) return null; // a multi-release jar's version folders
+            String name;
+            try (InputStream in = zip.getInputStream(e)) {
+                name = new org.objectweb.asm.ClassReader(in.readAllBytes()).getClassName() + ".class";
+            } catch (RuntimeException unreadable) {
+                return null;
+            }
+            if (!n.endsWith("/" + name)) return null;
+            String prefix = n.substring(0, n.length() - name.length());
+            if (root == null) root = prefix;
+            else if (!root.equals(prefix)) return null;
+        }
+        return root;
     }
 
     private static boolean forge1201NoticeLogged;
@@ -510,6 +547,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         if (context.isLocated(p) || !seenNames.add(p.getFileName().toString().toLowerCase())) continue;
                         try {
                             Path nestedRoot = gameDir.resolve(".legacyconnector").resolve("nested");
+                            // an archive taken out of one in mods/<version>/ keeps that folder: the version of a small mod is told by it alone
+                            Path unpackRoot = dir.equals(modsDir) ? nestedRoot : nestedRoot.resolve(dir.getFileName().toString());
                             int packed = modpackArchiveSize(p);
                             if (packed > 0) {
                                 // FML never looked inside a zip for more mods: a whole pack zipped into mods/ (often next to the same
@@ -520,7 +559,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 notSupportedNotes.add(p.getFileName() + ": an archive of " + packed + " mod files (a modpack zip?), not a mod; not loaded. Unpack the mods you want into mods/.");
                                 continue;
                             }
-                            List<Path> bundled = bundledMods(p, nestedRoot);
+                            List<Path> bundled = bundledMods(p, unpackRoot);
                             if (!bundled.isEmpty()) {
                                 // a distribution archive that only wraps mod archives: each inner mod is its own legacy jar, the outer file is named as its source
                                 for (Path inner : bundled) {
@@ -533,10 +572,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 }
                                 continue;
                             }
-                            Path packaged = packagedMod(p, nestedRoot);
+                            Path packaged = packagedMod(p, unpackRoot);
                             Path unwrappedDir = null;
                             if (packaged == null) {
-                                Path[] unwrapped = unwrapRootFolder(p, nestedRoot);
+                                Path[] unwrapped = unwrapRootFolder(p, unpackRoot);
                                 if (unwrapped != null) {
                                     packaged = unwrapped[0];
                                     unwrappedDir = unwrapped[1];
