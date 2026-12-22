@@ -27,6 +27,8 @@ public class Minecraft {
     public GuiScreen currentScreen;
     @Deprecated
     public int displayWidth;
+    /** Read through {@link #mcc$get$debug}; declared so that a mod that writes it links, as for the other virtual fields. */
+    public String debug;
     @Deprecated
     public int displayHeight;
     /** Phantom: what the crosshair is on (block or entity), null when nothing. */
@@ -333,6 +335,14 @@ public class Minecraft {
 
     public static void mcc$set$inGameHasFocus(Minecraft m, boolean focus) {
         // the game owns the mouse grab; setIngameFocus/setIngameNotInFocus do the switching
+    }
+
+    /**
+     * {@code Minecraft.debug}: the frame rate text of the debug screen, "60 fps, 12 chunk updates"; mods read the number in front of it (a map that
+     * draws less often at a low rate). The chunk updates are not counted.
+     */
+    public static String mcc$get$debug(Minecraft m) {
+        return net.minecraft.client.Minecraft.getInstance().getFps() + " fps, 0 chunk updates";
     }
 
     /**
