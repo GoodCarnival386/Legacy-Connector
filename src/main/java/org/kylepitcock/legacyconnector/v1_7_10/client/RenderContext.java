@@ -191,6 +191,8 @@ public final class RenderContext {
         int matrixMode = GL_MODELVIEW;
         /** The emulated texture matrix applied to legacy texture coordinates; null is the identity. */
         org.joml.Matrix4f textureMatrix;
+        /** A player skin of the modern square layout that legacy 64x32 model boxes are drawn with ({@link #bindModernSkin}). */
+        ResourceLocation squareSkin;
         final Deque<org.joml.Matrix4f> textureStack = new ArrayDeque<>();
         /** Emulated glTexGen per texture coordinate S, T, R, Q (end-portal style effects): enabled, mode, object and eye planes. */
         final boolean[] texGenOn = new boolean[4];
@@ -2211,8 +2213,26 @@ public final class RenderContext {
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
         if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
+        // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
+        if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
         return s.textureMatrix != null && s.texture2d ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
+    }
+
+    /** The V of a 64x32 sheet on a 64x64 one whose upper half has the same layout. */
+    static final org.joml.Matrix4f UPPER_HALF = new org.joml.Matrix4f().scaling(1.0F, 0.5F, 1.0F);
+
+    /**
+     * Binds the game's own skin texture for legacy model parts. Skins were 64x32 in 1.7.10 and their boxes' UVs say so; the modern texture is 64x64 with the
+     * old layout in its upper half, so the V of the boxes is halved for as long as this texture is the bound one. {@link #endModernSkin} ends it.
+     */
+    public static void bindModernSkin(ResourceLocation skin) {
+        bindTexture(skin);
+        st().squareSkin = skin;
+    }
+
+    public static void endModernSkin() {
+        st().squareSkin = null;
     }
 
     /**

@@ -319,12 +319,30 @@ public final class ClientEvents1122 {
 
     private static void onLayerPost(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post e) {
         ElementType type = LAYERS.get(e.getName());
-        if (type == null || !wantsHud() || !drawnForMode(type)) return;
+        if (type == null) return;
+        countRow(type);
+        if (!wantsHud() || !drawnForMode(type)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             post(new RenderGameOverlayEvent.Post(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), type), "HUD");
         } finally {
             RenderContext.end();
+        }
+    }
+
+    /** GuiIngameForge added the room of each status row to {@code left_height}/{@code right_height} before the row's Post event; the modern layers do not. */
+    private static void countRow(ElementType type) {
+        var player = Minecraft.getInstance().player;
+        var gameMode = Minecraft.getInstance().gameMode;
+        if (player == null || gameMode == null || !gameMode.canHurtPlayer()) return;
+        switch (type) {
+            case HEALTH -> GuiIngameForge.left_height += org.kylepitcock.legacyconnector.core.client.LegacyHudRows.health(player);
+            case ARMOR -> GuiIngameForge.left_height += org.kylepitcock.legacyconnector.core.client.LegacyHudRows.ARMOR;
+            case FOOD -> GuiIngameForge.right_height += org.kylepitcock.legacyconnector.core.client.LegacyHudRows.food(player);
+            case HEALTHMOUNT -> GuiIngameForge.right_height += org.kylepitcock.legacyconnector.core.client.LegacyHudRows.mountHealth(player);
+            case AIR -> GuiIngameForge.right_height += org.kylepitcock.legacyconnector.core.client.LegacyHudRows.air(player);
+            default -> {
+            }
         }
     }
 
