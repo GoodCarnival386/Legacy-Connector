@@ -410,6 +410,8 @@ class Mc1201TablesAuditTest {
         bad.addAll(standInRowsWrong("1.18.2", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_18_2/"));
         // forward stage A1 (1.16.5): stand-ins of its own package, named by its Minecraft and Forge class tables
         bad.addAll(standInRowsWrong("1.16.5", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_16_5/"));
+        // forward stage Z0 (1.14.4): stand-ins of its own package
+        bad.addAll(standInRowsWrong("1.14.4", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_14_4/"));
         // forward stage A0 (1.15.2): stand-ins of its own package
         bad.addAll(standInRowsWrong("1.15.2", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_15_2/"));
         assertTrue(bad.isEmpty(), "stand-in-supers.tsv rows missing or wrong (expected rows):\n" + String.join("\n", bad));

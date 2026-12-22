@@ -37,7 +37,7 @@ import org.slf4j.Logger;
  * <ul>
  *   <li>Before a world exists, {@code ForgeRegistries.BIOMES} answers the game's biomes (the objects of its world generation bootstrap, which
  *       1.21.1 ships), and {@code Biomes.X} the biome of that name; once a world runs, the world's own.</li>
- *   <li>Only additions are carried: removing from {@code getMobs} or from a feature list has no effect (the biome's lists are data now).</li>
+ *   <li>Removing from a feature list ({@code biome.getFeaturesForStep(step)}) is carried the same way; removing from {@code getMobs} has no effect.</li>
  *   <li>A structure of a mod joins the biomes it is added to, but its spacing (a method of the structure in 1.15) is not translated yet.</li>
  *   <li>Biomes a 1.15 mod registers itself are not covered here (that needs the 1.15 biome builder).</li>
  * </ul>
@@ -45,6 +45,7 @@ import org.slf4j.Logger;
 public final class Biomes1152 {
     private static final Logger LOG = LogUtils.getLogger();
     private static final Map<ResourceLocation, List<Object[]>> FEATURES = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>>> REMOVED = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, List<Object[]>> SPAWNS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, List<Object[]>> CARVERS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, Set<ConfiguredStructureFeature1171<?>>> STRUCTURES = new ConcurrentHashMap<>();
@@ -162,6 +163,82 @@ public final class Biomes1152 {
         subscribe();
     }
 
+    /**
+     * 1.14/1.15's {@code biome.getFeaturesForStep(step)}: the biome's features of the step and what mods added to it. The list was the biome's own, and
+     * mods take vanilla's ores out of it or add to it: both are recorded and applied when the biome loads.
+     */
+    public static List<ConfiguredFeature<?, ?>> featuresForStep(Biome biome, GenerationStep.Decoration step) {
+        return new StepFeatures(biome, step);
+    }
+
+    private static final class StepFeatures extends java.util.AbstractList<ConfiguredFeature<?, ?>> {
+        private final Biome biome;
+        private final GenerationStep.Decoration step;
+        private final List<ConfiguredFeature<?, ?>> features = new ArrayList<>();
+        /** Per entry: the key of the biome's placed feature, or the record of a mod's addition. */
+        private final List<Object> sources = new ArrayList<>();
+
+        StepFeatures(Biome biome, GenerationStep.Decoration step) {
+            this.biome = biome;
+            this.step = step;
+            ResourceLocation id = id(biome);
+            Set<?> removed = id == null ? Set.of() : REMOVED.getOrDefault(id, Set.of());
+            var steps = biome.getGenerationSettings().features();
+            if (step.ordinal() < steps.size()) {
+                for (var placed : steps.get(step.ordinal())) {
+                    var key = placed.unwrapKey().orElse(null);
+                    if (key == null || removed.contains(key) || !placed.isBound() || !placed.value().feature().isBound()) continue;
+                    var value = placed.value();
+                    features.add(new ConfiguredFeature<>(DecoratedFeature1171.INSTANCE, new DecoratedFeature1171.Config(value.feature(), value.placement())));
+                    sources.add(key);
+                }
+            }
+            if (id == null) return;
+            for (Object[] added : FEATURES.getOrDefault(id, List.of())) {
+                if (added[0] != step) continue;
+                features.add((ConfiguredFeature<?, ?>) added[1]);
+                sources.add(added);
+            }
+        }
+
+        @Override
+        public ConfiguredFeature<?, ?> get(int index) {
+            return features.get(index);
+        }
+
+        @Override
+        public int size() {
+            return features.size();
+        }
+
+        @Override
+        public void add(int index, ConfiguredFeature<?, ?> feature) {
+            addFeature(biome, step, feature);
+            ResourceLocation id = id(biome);
+            Object source = null;
+            for (Object[] added : id == null ? List.<Object[]>of() : FEATURES.getOrDefault(id, List.of())) if (added[1] == feature) source = added;
+            features.add(index, feature);
+            sources.add(index, source);
+            modCount++;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public ConfiguredFeature<?, ?> remove(int index) {
+            Object source = sources.remove(index);
+            ResourceLocation id = target(biome, "feature removal");
+            if (id != null && source instanceof net.minecraft.resources.ResourceKey<?> key) {
+                REMOVED.computeIfAbsent(id, k -> ConcurrentHashMap.newKeySet())
+                        .add((net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>) key);
+                subscribe();
+            } else if (id != null && source != null) {
+                FEATURES.getOrDefault(id, new ArrayList<>()).remove(source);
+            }
+            modCount++;
+            return features.remove(index);
+        }
+    }
+
     /** 1.15's {@code biome.addCarver(step, carver)}: the carver joins the biome's when the biome loads. */
     public static void addCarver(Biome biome, GenerationStep.Carving step, ConfiguredWorldCarver<?> carver) {
         ResourceLocation id = target(biome, "carver");
@@ -276,6 +353,12 @@ public final class Biomes1152 {
     /** The layer's biome modifier loads a biome: the features and spawns 1.15 mods added to it. */
     private static void onBiomeLoading(BiomeLoading1182 event) {
         ResourceLocation id = event.getName();
+        Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>> removed = REMOVED.get(id);
+        if (removed != null) {
+            for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {
+                event.getGeneration().getFeatures(step).removeIf(h -> h.unwrapKey().filter(removed::contains).isPresent());
+            }
+        }
         for (Object[] f : FEATURES.getOrDefault(id, List.of())) {
             try {
                 org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.addFeature(event.getGeneration(), (GenerationStep.Decoration) f[0], (ConfiguredFeature<?, ?>) f[1]);
