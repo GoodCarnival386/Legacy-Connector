@@ -48,7 +48,8 @@ net/minecraft/world/level/biome/BiomeSource	codec	()Lcom/mojang/serialization/Co
 net/minecraft/world/level/chunk/ChunkGenerator	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
 # --- ATM 9 run: ParticleType.codec() was a Codec, is a MapCodec now, and the stream codec is new: 1.20.1 sent options with their own writeToNetwork and
 #     read them with the type's deserializer, so that pair is the stream codec (the old codec when the type has no deserializer; some mods answer it null)
-net/minecraft/core/particles/ParticleType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+#     codec(): the old codec as a map codec; when it is null, one made of the deserializer ({command:"<1.20.1 command text>"} or {data:[bytes]}) and writeToNetwork
+net/minecraft/core/particles/ParticleType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	self:ApiCompat.particleMapCodecOf:LegacyParticleType	-
 net/minecraft/core/particles/ParticleType	codec	()Lcom/mojang/serialization/Codec;	streamCodec	()Lnet/minecraft/network/codec/StreamCodec;	-	self:ApiCompat.particleStreamCodecOf:LegacyParticleType	-
 # --- ATM 9 run, batch 3
 net/minecraft/world/level/block/BonemealableBlock	isValidBonemealTarget	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	isValidBonemealTarget	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	0,1,2,ApiCompat.levelIsClient@0	-	-

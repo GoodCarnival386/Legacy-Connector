@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.serialization.MapCodec;
@@ -41,8 +42,9 @@ class ParticleStreamCodec1201Test {
 
     static final LegacyParticleDeserializer<Options> DESERIALIZER = new LegacyParticleDeserializer<>() {
         @Override
-        public Options fromCommand(ParticleType<Options> type, StringReader reader) {
-            return new Options(0);
+        public Options fromCommand(ParticleType<Options> type, StringReader reader) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+            reader.expect(' ');
+            return new Options(reader.readInt());
         }
 
         @Override
@@ -93,5 +95,24 @@ class ParticleStreamCodec1201Test {
     @Test
     void getDeserializerAnswersTheModsOwn() {
         assertSame(DESERIALIZER, ApiCompat.noDeserializer(TYPE));
+    }
+
+    static final com.mojang.serialization.Codec<ParticleOptions> MAP = ApiCompat.legacyParticleMapCodec(TYPE, DESERIALIZER, () -> RegistryAccess.EMPTY).codec();
+
+    @Test
+    void savedOptionsReadBackThroughTheModsOwnWriterAndReader() {
+        net.minecraft.nbt.Tag tag = MAP.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, new Options(42)).getOrThrow();
+        assertEquals(net.minecraft.nbt.Tag.TAG_BYTE_ARRAY, ((net.minecraft.nbt.CompoundTag) tag).get("data").getId());
+        Options back = (Options) MAP.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
+        assertEquals(42, back.power);
+    }
+
+    @Test
+    void theOldCommandTextIsReadByTheDeserializer() {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("command", "7");
+        assertEquals(7, ((Options) MAP.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow()).power);
+        tag.putString("command", "x");
+        assertTrue(MAP.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).error().isPresent());
     }
 }
