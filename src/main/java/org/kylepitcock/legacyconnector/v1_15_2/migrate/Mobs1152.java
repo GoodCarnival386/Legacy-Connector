@@ -67,4 +67,30 @@ public final class Mobs1152 {
     public static void setOwner(net.minecraft.world.entity.projectile.Projectile projectile, net.minecraft.world.entity.LivingEntity owner) {
         projectile.setOwner(owner);
     }
+
+    // ------------------------------------------------------------------ the position a client last got from the server: three packed longs in 1.15
+
+    public static long packedX(net.minecraft.world.entity.Entity entity) {
+        return Math.round(entity.getPositionCodec().decode(0L, 0L, 0L).x * 4096.0);
+    }
+
+    public static long packedY(net.minecraft.world.entity.Entity entity) {
+        return Math.round(entity.getPositionCodec().decode(0L, 0L, 0L).y * 4096.0);
+    }
+
+    public static long packedZ(net.minecraft.world.entity.Entity entity) {
+        return Math.round(entity.getPositionCodec().decode(0L, 0L, 0L).z * 4096.0);
+    }
+
+    /** 1.15's {@code tamable.sitGoal} field: the goal a mod's {@code registerGoals} stored there and its other code reads back (1.16 dropped the field). */
+    private static final java.util.concurrent.ConcurrentMap<Object, LegacySitGoal1152> SIT_GOALS = new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
+
+    public static LegacySitGoal1152 sitGoal(net.minecraft.world.entity.TamableAnimal mob) {
+        return SIT_GOALS.get(mob);
+    }
+
+    public static void setSitGoal(net.minecraft.world.entity.TamableAnimal mob, LegacySitGoal1152 goal) {
+        if (goal == null) SIT_GOALS.remove(mob);
+        else SIT_GOALS.put(mob, goal);
+    }
 }

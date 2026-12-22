@@ -31,4 +31,14 @@ public final class Items1152 {
         Level level = Dims1152.levelOf(accessor);
         return level == null ? List.of() : target.onSheared(null, shears, level, pos);
     }
+
+    /** 1.15's {@code attackSpeed} field of the tool classes: the attack speed the item was made with, now one of its default attribute modifiers. */
+    public static float attackSpeed(Item item) {
+        double[] speed = {0};
+        item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
+                .forEach(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+                    if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)) speed[0] += modifier.amount();
+                });
+        return (float) speed[0];
+    }
 }

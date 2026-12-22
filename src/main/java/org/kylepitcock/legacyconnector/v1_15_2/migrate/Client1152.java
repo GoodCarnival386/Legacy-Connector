@@ -194,4 +194,15 @@ public final class Client1152 {
     public static float frame() {
         return net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
     }
+
+    /** 1.15's {@code gui.setTitles(title, subtitle, fadeIn, stay, fadeOut)} with texts. */
+    public static void setTitles(net.minecraft.client.gui.Gui gui, String title, String subtitle, int fadeIn, int stay, int fadeOut) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.gui.GuiCalls1165.setTitles(gui, title == null ? null : Gui1152.literal(title),
+                subtitle == null ? null : Gui1152.literal(subtitle), fadeIn, stay, fadeOut);
+    }
+
+    public static void handleChat(net.minecraft.client.gui.Gui gui, org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182 type,
+                                  net.minecraft.network.chat.Component message) {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.ChatHud1182.handleChat(gui, type, message, net.minecraft.Util.NIL_UUID);
+    }
 }

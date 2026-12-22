@@ -76,3 +76,4 @@ net/minecraft/server/packs/repository/UnopenedPack$UnopenedPackConstructor	net/m
 net/minecraft/server/packs/AbstractResourcePack	net/minecraft/server/packs/AbstractPackResources	hand
 net/minecraft/server/packs/FileResourcePack	net/minecraft/server/packs/FilePackResources	hand
 net/minecraft/server/packs/FolderResourcePack	net/minecraft/server/packs/FolderPackResources	hand
+net/minecraft/world/level/block/state/properties/AbstractProperty	net/minecraft/world/level/block/state/properties/Property	hand

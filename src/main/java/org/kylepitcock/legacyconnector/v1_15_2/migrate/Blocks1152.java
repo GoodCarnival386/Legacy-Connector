@@ -134,4 +134,9 @@ public final class Blocks1152 {
         }
         return null;
     }
+
+    /** The collision context 1.16 added to {@code state.getVisualShape(level, pos)}: nobody's. */
+    public static net.minecraft.world.phys.shapes.CollisionContext noContext() {
+        return net.minecraft.world.phys.shapes.CollisionContext.empty();
+    }
 }

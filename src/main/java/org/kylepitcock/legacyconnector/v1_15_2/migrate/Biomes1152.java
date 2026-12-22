@@ -17,9 +17,15 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylepitcock.legacyconnector.v1_17_1.world.DecoratedFeature1171;
+import org.kylepitcock.legacyconnector.v1_17_1.world.structure.ConfiguredStructureFeature1171;
+import org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171;
 import org.kylepitcock.legacyconnector.v1_18_2.world.BiomeLoading1182;
 import org.slf4j.Logger;
 
@@ -32,6 +38,7 @@ import org.slf4j.Logger;
  *   <li>Before a world exists, {@code ForgeRegistries.BIOMES} answers the game's biomes (the objects of its world generation bootstrap, which
  *       1.21.1 ships), and {@code Biomes.X} the biome of that name; once a world runs, the world's own.</li>
  *   <li>Only additions are carried: removing from {@code getMobs} or from a feature list has no effect (the biome's lists are data now).</li>
+ *   <li>A structure of a mod joins the biomes it is added to, but its spacing (a method of the structure in 1.15) is not translated yet.</li>
  *   <li>Biomes a 1.15 mod registers itself are not covered here (that needs the 1.15 biome builder).</li>
  * </ul>
  */
@@ -39,6 +46,9 @@ public final class Biomes1152 {
     private static final Logger LOG = LogUtils.getLogger();
     private static final Map<ResourceLocation, List<Object[]>> FEATURES = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, List<Object[]>> SPAWNS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, List<Object[]>> CARVERS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Set<ConfiguredStructureFeature1171<?>>> STRUCTURES = new ConcurrentHashMap<>();
+    private static final Map<List<Object>, ConfiguredFeature<?, ?>> CONFIGURED = new ConcurrentHashMap<>();
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static volatile boolean subscribed;
     private static volatile legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry<Biome> beforeWorld;
@@ -137,15 +147,77 @@ public final class Biomes1152 {
         return id;
     }
 
+    private static ResourceLocation target(Biome biome, String what) {
+        ResourceLocation id = id(biome);
+        if (id == null && WARNED.add(what)) LOG.warn("A 1.15.2 mod added a {} to a biome the layer has no id for; it is left out", what);
+        return id;
+    }
+
     /** 1.15's {@code biome.addFeature(step, feature)}: the feature joins the biome's step when the biome loads. */
     public static void addFeature(Biome biome, GenerationStep.Decoration step, ConfiguredFeature<?, ?> feature) {
-        ResourceLocation id = id(biome);
-        if (id == null) {
-            if (WARNED.add("feature")) LOG.warn("A 1.15.2 mod added a feature to a biome the layer has no id for; the feature is left out");
-            return;
-        }
+        if (structureOf(feature) != null) return;   // the step that built a started structure's pieces: 1.21.1 does that itself
+        ResourceLocation id = target(biome, "feature");
+        if (id == null) return;
         FEATURES.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {step, feature});
         subscribe();
+    }
+
+    /** 1.15's {@code biome.addCarver(step, carver)}: the carver joins the biome's when the biome loads. */
+    public static void addCarver(Biome biome, GenerationStep.Carving step, ConfiguredWorldCarver<?> carver) {
+        ResourceLocation id = target(biome, "carver");
+        if (id == null) return;
+        CARVERS.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {step, carver});
+        subscribe();
+    }
+
+    /** 1.15's protected {@code biome.addSpawn(category, spawn)} (mods reach it with an access transformer). */
+    public static void addSpawn(Biome biome, MobCategory category, MobSpawnSettings.SpawnerData spawn) {
+        ResourceLocation id = target(biome, "spawn");
+        if (id == null) return;
+        SPAWNS.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {category, spawn});
+        subscribe();
+    }
+
+    /**
+     * 1.15's {@code structure.configured(config)}, a configured feature then. Mods call it once per biome in a loop; the same structure and
+     * configuration answer the same object, so that it stays one structure in 1.21.1.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ConfiguredFeature<?, ?> configuredStructure(StructureFeature1171 structure, FeatureConfiguration config) {
+        return CONFIGURED.computeIfAbsent(List.of(structure, config), k -> new ConfiguredFeature<>(new LegacyStructureStep1152(structure.configured(config)), NoneFeatureConfiguration.INSTANCE));
+    }
+
+    /** The structure of what {@link #configuredStructure} made, also inside {@code decorated(...)}; null for any other feature. */
+    private static ConfiguredStructureFeature1171<?> structureOf(ConfiguredFeature<?, ?> feature) {
+        ConfiguredFeature<?, ?> f = feature;
+        for (int depth = 0; f != null && depth < 8; depth++) {
+            if (f.feature() instanceof LegacyStructureStep1152 step) return step.structure;
+            f = f.config() instanceof DecoratedFeature1171.Config c && c.feature().isBound() ? c.feature().value() : null;
+        }
+        return null;
+    }
+
+    /** 1.15's {@code biome.addStructureStart(configuredStructure)}: the structure may start in the biome (its biomes since 1.18). */
+    public static void addStructureStart(Biome biome, ConfiguredFeature<?, ?> feature) {
+        ConfiguredStructureFeature1171<?> structure = structureOf(feature);
+        ResourceLocation id = target(biome, "structure");
+        if (id == null || structure == null) return;
+        STRUCTURES.computeIfAbsent(id, k -> ConcurrentHashMap.newKeySet()).add(structure);
+        subscribe();
+    }
+
+    /** 1.15's {@code biome.isValidStart(structure)}: whether the structure starts in the biome: one a mod added, or one of the running world. */
+    public static boolean isValidStart(Biome biome, StructureFeature1171<?> structure) {
+        ResourceLocation id = id(biome);
+        if (id == null) return false;
+        for (ConfiguredStructureFeature1171<?> s : STRUCTURES.getOrDefault(id, Set.of())) if (s.feature == structure) return true;
+        MinecraftServer server = server();
+        if (server == null) return false;
+        var holder = server.registryAccess().registryOrThrow(Registries.BIOME).wrapAsHolder(biome);
+        for (var s : server.registryAccess().registryOrThrow(Registries.STRUCTURE)) {
+            if (s instanceof ConfiguredStructureFeature1171<?> c && c.feature == structure && s.biomes().contains(holder)) return true;
+        }
+        return false;
     }
 
     /**
@@ -210,6 +282,12 @@ public final class Biomes1152 {
             } catch (RuntimeException | LinkageError e) {
                 if (WARNED.add("f" + id)) LOG.warn("A 1.15.2 feature could not be added to biome {}: {}", id, e.toString());
             }
+        }
+        for (Object[] c : CARVERS.getOrDefault(id, List.of())) {
+            event.getGeneration().addCarver((GenerationStep.Carving) c[0], net.minecraft.core.Holder.direct((ConfiguredWorldCarver<?>) c[1]));
+        }
+        for (ConfiguredStructureFeature1171<?> s : STRUCTURES.getOrDefault(id, Set.of())) {
+            org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.addStructureStart(event.getGeneration(), s);
         }
         for (Object[] s : SPAWNS.getOrDefault(id, List.of())) event.getSpawns().addSpawn((MobCategory) s[0], (MobSpawnSettings.SpawnerData) s[1]);
     }

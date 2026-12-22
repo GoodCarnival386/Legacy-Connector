@@ -318,4 +318,34 @@ public final class Misc1152 {
     public static org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<net.minecraft.world.item.Item> dyeTag(net.minecraft.world.item.DyeColor color) {
         return org.kylepitcock.legacyconnector.v1_16_5.migrate.Misc1165.dyeTag(color);
     }
+
+    // ------------------------------------------------------------------ chat without a sender, explosions without a calculator, NBT files
+
+    public static void broadcastMessage(net.minecraft.server.players.PlayerList list, net.minecraft.network.chat.Component message) {
+        list.broadcastSystemMessage(message, false);
+    }
+
+    /** 1.15's {@code broadcastMessage(message, system)}: a system message or a chat line, both in the chat. */
+    public static void broadcastMessage(net.minecraft.server.players.PlayerList list, net.minecraft.network.chat.Component message, boolean system) {
+        list.broadcastSystemMessage(message, false);
+    }
+
+    public static void sendMessage(net.minecraft.server.level.ServerPlayer player, net.minecraft.network.chat.Component message,
+                                   org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyChatType1182 type) {
+        org.kylepitcock.legacyconnector.v1_18_2.migrate.Chat1182.sendMessage(player, message, type, net.minecraft.Util.NIL_UUID);
+    }
+
+    public static net.minecraft.world.level.Explosion explode(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity source,
+            net.minecraft.world.damagesource.DamageSource damage, double x, double y, double z, float radius, boolean fire,
+            net.minecraft.world.level.Explosion.BlockInteraction interaction) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Stage1Level.explode(level, source, damage, null, x, y, z, radius, fire, interaction);
+    }
+
+    /** 1.15's {@code NbtIo.safeWrite(tag, file)}: written to a temporary file first, which then replaces the old one. */
+    public static void safeWrite(net.minecraft.nbt.CompoundTag tag, java.io.File file) throws java.io.IOException {
+        java.nio.file.Path to = file.toPath().toAbsolutePath();
+        java.nio.file.Path temporary = to.resolveSibling(to.getFileName() + "_tmp");
+        net.minecraft.nbt.NbtIo.write(tag, temporary);
+        java.nio.file.Files.move(temporary, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
 }

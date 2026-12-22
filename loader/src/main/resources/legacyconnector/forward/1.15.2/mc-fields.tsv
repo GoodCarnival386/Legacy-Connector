@@ -557,3 +557,4 @@ net/neoforged/neoforge/common/Tags$Items	TOOLS_SHEAR	Lorg/kylepitcock/legacyconn
 net/minecraft/core/Registry	DIMENSION_TYPE	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/DimensionRegistry1152.registry
 net/minecraft/world/entity/LivingEntity	SWIM_SPEED	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/neoforged/neoforge/common/NeoForgeMod.SWIM_SPEED	Lnet/minecraft/core/Holder;	value
 net/minecraft/world/entity/animal/horse/AbstractHorse	JUMP_STRENGTH	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/minecraft/world/entity/ai/attributes/Attributes.JUMP_STRENGTH	Lnet/minecraft/core/Holder;	value
+net/minecraft/client/renderer/RenderStateShard	PROJECTION_LAYERING	Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;	net/minecraft/client/renderer/RenderStateShard.VIEW_OFFSET_Z_LAYERING	Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;	-
