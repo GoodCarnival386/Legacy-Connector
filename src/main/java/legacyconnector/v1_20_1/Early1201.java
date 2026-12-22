@@ -348,7 +348,8 @@ public final class Early1201 {
 
     /** Classes {@code ReflectiveAdapters1201} answers lookups on, by name: loading the adapters (and their game classes) for any other owner would be early. */
     private static final java.util.Set<String> ADAPTED_OWNERS = java.util.Set.of("net.neoforged.neoforge.registries.DeferredHolder", "net.neoforged.neoforge.registries.GameData",
-            "net.neoforged.fml.config.ModConfig", "net.neoforged.fml.config.ConfigTracker", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler");
+            "net.neoforged.fml.config.ModConfig", "net.neoforged.fml.config.ConfigTracker", "legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler",
+            "net.minecraft.world.level.storage.loot.BuiltInLootTables");
 
     /**
      * {@code Class.getDeclaredMethod} in mod code: a Forge 1.20.1 method that NeoForge 1.21.1 does not have and that mods reach by reflection is answered

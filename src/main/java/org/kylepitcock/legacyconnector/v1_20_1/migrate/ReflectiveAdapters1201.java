@@ -84,6 +84,11 @@ public final class ReflectiveAdapters1201 {
                 return ReflectiveAdapters1201.class.getMethod("livingDropAllDeathLoot", Object.class, net.minecraft.world.damagesource.DamageSource.class);
             if (name.equals("getItemRaw") && params.length == 0 && owner == net.minecraft.world.entity.projectile.ThrowableItemProjectile.class)
                 return ReflectiveAdapters1201.class.getMethod("throwableItemRaw", Object.class);
+            // BuiltInLootTables.register(id), private static up to 1.20.1 (1.21.1's takes a ResourceKey): how mods without an access transformer registered
+            // a loot table of their own, often in a static initialiser. A direct call gets the same (mc-calls.tsv of 1.20.1, LootTableCompat.lootTableId)
+            if (owner == net.minecraft.world.level.storage.loot.BuiltInLootTables.class && "register".equals(name) && params.length == 1
+                    && params[0] == net.minecraft.resources.ResourceLocation.class)
+                return ReflectiveAdapters1201.class.getMethod("lootTableRegister", Object.class, net.minecraft.resources.ResourceLocation.class);
             if (owner == net.minecraft.world.item.crafting.ShapedRecipe.class) {
                 Method shaped = shapedStatic(name, params);
                 if (shaped != null) return shaped;
@@ -179,6 +184,11 @@ public final class ReflectiveAdapters1201 {
     public static java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.item.crafting.Recipe> recipeManagerByType(Object manager,
             net.minecraft.world.item.crafting.RecipeType<?> type) {
         return RoundCompat.byType((net.minecraft.world.item.crafting.RecipeManager) manager, type);
+    }
+
+    /** {@code BuiltInLootTables.register(id)} as it was up to 1.20.1 (the first argument is the null receiver of the static call). */
+    public static net.minecraft.resources.ResourceLocation lootTableRegister(Object none, net.minecraft.resources.ResourceLocation id) {
+        return LootTableCompat.lootTableId(id);
     }
 
     // ShapedRecipe statics: the first argument is the null receiver of the static call
