@@ -131,4 +131,15 @@ class ForgeItemTransform1122Test {
         // a layered item still needs the sprites its variant names
         assertNull(Assets1122.itemModelOfVariant(file, "test:te", "facing=north,type=flat"));
     }
+
+    @Test
+    void aFluidVariantNamesItsFluid() {
+        // IC2's fluid.json: defaults forge:fluid, each type names its fluid in "custom" (#504)
+        JsonObject file = JsonParser.parseString("{\"forge_marker\":1,\"defaults\":{\"model\":\"forge:fluid\",\"transform\":\"forge:default-item\"},"
+                + "\"variants\":{\"type\":{\"coolant\":{\"custom\":{\"fluid\":\"ic2coolant\"}},\"air\":{\"custom\":{\"fluid\":\"ic2air\"}}}}}").getAsJsonObject();
+        assertEquals("ic2coolant", Assets1122.fluidOfVariant(file, "type=coolant"));
+        assertEquals("ic2air", Assets1122.fluidOfVariant(file, "type=air"));
+        JsonObject cube = JsonParser.parseString("{\"variants\":{\"normal\":{\"model\":\"test:cube\"}}}").getAsJsonObject();
+        assertNull(Assets1122.fluidOfVariant(cube, "normal"));
+    }
 }
