@@ -32,7 +32,7 @@ import java.util.zip.ZipFile;
  * fatal boot error. This resolver moves every package that appears in more than one translated jar into a
  * single shared {@code GAMELIBRARY} jar and strips it from the individual jars.
  */
-final class SplitPackageResolver {
+public final class SplitPackageResolver {
     private SplitPackageResolver() {}
 
     /**
@@ -186,6 +186,182 @@ final class SplitPackageResolver {
         return out;
     }
 
+    /** What {@link #resolve} decides before it writes anything: who holds which package, the shared packages, the packages kept by their owner. */
+    record Plan(Map<String, List<Path>> owners, Map<Path, Map<String, Integer>> packageSizes, Set<String> shared, Map<String, Path> keptBy,
+            Map<Path, Map<Path, List<String>>> extras) {}
+
+    static Plan plan(List<Path> jars, Set<Path> ownerKeeping, Set<Path> contentHashed) throws IOException {
+        Map<String, List<Path>> owners = new TreeMap<>();
+        Map<Path, Map<String, Integer>> packageSizes = new HashMap<>();
+        Map<Path, Map<String, Set<String>>> classNames = new HashMap<>();
+        for (Path jar : jars) {
+            Map<String, Integer> sizes = new HashMap<>();
+            Map<String, Set<String>> names = new HashMap<>();
+            classNames.put(jar, names);
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                Enumeration<? extends ZipEntry> en = zip.entries();
+                while (en.hasMoreElements()) {
+                    String n = en.nextElement().getName();
+                    if (!n.endsWith(".class") || n.startsWith("META-INF/")) continue;
+                    int slash = n.lastIndexOf('/');
+                    if (slash < 0) continue; // default package classes can never be exported anyway
+                    sizes.merge(n.substring(0, slash), 1, Integer::sum);
+                    names.computeIfAbsent(n.substring(0, slash), k -> new HashSet<>()).add(n.substring(slash + 1));
+                }
+            }
+            packageSizes.put(jar, sizes);
+            for (String pkg : sizes.keySet()) owners.computeIfAbsent(pkg, k -> new ArrayList<>()).add(jar);
+        }
+
+        Set<String> shared = new TreeSet<>();
+        owners.forEach((pkg, list) -> {
+            if (list.size() > 1 || dropped(pkg)) shared.add(pkg);
+        });
+
+        // A package all of whose copies are in owner-keeping jars stays in the jar of the mod that owns its root (the mod whose own code lives under the same
+        // top-level folder); the other jars lose their copy and the owner's jar is given the classes only the other copies had. Moving it to the shared library
+        // would take it out of the owner's jar, and mods that list their own jar's entries (Forestry finds its plugins by scanning the jar for
+        // forestry/plugins/Plugin*.class) would see none.
+        Map<String, Path> keptBy = new TreeMap<>();
+        Map<Path, Map<Path, List<String>>> extras = new HashMap<>(); // owner jar -> donor jar -> class entries to add
+        for (String pkg : shared) {
+            List<Path> candidates = owners.get(pkg);
+            if (candidates == null || candidates.size() < 2 || dropped(pkg)) continue;
+            // Copies that share no class are not a shaded library but two mods using one package name (Apotheosis and a plane fix both put classes
+            // in "shadows"): in the shared library neither mod's annotation scan would see them (@ObjectHolder, @SidedProxy, @EventBusSubscriber)
+            if (!ownerKeeping.containsAll(candidates) && !(disjoint(pkg, candidates, classNames) && Collections.disjoint(candidates, contentHashed))) continue;
+            Path owner = ownerOf(candidates, packageSizes, pkg);
+            if (owner == null) continue;
+            keptBy.put(pkg, owner);
+            Set<String> own = classNames.get(owner).get(pkg);
+            for (Path other : candidates) {
+                if (other.equals(owner)) continue;
+                for (String name : classNames.get(other).get(pkg)) {
+                    if (isModEntry(name)) continue; // stays in its own jar, relocated (relocateEntries)
+                    if (!own.contains(name)) extras.computeIfAbsent(owner, k -> new HashMap<>()).computeIfAbsent(other, k -> new ArrayList<>()).add(pkg + "/" + name);
+                }
+            }
+        }
+        return new Plan(owners, packageSizes, shared, keptBy, extras);
+    }
+
+    /** An entry of a jar that moves to the shared library: a class or data file of one of the jar's shared packages, not a host package, not a mod entry. */
+    private static boolean sharedEntry(String n, boolean directory, Set<String> sharedMine) {
+        int slash = n.lastIndexOf('/');
+        // data files of a moved package go with its classes, which read them through their own class loader (Kotlin's
+        // .kotlin_builtins: without them kotlin-reflect fails with "Built-in class kotlin.Any is not found"); the jar keeps its copy
+        if (directory || n.startsWith("META-INF/") || slash < 0 || !sharedMine.contains(n.substring(0, slash)) || dropped(n.substring(0, slash))) return false;
+        return !isModEntry(n.substring(slash + 1)); // a mod entry stays in its own jar, relocated (relocateEntries)
+    }
+
+    /**
+     * The shared library's entries and the jar whose copy each one is: per package the copy of a shaded library with the most declared members (two mods
+     * shading two versions of one library, MysteriumLib in Ars Magica 2 and in Enchantment ID Extender: the older copy lacked a field the newer mod
+     * reads, NoSuchFieldError in postInit), an entry only other copies have from the first of them in jar order.
+     *
+     * @param collected each jar's entries of its shared packages ({@link #sharedEntry})
+     */
+    static Map<String, Path> sharedCopies(List<Path> jars, Map<Path, Map<String, byte[]>> collected, Plan plan) {
+        Map<String, Map<Path, Integer>> richness = new HashMap<>();
+        for (var c : collected.entrySet()) {
+            for (var e : c.getValue().entrySet()) {
+                String n = e.getKey();
+                if (!n.endsWith(".class")) continue;
+                richness.computeIfAbsent(n.substring(0, n.lastIndexOf('/')), k -> new HashMap<>()).merge(c.getKey(), members(e.getValue()), Integer::sum);
+            }
+        }
+        Map<String, Path> from = new TreeMap<>();
+        Set<String> fromBest = new HashSet<>();
+        for (Path jar : jars) {
+            Map<String, byte[]> classes = collected.get(jar);
+            if (classes == null) continue;
+            Set<String> mine = strippedPackages(jar, plan.packageSizes(), plan.shared(), plan.keptBy());
+            mine.removeAll(plan.keptBy().keySet());
+            Map<String, Boolean> best = new HashMap<>();
+            for (String pkg : mine) best.put(pkg, richestCopy(pkg, plan.owners().get(pkg), plan.packageSizes(), richness.get(pkg)).equals(jar));
+            for (String n : classes.keySet()) {
+                if (best.get(n.substring(0, n.lastIndexOf('/')))) {
+                    from.put(n, jar);
+                    fromBest.add(n);
+                } else if (!fromBest.contains(n)) {
+                    from.putIfAbsent(n, jar);
+                }
+            }
+        }
+        return from;
+    }
+
+    /**
+     * For an offline link check ({@code CheckJar}): the jars as the game's class loaders see them once {@link #resolve} has merged their shared packages.
+     * A jar whose shared packages the game serves from another jar's copy (two mods shading two versions of a library: the richest copy serves both) gets
+     * a copy at {@code dir} with those packages as the shared library holds them; the others keep their file. Nothing is written for the game. Host
+     * packages ({@link #dropped}) and packages kept by their owner jar stay as they are.
+     */
+    public static Map<Path, Path> checkView(List<Path> jars, Path dir) throws IOException {
+        Plan plan = plan(jars, Set.of(), Set.of());
+        Map<Path, Path> view = new java.util.LinkedHashMap<>();
+        if (plan.shared().isEmpty()) return view;
+        Map<Path, Set<String>> sharedMineOf = new HashMap<>();
+        Map<Path, Map<String, byte[]>> collected = new HashMap<>();
+        for (Path jar : jars) {
+            Set<String> sharedMine = strippedPackages(jar, plan.packageSizes(), plan.shared(), plan.keptBy());
+            sharedMine.removeAll(plan.keptBy().keySet());
+            sharedMine.removeIf(SplitPackageResolver::dropped);
+            if (sharedMine.isEmpty()) continue;
+            sharedMineOf.put(jar, sharedMine);
+            Map<String, byte[]> mine = new TreeMap<>();
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                Enumeration<? extends ZipEntry> en = zip.entries();
+                while (en.hasMoreElements()) {
+                    ZipEntry e = en.nextElement();
+                    if (!sharedEntry(e.getName(), e.isDirectory(), sharedMine)) continue;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        mine.put(e.getName(), in.readAllBytes());
+                    }
+                }
+            }
+            collected.put(jar, mine);
+        }
+        Map<String, Path> from = sharedCopies(jars, collected, plan);
+        Files.createDirectories(dir);
+        int n = 0;
+        for (Path jar : jars) {
+            Set<String> sharedMine = sharedMineOf.get(jar);
+            if (sharedMine == null) continue;
+            Map<String, byte[]> seen = new TreeMap<>();
+            for (var e : from.entrySet()) {
+                String name = e.getKey();
+                if (sharedMine.contains(name.substring(0, name.lastIndexOf('/')))) seen.put(name, collected.get(e.getValue()).get(name));
+            }
+            Map<String, byte[]> own = collected.get(jar);
+            boolean same = seen.size() == own.size();
+            for (var e : seen.entrySet()) if (same && !java.util.Arrays.equals(e.getValue(), own.get(e.getKey()))) same = false;
+            if (same) continue; // its own copy is the one the game loads
+            Path copy = dir.resolve(String.valueOf(n++)).resolve(jar.getFileName().toString()); // the same file name: reports name the jar by it
+            Files.createDirectories(copy.getParent());
+            try (ZipFile zip = new ZipFile(jar.toFile());
+                    java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(copy))) {
+                Enumeration<? extends ZipEntry> en = zip.entries();
+                while (en.hasMoreElements()) {
+                    ZipEntry e = en.nextElement();
+                    if (own.containsKey(e.getName()) || e.isDirectory()) continue;
+                    out.putNextEntry(new ZipEntry(e.getName()));
+                    try (InputStream in = zip.getInputStream(e)) {
+                        in.transferTo(out);
+                    }
+                    out.closeEntry();
+                }
+                for (var e : seen.entrySet()) {
+                    out.putNextEntry(new ZipEntry(e.getKey()));
+                    out.write(e.getValue());
+                    out.closeEntry();
+                }
+            }
+            view.put(jar, copy);
+        }
+        return view;
+    }
+
     /** Visible for tests: the decision for a package given the host's packages. */
     static boolean droppedWith(String pkg, Set<String> host) {
         if (host.contains(pkg) || HOST_PREFIXES.matcher(pkg).matches() || nativeLibraryPackages.contains(pkg) || layerPackages.contains(pkg)) return true;
@@ -256,58 +432,13 @@ final class SplitPackageResolver {
      * @param contentHashed jars whose cached stripped copy must be invalidated whenever any source byte changes (native mod jars and the runtime jar)
      */
     static Outcome resolve(List<Path> jars, Path cacheDir, Set<Path> ownerKeeping, Set<Path> contentHashed) throws IOException {
-        Map<String, List<Path>> owners = new TreeMap<>();
-        Map<Path, Map<String, Integer>> packageSizes = new HashMap<>();
-        Map<Path, Map<String, Set<String>>> classNames = new HashMap<>();
-        for (Path jar : jars) {
-            Map<String, Integer> sizes = new HashMap<>();
-            Map<String, Set<String>> names = new HashMap<>();
-            classNames.put(jar, names);
-            try (ZipFile zip = new ZipFile(jar.toFile())) {
-                Enumeration<? extends ZipEntry> en = zip.entries();
-                while (en.hasMoreElements()) {
-                    String n = en.nextElement().getName();
-                    if (!n.endsWith(".class") || n.startsWith("META-INF/")) continue;
-                    int slash = n.lastIndexOf('/');
-                    if (slash < 0) continue; // default package classes can never be exported anyway
-                    sizes.merge(n.substring(0, slash), 1, Integer::sum);
-                    names.computeIfAbsent(n.substring(0, slash), k -> new HashSet<>()).add(n.substring(slash + 1));
-                }
-            }
-            packageSizes.put(jar, sizes);
-            for (String pkg : sizes.keySet()) owners.computeIfAbsent(pkg, k -> new ArrayList<>()).add(jar);
-        }
-
-        Set<String> shared = new TreeSet<>();
-        owners.forEach((pkg, list) -> {
-            if (list.size() > 1 || dropped(pkg)) shared.add(pkg);
-        });
+        Plan plan = plan(jars, ownerKeeping, contentHashed);
+        Map<String, List<Path>> owners = plan.owners();
+        Map<Path, Map<String, Integer>> packageSizes = plan.packageSizes();
+        Set<String> shared = plan.shared();
+        Map<String, Path> keptBy = plan.keptBy();
+        Map<Path, Map<Path, List<String>>> extras = plan.extras();
         if (shared.isEmpty()) return new Outcome(jars, null, shared);
-
-        // A package all of whose copies are in owner-keeping jars stays in the jar of the mod that owns its root (the mod whose own code lives under the same
-        // top-level folder); the other jars lose their copy and the owner's jar is given the classes only the other copies had. Moving it to the shared library
-        // would take it out of the owner's jar, and mods that list their own jar's entries (Forestry finds its plugins by scanning the jar for
-        // forestry/plugins/Plugin*.class) would see none.
-        Map<String, Path> keptBy = new TreeMap<>();
-        Map<Path, Map<Path, List<String>>> extras = new HashMap<>(); // owner jar -> donor jar -> class entries to add
-        for (String pkg : shared) {
-            List<Path> candidates = owners.get(pkg);
-            if (candidates == null || candidates.size() < 2 || dropped(pkg)) continue;
-            // Copies that share no class are not a shaded library but two mods using one package name (Apotheosis and a plane fix both put classes
-            // in "shadows"): in the shared library neither mod's annotation scan would see them (@ObjectHolder, @SidedProxy, @EventBusSubscriber)
-            if (!ownerKeeping.containsAll(candidates) && !(disjoint(pkg, candidates, classNames) && Collections.disjoint(candidates, contentHashed))) continue;
-            Path owner = ownerOf(candidates, packageSizes, pkg);
-            if (owner == null) continue;
-            keptBy.put(pkg, owner);
-            Set<String> own = classNames.get(owner).get(pkg);
-            for (Path other : candidates) {
-                if (other.equals(owner)) continue;
-                for (String name : classNames.get(other).get(pkg)) {
-                    if (isModEntry(name)) continue; // stays in its own jar, relocated (relocateEntries)
-                    if (!own.contains(name)) extras.computeIfAbsent(owner, k -> new HashMap<>()).computeIfAbsent(other, k -> new ArrayList<>()).add(pkg + "/" + name);
-                }
-            }
-        }
 
         // Content-address everything so repeated launches reuse the same files.
         MessageDigest digest = sha256();
@@ -362,11 +493,7 @@ final class SplitPackageResolver {
                         while (en.hasMoreElements()) {
                             ZipEntry e = en.nextElement();
                             String n = e.getName();
-                            int slash = n.lastIndexOf('/');
-                            // data files of a moved package go with its classes, which read them through their own class loader (Kotlin's
-                            // .kotlin_builtins: without them kotlin-reflect fails with "Built-in class kotlin.Any is not found"); the jar keeps its copy
-                            if (e.isDirectory() || n.startsWith("META-INF/") || slash < 0 || !sharedMine.contains(n.substring(0, slash)) || dropped(n.substring(0, slash))) continue;
-                            if (isModEntry(n.substring(slash + 1))) continue; // stays in its own jar, relocated (relocateEntries)
+                            if (!sharedEntry(n, e.isDirectory(), sharedMine)) continue;
                             try (InputStream in = zip.getInputStream(e)) {
                                 mineClasses.put(n, in.readAllBytes());
                             }
@@ -387,29 +514,7 @@ final class SplitPackageResolver {
 
         if (needShared) {
             Map<String, byte[]> sharedClasses = new TreeMap<>();
-            // the copy of a shaded library with the most declared members: two mods shading two versions of one library (MysteriumLib in Ars
-            // Magica 2 and in Enchantment ID Extender), the older copy lacked a field the newer mod reads (NoSuchFieldError in postInit)
-            Map<String, Map<Path, Integer>> richness = new HashMap<>();
-            for (var c : collected.entrySet()) {
-                for (var e : c.getValue().entrySet()) {
-                    String n = e.getKey();
-                    if (!n.endsWith(".class")) continue;
-                    richness.computeIfAbsent(n.substring(0, n.lastIndexOf('/')), k -> new HashMap<>()).merge(c.getKey(), members(e.getValue()), Integer::sum);
-                }
-            }
-            for (Path jar : jars) {
-                Map<String, byte[]> classes = collected.get(jar);
-                if (classes == null) continue;
-                Set<String> mine = strippedPackages(jar, packageSizes, shared, keptBy);
-                mine.removeAll(keptBy.keySet());
-                Map<String, Boolean> best = new HashMap<>();
-                for (String pkg : mine) best.put(pkg, richestCopy(pkg, owners.get(pkg), packageSizes, richness.get(pkg)).equals(jar));
-                for (var e : classes.entrySet()) {
-                    String n = e.getKey();
-                    if (best.get(n.substring(0, n.lastIndexOf('/')))) sharedClasses.put(n, e.getValue());
-                    else sharedClasses.putIfAbsent(n, e.getValue());
-                }
-            }
+            sharedCopies(jars, collected, plan).forEach((n, from) -> sharedClasses.put(n, collected.get(from).get(n)));
             Manifest m = new Manifest();
             m.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
             m.getMainAttributes().putValue("FMLModType", "GAMELIBRARY");

@@ -206,6 +206,70 @@ class SplitPackageResolverTest {
             assertNull(donor.getEntry("shadows/Fix.class"));
         }
     }
+    /** A class with the given no-argument methods (their count is what makes a copy of a library "richer"). */
+    private static byte[] classWithMethods(String name, String... methods) {
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        w.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        for (String m : methods) {
+            org.objectweb.asm.MethodVisitor v = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, m, "()V", null, null);
+            v.visitCode();
+            v.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+            v.visitMaxs(0, 0);
+            v.visitEnd();
+        }
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    /** Two mods shading two versions of one library unrelocated: the probe's view is the game's shared library (one decision, SplitPackageResolver). */
+    @Test
+    void checkViewGivesEachJarTheCopyTheGameLoads(@TempDir Path dir) throws IOException {
+        byte[] oldJson = classWithMethods("lib/json/Json", "read");
+        byte[] newJson = classWithMethods("lib/json/Json", "read", "write");
+        java.util.Map<String, byte[]> a = new java.util.TreeMap<>();
+        a.put("moda/ModA.class", classWithMethods("moda/ModA", "init"));
+        a.put("lib/json/Json.class", oldJson);
+        a.put("lib/json/OnlyOld.class", classWithMethods("lib/json/OnlyOld", "x"));
+        java.util.Map<String, byte[]> b = new java.util.TreeMap<>();
+        b.put("modb/ModB.class", classWithMethods("modb/ModB", "init"));
+        b.put("lib/json/Json.class", newJson);
+        b.put("lib/json/Parser.class", classWithMethods("lib/json/Parser", "parse"));
+        Path ja = jarWith(dir, "a.jar", a);
+        Path jb = jarWith(dir, "b.jar", b);
+
+        java.util.Map<Path, Path> view = SplitPackageResolver.checkView(List.of(ja, jb), dir.resolve("view"));
+        // b's copy is the richer one: a links against b's Json; both see the classes only one copy had, as in the shared library
+        assertEquals(Set.of(ja, jb), view.keySet());
+        try (ZipFile z = new ZipFile(view.get(jb).toFile())) {
+            assertTrue(java.util.Arrays.equals(newJson, z.getInputStream(z.getEntry("lib/json/Json.class")).readAllBytes()), "b keeps its own copy");
+            assertNotNull(z.getEntry("lib/json/OnlyOld.class"));
+        }
+        Path copy = view.get(ja);
+        assertEquals("a.jar", copy.getFileName().toString(), "reports name the jar by its file name");
+        try (ZipFile z = new ZipFile(copy.toFile())) {
+            assertTrue(java.util.Arrays.equals(newJson, z.getInputStream(z.getEntry("lib/json/Json.class")).readAllBytes()));
+            assertNotNull(z.getEntry("lib/json/Parser.class"));
+            assertNotNull(z.getEntry("lib/json/OnlyOld.class"));
+            assertNotNull(z.getEntry("moda/ModA.class"), "the mod's own classes stay");
+            assertNull(z.getEntry("modb/ModB.class"));
+        }
+
+        // the same decision as a launch: the shared library holds exactly the classes the view gives a
+        SplitPackageResolver.Outcome launch = SplitPackageResolver.resolve(List.of(ja, jb), Files.createDirectories(dir.resolve("cache")));
+        try (ZipFile shared = new ZipFile(launch.sharedLibrary().toFile()); ZipFile z = new ZipFile(copy.toFile())) {
+            for (String n : List.of("lib/json/Json.class", "lib/json/Parser.class", "lib/json/OnlyOld.class")) {
+                assertTrue(java.util.Arrays.equals(shared.getInputStream(shared.getEntry(n)).readAllBytes(), z.getInputStream(z.getEntry(n)).readAllBytes()), n);
+            }
+        }
+    }
+
+    @Test
+    void checkViewLeavesJarsWithoutSharedPackagesAlone(@TempDir Path dir) throws IOException {
+        Path ja = jarWith(dir, "a.jar", java.util.Map.of("moda/ModA.class", classWithMethods("moda/ModA", "init")));
+        Path jb = jarWith(dir, "b.jar", java.util.Map.of("modb/ModB.class", classWithMethods("modb/ModB", "init")));
+        assertTrue(SplitPackageResolver.checkView(List.of(ja, jb), dir.resolve("view")).isEmpty());
+    }
+
     /** A minimal generated mod entry: its own class literal in the constructor (as ModConstructors1201 writes for injectSubscribers). */
     private static byte[] entryClass(String name) {
         org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
