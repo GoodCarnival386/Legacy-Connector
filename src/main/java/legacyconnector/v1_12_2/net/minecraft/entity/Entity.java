@@ -2671,8 +2671,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Override
     public BlockPos getPosition() {
         if (mcc$entity == null) return new BlockPos(mcc$local_posX, mcc$local_posY + 0.5D, mcc$local_posZ);
-        var p = mcc$entity.blockPosition();
-        return new BlockPos(p.getX(), p.getY(), p.getZ());
+        // half a block up, as 1.8 to 1.12.2 answered it (an entity in the upper half of a block is in the one above)
+        return mcc$blockAt(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ());
+    }
+
+    static BlockPos mcc$blockAt(double x, double y, double z) {
+        return new BlockPos(net.minecraft.util.Mth.floor(x), net.minecraft.util.Mth.floor(y + 0.5D), net.minecraft.util.Mth.floor(z));
     }
 
     @Override

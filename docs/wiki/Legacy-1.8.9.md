@@ -91,6 +91,9 @@ A 1.8 call or override whose shape is gone used to link to a stand-in that did n
 - `ForgeHooksClient.getArmorTexture`/`getArmorModel` with a slot number; `onDataWatcherUpdate` for the values a mod added; `FluidUtil` answering stacks and booleans, `EntityList` and spawn eggs by old name,
   `IContainerListener.sendAllContents` with a list, `CreativeTabs.getIconItemDamage`, `BiomeDictionary.Type` as an enum. Numeric fluid ids, `World.playRecord` by name, `PlayerManager` (`PlayerChunkMap`),
   `EntityPlayer.EnumStatus` (`SleepResult`), the chat message type as a byte, `ModelBakery.addVariantName`. `FMLMissingMappingsEvent` exists and is never posted, as in the 1.7.10 lane.
+- `Entity.getPosition()` rounds half a block up, as in the old game. `Minecraft.displayWidth`/`displayHeight` can be written: a view a mod draws itself (`EntityRenderer.renderWorld`, mirrors)
+  gets that size in the lower left corner of the framebuffer (`client/LegacyDisplaySize`).
+- A sound name without a namespace in a mod's `sounds.json` is the mod's own file. Level events have their 1.8 numbers; `World.playRecord` on the client plays the sound.
 
 Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. A potion made
 after the registry events misses attribute changes added after its constructor.
