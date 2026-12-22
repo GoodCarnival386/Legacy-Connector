@@ -64,6 +64,8 @@ public final class LegacyRemapper extends Remapper {
     static final Map<String, String> JDK_PACKAGE_RELOCATIONS = Map.of(
             "jdk/nashorn/", "org/openjdk/nashorn/",
             "org/apache/commons/lang/", "org/apache/commons/lang3/",
+            // Mixin before 0.8 shipped a verbatim ASM under its own package; mods' config plugins and class writers use it from there
+            "org/spongepowered/asm/lib/", "org/objectweb/asm/",
             // log4j 2.0-beta9 (1.7.10) -> 2.x: the core helpers package became core.util.
             "org/apache/logging/log4j/core/helpers/", "org/apache/logging/log4j/core/util/");
 
