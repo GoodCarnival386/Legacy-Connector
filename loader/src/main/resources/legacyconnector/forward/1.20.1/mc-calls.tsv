@@ -988,6 +988,8 @@ net/minecraft/world/level/block/AbstractCauldronBlock	<init>	(Lnet/minecraft/wor
 net/minecraft/world/level/block/LayeredCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Predicate;Ljava/util/Map;)V	=args	Round6Compat.fillingPrecipitation@1,Round6Compat.interactionMap@2,0	(Lnet/minecraft/world/level/biome/Biome$Precipitation;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/entity/EquipmentSlot	byTypeAndIndex	(Lnet/minecraft/world/entity/EquipmentSlot$Type;I)Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	slotByTypeAndIndex	-
 net/minecraft/world/entity/EquipmentSlot	values	()[Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	legacyEquipmentSlots	-
+# 1.21's animal armour is an Equipable of the new BODY slot: a switch over the six slots of 1.20.1 without a default throws there
+net/minecraft/world/item/Equipable	getEquipmentSlot	()Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	legacyEquipmentSlot	-
 net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIF)V	Round6Compat	newOffer
 net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Round6Compat	newOffer
 net/minecraft/world/entity/MobCategory	byName	(Ljava/lang/String;)Lnet/minecraft/world/entity/MobCategory;	Round6Compat	mobCategoryByName
