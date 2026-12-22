@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-217 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+218 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (36)
 
@@ -155,7 +155,7 @@ How they behave:
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
 | `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order. |
 
-### Compat (33)
+### Compat (34)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -174,6 +174,7 @@ How they behave:
 | `legacyconnector.mc11` | string | `unset` | loader | true or false: 1.1 hosting on or off, wins over the config key. |
 | `legacyconnector.mc1102` | string | `unset` | loader | true or false: 1.10.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
 | `legacyconnector.mc1112` | string | `unset` | loader | true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
+| `legacyconnector.mc1132` | string | `unset` | loader | true or false: 1.13.2 source-version handling on or off (off: Forge 25 jars go to the later versions' rules again), wins over the config key. |
 | `legacyconnector.mc1144` | string | `unset` | loader | true or false: 1.14.4 source-version handling on or off (off: Forge 1.14 jars are hosted as 1.16.5 jars again), wins over the config key. |
 | `legacyconnector.mc1152` | string | `unset` | loader | true or false: 1.15.2 source-version handling on or off (off: Forge 1.15.2 jars are not taken as 1.15.2; those with MCP names fall to 1.16.5), wins over the config key. |
 | `legacyconnector.mc1165` | string | `unset` | loader | true or false: 1.16.5 source-version handling on or off (off: Forge 1.16.5 jars are not taken), wins over the config key. |
