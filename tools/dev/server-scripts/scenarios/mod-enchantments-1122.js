@@ -97,5 +97,16 @@ if (tick == 210) {
     t2 = mob("IRON_GOLEM", 8.5); t2.setPos(8.5, 100, 6.5); sk.performRangedAttack(t2, 1.0); return "shot";
   });
 }
+if (tick == 250) {
+  out = P("/enchant levels of Supreme Protection (Forge: only 10, and 1 when no level is typed)", function () {
+    var s = "", H = T("net.minecraft.world.InteractionHand").MAIN_HAND, h = ench("somanyenchantments:supremeprotection");
+    for each (var l in ["", " 1", " 9", " 10", " 11"]) {
+      sp.setItemInHand(H, byName("minecraft:diamond_chestplate"));
+      server.getCommands().performPrefixedCommand(sp.createCommandSourceStack().withPermission(4), "enchant @s somanyenchantments:supremeprotection" + l);
+      s += " [" + l.trim() + "] -> " + sp.getItemInHand(H).getEnchantmentLevel(h);
+    }
+    return s + ", lowest level in the registry " + h.value().getMinLevel();
+  });
+}
 if (tick == 260) { out = "END mob arrow target lost " + (100 - t2.getHealth()).toFixed(2); }
 out;

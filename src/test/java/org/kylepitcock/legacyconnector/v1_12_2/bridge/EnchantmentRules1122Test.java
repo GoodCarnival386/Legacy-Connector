@@ -28,7 +28,7 @@ class EnchantmentRules1122Test {
     }
 
     /** A stack carrying the data-driven enchantment of that id. */
-    private static net.minecraft.world.item.ItemStack enchanted(String id, int level) {
+    static net.minecraft.world.item.ItemStack enchanted(String id, int level) {
         var registry = new net.minecraft.core.MappedRegistry<>(net.minecraft.core.registries.Registries.ENCHANTMENT, com.mojang.serialization.Lifecycle.stable());
         var definition = net.minecraft.world.item.enchantment.Enchantment.definition(net.minecraft.core.HolderSet.empty(), 1, 5,
                 net.minecraft.world.item.enchantment.Enchantment.constantCost(1), net.minecraft.world.item.enchantment.Enchantment.constantCost(2), 1);
