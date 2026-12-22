@@ -609,9 +609,11 @@ def solo_reason(sc):
     return m.group(0) if m else None
 
 
-# What every new world of a group gets before its scenario starts, as the first world does (WorldScreenshotTest, control scenario)
-WORLD_SETUP = ("cmd /gamemode creative", "cmd /time set noon", "cmd /weather clear", "cmd /gamerule doDaylightCycle false",
-               "cmd /gamerule doMobSpawning false", "cmd /gamerule doWeatherCycle false", "cmd /tp @s 0 150 0")
+# What every new world of a group gets before its scenario starts, as the first world does (WorldScreenshotTest, control scenario). The
+# cycles stop BEFORE the time is set, so the clock stands at exactly 6000 as in the first world: legacy code that acts on time % n (BuildCraft
+# 1.4.7's redstone engine adds energy only when the day time is a multiple of 20) sees the same frozen clock (a clock stopped at 6051 never fed it)
+WORLD_SETUP = ("cmd /gamerule doDaylightCycle false", "cmd /gamerule doMobSpawning false", "cmd /gamerule doWeatherCycle false",
+               "cmd /gamemode creative", "cmd /weather clear", "cmd /time set noon", "cmd /tp @s 0 150 0")
 
 
 def copy_shots(game_dir, dest, since):
@@ -772,6 +774,7 @@ def run_step(cl, st, server=None):
         while True:
             ans = cl.send("js " + st.js, 60)
             if matches(st.pattern, ans):
+                print("  expect line %d -> %s" % (st.no, ans[:300]), file=sys.stderr, flush=True)   # what a PASS saw, kept in the run's log
                 return None
             if time.time() >= end:
                 return "expected /%s/ but the game answered: %s" % (st.pattern, ans[:300])

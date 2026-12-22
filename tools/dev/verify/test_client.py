@@ -155,6 +155,11 @@ class GroupTest(unittest.TestCase):
         self.assertEqual(reason("expect ^a :: java.lang.System.setProperty('a','b')"), "System.setProperty")
         self.assertEqual(reason("expect ^a :: read('config/x.toml')"), "config/")
 
+    def test_new_world_clock_stops_before_it_is_set(self):
+        # a clock set to noon and stopped a few ticks later stands at 6051, not 6000 (BuildCraft 1.4.7's redstone engine then never runs)
+        setup = list(client.WORLD_SETUP)
+        self.assertLess(setup.index("cmd /gamerule doDaylightCycle false"), setup.index("cmd /time set noon"))
+
     def test_log_leaves_out_the_earlier_scenarios_of_a_group(self):
         d = os.path.join(self.tmp, "game")
         os.makedirs(os.path.join(d, "logs"))
