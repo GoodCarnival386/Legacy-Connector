@@ -208,6 +208,16 @@ public final class Redirects1102 {
         return stackArray(legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.defaultRecipeGetRemainingItems(inventory));
     }
 
+    /** {@code BiomeDictionary.registerBiomeType(biome, types)}: 1.11 named it addTypes. */
+    public static boolean registerBiomeType(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome, legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[] types) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.addTypes(biome, types);
+        return true;
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] getBiomesForType(legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type type) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.getBiomes(type).toArray(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[0]);
+    }
+
     public static legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[] getTypesForBiome(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome) {
         return legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.getTypes(biome).toArray(new legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type[0]);
     }
