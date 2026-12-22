@@ -10,6 +10,8 @@ Status of the stage itself: [Legacy-1.13.2](Legacy-1.13.2.md). Back to [Home](Ho
 - **No official names are needed.** The names are joined through 1.14.4 at build time: 3,611 of 4,027 classes and 84 % of the member ids get Mojang's 1.14.4 name.
 - **The work left is small per mod, wide in total.** After the names, 22 of 110 jars have no gap at all; the median jar with gaps has about 10. 1,026 distinct gaps in all;
   the 100 most used ones free 38 jars, the 400 most used 58, and three big mods hold most of the tail (Futurepack 443, SecurityCraft 160, Biomes O' Plenty 120).
+  These are counts of the static scan against 1.14.4; the link report against 1.21.1, which also sees what the later stages lack, has 19 jars linking with names only and 34 with the first tables
+  ([status](Legacy-1.13.2.md)).
 - **The value is low.** 79 of the 110 real mods on Modrinth have a native 1.21.1 build, and 13 more load in another version by our own results: at most 18 mods are left that 1.13.2 support
   could add (next section). That is a question of priority for the owner, not of feasibility.
 

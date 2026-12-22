@@ -35,6 +35,15 @@ The most used gaps of the 110 corpus mods:
 - Client: numbered buttons, sliders and text fields, list entries, mouse wheel, `zLevel`, textured rectangles (`Gui1132`), model angles (`Model1132`), `LayerRenderer`, an interface until 1.14 (`Layer1132`),
   sprites registered in the stitch event.
 
+Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no mod has run in a game yet):
+
+| | Names only | With the stage tables |
+|---|---|---|
+| All references link | 19 | 34 |
+| Unresolved references | 82 | 67 |
+| Skipped as engine or library mods | 9 | 9 |
+| Distinct missing symbols | 3,323 | 2,737 |
+
 ## Limits
 
 - **A 1.13.2 block without any drop method drops nothing.** 1.13 dropped the block itself; 1.21.1 reads a loot table, and 1.13 mods ship none. Needs generated loot tables for such blocks.
