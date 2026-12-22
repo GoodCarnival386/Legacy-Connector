@@ -64,6 +64,12 @@ public final class ReflectiveAdapters1201 {
                 return ReflectiveAdapters1201.class.getMethod("chunkGeneratorCodec", Object.class);
             if (owner == net.minecraft.world.level.biome.BiomeSource.class && "codec".equals(name) && params.length == 0)
                 return ReflectiveAdapters1201.class.getMethod("biomeSourceCodec", Object.class);
+            // ChunkGenerator.getPlacementsForFeature(structure) of 1.18.2-1.19.2 (Forge m_208090_): 1.19.3 moved a structure's placements to
+            // ChunkGeneratorStructureState. A lookup that only "succeeds" fails when called (Structure Gel reads it for its own placements); the
+            // answer a direct call gets (mc-calls.tsv of 1.18.2, Generators1182.getPlacementsForFeature)
+            if (owner != null && net.minecraft.world.level.chunk.ChunkGenerator.class.isAssignableFrom(owner) && "getPlacementsForFeature".equals(name)
+                    && params.length == 1 && params[0] == net.minecraft.core.Holder.class)
+                return ReflectiveAdapters1201.class.getMethod("chunkGeneratorPlacementsForFeature", Object.class, net.minecraft.core.Holder.class);
             // members of entities that 1.21.1 reshaped, looked up by reflection (a direct call gets the same through mc-calls.tsv / mc-bridges.tsv): a lookup
             // that only "succeeds" would fail when the mod calls it
             if (name.equals("onEffectUpdated") && params.length == 2 && params[0] == net.minecraft.world.effect.MobEffectInstance.class && params[1] == boolean.class
@@ -121,6 +127,13 @@ public final class ReflectiveAdapters1201 {
     /** {@code chunkGenerator.codec()} as 1.20.1 and older answered it: a Codec (the receiver comes first, as Method.invoke hands it on). */
     public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(Object generator) {
         return mapCodecOf(net.minecraft.world.level.chunk.ChunkGenerator.class, generator);
+    }
+
+    /** {@code chunkGenerator.getPlacementsForFeature(structure)} as 1.18.2-1.19.2 answered it (the receiver comes first, as Method.invoke hands it on). */
+    @SuppressWarnings("rawtypes")
+    public static java.util.List<?> chunkGeneratorPlacementsForFeature(Object generator, net.minecraft.core.Holder structure) {
+        return org.kylepitcock.legacyconnector.v1_18_2.world.structure.Generators1182.getPlacementsForFeature(
+                (net.minecraft.world.level.chunk.ChunkGenerator) generator, structure);
     }
 
     public static com.mojang.serialization.Codec<?> biomeSourceCodec(Object source) {

@@ -1,9 +1,13 @@
 # ATM7 (1.18.2), whole pack: BYG's own Nether and End biome sources (BiomeSourceRepairUtils swaps them into the vanilla generators through
 # 1.18's biomeSource/runtimeBiomeSource accessors). 1.21.1 builds a generator's feature index from the source it was constructed with, so the
-# swapped source's BYG biomes had no index and every Nether chunk failed biome decoration ("Index -1"); Misc1182.setRuntimeBiomeSource rebuilds
-# it. Checks that both sources list BYG biomes, visits both dimensions and that no chunk failed. Every jar of the pack's 1.18.2 folder:
+# swapped source's BYG biomes had no index and every Nether chunk failed biome decoration ("Index -1"); ChunkGeneratorSwappedSourceMixin
+# rebuilds it. Checks that both sources list BYG biomes, visits both dimensions and that no chunk failed. Every jar of the pack's 1.18.2 folder:
 #   VERIFY_EXTRA=-PembeddedLibs VERIFY_CLIENT_HEAP=12G VERIFY_WORLD_TIMEOUT=2400 PERFMODS=<run-perfmods> SEARCH_EXTRA=<ATM7 mods folder>
 #   tools/dev/verify-client.sh atm7pack1182-byg      (-PembeddedLibs: the native Scala provider's module)
+# Also the boot errors of the same run: the generated hanging signs of the decoration library's runtime pack have models with the pack's own
+# ModernFix config (dynamic resources: maps built from the folder listing, FileToIdConverterUnlistedMixin), a mod item's override of Forge's
+# getContainerItem is the 1.21.1 getCraftingRemainingItem (Forge1201Transformer.inheritedThroughGameClass), a recipe list a JEI plugin sorts is
+# mutable, a ChunkGenerator.getPlacementsForFeature lookup by reflection is answered, a disc with an unregistered sound event gets its song.
 mods: 1.18.2 AE2-Things-1.0.7
 mods: 1.18.2 AEInfinityBooster-1.18.2-1.1.0+9
 mods: 1.18.2 AI-Improvements-1.18.2-0.5.2
@@ -356,4 +360,7 @@ cmd /execute in minecraft:the_end run tp @s 300.5 90 300.5
 wait 400
 shot atm7pack1182-end
 expect ^overworld source \S+ biomes [0-9]+ byg [0-9]+ sampled [1-9] :: (function(){ var lvl=server.getLevel(Java.type('net.minecraft.world.level.Level').OVERWORLD); var BP=Java.type('net.minecraft.core.BlockPos'); var src=lvl.getChunkSource().getGenerator().getBiomeSource(); var n=0, byg=0; src.possibleBiomes().forEach(function(h){ n++; if (h.unwrapKey().get().location().getNamespace()=='byg') byg++; }); var seen={}, s=0; var smp=lvl.getChunkSource().randomState().sampler(); for (var cx=-60; cx<60; cx+=6) for (var cz=-60; cz<60; cz+=6) { var b=src.getNoiseBiome(cx*16, 16, cz*16, smp).unwrapKey().get().location().toString(); if (!seen[b]) { seen[b]=1; s++; } } return 'overworld source ' + src.getClass().getSimpleName() + ' biomes ' + n + ' byg ' + byg + ' sampled ' + s + ' ' + Object.keys(seen).join(','); })()
+expect ^sign model ok$ :: (function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var B=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK; var mm=mc.getModelManager(); var bad=[]; ['supplementaries:hanging_sign_oak','supplementaries:hanging_sign_birch','supplementaries:byg/hanging_sign_aspen'].forEach(function(id){ var b=B.get(RL.parse(id)); if (b==null || B.getKey(b).toString()!=id) { bad.push(id+' unregistered'); return; } var m=mm.getBlockModelShaper().getBlockModel(b.defaultBlockState()); if (m===mm.getMissingModel()) bad.push(id+' missing model'); }); return bad.length ? bad.join(', ') : 'sign model ok'; })()
+expect ^remainder ok :: (function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var I=Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM; var it=I.get(RL.parse('mahoutsukai:dagger')); var st=new (Java.type('net.minecraft.world.item.ItemStack'))(it); var r=st.getCraftingRemainingItem(); return 'remainder ok ' + I.getKey(r.getItem()); })()
+logabsent (?i)(missing model for variant: 'supplementaries:|soft-linked symbol executed.*getPlacementsForFeature|caught an error from mod plugin.*apotheosis|could not be converted to a jukebox song|error evaluating recipe mahoutsukai)
 logabsent (?i)(error upgrading chunk|exception (generating|while generating)|biome decoration|failed to (generate|place) (feature|structure|chunk)|couldn't place|could not set the biome source)
