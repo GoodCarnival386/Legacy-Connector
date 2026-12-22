@@ -125,6 +125,23 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - A loot pool's entries and conditions, read by reflection, are a list that can be added to (1.13.2 to 1.17.1); a loot handler of a 1.13.2 mod that asks for the server
   before it runs is called again, as for 1.14.4 and 1.15.2.
 
+## Slice 9 (2026-12-22, n1144): render members without a pose. Unit tests only, not seen in a client
+
+1.14 drew at once in the GL matrix the mod had set up; 1.15 gave these members a pose and a buffer source. `Renderers1144` calls today's member with a pose of its own and flushes it.
+
+- **Forge hooks:** `handleCameraTransforms(model, type, leftHand)` multiplies the display transform onto the GL matrix. `getRenderLayer()` answers the layer whose quads
+  are asked on this thread, null outside of that; `setRenderLayer` sets it. `RenderLivingEvent.Specials.Pre` (`Specials1144`) is posted from NeoForge's name tag event.
+- **Renderers:** `render(te, x, y, z, partialTicks, destroyStage)` and `render(entity, x, y, z, yaw, partialTicks)` on any renderer; the block entity super call draws the name of a named
+  block entity the player looks at, as 1.14 did; renderers that extend `ChestRenderer`; `setupRotations` overrides and their super call; `getRenderer(Class)` (`ClassRenderers1144.typeOf`:
+  the game's classes from the declarations in `EntityType`, a mod's once an entity of it was in the client's level, else the superclass' renderer).
+- **Textures and models:** `Textures1144`: `getBasePath()` is `textures` for the blocks atlas only (stitch handlers test that), `new TextureAtlasSprite(name, w, h)`, `BlockModel` built with texture
+  names and a `gui3d` flag.
+- **Culling:** `FrustumData1144` / `Frustum1144` answer 1.14's questions with positions relative to the camera, from the frustum of the level render running now.
+- Also `setupGuiState`, `renderNameTagInWorld`, `renderCloak`, `renderBreakingTexture`, maps and items in hand. Members that lasted longer stand in the table of their last version
+  (`TextureAtlas.getTexture(String)`, `_getMatrix`: 1.16.5; `getParticleIcon(stack)`: 1.17.1; `AbstractArmorLayer`: 1.15.2).
+- **Left out:** overrides and super calls of `renderModel(entity, ...)` and `renderLayers` (today's render has no such step to call them from), `BannerTextures` (composed banner textures; 1.15 draws each pattern),
+  `BookModel.render`, `SkullBlockRenderer` built and called by a mod, `ModelDynBucket`, `ForgeBlockStateV1.Transforms`, the sky and star display lists.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,
