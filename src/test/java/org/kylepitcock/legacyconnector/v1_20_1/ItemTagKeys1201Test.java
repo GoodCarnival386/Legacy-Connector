@@ -83,6 +83,12 @@ class ItemTagKeys1201Test {
         return out.freeze();
     }
 
+    /** The classes after this one in the JVM start without a world. */
+    @org.junit.jupiter.api.AfterAll
+    static void leaveTheWorld() {
+        org.kylepitcock.legacyconnector.core.WorldStateReset.serverStopped();
+    }
+
     @BeforeEach
     void provideRegistryContext() {
         MigrateContext.remember(world);
