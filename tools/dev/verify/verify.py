@@ -23,6 +23,12 @@ BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed
 # out_of_memory: whatever such a server still counted is not the mod set's result
 ALWAYS_BAD = ["launcher_fatal", "out_of_memory", "discovery_failed"]
 GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
+# the village self test stops once every handler has built something, so the number of villages it visits (6 to 14, and with it the totals) can move
+# with the test, not with the layer. The ratio per village is recorded to read such a change by, and NOT compared: no tolerance is known for it.
+# Logs of 2026-12-19 to 2026-12-22: no suite has two runs with different village counts (17 suites build pieces, 2 of them have a second run, at
+# the same count). Within the two runs of 14 villages, the first 6 to 13 villages have -8 % to +30 % of the full run's pieces per village
+# (villages164 3.79, fam164tc 1.93) and any 6 of the 14 up to 57 % more or less (standard deviation 14 % and 18 %): 2 % would report chance
+PER_VILLAGE = {"village_pieces": "village_pieces_per_village", "village_blocks": "village_blocks_per_village"}
 TOLERANCE = 0.02
 # alive/removed after the entity self test is not deterministic (random despawns; Traincraft varies 308 to 319 between identical runs)
 TOLERANCES = {"entities_alive": 0.10}
@@ -79,8 +85,8 @@ PATTERNS = [
     (r"SILENT FAILURE CHECKS: (\d+) passed, (\d+) failed", [("silent_failed", 2)]),
     (r"1\.12\.2 item placement: (\d+) of (\d+) placed", [("placement_placed", 1), ("placement_total", 2)]),
     (r"Legacy Connector mixins: (\d+) injectors applied, (\d+) not applied", [("mixins_applied", 1), ("mixins_not_applied", 2)]),
-    (r"VILLAGE TEST SUMMARY: \d+ villages, (\d+) legacy pieces, (\d+) blocks of mods in them, (\d+) overlapping, (\d+) away from a street",
-     [("village_pieces", 1), ("village_blocks", 2), ("village_overlaps", 3), ("village_streetless", 4)]),
+    (r"VILLAGE TEST SUMMARY: (\d+) villages, (\d+) legacy pieces, (\d+) blocks of mods in them, (\d+) overlapping, (\d+) away from a street",
+     [("village_count", 1), ("village_pieces", 2), ("village_blocks", 3), ("village_overlaps", 4), ("village_streetless", 5)]),
     (r"Legacy content: \d+ mods, (\d+) items, (\d+) blocks, (\d+) entity types", [("content_items", 1), ("content_blocks", 2), ("content_entities", 3)]),
 ]
 
@@ -142,6 +148,9 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
     if crash_dir and os.path.isdir(crash_dir):
         n = len([f for f in os.listdir(crash_dir) if os.path.isfile(os.path.join(crash_dir, f))])
     m["crash_reports"] = n
+    if m.get("village_count"):
+        for total, ratio in PER_VILLAGE.items():
+            m[ratio] = round(m[total] / m["village_count"], 2)
     never = never_posted_pairs(degraded_text, text)
     if never is not None:
         m["ledger_event_never_posted_pairs"] = never

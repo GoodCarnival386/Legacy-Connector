@@ -45,7 +45,7 @@ public final class RecipeCompat {
 
     public static List getRecipesFor(RecipeManager manager, RecipeType type, Container container, Level level) {
         List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(type, container), level);
-        return found.stream().map(RecipeCompat::unwrap).toList();
+        return found.stream().map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
     }
 
     /**
@@ -61,15 +61,19 @@ public final class RecipeCompat {
         return (R) recipe;
     }
 
-    /** {@code getAllRecipesFor(type)}: 1.21.1 lists {@code RecipeHolder}s, 1.20.1 listed the recipes (the erased list type is the same: a cast failed in the mod). */
+    /**
+     * {@code getAllRecipesFor(type)}: 1.21.1 lists {@code RecipeHolder}s, 1.20.1 listed the recipes (the erased list type is the same: a cast failed in the mod).
+     * Like the lists of {@code getRecipesFor} and {@code getRecipes}, a new mutable list, as 1.18.2-1.20.1 collected it: mods sort it in place
+     * (an immutable list threw UnsupportedOperationException in a JEI plugin's registerRecipes).
+     */
     public static List getAllRecipesFor(RecipeManager manager, RecipeType type) {
         List<RecipeHolder> found = manager.getAllRecipesFor(type);
-        return found.stream().map(RecipeCompat::unwrap).toList();
+        return found.stream().map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
     }
 
     /** {@code getRecipes()}: 1.20.1 listed the recipes, 1.21.1 lists {@code RecipeHolder}s (same erased type: the cast fails in the mod). */
     public static java.util.Collection<Recipe<?>> getRecipes(RecipeManager manager) {
-        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).toList();
+        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
     }
 
     /** {@code byKey(id)}: the recipe, not its holder. */

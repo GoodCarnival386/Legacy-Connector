@@ -10,6 +10,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import org.kylepitcock.legacyconnector.core.LegacyConfig;
 import org.kylepitcock.legacyconnector.core.Quarantine;
 import org.kylepitcock.legacyconnector.core.flags.Flags;
 import org.kylepitcock.legacyconnector.core.problems.LegacyProblems;
@@ -31,7 +32,6 @@ import org.slf4j.LoggerFactory;
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
     private static final Map<String, String> FAILED = new ConcurrentHashMap<>();
-    /** The failed mods put on the quarantine list (a link failure: left out on the next launch); the others are kept. */
     /** Mods whose loading failed on a missing API (package-private for tests). */
     static final java.util.Set<String> LEFT_OUT = ConcurrentHashMap.newKeySet();
     private static volatile boolean loadingDone;
@@ -60,11 +60,16 @@ public final class LoadGuard1201 {
         return Map.copyOf(FAILED);
     }
 
-    /** The failed mods left out on the next launch (a link failure), with their reasons; the rest of {@link #failed()} keep loading. */
+    /** The failed mods that cannot run here (a link failure; left out on the next launch when {@code quarantine.enabled} is on), with their reasons; the rest of {@link #failed()} keep loading. */
     public static Map<String, String> leftOut() {
         Map<String, String> out = new java.util.TreeMap<>();
         for (var e : FAILED.entrySet()) if (LEFT_OUT.contains(e.getKey())) out.put(e.getKey(), e.getValue());
         return out;
+    }
+
+    /** The end of a message about a mod that cannot run here: it is left out next time only when the quarantine list is on (off by default). */
+    static String nextLaunch(boolean quarantine) {
+        return quarantine ? " and is left out on the next launch (quarantine.enabled is on)" : "";
     }
 
     /** The failed mods whose failure was contained and that keep loading (not a missing API), with their reasons. */
@@ -762,8 +767,8 @@ public final class LoadGuard1201 {
         LegacyProblems.record(LegacyProblems.Kind.LOAD_FAILURE, modId, eventName, root.toString());
         LEFT_OUT.add(modId);
         if (first) {
-            LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete and is left out on the next launch",
-                    version, modId, root.getClass().getSimpleName(), eventName, t);
+            LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete{}",
+                    version, modId, root.getClass().getSimpleName(), eventName, nextLaunch(LegacyConfig.quarantineEnabled()), t);
             try {
                 Quarantine.recordNow(modId, reason);
             } catch (RuntimeException e) {

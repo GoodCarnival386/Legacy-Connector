@@ -1251,6 +1251,8 @@ public final class LegacyBlockCore {
      * draws nothing in 1.7.10 (BiblioCraft gives its tile-entity-rendered blocks such ids): the block is invisible, not a cube over the tile's model.
      */
     public static boolean drawnByNobody(int type) {
+        // 0 to 41 are the shapes RenderBlocks drew itself; every other id (a mod's, or a negative one other than -1, as Wintercraft's
+        // snow globe uses -2 for a block drawn only by its tile entity renderer) went to FML's handlers, which drew nothing without one
         if (type >= 0 && type <= 41) return false;
         try {
             return legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(type) == null;

@@ -200,8 +200,8 @@ public final class Forge1201Runtime {
         if (contained > 0) {
             Map<String, String> leftOut = LoadGuard1201.leftOut();
             Map<String, String> kept = LoadGuard1201.kept();
-            if (!leftOut.isEmpty()) LOG.error("Legacy 1.20.1 mods that cannot run here (a load-phase handler uses something 1.21.1 lacks; contained, left out on "
-                    + "the next launch): {}", leftOut);
+            if (!leftOut.isEmpty()) LOG.error("Legacy 1.20.1 mods that cannot run here (a load-phase handler uses something 1.21.1 lacks; contained{}): {}",
+                    LoadGuard1201.nextLaunch(org.kylepitcock.legacyconnector.core.LegacyConfig.quarantineEnabled()), leftOut);
             if (!kept.isEmpty()) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained; not a missing API, so the mod keeps loading and may be "
                     + "incomplete): {}", kept);
         }

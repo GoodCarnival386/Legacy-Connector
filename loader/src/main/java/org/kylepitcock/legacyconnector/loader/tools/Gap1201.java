@@ -47,6 +47,19 @@ public final class Gap1201 {
         String[] interfaces;
         final Set<String> methods = new HashSet<>();
         final Set<String> fields = new HashSet<>();
+        /** The class's access flags (ACC_FINAL: no class may extend it). */
+        int access;
+        /** Its final methods a subclass could override ({@code name+desc}, with their access flags): overriding one fails to load. */
+        final Map<String, Integer> finalMethods = new HashMap<>();
+
+        /** Access flags and final methods of a class read from bytes. */
+        void finals(ClassNode n) {
+            access = n.access;
+            for (MethodNode m : n.methods) {
+                if ((m.access & (org.objectweb.asm.Opcodes.ACC_FINAL | org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC))
+                        == org.objectweb.asm.Opcodes.ACC_FINAL && !m.name.startsWith("<")) finalMethods.put(m.name + m.desc, m.access);
+            }
+        }
     }
 
     private final Map<String, Cls> target = new HashMap<>();
@@ -199,6 +212,7 @@ public final class Gap1201 {
                     c.interfaces = n.interfaces.toArray(new String[0]);
                     n.methods.forEach(m -> c.methods.add(m.name + m.desc));
                     n.fields.forEach(fl -> c.fields.add(fl.name + ":" + fl.desc));
+                    c.finals(n);
                     into.putIfAbsent(n.name, c);
                     recordMixin(n);
                 }
@@ -231,6 +245,7 @@ public final class Gap1201 {
                                 c.interfaces = n.interfaces.toArray(new String[0]);
                                 n.methods.forEach(m -> c.methods.add(m.name + m.desc));
                                 n.fields.forEach(f -> c.fields.add(f.name + ":" + f.desc));
+                                c.finals(n);
                                 into.putIfAbsent(n.name, c);
                                 recordMixin(n);
                             } catch (RuntimeException ignored) {
@@ -252,6 +267,7 @@ public final class Gap1201 {
                     c.interfaces = n.interfaces.toArray(new String[0]);
                     n.methods.forEach(m -> c.methods.add(m.name + m.desc));
                     n.fields.forEach(f -> c.fields.add(f.name + ":" + f.desc));
+                    c.finals(n);
                     into.putIfAbsent(n.name, c);
                     recordMixin(n);
                 } catch (RuntimeException | IOException ignored) {
@@ -272,6 +288,12 @@ public final class Gap1201 {
             for (var m : k.getDeclaredMethods()) c.methods.add(m.getName() + Type.getMethodDescriptor(m));
             for (var m : k.getDeclaredConstructors()) c.methods.add("<init>" + Type.getConstructorDescriptor(m));
             for (var f : k.getDeclaredFields()) c.fields.add(f.getName() + ":" + Type.getDescriptor(f.getType()));
+            c.access = k.getModifiers() & java.lang.reflect.Modifier.FINAL;
+            for (var m : k.getDeclaredMethods()) {
+                int mod = m.getModifiers();
+                if (java.lang.reflect.Modifier.isFinal(mod) && !java.lang.reflect.Modifier.isPrivate(mod) && !java.lang.reflect.Modifier.isStatic(mod))
+                    c.finalMethods.put(m.getName() + Type.getMethodDescriptor(m), mod);
+            }
             return c;
         } catch (ClassNotFoundException | LinkageError e) {
             return null;
@@ -441,7 +463,6 @@ public final class Gap1201 {
     private final Map<String, Set<String>> datagenOnly = new TreeMap<>();
     private final Map<String, Set<String>> missingFields = new TreeMap<>();
 
-    private static final java.util.regex.Pattern MOD_ID = java.util.regex.Pattern.compile("modId\\s*=\\s*\"([^\"]+)\"");
 
     static boolean nestedIsNativeLibrary(byte[] jar) {
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(jar))) {
@@ -590,20 +611,13 @@ public final class Gap1201 {
         }
     }
 
-    /** The mod ids a mods.toml declares: the {@code modId} keys of its {@code [[mods]]} tables, not those of its {@code [[dependencies.x]]} tables. */
+    /**
+     * The mod ids a mods.toml declares: the {@code modId} keys of its {@code [[mods]]} tables, not those of its {@code [[dependencies.x]]} tables. Read by the
+     * loader's own reader ({@code ModsToml}), so the survey and the game agree ({@code [[mods]] #mandatory}: ModernFix's 1.18 build was missed here).
+     */
     static Set<String> declaredModIds(String toml) {
         Set<String> ids = new TreeSet<>();
-        boolean inMods = false;
-        for (String raw : toml.split("\\R")) {
-            String line = raw.strip();
-            if (line.startsWith("[")) {
-                inMods = line.replace(" ", "").equals("[[mods]]");
-                continue;
-            }
-            if (!inMods) continue;
-            java.util.regex.Matcher m = MOD_ID.matcher(line);
-            if (m.lookingAt()) ids.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
-        }
+        for (String id : org.kylepitcock.legacyconnector.loader.ModsToml.modIds(toml)) ids.add(id.toLowerCase(java.util.Locale.ROOT));
         return ids;
     }
 
@@ -703,6 +717,11 @@ public final class Gap1201 {
             try {
                 if (org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspect(m) == null) {
                     System.out.println("left out (not a legacy Forge mod, the game does not load it): " + m.getFileName());
+                    continue;
+                }
+                if (org.kylepitcock.legacyconnector.loader.ForgeLanguageProviders.isProvider(m)) {
+                    // the locator claims a Forge language provider and loads none (NeoForge 1.21.1 has no such type); its native build serves the mods
+                    System.out.println("left out (Forge language provider, the game does not load it): " + m.getFileName());
                     continue;
                 }
             } catch (IOException | RuntimeException e) {
@@ -831,6 +850,18 @@ public final class Gap1201 {
         return org.kylepitcock.legacyconnector.loader.NativeLibraries1201.fallbackRoots(kept, installed == null ? Set.of() : installed);
     }
 
+    /**
+     * The jars as their class loaders see them in the game: the packages several of them ship (a library two mods shade unrelocated) merged into one
+     * shared library whose richest copy serves all (SplitPackageResolver, the decision a launch makes). Indexed as written, the first jar's copy won (an
+     * older Jackson in one mod hid the members the other mod's newer copy has: 206 false gaps). The copies keep the jars' file names.
+     */
+    private static List<Path> splitView(List<Path> mods) throws IOException {
+        Map<Path, Path> view = org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(mods, ToolTemp.createDirectory("gap1201-split-view"));
+        if (view.isEmpty()) return mods;
+        System.out.println("split packages: " + view.size() + " jar(s) checked with the copies the game loads (shared library, as in a launch)");
+        return mods.stream().map(m -> view.getOrDefault(m, m)).toList();
+    }
+
     private void run(List<Path> mods, Path report) throws IOException {
         mods = dropEngineMods(mods);
         mods = dropOlderDuplicates(mods);
@@ -841,6 +872,7 @@ public final class Gap1201 {
         // who refers to the classes of the jars' data generation packages, read as written (the translator empties the generators that refer to them)
         DatagenReferrers referrers = datagenReferrers(mods);
         List<Path> asWritten = List.copyOf(mods);
+        mods = splitView(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
@@ -1289,6 +1321,10 @@ public final class Gap1201 {
         Set<String> genClasses = new HashSet<>(), genMethods = new HashSet<>();
         int refs = 0;
         try (ZipFile zip = new ZipFile(mod.toFile())) {
+            // what the layer's access transformer of this jar opens: no final-class or final-method gap
+            var atEntry = zip.getEntry("META-INF/accesstransformer.cfg");
+            Set<String> opened = openedBy(atEntry == null ? null : new String(zip.getInputStream(atEntry).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            opened.addAll(RUNTIME_OPENED);
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
@@ -1307,7 +1343,7 @@ public final class Gap1201 {
                     genClasses.add(n.name);
                     // a data generator runs only in the mod's own data generation run, never in a pack: its references are listed apart, not counted
                     Set<String> dc = new TreeSet<>(), dm = new TreeSet<>(), df = new TreeSet<>();
-                    refs += check(n, own, dc, dm, df);
+                    refs += check(n, own, dc, dm, df, opened);
                     dc.forEach(x -> datagen.add("class " + x));
                     dm.forEach(x -> datagen.add("method " + x));
                     df.forEach(x -> datagen.add("field " + x));
@@ -1324,7 +1360,7 @@ public final class Gap1201 {
                         g.name = n.name;
                         g.methods = gen;
                         Set<String> dc = new TreeSet<>(), dm = new TreeSet<>(), df = new TreeSet<>();
-                        refs += check(g, own, dc, dm, df);
+                        refs += check(g, own, dc, dm, df, opened);
                         dc.forEach(x -> datagen.add("class " + x));
                         dm.forEach(x -> datagen.add("method " + x));
                         df.forEach(x -> datagen.add("field " + x));
@@ -1332,7 +1368,7 @@ public final class Gap1201 {
                     }
                 }
                 Set<String> c2 = mixin ? new TreeSet<>() : mc, m2 = mixin ? new TreeSet<>() : mm, f2 = mixin ? new TreeSet<>() : mf;
-                refs += check(n, own, c2, m2, f2);
+                refs += check(n, own, c2, m2, f2, opened);
                 if (mixin) {
                     // a mixin body is merged into a vanilla class: a reference that does not link there throws on every use of the handler (CoFH Core getXa()I, issue 302)
                     mc.addAll(c2);
@@ -1739,7 +1775,7 @@ public final class Gap1201 {
         }
     }
 
-    private int check(ClassNode n, Map<String, Cls> own, Set<String> mc, Set<String> mm, Set<String> mf) {
+    private int check(ClassNode n, Map<String, Cls> own, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> opened) {
         int[] refs = {0};
         var type = (java.util.function.Consumer<String>) t -> {
             if (t == null) return;
@@ -1753,6 +1789,7 @@ public final class Gap1201 {
         };
         type.accept(n.superName);
         if (n.interfaces != null) n.interfaces.forEach(type);
+        finalChecks(n, own, mm, opened);
         for (MethodNode m : n.methods) {
             descTypes(m.desc, type);
             if (m.instructions == null) continue;
@@ -1788,6 +1825,92 @@ public final class Gap1201 {
             }
         }
         return refs[0];
+    }
+
+    /**
+     * A class the game cannot define although every reference links: it extends a class that is final where it runs (a Forge class the layer renames
+     * to NeoForge's final one, such as FluidStack), or it overrides a final method of a super class (JVMS 5.4.5). Each is listed with the missing
+     * methods, as {@code Super.<final class, extended by Sub>} and {@code Super.name(desc)<final, overridden by Sub>}, so the jar counts as not linking.
+     * What the translated jar's access transformer opens ({@code public-f} lines the layer writes for the game's closed classes and final methods) is no gap.
+     */
+    private void finalChecks(ClassNode n, Map<String, Cls> own, Set<String> mm, Set<String> opened) {
+        // a mixin's super class is only what its body compiles against (the target's own super), not a class it extends at run time
+        if (n.superName == null || (n.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || isMixin(n)) return;
+        String self = cls(n.name);
+        String sup = cls(n.superName);
+        Cls direct = find(sup, own);
+        if (direct != null && (direct.access & org.objectweb.asm.Opcodes.ACC_FINAL) != 0 && !direct.name.equals("java/lang/Enum") && !opened.contains(sup))
+            mm.add(sup + ".<final class, extended by " + self + ">");
+        Set<String> seen = new HashSet<>();
+        for (Cls c = direct; c != null && seen.add(c.name); c = c.superName == null ? null : find(cls(c.superName), own)) {
+            for (MethodNode m : n.methods) {
+                if ((m.access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) != 0 || m.name.startsWith("<")) continue;
+                String key = member(m.name) + desc(m.desc);
+                Integer acc = c.finalMethods.get(key);
+                if (acc == null) continue;
+                // a package-private final method is overridden only from its own package
+                boolean packagePrivate = (acc & (org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED)) == 0;
+                if (packagePrivate && !packageOf(c.name).equals(packageOf(self))) continue;
+                if (opened.contains(c.name + "." + key)) continue;
+                mm.add(c.name + "." + key + "<final, overridden by " + self + ">");
+            }
+        }
+    }
+
+    /** {@link #finalChecks} of {@code n} against the classes given (indexed as the survey indexes a jar): the tool's own test. */
+    static Set<String> finalGaps(ClassNode n, List<ClassNode> classes, String accessTransformer) {
+        Gap1201 gap = new Gap1201();
+        Map<String, Cls> own = new HashMap<>();
+        for (ClassNode k : classes) {
+            Cls c = new Cls();
+            c.name = k.name;
+            c.superName = k.superName;
+            c.interfaces = k.interfaces.toArray(new String[0]);
+            k.methods.forEach(m -> c.methods.add(m.name + m.desc));
+            c.finals(k);
+            own.put(k.name, c);
+        }
+        Set<String> mm = new TreeSet<>();
+        gap.finalChecks(n, own, mm, openedBy(accessTransformer));
+        return mm;
+    }
+
+    /**
+     * What the layer's own access transformer opens for every hosted jar (the records its generated stand-ins extend: ItemPredicate, DimensionType...):
+     * the runtime's {@code META-INF/accesstransformer.cfg}, read from the source tree the survey runs in (the Gradle task's working directory).
+     */
+    private static final Set<String> RUNTIME_OPENED = runtimeOpened();
+
+    private static Set<String> runtimeOpened() {
+        Path at = Path.of("src/main/resources/META-INF/accesstransformer.cfg");
+        try {
+            return Files.isRegularFile(at) ? openedBy(Files.readString(at)) : Set.of();
+        } catch (IOException e) {
+            return Set.of();
+        }
+    }
+
+    /**
+     * The classes and methods an access transformer takes {@code final} from ({@code public-f net.x.Foo}, {@code protected-f net.x.Foo name(desc)}):
+     * {@code net/x/Foo} and {@code net/x/Foo.name(desc)}.
+     */
+    static Set<String> openedBy(String accessTransformer) {
+        Set<String> opened = new HashSet<>();
+        if (accessTransformer == null) return opened;
+        for (String line : accessTransformer.split("\\R")) {
+            int hash = line.indexOf('#');
+            String[] t = (hash < 0 ? line : line.substring(0, hash)).trim().split("\\s+");
+            if (t.length < 2 || !t[0].endsWith("-f")) continue;
+            String owner = t[1].replace('.', '/');
+            if (t.length == 2) opened.add(owner);
+            else if (t[2].contains("(")) opened.add(owner + "." + t[2]);
+        }
+        return opened;
+    }
+
+    private static String packageOf(String name) {
+        int slash = name.lastIndexOf('/');
+        return slash < 0 ? "" : name.substring(0, slash);
     }
 
     /** The methods javac compiles with the call site's own descriptor (JLS 15.12.3): the JVM links them whatever the descriptor says. */
