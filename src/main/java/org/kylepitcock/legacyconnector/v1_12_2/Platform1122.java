@@ -641,7 +641,9 @@ public final class Platform1122 implements LegacyPlatform {
                         var holder = owner.getAnnotation(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class);
                         if (holder == null) continue;
                         for (Field f : owner.getDeclaredFields()) {
-                            if (Modifier.isStatic(f.getModifiers()) && !f.isAnnotationPresent(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class)) {
+                            // public static finals only, as in Forge: another static holds what the mod put there
+                            int mods = f.getModifiers();
+                            if (Modifier.isPublic(mods) && Modifier.isStatic(mods) && Modifier.isFinal(mods) && !f.isAnnotationPresent(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class)) {
                                 holderField(f, holder.value() + ":" + f.getName().toLowerCase(java.util.Locale.ROOT));
                             }
                         }
