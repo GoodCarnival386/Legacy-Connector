@@ -61,7 +61,7 @@ class EnchantmentCombat1710Test {
         ItemStack[] gear;
 
         Mob() {
-            super(null);
+            super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
         }
 
         @Override
