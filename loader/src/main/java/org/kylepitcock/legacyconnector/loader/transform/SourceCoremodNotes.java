@@ -9,16 +9,18 @@ import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyModDecl;
 
 /**
- * Honest report for coremods of a source version hosted as 1.12.2 (1.8.9 to 1.11.2). Such a coremod patches Minecraft's own classes by
+ * Honest report for coremods of a source version hosted as 1.12.2 (1.8.9 to 1.11.2), and for one of 1.7.2 that writes obfuscated names. Such a coremod patches Minecraft's own classes by
  * the names of its Minecraft version (Render Player API 1.9.4 renames and wraps RenderPlayer's methods); the layer shows it no class of that version, so the
  * only part that takes effect is what it ADDS to game classes (generated mixins on the shim). Its hooks into the game's code are not replayed, and a mod that
  * needs the coremod for its effect (a mod requiring Render Player API) then loads without it taking effect. Decision for issue 704: report it, do not pretend.
+ * A coremod that names its targets by SRG id ({@link SourceCoremodNames}) is shown 1.12.2's classes and its hooks are replayed where they fit: its note says so.
  */
 public final class SourceCoremodNotes {
     private SourceCoremodNotes() {}
 
     static boolean sourceCoremod(LegacyJar jar) {
-        return jar.coreModClass != null && !jar.coreModClass.isBlank() && jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122();
+        return jar.coreModClass != null && !jar.coreModClass.isBlank() && jar.sourceVersion != null && (jar.sourceVersion.isSourceOn1122()
+                || jar.sourceVersion == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_7_2 && SourceCoremodNames.kind(jar) == SourceCoremodNames.Kind.NOTCH);
     }
 
     private static List<String> ids(LegacyJar jar) {
@@ -40,6 +42,11 @@ public final class SourceCoremodNotes {
         for (LegacyJar core : jars) {
             if (!sourceCoremod(core)) continue;
             String version = core.sourceVersion.id();
+            if (SourceCoremodNames.bySrgId(core)) {
+                core.notes.add("Coremod of Minecraft " + version + ": its patches of the game's own code are looked up in Minecraft 1.12.2's classes and replayed where 1.12.2 still has the same method and Legacy Connector has a place for it; the others are missing");
+                log.add(core.fileName() + " is a Minecraft " + version + " coremod that names its targets by SRG id: its changes to the game's own code are replayed where Minecraft 1.12.2 has the same method");
+                continue;
+            }
             core.notes.add("Coremod of Minecraft " + version + ": what it adds to game classes works, but its patches of the game's own code (hooks, replaced methods) are not applied for " + version + " mods; its effect is missing");
             List<String> ids = ids(core);
             for (LegacyJar other : jars) {
