@@ -95,6 +95,13 @@ public final class Trees1144 {
         for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) level.setBlock(corner.offset(x, 0, z), state, 4);
     }
 
+    /** 1.14's {@code new RandomBooleanFeatureConfiguration(feature, config, otherFeature, otherConfig)}: two configured features since 1.15. */
+    public static net.minecraft.world.level.levelgen.feature.configurations.RandomBooleanFeatureConfiguration randomBoolean(Feature<?> feature,
+            FeatureConfiguration config, Feature<?> other, FeatureConfiguration otherConfig) {
+        return org.kylepitcock.legacyconnector.v1_16_5.world.FeatureConfigs1165.randomBoolean(() -> Features1171.configured(feature, config),
+                () -> Features1171.configured(other, otherConfig));
+    }
+
     /** 1.14's {@code new RandomFeatureConfiguration(features, configs, chances, defaultFeature, defaultConfig)}: parallel arrays, a list of entries since 1.15. */
     public static RandomFeatureConfiguration randomFeatures(Feature<?>[] features, FeatureConfiguration[] configs, float[] chances, Feature<?> other,
             FeatureConfiguration otherConfig) {

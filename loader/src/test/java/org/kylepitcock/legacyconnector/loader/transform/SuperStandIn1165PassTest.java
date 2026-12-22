@@ -130,4 +130,59 @@ class SuperStandIn1165PassTest {
             assertEquals(of[2], ((MethodInsnNode) init.instructions.get(0)).owner);
         }
     }
+
+    /** 1.14.4's biome sources have a constructor without arguments, which later versions have again: only a 1.14.4 class moves. */
+    @Test
+    void aBiomeSourceOf1144ExtendsTheLayersSource() {
+        String source = "net/minecraft/world/level/biome/BiomeSource";
+        for (boolean from1144 : new boolean[] {true, false}) {
+            ClassNode c = new ClassNode();
+            c.version = Opcodes.V1_8;
+            c.access = Opcodes.ACC_PUBLIC;
+            c.name = "mod/Made";
+            c.superName = source;
+            MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+            init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, source, "<init>", "()V", false));
+            init.instructions.add(new InsnNode(Opcodes.RETURN));
+            c.methods.add(init);
+            SuperStandIn1165Pass.apply(c, from1144);
+            String expected = from1144 ? "org/kylepitcock/legacyconnector/v1_15_2/world/LegacyBiomeSource1152" : source;
+            assertEquals(expected, c.superName);
+            assertEquals(expected, ((MethodInsnNode) init.instructions.get(0)).owner);
+        }
+    }
+
+    /** Every carver a 1.14 or 1.15 mod extends is made from its deserializer, which the stand-ins take as a codec. */
+    @Test
+    void theCarversTakeADeserializer() {
+        String world = "org/kylepitcock/legacyconnector/v1_16_5/world/";
+        for (String source : new String[] {"1.14.4", "1.15.2"}) {
+            for (String carver : new String[] {"WorldCarver1165:I", "CaveWorldCarver1165:I", "CanyonWorldCarver1165:", "UnderwaterCanyonWorldCarver1165:",
+                    "UnderwaterCaveWorldCarver1165:"}) {
+                String name = world + carver.substring(0, carver.indexOf(':'));
+                String rest = carver.substring(carver.indexOf(':') + 1);
+                ClassNode c = new ClassNode();
+                c.version = Opcodes.V1_8;
+                c.access = Opcodes.ACC_PUBLIC;
+                c.name = "mod/Carver";
+                c.superName = name;
+                c.interfaces = new java.util.ArrayList<>();
+                MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/function/Function;)V", null, null);
+                init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                if (!rest.isEmpty()) init.instructions.add(new InsnNode(Opcodes.ICONST_5));
+                init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, name, "<init>", "(Ljava/util/function/Function;" + rest + ")V", false));
+                init.instructions.add(new InsnNode(Opcodes.RETURN));
+                init.maxStack = 3;
+                init.maxLocals = 2;
+                c.methods.add(init);
+                Mc1201Hierarchy h = new Mc1201Hierarchy();
+                h.add(c);
+                Mc1201Migration.apply(c, h, Mc1201Tables.forSource(source));
+                String called = null;
+                for (var in : init.instructions) if (in instanceof MethodInsnNode m && m.owner.equals(name)) called = m.desc;
+                assertEquals("(Lcom/mojang/serialization/Codec;" + rest + ")V", called, source + " " + name);
+            }
+        }
+    }
 }

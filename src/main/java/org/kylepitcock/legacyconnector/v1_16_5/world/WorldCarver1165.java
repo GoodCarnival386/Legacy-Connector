@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_16_5.world;
 import com.mojang.serialization.Codec;
 import java.util.BitSet;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,6 +77,114 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
         this.genHeight = genHeight;
     }
 
+    // ---- 1.14.4's and 1.15.2's shapes --------------------------------------------------------------------------------------------------
+
+    /** Bits of {@link #older}: the step a mod's class wrote in the shape of a version before 1.16. */
+    static final int CARVE = 1, SPHERE = 2, BLOCK_1144 = 4, BLOCK_1152 = 8, ROOM = 16, TUNNEL = 32;
+
+    /**
+     * Which steps the mod's class overrides in an older shape: 1.14.4 passed no biomes, and before 1.16 the opened surface was an {@code AtomicBoolean}. The
+     * layer asks those overrides ({@link #carveStep}, {@link #sphere}, {@link #block}, ...); the older shape here is what their super calls and calls reach.
+     */
+    final int older = OLDER.get(getClass());
+
+    /** Where the mod's classes end: these declare every shape themselves. */
+    private static final java.util.Set<Class<?>> STAND_INS = java.util.Set.of(WorldCarver1165.class, CaveWorldCarver1165.class, CanyonWorldCarver1165.class,
+            UnderwaterCaveWorldCarver1165.class, UnderwaterCanyonWorldCarver1165.class);
+
+    private static final ClassValue<Integer> OLDER = new ClassValue<>() {
+        @Override
+        protected Integer computeValue(Class<?> type) {
+            int bits = 0;
+            for (Class<?> c = type; c != null && !STAND_INS.contains(c); c = c.getSuperclass()) {
+                for (java.lang.reflect.Method m : methods(c)) {
+                    Class<?>[] p = m.getParameterTypes();
+                    boolean biomes = p.length > 1 && p[1] == Function.class;
+                    if (p.length < 2 || p[0] != ChunkAccess.class) continue;
+                    switch (m.getName()) {
+                        case "carve" -> bits |= !biomes && p.length == 9 ? CARVE : 0;
+                        case "carveSphere" -> bits |= !biomes && p.length == 11 ? SPHERE : 0;
+                        case "carveBlock" -> bits |= p[p.length - 1] != AtomicBoolean.class ? 0 : biomes ? BLOCK_1152 : BLOCK_1144;
+                        case "genRoom" -> bits |= !biomes && p.length == 11 ? ROOM : 0;
+                        case "genTunnel" -> bits |= !biomes && p.length == 15 ? TUNNEL : 0;
+                        default -> { }
+                    }
+                }
+            }
+            return bits;
+        }
+    };
+
+    private static java.lang.reflect.Method[] methods(Class<?> type) {
+        try {
+            return type.getDeclaredMethods();
+        } catch (LinkageError e) {
+            return new java.lang.reflect.Method[0];   // a method naming a class of an absent mod: the class keeps the 1.16 shapes
+        }
+    }
+
+    /** The biomes of a chunk, for an older call that names none. */
+    static Function<BlockPos, Biome> biomesOf(ChunkAccess chunk) {
+        return pos -> chunk.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).value();
+    }
+
+    /** The carving, in the shape the mod's class wrote it. */
+    final boolean carveStep(ChunkAccess chunk, Function<BlockPos, Biome> biomes, Random random, int seaLevel, int chunkX, int chunkZ, int originChunkX,
+            int originChunkZ, BitSet carvingMask, CarverConfiguration config) {
+        return (older & CARVE) != 0 ? carve(chunk, random, seaLevel, chunkX, chunkZ, originChunkX, originChunkZ, carvingMask, config)
+                : carve(chunk, biomes, random, seaLevel, chunkX, chunkZ, originChunkX, originChunkZ, carvingMask, config);
+    }
+
+    /** 1.14.4's {@code carve(...)}. */
+    public boolean carve(ChunkAccess chunk, Random random, int seaLevel, int chunkX, int chunkZ, int originChunkX, int originChunkZ, BitSet carvingMask,
+            CarverConfiguration config) {
+        return carve(chunk, biomesOf(chunk), random, seaLevel, chunkX, chunkZ, originChunkX, originChunkZ, carvingMask, config);
+    }
+
+    /** One sphere, in the shape the mod's class wrote it. */
+    final boolean sphere(ChunkAccess chunk, Function<BlockPos, Biome> biomes, long seed, int seaLevel, int chunkX, int chunkZ, double x, double y, double z,
+            double horizontalRadius, double verticalRadius, BitSet carvingMask) {
+        return (older & SPHERE) != 0 ? carveSphere(chunk, seed, seaLevel, chunkX, chunkZ, x, y, z, horizontalRadius, verticalRadius, carvingMask)
+                : carveSphere(chunk, biomes, seed, seaLevel, chunkX, chunkZ, x, y, z, horizontalRadius, verticalRadius, carvingMask);
+    }
+
+    /** 1.14.4's {@code carveSphere(...)}. */
+    protected boolean carveSphere(ChunkAccess chunk, long seed, int seaLevel, int chunkX, int chunkZ, double x, double y, double z, double horizontalRadius,
+            double verticalRadius, BitSet carvingMask) {
+        return carveSphere(chunk, biomesOf(chunk), seed, seaLevel, chunkX, chunkZ, x, y, z, horizontalRadius, verticalRadius, carvingMask);
+    }
+
+    /** One block, in the shape the mod's class wrote it. */
+    final boolean block(ChunkAccess chunk, Function<BlockPos, Biome> biomes, BitSet carvingMask, Random random, BlockPos.MutableBlockPos pos,
+            BlockPos.MutableBlockPos above, BlockPos.MutableBlockPos below, int seaLevel, int chunkX, int chunkZ, int x, int z, int localX, int y, int localZ,
+            MutableBoolean reachedSurface) {
+        if ((older & (BLOCK_1144 | BLOCK_1152)) == 0) {
+            return carveBlock(chunk, biomes, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, x, z, localX, y, localZ, reachedSurface);
+        }
+        AtomicBoolean surface = new AtomicBoolean(reachedSurface.isTrue());
+        boolean carved = (older & BLOCK_1144) != 0
+                ? carveBlock(chunk, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, x, z, localX, y, localZ, surface)
+                : carveBlock(chunk, biomes, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, x, z, localX, y, localZ, surface);
+        reachedSurface.setValue(surface.get());
+        return carved;
+    }
+
+    /** 1.14.4's {@code carveBlock(...)}. */
+    protected boolean carveBlock(ChunkAccess chunk, BitSet carvingMask, Random random, BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos above,
+            BlockPos.MutableBlockPos below, int seaLevel, int chunkX, int chunkZ, int x, int z, int localX, int y, int localZ, AtomicBoolean reachedSurface) {
+        return carveBlock(chunk, biomesOf(chunk), carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, x, z, localX, y, localZ, reachedSurface);
+    }
+
+    /** 1.15.2's {@code carveBlock(...)}. */
+    protected boolean carveBlock(ChunkAccess chunk, Function<BlockPos, Biome> biomes, BitSet carvingMask, Random random, BlockPos.MutableBlockPos pos,
+            BlockPos.MutableBlockPos above, BlockPos.MutableBlockPos below, int seaLevel, int chunkX, int chunkZ, int x, int z, int localX, int y, int localZ,
+            AtomicBoolean reachedSurface) {
+        MutableBoolean surface = new MutableBoolean(reachedSurface.get());
+        boolean carved = carveBlock(chunk, biomes, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, x, z, localX, y, localZ, surface);
+        reachedSurface.set(surface.isTrue());
+        return carved;
+    }
+
     /**
      * The codec a configured carver of this carver reads its configuration with (data packs: {@code worldgen/configured_carver}): the mod's own, as in
      * 1.16. A configuration that is a 1.21 one stays (a mod's own configuration class extends {@code CarverConfiguration1165}); 1.16's probability
@@ -112,7 +221,7 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
             RandomSource random, Aquifer aquifer, ChunkPos source, CarvingMask mask) {
         BitSet bits = new BitSet(65536);
         ChunkPos target = chunk.getPos();
-        boolean carved = carve(chunk, pos -> biomes.apply(pos).value(), Random1182.random(random), SEA_LEVEL, source.x, source.z, target.x, target.z,
+        boolean carved = carveStep(chunk, pos -> biomes.apply(pos).value(), Random1182.random(random), SEA_LEVEL, source.x, source.z, target.x, target.z,
                 bits, config);
         copy(bits, mask, chunk.getMinBuildHeight(), chunk.getMaxBuildHeight());
         return carved;
@@ -162,7 +271,7 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
                 for (int worldY = maxY; worldY > minY; worldY--) {
                     double dy = (worldY - 0.5 - y) / verticalRadius;
                     if (!skip(dx, dy, dz, worldY)) {
-                        carved |= carveBlock(chunk, biomes, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, worldX, worldZ, localX, worldY,
+                        carved |= block(chunk, biomes, carvingMask, random, pos, above, below, seaLevel, chunkX, chunkZ, worldX, worldZ, localX, worldY,
                                 localZ, surface);
                     }
                 }

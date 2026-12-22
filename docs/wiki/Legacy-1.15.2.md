@@ -72,6 +72,9 @@ cache key carries the source version.
   the overworld, nether and end terrains are written after 1.15's formula without the ground shaped under villages. A step that throws is logged once and leaves the chunk.
   The client's fog, sunrise and clouds ask the mod's `Dimension`. Not run on a server or seen in a client yet. A dimension registered after the world's data was read
   exists from the next start on.
+- A mod's carver may override `carveBlock` with 1.15's `AtomicBoolean` (1.16: `MutableBoolean`): `WorldCarver1165` asks the shape the mod wrote.
+- `LootTableLoadEvent` handlers that ask `LogicalSidedProvider` for the server run again when the server exists (`LootAfterStart1152`): 1.16 and later read loot before it.
+- `StructureTemplatePool.Projection.create` (Forge 1.14 to 1.20.1): `Projections1201`, for every in-place version.
 - Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
   `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
   1.21.1 passes one; hardness and light are taken once per state.

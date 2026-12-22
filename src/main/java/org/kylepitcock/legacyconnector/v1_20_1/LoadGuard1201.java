@@ -309,6 +309,8 @@ public final class LoadGuard1201 {
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
+                if (event instanceof net.neoforged.neoforge.event.LootTableLoadEvent loot && org.kylepitcock.legacyconnector.v1_15_2.migrate.LootAfterStart1152
+                        .later(modId, Forge1201Runtime.sourceVersion(modId), loot, t, () -> listener.accept(event))) return;
                 if (event instanceof ContainedLegacyEvent) {
                     containedOnce(modId, event.getClass().getSimpleName(), t);
                     return;
