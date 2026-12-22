@@ -131,6 +131,9 @@ against the widened copy and run with the JUnit launcher. What has to be right f
 - the game classes with the access transformer applied;
 - `build/classes/java/{main,widened}` renewed: `Mc1201TablesAuditTest` and `Stage1165TablesTest` read them;
 - no shaded build tools (mergetool's fat jar, jst-cli, AutoRenamingTool) and no Kotlin on the test class path; mergetool's `-api` jar is needed.
+- `-g` for the shim classes (`LateInjectorsOnShimsTest` finds a local by its name), the access-transformed classes inside one copy of the merged game jar
+  (`AddListenerSafe1201Test` and `ContainedGeometryCallSitesTest` scan the jar), and `forward/` copied to `legacyconnector/forward-names` as
+  `processResources` does (`NotchNamesForwardTest`).
 
 ## Server checks owed
 
