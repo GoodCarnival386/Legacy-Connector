@@ -5,7 +5,7 @@
 #   PERFMODS=<folder with sodium-neoforge> SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh chunksfadein1201-sodium
 mods: 1.20.1 chunksfadein-forge-3.0.30-1.20
 wait 40
-expect ^applied section=true manager=true shader=true$ :: (function(){ var S='net.caffeinemc.mods.sodium.client.render.', E='com.koteinik.chunksfadein.compat.sodium.ext.'; function has(c,e){ return Java.type(E+e).class.isAssignableFrom(Java.type(S+c).class); } return 'applied section='+has('chunk.RenderSection','RenderSectionExt')+' manager='+has('chunk.RenderSectionManager','RenderSectionManagerExt')+' shader='+has('chunk.shader.ChunkShaderInterface','ChunkShaderInterfaceExt'); })()
+expect ^applied section=true manager=true shader=true$ :: (function(){ var S='net.caffeinemc.mods.sodium.client.render.', E='com.koteinik.chunksfadein.compat.sodium.ext.'; function has(c,e){ return Java.type(E+e).class.isAssignableFrom(Java.type(S+c).class); } return 'applied section='+has('chunk.RenderSection','RenderSectionExt')+' manager='+has('chunk.RenderSectionManager','RenderSectionManagerExt')+' shader='+has('chunk.shader.DefaultShaderInterface','ChunkShaderInterfaceExt'); })()
 expect ^slow$ :: (function(){ var C=Java.type('com.koteinik.chunksfadein.config.Config'); C.setBoolean(C.FADE_ENABLED_KEY, true); C.fadeChangePerMs=0.0001; return 'slow'; })()
 cmd /gamerule doDaylightCycle false
 cmd /time set 6000
