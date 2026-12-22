@@ -458,4 +458,40 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertEquals("renderArmorPiece(" + ARMOR_ARGS + "FFFFFF)V", selector(h.invisibleAnnotations.get(0)));
         assertEquals("(" + stack + ")" + stack, h.desc);
     }
+
+    /** The annotation of parameter {@code index} that shares a value between the mixin's hooks (MixinExtras). */
+    @SuppressWarnings("unchecked")
+    private static void share(MethodNode m, int index) {
+        AnnotationNode share = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Share;");
+        share.values = new ArrayList<>(List.of("value", "item_by_slot"));
+        m.invisibleParameterAnnotations = new List[Type.getArgumentTypes(m.desc).length];
+        m.invisibleParameterAnnotations[index] = new ArrayList<>(List.of(share));
+    }
+
+    @Test
+    void theTwoArmorHooksThatShareAValueMoveTogether() {
+        // one hook stores the stack, the other draws the model with it: the second alone reads null and stops the game
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        String ref = "Lcom/llamalad7/mixinextras/sugar/ref/LocalRef;";
+        ClassNode n = mixin("m/SharedArmorMixin", ARMOR_LAYER);
+        MethodNode store = handler(n, "store", "(" + stack + ref + ")" + stack, MODIFY_EXPRESSION, "renderArmorPiece",
+                at("INVOKE", "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)" + stack));
+        share(store, 1);
+        MethodNode draw = handler(n, "draw", "(" + ARMOR_ARGS + CALLBACK + ref + ")V", INJECT, "renderArmorPiece", at("INVOKE", "L" + ARMOR_LAYER + ";renderModel(" + POSE
+                + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/ArmorItem;Lnet/minecraft/client/model/Model;ZFFFLnet/minecraft/resources/ResourceLocation;)V"));
+        draw.instructions.clear();
+        draw.instructions.add(new InsnNode(RETURN));
+        draw.maxLocals = 9;
+        share(draw, 7);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        assertEquals("renderArmorPiece(" + ARMOR_ARGS + "FFFFFF)V", selector(store.invisibleAnnotations.get(0)));
+        assertEquals("(" + stack + ref + ")" + stack, store.desc);
+        assertNotNull(store.invisibleParameterAnnotations[1]);
+        MethodNode injected = n.methods.stream().filter(m -> m.invisibleAnnotations != null
+                && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+        assertEquals("renderArmorPiece(" + ARMOR_ARGS + "FFFFFF)V", selector(injected.invisibleAnnotations.get(0)));
+        assertEquals("(" + ARMOR_ARGS + "FFFFFF" + CALLBACK + ref + ")V", injected.desc);
+        assertNotNull(injected.invisibleParameterAnnotations[13], "the shared value stays marked");
+    }
 }
