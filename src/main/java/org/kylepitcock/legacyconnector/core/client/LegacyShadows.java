@@ -24,7 +24,9 @@ public final class LegacyShadows {
     }
 
     /** Call with the size after the handlers ran. */
-    public static void forward(EntityRenderer<?> modern, Object legacyRenderer, float now) {
+    public static void forward(Object modernRenderer, Object legacyRenderer, float now) {
+        // the parameter is an Object: event bridges that also load on a dedicated server call this, and the verifier would load the client class for them
+        if (!(modernRenderer instanceof EntityRenderer<?> modern)) return;
         Float base = BASE.get(legacyRenderer);
         if (base == null || (now == base && !OWN.containsKey(modern))) return;
         try {
