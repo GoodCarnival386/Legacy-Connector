@@ -724,6 +724,7 @@
     "AdvancementToastAchievementMixin",
     "KeyboardCharacterPostMixin",
     "LegacyInsetFaceLightMixin",
+    "LegacyTallModelLightMixin",
     "MinecraftEarlyPackProgressMixin",
     "BlockColorsAccess",
     "FontAccess",

@@ -880,7 +880,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (org.kylepitcock.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
         org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
-            return acc().setBlock(p, modernState, flags);
+            return mcc$writeLevel(p, modernState, flags);
         } finally {
             org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
         }
@@ -1020,7 +1020,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
             return placed;
         }
-        return acc().setBlock(p, modernState, flags);
+        return mcc$writeLevel(p, modernState, flags);
+    }
+
+    private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
+        var level = acc();
+        boolean placed = level.setBlock(p, modernState, flags);
+        if (placed) org.kylepitcock.legacyconnector.core.ClientPrediction.wrote(level, p, flags);
+        return placed;
     }
 
     /** Generation only records a stub for a placed block entity, but legacy generators fill theirs right away (chest loot, spawners). */

@@ -289,6 +289,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     /** Minecraft 1.9 to 1.10: replaces the stack's item. */
     public void setItem(Item item) {
         this.item = item;
+        if (mcc$backing != null && item != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.followItem(this, mcc$backing);
+        mcc$changed();
     }
 
     /** The item of the stack; an empty stack has the air item (mods read the registry name of any stack's item). */

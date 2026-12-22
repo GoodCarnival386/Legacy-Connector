@@ -122,8 +122,8 @@ final class ItemProperties1122 {
     }
 
     private static int registerMesh(legacyconnector.v1_12_2.net.minecraft.item.Item item) {
-        var mesh = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item);
-        var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$variantList(item);
+        var mesh = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$chooser(item);
+        var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$choices(item);
         if (mesh == null || variants.isEmpty()) return 0;
         java.util.Map<String, Integer> index = new java.util.HashMap<>();
         for (int i = 0; i < variants.size(); i++) {
