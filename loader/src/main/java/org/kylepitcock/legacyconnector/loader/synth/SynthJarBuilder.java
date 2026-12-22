@@ -433,7 +433,7 @@ public final class SynthJarBuilder {
         } else if (hierarchy.isSynth(sup)) {
             for (int i = 0; i < args.length; i++) mv.visitVarInsn(args[i].getOpcode(Opcodes.ILOAD), slots[i]);
             mv.visitMethodInsn(Opcodes.INVOKESPECIAL, sup, "<init>", desc, false);
-        } else {
+        } else if (!org.kylepitcock.legacyconnector.loader.transform.IdConstructors.writeSuperCall(mv, sup, desc, hierarchy, name)) {
             ClassInfo supInfo = hierarchy.find(sup);
             CtorChooser.Choice choice = null;
             if (supInfo != null && supInfo.methods.containsKey("<init>" + desc)) {

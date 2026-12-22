@@ -30,8 +30,34 @@ import org.objectweb.asm.tree.VarInsnNode;
  * </ul>
  * Done by spilling the arguments to fresh locals inside one basic block, like {@code ShimLinker.adaptConstructor}.
  */
-final class IdConstructors {
+public final class IdConstructors {
     private IdConstructors() {}
+
+    /**
+     * The {@code super(id, ...)} call of a synthesized Block or Item class (1.4.7's {@code ItemFirework(int)}) whose superclass {@code sup} is a shim class:
+     * the same adaptation a mod's own call gets, so the object is claimed under its id. Without the claim it was in no id table, never registered, and a mod's
+     * subclass of it did not exist in the game. The receiver is on the stack, the arguments of {@code desc} in the locals from 1.
+     *
+     * @return false (nothing written) when this is not an id constructor of a Block or Item
+     */
+    public static boolean writeSuperCall(org.objectweb.asm.MethodVisitor mv, String sup, String desc, Hierarchy h, String from) {
+        Type[] args = Type.getArgumentTypes(desc);
+        if (h.version() == null || h.version().forward() == null || args.length == 0 || args[0].getSort() != Type.INT) return false;
+        String link = h.version().linkPrefix();
+        if (!h.isSubclassOf(sup, link + "net/minecraft/block/Block") && !h.isSubclassOf(sup, link + "net/minecraft/item/Item")) return false;
+        MethodNode code = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", desc, null, null);
+        int slot = 1;
+        for (Type t : args) {
+            code.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        code.maxLocals = slot;
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESPECIAL, sup, "<init>", desc, false);
+        code.instructions.add(call);
+        if (adapt(code, call, args, h, new LinkReport(), from) == null) return false;
+        code.instructions.accept(mv);
+        return true;
+    }
 
     /** One target parameter: the argument it takes (-1 = default value) and the facade call that converts it. */
     private record Param(int arg, MethodInsnNode convert, String cast) {

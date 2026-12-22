@@ -252,6 +252,18 @@ public final class ItemStack {
             this.mcc$item = item;
             return;
         }
+        if (mcc$wrapped && mcc$stack.isEmpty() && mcc$stack != net.minecraft.world.item.ItemStack.EMPTY) {
+            // The slot's stack, counted down to 0 by legacy code and turned into another item before the count goes back up (the last sheet of a paper becomes
+            // a written one: --stackSize, itemID = ..., stackSize = 1): the slot's stack stays the one this view changes.
+            net.minecraft.world.item.ItemStack one = ItemBridge.toModern(item, 1, getItemDamage());
+            if (!one.isEmpty()) {
+                mcc$stack.setCount(1);
+                ItemBridge.adoptInPlace(mcc$stack, one);
+                mcc$stack.setCount(0);
+                this.mcc$item = item;
+                return;
+            }
+        }
         this.mcc$item = item;
         this.mcc$stack = replacement;
     }
