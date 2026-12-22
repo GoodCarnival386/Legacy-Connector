@@ -697,6 +697,7 @@
     "ModelBakeryProgressMixin",
     "ModelBakeryFailureCauseMixin",
     "ModelBakeryLegacyLocationsMixin",
+    "ModelBakeryLoaders1144Mixin",
     "GeometryLoaderContainMixin",
     "PerspectiveTransformMixin",
     "ObjLoaderEarlyAssetMixin",
