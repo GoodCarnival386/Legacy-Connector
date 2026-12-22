@@ -298,6 +298,17 @@ final class JsCoremods1201 {
                 var map = lcOriginal.apply(this, arguments);
                 for (var key in map) {
                   var e = map[key];
+                  // a vanilla method the patch targets that 1.21.1 lacks, moved to the 1.21.1 method with the same slots (coremod-targets.tsv)
+                  if (e && e.target && e.target.type === 'METHOD' && typeof lcRetargets !== 'undefined') {
+                    var moved = lcRetargets[String(e.target['class']).split('.').join('/') + '.' + e.target.methodName + e.target.methodDesc];
+                    if (moved) {
+                      lcLog('Legacy Connector: legacy coremod patch ' + key + ' of ' + e.target['class'] + '.' + e.target.methodName
+                          + ' moved to ' + moved[0] + '.' + moved[1] + moved[2] + ' (the 1.21.1 method with the same slots)');
+                      e.target['class'] = moved[0].split('/').join('.');
+                      e.target.methodName = moved[1];
+                      e.target.methodDesc = moved[2];
+                    }
+                  }
                   if (e && e.target && e.target.type === 'METHOD' && typeof e.transformer === 'function'
                       && String(e.target['class']).indexOf('net.minecraft.') === 0) {
                     e.transformer = lcGuard(key, e.target, e.transformer);
@@ -317,6 +328,25 @@ final class JsCoremods1201 {
     /** The converted script with {@link #GUARD} appended. */
     static String guarded(String converted) {
         return converted + GUARD;
+    }
+
+    /** As {@link #guarded(String)}, with the retargets of {@code coremod-targets.tsv} that the script names defined for the guard. */
+    static String guarded(String converted, Map<String, String[]> retargets) {
+        StringBuilder defs = new StringBuilder();
+        for (var e : retargets.entrySet()) {
+            String key = e.getKey();
+            String owner = key.substring(0, key.indexOf('.'));
+            if (!converted.contains(owner.replace('/', '.')) && !converted.contains(owner)) continue;
+            String[] v = e.getValue();
+            defs.append(defs.isEmpty() ? "" : ",\n  ").append(js(key)).append(": [").append(js(v[0])).append(", ").append(js(v[1])).append(", ")
+                    .append(js(v[2])).append("]");
+        }
+        if (defs.isEmpty()) return guarded(converted);
+        return converted + "\nvar lcRetargets = {\n  " + defs + "\n};\n" + GUARD;
+    }
+
+    private static String js(String s) {
+        return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'";
     }
 
     /** The script paths {@code coremods.json} lists (empty when the jar has none or the file does not parse). */

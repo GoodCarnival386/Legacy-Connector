@@ -338,15 +338,20 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     /** The stored damage/metadata value (read through to a view's modern stack for damageable items). */
     public int mcc$rawDamage() {
         var b = mcc$backing;
-        if (b != null && b.isDamageableItem()) itemDamage = b.getDamageValue();
+        if (b != null && (b.isDamageableItem() || mcc$stackDurability())) itemDamage = b.getDamageValue();
         return itemDamage;
+    }
+
+    /** The item's durability depends on the stack: its damage lives in the modern stack's damage value although that item has no durability. */
+    private boolean mcc$stackDurability() {
+        return item != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(item);
     }
 
     public void mcc$setRawDamage(int damage) {
         this.itemDamage = damage;
         mcc$changed();
         var b = mcc$backing;
-        if (b != null && b.isDamageableItem()) b.setDamageValue(Math.max(0, damage));
+        if (b != null && (b.isDamageableItem() || mcc$stackDurability())) b.setDamageValue(Math.max(0, damage));
         else if (b != null && !b.isEmpty() && item != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.followSubtype(this, b, damage);
     }
 

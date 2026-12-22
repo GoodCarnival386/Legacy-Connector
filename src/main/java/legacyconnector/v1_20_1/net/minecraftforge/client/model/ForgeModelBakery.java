@@ -25,6 +25,12 @@ import net.minecraft.client.resources.model.UnbakedModel;
  */
 public final class ForgeModelBakery {
     private static final Set<ResourceLocation> SPECIAL = new LinkedHashSet<>();
+    /**
+     * Forge 1.18.2's {@code ModelBakery.MISSING_MODEL_LOCATION} ({@code builtin/missing#missing}): the key of the missing model in the baked model maps
+     * (Balm hands it out as its fallback model). Built from its name, so this class's initialiser loads no bakery class.
+     */
+    public static final org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelResourceLocation MISSING_MODEL_LOCATION =
+            new org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelResourceLocation(ResourceLocation.withDefaultNamespace("builtin/missing"), "missing");
     private static ModelEvent.RegisterAdditional current;
 
     private final ModelBakery bakery;
@@ -81,6 +87,15 @@ public final class ForgeModelBakery {
         if (bakery != null) return bakery;
         Minecraft mc = Minecraft.getInstance();
         return mc == null || mc.getModelManager() == null ? null : mc.getModelManager().getModelBakery();
+    }
+
+    /**
+     * Forge 1.18.2's {@code ModelBakery.getBakedTopLevelModels()} (the baked models by model location; FramedBlocks reads the camouflage models from it):
+     * a live view of the bakery's map, keyed as 1.18.2 keyed it ({@code LegacyModelMap}); empty before the first model load.
+     */
+    public java.util.Map<ResourceLocation, BakedModel> getBakedTopLevelModels() {
+        ModelBakery b = bakery();
+        return b == null ? java.util.Map.of() : new org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelMap(b.getBakedTopLevelModels());
     }
 
     /** Forge 36 to 40 {@code getSpriteMap()} (the bakery's {@code ModelBakery.getSpriteMap()}): the texture atlases, the model manager's since 1.19.3. */

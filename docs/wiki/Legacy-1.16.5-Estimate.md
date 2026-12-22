@@ -517,7 +517,7 @@ Sum 44 to 55 agent-days including some overlap, 35 to 50 to the link ceiling. Or
 - **Forge's binary patches** (1,287 symbols of class u) have no index: their fate in 1.18 to 1.20 is unknown offline. The same holds for classes the layer synthesises.
 - **Behaviour.** Linking says nothing about rendering, tick order, world generation or networking; the 1.16.5 object model changes (block entity ticking, chunk height, GL state) are only visible at run time.
 - **Libraries and other mods** (Curios, Waila, Architectury...) are not on the probe's class path, and their 1.16.5 APIs against 1.21.1 are not measured.
-- **Sample bias:** most downloaded content mods; abandoned 1.16.5 packs (the stage's real audience) will be heavier on rendering and world generation.
+- **Sample bias:** most downloaded content mods; abandoned 1.16.5 packs will be heavier on rendering and world generation.
 - **Classification is mechanical** (names and descriptors; renames only when the owner and descriptor pair up uniquely; field types are not in Mojang's lists). 1.16.5 to 1.18.2 spans two Minecraft versions, so a symbol marked "removed" may be a rename
   that crossed 1.17 and the heuristic cannot pair.
 - **Mixin repair, resources (textures, models, sounds) and GUI parity** are not measured at all; the data survey counts files, it does not convert them.

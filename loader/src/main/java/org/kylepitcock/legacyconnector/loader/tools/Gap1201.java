@@ -861,7 +861,7 @@ public final class Gap1201 {
         for (Cls c : own.values()) {
             Set<String> ms = new HashSet<>(), fs = new HashSet<>();
             for (String k : c.methods) {
-                int at = k.indexOf('(');
+                int at = k.lastIndexOf('(');
                 try {
                     ms.add(member(k.substring(0, at)) + desc(k.substring(at)));
                 } catch (RuntimeException ex) {
@@ -1057,6 +1057,13 @@ public final class Gap1201 {
         var shim = shimIndex();
         var transformer = new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim);
         List<Path> out = new ArrayList<>();
+        // as the game decides (LegacyModLocator, CheckJar): a 1.20.1 library jar translated with the set is the fallback its callers link against, so the
+        // library tables must not rewrite those calls to the native build's shapes. Set before the peers are scanned, as the game does: a scan made before
+        // named the library's classes as the native build does (Create's AbstractSimiScreen under net/createmod/catnip) while its callers kept the
+        // library's own names, so a Create addon's screen found no Minecraft class above it and every inherited call row was missed (a false gap)
+        Set<String> roots = fallbackRoots(mods);
+        org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(roots);
+        if (!roots.isEmpty()) System.out.println("fallback libraries (callers link their own API): " + roots);
         // the classes of all the jars: a mod class that extends a library class of another jar is judged with that class's supertypes and methods
         var peerSet = new org.kylepitcock.legacyconnector.loader.transform.PeerClasses();
         for (Path m : mods) {
@@ -1090,11 +1097,6 @@ public final class Gap1201 {
                 org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.candidates(runtimeFacts));
         org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(() -> runtimeIndex);
         if (!runtimeIndex.kept().isEmpty()) System.out.println("data generation classes built at run time (kept): " + runtimeIndex.kept().size());
-        // as the game decides (LegacyModLocator, CheckJar): a 1.20.1 library jar translated with the set is the fallback its callers link against, so the
-        // library tables must not rewrite those calls to the native build's shapes
-        Set<String> roots = fallbackRoots(mods);
-        org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(roots);
-        if (!roots.isEmpty()) System.out.println("fallback libraries (callers link their own API): " + roots);
         long older = SOURCES.values().stream().filter(java.util.Objects::nonNull).count();
         if (older > 0) System.out.println("source versions: " + older + " of " + mods.size() + " jar(s) run an older stage chain (" + new TreeSet<>(SOURCES.values().stream()
                 .filter(java.util.Objects::nonNull).map(Object::toString).toList()) + ")");
@@ -1193,7 +1195,7 @@ public final class Gap1201 {
      */
     static String absentRoot(String sym, Set<String> provided) {
         java.util.List<String> classes = new ArrayList<>();
-        int paren = sym.indexOf('('), colon = sym.indexOf(':');
+        int paren = sym.lastIndexOf('('), colon = sym.indexOf(':');
         int cut = paren >= 0 ? paren : colon;
         if (cut < 0) classes.add(sym);
         else {
@@ -1214,7 +1216,7 @@ public final class Gap1201 {
 
     /** The owner class of {@code owner.name(desc)} or {@code owner.name:desc}. */
     static String ownerOf(String sym) {
-        int paren = sym.indexOf('('), colon = sym.indexOf(':');
+        int paren = sym.lastIndexOf('('), colon = sym.indexOf(':');
         int cut = paren >= 0 ? paren : colon;
         String head = cut < 0 ? sym : sym.substring(0, cut);
         int dot = head.lastIndexOf('.');
@@ -1274,7 +1276,7 @@ public final class Gap1201 {
     static boolean onlyDatagenSites(Set<String> sites, Set<String> datagenClasses, Set<String> datagenMethods) {
         if (sites == null || sites.isEmpty()) return false;
         for (String site : sites) {
-            int paren = site.indexOf('(');
+            int paren = site.lastIndexOf('(');
             int dot = site.lastIndexOf('.', paren < 0 ? site.length() : paren);
             if (dot < 0) return false;
             if (!datagenClasses.contains(site.substring(0, dot)) && !datagenMethods.contains(site)) return false;
@@ -1459,9 +1461,9 @@ public final class Gap1201 {
         return n.equals("<init>") || n.equals("<clinit>") || n.equals("<class>");
     }
 
-    /** The method name of {@code class.name(desc)}. */
+    /** The method name of {@code class.name(desc)}; the descriptor starts at the LAST paren (a JVM method name may hold parentheses: Kotlin backtick names). */
     static String methodName(String key) {
-        int paren = key.indexOf('(');
+        int paren = key.lastIndexOf('(');
         int dot = key.lastIndexOf('.', paren < 0 ? key.length() : paren);
         return key.substring(dot + 1, paren < 0 ? key.length() : paren);
     }
@@ -1509,7 +1511,7 @@ public final class Gap1201 {
         java.util.function.BiPredicate<String, String> related = (owner, cls) -> ancestors.apply(owner).contains(cls) || ancestors.apply(cls).contains(owner);
         java.util.function.Predicate<String> datagenCaller = key -> {
             String cls = key.substring(0, key.indexOf('.'));
-            int paren = key.indexOf('(');
+            int paren = key.lastIndexOf('(');
             return dataProvider(cls, own) || onlyFromDatagen.contains(family(cls)) || paren > 0 && takesDataProvider(key.substring(paren), own);
         };
         // a mixin's method, or one overriding a method of a type outside the set (the game or a library calls it), is never judged by its callers

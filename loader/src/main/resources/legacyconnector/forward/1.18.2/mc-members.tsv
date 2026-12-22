@@ -117,3 +117,5 @@ net/minecraft/world/level/levelgen/NoiseRouter	humidity	()Lnet/minecraft/world/l
 # ChunkAccess/LevelChunk.getEventDispatcher(sectionY) of 1.18.2 is 1.19's getListenerRegistry (Structurize's blueprint chunk overrides it)
 net/minecraft/world/level/chunk/ChunkAccess	getEventDispatcher	(I)Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry;	getListenerRegistry	hand
 net/minecraft/world/level/chunk/LevelChunk	getEventDispatcher	(I)Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry;	getListenerRegistry	hand
+# ClientPacketListener.handleAddMob(packet): 1.19 merged mobs into handleAddEntity (Botania's Gaia Guardian spawn packet)
+net/minecraft/client/multiplayer/ClientPacketListener	handleAddMob	(Lnet/minecraft/network/protocol/game/ClientboundAddEntityPacket;)V	handleAddEntity	hand

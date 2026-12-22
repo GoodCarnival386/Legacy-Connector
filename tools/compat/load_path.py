@@ -109,7 +109,9 @@ def parse_class(b):
     p += 6 + 2 * ni
     nf = u16(p)
     p += 2
+    fdescs = []
     for _ in range(nf):              # fields
+        fdescs.append(utf(u16(p + 4)))
         _, p = attrs(p + 6)
     nmeth = u16(p)
     p += 2
@@ -135,7 +137,7 @@ def parse_class(b):
 
     methods = {}
     for nm, ds, al, acc in raw:
-        m = {"refs": set(), "handles": set(), "news": set(), "events": [], "subscribe": False, "access": acc}
+        m = {"refs": set(), "handles": set(), "news": set(), "classes": set(), "events": [], "subscribe": False, "access": acc}
         methods[(nm, ds)] = m
         for an, st, ln in al:
             if an in ("RuntimeVisibleAnnotations", "RuntimeInvisibleAnnotations"):
@@ -158,6 +160,7 @@ def parse_class(b):
                     o, mn, md = member(u16(q + 1))
                     kind = "field" if op <= 0xb5 else "method"
                     m["refs"].add((kind, o, mn, md))
+                    m["classes"].add(o)
                     if op in (0xb2, 0xb3, 0xb8):
                         m["news"].add(o)
                 elif op == 0xba:
@@ -174,6 +177,11 @@ def parse_class(b):
                                     m["news"].add(o)
                 elif op == 0xbb:
                     m["news"].add(cls(u16(q + 1)))
+                    m["classes"].add(cls(u16(q + 1)))
+                elif op in (0xbd, 0xc0, 0xc1, 0xc5):   # anewarray, checkcast, instanceof, multianewarray: the class the code uses
+                    c = cls(u16(q + 1))
+                    if c:
+                        m["classes"].add(re.sub(r"^\[+L(.+);$", r"\1", c))
                 elif op in (0x12, 0x13):   # ldc / ldc_w of a soft-link marker: the reference the layer stood in for
                     k = b[q + 1] if op == 0x12 else u16(q + 1)
                     e = cp[k] if k < len(cp) else None
@@ -181,6 +189,9 @@ def parse_class(b):
                         r = marker_ref(utf(e[1]))
                         if r:
                             m["refs"].add(r)
+                            m["classes"].add(r[1])
+                    elif e and e[0] == 7:
+                        m["classes"].add(cls(k))
                 if ol == -1:
                     if op == 0xaa:
                         q0 = q + 1
@@ -199,7 +210,8 @@ def parse_class(b):
         if m["subscribe"]:
             pars = re.findall(r"L([^;]+);", ds.split(")")[0])
             m["events"] = pars
-    return {"name": this, "sup": sup, "ifs": [x for x in ifs if x], "mod": mod, "methods": methods}
+    strings = {utf(e[1]) for e in cp if e and e[0] == 8}
+    return {"name": this, "sup": sup, "ifs": [x for x in ifs if x], "mod": mod, "methods": methods, "fdescs": fdescs, "strings": strings}
 
 
 def load_jar(path):
@@ -356,6 +368,53 @@ def dead_symbols(jar_path, symbols, cl=None):
                         if o2 == o and ((k2 == "method" and rest == mn + md) or (k2 == "field" and rest.split(":", 1)[0] == mn)):
                             hs.append((c, key[0], key[1]))
         if hs and all(dead(*h) for h in hs):
+            out.add((kind, sym))
+    return out
+
+
+ACC_PRIVATE = 0x0002
+
+
+def private_dead_symbols(jar_path, symbols, cl=None):
+    """The symbols (classes too) whose only holders are private methods that nothing in the jar can reach: no invoke, no method handle (lambdas, method
+    references, other bootstrap arguments), and no string constant naming the method anywhere in the jar (reflection by name). A class symbol counts only
+    when no field type and no descriptor of a method outside those dead methods names it either. An annotation for the site, not a rating: reflection
+    built from parts of names or another jar could still reach such a method."""
+    cl = cl if cl is not None else load_jar(jar_path)
+    called, strings = set(), set()
+    for d in cl.values():
+        strings |= d.get("strings", set())
+        for m in d["methods"].values():
+            called.update((o, mn, md) for k, o, mn, md in m["refs"] if k == "method")
+            called.update(m["handles"])
+
+    def dead(c, nm, ds):
+        m = cl[c]["methods"].get((nm, ds))
+        return (m is not None and m["access"] & ACC_PRIVATE and nm not in ("<init>", "<clinit>") and (c, nm, ds) not in called
+                and nm not in strings)
+    out = set()
+    for kind, sym in symbols:
+        holders, other = [], False
+        if kind == "class":
+            names = alt(sym)
+            pat = re.compile("L(" + "|".join(re.escape(x) for x in names) + ");")
+            for c, d in cl.items():
+                if any(pat.search(fd) for fd in d.get("fdescs", ())):
+                    other = True
+                for (nm, ds), m in d["methods"].items():
+                    if names & m["classes"]:
+                        holders.append((c, nm, ds))
+                    elif pat.search(ds):
+                        other = True   # a descriptor of a method that does not use the class in its code still names it
+        else:
+            owner, rest = sym.split(".", 1)
+            for o in alt(owner):
+                for c, d in cl.items():
+                    for key, m in d["methods"].items():
+                        for k2, o2, mn, md in m["refs"]:
+                            if o2 == o and ((k2 == "method" and rest == mn + md) or (k2 == "field" and rest.split(":", 1)[0] == mn)):
+                                holders.append((c, key[0], key[1]))
+        if holders and not other and all(dead(*h) for h in holders):
             out.add((kind, sym))
     return out
 

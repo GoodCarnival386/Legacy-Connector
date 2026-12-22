@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.EntityRenderer;
 import org.junit.jupiter.api.Test;
 
-/** Verifies {@link ClientEvents1710#zoomedFov} and reflection access to {@link EntityRenderer#cameraZoom}/{@code camRoll}. */
+/** Verifies {@link ClientEvents1710#zoomedFov}, reflection access to {@link EntityRenderer#cameraZoom}/{@code camRoll}, and when {@code renderWorld} is a second view. */
 class ClientCameraZoomTest {
     // The shim Minecraft's static instance reads the game directory, and the renderers it builds read the client only on a client dist.
     // Set both here (server side, as ItemRendererOverrideTest does) instead of relying on an earlier test of the JVM, then restore the dist.
@@ -33,6 +33,17 @@ class ClientCameraZoomTest {
         sun.misc.Unsafe u = (sun.misc.Unsafe) uf.get(null);
         var field = net.neoforged.fml.loading.FMLEnvironment.class.getDeclaredField("dist");
         u.putObjectVolatile(u.staticFieldBase(field), u.staticFieldOffset(field), d);
+    }
+
+    @Test
+    void renderWorldIsASecondViewOnlyOutsideTheMainFrame() {
+        // inside the main frame's world-drawn hooks the main view is drawn already: nothing to draw, nothing touched (no GL here)
+        boolean[] drew = {true};
+        SecondView1710.inMainFrame(() -> drew[0] = SecondView1710.renderWorld(0.5F));
+        assertEquals(false, drew[0]);
+        // off the render thread (here: no render thread at all) a mod's call draws nothing and does not throw
+        new EntityRenderer().renderWorld(0.5F, 0L);
+        assertEquals(false, SecondView1710.renderWorld(0.5F));
     }
 
     @Test

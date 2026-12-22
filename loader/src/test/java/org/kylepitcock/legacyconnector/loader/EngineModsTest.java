@@ -129,6 +129,35 @@ class EngineModsTest {
     }
 
     @Test
+    void aShaderEngineAndItsAddOnAreBothSkippedAndItsSettingsCarryOverToTheNativeReplacement(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        // Colorwheel requires Oculus: with Colorwheel on the list too, Oculus is no longer hosted as a library (its mixins off, its classes half set up)
+        LegacyJar oculus = jar(LegacyVersion.V1_20_1, "oculus");
+        LegacyJar fork = jar(LegacyVersion.V1_20_1, "oculus");
+        LegacyJar addOn = jar(LegacyVersion.V1_20_1, "colorwheel");
+        addOn.mods.get(0).dependencies = "required-after:oculus";
+        try {
+            assertTrue(LibraryBridges.hostEngineLibraries(java.util.List.of(oculus, fork, addOn)).isEmpty());
+            assertNotNull(LibraryBridges.obsoleteReason(oculus));
+            assertNotNull(LibraryBridges.obsoleteReason(addOn));
+            Path config = dir.resolve("config");
+            java.nio.file.Files.createDirectories(config);
+            java.nio.file.Files.writeString(config.resolve("oculus.properties"), "shaderPack=Pack.zip\nenableShaders=true\n");
+            var all = java.util.List.of(oculus, fork, addOn);
+            // without the native Iris nothing is written
+            assertTrue(LibraryBridges.carryEngineConfigs(all, config, Set.of("sodium")).isEmpty());
+            assertFalse(java.nio.file.Files.exists(config.resolve("iris.properties")));
+            // with it the settings are copied once (two jars of the id), and an existing iris.properties is never overwritten
+            assertEquals(1, LibraryBridges.carryEngineConfigs(all, config, Set.of("iris")).size());
+            assertEquals("shaderPack=Pack.zip\nenableShaders=true\n", java.nio.file.Files.readString(config.resolve("iris.properties")));
+            java.nio.file.Files.writeString(config.resolve("iris.properties"), "shaderPack=Own.zip\n");
+            assertTrue(LibraryBridges.carryEngineConfigs(all, config, Set.of("iris")).isEmpty());
+            assertEquals("shaderPack=Own.zip\n", java.nio.file.Files.readString(config.resolve("iris.properties")));
+        } finally {
+            LibraryBridges.hostEngineLibraries(java.util.List.of());
+        }
+    }
+
+    @Test
     void clientConveniencesAreNotEngineMods() {
         for (String id : new String[] {"inventorytweaks", "journeymap", "custommainmenu", "mousetweaks", "ctm", "xaerominimap"}) {
             assertNull(LibraryBridges.engineMods().get(id), id);

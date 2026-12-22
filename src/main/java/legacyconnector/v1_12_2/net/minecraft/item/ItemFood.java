@@ -80,6 +80,22 @@ public class ItemFood extends Item {
         onFoodEaten(stack, world, player);
     }
 
+    /**
+     * 1.12's ItemFood.onItemRightClick: starts eating when the player can (always-edible food at any hunger). The modern food component eats on
+     * its own, but only while the item has no legacy onItemRightClick: a subclass that overrides it (TF2 Stuff's Sandvich and Dalokohs Bar, which
+     * call super and add a cooldown) replaces the modern use, so the super call has to do what 1.12's did or nothing is ever eaten.
+     */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> onItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        ItemStack held = player.getHeldItem(hand);
+        if (player.canEat(alwaysEdible)) {
+            player.setActiveHand(hand);
+            return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS, held);
+        }
+        return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL, held);
+    }
+
     @Override
     public int getMaxItemUseDuration(ItemStack stack) {
         return itemUseDuration;

@@ -152,6 +152,28 @@ class CommonGaps1192Test implements Opcodes {
         assertNotNull(find(n, "validateSpec", "(Lnet/neoforged/fml/config/ModConfig;)V"));
     }
 
+    /**
+     * The same spec extending Night Config's UnmodifiableConfigWrapper (the loader ships the library; it depends on neither Minecraft nor FML): the
+     * bridge calls the mod's acceptConfig and forwards no super call to the wrapper, which never declares 1.21.1's acceptConfig.
+     */
+    @Test
+    void aConfigSpecOverANightConfigWrapperForwardsNoSuperCall() {
+        String cc = "Lcom/electronwill/nightconfig/core/CommentedConfig;";
+        String wrapper = "com/electronwill/nightconfig/core/utils/UnmodifiableConfigWrapper";
+        ClassNode n = cls("test/WrappedSpec", wrapper, "net/neoforged/fml/config/IConfigSpec");
+        n.methods.add(method("acceptConfig", "(" + cc + ")V"));
+        n.methods.add(method("isCorrect", "(" + cc + ")Z"));
+        n.methods.add(method("correct", "(" + cc + ")I"));
+        n.methods.add(method("isEmpty", "()Z"));
+        migrate(n);
+        MethodNode accept = find(n, "acceptConfig", "(Lnet/neoforged/fml/config/IConfigSpec$ILoadedConfig;)V");
+        assertNotNull(accept);
+        for (AbstractInsnNode i : accept.instructions) {
+            if (i instanceof MethodInsnNode c) assertFalse(c.getOpcode() == Opcodes.INVOKESPECIAL && c.owner.equals(wrapper), "super call into the wrapper: " + c.name);
+        }
+        assertEquals("(" + cc + ")V", lastCall(accept).desc);
+    }
+
     @Test
     void aContainerAnsweringItsNameSetterWithTheOldMethodGetsItBack() {
         // a mod's furnace block entity implementing its own name-setter interface through 1.19.2's BaseContainerBlockEntity.setCustomName

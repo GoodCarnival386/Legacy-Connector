@@ -87,6 +87,27 @@ public final class ClientChat1192 {
         return PlayerChatMessage.system(decorated == null ? "" : decorated.getString());
     }
 
+    /**
+     * 1.19.2's {@code new ClientboundPlayerChatPacket(message, chatType)} built by a mod (a message shown to the local player only, as a waypoint
+     * share): a system chat packet of the message as its chat type decorates it. Never a player chat packet: 1.21.1's needs the sender's signed chain
+     * (index, session), and one that does not fit it disconnects the client.
+     */
+    public static net.minecraft.network.protocol.game.ClientboundSystemChatPacket playerChatPacket(PlayerChatMessage message, LegacyChatTypeBound1192 chatType) {
+        Component content = message.decoratedContent();
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.core.RegistryAccess access = mc != null && mc.getConnection() != null ? mc.getConnection().registryAccess() : null;
+        return new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(chatType == null ? content : chatType.decorate(content, access), false);
+    }
+
+    /**
+     * {@code listener.handlePlayerChat(packet)}: a mod's own packet ({@link #playerChatPacket}) goes to the system chat handler, a real player chat
+     * packet (one a mod forwards) to the player chat handler.
+     */
+    public static void handlePlayerChat(ClientPacketListener listener, Object packet) {
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket system) listener.handleSystemChat(system);
+        else listener.handlePlayerChat((net.minecraft.network.protocol.game.ClientboundPlayerChatPacket) packet);
+    }
+
     /** Depth of the chat window's line rebuild on the render thread ({@code ChatRefreshLegacyFlagMixin}); re-entrant. */
     private static int refreshDepth;
 
