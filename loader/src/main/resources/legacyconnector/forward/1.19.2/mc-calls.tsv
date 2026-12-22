@@ -1931,3 +1931,19 @@ org/joml/Matrix3f	svdDecompose	()Lorg/apache/commons/lang3/tuple/Triple;	MathFac
 net/minecraft/client/gui/screens/advancements/AdvancementTab	drawContents	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	drawAdvancementContents	-
 # animatedTexture.close() (Fusion closes a sprite it replaced): 1.21.1's animation frees nothing of its own
 net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	close	()V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	closeAnimation	(Ljava/lang/Object;)V
+# gaps1165 top3: sprite pixel test (SpriteContents since 1.19.3), jumpable vehicle (1.19.4), the running server's status text (a record since 1.19.4),
+# template processing with a plain level accessor (a server one since 1.19.3), Quaternion's i/j/k/r fields (JOML x/y/z/w)
+net/minecraft/client/renderer/texture/TextureAtlasSprite	isTransparent	(III)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	spriteTransparent	-
+net/minecraft/client/player/LocalPlayer	isRidingJumpable	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	ridingJumpable	-
+net/minecraft/network/protocol/status/ServerStatus	setDescription	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	statusDescription	-
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	processBlockInfos	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/List;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)Ljava/util/List;	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192.serverAccessor@0,1,2,3,4,5	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/List;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;)Ljava/util/List;
+org/joml/Quaternionf	$get$i	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	quaternionI	(Lorg/joml/Quaternionf;)F
+org/joml/Quaternionf	$set$i	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setQuaternionI	(Lorg/joml/Quaternionf;F)V
+org/joml/Quaternionf	$get$j	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	quaternionJ	(Lorg/joml/Quaternionf;)F
+org/joml/Quaternionf	$set$j	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setQuaternionJ	(Lorg/joml/Quaternionf;F)V
+org/joml/Quaternionf	$get$k	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	quaternionK	(Lorg/joml/Quaternionf;)F
+org/joml/Quaternionf	$set$k	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setQuaternionK	(Lorg/joml/Quaternionf;F)V
+org/joml/Quaternionf	$get$r	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	quaternionR	(Lorg/joml/Quaternionf;)F
+org/joml/Quaternionf	$set$r	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setQuaternionR	(Lorg/joml/Quaternionf;F)V
+# Forge's ScrollPanel.drawGradientRect drew with a PoseStack until Forge 47 (a mod's panel calls it for its own background): the GuiGraphics form
+net/neoforged/neoforge/client/gui/widget/ScrollPanel	drawGradientRect	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4,5,6	(Lnet/minecraft/client/gui/GuiGraphics;IIIIII)V

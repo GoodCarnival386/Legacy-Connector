@@ -31,6 +31,22 @@ public class WeightedList1165<U> {
         return WeightedEntry.codec(codec).listOf().xmap(WeightedList1165::new, l -> l.entries);
     }
 
+    /**
+     * 1.16's {@code GateBehavior.behaviors} (a {@code WeightedList} then, a private {@code ShufflingList} since 1.17), read by a mod that walks a
+     * brain's behaviours: the gate's behaviours with their weights. A copy: adding to it does not change the gate (the mods that read it only list).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static WeightedList1165 gateBehaviors(net.minecraft.world.entity.ai.behavior.GateBehavior<?> gate) {
+        WeightedList1165 out = new WeightedList1165();
+        net.minecraft.world.entity.ai.behavior.ShufflingList<?> list = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(
+                net.minecraft.world.entity.ai.behavior.GateBehavior.class, (net.minecraft.world.entity.ai.behavior.GateBehavior) gate, "behaviors");
+        if (list == null) return out;
+        List<net.minecraft.world.entity.ai.behavior.ShufflingList.WeightedEntry<?>> entries = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(
+                net.minecraft.world.entity.ai.behavior.ShufflingList.class, (net.minecraft.world.entity.ai.behavior.ShufflingList) list, "entries");
+        for (net.minecraft.world.entity.ai.behavior.ShufflingList.WeightedEntry<?> e : entries) out.add(e.getData(), e.getWeight());
+        return out;
+    }
+
     public WeightedList1165<U> add(U data, int weight) {
         entries.add(new WeightedEntry<>(data, weight));
         return this;
