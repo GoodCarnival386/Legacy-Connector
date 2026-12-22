@@ -71,18 +71,19 @@ class LegacyDeserializationLimitsTest {
     @Test
     void deepNestingIsRefused() throws Exception {
         byte[][] out = new byte[1][];
-        // a stack large enough to write it, whatever the test thread's is
+        Throwable[] refused = new Throwable[1];
+        // a stack large enough to write and to read it up to the limit, whatever the test thread's is
         Thread writer = new Thread(null, () -> {
             try {
                 out[0] = write(nested(600));
+                refused[0] = assertThrows(InvalidClassException.class, () -> read(out[0]));
             } catch (IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
         }, "writer", 64L << 20);
         writer.start();
         writer.join();
-        byte[] deep = out[0];
-        assertThrows(InvalidClassException.class, () -> read(deep));
+        assertNotNull(refused[0]);
     }
 
     @Test

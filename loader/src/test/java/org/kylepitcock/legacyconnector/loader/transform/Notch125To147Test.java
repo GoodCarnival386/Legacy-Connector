@@ -356,4 +356,33 @@ class Notch125To147Test {
         List<String> m = members(classes.get("Caller2"));
         assertTrue(m.contains("SomeMinecart.setCollisionHandler(Lnet/minecraftforge/common/IMinecartCollisionHandler;)V"), m.toString());
     }
+
+    /** ModLoaderMP of 1.0 and 1.1: a mod class extending BaseModMp is a BaseMod, so all its capitalised hooks and the capitalised ModLoaderMp statics are renamed. */
+    @Test
+    void modLoaderMpModsKeepTheirHooks() throws IOException {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod_Mp", null, "BaseModMp", new String[] {"ISpawnable"});
+        for (String[] h : new String[][] {{"ModsLoaded", "()V"}, {"HandlePacket", "(LPacket230ModLoader;)V"}, {"OnTickInGame", "(Lnet/minecraft/server/MinecraftServer;)V"}}) {
+            MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, h[0], h[1], null, null);
+            mv.visitCode();
+            if (h[0].equals("ModsLoaded")) {
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "ModLoaderMp", "Init", "()V", false);
+                mv.visitVarInsn(Opcodes.ALOAD, 0);
+                mv.visitInsn(Opcodes.ICONST_1);
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "ModLoaderMp", "RegisterGUI", "(LBaseModMp;I)V", false);
+            }
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(0, 0);
+            mv.visitEnd();
+        }
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put("mod_Mp", cw.toByteArray());
+        Notch125To147.apply(client(), NotchNames.get("1.4.7"), classes);
+        String m = members(classes.get("mod_Mp")).toString();
+        assertTrue(m.contains("decl modsLoaded()V"), m);
+        assertTrue(m.contains("decl handlePacket(Lnet/minecraft/src/Packet230ModLoader;)V"), m);
+        assertTrue(m.contains("decl onTickInGame(Lnet/minecraft/server/MinecraftServer;)Z"), "the shim shaped hook: " + m);
+        assertTrue(m.contains("initialize()V") && m.contains("registerGUI(Lnet/minecraft/src/BaseModMp;I)V"), m);
+        assertEquals("net/minecraft/src/ISpawnable", new org.objectweb.asm.ClassReader(classes.get("mod_Mp")).getInterfaces()[0]);
+    }
 }

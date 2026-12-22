@@ -27,7 +27,7 @@ SUITES_DIR="${VERIFY_SUITES_DIR:-tools/dev/verify/suites}"  # (tools/dev/owed_ch
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
 AUTOSTOP="${AUTOSTOP:-700}"
-SEARCH="${SEARCH_EXTRA:-} test-mods-launch test-mods-172 test-mods-1102 test-mods-194 test-mods-189 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 test-mods-1152 test-mods-1144 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
+SEARCH="${SEARCH_EXTRA:-} test-mods-launch test-mods-172 test-mods-1102 test-mods-194 test-mods-189 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 test-mods-1152 test-mods-1144 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5 test-mods-mcarchive/1.3.2 test-mods-mcarchive/1.1 test-mods-mcarchive/1.0"
 # read-only jar folders outside the checkout (absolute): ATM 9 holds the 1.20.1 mods, ATM 10 the native 1.21.1 libraries a 1.20.1 mod needs (suite lines `lib <fragment>`)
 # (on a machine without them the 1.20.1 corpus folder of the main checkout is used; a suite whose jars are absent reports MISSING per jar)
 ATM9_SET="${ATM9_MODS:-}"; ATM10_SET="${ATM10_MODS:-}"
@@ -238,8 +238,8 @@ for s in "${names[@]}"; do
   if [ -n "$setup" ]; then echo "  SETUP: ambiguous jar pick, or a pinned jar absent while another build of it is there, for:$setup (see the NOTE lines above; fix the suite file or the jar folders)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"${setup# }\"}"; continue; fi
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 
-  # Minecraft 1.2.5 is on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
-  extra=(); for e in "${jars[@]}"; do [ "${e%%|*}" = "1.2.5" ] && extra=("-Pmappings125"); done
+  # Minecraft 1.0, 1.1, 1.2.5 and 1.3.2 are on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
+  extra=(); for e in "${jars[@]}"; do case "${e%%|*}" in 1.0|1.1|1.2.5|1.3.2) extra=("-Pmappings125");; esac; done
   # VERIFY_JOBS=N: up to N suites at once, each with its own server slot and port (only where there is memory for N servers).
   # A suite that needs a Gradle run of its own (1.2.5) runs alone: stopping a Gradle-started server stops every server of this checkout.
   if [ "$JOBS" -gt 1 ] && [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
