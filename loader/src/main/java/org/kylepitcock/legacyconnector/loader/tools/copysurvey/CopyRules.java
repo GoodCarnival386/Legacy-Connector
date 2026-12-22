@@ -570,7 +570,7 @@ final class CopyRules {
             fieldKey = declaring(f.owner, f.name + ":" + f.desc, true);
         }
         if (fieldKey == null) return null;
-        if (x instanceof FieldInsnNode && !write && ownState(fieldKey)) return "the shim object keeps its state elsewhere, not only in " + legacy(fieldKey);
+        if (x instanceof FieldInsnNode && ownState(fieldKey)) return "the shim object keeps its state elsewhere, not only in " + legacy(fieldKey);
         if (write) return liveness.read(fieldKey) == 'R' ? null : "nothing reads the shim's " + legacy(fieldKey);
         char written = liveness.written(fieldKey);
         if (written == 'W') return null;
@@ -581,7 +581,7 @@ final class CopyRules {
     }
 
     /**
-     * A field that was private, in a hand-written class that also has instance fields the old class did not have: such an object is often a view of a modern one and
+     * A field that was not public, in a hand-written class that also has instance fields the old class did not have: such an object is often a view of a modern one and
      * leaves its old-looking fields empty then, so only the shim's own methods know the answer.
      */
     private boolean ownState(String fieldKey) {
@@ -594,7 +594,7 @@ final class CopyRules {
         boolean hidden = false; // by the old access: the build widens the shim's
         for (FieldNode f : was.fields) {
             before.add(f.name);
-            hidden |= (f.name + ":" + f.desc).equals(fieldKey.substring(dot + 1)) && (f.access & Opcodes.ACC_PRIVATE) != 0;
+            hidden |= (f.name + ":" + f.desc).equals(fieldKey.substring(dot + 1)) && (f.access & Opcodes.ACC_PUBLIC) == 0;
         }
         if (!hidden) return false;
         for (Map.Entry<String, Integer> f : c.fields.entrySet()) {

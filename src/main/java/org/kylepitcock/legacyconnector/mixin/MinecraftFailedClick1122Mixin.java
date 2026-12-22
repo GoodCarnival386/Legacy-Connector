@@ -8,11 +8,13 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
+import org.kylepitcock.legacyconnector.mixinplugin.ReportUnapplied;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.FailedClick1122;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** A 1.12.2 item that answers a click on a block with FAIL still gets its {@code onItemRightClick} ({@link FailedClick1122}). */
+/** A 1.12.2 item that answers a click on a block with FAIL still gets its {@code onItemRightClick} ({@link FailedClick1122}); not applied: a warning at the title screen. */
+@ReportUnapplied
 @Mixin(Minecraft.class)
 public abstract class MinecraftFailedClick1122Mixin {
     @WrapOperation(method = "startUseItem", at = @At(value = "INVOKE",

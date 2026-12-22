@@ -22,10 +22,28 @@ for s in "${steps[@]}"; do
   case "$s" in compile) tasks+=(compileJava);; index) tasks+=(generateShimIndex);; check) tasks+=(check);; *) echo "unknown step $s"; echo "gate: FAILED (unknown step $s)"; exit 2;; esac
 done
 start=$(date +%s)
+# The 1.0, 1.1, 1.2.5 and 1.3.2 tests need the generated name tables and skip themselves without them. The tables (inputs are downloaded once) are made first:
+# without them the gate still runs and says so. -PtestTables puts them on the test classpath only, so no jar the gate leaves behind holds them.
+flags=(); tables=
+if [[ " ${steps[*]} " == *" check "* ]]; then
+  if ./gradlew :loader:genMappings125 :loader:genMappings11 :loader:genMappings10 -q --no-build-cache >> "$LOG" 2>&1; then
+    flags=(-PtestTables); tables="1.0 to 1.3.2 name tables: ready ($(( $(date +%s) - start )) s)"
+  else
+    tables="WARNING: no 1.0 to 1.3.2 name tables (loader does not compile, or maven.ornithemc.net not reachable; see $LOG): the tests of those versions are SKIPPED"
+  fi
+  echo "gate: $tables"
+fi
+# "; N tests skipped (Class n, ...)" from the test reports, for the summary line: a test skips itself when its table or its local jars are missing
+skipped() {
+  [[ " ${steps[*]} " == *" check "* ]] || return 0
+  cat build/test-results/*/*.xml loader/build/test-results/*/*.xml 2>/dev/null | grep '<testsuite ' | sed -E 's/.* name="([^"]*)".* skipped="([0-9]+)".*/\1 \2/' |
+    awk '$2 > 0 { n += $2; c = $1; sub(/.*\./, "", c); l = l (l ? ", " : "") c " " $2 } END { if (n) printf "; %d test(s) skipped, usually for a missing table or local jar (%s)", n, l; else printf "; no test skipped" }'
+}
 # --no-build-cache: the loader tests read ../build/classes without declaring it (a cached result could be stale), and the shared cache's lock is
 # held by whichever other worktree's Gradle uses it, which failed gates that had nothing wrong
-if ./gradlew "${tasks[@]}" --continue -q --no-build-cache >> "$LOG" 2>&1; then
-  echo "gate ${steps[*]}: ok ($(( $(date +%s) - start )) s)"
+if ./gradlew "${tasks[@]}" "${flags[@]}" --continue -q --no-build-cache >> "$LOG" 2>&1; then
+  echo "gate ${steps[*]}: ok ($(( $(date +%s) - start )) s)$(skipped)"
+  [ -z "$tables" ] || [ ${#flags[@]} -gt 0 ] || echo "gate: $tables"
   echo "gate: ok"
   exit 0
 fi

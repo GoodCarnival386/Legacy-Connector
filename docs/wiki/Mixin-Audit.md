@@ -67,6 +67,8 @@ the style Lithium coexists with; re-run `tools/dev/agent-tasks` probes when a Li
   (`StateHolder.values/neighbours`, `BlockStateBase` caches, `ClientLanguage.storage` contents, registry maps, chunk render classes): read through public accessors.
 * No `@Redirect`: use `@WrapOperation` (`@WrapWithCondition`, `@ModifyExpressionValue`). Prefer `INVOKE` targets with an `ordinal` only when needed.
 * Give an injector that carries an optional feature `require = 0` and a line in the Javadoc saying what silently stops working; keep core features at the default.
+* The self check takes an optional injector whose call is missing from the target for a guard with nothing to hook and does not warn. When the target is always
+  there in an unmodified game, add `@ReportUnapplied` to the mixin class: then it warns.
 * Offline check: `tools/dev/gate.sh` compiles, and `tools/dev/agent-tasks` probes load every target. To compare against a new perf mod, extract its mixin config
   and diff the `method`/`at` pairs against the table below (the scan used for this page parsed the class files of every `*.mixins.json`).
 
