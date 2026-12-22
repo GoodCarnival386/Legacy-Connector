@@ -302,4 +302,25 @@ public final class WorldMembers1182 {
             String[] namespaces) {
         return net.minecraft.server.packs.repository.ServerPacksSource.createVanillaPackSource();
     }
+
+    /** 1.18's {@code Entity.getPacketCoordinates()}: the position the movement packets count from (1.19: the position codec's base). */
+    public static net.minecraft.world.phys.Vec3 packetCoordinates(net.minecraft.world.entity.Entity entity) {
+        return entity.getPositionCodec().getBase();
+    }
+
+    public static void setPacketCoordinates(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 position) {
+        entity.getPositionCodec().setBase(position);
+    }
+
+    /** {@code MultifaceBlock.canSpread(state, level, pos, face)} (glow lichen): 1.19 asks the block's spreader. */
+    public static boolean multifaceCanSpread(net.minecraft.world.level.block.MultifaceBlock block, BlockState state, BlockGetter level, BlockPos pos,
+            net.minecraft.core.Direction face) {
+        return block.getSpreader().canSpreadInAnyDirection(state, level, pos, face);
+    }
+
+    /** {@code MultifaceBlock.spreadFromFaceTowardRandomDirection(...)}: whether it spread. */
+    public static boolean multifaceSpread(net.minecraft.world.level.block.MultifaceBlock block, BlockState state, net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos, net.minecraft.core.Direction face, java.util.Random random, boolean postProcess) {
+        return block.getSpreader().spreadFromFaceTowardRandomDirection(state, level, pos, face, Random1182.source(random), postProcess).isPresent();
+    }
 }

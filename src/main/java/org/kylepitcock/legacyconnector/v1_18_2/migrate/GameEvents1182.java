@@ -35,4 +35,9 @@ public final class GameEvents1182 {
     public static void entityGameEvent(Entity self, GameEvent event, BlockPos pos) {
         HolderCompat.gameEvent(self.level(), self, event, pos);
     }
+
+    /** Forge 37 to 40's {@code VanillaGameEvent.getEventPosition()}: the block; Forge 41 answers the exact position. */
+    public static BlockPos eventPosition(net.neoforged.neoforge.event.VanillaGameEvent event) {
+        return BlockPos.containing(event.getEventPosition());
+    }
 }

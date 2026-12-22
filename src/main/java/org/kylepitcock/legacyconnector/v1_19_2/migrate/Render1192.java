@@ -240,4 +240,9 @@ public final class Render1192 {
     public static int zero(Object self) {
         return 0;
     }
+
+    /** {@code TextureAtlasSprite.getUniqueFrames()}: 1.19.3 moved it to the sprite's contents. */
+    public static java.util.stream.IntStream getUniqueFrames(TextureAtlasSprite sprite) {
+        return sprite.contents().getUniqueFrames();
+    }
 }
