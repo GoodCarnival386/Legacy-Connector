@@ -68,4 +68,8 @@ library a server does not have, and Sneaky Pipes on the missing BuildCraft.
 - Jar mods and anything that needs patched game classes are not hosted.
 - Release candidates use a different obfuscation; the tables are exact for 1.1, the 1.0.0 client and the 1.0.1 server only.
 - Client builds on a dedicated server: what they do through `Minecraft` fails there, as it did then. A dedicated server wants the server build of the mod.
+- Player API of 1.0 to 1.4.7 replaced the client player class. Its accessors and `super...` calls work on the layer's player (`v1_6_4/facade`, since 2026-12-22), its hooks
+  (`PlayerBase` callbacks) are not run and `getPlayerBase` finds none: Smart Moving links and the player moves as in the unmodified game.
+- `Minecraft.setWorld(world, message, player)` moves the player on the integrated server, to the dimension the world's provider names. A dimension a mod keeps only in its own
+  table (ShockAhPI's `DimensionBase`) is not registered on the server, so its portal does nothing but log that.
 - No client test: rendering, GUIs and key binds are unchecked.
