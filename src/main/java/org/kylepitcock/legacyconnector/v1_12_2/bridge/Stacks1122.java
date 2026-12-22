@@ -455,6 +455,8 @@ public final class Stacks1122 {
     /** A stand-in's stack keeps the modern stack's component changes (enchantments, contents, names...) in its tag, so they come back unchanged. */
     private static void keepComponents(net.minecraft.world.item.ItemStack stack, ItemStack out) {
         var patch = stack.getComponentsPatch();
+        // the wear is the legacy stack's metadata, which legacy code changes: a second copy of it here put the old wear back
+        if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.getMetadata() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
         if (patch.isEmpty()) return;
         try {
             var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
