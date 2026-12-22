@@ -205,7 +205,7 @@ public final class ClientGui1122 {
                     && edit.mcc$sign().mcc$modern() != null
                     ? new net.minecraft.client.gui.screens.inventory.SignEditScreen(edit.mcc$sign().mcc$modern(), true, mc.isTextFilteringEnabled())
                     : null;
-            case "GuiScreenAdvancements" -> mc.player == null ? null
+            case "GuiScreenAdvancements", "GuiAchievements" -> mc.player == null ? null
                     : new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.player.connection.getAdvancements());
             case "GuiWinGame" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWinGame win ? win.mcc$modern() : null;
             case "GuiScreenBook" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenBook book ? book.mcc$modern() : null;

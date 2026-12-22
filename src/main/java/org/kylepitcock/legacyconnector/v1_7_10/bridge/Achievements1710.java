@@ -64,7 +64,8 @@ public final class Achievements1710 {
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "achievements/" + Ids.normalizePath(statId));
     }
 
-    private static ResourceLocation pageRoot(String page) {
+    /** The advancement that is the tab of an achievement page. */
+    public static ResourceLocation pageRoot(String page) {
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "achievements/page_" + Ids.normalizePath(page).replace('/', '_'));
     }
 
