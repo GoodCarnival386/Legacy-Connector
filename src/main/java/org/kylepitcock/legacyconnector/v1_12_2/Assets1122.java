@@ -2922,6 +2922,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$chooser(item) == null) return false;
         var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$choices(item);
         if (variants.isEmpty()) return false;
+        // models chosen by metadata: a base model without a file (a blockstate variant, an OBJ) is built by the ordinary path
+        if (base != null && legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item) == null && !base.getNamespace().equals("minecraft")
+                && !modelExists(Ids.namespace(base.getNamespace()), "item/" + Ids.normalizePath(base.getPath()))) return false;
         JsonArray overrides = new JsonArray();
         String fallback = null;
         for (int i = 0; i < variants.size(); i++) {

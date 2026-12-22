@@ -148,23 +148,29 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
     public static synchronized ItemMeshDefinition mcc$chooser(Item item) {
         ItemMeshDefinition mesh = MESH.get(item);
         if (mesh != null) return mesh;
-        var models = mcc$unlistedModels(item);
+        var models = mcc$modelsByMeta(item);
         return models.isEmpty() ? null : stack -> models.get(stack.getMetadata());
     }
 
-    /** The models {@link #mcc$chooser} chooses from, in the order its results are numbered in. */
+    /** The models {@link #mcc$chooser} chooses from, in the order its results are numbered in (metadata 0's among them: a wrapper keeps only its choices' own overrides). */
     public static synchronized java.util.List<ResourceLocation> mcc$choices(Item item) {
         if (MESH.get(item) != null) return mcc$variantList(item);
         java.util.List<ResourceLocation> out = new java.util.ArrayList<>();
-        for (ModelResourceLocation m : mcc$unlistedModels(item).values()) if (!out.contains(m)) out.add(m);
+        for (ModelResourceLocation m : mcc$modelsByMeta(item).values()) if (!out.contains(m)) out.add(m);
         return out;
     }
 
-    private static it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation> mcc$unlistedModels(Item item) {
+    /** The models registered per metadata, by metadata; empty when each belongs to an item of its own here. */
+    private static it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation> mcc$modelsByMeta(Item item) {
         // a damageable item shows metadata 0's model whatever its damage (ItemModelMesher.getMetadata); an ItemBlock's models follow its block
         if (item == null || item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock || item.getMaxDamage() > 0) return it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap();
         item.mcc$initDelegate();
-        return mcc$unlisted(LOCATIONS.get(item.delegate), meta -> org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.hasVariant(item, meta));
+        var registered = LOCATIONS.get(item.delegate);
+        if (mcc$unlisted(registered, meta -> org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.hasVariant(item, meta)).isEmpty())
+            return it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap();
+        var models = new it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap<ModelResourceLocation>();
+        for (var e : registered.int2ObjectEntrySet()) if (e.getValue() != null) models.put(e.getIntKey(), e.getValue());
+        return models;
     }
 
     /** The registered models of the metadata values that are not {@code listed} and look different from metadata 0. */
