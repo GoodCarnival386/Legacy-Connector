@@ -56,6 +56,8 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
 - **Render types with no shape.** 1.7.10's dispatcher drew 0 to 41 itself and sent every other id to FML's handlers, which drew nothing without one:
   so a negative type other than -1 (Wintercraft's snow globe uses -2) is a block only its tile entity renderer draws, like -1, not a cube.
 - Handler quads of one colour get modern face shading and ambient occlusion (1.7.10's baked-in face shade is divided out).
+- **Models larger than their block** (a two block high machine) are smooth-lit from the nearest corner of their own cell (`CellLight`, legacy blocks only). The
+  game extrapolates past the cell, which overflowed the brightness and drew the top black; Forge's own light pipeline of 1.12.2 kept it in range.
 - The Tessellator keeps 1.7.10's `color` (ABGR) and `brightness` fields current, and `RenderBlocks` records each untinted face's shade in `color`: mods read
   them by reflection to cache lighting (AE2's cable bus parts restore the cached colour per face; an unreadable field drew them black).
 - **Threads:** the emulated GL state (`RenderContext.State`: frames, colour, bound texture, enables, blend and depth state, matrix modes, glBegin vertices,
