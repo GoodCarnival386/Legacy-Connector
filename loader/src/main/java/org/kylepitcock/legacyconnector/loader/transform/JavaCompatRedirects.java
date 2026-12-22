@@ -375,6 +375,17 @@ public final class JavaCompatRedirects {
                 new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append", "(I)Ljava/lang/StringBuilder;", false));
         INVOKES.put("java/lang/StringBuilder.append(S)Ljava/lang/StringBuilder;",
                 new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append", "(I)Ljava/lang/StringBuilder;", false));
+        // LWJGL 3.3.4+ declares memFree per buffer type; the game's 3.3.3 has the one for every Buffer
+        for (String buffer : new String[] {"Byte", "Short", "Char", "Int", "Long", "Float", "Double"}) {
+            INVOKES.put("org/lwjgl/system/MemoryUtil.memFree(Ljava/nio/" + buffer + "Buffer;)V",
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/system/MemoryUtil", "memFree", "(Ljava/nio/Buffer;)V", false));
+        }
+        // Guava: HostAndPort.getHostText() is getHost() since 20, closeQuietly(Closeable) lost its overload for output streams in 16
+        rename("com/google/common/net/HostAndPort", "getHostText", "()Ljava/lang/String;", "getHost");
+        staticToStatic("com/google/common/io/Closeables", "closeQuietly", "(Ljava/io/Closeable;)V", COMPAT + "GuavaCompat", "closeQuietly");
+        // JNA 3 (Minecraft up to 1.12) passed the hook's lParam as a Pointer, JNA 4+ as LPARAM
+        virtualToStatic("com/sun/jna/platform/win32/User32", "CallNextHookEx", "(Lcom/sun/jna/platform/win32/WinUser$HHOOK;I"
+                + "Lcom/sun/jna/platform/win32/WinDef$WPARAM;Lcom/sun/jna/Pointer;)Lcom/sun/jna/platform/win32/WinDef$LRESULT;", COMPAT + "JnaCompat");
         // fastutil 8: ObjectCollection.rem(Object) is gone (remove(Object) has the same meaning on an object list)
         rename("it/unimi/dsi/fastutil/objects/ObjectArrayList", "rem", "(Ljava/lang/Object;)Z", "remove");
         // authlib 6: joinServer takes the profile id, hasJoinedServer the profile name (both threw the same AuthenticationException)
@@ -449,6 +460,11 @@ public final class JavaCompatRedirects {
             "io/netty/util/AttributeKey", "valueOf",
             // LWJGL 2 -> 3: new PointerBuffer(ByteBuffer) -> PointerBuffer.create(ByteBuffer) (GTNH Lib's MemoryStack)
             "org/lwjgl/PointerBuffer", "create");
+
+    /** Library constructors with other parameters today: owner + descriptor -> factory in LibraryCompat. */
+    private static final Map<String, String> LIBRARY_CONSTRUCTORS = Map.of(
+            // Gson before 2.10: LinkedTreeMap(comparator), now with a flag for null values
+            "com/google/gson/internal/LinkedTreeMap(Ljava/util/Comparator;)V", "linkedTreeMap");
 
     private static void staticToStatic(String owner, String name, String desc, String target, String targetName) {
         INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, target, targetName, desc, false));
@@ -612,6 +628,13 @@ public final class JavaCompatRedirects {
                             count++;
                         }
                     } else if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>")
+                            && LIBRARY_CONSTRUCTORS.containsKey(call.owner + call.desc)) {
+                        AbstractInsnNode replaced = rewriteConstructor(insns, call, LIBRARY_CONSTRUCTORS.get(call.owner + call.desc), COMPAT + "LibraryCompat");
+                        if (replaced != null) {
+                            insn = replaced;
+                            count++;
+                        }
+                    } else if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>")
                             && CONSTRUCTOR_FACTORIES.containsKey(call.owner) && !node.name.equals(call.owner)) {
                         // new Stopwatch(...) -> Stopwatch.createUnstarted(...), new AttributeKey(n) -> AttributeKey.valueOf(n)
                         AbstractInsnNode replaced = rewriteConstructor(insns, call, CONSTRUCTOR_FACTORIES.get(call.owner));
@@ -620,6 +643,12 @@ public final class JavaCompatRedirects {
                             count++;
                         }
                     }
+                } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field && field.getOpcode() == Opcodes.GETSTATIC
+                        && field.owner.equals("com/sun/jna/Pointer") && field.name.equals("SIZE") && field.desc.equals("I")) {
+                    // JNA 5 keeps the pointer size on Native only
+                    field.owner = "com/sun/jna/Native";
+                    field.name = "POINTER_SIZE";
+                    count++;
                 } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field && field.getOpcode() == Opcodes.GETSTATIC
                         && field.owner.equals("com/mojang/authlib/Agent")) {
                     // authlib 6 has no Agent; the value is only passed to the (redirected) lookup calls, which ignore it.
