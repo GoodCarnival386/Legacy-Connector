@@ -13,6 +13,7 @@ net/minecraft/client/resources/Resource	net/minecraft/client/resources/IResource
 net/minecraft/client/resources/data/MetadataSection	net/minecraft/client/resources/data/IMetadataSection
 net/minecraft/client/resources/data/MetadataSerializer	net/minecraft/client/resources/data/IMetadataSerializer
 net/minecraft/client/renderer/tileentity/TileEntityRenderer	net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher
+net/minecraft/client/renderer/ChestItemRenderHelper	net/minecraft/client/renderer/tileentity/TileEntityRendererChestHelper
 net/minecraft/client/renderer/entity/RenderFallingSand	net/minecraft/client/renderer/entity/RenderFallingBlock
 net/minecraft/client/multiplayer/NetClientHandler	net/minecraft/client/network/NetHandlerPlayClient
 net/minecraft/client/settings/EnumOptions	net/minecraft/client/settings/GameSettings$Options
