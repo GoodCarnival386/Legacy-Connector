@@ -90,16 +90,6 @@ public final class GuavaCompat {
 
     private static final java.util.Map<ClassLoader, com.google.common.reflect.ClassPath> CLASS_PATHS = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** {@code Closeables.closeQuietly(Closeable)}: closes it (null: nothing to do); an I/O error while closing is logged, not thrown. */
-    public static void closeQuietly(java.io.Closeable closeable) {
-        if (closeable == null) return;
-        try {
-            closeable.close();
-        } catch (java.io.IOException e) {
-            com.mojang.logging.LogUtils.getLogger().warn("[LegacyConnector/Guava] IOException while closing {}", closeable.getClass().getName(), e);
-        }
-    }
-
     /**
      * {@code ClassPath.from(loader)} as Guava 15 behaved on LaunchWrapper's URLClassLoader: Guava only scans URLClassLoaders (and
      * the system loader's java.class.path), and the module class loaders mods run in are neither, so Logistics Pipes found no

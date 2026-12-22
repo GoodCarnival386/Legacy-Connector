@@ -181,8 +181,6 @@ public final class JavaCompatRedirects {
         // Guava 21 (1.12.2): ValueGraph.edgeValue returned the value (absent: an exception); Guava 23 made it return an Optional.
         virtualToStatic("com/google/common/graph/ValueGraph", "edgeValue", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", COMPAT + "GuavaCompat");
         virtualToStatic("com/google/common/base/Stopwatch", "elapsedTime", "(Ljava/util/concurrent/TimeUnit;)J", COMPAT + "GuavaCompat");
-        // Guava 16 to 18 dropped the general form (only the InputStream and Reader ones are left)
-        staticToStatic("com/google/common/io/Closeables", "closeQuietly", "(Ljava/io/Closeable;)V", COMPAT + "GuavaCompat", "closeQuietly");
         // Guava scans only URLClassLoaders; mods run in module class loaders (Logistics Pipes finds its packets this way).
         staticToStatic("com/google/common/reflect/ClassPath", "from", "(Ljava/lang/ClassLoader;)Lcom/google/common/reflect/ClassPath;", COMPAT + "GuavaCompat", "classPathFrom");
         // Guava 26 turned the CharMatcher constants (WHITESPACE, DIGIT, ...) into factory methods (see CHAR_MATCHER_CONSTANTS).
