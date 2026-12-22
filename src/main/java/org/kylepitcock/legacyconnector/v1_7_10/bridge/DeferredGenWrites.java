@@ -620,6 +620,15 @@ public final class DeferredGenWrites {
 
     /** Changes what waits for a chunk; {@code change} answers whether it could. */
     private static boolean queue(ServerLevel level, long key, java.util.function.Predicate<Waiting> change) {
+        return queue(level, key, change, true);
+    }
+
+    /**
+     * @param look whether to look at once if the chunk is loaded already. Not for writes that were just looked at and wait for a chunk beside theirs
+     * ({@link #waitsForNeighbour}): their own chunk is loaded, so the next look put them back and asked for another one, without end. The server
+     * thread runs its tasks before the levels' chunk tasks, so no chunk was finished any more, the one they waited for included.
+     */
+    private static boolean queue(ServerLevel level, long key, java.util.function.Predicate<Waiting> change, boolean look) {
         listen();
         boolean[] is = {false, false};
         PENDING.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).compute(key, (k, w) -> {
@@ -639,7 +648,7 @@ public final class DeferredGenWrites {
         });
         VERSION.incrementAndGet();
         // the chunk may be loaded already (generated earlier): place the blocks on the server thread, once the populator is done
-        if (is[0]) {
+        if (is[0] && look) {
             later(level, () -> {
                 if (level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null) apply(level, key);
             });
@@ -880,6 +889,11 @@ public final class DeferredGenWrites {
         return attaches == null || !attaches.remove(w.pos, w.attach);
     }
 
+    /** A block that has to wait for a chunk beside its own goes back to what waits for its chunk, until that one loads. */
+    static void putBack(ServerLevel level, long key, int x, int y, int z, int value, int source) {
+        queue(level, key, w -> merge(w, x, y, z, value, source, true, true), false);
+    }
+
     private static void apply(ServerLevel level, long key) {
         Waiting waiting = take(level, key);
         if (waiting == null) return;
@@ -892,7 +906,7 @@ public final class DeferredGenWrites {
                 // a block on a chunk border whose neighbouring chunk is not loaded (onPlace of hoppers, rails, redstone reads the
                 // neighbours, and waits on the main thread for that chunk): wait for the neighbour's load instead
                 if (waitsForNeighbour(level, pos, key)) {
-                    queue(level, key, w -> merge(w, x, y, z, value, source, true, true));
+                    putBack(level, key, x, y, z, value, source);
                     return;
                 }
                 BlockState current = value < 0 ? level.getBlockState(pos) : null;
@@ -907,7 +921,7 @@ public final class DeferredGenWrites {
         for (Write w : waiting.others) {
             try {
                 if (waitsForNeighbour(level, w.pos, key)) {
-                    queue(level, w, key);
+                    queue(level, key, there -> there.others.add(w), false);
                     continue;
                 }
                 if(w.durable!=0){applyIntercepted(level,level,w,key);continue;}
