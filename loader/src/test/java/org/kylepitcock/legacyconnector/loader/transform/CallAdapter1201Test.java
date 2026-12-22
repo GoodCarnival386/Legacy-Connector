@@ -282,6 +282,18 @@ class CallAdapter1201Test implements Opcodes {
         assertEquals(CallAdapter1201.Conv.TO_HOLDER, CallAdapter1201.fieldConv(old, now, false, l));
     }
 
+    /** A record's {@code Supplier<Attribute> attribute()} that answers the holder now: the mod calls get() on it, so the bare value fails the cast. */
+    @Test
+    void aSupplierThatBecameAHolderIsASupplierAgain() {
+        var l = lookup(Map.of("lib/Container.attribute", List.of("()" + HOLDER), "lib/Container.use", List.of("(Ljava/util/function/Supplier;)V")), Set.of());
+        var p = CallAdapter1201.plan(call(INVOKEVIRTUAL, "lib/Container", "attribute", "()Ljava/util/function/Supplier;"), l);
+        assertNotNull(p);
+        assertEquals(CallAdapter1201.Conv.HOLDER_SUPPLIER, p.ret());
+        p = CallAdapter1201.plan(call(INVOKEVIRTUAL, "lib/Container", "use", "(" + HOLDER + ")V"), l);
+        assertNotNull(p);
+        assertEquals(CallAdapter1201.Conv.HOLDER_SUPPLIER, p.args().get(0).conv());
+    }
+
     @Test
     void aNameOrKeyIsNeverWrappedIntoAHolder() {
         var l = lookup(Map.of("net/minecraft/Foo.m", List.of("(" + HOLDER + ")V")), Set.of());

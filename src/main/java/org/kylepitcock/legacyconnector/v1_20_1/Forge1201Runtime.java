@@ -161,6 +161,10 @@ public final class Forge1201Runtime {
         // Forge 1.19.2/1.20.1 code that rewrote every item's enchantment level answers (IForgeItem defaults): NeoForge's level event runs it
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantLevelHooks::onGetLevel);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.compat.ForgeItemDelegates1201.install());
+        // after every mod's data components and before any item: the tag keys those components replaced
+        modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
+            if (e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_20_1.compat.ModTagKeys1201.install();
+        });
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_16_5.compat.ToolInfusionLevels1165.install());
         // 1.14.4 and 1.13.2 blocks answer themselves whether they hide their neighbours
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144::apply));

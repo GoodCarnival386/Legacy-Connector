@@ -60,6 +60,18 @@ Not compiled, not run.
 
 Beta break speed already starts from the changed speed.
 
+## Round 4: up to acc98f7bff, on batch18 38bb8b51d0
+
+20 commits, no conflict, merged unchanged. Not compiled, not run here.
+
+- Iron's Spells: classes in `v1_20_1/compat/ironsspells` are reached only from table rows, which are off while the 1.20.1 jar is the translated fallback
+  (`Mc1201Tables.fallbackRoots`); `ModTagKeys1201` adds no key without the native component. Farmer's Delight is three rows of `mod-data-1201.tsv`, read only
+  with its native build.
+- Suppliers from holders, refmaps, easing names, named player renderers, game events and on-demand item models are in code every version from 1.14.4 to
+  1.20.1 passes (each stage chain ends in stage D). The tag key order and false flag changes concern only keys added through `ModTagKeys`.
+- `Set.of` of two old game events that are one now (ENTITY_ROAR and ENTITY_SHAKE, several of 1.18.2's) still throws "duplicate element". Left: no mod known.
+- The crash on NeoForge 21.1.235 that 1e0261745d names is in no issue, comment, attached log or note found. #719 only asks for support.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -70,6 +82,9 @@ Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-
 Round 2, client scenarios: `firework665`, `itemdata1201`, `itemdata1122-look`, `itemdata1710-look`, `mc1165-runtime-loot`, `copycats1182-sprite-parts`,
 `tc4-seethrough` (the gated culling mixins), `plustic1122-on-tinkers1710`, `plustic1122-traits-on-1710`, `tinkers1122-modifiers-on-1710`. By hand on a server:
 a world with 1.7.10 and 1.12.2 chunk loaders saved before 4a10034b05 keeps both versions' tickets.
+
+Round 4, client scenarios: `irons1201-addons-native` (needs the native Iron's Spells and the add-ons it lists), `voidscape1201-item-model-folders` with and
+without the performance mods. By hand: a Farmer's Delight cutting recipe of a 1.20.1 add-on on the native build.
 
 ```checks
 check: item-data-round
