@@ -23,24 +23,27 @@ import net.minecraft.world.item.ItemStack;
 public final class LegacyItemStackCodec {
     private LegacyItemStackCodec() {}
 
-    /** The 1.20.1 record: {@code {id, Count, tag?}}. */
-    private static final Decoder<ItemStack> OLD = RecordCodecBuilder.<ItemStack>create(i -> i.group(
-            BuiltInRegistries.ITEM.byNameCodec().fieldOf("id").forGetter(ItemStack::getItem),
-            Codec.INT.optionalFieldOf("Count", 1).forGetter(ItemStack::getCount),
-            CompoundTag.CODEC.optionalFieldOf("tag").forGetter(s -> Optional.ofNullable(ItemStackNbt.getTag(s)))
-    ).apply(i, LegacyItemStackCodec::stack));
+    /** Built on first use: a mod may read the codec while mixins are still being prepared, and this class must not load the registries then. */
+    private static final class Codecs {
+        /** The 1.20.1 record: {@code {id, Count, tag?}}. */
+        private static final Decoder<ItemStack> OLD = RecordCodecBuilder.<ItemStack>create(i -> i.group(
+                BuiltInRegistries.ITEM.byNameCodec().fieldOf("id").forGetter(ItemStack::getItem),
+                Codec.INT.optionalFieldOf("Count", 1).forGetter(ItemStack::getCount),
+                CompoundTag.CODEC.optionalFieldOf("tag").forGetter(s -> Optional.ofNullable(ItemStackNbt.getTag(s)))
+        ).apply(i, LegacyItemStackCodec::stack));
 
-    static final Codec<ItemStack> CODEC = Codec.of(ItemStack.OPTIONAL_CODEC, new Decoder<>() {
-        @Override
-        public <T> DataResult<Pair<ItemStack, T>> decode(DynamicOps<T> ops, T input) {
-            boolean old = ops.getMap(input).result().map(m -> m.get("Count") != null || m.get("tag") != null).orElse(false);
-            return old ? OLD.decode(ops, input) : ItemStack.OPTIONAL_CODEC.decode(ops, input);
-        }
-    });
+        private static final Codec<ItemStack> CODEC = Codec.of(ItemStack.OPTIONAL_CODEC, new Decoder<>() {
+            @Override
+            public <T> DataResult<Pair<ItemStack, T>> decode(DynamicOps<T> ops, T input) {
+                boolean old = ops.getMap(input).result().map(m -> m.get("Count") != null || m.get("tag") != null).orElse(false);
+                return old ? OLD.decode(ops, input) : ItemStack.OPTIONAL_CODEC.decode(ops, input);
+            }
+        });
+    }
 
     /** {@code ItemStack.CODEC} of 1.20.1. */
     public static Codec<ItemStack> legacyCodec() {
-        return CODEC;
+        return Codecs.CODEC;
     }
 
     private static ItemStack stack(Item item, int count, Optional<CompoundTag> tag) {
