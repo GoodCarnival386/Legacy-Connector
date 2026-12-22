@@ -1349,7 +1349,7 @@ class Mixin1201TargetRemapTest implements Opcodes {
         ClassNode rarity = mixin("m/RarityMixin", "net/minecraft/world/item/Item");
         h = handler(rarity, "hook", "(" + stack + cir + ")V", "getRarity");
         assertEquals(0, run(rarity).repair.dropped);
-        assertEquals("lc$getRarity(" + stack + ")Lnet/minecraft/world/item/Rarity;", selector(h));
+        assertEquals("lc$getRarity", selector(h));
     }
 
     /** An injector of another kind than {@code @Inject} at a call, for {@link #handler}'s method. */
@@ -1449,7 +1449,7 @@ class Mixin1201TargetRemapTest implements Opcodes {
     void aHookAtTheMapStacksTagStays() {
         String stack = NM + "world/item/ItemStack;", player = NM + "world/entity/player/Player;";
         ClassNode n = mixin("m/MapMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
-        MethodNode h = handler(n, "hook", "(" + player + stack + CI + ")V", "tickCarriedBy");
+        MethodNode h = handler(n, "hook", "(" + player + stack + CI + ")V", "tickCarriedBy(" + player + stack + ")V");
         AnnotationNode at = (AnnotationNode) ((List<?>) h.invisibleAnnotations.get(0).values.get(3)).get(0);
         at.values = new ArrayList<>(List.of("value", "INVOKE", "target", stack + "getTag()" + NM + "nbt/CompoundTag;"));
         Mixin1201.Stats st = run(n);

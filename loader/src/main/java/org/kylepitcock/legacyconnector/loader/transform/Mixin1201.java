@@ -985,6 +985,8 @@ final class Mixin1201 {
         if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
         int removed = 0;
         List<MethodNode> resigned = new ArrayList<>(), bridges = new ArrayList<>();
+        // asked before the overwritten method moves, which the bridge's call then no longer names
+        for (MethodNode m : node.methods) if (compilerBridge(node, m)) bridges.add(m);
         for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
             MethodNode m = it.next();
             AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
@@ -992,11 +994,10 @@ final class Mixin1201 {
             if (ow == null || ow.values != null && ow.values.contains("aliases")) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null) continue;
-            if (compilerBridge(node, m) && !lk.declared().contains(m.desc)) {
+            if (bridges.contains(m) && !lk.declared().contains(m.desc)) {
                 // javac copies @Overwrite to the bridge of a generic method: the target's own bridge calls the method that is overwritten. A forward the
                 // layer made from the target's bridge to this one would replace that and lead nowhere
                 it.remove();
-                bridges.add(m);
                 continue;
             }
             String why = null;
@@ -1033,6 +1034,7 @@ final class Mixin1201 {
             st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
         }
         for (MethodNode b : bridges) {
+            if (node.methods.contains(b)) continue;
             node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && m.name.equals(b.name) && calls(m, node.name, b.name, b.desc)
                     && idx.methods(targets.get(0), m.name).declared().contains(m.desc));
         }
