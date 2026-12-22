@@ -1,0 +1,55 @@
+package org.kylepitcock.legacyconnector.v1_15_2.migrate;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+
+/** Small members 1.14 and 1.15 share and later versions dropped (rows of forward/1.15.2/mc-calls.tsv, which 1.14.4 jars pass too). */
+public final class Shared1152 {
+    private Shared1152() {}
+
+    /** {@code template.placeInWorld(level, pos, settings)} and {@code placeInWorldChunk}: the settings' own random, block updates to clients (flag 2). */
+    public static void placeInWorld(StructureTemplate template, LevelAccessor level, BlockPos pos, StructurePlaceSettings settings) {
+        placeInWorld(template, level, pos, settings, 2);
+    }
+
+    public static boolean placeInWorld(StructureTemplate template, LevelAccessor level, BlockPos pos, StructurePlaceSettings settings, int flags) {
+        // a client level placed nothing useful in 1.15 either (the server's blocks replace it)
+        return level instanceof ServerLevelAccessor server && template.placeInWorld(server, pos, pos, settings, settings.getRandom(pos), flags);
+    }
+
+    /** {@code entity.getWaterHeight()}: how deep the entity stands in water. */
+    public static double waterHeight(Entity entity) {
+        return entity.getFluidHeight(FluidTags.WATER);
+    }
+
+    /** {@code biome.getTemperatureNoCache(pos)}: the temperature at a height. */
+    public static float temperature(Biome biome, BlockPos pos) {
+        return biome.getTemperature(pos);
+    }
+
+    /** {@code color.getTextureDiffuseColorBGR()}: 0xBBGGRR. */
+    public static int textureColor(DyeColor color) {
+        int rgb = color.getTextureDiffuseColor();
+        return (rgb & 0xFF) << 16 | rgb & 0xFF00 | rgb >> 16 & 0xFF;
+    }
+
+    /** The level of a feature placement as the type 1.14 and 1.15 features take ({@code Feature1165.level} answers 1.16's {@code WorldGenLevel}). */
+    public static net.minecraft.world.level.LevelAccessor level(net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<?> context) {
+        return context.level();
+    }
+
+    /** {@code Mth.colorMultiply(a, b)}: the product of two RGB colours, channel by channel. */
+    public static int colorMultiply(int a, int b) {
+        int red = (int) ((float) (a >> 16 & 255) * (float) (b >> 16 & 255) / 255.0F);
+        int green = (int) ((float) (a >> 8 & 255) * (float) (b >> 8 & 255) / 255.0F);
+        int blue = (int) ((float) (a & 255) * (float) (b & 255) / 255.0F);
+        return a & 0xFF000000 | red << 16 | green << 8 | blue;
+    }
+}
