@@ -198,7 +198,7 @@ public class BiomeDictionary {
         v("desert", h, d, sa);
         v("desert_hills", h, d, sa, hl);
         v("extreme_hills", m, hl);
-        v("extreme_hills_edge", m);
+        v("smaller_extreme_hills", m);
         v("extreme_hills_with_trees", m, f, sp);
         v("forest", f);
         v("forest_hills", f, hl);
@@ -210,11 +210,11 @@ public class BiomeDictionary {
         v("hell", Type.NETHER, h, d);
         v("sky", Type.END, c, d);
         v("void", Type.VOID);
-        v("ice_plains", c, sn, Type.WASTELAND);
+        v("ice_flats", c, sn, Type.WASTELAND);
         v("ice_mountains", c, sn, m);
         v("mushroom_island", Type.MUSHROOM);
         v("mushroom_island_shore", Type.BEACH, Type.MUSHROOM);
-        v("beach,stone_beach", Type.BEACH);
+        v("beaches,stone_beach", Type.BEACH);
         v("cold_beach", c, Type.BEACH, sn);
         v("jungle", h, w, de, ju);
         v("jungle_hills", h, w, de, ju, hl);
@@ -222,12 +222,12 @@ public class BiomeDictionary {
         v("birch_forest", f);
         v("birch_forest_hills", f, hl);
         v("roofed_forest", spk, de, f);
-        v("cold_taiga", c, co, f, sn);
-        v("cold_taiga_hills", c, co, f, sn, hl);
+        v("taiga_cold", c, co, f, sn);
+        v("taiga_cold_hills", c, co, f, sn, hl);
         v("redwood_taiga", c, co, f);
         v("redwood_taiga_hills", c, co, f, hl);
         v("savanna", h, sv, pl, sp);
-        v("savanna_plateau", h, sv, hl, sp);
+        v("savanna_rock", h, sv, hl, sp);
         v("mesa", me, sa);
         v("mesa_rock", me, sp, sa);
         v("mesa_clear_rock", me, sa);

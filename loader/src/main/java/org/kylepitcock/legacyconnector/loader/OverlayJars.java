@@ -180,7 +180,7 @@ public final class OverlayJars {
                         return new MethodVisitor(Opcodes.ASM9) {
                             @Override
                             public void visitMethodInsn(int opcode, String owner, String method, String descriptor, boolean itf) {
-                                if (ownJarCall(owner, method)) found[0] = true;
+                                if (ownJarCall(owner, method) || listsByUrl(owner, method, descriptor)) found[0] = true;
                             }
                         };
                     }
@@ -207,7 +207,19 @@ public final class OverlayJars {
         };
     }
 
+    /**
+     * Code that lists a jar through a resource's URL: {@code JarURLConnection}, {@code FileSystems} by URI (also as the redirect to
+     * {@code ModJarFiles}). The JDK opens the one file such a URL names, so that file must hold everything.
+     */
+    static boolean listsByUrl(String owner, String method, String descriptor) {
+        if (owner.equals("java/net/JarURLConnection")) return true;
+        return (owner.equals("java/nio/file/FileSystems") || owner.endsWith("/ModJarFiles"))
+                && (method.equals("newFileSystem") || method.equals("getFileSystem")) && descriptor.startsWith("(Ljava/net/URI;");
+    }
+
     private static final byte[][] MARKERS = {
+        "JarURLConnection".getBytes(StandardCharsets.UTF_8), "newFileSystem".getBytes(StandardCharsets.UTF_8),
+        "getFileSystem".getBytes(StandardCharsets.UTF_8),
         "getSource".getBytes(StandardCharsets.UTF_8), "getModContainer".getBytes(StandardCharsets.UTF_8),
         "getCodeSource".getBytes(StandardCharsets.UTF_8), "getFilePath".getBytes(StandardCharsets.UTF_8),
         "getPrimaryPath".getBytes(StandardCharsets.UTF_8), "ClassPath".getBytes(StandardCharsets.UTF_8),

@@ -3075,4 +3075,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static void mcc$set$boundingBox(Entity e, AxisAlignedBB box) {
         e.setEntityBoundingBox(box);
     }
+
+    /** 1.8: plays a sound by its name. */
+    public void playSound(String name, float volume, float pitch) {
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.playSound(this, name, volume, pitch);
+    }
+
+    /** 1.8: the numbered view of the data manager. */
+    public DataWatcher getDataWatcher() {
+        return org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.dataWatcher(this);
+    }
 }

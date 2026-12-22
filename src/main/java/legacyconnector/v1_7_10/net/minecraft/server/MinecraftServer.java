@@ -445,18 +445,16 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return mcc$spawnNpcs != null ? mcc$spawnNpcs : mcc$server == null || mcc$server.areNpcsEnabled();
     }
 
-    /** Switches passive-animal spawning in every dimension that is loaded. */
+    /** Whether animals may live in the server's dimensions. */
     public void setCanSpawnAnimals(boolean allow) {
         mcc$spawnAnimals = allow;
-        if (mcc$server == null) return;
-        for (ServerLevel level : mcc$server.getAllLevels()) {
-            level.setSpawnSettings(mcc$server.isSpawningMonsters(), allow);
-        }
+        if (mcc$server != null) org.kylepitcock.legacyconnector.core.ServerSpawnSwitches.setAnimals(mcc$server, allow);
     }
 
-    /** Villager spawning (kept for {@link #getCanSpawnNPCs}; the host spawns villagers through structures, not a per-server switch). */
+    /** Whether villagers may live in the server's dimensions. */
     public void setCanSpawnNPCs(boolean allow) {
         mcc$spawnNpcs = allow;
+        if (mcc$server != null) org.kylepitcock.legacyconnector.core.ServerSpawnSwitches.setNpcs(mcc$server, allow);
     }
 
     /** The commands (and the arguments the command offers) that complete a typed command line. */

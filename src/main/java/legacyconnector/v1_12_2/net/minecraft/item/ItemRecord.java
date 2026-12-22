@@ -38,7 +38,10 @@ public class ItemRecord extends Item {
     }
 
     public SoundEvent getSound() {
-        return sound;
+        if (mcc$recordName == null) return sound;
+        // a 1.8 disc: asked when it is played, as 1.8 did (the mod's answer may need fields its constructor sets)
+        var at = getRecordResource("records." + mcc$recordName);
+        return at == null || at.getResourcePath().equals("records." + mcc$recordName) && "minecraft".equals(at.getNamespace()) ? sound : new SoundEvent(at);
     }
 
     public static ItemRecord getBySound(SoundEvent soundIn) {
@@ -50,5 +53,18 @@ public class ItemRecord extends Item {
     @Override
     public EnumRarity getRarity(ItemStack stack) {
         return EnumRarity.RARE;
+    }
+
+    /** 1.8: a disc names its sound ({@code records.<name>}), which {@link #getRecordResource} may place in the mod's own assets. */
+    protected ItemRecord(String name) {
+        this(name, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("records." + name));
+        mcc$recordName = name;
+    }
+
+    private String mcc$recordName;
+
+    /** 1.8 Forge: where the sound of the name is. */
+    public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getRecordResource(String name) {
+        return new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name);
     }
 }

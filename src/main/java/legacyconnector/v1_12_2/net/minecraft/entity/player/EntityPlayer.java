@@ -1180,4 +1180,43 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public enum SleepResult {
         OK, NOT_POSSIBLE_HERE, NOT_POSSIBLE_NOW, TOO_FAR_AWAY, OTHER_PROBLEM, NOT_SAFE
     }
+
+    // ------------------------------------------------------------------ 1.8 names of the item in use
+
+    public boolean isUsingItem() {
+        return isHandActive();
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getItemInUse() {
+        return getActiveItemStack();
+    }
+
+    public int getItemInUseDuration() {
+        return getItemInUseMaxCount();
+    }
+
+    public void stopUsingItem() {
+        stopActiveHand();
+    }
+
+    public void clearItemInUse() {
+        resetActiveHand();
+    }
+
+    /** 1.8 name of the main hand's stack. */
+    public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getCurrentEquippedItem() {
+        return getHeldItemMainhand();
+    }
+
+    /** 1.8: the held item broke. */
+    public void destroyCurrentEquippedItem() {
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack held = getHeldItemMainhand();
+        setHeldItem(legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND, legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+        legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this, held, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
+    }
+
+    /** 1.8 asked with the block. */
+    public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+        return canHarvestBlock(block.getDefaultState());
+    }
 }

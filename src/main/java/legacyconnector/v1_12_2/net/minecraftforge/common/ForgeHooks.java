@@ -577,4 +577,9 @@ public class ForgeHooks {
         return ret != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(ret)
                 instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem e ? e : null;
     }
+
+    /** 1.8: without fortune. */
+    public static ItemStack getGrassSeed(Random rand) {
+        return getGrassSeed(rand, 0);
+    }
 }

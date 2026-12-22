@@ -377,4 +377,9 @@ public abstract class TileEntity implements ICapabilityProvider {
             reportCategory.addDetail("Actual block", () -> String.valueOf(world.getBlockState(pos)));
         }
     }
+
+    /** 1.8: a tile entity from saved data, its world set later. */
+    public static TileEntity createAndLoadEntity(NBTTagCompound compound) {
+        return create(null, compound);
+    }
 }

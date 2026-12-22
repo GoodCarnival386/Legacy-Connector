@@ -25,4 +25,13 @@ public final class Options1182 {
     public static void setSoundCategoryVolume(Options o, SoundSource source, float volume) {
         o.getSoundSourceOptionInstance(source).set((double) volume);
     }
+
+    /** 1.18's field {@code hideLightningFlashes}. */
+    public static boolean hideLightningFlashes(Options o) {
+        return o.hideLightningFlash().get();
+    }
+
+    public static void setHideLightningFlashes(Options o, boolean v) {
+        o.hideLightningFlash().set(v);
+    }
 }

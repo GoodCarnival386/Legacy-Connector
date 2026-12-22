@@ -19,29 +19,6 @@ net/minecraft/world/item/Items	GRASS_PATH	Lnet/minecraft/world/item/Item;	DIRT_P
 # 1.16's cauldron level 0..3 for a mod's own blocks (vanilla's water cauldron keeps 1..3 through CauldronBlock.LEVEL below; Cauldron1165)
 net/minecraft/world/level/block/state/properties/BlockStateProperties	LEVEL_CAULDRON	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165.level
 net/minecraft/world/level/block/CauldronBlock	LEVEL	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.cauldronLevel
-# 1.16 ConfiguredSurfaceBuilders (Mojang: data/worldgen/SurfaceBuilders) constants: named stand-ins (ConfiguredSurfaceBuilder1165)
-net/minecraft/data/worldgen/SurfaceBuilders	BADLANDS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	BASALT_DELTAS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	CRIMSON_FOREST	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	DESERT	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	END	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	ERODED_BADLANDS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	FROZEN_OCEAN	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	FULL_SAND	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	GIANT_TREE_TAIGA	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	GRASS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	GRAVELLY_MOUNTAIN	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	ICE_SPIKES	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	MOUNTAIN	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	MYCELIUM	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	NETHER	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	NOPE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	OCEAN_SAND	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	SHATTERED_SAVANNA	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	SOUL_SAND_VALLEY	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	SWAMP	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	WARPED_FOREST	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
-net/minecraft/data/worldgen/SurfaceBuilders	WOODED_BADLANDS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
 # 1.17 renamed the single-block replacement feature (1.16 used it for emerald ore; same configuration)
 net/minecraft/world/level/levelgen/feature/Feature	EMERALD_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	REPLACE_SINGLE_BLOCK	Lnet/minecraft/world/level/levelgen/feature/Feature;	-
 # batch wide-rows: 1.17 renamed the entity selector and brain memories (VISIBLE_LIVING_ENTITIES now holds NearestVisibleLivingEntities, not a list: brain calls translate it, Memories1165)
@@ -51,9 +28,6 @@ net/minecraft/world/entity/ai/memory/MemoryModuleType	LIVING_ENTITIES	Lnet/minec
 net/minecraft/world/entity/ai/memory/MemoryModuleType	NEAREST_VISIBLE_TARGETABLE_PLAYER	Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	NEAREST_VISIBLE_ATTACKABLE_PLAYER	-	-
 # rendering leftovers (session mc1165-render): 1.16 NO_TEXTURE was a TextureState; 1.17's is an EmptyTextureStateShard (NoTexture1165)
 net/minecraft/client/renderer/RenderStateShard	NO_TEXTURE	Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/NoTexture1165.noTexture
-# worldgen gaps of 2026-12-17, server run 1: Forge 36's world type and surface builder registries (Registries1165)
-legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	WORLD_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.worldTypes
-legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	SURFACE_BUILDERS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilders
 # STRUCTURE_FEATURES: every entry a 1.16/1.17 structure feature (a mod casts them); other structure types as views of their structures
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	STRUCTURE_FEATURES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatures1171.structureFeatures
 # batch block-item-members (2026-12-17): 1.16's shared Item.random (Items1165)
@@ -152,8 +126,6 @@ net/minecraft/stats/Stats	PLAY_ONE_MINUTE	Lnet/minecraft/resources/ResourceLocat
 com/mojang/blaze3d/platform/GlStateManager	FOG	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogState1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.fog
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessX
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessY
-# round 10 (fork B): 1.16 ConfiguredSurfaceBuilders.STONE (the stone shore's), and Biome.LOGGER
-net/minecraft/data/worldgen/SurfaceBuilders	STONE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
 # 1.16 FilePackResources.LOGGER (a zip pack mixin logs through it): log4j there, slf4j and package-private in 1.21.1
 net/minecraft/server/packs/FilePackResources	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165.filePackLogger
 # 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)

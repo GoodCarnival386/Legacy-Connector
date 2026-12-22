@@ -42,7 +42,7 @@ public final class Round8ClientCompat {
      * texture; these are the stray's own (as vanilla's {@code StrayRenderer} passes them).
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static net.minecraft.client.renderer.entity.layers.RenderLayer strayClothingLayer(net.minecraft.client.renderer.entity.RenderLayerParent parent,
+    public static net.minecraft.client.renderer.entity.layers.SkeletonClothingLayer strayClothingLayer(net.minecraft.client.renderer.entity.RenderLayerParent parent,
             net.minecraft.client.model.geom.EntityModelSet models) {
         return new net.minecraft.client.renderer.entity.layers.SkeletonClothingLayer(parent, models,
                 net.minecraft.client.model.geom.ModelLayers.STRAY_OUTER_LAYER, ResourceLocation.withDefaultNamespace("textures/entity/skeleton/stray_overlay.png"));

@@ -189,6 +189,10 @@ public class RenderManager {
     public Render getEntityRenderObject(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
         if (entity == null) return null;
         Render r = getEntityClassRenderObject(entity.getClass());
+        // a painting with no modern one behind it (made without a world only to draw it): the port of 1.7.10's renderer draws it
+        if (r == RenderModernEntity.INSTANCE && entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityPainting && RenderPainting.mcc$drawsItself(entity)) {
+            return entityRenderMap.get(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityPainting.class);
+        }
         // a hosted legacy projectile without a renderer of its own (a mod's subclass, or the vanilla class a client builds for an
         // unregistered one) draws with its vanilla superclass's 1.7.10 renderer, as 1.7.10's class walk found it; views of modern
         // entities keep their modern renderer

@@ -1456,6 +1456,10 @@ public final class LegacyBlockCore {
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
                                 Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
                         if (!selected.isEmpty()) return selected;
+                        // one box for a whole multiblock (a hatch lid over 2 x 2 x 3 cells), asked for in a cell it does not reach: the cell the
+                        // ray meets it in answers for it, this one is empty, not the full cube its unused block bounds say
+                        BlockPos holder = cellOfHit(box, hit.hitVec, from, to, pos);
+                        if (holder != null && sameFamily(level.getBlockState(holder))) return Shapes.empty();
                     }
                 }
                 double minX = legacy.getBlockBoundsMinX(), minY = legacy.getBlockBoundsMinY(), minZ = legacy.getBlockBoundsMinZ();
@@ -1469,6 +1473,19 @@ public final class LegacyBlockCore {
                 legacy.setBlockBounds((float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2);
             }
         }
+    }
+
+    /** The cell a ray enters {@code box} in, when that is not {@code pos} and the box has a volume; null otherwise. */
+    static BlockPos cellOfHit(AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.util.Vec3 hit, legacyconnector.v1_7_10.net.minecraft.util.Vec3 from,
+            legacyconnector.v1_7_10.net.minecraft.util.Vec3 to, BlockPos pos) {
+        if (hit == null || box.maxX <= box.minX || box.maxY <= box.minY || box.maxZ <= box.minZ) return null;
+        double dx = to.xCoord - from.xCoord, dy = to.yCoord - from.yCoord, dz = to.zCoord - from.zCoord;
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (length == 0) return null;
+        // a little further along the ray: the hit lies on the box's face, often also a face between two cells
+        double step = 1.0E-4 / length;
+        BlockPos cell = BlockPos.containing(hit.xCoord + dx * step, hit.yCoord + dy * step, hit.zCoord + dz * step);
+        return cell.equals(pos) ? null : cell;
     }
 
     /** True when the block's legacy selection box is empty: the shape stays targetable (ray traces use the bounds) but no outline is drawn. */

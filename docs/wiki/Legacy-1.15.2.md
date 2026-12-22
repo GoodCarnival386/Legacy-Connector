@@ -45,13 +45,15 @@ cache key carries the source version.
   boxes, sliders, confirm screens, `ExtendedButton`; `Font.draw*`, `GuiComponent` drawing, tooltips (also Forge's `GuiUtils.drawHoveringText`/`drawGradientRect`), key names,
   `thirdPersonView`, `fancyGraphics`, `FontManager.get` (the game's font).
 - Dimensions: 1.15's `DimensionType` and `Dimension` are stand-ins keyed by the level key (`LegacyDimensionType1152`, `LegacyDimension1152`); `getDimension`, `entity.dimension`,
-  `server.getLevel(type)`, `changeDimension`, Forge's `DimensionManager.getWorld`. Mod dimensions (`ModDimension`, `registerDimension`) are not translated.
+  `server.getLevel(type)`, `changeDimension`, Forge's `DimensionManager.getWorld`. Mod dimensions: see `ModDimensions1152` below.
 - Entities: attributes (`Attributes1152`: every 1.15 mod entity type gets a supplier, and `registerAttributes()` runs again, see the pass); `mobInteract` and
   `interactLivingEntity` answered a boolean (bridges, and `=post` call rows that also serve super calls); sitting (`isSitting`/`setSitting`, `SitGoal` stand-in).
 - Blocks and block entities: `load(CompoundTag)` gets 1.16's `load(BlockState, CompoundTag)`; `lightValue`, `getMaterial(state)`, `Material.isAlwaysDestroyable`, static
   `isFaceSturdy`, `getTickDelay`, `PooledMutableBlockPos` (a stand-in for try-with-resources).
 - Loot: 1.15's condition and function serializers (name and class) are stand-ins over the layer's JSON serializer; `register(serializer)` registers a 1.21.1 type, which the
   condition or function class answers from `getType()` (mc-defaults.tsv); `BLOCK_POS` reads as `ORIGIN`, a 1.15 jar's reads give the block position and its writes take one.
+- A mod's own decorator is asked in 1.15's shape (`getPositions(level, generator, random, config, pos)`, bridge row on `FeatureDecorator1171`; also 1.14.4). Before 2026-12-22 its
+  method was never called and its features went to the chunk's corner; not run on a server yet. `CountTopSolidDecorator`, which a mod extends, is `LegacyTopSolid1152`.
 - World generation: features, decorators, surface builders, carvers and structures built from a DFU 2 deserializer get a codec reading through it (`Worldgen1152.codec`;
   such a codec cannot write); `Feature.place` and `ConfiguredFeature.place` took an `IWorld`; the decorators 1.16 folded into composable ones (`COUNT_RANGE`, `COUNT_HEIGHTMAP`,
   `CHANCE_RANGE`, ... with their configurations) place as 1.15 did through placement modifiers (`LegacyDecorator1152`; heights 1.15 drew with headroom above a heightmap go on

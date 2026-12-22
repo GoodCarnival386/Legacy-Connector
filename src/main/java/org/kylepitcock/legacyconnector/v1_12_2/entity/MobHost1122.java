@@ -33,7 +33,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.compat.srparasites.SrpStationary1
  * aiStep -> onLivingUpdate, the server AI step -> the legacy task lists and updateAITasks, ...).
  */
 public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.kylepitcock.legacyconnector.core.LimbSwing.Touch, IEntityWithComplexSpawn, net.minecraft.world.entity.monster.RangedAttackMob,
-        net.minecraft.world.entity.PlayerRideableJumping, net.minecraft.world.entity.OwnableEntity {
+        net.minecraft.world.entity.PlayerRideableJumping, net.minecraft.world.entity.OwnableEntity, org.kylepitcock.legacyconnector.util.TravelSide.Hosted {
     static final EntityDataAccessor<CompoundTag> DATA = SynchedEntityData.defineId(MobHost1122.class, EntityDataSerializers.COMPOUND_TAG);
 
     private Entity legacy;
@@ -1225,6 +1225,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid, float resistance) {
         Float own = HostForwards1122.explosionResistance(legacy, explosion, pos, state);
         return own != null ? own : super.getBlockExplosionResistance(explosion, level, pos, state, fluid, resistance);
+    }
+
+    @Override
+    public boolean legacyconnector$ownSteering() {
+        return HostForwards1122.ownSteering(legacy);
     }
 
     @Override

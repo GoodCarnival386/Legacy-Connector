@@ -224,4 +224,10 @@ public class BlockPistonBase extends BlockDirectional {
         state = getActualState(state, worldIn, pos);
         return state.getValue(FACING) != face.getOpposite() && state.getValue(EXTENDED) ? BlockFaceShape.UNDEFINED : BlockFaceShape.SOLID;
     }
+
+    /** 1.8: with the world (unused). */
+    public static EnumFacing getFacingFromEntity(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
+        return EnumFacing.getDirectionFromEntityLiving(pos, entity);
+    }
 }

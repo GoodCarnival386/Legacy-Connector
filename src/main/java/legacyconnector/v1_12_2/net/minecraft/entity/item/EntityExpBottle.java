@@ -1,11 +1,12 @@
-package legacyconnector.v1_12_2.net.minecraft.entity.projectile;
+package legacyconnector.v1_12_2.net.minecraft.entity.item;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityThrowable;
 import legacyconnector.v1_12_2.net.minecraft.util.DamageSource;
 import legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
-/** 1.12.2 experience bottle (breaks into experience). */
+/** 1.12.2 experience bottle (breaks into experience); 1.12 keeps it in {@code entity.item}. */
 public class EntityExpBottle extends EntityThrowable {
     public EntityExpBottle(World world) {
         super(world);
@@ -37,5 +38,20 @@ public class EntityExpBottle extends EntityThrowable {
             if (level instanceof net.minecraft.server.level.ServerLevel sl) net.minecraft.world.entity.ExperienceOrb.award(sl, mcc$entity.position(), xp);
             setDead();
         }
+    }
+
+    /** 1.8: made and thrown at once. */
+    public EntityExpBottle(World world, EntityLivingBase thrower, Void thrown) {
+        super(world, thrower, thrown);
+    }
+
+    @Override
+    protected float getVelocity() {
+        return 0.7F;
+    }
+
+    @Override
+    protected float getInaccuracy() {
+        return -20.0F;
     }
 }

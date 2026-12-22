@@ -326,3 +326,6 @@ net/minecraft/world/level/biome/BiomeSource	getBiome	(Lnet/minecraft/core/BlockP
 net/minecraft/world/level/biome/BiomeSource	getBiome	(II)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-
 # --- structures: 1.14 asked a biome source for a square of columns
 net/minecraft/world/level/biome/BiomeSource	getBiomesWithin	(III)Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiomesWithin	-
+# tags that read themselves from a stream (1.15 moved this into TagType)
+net/minecraft/nbt/CompoundTag	load	(Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Nbt1144	load	(Lnet/minecraft/nbt/CompoundTag;Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V
+net/minecraft/nbt/ListTag	load	(Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Nbt1144	load	(Lnet/minecraft/nbt/ListTag;Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V
