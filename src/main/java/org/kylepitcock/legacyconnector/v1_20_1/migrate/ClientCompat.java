@@ -568,4 +568,30 @@ public final class ClientCompat {
         net.minecraft.world.item.BlockItem.setBlockEntityData(stack, blockEntity.getType(), tag);
         stack.applyComponents(blockEntity.collectComponents());
     }
+
+    private static volatile java.lang.reflect.Field realmsServerList;
+
+    /**
+     * 1.20.1's {@code RealmsMainScreen.realmsServers} list (a map mod names its folder after the realm the player joined): 1.21.1 keeps the realms in the
+     * private {@code serverList}, a {@code RealmsServerList}; its servers as a list. Empty when the field cannot be read (the mod then names the world
+     * by the server data, as for any other server).
+     */
+    public static java.util.List<com.mojang.realmsclient.dto.RealmsServer> realmsServers(com.mojang.realmsclient.RealmsMainScreen screen) {
+        java.util.List<com.mojang.realmsclient.dto.RealmsServer> out = new java.util.ArrayList<>();
+        try {
+            java.lang.reflect.Field f = realmsServerList;
+            if (f == null) {
+                f = com.mojang.realmsclient.RealmsMainScreen.class.getDeclaredField("serverList");
+                f.setAccessible(true);
+                realmsServerList = f;
+            }
+            Object list = f.get(screen);
+            if (list instanceof Iterable<?> servers) {
+                for (Object s : servers) if (s instanceof com.mojang.realmsclient.dto.RealmsServer server) out.add(server);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return out;
+        }
+        return out;
+    }
 }
