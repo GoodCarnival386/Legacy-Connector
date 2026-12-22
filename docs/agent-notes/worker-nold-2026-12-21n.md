@@ -17,6 +17,8 @@
 
 - Open: without CodeChickenLib installed, Forge Microblocks 1.6.4's saw renderer does not verify (`SwapYZ` and `CCModel.parseObjModels(ResourceLocation, int,
   Transformation)` are synthesized), nor does Tinkers' connected texture part (`MultiIconTransformation`). With the real library in the mods folder it is loaded instead.
+  Older than nold's commits, from git history (not from a link run of the old tree): the shim had none of these members at 376e2e425 and the code that
+  synthesizes and links them did not change for CodeChickenLib types since.
 
 ## Server checks owed
 
@@ -51,4 +53,15 @@ expect: content_items == 522
 expect: content_entities == 51
 expect: mods_failed == 2
 expect: entities_alive >= 20
+
+check: nold-thermal164-recipes
+command: export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-21.0.8.9-hotspot"; A=C:/Users/Kyleb/IdeaProjects/Legacy-Connector/test-mods-audit/1.6.4; D=run-owed-te164; rm -rf $D && mkdir -p $D/mods/1.6.4 && echo eula=true > $D/eula.txt && printf "server-port=25597\nlevel-seed=1710\nonline-mode=false\nmax-tick-time=-1\n" > $D/server.properties && cp "$A/CoFHCore-2.0.0.5.jar" "$A/ThermalExpansion-3.0.0.7.jar" "$A/CodeChickenCore-1.6.4-0.9.0.9-universal.jar" "$A/CodeChickenLib-universal-1.6.4-1.0.0.62.jar" "$A/ForgeMultipart-universal-1.6.4-1.0.0.250.jar" $D/mods/1.6.4/ || exit 1; mkdir -p build/devtools; ./gradlew runServerSubTest -q -PsubTestDir=$D -PselfTests=false "-PserverTickScript=$(pwd -W 2>/dev/null || pwd)/tools/dev/server-scripts/thermal164-machine-recipes.js" -PserverTickScriptFrom=20 -PautostopTicks=100 > build/devtools/te164-gradle.log 2>&1; grep "TE164:" $D/logs/latest.log
+control-log: TE164: control: thermalexpansion\.util\.crafting\.PulverizerManager is loaded
+expect-log: TE164: Furnace recipes [1-9]
+expect-log: TE164: Pulverizer recipes [1-9]
+expect-log: TE164: Sawmill recipes [1-9]
+expect-log: TE164: Smelter recipes [1-9]
+expect-log: TE164: Crucible recipes [1-9]
+expect-log: TE164: iron ore in the pulverizer: true
+reject-log: TE164: .*FAILED
 ```
