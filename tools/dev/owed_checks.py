@@ -25,7 +25,7 @@ import picker  # noqa: E402
 import verify  # noqa: E402
 
 KEYS = {"check", "suite", "jar", "search", "launches", "place", "level-type", "alone", "command", "expect", "expect-log", "reject-log",
-        "control", "control-log", "allow"}
+        "control", "control-log", "allow", "order"}
 REPEAT = {"jar", "search", "expect", "expect-log", "reject-log", "control", "control-log", "allow"}
 COMPARISON = re.compile(r"^\s*([a-z0-9_]+)\s*(==|!=|<=|>=|<|>)\s*(-?\d+)\s*$")
 OPS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b, "<=": lambda a, b: a <= b, ">=": lambda a, b: a >= b,
@@ -82,6 +82,8 @@ def parse_note(path, text=None):
                 if len(check) == 2 and not bad:
                     continue
                 name = check.get("check", "?")
+                if not check.get("order", "0").isdigit():
+                    bad.append("order: takes a number")
                 if "check" not in check:
                     bad.append("no 'check: <name>' line")
                 if sum(k in check for k in ("suite", "jar", "command")) != 1:
@@ -167,6 +169,24 @@ def plan(checks, root=ROOT):
         target["jars"].update(keys)
         target["checks"].append(c)
     return runs
+
+
+def order(check):
+    return int(check.get("order", 100))
+
+
+def stages(runs, commands):
+    """[("suites", [runs]) | ("command", check)] in the order of the checks' `order:` (else as written); neighbouring runs form one stage."""
+    units = [(min(map(order, r["checks"])), "suites", r) for r in runs] + [(order(c), "command", c) for c in commands]
+    out = []
+    for _, kind, unit in sorted(units, key=lambda u: u[0]):
+        if kind == "command":
+            out.append((kind, unit))
+        elif out and out[-1][0] == kind:
+            out[-1][1].append(unit)
+        else:
+            out.append((kind, [unit]))
+    return out
 
 
 def suite_text(run):
@@ -312,6 +332,15 @@ def table(rows, problems):
     return "\n".join("  ".join([str(row[i]).ljust(widths[i]) for i in range(3)] + [row[3]]).rstrip() for row in [head] + body)
 
 
+def run_command(check, out_dir):
+    done = subprocess.run([bash(), "-c", check["command"]], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    log = done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+    with open(os.path.join(out_dir, "owed-%s.log" % re.sub(r"[^\w.-]", "_", check["check"])), "w", encoding="utf-8") as f:
+        f.write(log)
+    status, detail = evaluate(check, {}, log, ["exit code %d" % done.returncode] if done.returncode else [])
+    return {"check": check, "run": None, "status": status, "detail": detail}
+
+
 def main(argv):
     flags = [a for a in argv[1:] if a.startswith("--")]
     notes = [a for a in argv[1:] if not a.startswith("--")]
@@ -326,12 +355,14 @@ def main(argv):
     runs = plan(checks)
     commands = [c for c in checks if "command" in c]
     if "--list" in flags:
-        for run in runs:
-            print("%s: %s" % (run["name"], ", ".join(c["check"] for c in run["checks"])))
-            if not run["repo"]:
-                print("   " + suite_text(run).strip().replace("\n", "\n   "))
-        for c in commands:
-            print("command %s: %s" % (c["check"], c["command"]))
+        for kind, unit in stages(runs, commands):
+            if kind == "command":
+                print("command %s: %s" % (unit["check"], unit["command"]))
+                continue
+            for run in unit:
+                print("%s: %s" % (run["name"], ", ".join(c["check"] for c in run["checks"])))
+                if not run["repo"]:
+                    print("   " + suite_text(run).strip().replace("\n", "\n   "))
         for p in problems:
             print("%s: %s %s" % p)
         print("%d check(s), %d server run(s) and %d command(s)" % (len(checks), len(runs), len(commands)))
@@ -340,8 +371,12 @@ def main(argv):
     out_dir = os.path.join(ROOT, "build", "devtools")
     os.makedirs(out_dir, exist_ok=True)
     rows = []
-    if runs:
-        rows = judge(runs, execute(runs, "first"), baseline, os.path.join(out_dir, "owed-suites-first"))
+    for i, (kind, unit) in enumerate(stages(runs, commands)):
+        if kind == "suites":
+            rows += judge(unit, execute(unit, "stage%d" % i), baseline, os.path.join(out_dir, "owed-suites-stage%d" % i))
+        else:
+            rows.append(run_command(unit, out_dir))
+        print(table(rows[-(len(unit) if kind == "suites" else 1):], []), flush=True)  # early answers while the rest runs
     # a failure in a shared game may be another check's jar: run it again alone
     again = [r for r in rows if r["status"] != "PASS" and len(r["run"]["checks"]) > 1 and not r["run"]["repo"]]
     if again and "--no-rerun" not in flags:
@@ -353,13 +388,6 @@ def main(argv):
             if new["status"] == "PASS":
                 new["detail"] = "passed alone, failed beside the others of its group"
             rows.append(new)
-    for c in commands:
-        done = subprocess.run([bash(), "-c", c["command"]], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        log = done.stdout.decode("utf-8", "replace")
-        with open(os.path.join(out_dir, "owed-%s.log" % re.sub(r"[^\w.-]", "_", c["check"])), "w", encoding="utf-8") as f:
-            f.write(log)
-        status, detail = evaluate(c, {}, log, ["exit code %d" % done.returncode] if done.returncode else [])
-        rows.append({"check": c, "run": None, "status": status, "detail": detail})
     text = table(rows, problems)
     with open(os.path.join(out_dir, "owed-report.txt"), "w", encoding="utf-8") as f:
         f.write(text + "\n")

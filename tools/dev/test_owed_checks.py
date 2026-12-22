@@ -76,6 +76,13 @@ class OwedChecksTest(unittest.TestCase):
                                "check: c\nsuite: three\n```\n")
         self.assertEqual([[r["name"] for r in members] for _, members in owed.calls(owed.plan(checks))], [["one"], ["two", "three"]])
 
+    def test_order_puts_checks_first_and_keeps_neighbouring_suites_together(self):
+        checks, _ = self.parse("## Server checks owed\n\n```checks\ncheck: a\nsuite: one\n\ncheck: b\nsuite: two\norder: 1\n\n"
+                               "check: c\ncommand: echo\norder: 2\n\ncheck: d\nsuite: three\n```\n")
+        got = owed.stages(owed.plan(checks), [c for c in checks if "command" in c])
+        self.assertEqual([(k, [r["name"] for r in u] if k == "suites" else u["check"]) for k, u in got],
+                         [("suites", ["two"]), ("command", "c"), ("suites", ["one", "three"])])
+
     def test_evaluate(self):
         checks, _ = self.parse(NOTE)
         gone, a = checks[0], checks[1]
