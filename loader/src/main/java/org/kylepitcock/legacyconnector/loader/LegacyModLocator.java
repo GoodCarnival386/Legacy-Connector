@@ -1173,9 +1173,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (reusedProofOwner != null) proofTarget = null;
             // Optional shared translation cache (-Dlegacyconnector.sharedCache / LEGACYCONNECTOR_SHARED_CACHE): a local miss is filled from it before counting.
             SharedCache shared = SharedCache.configured();
+            // Each jar's cached translation, named once: coremod plugins run during translation and may change what the name is made of (#717)
+            Map<LegacyJar, Path> outputs = new java.util.IdentityHashMap<>();
             for (LegacyJar jar : legacy) {
                 if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                Path cached = outputOf(outputs, cacheDir, jar, modSet);
                 if (shared != null && !cachedOk.test(jar, cached)) {
                     String key = sharedKey(jar, modSet.get(jar.version));
                     Map<String, Path> coremodParts = sharedCoremodParts(jar, coremodHooks, cached);
@@ -1218,7 +1220,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }).reversed());
                 for (LegacyJar jar : bySize) {
                     if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                    Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+                    Path out = proofScratch.getOrDefault(jar, outputOf(outputs, cacheDir, jar, modSet));
                     if (cachedOk.test(jar, out)) continue;
                     Map<String, ClassInfo> jarPeers = peers.computeIfAbsent(jar.version, v -> scanPeers(transformer, legacy, v, bridges));
                     pool.submit(jar, out, jarPeers, depsFor.apply(jar));
@@ -1241,7 +1243,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 boolean translating = false;
                 for (;;) {
                 try {
-                    Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+                    Path out = proofScratch.getOrDefault(jar, outputOf(outputs, cacheDir, jar, modSet));
                     Path linkReport = out.resolveSibling(out.getFileName() + ".links.txt");
                     Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
                     Path riskFile = out.resolveSibling(out.getFileName() + ".risk.txt");
@@ -1288,6 +1290,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     jar.version.id());
                         }
                     }
+                    // one jar without its file is that jar's failure; later steps open every file and would end the discovery of all legacy mods
+                    if (!Files.isRegularFile(out)) throw new java.io.FileNotFoundException("the translated jar is missing: " + out);
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
@@ -1339,7 +1343,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
                     break;
                 } catch (Exception e) {
-                    Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                    Path cached = outputOf(outputs, cacheDir, jar, modSet);
                     if (org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixProofScratch.canUseCached(proofScratch.get(jar), cached, jar.path, rebuiltCoremodTargets)) {
                         proofScratch.remove(jar);
                         LOG.warn("Coremod proof translation failed; keeping the existing cached mod and disabling its current-launch proof", e);
@@ -2322,6 +2326,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** The jar's cached translation: named on the first call of a launch, the same path from then on. */
+    static Path outputOf(Map<LegacyJar, Path> outputs, Path cacheDir, LegacyJar jar, Map<LegacyVersion, byte[]> modSet) throws IOException {
+        Path out = outputs.get(jar);
+        if (out == null) outputs.put(jar, out = cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+        return out;
     }
 
     private static String cacheName(LegacyJar jar, byte[] modSet) throws IOException {
