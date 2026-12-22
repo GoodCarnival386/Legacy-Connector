@@ -927,7 +927,7 @@ public class World implements IBlockAccess {
         // shifted run, each copy a fixed distance lower and cut off at the region's edge.
         if (shiftedPass() && (state == null || state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock
                 || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || !mcc$oreLike(state))) return;
-        Runnable write = state != null ? () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state)
+        Runnable write = state != null ? () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, true)
                 : () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
         // part of what the generator run builds (a locatable legacy structure, LegacyGeneratorStructures)
         org.kylepitcock.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
@@ -1046,6 +1046,7 @@ public class World implements IBlockAccess {
             return false; // into a modern structure
         }
         state = mcc$pairDoorHalves(p, state);
+        state = mcc$turnFromWalls(p, state);
         state = mcc$pairChests(p, state, flags);
         if (meta == 0) state = mcc$attachTorch(p, state);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
@@ -1118,7 +1119,11 @@ public class World implements IBlockAccess {
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
         // mod torches and rails inherit theirs from the game's classes: a torch without a direction finds its wall, a rail its neighbours
+        // a furnace, dispenser or chest faces away from the walls
         if (!own && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase)
+                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace)
+                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser)
+                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest)
                 && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockTorch && getBlockMetadata(x, y, z) == 0)) return;
         try {
             block.onBlockAdded(this, x, y, z);
@@ -1130,6 +1135,17 @@ public class World implements IBlockAccess {
         }
     }
 
+
+    /** A furnace, dispenser or lone chest faces away from the walls, whatever metadata came with the block ({@link org.kylepitcock.legacyconnector.core.LegacyFrontFacing}). */
+    private BlockState mcc$turnFromWalls(BlockPos p, BlockState state) {
+        if (isRemote || !state.hasBlockEntity()) return state;
+        LevelAccessor level = lvl();
+        if (level.getBlockState(p) == state) return state; // the block and metadata already there: 1.7.10 did nothing
+        return org.kylepitcock.legacyconnector.core.LegacyFrontFacing.ignoringWritten(state, side -> {
+            BlockPos at = p.relative(side);
+            return !outsideRegion(at) && level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
+        });
+    }
 
     /** A torch written without a direction hangs on the wall 1.7.10 picked for it ({@link org.kylepitcock.legacyconnector.core.LegacyTorchSupport}). */
     private BlockState mcc$attachTorch(BlockPos p, BlockState state) {

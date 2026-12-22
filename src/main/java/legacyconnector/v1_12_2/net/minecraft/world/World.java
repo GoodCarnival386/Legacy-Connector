@@ -832,6 +832,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return false;
         }
         modernState = deepslateVariant(p, modernState);
+        modernState = mcc$outOfWall(p, modernState);
         modernState = joinChest(p, modernState, flags);
         modernState = joinDoor(p, modernState, flags);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {
@@ -863,6 +864,25 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
     }
 
+    /** A mod's furnace, dispenser or chest. The game's own (the same classes here) were turned and paired by the write; a second pass would split a chest pair. */
+    private static boolean mcc$modFrontBlock(Block block, IBlockState state) {
+        if (!(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFurnace || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDispenser
+                || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockChest)) return false;
+        BlockState modern = StatesBridge1122.toModern(state);
+        return modern != null && !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern.getBlock()).getNamespace().equals("minecraft");
+    }
+
+    /** A new furnace or dispenser whose front points into a wall turns round ({@link org.kylepitcock.legacyconnector.core.LegacyFrontFacing}). */
+    private BlockState mcc$outOfWall(net.minecraft.core.BlockPos p, BlockState state) {
+        if (state == null || isRemote || !state.hasBlockEntity()) return state;
+        var level = acc();
+        if (level.getBlockState(p).is(state.getBlock())) return state; // onBlockAdded ran only when the block changed
+        return org.kylepitcock.legacyconnector.core.LegacyFrontFacing.keepingWritten(state, side -> {
+            var at = p.relative(side);
+            return !outsideRegion(at) && level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
+        });
+    }
+
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -878,8 +898,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (block == null) return;
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block,
                 "onBlockAdded", World.class, BlockPos.class, IBlockState.class));
-        // a mod's rail inherits the method that connects it to its neighbours
-        if (!own && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase)) return;
+        // a mod's rail inherits the method that connects it to its neighbours, a furnace, dispenser or chest the one that turns it
+        if (!own && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase)
+                && !mcc$modFrontBlock(block, state)) return;
         try {
             block.onBlockAdded(this, pos, state);
         } catch (RuntimeException | LinkageError e) {
@@ -970,6 +991,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (shifted()) recordShiftedWrite(p, modernState);
             return false;
         }
+        modernState = mcc$outOfWall(p, modernState);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) return false;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             boolean placed = region.setBlock(p, modernState, flags & ~1);

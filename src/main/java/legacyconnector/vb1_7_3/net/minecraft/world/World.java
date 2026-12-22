@@ -392,6 +392,14 @@ public class World implements BlockView {
                         direction->torchSupport(x,y,z,direction));
         boolean unsupportedTorch=torch!=null&&torch.isAir();
         if(torch!=null&&!unsupportedTorch)next=torch;
+        // furnaces and dispensers turned away from the walls in onBlockAdded; a chest had no facing and was drawn that way
+        if(!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta)){
+            var reader=mcc$access();
+            next=org.kylepitcock.legacyconnector.core.LegacyFrontFacing.ignoringWritten(next,side->{
+                var at=p.relative(side);
+                return !org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,at)&&state(at.getX(),at.getY(),at.getZ()).isSolidRender(reader,at);
+            });
+        }
         // Beta builders commonly place each door id first and write its metadata afterwards.
         // A temporary native LOWER above LOWER would delete its partner during shape updates.
         if (inferDoorHalf && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {

@@ -57,7 +57,7 @@ public final class LegacyChestJoin {
         }
         Direction facing = n.getValue(ChestBlock.FACING);
         if (facing.getAxis() == side.getAxis()) facing = state.getValue(ChestBlock.FACING);
-        if (facing.getAxis() == side.getAxis()) facing = side.getAxis() == Direction.Axis.X ? Direction.NORTH : Direction.WEST;
+        if (facing.getAxis() == side.getAxis()) facing = side.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST; // 1.7.10 and 1.12.2 alike
         // LEFT: the partner stands at the facing's clockwise side (ChestBlock.getConnectedDirection)
         ChestType mine = side == facing.getClockWise() ? ChestType.LEFT : ChestType.RIGHT;
         return new Joined(state.setValue(ChestBlock.FACING, facing).setValue(ChestBlock.TYPE, mine), np,

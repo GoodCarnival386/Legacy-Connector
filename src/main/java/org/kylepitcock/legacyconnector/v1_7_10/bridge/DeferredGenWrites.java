@@ -91,7 +91,15 @@ public final class DeferredGenWrites {
         return m.keySet().stream().mapToLong(Long::longValue).toArray();
     }
 
+    /** {@code meta} of a block write whose facing comes from the walls (Beta to 1.7.10, LegacyFrontFacing); a write restored from disk loses it. */
+    private static final int FROM_WALLS = -2;
+
     public static void block(ServerLevel level, BlockPos pos, BlockState state) {
+        block(level, pos, state, false);
+    }
+
+    /** @param fromWalls whether the block is written under 1.7.10's rules, which ignored the written facing of furnaces, dispensers and chests */
+    public static void block(ServerLevel level, BlockPos pos, BlockState state, boolean fromWalls) {
         BlockPos key = pos.immutable();
         // writing the block that is already waiting there changes nothing and must not use up the queue's room: cave carvers line their
         // walls again at every step (Advanced Lightsabers' crystal caves filled the whole queue, and other structures lost their blocks)
@@ -107,7 +115,7 @@ public final class DeferredGenWrites {
                 if (attaches != null) attaches.remove(key);
             }
         }
-        add(level, new Write(key, state, -1));
+        add(level, new Write(key, state, fromWalls ? FROM_WALLS : -1));
     }
 
     /**
@@ -588,6 +596,7 @@ public final class DeferredGenWrites {
                     if (states != null) states.remove(w.pos, w.state);
                     BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true);
                     placed = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(region, w.pos, placed);
+                    placed = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(region, w.pos, placed, w.meta == FROM_WALLS);
                     if (region.setBlock(w.pos, placed, 2)) {
                         refreshShapes(region, w.pos);
                         if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, w.pos, placed);
@@ -643,7 +652,10 @@ public final class DeferredGenWrites {
                     Map<BlockPos, BlockState> states = STATES.get(level);
                     if (states != null) states.remove(w.pos, w.state);
                     BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true);
-                    if (!w.intercepted) placed = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(level, w.pos, placed);
+                    if (!w.intercepted) {
+                        placed = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(level, w.pos, placed);
+                        placed = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(level, w.pos, placed, w.meta == FROM_WALLS);
+                    }
                     if(w.intercepted)org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,w.pos,placed,WRITE_FLAGS,512);
                     else level.setBlock(w.pos, placed, WRITE_FLAGS);
                     refreshShapes(level, w.pos);
