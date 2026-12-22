@@ -336,6 +336,7 @@ net/minecraft/world/item/crafting/CraftingBookCategory	CODEC	Lnet/minecraft/util
 net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	MiscCompat.entityEffectParticle
 # --- round 4 batch 9
 net/minecraft/world/level/block/entity/BlockEntity	INFINITE_EXTENT_AABB	Lnet/minecraft/world/phys/AABB;	-	none	MiddleCompat.infiniteExtent
+net/neoforged/neoforge/common/extensions/IBlockEntityExtension	INFINITE_EXTENT_AABB	Lnet/minecraft/world/phys/AABB;	-	none	MiddleCompat.infiniteExtent
 net/neoforged/neoforge/common/Tags$Blocks	GLASS_WHITE	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.glassWhite
 net/neoforged/neoforge/common/Tags$Blocks	GLASS_ORANGE	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.glassOrange
 net/neoforged/neoforge/common/Tags$Blocks	GLASS_MAGENTA	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.glassMagenta
@@ -560,3 +561,5 @@ net/minecraft/tags/ItemTags	MUSIC_DISCS	Lnet/minecraft/tags/TagKey;	net/neoforge
 net/minecraft/world/level/chunk/status/ChunkStatus	POST_FEATURES	Ljava/util/EnumSet;	FINAL_HEIGHTMAPS	-	-
 # 1.20.1 ItemTags.TOOLS (minecraft:tools): gone in 1.21.1; the layer ships the tag with its 1.20.1 contents (data/minecraft/tags/item/tools.json)
 net/minecraft/tags/ItemTags	TOOLS	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.tools
+# SET_NBT became SET_CUSTOM_DATA (1.20.5, item components)
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	SET_NBT	Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	SET_CUSTOM_DATA	-	-

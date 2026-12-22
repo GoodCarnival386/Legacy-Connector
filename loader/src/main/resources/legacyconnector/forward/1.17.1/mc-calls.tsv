@@ -190,3 +190,8 @@ net/minecraft/client/gui/screens/TitleScreen	$get$copyrightX	()I	org/kylepitcock
 net/minecraft/client/gui/screens/TitleScreen	$set$copyrightX	(I)V	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	setCopyrightX	-
 net/minecraft/client/gui/screens/TitleScreen	$get$copyrightWidth	()I	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	copyrightWidth	-
 net/minecraft/client/gui/screens/TitleScreen	$set$copyrightWidth	(I)V	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	setCopyrightWidth	-
+# Guava 21 (1.16.5-1.17.1) -> 31: the executor-less future helpers (Guava 26; they ran on the completing thread) and ValueGraph.edgeValue (an Optional
+# since 23), as JavaCompatRedirects maps them for the older versions (GuavaCompat)
+com/google/common/util/concurrent/Futures	addCallback	(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/util/concurrent/FutureCallback;)V	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	addCallback	-
+com/google/common/util/concurrent/Futures	transform	(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/base/Function;)Lcom/google/common/util/concurrent/ListenableFuture;	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	transform	-
+com/google/common/graph/ValueGraph	edgeValue	(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	edgeValue	(Lcom/google/common/graph/ValueGraph;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;

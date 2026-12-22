@@ -485,6 +485,23 @@ class LegacyItemStackNbt1201Test {
         assertTrue(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects(new CompoundTag()).isEmpty());
     }
 
+    /** Tombstone's creative tab arrows (EffectHelper.createMagicArrows): effects, then the colour and the flag through getOrCreateTag, then a copy. */
+    @Test
+    void magicArrowsKeepTheirEffectsThroughTagWritesAndCopies() {
+        ItemStack stack = new ItemStack(Items.TIPPED_ARROW, 8);
+        var effect = new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 200, 0);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.setCustomEffects(stack, java.util.List.of(effect));
+        ItemStackNbt.getOrCreateTag(stack).putInt("CustomPotionColor", 0xFF000000 | 0x1FCB5C);
+        ItemStackNbt.getOrCreateTag(stack).putBoolean("enchanted_arrow", true);
+        ItemStack copy = stack.copyWithCount(1);
+        var round = ItemStackNbt.of(ItemStackNbt.save(copy, new CompoundTag()));
+        for (ItemStack s : new ItemStack[] {stack, copy, round}) {
+            CompoundTag tag = ItemStackNbt.getTag(s);
+            assertTrue(tag.getBoolean("enchanted_arrow"));
+            assertEquals(1, org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects(tag).size(), s.getComponentsPatch().toString());
+        }
+    }
+
     /** 1.20.1 kept a painting's, spawn egg's or armor stand's entity data as EntityTag; mods read it there (an ancient painting's tooltip). */
     @Test
     void entityDataIsTheEntityTag() {

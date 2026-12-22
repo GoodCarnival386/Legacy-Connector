@@ -42,7 +42,7 @@ public final class LegacyMods {
      * (see the loader's {@code LegacyVersion.forward}); every other version is its own family.
      */
     public static String family(String version) {
-        return "1.6.4".equals(version) || "1.5.2".equals(version) || "1.4.7".equals(version) || "1.2.5".equals(version) || "1.7.2".equals(version) ? "1.7.10" : "1.11.2".equals(version) || "1.10.2".equals(version) || "1.9.4".equals(version) || "1.8.9".equals(version) ? "1.12.2" : version;
+        return "1.6.4".equals(version) || "1.5.2".equals(version) || "1.4.7".equals(version) || "1.2.5".equals(version) || "1.3.2".equals(version) || "1.7.2".equals(version) ? "1.7.10" : "1.11.2".equals(version) || "1.10.2".equals(version) || "1.9.4".equals(version) || "1.8.9".equals(version) ? "1.12.2" : version;
     }
 
     public static synchronized LegacyPlatform platform(String version) {
@@ -443,7 +443,8 @@ public final class LegacyMods {
     }
 
     /** 1.13 and later legacy versions are remapped in place onto the modern game rather than run through a shim. */
-    private static boolean hostedInPlace(String version) {
+    /** True for the versions hosted in place on the modern pipeline (1.13 and newer), false for those that run through a shim. */
+    public static boolean hostedInPlace(String version) {
         if (version == null || !version.startsWith("1.")) return false;
         int end = version.indexOf('.', 2);
         try {

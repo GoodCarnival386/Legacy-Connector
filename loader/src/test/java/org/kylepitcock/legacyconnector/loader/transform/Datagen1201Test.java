@@ -932,4 +932,104 @@ class Datagen1201Test implements Opcodes {
             assertEquals(1L, n.methods.stream().filter(x -> x.name.equals("quads")).count(), sup);
         }
     }
+
+    /**
+     * An abstract method whose descriptor names a data generation type (valhelsia_core's {@code DatapackRegistryClass.bootstrap(BootstapContext)}) is removed,
+     * and so is the jar's own call to it (the class's constructor called it): the arguments and receiver are popped, nothing is left that does not link.
+     * A call through a subclass that implements the method still links and stays.
+     */
+    @Test
+    void callsToARemovedAbstractDatagenMethodAreTakenOutWithIt() {
+        String ctx = "Lnet/minecraft/data/worldgen/BootstrapContext;";
+        ClassNode base = cls("m/reg/DatapackRegistryClass", "java/lang/Object");
+        base.access |= ACC_ABSTRACT;
+        MethodNode bootstrap = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "bootstrap", "(" + ctx + ")V", null, null);
+        base.methods.add(bootstrap);
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "(" + ctx + ")V", null, null);
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false));
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, base.name, "bootstrap", "(" + ctx + ")V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 2;
+        init.maxLocals = 2;
+        base.methods.add(init);
+
+        ClassNode impl = cls("m/reg/Features", base.name);
+        MethodNode concrete = new MethodNode(ACC_PUBLIC, "bootstrap", "(" + ctx + ")V", null, null);
+        concrete.instructions.add(new InsnNode(RETURN));
+        impl.methods.add(concrete);
+        MethodNode use = new MethodNode(ACC_PUBLIC, "again", "(" + ctx + ")V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, impl.name, "bootstrap", "(" + ctx + ")V", false));
+        use.instructions.add(new InsnNode(RETURN));
+        impl.methods.add(use);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(base, impl));
+
+        assertFalse(base.methods.contains(bootstrap), "the abstract datagen method is removed");
+        assertTrue(base.methods.contains(init), "the constructor stays");
+        assertFalse(calls(init, base.name), "the constructor no longer calls the removed method");
+        List<Integer> ops = new ArrayList<>();
+        for (var in : init.instructions) ops.add(in.getOpcode());
+        assertEquals(List.of(ALOAD, INVOKESPECIAL, ALOAD, ALOAD, POP, POP, RETURN), ops);
+        assertTrue(stats.lost.getOrDefault(base.name, java.util.Set.of()).stream().anyMatch(s -> s.contains("call to removed DatapackRegistryClass.bootstrap")),
+                String.valueOf(stats.lost));
+        // a call the subclass's own (concrete) declaration answers links and stays; a call through the declaring class is taken out
+        ClassNode sub = cls("m/reg/Other", base.name);
+        MethodNode own = new MethodNode(ACC_PUBLIC, "bootstrap", "(" + ctx + ")V", null, null);
+        own.instructions.add(new InsnNode(RETURN));
+        sub.methods.add(own);
+        MethodNode viaSub = new MethodNode(ACC_PUBLIC, "viaSub", "(Ljava/lang/Object;)V", null, null);
+        viaSub.instructions.add(new InsnNode(ACONST_NULL));
+        viaSub.instructions.add(new InsnNode(ACONST_NULL));
+        viaSub.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, sub.name, "bootstrap", "(" + ctx + ")V", false));
+        viaSub.instructions.add(new InsnNode(ACONST_NULL));
+        viaSub.instructions.add(new InsnNode(ACONST_NULL));
+        viaSub.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, base.name, "bootstrap", "(" + ctx + ")V", false));
+        viaSub.instructions.add(new InsnNode(RETURN));
+        sub.methods.add(viaSub);
+        int dropped = Datagen1201.dropRemovedAbstractCalls(sub, java.util.Map.of(base.name, base, sub.name, sub),
+                java.util.Set.of(base.name + ".bootstrap(" + ctx + ")V"), new Datagen1201.Stats());
+        assertEquals(1, dropped);
+        assertTrue(calls(viaSub, sub.name));
+        assertFalse(calls(viaSub, base.name));
+    }
+
+    /**
+     * A bound method reference to a removed abstract datagen method (twilightdelight's {@code item.model(type::model)}, the receiver an interface of the
+     * jar) points at a generated method of the referring class that does nothing, with the captured receiver as its first parameter.
+     */
+    @Test
+    void aMethodReferenceToARemovedAbstractDatagenMethodGetsAStub() {
+        String desc = "(Lcom/tterrag/registrate/providers/DataGenContext;Lcom/tterrag/registrate/providers/RegistrateItemModelProvider;)V";
+        ClassNode type = cls("m/delight/IFoodType", "java/lang/Object");
+        type.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode model = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "model", desc, null, null);
+        type.methods.add(model);
+        ClassNode items = cls("m/TDItems", "java/lang/Object");
+        MethodNode reg = new MethodNode(ACC_PUBLIC | ACC_STATIC, "register", "(Lm/delight/IFoodType;)Ljava/lang/Object;", null, null);
+        reg.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        reg.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "(Lm/delight/IFoodType;)Lcom/tterrag/registrate/util/nullness/NonNullBiConsumer;",
+                new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                        "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                org.objectweb.asm.Type.getType("(Ljava/lang/Object;Ljava/lang/Object;)V"),
+                new org.objectweb.asm.Handle(H_INVOKEINTERFACE, type.name, "model", desc, true),
+                org.objectweb.asm.Type.getType(desc)));
+        reg.instructions.add(new InsnNode(ARETURN));
+        items.methods.add(reg);
+
+        Datagen1201.apply(List.of(type, items));
+
+        assertFalse(type.methods.contains(model));
+        var indy = (org.objectweb.asm.tree.InvokeDynamicInsnNode) reg.instructions.get(1);
+        var impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals(items.name, impl.getOwner());
+        MethodNode stub = items.methods.stream().filter(x -> x.name.equals(impl.getName())).findFirst().orElseThrow();
+        assertEquals("(Lm/delight/IFoodType;Lcom/tterrag/registrate/providers/DataGenContext;Lcom/tterrag/registrate/providers/RegistrateItemModelProvider;)V", stub.desc);
+        assertEquals(impl.getDesc(), stub.desc);
+    }
 }

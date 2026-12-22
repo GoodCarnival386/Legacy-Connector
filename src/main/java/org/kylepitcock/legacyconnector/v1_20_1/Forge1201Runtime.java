@@ -268,6 +268,7 @@ public final class Forge1201Runtime {
     }
 
     private static void onServerTickPost(ServerTickEvent.Post e) {
+        legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange.serverTick();
         NeoForge.EVENT_BUS.post(new TickEvent.ServerTickEvent(TickEvent.Phase.END, e::hasTime));
     }
 

@@ -20,7 +20,9 @@ public final class ContentKeys {
             case V1_7_10:
             case V1_4_7:
             case V1_5_2:
-            case V1_6_4: {
+            case V1_6_4:
+            case V1_2_5:
+            case V1_3_2: {
                 var item = ItemBridge.legacyItemOf(stack);
                 if (item == null) return Optional.empty();
                 String name = ItemBridge.nameOf(item);

@@ -25,6 +25,14 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  */
 public final class LootCompat {
     /**
+     * {@code SetContainerContents.setContents(BlockEntityType)}: 1.20.1 wrote the items into the stack's block entity tag for that type; 1.21.1 keeps a
+     * container block's items in the stack's container component, which every container block entity reads when placed.
+     */
+    public static net.minecraft.world.level.storage.loot.functions.SetContainerContents.Builder setContents(net.minecraft.world.level.block.entity.BlockEntityType<?> type) {
+        return net.minecraft.world.level.storage.loot.functions.SetContainerContents.setContents(net.minecraft.world.level.storage.loot.ContainerComponentManipulators.CONTAINER);
+    }
+
+    /**
      * The loot objects a 1.20.1 serializer asks its context for ({@code context.deserialize(json, NumberProvider.class)}) read through their 1.21.1 codecs.
      * 1.20.1's Deserializers also had adapters for {@code LootContext.EntityTarget} ("this", "killer": plain Gson reads an enum by its constant name, THIS, and
      * gave null, so Twilight Forest's giant pick condition failed on every roll) and {@code IntRange}.
@@ -176,6 +184,55 @@ public final class LootCompat {
                     JsonDeserializationContext context, LootItemCondition[] conditions) {
                 return (net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer) codec.codec().parse(jsonOps(), json)
                         .resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+            }
+        };
+    }
+
+    // ---- SerializerType.getSerializer() --------------------------------------------------------------------------------------------------------------
+    // 1.20.1's loot types (number/NBT/score providers, functions, conditions, pool entries) extended SerializerType and handed out their JSON Serializer; a
+    // mod writing a nested loot object by hand calls provider.getType().getSerializer().serialize(json, provider, context) (Iron's Spells' spell
+    // randomizer writes its quality range so). 1.21.1's types are records over a map codec: the serializer reads and writes through that codec.
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.providers.number.LootNumberProviderType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.providers.nbt.LootNbtProviderType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.providers.score.LootScoreProviderType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.functions.LootItemFunctionType<?> type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.predicates.LootItemConditionType type) {
+        return codecSerializer(type.codec());
+    }
+
+    public static LegacyLootSerializer typeSerializer(net.minecraft.world.level.storage.loot.entries.LootPoolEntryType type) {
+        return codecSerializer(type.codec());
+    }
+
+    /**
+     * A 1.20.1 {@code Serializer} over a 1.21.1 map codec: {@code serialize} adds the codec's fields to the JSON object (the caller writes the type key, as
+     * 1.20.1's serializers left it to the adapter), {@code deserialize} reads the object through the codec. Registry-aware like the other loot JSON here.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static LegacyLootSerializer codecSerializer(MapCodec codec) {
+        return new LegacyLootSerializer() {
+            @Override
+            public void serialize(JsonObject json, Object value, JsonSerializationContext context) {
+                JsonElement tree = (JsonElement) codec.codec().encodeStart(jsonOps(), value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                if (tree.isJsonObject()) for (var e : tree.getAsJsonObject().entrySet()) json.add(e.getKey(), e.getValue());
+            }
+
+            @Override
+            public Object deserialize(JsonObject json, JsonDeserializationContext context) {
+                return codec.codec().parse(jsonOps(), json).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
             }
         };
     }

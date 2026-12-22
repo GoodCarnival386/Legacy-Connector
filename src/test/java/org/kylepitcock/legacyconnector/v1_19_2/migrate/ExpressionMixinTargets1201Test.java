@@ -69,7 +69,9 @@ class ExpressionMixinTargets1201Test {
             for (String flag : row[7].split(",")) {
                 if (!flag.startsWith("rewrap")) continue;
                 int eq = flag.indexOf('=');
-                int p = Integer.parseInt(flag.substring(6, eq));
+                // rewrapSelf<p>=: the same, with the target instance (as Object) as the helper's first parameter
+                boolean self = flag.startsWith("rewrapSelf");
+                int p = Integer.parseInt(flag.substring(self ? 10 : 6, eq));
                 String tok = row[5].split(",")[p].trim();
                 int at = tok.indexOf('@');
                 assertTrue(at > 0, row[1] + "." + row[2] + " " + flag + ": parameter " + p + " is not rebuilt by a helper");
@@ -78,7 +80,9 @@ class ExpressionMixinTargets1201Test {
                 Type was = Type.getArgumentTypes(row[3])[p];
                 String helper = flag.substring(eq + 1);
                 Class<?> owner = Class.forName("org.kylepitcock.legacyconnector.v1_20_1.migrate." + helper.substring(0, helper.lastIndexOf('.')));
-                java.lang.reflect.Method m = owner.getMethod(helper.substring(helper.lastIndexOf('.') + 1), classOf(now), classOf(was));
+                String name = helper.substring(helper.lastIndexOf('.') + 1);
+                java.lang.reflect.Method m = self ? owner.getMethod(name, Object.class, classOf(now), classOf(was))
+                        : owner.getMethod(name, classOf(now), classOf(was));
                 assertTrue(java.lang.reflect.Modifier.isStatic(m.getModifiers()), flag);
                 assertEquals(now.getClassName(), m.getReturnType().getName(), flag);
                 checked++;
@@ -185,8 +189,26 @@ class ExpressionMixinTargets1201Test {
             case Type.BYTE -> byte.class;
             case Type.SHORT -> short.class;
             case Type.CHAR -> char.class;
-            default -> Class.forName(t.getClassName(), false, ExpressionMixinTargets1201Test.class.getClassLoader());
+            default -> Class.forName(RENAMED.getOrDefault(t.getInternalName(), t.getInternalName()).replace('/', '.'), false,
+                    ExpressionMixinTargets1201Test.class.getClassLoader());
         };
+    }
+
+    /** The class renames of mc-classes.tsv: a row names the 1.20.1 type ({@code Enchantment}), the translated handler holds the layer's ({@code LegacyEnchantment}). */
+    private static final java.util.Map<String, String> RENAMED = renamed();
+
+    private static java.util.Map<String, String> renamed() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        try {
+            for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mc-classes.tsv"))) {
+                if (l.isBlank() || l.startsWith("#")) continue;
+                String[] c = l.split("	");
+                if (c.length >= 2 && !c[1].isBlank()) out.put(c[0].trim(), c[1].trim());
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out;
     }
 
     private static MethodNode method(String owner, String name, String desc) throws Exception {

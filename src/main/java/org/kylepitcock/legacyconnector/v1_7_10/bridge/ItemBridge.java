@@ -126,7 +126,9 @@ public final class ItemBridge {
             }
             int colon = name.indexOf(':');
             String domain = colon < 0 ? null : name.substring(0, colon);
-            if (domain == null || domain.equals("minecraft") || item instanceof ItemBlock) return false;
+            if (item instanceof ItemBlock || domain != null && domain.equals("minecraft")) return false;
+            // an unprefixed name written by a mod (MCreator's Item.itemRegistry.addObject(id, "Can", item)) belongs to that mod, as through GameRegistry
+            if (domain == null && (LegacyModContainer1710.active() == null || byName("minecraft:" + name) != null)) return false; // a vanilla name is a swap
             register(item, name.substring(colon + 1), domain);
             return true;
         } catch (RuntimeException | LinkageError e) {

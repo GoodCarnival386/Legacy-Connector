@@ -1405,6 +1405,92 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aReplacedHolderValueGoesBackIntoItsHolder() {
+        // 1.20.1 passed the value, 1.21.1 passes its holder: a @ModifyVariable at the head of the value now replaces the holder (row flags rewrap<p>)
+        record Case(String owner, String handlerDesc, String target, int ordinal, String wrapperDesc, String read, String back) {}
+        String ench = "Lnet/minecraft/world/item/enchantment/Enchantment;";
+        String recipe = "Lnet/minecraft/world/item/crafting/Recipe;";
+        String holder = "Lnet/minecraft/core/Holder;";
+        String recipeHolder = "Lnet/minecraft/world/item/crafting/RecipeHolder;";
+        List<Case> cases = List.of(
+                new Case("net/minecraft/world/item/ItemStack", "(" + ench + ")" + ench, "enchant(" + ench + "I)V", 0,
+                        "(" + holder + ")" + holder, "MixinTargetCompat.enchantmentOf", "MixinTargetCompat.withEnchantment"),
+                new Case("net/minecraft/client/player/LocalPlayer", "(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffect;",
+                        "removeEffectNoUpdate(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffectInstance;", 0,
+                        "(" + holder + ")" + holder, "MixinTargetCompat.effectOf", "MixinTargetCompat.withEffect"),
+                new Case("net/minecraft/stats/RecipeBook", "(" + recipe + ")" + recipe, "willHighlight(" + recipe + ")Z", 0,
+                        "(" + recipeHolder + ")" + recipeHolder, "MixinTargetCompat.recipeOf", "MixinTargetCompat.withRecipe"),
+                new Case("net/minecraft/world/item/enchantment/EnchantmentHelper", "(Ljava/util/Map;)Ljava/util/Map;",
+                        "setEnchantments(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V", 0,
+                        "(Lnet/minecraft/world/item/enchantment/ItemEnchantments;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;",
+                        "MixinTargetCompat.enchantmentMap", "MixinTargetCompat.withEnchantmentMap"));
+        for (Case c : cases) {
+            ClassNode n = mixin("m/SwapMixin", c.owner());
+            MethodNode swap = handler(n, "swap", c.handlerDesc());
+            swap.instructions.clear();
+            swap.instructions.add(new VarInsnNode(ALOAD, 1));
+            swap.instructions.add(new InsnNode(ARETURN));
+            injector(swap, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", c.target(), "HEAD", null);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, c.target() + ": " + st.repair.notes);
+            MethodNode w = find(n, "swap$mcc1201rewrap");
+            assertTrue(w != null, c.target() + ": wrapper added: " + st.repair.notes);
+            assertEquals(c.wrapperDesc(), w.desc, c.target());
+            assertEquals(List.of(c.read(), "SwapMixin.swap", c.back()), calls(w), c.target());
+        }
+    }
+
+    @Test
+    void aReplacedDestinationLevelIsSearchedAgainForTheEntity() {
+        // Forge's changeDimension(ServerLevel[, ITeleporter]) -> changeDimension(DimensionTransition): a @ModifyVariable answering another level gets a
+        // transition rebuilt for that level and the entity (row flag rewrapSelf0: the helper is handed the target instance too)
+        String level = "Lnet/minecraft/server/level/ServerLevel;";
+        String transition = "Lnet/minecraft/world/level/portal/DimensionTransition;";
+        Map<String, String> targets = Map.of(
+                "net/minecraft/world/entity/Entity", "changeDimension(" + level + ")Lnet/minecraft/world/entity/Entity;",
+                "net/minecraft/server/level/ServerPlayer", "changeDimension(" + level
+                        + "Llegacyconnector/v1_20_1/net/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/world/entity/Entity;");
+        // Forge's own method spelled out with remap = false keeps Forge's ITeleporter in the selector: the row is found through the stand-in
+        List<Map.Entry<String, String>> all = new ArrayList<>(targets.entrySet());
+        all.add(Map.entry("net/minecraft/server/level/ServerPlayer", "changeDimension(" + level
+                + "Lnet/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/world/entity/Entity;"));
+        for (var t : all) {
+            ClassNode n = mixin("m/ElsewhereMixin", t.getKey());
+            MethodNode swap = handler(n, "elsewhere", "(" + level + ")" + level);
+            swap.instructions.clear();
+            swap.instructions.add(new VarInsnNode(ALOAD, 1));
+            swap.instructions.add(new InsnNode(ARETURN));
+            injector(swap, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", t.getValue(), "HEAD", null);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, t.getKey() + ": " + st.repair.notes);
+            MethodNode w = find(n, "elsewhere$mcc1201rewrap");
+            assertTrue(w != null, t.getKey() + ": wrapper added: " + st.repair.notes);
+            assertEquals("(" + transition + ")" + transition, w.desc, t.getKey());
+            assertEquals(List.of("MixinTargetCompat.destinationLevel", "ElsewhereMixin.elsewhere", "MixinTargetCompat.withDestinationLevel"), calls(w), t.getKey());
+            org.objectweb.asm.tree.MethodInsnNode back = null;
+            for (org.objectweb.asm.tree.AbstractInsnNode i : w.instructions) if (i instanceof org.objectweb.asm.tree.MethodInsnNode mi) back = mi;
+            assertEquals("(Ljava/lang/Object;" + transition + level + ")" + transition, back.desc, "the helper gets the entity first");
+            assertEquals(ALOAD, w.instructions.getFirst().getOpcode());
+            assertEquals(0, ((VarInsnNode) w.instructions.getFirst()).var, "this: the entity");
+            org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+            n.accept(cw);
+            java.io.StringWriter log = new java.io.StringWriter();
+            org.objectweb.asm.util.CheckClassAdapter.verify(new org.objectweb.asm.ClassReader(cw.toByteArray()), getClass().getClassLoader(), false, new java.io.PrintWriter(log));
+            assertEquals("", log.toString(), "the wrapper stays valid");
+        }
+        // a static handler has no entity to hand over: no wrapper
+        ClassNode n = mixin("m/ElsewhereStaticMixin", "net/minecraft/world/entity/Entity");
+        MethodNode swap = handler(n, "elsewhere", "(" + level + ")" + level);
+        swap.access |= ACC_STATIC;
+        swap.instructions.clear();
+        swap.instructions.add(new VarInsnNode(ALOAD, 0));
+        swap.instructions.add(new InsnNode(ARETURN));
+        injector(swap, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", targets.get("net/minecraft/world/entity/Entity"), "HEAD", null);
+        run(n);
+        assertTrue(find(n, "elsewhere$mcc1201rewrap") == null);
+    }
+
+    @Test
     void aReplacedValueWithNothingToCarryItGoesToTheAnswerHelper() {
         // 1.16-1.20 dropCustomDeathLoot(source, looting, recentlyHit): 1.21.1 has no looting parameter (row flag answer1)
         ClassNode n = mixin("m/LuckyMixin", "net/minecraft/world/entity/Mob");

@@ -1115,6 +1115,12 @@ wants a final JDK class (`UUID`, `String`, a boxed number) and the instruction y
 canonicalises the UUID `AttributeModifier.load` read from the tag (so 1.16's identity checks against `Item.BASE_ATTACK_DAMAGE_UUID` match), where
 1.21.1 holds a `DataResult` and ids are `ResourceLocation`s compared by equality, so vanilla already does what the patch added. The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
 
+**Moved targets (2026-12-21).** A patch of a vanilla method 1.21.1 no longer has never matches, and the mod quietly loses what it added. When 1.21.1 has
+a method with the same local slots for what the patch reads, a row of `coremod-targets.tsv` (forward stage folders; old owner, name, descriptor as the
+script names them, then the 1.21.1 owner, name, descriptor) moves the patch there: the guard rewrites the target before it checks the slots, logs
+"legacy coremod patch ... moved to ...", and still skips a patch whose slots do not fit. LibX 1.18.2 stores the world seed at the end of
+`WorldGenSettings(seed, ...)`; 1.19.3 moved the seed to `WorldOptions(seed, ...)`, slot 1 in both (client scenario `libxseed1182`).
+
 ## Pack-run fixes (2026-12-14)
 
 From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these are generic:

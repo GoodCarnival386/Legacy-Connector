@@ -74,6 +74,13 @@ export JAVA_HOME="/c/Program Files/Java/jdk-21"            # JDK 21; needs one .
 python tools/compat/atm9_run.py "<instance>/minecraft/mods" [--out build/atm9] [--baseline docs/data/atm9-baseline.json] [--write]
 ```
 
+In a fresh checkout or a remote job's worktree (no earlier build), build first: the 1.20.1 probe needs `build/moddev/artifacts/neoforge-*-merged.jar`
+and the layer's classes, and stops with "no build/moddev/artifacts/neoforge-*-merged.jar" otherwise:
+
+```
+./gradlew -q createMinecraftArtifacts compileJava generateShimIndex && python3 tools/compat/atm9_run.py "<instance>/minecraft/mods" --out build/devtools/atm9 --no-native
+```
+
 About 6 minutes for 506 jars, plus the Modrinth lookups the first time (about 0.25 s per request, cached in `<out>/native-cache.json`; `--no-native` reuses the cache only). Without `--write` the compat site data stays untouched;
 with `--write` the run goes into `docs/data/mods.json` (source `probe`, never over a better result) and `docs/data/probe.json` (source `atm9`, so it is compared only with earlier ATM 9 runs), and mods with a 1.21.1 build get the note "has a 1.21.1 version".
 `--baseline docs/data/atm9-baseline.json` prints the change per counter (links, unresolved, abandoned links, total unresolved pairs). `--no-probe` re-analyses the previous records without translating. The mods folder is only read; nothing from it is copied.

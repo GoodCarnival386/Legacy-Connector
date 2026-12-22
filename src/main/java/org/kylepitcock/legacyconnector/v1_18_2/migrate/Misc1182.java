@@ -237,16 +237,42 @@ public final class Misc1182 {
         return explosion.getToBlow();
     }
 
-    private static final java.util.Map<String, net.minecraft.core.Direction> DIRECTIONS_BY_NAME = java.util.Arrays.stream(net.minecraft.core.Direction.values())
-            .collect(java.util.stream.Collectors.toUnmodifiableMap(net.minecraft.core.Direction::getName, d -> d));
+    /**
+     * Built on first use, never in this class's static setup: mods call other helpers here while mixins are still being prepared (Supplementaries'
+     * registry config), and loading {@code Direction} then loads {@code ExtraCodecs}, a mixin target (ModernFix aborts the launch on such an early load).
+     */
+    private static final class DirectionsByName {
+        static final java.util.Map<String, net.minecraft.core.Direction> MAP = java.util.Arrays.stream(net.minecraft.core.Direction.values())
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(net.minecraft.core.Direction::getName, d -> d));
+    }
 
     /** 1.16-1.18.2's {@code Direction.BY_NAME}: each direction by its lower-case name (1.19 dropped the map; {@code Direction.byName} remains). */
     public static java.util.Map<String, net.minecraft.core.Direction> directionsByName() {
-        return DIRECTIONS_BY_NAME;
+        return DirectionsByName.MAP;
     }
 
     /** A read of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource}: 1.19 keeps one biome source. */
     public static net.minecraft.world.level.biome.BiomeSource runtimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator) {
         return generator.getBiomeSource();
+    }
+
+    /**
+     * A write of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource} (BYG puts its own source into the vanilla Nether and End generators, through both
+     * fields): 1.19 merged the two, so the write sets the one biome source the generator uses (nothing to do when the mod already set that one).
+     */
+    public static void setRuntimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.biome.BiomeSource source) {
+        if (generator.getBiomeSource() == source) return;
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.level.chunk.ChunkGenerator.class.getDeclaredField("biomeSource");
+            f.setAccessible(true);
+            f.set(generator, source);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").warn("Could not set the biome source of {}: {}", generator, e.toString());
+        }
+    }
+
+    /** A read of 1.18.2's {@code BiomeSource.possibleBiomes} (a set then; 1.21.1 keeps a memoised supplier behind {@code possibleBiomes()}). */
+    public static java.util.Set<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes(net.minecraft.world.level.biome.BiomeSource source) {
+        return source.possibleBiomes();
     }
 }

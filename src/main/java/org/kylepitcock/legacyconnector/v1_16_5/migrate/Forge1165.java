@@ -83,4 +83,18 @@ public final class Forge1165 {
         Supplier<?> value = CONFIG_GUIS.get(container.getModId());
         return value == null ? Optional.empty() : Optional.ofNullable(value.get());
     }
+
+    /** Forge 36 {@code ConfigGuiHandler.getGuiFactoryFor(modInfo)} (Forge 39: {@code ConfigScreenHandler.getScreenFactoryFor}): the mod's config screen factory. */
+    public static Optional<BiFunction<net.minecraft.client.Minecraft, net.minecraft.client.gui.screens.Screen, net.minecraft.client.gui.screens.Screen>> guiFactoryFor(
+            net.neoforged.fml.loading.moddiscovery.ModInfo info) {
+        return legacyconnector.v1_20_1.net.minecraftforge.client.ConfigScreenHandler.getScreenFactoryFor(info);
+    }
+
+    /**
+     * Forge 36 {@code ModContainer.dispatchConfigEvent(event)}: posted the config event to the mod's own event bus (a mod reloading its config files by
+     * hand tells its listeners so). NeoForge's {@code acceptEvent} does the same.
+     */
+    public static void dispatchConfigEvent(ModContainer container, net.neoforged.fml.event.config.ModConfigEvent event) {
+        container.acceptEvent(event);
+    }
 }

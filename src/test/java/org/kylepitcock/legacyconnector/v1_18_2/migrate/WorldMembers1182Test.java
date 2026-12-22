@@ -38,4 +38,31 @@ class WorldMembers1182Test {
         assertEquals(oreStep.features().indexOf(first), oreStep.indexMapping().applyAsInt(first));
         assertSame(steps, WorldMembers1182.featuresPerStep(source), "built once per source");
     }
+
+    /** 1.18.2's {@code NoteBlockInstrument.byState}: wood plays the bass, stone the bass drum, sand the snare, anything else the harp. */
+    @Test
+    void noteInstrumentAnswersWhat18sMaterialTableDid() {
+        assertEquals(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASS,
+                WorldMembers1182.noteInstrument(net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState()));
+        assertEquals(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM,
+                WorldMembers1182.noteInstrument(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+        assertEquals(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.SNARE,
+                WorldMembers1182.noteInstrument(net.minecraft.world.level.block.Blocks.SAND.defaultBlockState()));
+        assertEquals(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HARP,
+                WorldMembers1182.noteInstrument(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()));
+    }
+
+    /**
+     * 1.18.2's {@code new LevelChunkSection(sectionY, ...)}: a 1.21.1 section with those containers. The bottom y is kept by the section's mixin
+     * ({@code SectionBottoms.Holder}), which unit tests do not apply: here the section has none, and in a game it answers -48.
+     */
+    @Test
+    void sectionKeepsItsHeight() {
+        // the biome container is only stored: the block-state container stands in for it here
+        var states = new net.minecraft.world.level.chunk.PalettedContainer<>(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY,
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.chunk.PalettedContainer.Strategy.SECTION_STATES);
+        var section = WorldMembers1182.newSection(-3, states, states);
+        assertSame(states, section.getStates());
+        assertEquals(Integer.MIN_VALUE, org.kylepitcock.legacyconnector.core.SectionBottoms.get(section), "no mixin in unit tests");
+    }
 }
