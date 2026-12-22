@@ -764,6 +764,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylepitcock.legacyconnector.loader.transform.Notch125To147.registerSet(legacy.stream().filter(j -> !LIBRARY_SKIPS.containsKey(j)).toList());
             libraryNotes = libraries.notes();
             liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            liteNotes.addAll(apiOnlyNotes(modsDir, legacy));
             LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
             // a mod that is never loaded (an engine mod, one the pack switched off) is not there: integrations would call its missing classes
             // (Slab Machines extended FastWorkbench's container). Dependencies on it still count as satisfied (obsoleteIds).
@@ -1986,6 +1987,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static final Map<LegacyJar, String> LIBRARY_SKIPS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static volatile List<String> libraryNotes = List.of();
     private static volatile List<String> liteNotes = List.of();
+
+    /** One log and report line for each archive that holds only an API ({@link ApiOnlyArchive}), in mods/ and its version folders. */
+    private static List<String> apiOnlyNotes(Path modsDir, List<LegacyJar> translated) {
+        List<Path> dirs = new ArrayList<>(List.of(modsDir));
+        VERSION_FOLDERS.forEach(v -> dirs.add(modsDir.resolve(v)));
+        List<String> notes = new ArrayList<>();
+        for (Path dir : dirs) {
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.list(dir)) {
+                files.filter(f -> isModArchive(f.getFileName().toString().toLowerCase()) && translated.stream().noneMatch(j -> f.equals(j.path))
+                        && ApiOnlyArchive.test(f)).sorted().forEach(f -> {
+                    LOG.info("Legacy Connector: {} holds no mod, only API code; there is nothing to load from it", f.getFileName());
+                    notes.add(f.getFileName() + ": no mod in it, only API code; nothing to load from it");
+                });
+            } catch (IOException e) {
+                LOG.debug("Legacy Connector: could not list {}", dir, e);
+            }
+        }
+        return notes;
+    }
 
     /** Archives in the mod folders that could not be opened (truncated download, not a zip): listed in the report, never fatal. */
     private static final List<String> unreadableNotes = new java.util.concurrent.CopyOnWriteArrayList<>();
