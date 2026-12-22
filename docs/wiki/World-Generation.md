@@ -68,13 +68,13 @@ New chunks of worlds made with older versions use the new placement, so biome bo
 
 ### Vanilla biomes a legacy mod changes
 
-1.7.10 mods change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`, `setEnableSnow()`); snow then
-falls there, and grass and leaves take the cold colours, since the colour maps read the temperature (Wintercraft does this to most biomes in
-December and January, issue #716). The shim records each game biome's climate before any mod runs; the layer's biome modifier
-`legacyconnector:vanilla_climate` (`VanillaBiomeClimate`, MODIFY phase) gives the modern biome a changed legacy biome generates as its temperature
-and rainfall, and precipitation when the legacy biome snows. Where several legacy biomes generate as one modern biome, the lowest legacy id a mod
-changed decides. Biomes no legacy mod changed, and every modded biome, are left alone; the client gets the change with the synced biome registry.
-The server log names each changed biome ("A legacy mod changed the climate of biome 27 (Birch Forest): ...").
+Mods of 1.12.2 and older change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`,
+`setEnableSnow()`); snow then falls there, and grass and leaves take the cold colours, since the colour maps read the temperature (Wintercraft
+does this to most biomes in December and January, issue #716). The shims record each game biome's climate before any mod runs; each vanilla biome a mod
+changed gets a biome modifier `legacyconnector:legacy_climate` (`core/worldgen/LegacyClimateModifier`, MODIFY phase) with the changed temperature,
+rainfall, precipitation and water colour. Where several legacy biomes generate as one modern biome (Desert and Desert Hills), the main one decides.
+Biomes no legacy mod changed, and every modded biome, are left alone; the client gets the change with the synced biome registry. The server log names
+each changed biome ("A legacy mod (1710) changed the climate of ..."). Config: `legacy.biomeClimate`.
 
 ### Legacy world types
 
