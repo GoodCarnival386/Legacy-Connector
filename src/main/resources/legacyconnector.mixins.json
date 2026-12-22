@@ -99,6 +99,7 @@
     "ItemTab1192Mixin",
     "ChunkGeneratorStructures1192Mixin",
     "ChunkGeneratorSwappedSourceMixin",
+    "ChunkDecorationAnswersMixin",
     "FileToIdConverterUnlistedMixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
