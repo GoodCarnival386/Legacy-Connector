@@ -287,6 +287,8 @@ into a component is converted both ways when it is read or written (`ItemTagKeys
 block, a malformed name, a book title that is too long) stays in the custom data under the old key and is read back; what the old form cannot name stays in the component. Keys with
 everyday names (`pages`, `Items`, `Effects`...) are vanilla's only on the items vanilla reads them from. Limits: a tag a mod puts in and changes afterwards without
 fetching it again is not seen, a modifier's name reads as its id, and `BlockEntityTag.SkullOwner` stays block entity data.
+Enchantments, trims and banner patterns need a world's registries: written while mods load (a recipe's result), they wait in the old form and move to their
+components when a mod reads the stack in a world or the game copies it (`WaitingItemData`).
 
 Measured with `./gradlew gap1201 -Pgap.translate=true` (jars go through the real transformer; 248 Forge 1.20.1 jars of `test-mods4`), Minecraft symbols still
 unresolved, distinct/jar occurrences: before (groundwork, `ResourceLocation` factories only) classes 612/1668, methods 1792/9210, fields 526/2417; after

@@ -192,6 +192,10 @@ final class ItemTagKeys {
         return !Objects.equals(was.get(key), now.get(key));
     }
 
+    static boolean isBanner(ItemStack stack) {
+        return BlockEntityKey.isBanner(stack);
+    }
+
     // ------------------------------------------------------------------ enchantments
 
     private static final class EnchantmentsKey extends Key {
@@ -227,7 +231,16 @@ final class ItemTagKeys {
                     list.add(c);
                 }
             }
-            addAll(list, rest);
+            if (e == null || e.isEmpty()) addAll(list, rest);
+            else if (rest instanceof ListTag left) {
+                // an entry that waited for a world while the game gave the stack the same enchantment: the game's level counts
+                for (Tag t : left) {
+                    ResourceLocation id = t instanceof CompoundTag c ? ResourceLocation.tryParse(c.getString("id")) : null;
+                    Object now = id == null ? null : HolderCompat.renamedEnchantmentId(id);
+                    if (e.keySet().stream().noneMatch(h -> h.unwrapKey().map(k -> k.location().equals(now)).orElse(false))
+                            && (list.isEmpty() || list.getElementType() == t.getId())) list.add(t.copy());
+                }
+            }
             return nullIfEmpty(list);
         }
 

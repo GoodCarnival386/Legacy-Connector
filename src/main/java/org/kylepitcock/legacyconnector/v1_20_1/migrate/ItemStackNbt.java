@@ -66,7 +66,7 @@ public final class ItemStackNbt {
 
     public static CompoundTag getTag(ItemStack stack) {
         if (stack.isEmpty()) return null;
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         // an explicitly empty custom data is an empty tag, as in 1.20.1 (`if (!hasTag()) setTag(new CompoundTag()); getTag().put(...)` is a common pattern)
         if (data != null) return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
         // no custom data yet: the same live view, which takes custom data only when the mod writes a key of its own. A damageable item always has one: 1.20.1's
@@ -192,7 +192,7 @@ public final class ItemStackNbt {
     /** A private custom data tag that writes through to the stack; the number keys that are components now go to them ({@link LiveItemTag}). */
     public static CompoundTag getOrCreateTag(ItemStack stack) {
         if (stack.isEmpty()) return new CompoundTag();
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         LiveItemTag tag = new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
         tag.absorb(); // asking for a tag to write into: number keys left in the custom data move to their components now (getTag only reads)
         return tag;
@@ -201,7 +201,8 @@ public final class ItemStackNbt {
     /** Custom data instances made live for one stack (weak keys compare by identity). */
     private static final java.util.Map<CustomData, java.lang.ref.WeakReference<ItemStack>> LIVE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
-    private static boolean isLive(ItemStack stack, CustomData data) {
+    static boolean isLive(ItemStack stack, CustomData data) {
+        if (data == null) return false;
         java.lang.ref.WeakReference<ItemStack> owner = LIVE.get(data);
         return owner != null && owner.get() == stack;
     }
@@ -210,13 +211,19 @@ public final class ItemStackNbt {
         if (stack.get(DataComponents.CUSTOM_DATA) == data && isLive(stack, data)) return data.getUnsafe();
         CustomData fresh = CustomData.of(data.getUnsafe());
         stack.set(DataComponents.CUSTOM_DATA, fresh);
+        WaitingItemData.replaced(data, fresh);
         LIVE.put(fresh, new java.lang.ref.WeakReference<>(stack));
         return fresh.getUnsafe();
     }
 
     /** After {@code ItemStack.copy()}: a source stack with a live tag keeps writing into it, so the copy gets the data as its own, as 1.20.1 deep-copied the tag. */
     public static void unshareCopy(ItemStack source, ItemStack copy) {
-        if (LIVE.isEmpty() || copy == source || copy.isEmpty()) return;
+        if (copy == source || copy.isEmpty()) return;
+        if (!LIVE.isEmpty()) unshareLive(source, copy);
+        WaitingItemData.copied(source, copy);
+    }
+
+    private static void unshareLive(ItemStack source, ItemStack copy) {
         CustomData data = source.get(DataComponents.CUSTOM_DATA);
         if (data != null && copy.get(DataComponents.CUSTOM_DATA) == data && isLive(source, data))
             copy.set(DataComponents.CUSTOM_DATA, CustomData.of(data.getUnsafe()));

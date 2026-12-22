@@ -496,4 +496,68 @@ class ItemTagKeys1201Test {
         CompoundTag saved = org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.saveEffect(effect, new CompoundTag());
         assertEquals(effect, org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.loadEffect(saved));
     }
+
+    // ------------------------------------------------------------------ data written before a world exists
+
+    private static ItemStack writtenWithoutAWorld(net.minecraft.world.item.Item item, String text) {
+        MigrateContext.reset();
+        ItemStack stack = new ItemStack(item);
+        ItemStackNbt.setTag(stack, nbt(text));
+        assertEquals(nbt(text), ItemStackNbt.getTag(stack).copy());
+        return stack;
+    }
+
+    private static final String[][] WAITING = {
+            {"diamond_sword", "{Damage:0,Enchantments:[{id:\"minecraft:sharpness\",lvl:3s}]}"},
+            {"enchanted_book", "{StoredEnchantments:[{id:\"minecraft:mending\",lvl:1s}]}"},
+            {"iron_helmet", "{Damage:0,Trim:{material:\"minecraft:gold\",pattern:\"minecraft:coast\"}}"},
+            {"shield", "{Damage:0,BlockEntityTag:{Base:11,Patterns:[{Pattern:\"bo\",Color:4}]}}"},
+            {"white_banner", "{BlockEntityTag:{id:\"minecraft:banner\",Patterns:[{Pattern:\"bs\",Color:14}]}}"}};
+
+    /** A mod's recipe result: made while mods load, copied by the game, never read by the mod. The copy is what the same tag gives in the world. */
+    @TestFactory
+    java.util.stream.Stream<DynamicTest> aCopyMadeInTheWorldHasTheComponents() {
+        return java.util.Arrays.stream(WAITING).map(w -> DynamicTest.dynamicTest(w[0], () -> {
+            var item = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(w[0]));
+            ItemStack result = writtenWithoutAWorld(item, w[1]);
+            ItemStack early = result.copy();
+            ItemStackNbt.unshareCopy(result, early); // what the mixin does
+            MigrateContext.remember(world);
+            ItemStack expected = new ItemStack(item);
+            ItemStackNbt.setTag(expected, nbt(w[1]));
+            for (ItemStack from : List.of(result, early)) {
+                ItemStack crafted = from.copy();
+                ItemStackNbt.unshareCopy(from, crafted);
+                assertEquals(expected.getComponentsPatch(), crafted.getComponentsPatch());
+            }
+            ItemStackNbt.getTag(result);
+            assertEquals(ItemStackNbt.getTag(expected).copy(), ItemStackNbt.getTag(result).copy());
+        }));
+    }
+
+    @Test
+    void theGamesLevelCountsOverOneThatWaited() {
+        ItemStack stack = writtenWithoutAWorld(Items.DIAMOND_SWORD, "{Damage:0,Enchantments:[{id:\"minecraft:sharpness\",lvl:3s},{id:\"gone:e\",lvl:2s}]}");
+        MigrateContext.remember(world);
+        var sharpness = world.registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        stack.enchant(sharpness, 5);
+        assertEquals(nbt("{Damage:0,Enchantments:[{id:\"minecraft:sharpness\",lvl:5s},{id:\"gone:e\",lvl:2s}]}"), ItemStackNbt.getTag(stack).copy());
+        assertEquals(5, stack.get(DataComponents.ENCHANTMENTS).getLevel(sharpness));
+        CompoundTag held = ItemStackNbt.getTag(stack);
+        held.putInt("charge", 7);
+        assertEquals(7, ItemStackNbt.getTag(stack).getInt("charge"));
+        assertEquals("gone:e", ItemStackNbt.getTag(stack).getList("Enchantments", Tag.TAG_COMPOUND).getCompound(1).getString("id"));
+    }
+
+    /** Custom data of a modern mod that happens to use an old name is not touched by a copy. */
+    @Test
+    void aCopyLeavesModernCustomDataAlone() {
+        ItemStack stack = new ItemStack(Items.STICK);
+        CompoundTag own = nbt("{Enchantments:[{id:\"minecraft:sharpness\",lvl:3s}]}");
+        stack.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(own));
+        ItemStack copy = stack.copy();
+        ItemStackNbt.unshareCopy(stack, copy);
+        assertEquals(own, copy.get(DataComponents.CUSTOM_DATA).copyTag());
+        assertNull(copy.getComponentsPatch().get(DataComponents.ENCHANTMENTS));
+    }
 }

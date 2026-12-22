@@ -116,12 +116,18 @@ final class LiveItemTag extends CompoundTag {
         return s;
     }
 
-    private void writeKey(ItemTagKeys.Key key, Tag value) {
+    /** The shared map. */
+    Map<String, Tag> tags() {
+        return tags;
+    }
+
+    void writeKey(ItemTagKeys.Key key, Tag value) {
         HolderLookup.Provider provider = MigrateContext.provider();
         Tag flags = ItemTagKeys.hideable(key) ? ItemTagKeys.HIDE_FLAGS.value(stack, tags, provider) : null;
         key.write(stack, tags, value, provider);
         if (flags != null) ItemTagKeys.HIDE_FLAGS.write(stack, tags, flags, provider);
         settle();
+        if (WaitingItemData.concerns(key.name)) WaitingItemData.written(stack);
     }
 
     /** One component key's value as handed out, and the components it was read from. */
@@ -187,6 +193,7 @@ final class LiveItemTag extends CompoundTag {
 
     /** Everything {@code setTag} does: the stack's data becomes {@code tag} (null: none). Only what differs from the stack's own is written. */
     static void replace(ItemStack stack, CompoundTag tag) {
+        WaitingItemData.adopt(stack);
         boolean emptyTag = tag != null && tag.isEmpty();
         CompoundTag source = tag == null ? new CompoundTag() : tag.copy();
         net.minecraft.world.item.component.CustomData data = stack.get(DataComponents.CUSTOM_DATA);
@@ -224,6 +231,7 @@ final class LiveItemTag extends CompoundTag {
             rest.tags.putAll(custom);
             stack.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(rest)); // setTag(new CompoundTag()) leaves an empty tag, not none
         }
+        WaitingItemData.written(stack);
     }
 
     // ------------------------------------------------------------------ the number keys
