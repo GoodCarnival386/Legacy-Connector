@@ -879,6 +879,11 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
     their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
+  - Packages several jars of the set ship (a fork beside the original mod, two mods shading two versions of a library): every jar is linked against its
+    OWN copy, because the set is a download and no pack. What a game with both jars would break is listed beside the rating, never in it
+    (`SplitPackageResolver.conflicts`: the launch's own choice of the copy, only members the jar really uses): `sharedConflicts` in the records, a
+    "Conflict:" sentence in the mod's note, and a list in the probe's output. Jars with a common mod id are alternatives; only the first takes part.
+    `checkLegacyMod` prints the same lines (`shared packages: A together with B: ...`) for a pack.
   - `native` ("Use the native 1.21.1 version", 1.20.1 only for now: `native_lookup.NATIVE_MC`): a NeoForge 1.21.1 build exists on Modrinth (lookup by file hash, then by project slug = mod
     id; `loaders=neoforge`, `game_versions=1.21.1`). Answers are cached in `tools/compat/native-modrinth.tsv` (sha1 or `id:<modid>` to project, slug, yes/no), so a probe
     runs offline with `--no-native` and does not hammer the API (one request at a time, own User-Agent); `--refresh-native` asks again. A mod that has a better-sourced rating keeps
