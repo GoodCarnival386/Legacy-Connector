@@ -92,6 +92,12 @@ public final class VanillaEntities {
         return n != null && TYPES.containsKey(n);
     }
 
+    /** The modern type instances of exactly this class are views of, or null. */
+    public static EntityType<?> typeOf(Class<?> cls) {
+        String n = legacyName(cls);
+        return n == null ? null : modernTypeNamed(n);
+    }
+
     /** Whether a mod's experience orb class has a tick of its own. */
     private static boolean ticksItself(Class<?> cls) {
         for (Class<?> c = cls; c != null && c != legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb.class; c = c.getSuperclass()) {
