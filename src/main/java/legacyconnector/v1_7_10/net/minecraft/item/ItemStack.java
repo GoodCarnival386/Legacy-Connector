@@ -274,9 +274,9 @@ public final class ItemStack {
         net.minecraft.world.item.ItemStack replacement = ItemBridge.toModern(item, count, meta);
         if (!mcc$stack.isEmpty() && !replacement.isEmpty()) {
             // the stack keeps its tag and other components (IC2 swaps a battery between its empty and charged item and the charge stays)
-            Integer meta = replacement.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
+            Integer storedMeta = replacement.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
             replacement.applyComponents(mcc$stack.getComponentsPatch());
-            if (meta != null) replacement.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), meta);
+            if (storedMeta != null) replacement.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), storedMeta);
             else replacement.remove(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
         }
         if (mcc$wrapped && !mcc$stack.isEmpty() && !replacement.isEmpty()) {
