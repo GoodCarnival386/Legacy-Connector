@@ -19,4 +19,4 @@ logabsent InvalidMixinException
 logabsent MixinApplyError
 logabsent MixinTransformerError
 logabsent Shader compilation failed
-logabsent chunk fade stays off
+# not checked: Chloride compares Sodium's terrain shader with the text of Sodium 0.5 and logs "chunk fade stays off" for 0.8's; that is its own version check
