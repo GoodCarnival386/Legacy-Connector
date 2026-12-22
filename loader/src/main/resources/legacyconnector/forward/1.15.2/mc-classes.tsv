@@ -126,3 +126,4 @@ net/minecraft/client/sounds/MusicManager$Music	org/kylepitcock/legacyconnector/v
 net/minecraft/client/renderer/texture/LayeredTexture	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLayeredTexture1152	hand
 # 1.16 folded the armour layer's base class into it
 net/minecraft/client/renderer/entity/layers/AbstractArmorLayer	net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	hand
+net/minecraft/world/level/block/SoulsandBlock	net/minecraft/world/level/block/SoulSandBlock	hand

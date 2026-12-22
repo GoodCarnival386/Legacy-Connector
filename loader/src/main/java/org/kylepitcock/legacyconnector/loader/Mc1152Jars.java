@@ -90,7 +90,9 @@ public final class Mc1152Jars {
     static final java.util.Set<String> SRG_ONLY_115 = java.util.Set.of("func_150254_d", "func_175063_a", "func_180425_c", "func_211126_b", "func_211708_a",
             "func_78271_c", "func_199885_a", "func_150238_a", "func_150257_a", "func_150258_a", "func_145839_a", "func_186058_p",
             // with its descriptor: sendMessage(text) kept its id when 1.16 added the sender to it
-            "func_145747_a(Lnet/minecraft/util/text/ITextComponent;)V");
+            "func_145747_a(Lnet/minecraft/util/text/ITextComponent;)V",
+            // with its owner: Forge 32 moved the command dispatcher from the server starting event to RegisterCommandsEvent
+            "net/minecraftforge/fml/event/server/FMLServerStartingEvent.getCommandDispatcher()Lcom/mojang/brigadier/CommandDispatcher;");
 
     /** Why the jar's classes are 1.15 ones (a removed MCP class, else a removed SRG method id they call or override), or null. */
     static String classEvidence(ZipFile zip) throws IOException {
@@ -105,7 +107,7 @@ public final class Mc1152Jars {
         return srgMember(zip, SRG_ONLY_115);
     }
 
-    /** The first of {@code ids} a class of the jar calls (a member reference) or declares, or null ({@link Mc1144Jars} asks with 1.14's); an entry may carry its descriptor. */
+    /** The first of {@code ids} a class of the jar calls (a member reference) or declares, or null ({@link Mc1144Jars} asks with 1.14's); an entry may carry its descriptor, and its owner too. */
     static String srgMember(ZipFile zip, java.util.Set<String> ids) throws IOException {
         for (java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             java.util.zip.ZipEntry e = en.nextElement();
@@ -126,6 +128,12 @@ public final class Mc1152Jars {
             char[] buf = new char[cr.getMaxStringLength()];
             for (int i = 1; i < cr.getItemCount(); i++) {
                 int offset = cr.getItem(i);
+                if (offset > 0 && bytes[offset - 1] == 10) {   // CONSTANT_Methodref: owner.name(descriptor)
+                    int nameAndType = cr.getItem(cr.readUnsignedShort(offset + 2));
+                    String member = cr.readClass(offset, buf) + "." + cr.readUTF8(nameAndType, buf) + cr.readUTF8(nameAndType + 2, buf);
+                    if (ids.contains(member)) return member;
+                    continue;
+                }
                 if (offset <= 0 || bytes[offset - 1] != 12) continue;   // CONSTANT_NameAndType: the member's name
                 String name = cr.readUTF8(offset, buf);
                 if (ids.contains(name)) return name;

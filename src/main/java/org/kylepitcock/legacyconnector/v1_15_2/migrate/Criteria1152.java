@@ -47,6 +47,12 @@ public final class Criteria1152 {
         return JsonNull.INSTANCE;
     }
 
+    /** {@code instance.serializeToJson()} of 1.15, asked of any instance: its conditions as JSON. */
+    public static JsonElement conditions(Object instance) {
+        return instance instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyCriterionInstance own
+                ? own.serializeToJson(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacySerializationContext.INSTANCE) : JsonNull.INSTANCE;
+    }
+
     /** {@code trigger(playerAdvancements, test)}: the player they belong to (1.16 takes the player). */
     public static ServerPlayer player(PlayerAdvancements advancements) {
         return advancements.player;

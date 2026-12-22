@@ -494,4 +494,203 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertEquals("(" + ARMOR_ARGS + "FFFFFF" + CALLBACK + ref + ")V", injected.desc);
         assertNotNull(injected.invisibleParameterAnnotations[13], "the shared value stays marked");
     }
+
+    /** The armour pair again, with the storing hook at a call 1.21.1 no longer has; {@code id} is the storing hook's value. */
+    private static ClassNode pairWithoutItsWriter(String id) {
+        return pairWithout(id, true);
+    }
+
+    /** {@code writerGone} false: the hook at the missing call reads the value, the other sets it. */
+    private static ClassNode pairWithout(String id, boolean writerGone) {
+        String ref = "Lcom/llamalad7/mixinextras/sugar/ref/LocalRef;";
+        ClassNode n = mixin("m/SharedArmorMixin", ARMOR_LAYER);
+        for (String name : new String[] {"store", "draw"}) {
+            AnnotationNode at = name.equals("store") ? at("INVOKE", "Lnet/minecraft/world/entity/LivingEntity;noSuchMethodAnyMore(I)V") : at("HEAD", null);
+            MethodNode m = handler(n, name, "(" + CALLBACK + ref + ")V", INJECT, "renderArmorPiece", null, "at", new ArrayList<Object>(List.of(at)));
+            boolean sets = name.equals("store") == writerGone;
+            m.instructions.clear();
+            m.instructions.add(new VarInsnNode(ALOAD, 2));
+            if (sets) m.instructions.add(new InsnNode(ACONST_NULL));
+            m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "com/llamalad7/mixinextras/sugar/ref/LocalRef", sets ? "set" : "get",
+                    sets ? "(Ljava/lang/Object;)V" : "()Ljava/lang/Object;", true));
+            if (!sets) m.instructions.add(new InsnNode(POP));
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxLocals = 3;
+            m.maxStack = 2;
+            share(m, 1);
+            if (name.equals("store")) m.invisibleParameterAnnotations[1].get(0).values = new ArrayList<>(List.of("value", id));
+        }
+        return n;
+    }
+
+    private static List<String> hooks(ClassNode n) {
+        List<String> out = new ArrayList<>();
+        for (MethodNode m : n.methods) if (m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))) out.add(m.name);
+        return out;
+    }
+
+    @Test
+    void aHookWhoseSharedValueNobodySetsAnyMoreIsLeftOutToo() {
+        ClassNode own = pairWithoutItsWriter("another");
+        Mixin1201.Stats kept = run(own);
+        assertEquals(1, hooks(own).size(), "a hook with a value of its own stays: " + kept.repair.notes);
+
+        ClassNode n = pairWithoutItsWriter("item_by_slot");
+        Mixin1201.Stats st = run(n);
+        assertEquals(List.of(), hooks(n), st.repair.notes.toString());
+        assertTrue(st.repair.notes.stream().anyMatch(s -> s.contains(".draw(") && s.contains("shares the shared value")), st.repair.notes.toString());
+    }
+
+    @Test
+    void aHookThatSetsASharedValueOutlivesItsReader() {
+        ClassNode n = pairWithout("item_by_slot", false);
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, hooks(n).size(), "it may do more than set the value: " + st.repair.notes);
+    }
+
+    /** One hook writes a field of the mixin, another reads it: only a reader without any writer left is left out. */
+    @Test
+    void aHookThatReadsAFieldNobodyWritesAnyMoreIsLeftOutToo() {
+        for (String shape : new String[] {"writer gone", "reader gone", "set elsewhere"}) {
+            ClassNode n = pairWithoutItsWriter("another");
+            n.fields = new ArrayList<>(List.of(new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "seen", "I", null, null)));
+            for (MethodNode m : n.methods) {
+                boolean writes = m.name.equals("store") != shape.equals("reader gone");
+                m.invisibleParameterAnnotations = null;
+                m.desc = "(" + CALLBACK + ")V";
+                m.instructions.clear();
+                m.instructions.add(new VarInsnNode(ALOAD, 0));
+                if (writes) m.instructions.add(new InsnNode(ICONST_1));
+                m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(writes ? PUTFIELD : GETFIELD, n.name, "seen", "I"));
+                if (!writes) m.instructions.add(new InsnNode(POP));
+                m.instructions.add(new InsnNode(RETURN));
+            }
+            if (shape.equals("set elsewhere")) {
+                MethodNode setter = new MethodNode(ACC_PUBLIC, "setSeen", "(I)V", null, null);
+                setter.instructions.add(new VarInsnNode(ALOAD, 0));
+                setter.instructions.add(new VarInsnNode(ILOAD, 1));
+                setter.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(PUTFIELD, n.name, "seen", "I"));
+                setter.instructions.add(new InsnNode(RETURN));
+                setter.maxLocals = setter.maxStack = 2;
+                n.methods.add(setter);
+            }
+            Mixin1201.Stats st = run(n);
+            assertEquals(shape.equals("writer gone") ? 0 : 1, hooks(n).size(), shape + " " + st.repair.notes);
+            assertEquals(shape.equals("writer gone"), st.repair.notes.stream().anyMatch(s -> s.contains(".draw(") && s.contains("reads the field seen, set by store")), shape);
+        }
+    }
+
+    /** The game calls the longer overloads: a view a mod holds still, a camera roll and a tooltip background hooked in the short ones never showed. */
+    @Test
+    void hooksInTheCameraAndTooltipOverloadsTheGameNoLongerCallsFollowTheCalledOnes() {
+        ClassNode n = mixin("m/CameraMixin", "net/minecraft/client/Camera");
+        MethodNode hold = handler(n, "hold", "(FF" + CALLBACK + ")V", INJECT, "setRotation", null, "at", new ArrayList<Object>(List.of(at("HEAD", null))), "cancellable", true);
+        MethodNode roll = handler(n, "roll", "(F)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "setRotation",
+                at("INVOKE", "Lorg/joml/Quaternionf;rotationYXZ(FFF)Lorg/joml/Quaternionf;"), "index", 2);
+        String painter = "Lnet/minecraft/client/gui/GuiGraphics;";
+        ClassNode t = mixin("m/TooltipMixin", "net/minecraft/client/gui/screens/inventory/tooltip/TooltipRenderUtil");
+        MethodNode fill = handler(t, "fill", "(" + painter + "IIIIII" + CALLBACK + ")V", INJECT, "renderRectangle", null, "at", new ArrayList<Object>(List.of(at("HEAD", null))));
+        fill.access |= ACC_STATIC;
+        for (MethodNode m : List.of(hold, fill)) {
+            m.instructions.clear();
+            m.instructions.add(new InsnNode(RETURN));
+        }
+        Mixin1201.Stats camera = run(n), tooltip = run(t);
+        assertEquals(0, camera.repair.dropped + tooltip.repair.dropped, camera.repair.notes + " " + tooltip.repair.notes);
+        assertEquals("setRotation(FFF)V", selector(roll.invisibleAnnotations.get(0)));
+        for (ClassNode c : List.of(n, t)) {
+            MethodNode hook = c.methods.stream().filter(m -> m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+            String args = c == n ? "FFF" : painter + "IIIIIII";
+            assertEquals((c == n ? "setRotation(" : "renderRectangle(") + args + ")V", selector(hook.invisibleAnnotations.stream().filter(a -> a.desc.equals(INJECT)).findFirst().orElseThrow()));
+            assertEquals("(" + args + CALLBACK + ")V", hook.desc);
+        }
+    }
+
+    /** The ghost pair of a mod: one hook picks the render type, the other wraps the model's draw and lowers the alpha; both share the type. */
+    @Test
+    void aWrappedModelDrawGetsTheColourFloatsAndKeepsItsSharedValue() {
+        String type = "Lnet/minecraft/client/renderer/RenderType;";
+        String ref = "Lcom/llamalad7/mixinextras/sugar/ref/LocalRef;";
+        String operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        String model = "Lnet/minecraft/client/model/EntityModel;";
+        String draw = POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;II";
+        String render = "render(Lnet/minecraft/world/entity/LivingEntity;FF" + POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+        ClassNode n = mixin("m/GhostMixin", "net/minecraft/client/renderer/entity/LivingEntityRenderer");
+        MethodNode pick = handler(n, "pick", "(" + type + ref + ")" + type, MODIFY_EXPRESSION, render, at("INVOKE",
+                "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/world/entity/LivingEntity;ZZZ)" + type));
+        share(pick, 1);
+        MethodNode alpha = handler(n, "alpha", "(" + model + draw + "FFFF" + operation + ref + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;",
+                render, at("INVOKE", model + "renderToBuffer(" + draw + "FFFF)V"));
+        alpha.instructions.clear();
+        alpha.instructions.add(new InsnNode(RETURN));
+        alpha.maxLocals = 12;
+        share(alpha, 10);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        MethodNode wrapper = n.methods.stream().filter(m -> m.name.equals("alpha$mcc1201call")).findFirst().orElseThrow(() -> new AssertionError(st.repair.notes.toString()));
+        assertEquals("(" + model + draw + "I" + operation + ref + ")V", wrapper.desc);
+        assertNotNull(wrapper.invisibleParameterAnnotations[7], "the shared value stays marked on the method Mixin calls");
+        assertEquals(1, pick.invisibleAnnotations.size(), "the partner stays: " + st.repair.notes);
+    }
+
+    /** The listener pingServer makes got two constructor parameters: a hook that keeps the ping's ServerData gets the old ones. */
+    @Test
+    void aHookInTheStatusListenersConstructorGetsTheOldParameters() {
+        String data = "Lnet/minecraft/client/multiplayer/ServerData;", run = "Ljava/lang/Runnable;", address = "Ljava/net/InetSocketAddress;";
+        String lead = "Lnet/minecraft/client/multiplayer/ServerStatusPinger;Lnet/minecraft/network/Connection;" + data + run;
+        ClassNode n = mixin("m/StatusMixin", "net/minecraft/client/multiplayer/ServerStatusPinger$1");
+        MethodNode keep = handler(n, "keep", "(" + lead + address + CALLBACK + ")V", INJECT, "<init>", null, "at", new ArrayList<Object>(List.of(at("RETURN", null))));
+        keep.instructions.clear();
+        keep.instructions.add(new VarInsnNode(ALOAD, 3));
+        keep.instructions.add(new InsnNode(POP));
+        keep.instructions.add(new InsnNode(RETURN));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        MethodNode hook = n.methods.stream().filter(m -> m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+        assertEquals("(" + lead + run + address + "Lnet/minecraft/client/multiplayer/resolver/ServerAddress;" + CALLBACK + ")V", hook.desc);
+    }
+
+    /** A tint: a colour channel of the model's draw goes back into the packed colour, not in place of it. */
+    @Test
+    void aModifiedColourChannelOfAModelDrawStaysAChannel() {
+        String draw = POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;II";
+        ClassNode n = mixin("m/TintMixin", "net/minecraft/client/renderer/entity/LivingEntityRenderer");
+        handler(n, "blue", "(F)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+                "render(Lnet/minecraft/world/entity/LivingEntity;FF" + POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+                at("INVOKE", "Lnet/minecraft/client/model/EntityModel;renderToBuffer(" + draw + "FFFF)V"), "index", 6);
+        Mixin1201.Stats st = run(n);
+        MethodNode wrapper = n.methods.stream().filter(m -> m.name.equals("blue$mcc1201arg")).findFirst().orElseThrow(() -> new AssertionError(st.repair.notes.toString()));
+        assertEquals("(I)I", wrapper.desc);
+        List<String> calls = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode in : wrapper.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name + c.desc);
+        assertEquals(List.of("colorBlue(I)F", "blue(F)F", "withBlue(IF)I"), calls);
+    }
+
+    /** An accessor interface that lost one accessor to a helper and keeps another: the calls of the kept one keep their cast, unless the interface left its config. */
+    @Test
+    void theCastToAnAccessorInterfaceThatStaysIsKept() {
+        for (boolean left : new boolean[] {false, true}) {
+            ClassNode accessor = mixin("m/ViewAccessor", LEVEL_RENDERER);
+            accessor.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+            ClassNode caller = new ClassNode();
+            caller.version = V17;
+            caller.access = ACC_PUBLIC;
+            caller.name = "m/Caller";
+            caller.superName = "java/lang/Object";
+            MethodNode call = new MethodNode(ACC_STATIC, "call", "(L" + LEVEL_RENDERER + ";)Ljava/lang/Object;", null, null);
+            for (String name : new String[] {"getGone", "getKept"}) {
+                call.instructions.add(new VarInsnNode(ALOAD, 0));
+                call.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/ViewAccessor"));
+                call.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/ViewAccessor", name, "()Ljava/lang/Object;", true));
+                call.instructions.add(new InsnNode(name.equals("getGone") ? POP : ARETURN));
+            }
+            caller.methods.add(call);
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            st.instanceStandIns.put("m/ViewAccessor.getGone()Ljava/lang/Object;", "helper");
+            if (left) st.droppedClasses.add("m/ViewAccessor");
+            Mixin1201.redirectStandIns(List.of(accessor, caller), st);
+            long casts = java.util.stream.StreamSupport.stream(call.instructions.spliterator(), false).filter(in -> in.getOpcode() == CHECKCAST).count();
+            assertEquals(left ? 0 : 1, casts);
+        }
+    }
 }

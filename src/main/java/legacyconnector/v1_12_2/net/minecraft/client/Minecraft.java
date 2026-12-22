@@ -972,12 +972,19 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     /** Phantom: the time the frame started, in milliseconds ({@link #getSystemTime}). */
     @Deprecated
     public long systemTime;
+    /** Read through {@link #mcc$get$debug}; declared so that a mod that writes it links, as for the other virtual fields. */
+    public String debug;
     /** Phantom: whether an F3 combination was used while F3 was held (the debug overlay then stays closed on release). */
     @Deprecated
     public boolean actionKeyF3;
 
     public static legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ServerData mcc$get$currentServerData(Minecraft m) {
         return m.getCurrentServerData();
+    }
+
+    /** {@code Minecraft.debug}: the frame rate text of the debug screen; mods read the number in front of it. The chunk updates are not counted. */
+    public static String mcc$get$debug(Minecraft m) {
+        return getDebugFPS() + " fps (0 chunk updates) T: " + net.minecraft.client.Minecraft.getInstance().options.framerateLimit().get();
     }
 
     public static long mcc$get$systemTime(Minecraft m) {

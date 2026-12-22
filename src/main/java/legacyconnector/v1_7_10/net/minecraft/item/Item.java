@@ -411,7 +411,10 @@ public class Item {
     }
 
     public boolean isValidArmor(ItemStack stack, int armorType, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
-        return this instanceof ItemArmor armor && armor.armorType == armorType;
+        if (this instanceof ItemArmor armor) return armor.armorType == armorType;
+        // vanilla's two blocks for the head
+        return armorType == 0 && (this == legacyconnector.v1_7_10.net.minecraft.init.Items.skull
+                || this == getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.pumpkin));
     }
 
     public String getArmorTexture(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int slot, String type) {

@@ -17,6 +17,11 @@ class BannerOrdinal1165Test {
             assertEquals(i, Banners1165.ordinal(vanilla[i]));
             assertEquals(i, Banners1165.ordinal(new BannerPattern(vanilla[i].assetId(), "another key")));
         }
-        assertEquals(vanilla.length, Banners1165.ordinal(new BannerPattern(ResourceLocation.fromNamespaceAndPath("testmod", "own"), "x")));
+        int own = Banners1165.ordinal(new BannerPattern(ResourceLocation.fromNamespaceAndPath("testmod", "own"), "x"));
+        assertEquals(vanilla.length, own);
+        int[] table = new int[vanilla.length];
+        table[vanilla.length - 1] = 7;
+        assertEquals(7, org.kylepitcock.legacyconnector.v1_20_1.migrate.SwitchTables1201.at(table, vanilla.length - 1));
+        assertEquals(0, org.kylepitcock.legacyconnector.v1_20_1.migrate.SwitchTables1201.at(table, own), "not in the table: the default branch");
     }
 }

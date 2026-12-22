@@ -145,7 +145,9 @@ The first structure run on a server built all 12 asked structures of need_more_s
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,
-  `ActionResult.newResult`, `Level.getHorizonHeight`.
+  `ActionResult.newResult`, `Level.getHorizonHeight`, `PlayerEvent.getEntityPlayer`, `PlayerWakeUpEvent.shouldSetSpawn`, `Layer.getArea`, `VoronoiZoom`.
+- A jar with an open range (`[1.14,)`) that uses Forge 28's `ConfigChangedEvent` is read as 1.14; one that asks the server starting event for the commands as 1.15.
+- Offline link probe (420 jars, no dependency download): 302 link, 26 soft only, 81 unresolved, 11 engine or library at 2abebfb9ae; 312, 26, 71 and 11 at f1bda81833 (published before: 268 of 417).
 
 ## Not done
 

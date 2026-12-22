@@ -95,7 +95,9 @@ public final class Mc1144Jars {
             "net/minecraft/client/renderer/texture/ISprite", "net/minecraft/client/renderer/model/ModelBox", "net/minecraft/util/LazyLoadBase",
             "net/minecraft/client/renderer/culling/ICamera", "net/minecraft/util/math/BlockPos$PooledMutableBlockPos",
             "net/minecraft/world/storage/loot/ValidationResults", "net/minecraft/client/renderer/culling/ClippingHelper",
-            "net/minecraft/util/text/translation/LanguageMap"};
+            "net/minecraft/util/text/translation/LanguageMap",
+            // Forge 28's own config event of the client (Forge 31 posts the mod config events only)
+            "net/minecraftforge/fml/client/event/ConfigChangedEvent"};
 
     /**
      * SRG method ids of 1.14.4 that MCPConfig 1.15.2 and 1.16.5 do not have, the commonest ones of the 417-jar corpus: {@code isSneaking}, {@code Block.use},

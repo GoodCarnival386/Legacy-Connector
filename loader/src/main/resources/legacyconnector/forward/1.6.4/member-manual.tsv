@@ -75,6 +75,7 @@ F	net/minecraft/client/renderer/tileentity/TileEntityRenderer	entityLivingPlayer
 F	net/minecraft/client/renderer/tileentity/TileEntitySpecialRenderer	tileEntityRenderer	field_147501_a
 M	net/minecraft/server/management/ServerConfigurationManager	getPlayerForUsername	(Ljava/lang/String;)Lnet/minecraft/entity/player/EntityPlayerMP;	getPlayerByUsername
 G	net/minecraft/client/Minecraft	sndManager	Lnet/minecraft/client/audio/SoundManager;	static	legacyconnector/v1_6_4/forward/Forward164	sndManager	(Lnet/minecraft/client/Minecraft;)Lnet/minecraft/client/audio/SoundManager;
+S	net/minecraft/client/Minecraft	sndManager	Lnet/minecraft/client/audio/SoundManager;	legacyconnector/v1_6_4/forward/Forward164	setSndManager	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/audio/SoundManager;)V
 G	net/minecraft/client/settings/GameSettings	soundVolume	F	static	legacyconnector/v1_6_4/forward/Forward164	soundVolume	(Lnet/minecraft/client/settings/GameSettings;)F
 G	net/minecraft/client/settings/GameSettings	renderDistance	I	static	legacyconnector/v1_6_4/forward/Forward164	renderDistance	(Lnet/minecraft/client/settings/GameSettings;)I
 R	net/minecraft/client/audio/SoundManager	playSoundFX	(Ljava/lang/String;FF)V	static	legacyconnector/v1_6_4/forward/Forward164	playSoundFX	(Lnet/minecraft/client/audio/SoundManager;Ljava/lang/String;FF)V
@@ -274,3 +275,20 @@ F	net/minecraft/block/StepSound	stepSoundPitch	frequency
 # firework star: the Explosion tag and its tooltip lines
 M	net/minecraft/item/ItemFireworkCharge	func_92108_a	(Lnet/minecraft/item/ItemStack;Ljava/lang/String;)Lnet/minecraft/nbt/NBTBase;	func_150903_a
 M	net/minecraft/item/ItemFireworkCharge	func_92107_a	(Lnet/minecraft/nbt/NBTTagCompound;Ljava/util/List;)V	func_150902_a
+# the achievement map: window size, last mouse position, the map position (last tick, now, target), its bounds, the drag state
+F	net/minecraft/client/gui/achievement/GuiAchievements	achievementsPaneWidth	field_146555_f
+F	net/minecraft/client/gui/achievement/GuiAchievements	achievementsPaneHeight	field_146557_g
+F	net/minecraft/client/gui/achievement/GuiAchievements	mouseX	field_146563_h
+F	net/minecraft/client/gui/achievement/GuiAchievements	mouseY	field_146564_i
+F	net/minecraft/client/gui/achievement/GuiAchievements	field_74117_m	field_146569_s
+F	net/minecraft/client/gui/achievement/GuiAchievements	field_74115_n	field_146568_t
+F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapX	field_146567_u
+F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapY	field_146566_v
+F	net/minecraft/client/gui/achievement/GuiAchievements	field_74124_q	field_146565_w
+F	net/minecraft/client/gui/achievement/GuiAchievements	field_74123_r	field_146573_x
+F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapTop	field_146572_y
+F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapLeft	field_146571_z
+F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapBottom	field_146559_A
+F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapRight	field_146560_B
+F	net/minecraft/client/gui/achievement/GuiAchievements	isMouseButtonDown	field_146554_D
+F	net/minecraft/client/gui/achievement/GuiAchievements	achievementTextures	field_146561_C

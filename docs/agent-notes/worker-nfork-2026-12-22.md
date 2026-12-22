@@ -92,6 +92,71 @@ Eight commits; one conflict (accesstransformer.cfg, his lines our side already h
   classes with a small ASM program (512 to 800 MB heap, about a minute). All changed files compile; the only errors were four in `SableCompat` (its API jar was not on
   the class path). 354 loader tests in 9 classes and the 9 tests of the 4 new main test classes pass.
 
+## Round 6: up to 58e972a7a1, on batch18 fed300f355
+
+Twelve commits. The conflicts come from the fork's merge of our batch 16 (ac6d2e73ca), whose code batch18 has since replaced: `ItemBlend1122`, `ModelUvs1122`,
+`PaintingQuads` on 1.12.2, `cellOfHit`, `ClientPredictionTest`... are batch 16's names for what batch18 holds as `BlendedBlockItems1122`, `ModelUv1122`,
+`PaintingDraw1122`, `meetingCell`, `ClickAimTest`. The merge is batch18's tree plus the twelve commits; no line of the fork's merge edits is missing in it otherwise.
+
+| change | also reaches | open |
+|---|---|---|
+| `SharedHooks` (`@Share` and mixin fields) | every in-place version | a `@Share` across two mixin classes (`namespace`) is not seen |
+| `AutoSubscribers1201` takes public methods | every in-place version | - |
+| draw order behind Iris' wrapper | every version on `RenderContext` | - |
+| `glDepthMask(false)` on textured blended world draws | 1.4.7 to 1.12.2 (one `RenderContext`, 1.12.2's `GlStateManager.depthMask` ends in it) | not seen in a client |
+| vanilla sheets by tile position | 1.2.5 to 1.4.7; 1.5.2 to 1.7.10 excluded by the jar's version; Beta has its own shim | - |
+| chest item helper (#680) | 1.4.7 to 1.7.10: batch18's d2292b3ea4 kept, from the fork its loader test, the scenario and the null check | 1.8 and later have no such helper |
+| HUD under a projection of the mod's own | 1.12.2 through the shared `RenderContext`; its HUD events compare no pose (`ClientEvents1122`), so that half does not apply | see below |
+| camera and tooltip overloads (M rows) | every in-place version whose descriptor is the same | older versions' tooltip painter not compared |
+
+Open in `LegacyGuiDepth` (closed in round 7): the move to the old depth happens when the projection is replaced as the first thing. After `glPushMatrix` in projection mode the emulation has
+begun already, so push, identity, `glOrtho(.., 1000, 3000)` without touching the model-view still draws at the modern depth and is clipped. No mod seen; most such code
+sets the model-view as well.
+
+Baselines (58e972a7a1): the only lower expectation is ms1122-13 `blocks_ok` 325 to 318. The numbers add up (356 placed, 31 flowed, 7 lost; mixed 952 = 925 + 3 + 10 + 7 + 7;
+smoke-coremods1710 1024 = 1018 + 4 + 2). The commit names six 1.12.2 blocks for the seven lost ones. mixed `ledger_gen_dropped` 4 to 3 is stricter, not lower, and within the
+comparison's slack of 2. batch18 had raised nothing in these suites. They were measured on the fork's tree, not on this one.
+
+Changed in the merge:
+- A gone `@Share` hook that only read the value no longer takes the hooks that set it with it (they may do more than set it).
+- An instance `@SubscribeEvent` method inherited from a superclass is passed over; `getMethods()` shows it and the class would have been refused as a whole.
+
+The depth line is ef762a8e1c's (2026-12-10); the merge ec540cf904 (2026-12-12) had kept the older one for untextured geometry only. No commit narrowed it on purpose.
+
+### What follows a compile in the gate, without Gradle
+
+`javac` in rounds of 1500 files at 760 MB, then `ShimAccessWidener` on a copy of the classes, `ShimIndexGenerator`, `check_shim_members.py --index`, tests compiled
+against the widened copy and run with the JUnit launcher. What has to be right for a true answer:
+- the generated mapping tables on the widener's class path (without them it opens fewer members and the member check lists 407 false removals);
+- the game classes with the access transformer applied;
+- `build/classes/java/{main,widened}` renewed: `Mc1201TablesAuditTest` and `Stage1165TablesTest` read them;
+- no shaded build tools (mergetool's fat jar, jst-cli, AutoRenamingTool) and no Kotlin on the test class path; mergetool's `-api` jar is needed.
+- `-g` for the shim classes (`LateInjectorsOnShimsTest` finds a local by its name), the access-transformed classes inside one copy of the merged game jar
+  (`AddListenerSafe1201Test` and `ContainedGeometryCallSitesTest` scan the jar), and `forward/` copied to `legacyconnector/forward-names` as
+  `processResources` does (`NotchNamesForwardTest`).
+
+## Round 7: up to 6452346ae6, on batch19 8616907843
+
+Thirteen commits; five of them repeat fixes batch18 had already. One path each:
+
+| fork commit | kept | why |
+|---|---|---|
+| f0fa226730 (#667) | ours (`core.client.ManualOpenWait`, `EntityPlayer.assignContainer`) | same idea; ours leaves a menu alone that a normal screen opened for the same container, the fork's would replace it on 1.12.2 |
+| b453c6424f (#666) | ours in `AbstractClientPlayer` | the same change; the fork's test is taken |
+| 5820f794d1 (#705) | ours (`core.CreativeTabLook`, bare sound names in `LegacyJarTransformer`) | from the fork: a panel image nobody ships leaves the normal panel; the search bar of 1.7.10 tabs |
+| 0a00a07c0d (#669) | ours (`RenderBlocks.mcc$itemMeta`) | identical; the fork's test is taken |
+| 4903c3040b, 6452346ae6 | the fork's `Minecraft.debug` (1.7.10 and 1.12.2 shims) | read-only text: a value a mod writes is not read back |
+| the rest | the fork's | mixin rows and accessor interfaces (every in-place version whose descriptor is the same), `glMultiTexCoord2*` of unit 0 (1.4.7 to 1.12.2; the `fv` forms and other units still draw nothing), scenarios |
+
+The damage defect of 2e4004e595 (components kept beside the stack's own damage win over a changed damage), by reading:
+- 1.7.10 family: not affected, `ComponentCarrier.VANILLA` does not carry the damage.
+- 1.13.2 to 1.20.1: not affected. The mod holds the game's own stack; `LiveItemTag` reads and writes the `Damage` component itself, there is no second copy.
+- Beta: not affected. `StacksB173.toModern` sets the legacy damage after it applied the kept components.
+
+The gap in `LegacyGuiDepth` named under round 6 is closed: the move to the old depth is made at the first projection of the code's own, also after `glPushMatrix`, as long as
+the model-view lies at the depth it had when the emulation began. It is taken back when an inner `glPopMatrix` returns to the game's projection. `glOrtho` without
+`glLoadIdentity` before it multiplies the game's projection and still moves nothing.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -108,6 +173,15 @@ without the performance mods. By hand: a Farmer's Delight cutting recipe of a 1.
 
 Round 5, client scenarios: `journeymap1182-hud`, `atm7loom1182`. By hand: a 1.20.1 mod's armour with a model of its own (AzureLib or GeckoLib) is drawn once and not
 over the vanilla model; an Iron's Spells add-on's spell book shows its attributes; chest loot of such an add-on without its spell school.
+
+Round 6, client scenarios: `cpm1710-model-parts` (see-through body of an invisible teammate), `securitycraft1122-feed`, `securitycraft1122-feed-pack`,
+`firework665`, `firework665-climb`, `irons1201-addons-native`, `airdrop680`, `xaero1710-net`, `camera1201-held-view`, `witchery1710`. Server suites: `ms1122-13` (needs
+tinkersarsenal-0.7.2.jar), `mixed`, `smoke-coremods1710` against the new baselines. By hand, for the depth writes: 1.7.10 and 1.12.2 glows, beams and see-through models in the world,
+in front of and behind water, with and without a shader pack.
+
+Round 7, client scenarios: `factory667`, `malisis1122-container`, `malisis1710`, `station666`, `furniture705`, `pistonitems669`, `glasscraft714`,
+`irons1201-circlet`, `shared-hooks1201`, `xaero1710-net`, `b173-millenaire-furnace`. By hand: a 1.7.10 or 1.12.2 HUD or screen that draws an item or model under
+`glOrtho(.., 1000, 3000)` after `glPushMatrix` in the projection (none known); a 1.7.10 creative tab with a search bar.
 
 ```checks
 check: item-data-round

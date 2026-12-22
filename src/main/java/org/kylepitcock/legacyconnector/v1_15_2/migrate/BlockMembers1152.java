@@ -70,6 +70,11 @@ public final class BlockMembers1152 {
         else if (level.getLevelData() instanceof net.minecraft.world.level.storage.WritableLevelData data) data.setSpawn(pos, level.getSharedSpawnAngle());
     }
 
+    /** The falling entity 1.15's {@code onLand} did not have. */
+    public static net.minecraft.world.entity.item.FallingBlockEntity noFallingBlock() {
+        return null;
+    }
+
     /** Forge 31's {@code player.setSpawnPoint(pos, forced, message, dimension)}. */
     public static void setSpawnPoint(ServerPlayer player, BlockPos pos, boolean forced, boolean message, LegacyDimensionType1152 dimension) {
         player.setRespawnPosition(dimension == null ? player.level().dimension() : dimension.key(), pos, 0.0F, forced, message);

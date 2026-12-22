@@ -51,4 +51,9 @@ public final class WorldType {
         BiomeGenBase[] assigned = ASSIGNED.get(self);
         return assigned != null ? assigned : forgeLists().toArray(new BiomeGenBase[0]);
     }
+
+    /** Forge 1.6.4's getter of {@code biomesForWorldType}. */
+    public static BiomeGenBase[] getBiomesForWorldType(legacyconnector.v1_7_10.net.minecraft.world.WorldType self) {
+        return mcc$get$biomesForWorldType(self);
+    }
 }

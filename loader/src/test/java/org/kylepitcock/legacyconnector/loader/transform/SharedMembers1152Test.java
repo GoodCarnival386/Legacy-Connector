@@ -137,4 +137,19 @@ class SharedMembers1152Test {
         assertEquals(List.of("Raycasts1152.hitResult"), calls("1.14.4", new MethodInsnNode(Opcodes.INVOKESTATIC, util, "getHitResult",
                 "(" + e + "Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;Lnet/minecraft/world/level/ClipContext$Block;Z)Lnet/minecraft/world/phys/HitResult;", false)));
     }
+
+    @Test
+    void theConfigurationOfAConfiguredSurfaceBuilder() {
+        String c = "org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165";
+        assertEquals(List.of("ConfiguredSurfaceBuilder1165.config"), calls("1.15.2", virtual(c, "getSurfaceBuilderConfiguration",
+                "()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165;")));
+    }
+
+    @Test
+    void theEntityOfAPlayerEventInForge28() {
+        for (String source : List.of("1.13.2", "1.14.4")) {
+            assertEquals("getEntity", Forge1201Transformer.forgeMembers(source).get("net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock.getEntityPlayer"),
+                    source);
+        }
+    }
 }

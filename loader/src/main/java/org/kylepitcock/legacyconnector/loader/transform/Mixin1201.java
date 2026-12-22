@@ -2068,6 +2068,9 @@ final class Mixin1201 {
         java.util.Set<String> standInOwners = new java.util.HashSet<>();
         for (String k : st.instanceStandIns.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
         for (String k : st.staticInvokers.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
+        // an interface of this jar that keeps other accessors is still mixed in: without the cast in front of their calls the verifier loads the interface
+        // with the calling class, also where the mod's own mixin plugin left it out and the code never runs (Mixin refuses to load it then)
+        for (ClassNode c : nodes) if (!st.droppedClasses.contains(c.name)) standInOwners.remove(c.name);
         // a retyped-field accessor interface left without annotations is out of its config: casts to it cannot load it either (one that still applies stays)
         for (String k : st.retypedAccessors.keySet()) { String o = k.substring(0, k.indexOf('.')); if (st.droppedClasses.contains(o)) standInOwners.add(o); }
         if (!standInOwners.isEmpty()) {

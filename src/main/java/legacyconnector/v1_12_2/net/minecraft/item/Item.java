@@ -758,7 +758,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public boolean isValidArmor(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot armorType, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
-        return false;
+        return legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getSlotForItemStack(stack) == armorType;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot getEquipmentSlot(ItemStack stack) {

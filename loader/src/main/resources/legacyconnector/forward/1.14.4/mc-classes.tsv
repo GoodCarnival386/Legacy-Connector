@@ -94,3 +94,4 @@ net/minecraft/client/renderer/culling/FrustumData	org/kylepitcock/legacyconnecto
 net/minecraft/client/renderer/culling/Frustum	org/kylepitcock/legacyconnector/v1_14_4/migrate/Frustum1144	hand
 net/minecraft/client/renderer/entity/HeadedModel	net/minecraft/client/model/HeadedModel	hand
 net/minecraft/client/model/dragon/DragonModel	net/minecraft/client/renderer/entity/EnderDragonRenderer$DragonModel	hand
+net/minecraft/world/level/newbiome/layer/VoronoiZoom	org/kylepitcock/legacyconnector/v1_14_4/world/VoronoiZoom1144	hand

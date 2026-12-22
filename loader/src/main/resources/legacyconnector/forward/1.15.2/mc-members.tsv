@@ -198,7 +198,6 @@ net/minecraft/world/level/pathfinder/Path	next	()V	advance	gen
 net/minecraft/world/level/pathfinder/Path	set	(ILnet/minecraft/world/level/pathfinder/Node;)V	replaceNode	gen
 net/minecraft/world/level/pathfinder/Path	setIndex	(I)V	setNextNodeIndex	gen
 net/minecraft/world/level/pathfinder/Path	truncate	(I)V	truncateNodes	gen
-org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165	getSurfaceBuilderConfiguration	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165;	config	gen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	lastUpdate	:J	lastCanUseCheck	gen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	timeToRecalcPath	:I	ticksUntilNextPathRecalculation	gen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	trackTarget	:Z	followingTargetEvenIfNotSeen	gen
@@ -214,3 +213,6 @@ net/minecraft/world/level/block/Block$Properties	isTicking	:Z	isRandomlyTicking	
 net/minecraft/world/entity/projectile/ThrowableProjectile	ownerId	:Ljava/util/UUID;	ownerUUID	hand
 # batch 21: may the player change the block (spawn protection, world border)
 net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z	mayInteract	hand
+# batch 22
+net/minecraft/world/entity/player/Player	canDestroy	(Lnet/minecraft/world/level/block/state/BlockState;)Z	hasCorrectToolForDrops	hand
+net/minecraft/locale/Language	getElement	(Ljava/lang/String;)Ljava/lang/String;	getOrDefault	hand
