@@ -91,4 +91,20 @@ class PackPathsReads1201Test {
         inner.accept(ResourceLocation.parse("mod:tags/items/gems.json"), () -> new ByteArrayInputStream(new byte[0]));
         assertEquals(java.util.List.of("mod:tags/item/gems.json"), seen);
     }
+
+    /**
+     * ATM9 census: a 1.20.1 listener over "recipes" listed the pack's kubejs data, respelt to recipe/..., and stripped "recipes/" from it: the id
+     * occultism:iner/ores/thorium_ore. A caller asking in the 1.20.1 spelling gets the pack's own locations; one asking in the 1.21.1 one, respelt ones.
+     */
+    @Test
+    void aListingKeepsTheSpellingItWasAskedIn() {
+        java.util.List<String> seen = new java.util.ArrayList<>();
+        net.minecraft.server.packs.PackResources.ResourceOutput caller = (loc, in) -> seen.add(loc.toString());
+        var data = net.minecraft.server.packs.PackType.SERVER_DATA;
+        PackPaths1201.output(data, "recipes", caller).accept(ResourceLocation.parse("occultism:recipes/miner/ores/thorium_ore.json"), () -> null);
+        PackPaths1201.output(data, "recipe", caller).accept(ResourceLocation.parse("occultism:recipes/miner/ores/thorium_ore.json"), () -> null);
+        PackPaths1201.output(data, "tags/item", caller).accept(ResourceLocation.parse("mod:tags/items/gems.json"), () -> null);
+        assertEquals(java.util.List.of("occultism:recipes/miner/ores/thorium_ore.json", "occultism:recipe/miner/ores/thorium_ore.json",
+                "mod:tags/item/gems.json"), seen);
+    }
 }

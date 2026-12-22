@@ -244,6 +244,17 @@ public final class PackPaths1201 {
         return new ModernOutput(type, out);
     }
 
+    /**
+     * The listing output of a bridged pack asked for {@code asked}. A caller that asked in the 1.20.1 spelling ({@code "recipes"}: a 1.20.1 mod's own
+     * reload listener over the recipe folder) gets the pack's 1.20.1 locations as they are. Respelt to {@code recipe/...}, its id converter, which strips
+     * the prefix it asked for, cut a character too many ({@code recipe/miner/x} became the id {@code iner/x}).
+     */
+    public static PackResources.ResourceOutput output(PackType type, String asked, PackResources.ResourceOutput out) {
+        if (type != PackType.SERVER_DATA || out instanceof ModernOutput) return out;
+        if (asked != null && !toModern(asked).equals(asked)) return out;
+        return new ModernOutput(type, out);
+    }
+
     /** The listing a bridged pack hands to the caller's output: 1.20.1 locations in the 1.21.1 spelling, recipes in the 1.21.1 shape. */
     private record ModernOutput(PackType type, PackResources.ResourceOutput out) implements PackResources.ResourceOutput {
         @Override

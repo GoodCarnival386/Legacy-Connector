@@ -187,7 +187,7 @@ net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftRoom	net/m
 net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftStairs	net/minecraft/world/level/levelgen/structure/structures/MineshaftPieces$MineShaftStairs	hand
 net/minecraft/world/level/levelgen/feature/MineshaftFeature$Type	net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure$Type	hand
 # 1.16.5 stage rows a 1.18.2 jar needs as well (the same class, gone from 1.21.1; copied by an exact match against the 1.18.2 probe's unresolved references)
-net/minecraft/client/gui/components/TooltipAccessor	org/kylepitcock/legacyconnector/v1_16_5/client/gui/TooltipAccessor1165	hand
+# (not TooltipAccessor: 1.17-1.19.2 answered a List, 1.16 an Optional; the 1.19.2 stage maps it to LegacyTooltipAccessor1192, Tombstone, FpsReducer)
 com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylepitcock/legacyconnector/v1_16_5/client/InterpolationData1165	hand
 net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylepitcock/legacyconnector/v1_16_5/client/SpriteLoader1165	hand
@@ -202,3 +202,9 @@ net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock
 # RegistryResourceAccess (1.18: one data-pack registry entry at a time; 1.19.3: RegistryDataLoader loads whole registries)
 net/minecraft/resources/RegistryResourceAccess	org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182	hand
 net/minecraft/resources/RegistryResourceAccess$ParsedEntry	org/kylepitcock/legacyconnector/v1_18_2/world/RegistryResourceAccess1182$ParsedEntry	hand
+# 1.19 renamed the chunk sections' game event dispatcher (GameEventDispatcher -> GameEventListenerRegistry, NOOP, isEmpty, register, unregister kept)
+net/minecraft/world/level/gameevent/GameEventDispatcher	net/minecraft/world/level/gameevent/GameEventListenerRegistry	hand
+# MatchTool.Serializer (Blood Magic registers its own condition type over it; 1.20.5 reads conditions by codec): the 1.16.5 stand-in, which 1.16.5 jars reach through this stage too
+net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
+# ArgumentTypes.Entry (an argument type's id and class; KubeJS reads ArgumentTypes.BY_CLASS to look argument types up by name)
+net/minecraft/commands/synchronization/ArgumentTypes$Entry	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182$Entry	hand

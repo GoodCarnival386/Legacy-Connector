@@ -978,21 +978,27 @@ public final class BlockBridge {
     /** Namespaces of the mods that registered a world generator. */
     private static final java.util.Set<String> GENERATOR_MODS = new java.util.HashSet<>();
 
+    /** Storage-named rock blocks already logged (a block is considered again for each generator its mod registers). */
+    private static final java.util.Set<ResourceLocation> STORAGE_NAMED_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static void considerHiddenOre(Block block, String ns) {
         if (!(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()
                 || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
         if (nonStoneHost(block) || groundByName(block, id.getPath()) != null) return;
-        if (storageNamed(block, id.getPath())) {
-            skippedTwin(id); // a block of metal or gems is rock of the right hardness, but no ore (no deepslate twin or ore background); an earlier build's twin id reads as the block
-            return;
-        }
         try {
             if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;
             float hardness = block.getHardness(0);
             if (hardness < 2.0F || hardness > 5.0F) return;
         } catch (RuntimeException | LinkageError e) {
+            return;
+        }
+        if (storageNamed(block, id.getPath())) {
+            // a block of metal or gems is rock of the right hardness, but no ore (no deepslate twin or ore background); an earlier build's twin
+            // id reads as the block. Logged: the name alone decides here, so a hidden ore named like a storage block would show up in this line
+            if (STORAGE_NAMED_LOGGED.add(id)) LOG.info("No deepslate twin for {}: rock of ore hardness from a mod with a world generator, but its name says a storage block", id);
+            skippedTwin(id);
             return;
         }
         if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"))) return;

@@ -113,6 +113,45 @@ class LegacyFieldOrderTest {
                 Arrays.asList(ReflectionCompat.getDeclaredFields(furnace)).indexOf(furnace.getDeclaredField("metaSmeltingList")));
     }
 
+    /**
+     * RedPower 2 (1.2.5 and 1.4.7) takes StringTranslate.getDeclaredFields()[1] as the translation Properties. Forge 1.6.4's StringTranslate
+     * has no translateTable (its field 1 is equalSignSplitter): 1.4.7 and 1.5.2 mods count their own version's fields.
+     */
+    @Test
+    void pre16ModsGetTheirOwnVersionsOrder() throws Exception {
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.4.7"));
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.5.2"));
+        Class<?> translate = Class.forName("legacyconnector.v1_7_10.net.minecraft.util.StringTranslate", false, LegacyFieldOrderTest.class.getClassLoader());
+        for (String version : new String[] {"1.4.7", "1.2.5", "1.5.2"}) {
+            Field[] fields = LegacyFieldOrder.declaredFieldsAs(translate, version);
+            assertEquals("instance", fields[0].getName(), version);
+            assertEquals("translateTable", fields[1].getName(), version);
+        }
+        assertEquals("equalSignSplitter", LegacyFieldOrder.declaredFieldsAs(translate, "1.6.4")[1].getName());
+        // Thermal Expansion 1.5.2's FurnaceRecipes #3 (Forge's metaSmeltingList) holds in 1.5.2's own table too
+        Class<?> furnace = Class.forName("legacyconnector.v1_7_10.net.minecraft.item.crafting.FurnaceRecipes", false, LegacyFieldOrderTest.class.getClassLoader());
+        assertEquals("metaSmeltingList", LegacyFieldOrder.declaredFieldsAs(furnace, "1.5.2")[3].getName());
+        assertEquals("metaSmeltingList", LegacyFieldOrder.declaredFieldsAs(furnace, "1.4.7")[3].getName());
+    }
+
+    /**
+     * 1.2.5 mods count Forge 1.2.5's fields: 1.3 to 1.4.7 rewrote InventoryPlayer (SDK's mods read and write field 4, the cursor stack),
+     * Minecraft (field 1, the static instance 1.2.5's ModLoader.getMinecraftInstance read) and EntityLiving (ThaumCraft 2 field 78,
+     * jumpTicks); the shim declares those fields, so the position names a real one.
+     */
+    @Test
+    void mods125GetForge125sOrder() throws Exception {
+        assertTrue(LegacyFieldOrder.isForgeOrder("1.2.5"));
+        ClassLoader cl = LegacyFieldOrderTest.class.getClassLoader();
+        Class<?> inventory = Class.forName("legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer", false, cl);
+        assertEquals("itemStack", LegacyFieldOrder.declaredFieldsAs(inventory, "1.2.5")[4].getName());
+        assertEquals("player", LegacyFieldOrder.declaredFieldsAs(inventory, "1.4.7")[4].getName());
+        Class<?> minecraft = Class.forName("legacyconnector.v1_7_10.net.minecraft.client.Minecraft", false, cl);
+        assertEquals("theMinecraft", LegacyFieldOrder.declaredFieldsAs(minecraft, "1.2.5")[1].getName());
+        Class<?> living = Class.forName("legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase", false, cl);
+        assertEquals("jumpTicks", LegacyFieldOrder.declaredFieldsAs(living, "1.2.5")[78].getName());
+    }
+
     @Test
     void otherClassesKeepTheJvmOrder() {
         assertArrayEquals(String.class.getDeclaredFields(), ReflectionCompat.getDeclaredFields(String.class));

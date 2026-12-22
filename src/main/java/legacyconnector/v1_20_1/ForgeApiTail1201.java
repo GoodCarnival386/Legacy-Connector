@@ -127,6 +127,13 @@ public final class ForgeApiTail1201 {
         return stack.getFluid();
     }
 
+    /**
+     * Forge's protected {@code FluidStack.updateEmpty()}, which a subclass called after changing its fluid or amount to refresh Forge's cached (private)
+     * empty flag. NeoForge's stack works out {@code isEmpty()} from its fluid and amount on every call, so there is nothing to refresh.
+     */
+    public static void fluidUpdateEmpty(net.neoforged.neoforge.fluids.FluidStack stack) {
+    }
+
     // ---- interaction events
 
     private static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result fromTri(net.neoforged.neoforge.common.util.TriState s) {
@@ -553,10 +560,42 @@ public final class ForgeApiTail1201 {
 
     /** {@code Ingredient.Value.serialize()} (an item or tag entry as JSON; 1.21.1 describes them through the value codec). */
     public static com.google.gson.JsonObject ingredientValueSerialize(net.minecraft.world.item.crafting.Ingredient.Value value) {
+        // a mod's own value class implemented 1.20.1's abstract serialize(): it still has it, and only it knows its own fields (a counted tag value's
+        // count); the game's value codec knows the item and tag values only and failed on any other
+        java.lang.reflect.Method own = value == null ? null : OWN_VALUE_SERIALIZE.get(value.getClass());
+        if (own != null) {
+            try {
+                return (com.google.gson.JsonObject) own.invoke(value);
+            } catch (ReflectiveOperationException e) {
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                if (cause instanceof RuntimeException re) throw re;
+                if (cause instanceof Error er) throw er;
+                throw new IllegalStateException(cause);
+            }
+        }
         com.google.gson.JsonElement json = net.minecraft.world.item.crafting.Ingredient.Value.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value)
                 .getOrThrow(msg -> new IllegalStateException(msg));
         return json.getAsJsonObject();
     }
+
+    /** The {@code serialize()} a value class of a mod declares (1.20.1's abstract method of {@code Ingredient.Value}), or null for the game's own values. */
+    private static final ClassValue<java.lang.reflect.Method> OWN_VALUE_SERIALIZE = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("serialize");
+                    if (!com.google.gson.JsonObject.class.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                    org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
+                    return m;
+                } catch (NoSuchMethodException ignored) {
+                    // look in the superclass
+                }
+            }
+            return null;
+        }
+    };
 
     // ---- mod list
 
@@ -565,6 +604,7 @@ public final class ForgeApiTail1201 {
      * runs before any mod loads): the loading list answers, as Forge's mod list was complete from the start.
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         if (list != null) {
             return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId))) || (reservedHostId(modId) != null && list.isLoaded(reservedHostId(modId)));
         }
@@ -596,8 +636,39 @@ public final class ForgeApiTail1201 {
         return VALID_MOD_ID.matcher(fixed).matches() ? fixed : modId;
     }
 
+    /**
+     * The id a legacy lookup of Forge's own mod uses here: Forge 1.20.1's mod list answers {@code "forge"} (its mod file, container, isLoaded), NeoForge
+     * has the same mod as {@code "neoforge"}. A mod reading Forge's file in a static initializer (Ender IO's conduit bundle reads its mod info to tell
+     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. What the mod then reads of that mod answers as Forge
+     * 1.20.1's: {@link #modInfoDisplayName}, {@link #modInfoVersion}, the file's {@code versionString()} ({@link #modFileVersionString}).
+     */
+    static String forgeModId(String modId) {
+        return "forge".equals(modId) ? "neoforge" : modId;
+    }
+
+    /**
+     * {@code IModInfo.getDisplayName()} in legacy code: NeoForge's own mod answers as Forge 1.20.1's ({@code "Forge"}). Legacy lookups of {@code "forge"}
+     * find NeoForge's mod ({@link #forgeModId}); mods tell Forge from NeoForge 1.20.1 by this name (Tinkers' {@code Util.isNeo()}), and on Forge 1.20.1
+     * it never said NeoForge.
+     */
+    public static String modInfoDisplayName(net.neoforged.neoforgespi.language.IModInfo info) {
+        return "neoforge".equals(info.getModId()) ? "Forge" : info.getDisplayName();
+    }
+
+    private static volatile org.apache.maven.artifact.versioning.ArtifactVersion forgeVersion;
+
+    /** {@code IModInfo.getVersion()} in legacy code: NeoForge's own mod answers with the Forge 1.20.1 build (mods gate on "47.x or higher"), any other its own. */
+    public static org.apache.maven.artifact.versioning.ArtifactVersion modInfoVersion(net.neoforged.neoforgespi.language.IModInfo info) {
+        if (!"neoforge".equals(info.getModId())) return info.getVersion();
+        var v = forgeVersion;
+        if (v == null) forgeVersion = v = new org.apache.maven.artifact.versioning.DefaultArtifactVersion(
+                legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION);
+        return v;
+    }
+
     /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerById(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         var c = list.getModContainerById(modId);
         if (c.isEmpty() && !fmlId(modId).equals(modId)) c = list.getModContainerById(fmlId(modId));
         String hosted = c.isEmpty() ? reservedHostId(modId) : null;
@@ -609,7 +680,7 @@ public final class ForgeApiTail1201 {
      * apply). NeoForge's file is the same thing under the id {@code neoforge}; its version is answered as the Forge 1.20.1 build ({@link #modFileVersionString}).
      */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
-        if ("forge".equals(modId)) return list.getModFileById("neoforge");
+        modId = forgeModId(modId);
         var f = list.getModFileById(modId);
         return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
     }
@@ -635,8 +706,30 @@ public final class ForgeApiTail1201 {
         return java.util.Collections.unmodifiableMap(out);
     }
 
+    /** The layer's own mod id: its annotated classes (plugins of native mods' APIs) are never a legacy mod's to load. */
+    static final String LAYER_MOD_ID = "legacyconnector";
+
+    /**
+     * {@code ModList.get().getAllScanData()} for a 1.20.1 mod: every mod file's scan data but the layer's own. A legacy library that loads the classes
+     * carrying its annotation (a tooltip library's plugin annotation, say) otherwise finds the layer's plugins for the NATIVE build of that library,
+     * written against its newer API, and fails to load them ("Error loading plugin ... NoClassDefFoundError" for a class the legacy API lacks).
+     */
+    public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> allScanData(net.neoforged.fml.ModList list) {
+        return withoutMod(list.getAllScanData(), LAYER_MOD_ID);
+    }
+
+    static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> withoutMod(
+            java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> all, String modId) {
+        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> out = new java.util.ArrayList<>(all.size());
+        for (net.neoforged.neoforgespi.language.ModFileScanData data : all) {
+            if (!scanDataTargets(data).containsKey(modId)) out.add(data);
+        }
+        return out.size() == all.size() ? all : java.util.Collections.unmodifiableList(out);
+    }
+
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         if (list != null) {
             var f = list.getModFileById(modId);
             return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));

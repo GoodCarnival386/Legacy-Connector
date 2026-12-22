@@ -70,10 +70,15 @@ public final class DataConverter1201 {
     private static final Map<String, String> PLURAL_DIRS = Map.of(
             "recipes", "recipe", "loot_tables", "loot_table", "advancements", "advancement", "structures", "structure",
             "functions", "function", "item_modifiers", "item_modifier", "predicates", "predicate");
-    /** {@code data/<ns>/tags/<type>/}: the registries that were pluralised before 1.21 (newer ones were singular already). */
+    /**
+     * {@code data/<ns>/tags/<type>/}: the registries that were pluralised before 1.21 (newer ones were singular already), and the folders Forge 36
+     * (1.16.5) gave three vanilla registries with {@code RegistryBuilder.tagFolder} in {@code GameData.init} (potions, enchantments, tile entity
+     * types). From 1.18 on a vanilla registry's tag folder is its own path ({@code TagManager.getTagDir}: {@code tags/block_entity_type}), so those
+     * names only ever meant Forge 36's folders.
+     */
     private static final Map<String, String> PLURAL_TAGS = Map.of(
             "blocks", "block", "items", "item", "fluids", "fluid", "entity_types", "entity_type", "game_events", "game_event",
-            "functions", "function");
+            "functions", "function", "tile_entity_types", "block_entity_type", "potions", "potion", "enchantments", "enchantment");
     /** Ids that were renamed between 1.20.1 and 1.21.1 and appear in data (JSON data is not run through the data fixers). */
     private static final Map<String, String> RENAMED_IDS = Map.of(
             "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute",
@@ -276,6 +281,27 @@ public final class DataConverter1201 {
     /** A 1.16/1.17 configured decorator JSON as the JSON array of its 1.21.1 placement modifiers, null when it is not one (runtime codec). */
     public static String configuredDecorator1165(String json) {
         return Worldgen1165.configuredDecorator(json);
+    }
+
+    /**
+     * The tag paths under {@code prefix} (no namespace, {@code ingots/}) whose {@code c:} path is not the category rule applied to them (a paired or
+     * renamed whole path, {@code ingots/brick} -> {@code bricks/normal}), each with that path. The runtime's pack script rewriter asks it for a tag a
+     * script builds from a fixed category and a value ({@code `#forge:ingots/${m}`}).
+     */
+    public static Map<String, String> tagPathsUnder(String prefix) {
+        Map<String, String> out = new java.util.TreeMap<>();
+        if (prefix == null) return out;
+        java.util.Set<String> keys = new java.util.HashSet<>(tagPairs().keySet());
+        keys.addAll(TAG_PATHS.keySet());
+        int slash = prefix.indexOf('/');
+        String probe = conventionTagPath(prefix + "lcprobe");
+        String mappedPrefix = probe.endsWith("lcprobe") ? probe.substring(0, probe.length() - 7) : null;
+        for (String k : keys) {
+            if (!k.startsWith(prefix) || slash < 0) continue;
+            String mapped = conventionTagPath(k);
+            if (mappedPrefix == null || !mapped.equals(mappedPrefix + k.substring(prefix.length()))) out.put(k, mapped);
+        }
+        return out;
     }
 
     public static String mapTag(String s) {
@@ -601,6 +627,9 @@ public final class DataConverter1201 {
             else if (n.startsWith("data/")) hasData = true;
         }
         Map<String, byte[]> out = new LinkedHashMap<>();
+        Set<String> outerTags = OWN_FORGE_TAGS.get();
+        OWN_FORGE_TAGS.set(forgeTagNames(entries.keySet()));
+        try {
         for (var e : entries.entrySet()) {
             String name = e.getKey();
             if (name.equals("pack.mcmeta")) {
@@ -638,10 +667,29 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        } finally {
+            OWN_FORGE_TAGS.set(outerTags);
+        }
         copyRemovedVanillaTags(out, stats);
         dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
+        return out;
+    }
+
+    /**
+     * The {@code forge:} tag names (paths) the jar being converted ships ({@code data/forge/tags/<type>/<path>.json}), while {@link #convertAll} runs;
+     * empty otherwise. A {@code "type": "forge:x"} value naming one of them is that tag (a mod's own data keyed by item tags), not a Forge id.
+     */
+    private static final ThreadLocal<Set<String>> OWN_FORGE_TAGS = ThreadLocal.withInitial(Set::of);
+
+    static Set<String> forgeTagNames(java.util.Collection<String> entryNames) {
+        Set<String> out = new java.util.HashSet<>();
+        for (String n : entryNames) {
+            if (!n.startsWith("data/forge/tags/") || !n.endsWith(".json")) continue;
+            int type = n.indexOf('/', "data/forge/tags/".length());
+            if (type > 0) out.add(n.substring(type + 1, n.length() - 5));
+        }
         return out;
     }
 
@@ -1167,7 +1215,11 @@ public final class DataConverter1201 {
                 if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) {
                     String s = v.getAsString();
                     String r = s;
-                    if ((k.equals("type") || k.equals("loader") || k.equals("condition")) && s.startsWith("forge:")) {
+                    if (!model && k.equals("type") && s.startsWith("forge:") && OWN_FORGE_TAGS.get().contains(s.substring(6))) {
+                        // a mod's own data keyed by item tags names one the jar ships ("type": "forge:raw_beef"): the tag in its converted name
+                        r = mapTag(s);
+                        c.hit("forge_tags");
+                    } else if ((k.equals("type") || k.equals("loader") || k.equals("condition")) && s.startsWith("forge:")) {
                         r = mapForgeId(s);
                         c.hit(model && k.equals("loader") ? "model_loader" : "forge_ids");
                     } else if (k.equals("parent") && model && s.startsWith("forge:")) {

@@ -48,11 +48,6 @@ public final class Tutorials1122 {
         mc().getTutorial().onGetItem(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack));
     }
 
-    public static void grabMouse(boolean grab) {
-        if (grab) mc().mouseHandler.grabMouse();
-        else mc().mouseHandler.releaseMouse();
-    }
-
     public static legacyconnector.v1_12_2.net.minecraft.world.GameType gameType() {
         var mode = mc().gameMode;
         return mode == null ? legacyconnector.v1_12_2.net.minecraft.world.GameType.NOT_SET
@@ -81,7 +76,7 @@ public final class Tutorials1122 {
     public static void mouse(double dx, double dy) {
         ITutorialStep step = modStep();
         if (step == null) return;
-        var helper = new legacyconnector.v1_12_2.net.minecraft.client.MouseHelper();
+        var helper = new legacyconnector.v1_12_2.net.minecraft.util.MouseHelper();
         helper.deltaX = (int) dx;
         helper.deltaY = (int) dy;
         run(() -> step.handleMouse(helper));

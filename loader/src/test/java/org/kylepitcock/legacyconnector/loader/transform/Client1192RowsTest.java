@@ -142,8 +142,9 @@ class Client1192RowsTest implements Opcodes {
     }
 
     /**
-     * 1.19.2 AbstractWidget.renderBg(PoseStack, Minecraft, II) is gone in 1.21.1. A super call to it is the empty hook; a virtual this.renderBg(...) in a jar's
-     * own button (its subclasses override it to draw a slider's track and knob) must stay virtual, or the overrides never run.
+     * 1.19.2 AbstractWidget.renderBg(PoseStack, Minecraft, II) is gone in 1.21.1. A super call to it is the empty hook. A virtual this.renderBg(...) in a
+     * jar's own button (its subclasses override it to draw a slider's track and knob) cannot stay a plain call: the JVM resolves it in the button's own
+     * class and supers, which no longer declare it, before any dispatch. It goes to a helper that calls the receiver's override (or nothing).
      */
     @Test
     void widgetRenderBgSuperCallIsTheEmptyHookAndVirtualCallsKeepDispatch() {
@@ -170,9 +171,10 @@ class Client1192RowsTest implements Opcodes {
         apply(button, slider);
         MethodInsnNode virtual = null;
         for (MethodInsnNode c : calls(render)) if (c.name.equals("renderBg")) virtual = c;
-        assertNotNull(virtual, "the virtual renderBg call is kept");
-        assertEquals(INVOKEVIRTUAL, virtual.getOpcode());
-        assertEquals("test/JarButton", virtual.owner);
+        assertNotNull(virtual, "the virtual renderBg call goes to the dispatching helper");
+        assertEquals(INVOKESTATIC, virtual.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192", virtual.owner);
+        assertEquals("(Lnet/minecraft/client/gui/components/AbstractWidget;" + P + "Lnet/minecraft/client/Minecraft;II)V", virtual.desc);
         boolean superToHook = false;
         for (MethodInsnNode c : calls(override)) {
             assertFalse(c.getOpcode() == INVOKESPECIAL && c.name.equals("renderBg"), "the super call no longer reaches a removed method");

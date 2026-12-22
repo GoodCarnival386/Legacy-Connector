@@ -1,5 +1,7 @@
 # Class renames and moves (old TAB new TAB provenance). Provenance: gen = emitted by tools/dev/version_index.py emit (replaced on every run),
 # hand = curated; a hand row for the same old name wins over a generated one.
+# after 1.19.2 the chunk sections' game event dispatcher was renamed (GameEventDispatcher -> GameEventListenerRegistry; NOOP, isEmpty, register, unregister kept)
+net/minecraft/world/level/gameevent/GameEventDispatcher	net/minecraft/world/level/gameevent/GameEventListenerRegistry	hand
 net/minecraft/client/renderer/texture/TextureAtlas$Preparations	net/minecraft/client/renderer/texture/SpriteLoader$Preparations	hand
 # 1.19.3's TextureAtlasHolder stitches what an atlas definition file names and its reload is final: a 1.16-1.19.2 subclass (its own sprite list
 # under a texture folder, often its own prepare) extends the 1.19.2 holder rebuilt on the 1.21.1 sprite loader
@@ -89,6 +91,12 @@ net/minecraft/client/gui/components/Widget	net/minecraft/client/gui/components/R
 net/minecraft/client/renderer/block/model/ItemTransforms$TransformType	net/minecraft/world/item/ItemDisplayContext	hand
 net/minecraft/client/gui/components/Button$OnTooltip	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	hand
 # 1.19.2 TooltipAccessor (a widget answering its tooltip lines; removed in 1.19.3): an interface of the layer with the same method
+# 1.19.2's VolumeSlider(minecraft, x, y, source, width), removed in 1.19.3: a slider over one sound category's volume
+net/minecraft/client/gui/components/VolumeSlider	org/kylepitcock/legacyconnector/v1_19_2/migrate/VolumeSlider1192	hand
+# 1.19.2's RegistryResourceAccess (a data-driven registry's JSON entries in a resource manager), removed in 1.19.3
+net/minecraft/resources/RegistryResourceAccess	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryResourceAccess1192	hand
+net/minecraft/resources/RegistryResourceAccess$EntryThunk	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryResourceAccess1192$EntryThunk	hand
+net/minecraft/resources/RegistryResourceAccess$ParsedEntry	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryResourceAccess1192$ParsedEntry	hand
 net/minecraft/client/gui/components/TooltipAccessor	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyTooltipAccessor1192	hand
 # 1.19.4 replaced a list's SelectionDirection (UP, DOWN) by the screen-wide ScreenDirection (same first two constants; GuiCalls1192.moveSelection)
 net/minecraft/client/gui/components/AbstractSelectionList$SelectionDirection	net/minecraft/client/gui/navigation/ScreenDirection	hand
@@ -141,6 +149,8 @@ net/minecraft/client/gui/components/toasts/ToastComponent$ToastInstance	org/kyle
 net/minecraft/world/entity/ai/behavior/ResetProfession	org/kylepitcock/legacyconnector/v1_19_2/migrate/ResetProfession1192	hand
 # 1.19.2 signed chat (ChatMessageContent, MessageSigner, chat previews: removed in 1.19.3; LastSeenMessages.Update: another record since): stand-ins on
 # 1.21.1 signing and server decoration (a mod sending a chat message through its own packet, Quark item sharing)
+# 1.19.2's ChatType.BoundNetwork(chatType id, name, targetName): a mod's own chat packet names its chat type with it (LegacyChatTypeBound1192)
+net/minecraft/network/chat/ChatType$BoundNetwork	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatTypeBound1192	hand
 net/minecraft/network/chat/ChatMessageContent	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	hand
 net/minecraft/network/chat/MessageSigner	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMessageSigner1192	hand
 net/minecraft/network/chat/ChatPreviewCache	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatPreviewCache1192	hand

@@ -249,4 +249,57 @@ class CallShape1201Test {
         assertEquals(1, node.methods.size(), "no wrapper");
         assertEquals("Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V", at[0].values.get(3));
     }
+
+    /** No class of the host index: TerraBlender, a library the pack runs as its NeoForge 1.21.1 build. */
+    private static final HostIndex NO_HOSTS = new HostIndex() {
+        public boolean hasClass(String owner) { return false; }
+        public Lookup methods(String owner, String name) { return null; }
+        public Boolean isStatic(String owner, String name, String d) { return null; }
+        public Boolean hasField(String owner, String name) { return null; }
+    };
+
+    private static MethodNode configRedirect(ClassNode node, String owner, String name, String desc, AnnotationNode[] holder) {
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "create", "(L" + owner + ";" + desc.substring(1), null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + owner + ";" + name + desc));
+        AnnotationNode redirect = new AnnotationNode(CallShape1201.REDIRECT);
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("<init>")), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        node.methods.add(h);
+        holder[0] = at;
+        return h;
+    }
+
+    @Test
+    void aRedirectIntoALibraryClassFollowsTheLibrarysNewCall() {
+        // TerraBlender 3.0 config.addNumber(comment, key, default, min, max) in TerraBlenderConfig.<init>; 4.x addNumber("general.key", default, min, max, comment).
+        // The handler gets the old operands: the key without its section (TerraBlenderCompat.sectionKey)
+        String config = "terrablender/config/Config";
+        String old = "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Number;Ljava/lang/Number;Ljava/lang/Number;)Ljava/lang/Number;";
+        ClassNode node = new ClassNode();
+        node.name = "mod/MixinTerrablenderConfig";
+        AnnotationNode[] at = new AnnotationNode[1];
+        configRedirect(node, config, "addNumber", old, at);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        assertTrue(InjectionRepair.run(node, List.of("terrablender/config/TerraBlenderConfig"), NO_HOSTS, java.util.Map.of(), counts), counts.notes.toString());
+        assertEquals("L" + config + ";addNumber(Ljava/lang/String;Ljava/lang/Number;Ljava/lang/Number;Ljava/lang/Number;Ljava/lang/String;)Ljava/lang/Number;", at[0].values.get(3));
+        MethodNode w = node.methods.stream().filter(m -> m.name.endsWith("$mcc1201call")).findFirst().orElse(null);
+        assertNotNull(w, "a wrapper of the new call: " + counts.notes);
+        assertEquals("(L" + config + ";Ljava/lang/String;Ljava/lang/Number;Ljava/lang/Number;Ljava/lang/Number;Ljava/lang/String;)Ljava/lang/Number;", w.desc);
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("sectionKey", "create"), calls);
+    }
+
+    @Test
+    void aRedirectOfAMinecraftCallInAClassOutsideTheHostIndexIsLeftAlone() {
+        // the class may be another hosted mod's: its Minecraft calls are the layer's to rewrite, not a W row's
+        ClassNode node = new ClassNode();
+        node.name = "mod/OtherModScreenMixin";
+        AnnotationNode[] at = new AnnotationNode[1];
+        configRedirect(node, "net/minecraft/client/gui/Font", "drawShadow", OLD, at);
+        InjectionRepair.run(node, List.of("othermod/client/SomeScreen"), NO_HOSTS, java.util.Map.of(), new InjectionRepair.Counts());
+        assertEquals(1, node.methods.size(), "no wrapper");
+        assertEquals("Lnet/minecraft/client/gui/Font;drawShadow" + OLD, at[0].values.get(3));
+    }
 }

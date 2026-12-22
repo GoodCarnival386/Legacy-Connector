@@ -371,6 +371,24 @@ public final class MixinTargetCompat {
         return potion == null ? null : potion.value();
     }
 
+    /** 1.16-1.18.1 passed a {@code Biome}, 1.18.2+ pass its holder ({@code ChunkGenerator.getMobsAt}). */
+    public static net.minecraft.world.level.biome.Biome biomeOf(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return biome == null ? null : biome.value();
+    }
+
+    /** 1.21.1's spawn list ({@code WeightedRandomList}) as the plain list 1.16 {@code getMobsAt} returned (null stays null: no value yet at HEAD). */
+    public static Object spawnsAsList(Object spawns) {
+        return spawns instanceof net.minecraft.util.random.WeightedRandomList<?> w ? w.unwrap() : spawns;
+    }
+
+    /** The handler's plain spawn list back as 1.21.1's weighted list (entries that are not spawner data are left out: the list holds nothing else). */
+    public static Object listAsSpawns(Object list, Object original) {
+        if (!(list instanceof java.util.List<?> l)) return list;
+        java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> out = new java.util.ArrayList<>(l.size());
+        for (Object o : l) if (o instanceof net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData d) out.add(d);
+        return net.minecraft.util.random.WeightedRandomList.create(out);
+    }
+
     /** 1.20.1 passed a {@code MobEffect}, 1.21.1 passes its holder. */
     public static net.minecraft.world.effect.MobEffect effectOf(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
         return effect.value();
@@ -431,6 +449,14 @@ public final class MixinTargetCompat {
     /** 1.20.1 {@code ReloadableServerResources.updateRegistryTags(RegistryAccess)}: the access 1.21.1's no-argument method updates (the resources' full registries). */
     public static net.minecraft.core.RegistryAccess registryAccessOf(Object resources) {
         return ((net.minecraft.server.ReloadableServerResources) resources).fullRegistries().get();
+    }
+
+    /**
+     * 1.16 {@code TileEntity.load(BlockState, CompoundTag)} was handed the block state at the block entity's position (the chunk's state when a chunk
+     * loads it, the placed state otherwise); 1.17+ block entities hold that state themselves.
+     */
+    public static net.minecraft.world.level.block.state.BlockState blockStateOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.BlockEntity) blockEntity).getBlockState();
     }
 
     /** 1.20.1 {@code RegistryDataLoader.loadRegistryContents} was given the registry's key next to the registry. */
@@ -568,9 +594,223 @@ public final class MixinTargetCompat {
         return holder.value();
     }
 
+    /**
+     * A recipe a {@code @ModifyVariable} put in place of the one {@link #recipeOf} read: its holder, under the id the recipe carries (its own, or the one
+     * the layer knows it by, {@link RecipeCompat#getId}), else the id of the recipe it replaces. The same recipe keeps its holder.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.item.crafting.RecipeHolder<?> withRecipe(net.minecraft.world.item.crafting.RecipeHolder<?> holder,
+            net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        if (holder != null && recipe == holder.value()) return holder;
+        if (recipe == null) return null;
+        net.minecraft.resources.ResourceLocation id = RecipeCompat.getId(recipe);
+        // the placeholder id of a recipe nobody named is no id: the call's own then
+        if ((id == null || RecipeCompat.isPlaceholder(id)) && holder != null) id = holder.id();
+        return id == null ? holder : new net.minecraft.world.item.crafting.RecipeHolder(id, recipe);
+    }
+
+    /** An effect a {@code @ModifyVariable} put in place of the one {@link #effectOf} read: its registry holder (the same effect keeps its holder). */
+    public static net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> withEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> holder,
+            net.minecraft.world.effect.MobEffect effect) {
+        if (holder != null && effect == holder.value()) return holder;
+        return effect == null ? null : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
+    }
+
+    /**
+     * An enchantment a {@code @ModifyVariable} put in place of the one {@link #enchantmentOf} read: its live holder (the same enchantment keeps its
+     * holder). One with no holder (no world loaded yet) leaves the call's own enchantment, as a mod's enchantment cannot be named before a world.
+     */
+    public static net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> withEnchantment(
+            net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder, LegacyEnchantment enchantment) {
+        if (enchantment == null) return null;
+        if (holder != null && enchantment.equals(LegacyEnchantments.legacy(holder))) return holder;
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> h = HolderCompat.holderOrNullOf(enchantment);
+        return h == null ? holder : h;
+    }
+
+    /**
+     * The enchantment map a {@code @ModifyVariable} answered in place of the one {@link #enchantmentMap} read, as the stack's enchantments: the entries
+     * the map holds now (the tooltip flag of the call's own enchantments kept). An entry with no holder (no world yet) is left out.
+     */
+    public static net.minecraft.world.item.enchantment.ItemEnchantments withEnchantmentMap(net.minecraft.world.item.enchantment.ItemEnchantments enchantments,
+            java.util.Map<LegacyEnchantment, Integer> map) {
+        if (map == null) return enchantments;
+        net.minecraft.world.item.enchantment.ItemEnchantments.Mutable out = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
+                enchantments == null ? net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY : enchantments);
+        out.removeIf(h -> true);
+        for (var e : map.entrySet()) {
+            var h = HolderCompat.holderOrNullOf(e.getKey());
+            if (h != null && e.getValue() != null) out.set(h, e.getValue());
+        }
+        return out.toImmutable();
+    }
+
     /** {@code Entity.changeDimension(ServerLevel)} became {@code changeDimension(DimensionTransition)}: the destination level the old handler was handed. */
     public static net.minecraft.server.level.ServerLevel destinationLevel(net.minecraft.world.level.portal.DimensionTransition transition) {
         return transition.newLevel();
+    }
+
+    /**
+     * A handler of Forge's {@code changeDimension(ServerLevel[, ITeleporter])} that answers another level: Forge searched the entry point after the
+     * handler, in the level it answered ({@code Entity.findDimensionEntryPoint} through the vanilla teleporter), while 1.21.1 searched it before, for the
+     * level the portal chose. The transition is searched again for the answered level, the way Forge 47 did: the End platform when going to the End, the
+     * credits (a player) or the world spawn (anything else) when going from the End to the overworld, otherwise the portal search with the dimension scale,
+     * where only the Nether and the levels a Nether portal leads back to have one. Where Forge found no entry point the entity stayed: the transition then
+     * keeps it in its own level where it is.
+     */
+    public static net.minecraft.world.level.portal.DimensionTransition withDestinationLevel(Object self, net.minecraft.world.level.portal.DimensionTransition current,
+            net.minecraft.server.level.ServerLevel level) {
+        if (level == null || current == null || level == current.newLevel() || !(self instanceof net.minecraft.world.entity.Entity entity)
+                || !(entity.level() instanceof net.minecraft.server.level.ServerLevel from)) return current;
+        return entryPoint(entity, from, level);
+    }
+
+    /** Forge 47's entry point of {@code entity} leaving {@code from} for {@code to}, as a 1.21.1 transition (see {@link #withDestinationLevel}). */
+    static net.minecraft.world.level.portal.DimensionTransition entryPoint(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel from,
+            net.minecraft.server.level.ServerLevel to) {
+        var sound = net.minecraft.world.level.portal.DimensionTransition.PLAY_PORTAL_SOUND;
+        boolean player = entity instanceof net.minecraft.server.level.ServerPlayer;
+        switch (entryKind(from.dimension(), to.dimension(), player)) {
+            case CREDITS -> {
+                // Forge's ServerPlayer leaves the End through the win screen (1.21.1's showEndCredits does the same steps): the player is taken out of the
+                // level and comes back by respawning, so changeDimension stops at once
+                ((net.minecraft.server.level.ServerPlayer) entity).showEndCredits();
+                return stay(entity, from);
+            }
+            case END_PLATFORM -> {
+                boolean fromOverworld = from.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+                net.minecraft.world.phys.Vec3 at = endArrival(player, fromOverworld);
+                net.minecraft.world.level.levelgen.feature.EndPlatformFeature.createEndPlatform(to, endPlatformCenter(at, player), false);
+                // a player from the overworld arrives at rest, facing west
+                return player && fromOverworld ? new net.minecraft.world.level.portal.DimensionTransition(to, at, net.minecraft.world.phys.Vec3.ZERO, 90f, 0f, sound)
+                        : new net.minecraft.world.level.portal.DimensionTransition(to, at, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), sound);
+            }
+            case WORLD_SPAWN -> {
+                net.minecraft.core.BlockPos top = to.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, to.getSharedSpawnPos());
+                return new net.minecraft.world.level.portal.DimensionTransition(to, new net.minecraft.world.phys.Vec3(top.getX() + 0.5, top.getY(), top.getZ() + 0.5),
+                        entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), sound);
+            }
+            case PORTAL -> {
+                net.minecraft.world.level.portal.DimensionTransition portal = portalEntry(entity, from, to);
+                return portal != null ? portal : stay(entity, from);
+            }
+            default -> {
+                return stay(entity, from);
+            }
+        }
+    }
+
+    /** Which of Forge 47's entry points an entity leaving {@code from} for {@code to} gets (its {@code findDimensionEntryPoint} and ServerPlayer's changes). */
+    enum EntryKind { CREDITS, END_PLATFORM, WORLD_SPAWN, PORTAL, NONE }
+
+    static EntryKind entryKind(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> from, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> to,
+            boolean player) {
+        if (from == net.minecraft.world.level.Level.END && to == net.minecraft.world.level.Level.OVERWORLD) return player ? EntryKind.CREDITS : EntryKind.WORLD_SPAWN;
+        if (to == net.minecraft.world.level.Level.END) return EntryKind.END_PLATFORM;
+        // a portal leads only into or out of the Nether
+        return from == net.minecraft.world.level.Level.NETHER || to == net.minecraft.world.level.Level.NETHER ? EntryKind.PORTAL : EntryKind.NONE;
+    }
+
+    /** Where Forge put an entity arriving in the End: the middle of the spawn block, a player coming from the overworld one block lower. */
+    static net.minecraft.world.phys.Vec3 endArrival(boolean player, boolean fromOverworld) {
+        net.minecraft.core.BlockPos spawn = net.minecraft.server.level.ServerLevel.END_SPAWN_POINT;
+        return new net.minecraft.world.phys.Vec3(spawn.getX() + 0.5, spawn.getY() - (player && fromOverworld ? 1 : 0), spawn.getZ() + 0.5);
+    }
+
+    /**
+     * The block 1.21.1's {@code createEndPlatform} builds around (obsidian one below it, air up to two above), matching Forge: a player's platform was built
+     * under where it arrived, any other entity's under the spawn block's lower neighbour ({@code ServerLevel.makeObsidianPlatform}).
+     */
+    static net.minecraft.core.BlockPos endPlatformCenter(net.minecraft.world.phys.Vec3 arrival, boolean player) {
+        return player ? net.minecraft.core.BlockPos.containing(arrival) : net.minecraft.server.level.ServerLevel.END_SPAWN_POINT.below();
+    }
+
+    /** Forge's portal branch: only into or out of the Nether; the exit portal near the scaled position, a player gets a new one where none is found. */
+    private static net.minecraft.world.level.portal.DimensionTransition portalEntry(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel from,
+            net.minecraft.server.level.ServerLevel to) {
+        boolean toNether = to.dimension() == net.minecraft.world.level.Level.NETHER;
+        if (from.dimension() != net.minecraft.world.level.Level.NETHER && !toNether) return null;
+        net.minecraft.world.level.border.WorldBorder border = to.getWorldBorder();
+        double scale = net.minecraft.world.level.dimension.DimensionType.getTeleportationScale(from.dimensionType(), to.dimensionType());
+        net.minecraft.core.BlockPos target = border.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
+        // the portal block the entity came through (Forge's portalEntrancePos); an entity sent by code stands where it is
+        net.minecraft.core.BlockPos entrance = entity.portalProcess != null ? entity.portalProcess.getEntryPosition() : entity.blockPosition();
+        net.minecraft.world.level.block.state.BlockState entranceState = from.getBlockState(entrance);
+        net.minecraft.BlockUtil.FoundRectangle exit;
+        net.minecraft.world.level.portal.DimensionTransition.PostDimensionTransition post;
+        java.util.Optional<net.minecraft.core.BlockPos> found = to.getPortalForcer().findClosestPortalPosition(target, toNether, border);
+        if (found.isPresent()) {
+            net.minecraft.core.BlockPos at = found.get();
+            net.minecraft.world.level.block.state.BlockState state = to.getBlockState(at);
+            exit = net.minecraft.BlockUtil.getLargestRectangleAround(at, state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS),
+                    21, net.minecraft.core.Direction.Axis.Y, 21, p -> to.getBlockState(p) == state);
+            // Forge's portal search kept the found portal's chunks loaded for a while (a portal ticket)
+            post = net.minecraft.world.level.portal.DimensionTransition.PLAY_PORTAL_SOUND.then(e -> e.placePortalTicket(at));
+        } else if (entity instanceof net.minecraft.server.level.ServerPlayer) {
+            net.minecraft.core.Direction.Axis axis = entranceState.getOptionalValue(net.minecraft.world.level.block.NetherPortalBlock.AXIS).orElse(net.minecraft.core.Direction.Axis.X);
+            java.util.Optional<net.minecraft.BlockUtil.FoundRectangle> made = to.getPortalForcer().createPortal(target, axis);
+            if (made.isEmpty()) {
+                org.slf4j.LoggerFactory.getLogger(MixinTargetCompat.class).error("Unable to create a portal, likely target out of worldborder");
+                return null;
+            }
+            exit = made.get();
+            post = net.minecraft.world.level.portal.DimensionTransition.PLAY_PORTAL_SOUND;
+        } else {
+            return null;
+        }
+        // where in the entrance portal the entity stood, to keep that place in the exit portal
+        net.minecraft.core.Direction.Axis axis;
+        net.minecraft.world.phys.Vec3 relative;
+        if (entranceState.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS)) {
+            axis = entranceState.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS);
+            net.minecraft.BlockUtil.FoundRectangle in = net.minecraft.BlockUtil.getLargestRectangleAround(entrance, axis, 21, net.minecraft.core.Direction.Axis.Y, 21,
+                    p -> from.getBlockState(p) == entranceState);
+            relative = entity.getRelativePortalPosition(axis, in);
+        } else {
+            axis = net.minecraft.core.Direction.Axis.X;
+            relative = new net.minecraft.world.phys.Vec3(0.5, 0, 0);
+        }
+        return throughPortal(to, exit, axis, relative, entity, post);
+    }
+
+    /**
+     * The arrival in the exit portal (Forge's {@code PortalShape.createPortalInfo}, the same computation 1.21.1 keeps private in {@code NetherPortalBlock}):
+     * the same relative place across and up the exit rectangle, turned by 90 degrees (rotation and motion) when the exit portal lies on the other axis.
+     */
+    static net.minecraft.world.level.portal.DimensionTransition throughPortal(net.minecraft.server.level.ServerLevel to, net.minecraft.BlockUtil.FoundRectangle exit,
+            net.minecraft.core.Direction.Axis entranceAxis, net.minecraft.world.phys.Vec3 relative, net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.level.portal.DimensionTransition.PostDimensionTransition post) {
+        net.minecraft.core.BlockPos corner = exit.minCorner;
+        net.minecraft.core.Direction.Axis exitAxis = to.getBlockState(corner)
+                .getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS).orElse(net.minecraft.core.Direction.Axis.X);
+        net.minecraft.world.entity.EntityDimensions size = entity.getDimensions(entity.getPose());
+        boolean same = entranceAxis == exitAxis;
+        net.minecraft.world.phys.Vec3 at = portalArrival(exit, exitAxis, relative, size.width(), size.height());
+        at = net.minecraft.world.level.portal.PortalShape.findCollisionFreePosition(at, to, entity, size);
+        return new net.minecraft.world.level.portal.DimensionTransition(to, at, portalMotion(entity.getDeltaMovement(), same), entity.getYRot() + (same ? 0 : 90),
+                entity.getXRot(), post);
+    }
+
+    /** The point in the exit rectangle at the entity's relative place across ({@code x}), up ({@code y}) and through ({@code z}) the entrance portal. */
+    static net.minecraft.world.phys.Vec3 portalArrival(net.minecraft.BlockUtil.FoundRectangle exit, net.minecraft.core.Direction.Axis exitAxis,
+            net.minecraft.world.phys.Vec3 relative, float width, float height) {
+        net.minecraft.core.BlockPos corner = exit.minCorner;
+        double across = width / 2.0 + (exit.axis1Size - width) * relative.x();
+        double up = (exit.axis2Size - height) * relative.y();
+        double depth = 0.5 + relative.z();
+        boolean alongX = exitAxis == net.minecraft.core.Direction.Axis.X;
+        return new net.minecraft.world.phys.Vec3(corner.getX() + (alongX ? across : depth), corner.getY() + up, corner.getZ() + (alongX ? depth : across));
+    }
+
+    /** The motion through a portal: turned a quarter (x, z) -> (z, -x) when the exit portal lies on the other axis. */
+    static net.minecraft.world.phys.Vec3 portalMotion(net.minecraft.world.phys.Vec3 motion, boolean sameAxis) {
+        return sameAxis ? motion : new net.minecraft.world.phys.Vec3(motion.z, motion.y, -motion.x);
+    }
+
+    /** No entry point (Forge's changeDimension then returned without moving the entity): the entity stays where it is, in its own level. */
+    private static net.minecraft.world.level.portal.DimensionTransition stay(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel level) {
+        return new net.minecraft.world.level.portal.DimensionTransition(level, entity.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(),
+                net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
     }
 
     /** {@code ClientChunkCache.drop(int, int)} became {@code drop(ChunkPos)}. */

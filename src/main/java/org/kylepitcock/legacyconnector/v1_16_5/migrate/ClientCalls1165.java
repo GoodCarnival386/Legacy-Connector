@@ -49,6 +49,21 @@ import net.minecraft.world.item.ItemStack;
 public final class ClientCalls1165 {
     private ClientCalls1165() {}
 
+    private static java.util.function.IntSupplier brandBackground;
+
+    /**
+     * {@code LoadingOverlay.BRAND_BACKGROUND} (1.16: the loading screen's background colour, an {@code int}; 1.21.1: a private {@code IntSupplier}, as
+     * the colour follows the monochrome-logo option): the colour now. A loading screen mod's static accessor of the field reads it here.
+     */
+    public static int brandBackground() {
+        java.util.function.IntSupplier s = brandBackground;
+        if (s == null) {
+            s = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.gui.screens.LoadingOverlay.class, null, "BRAND_BACKGROUND");
+            brandBackground = s;
+        }
+        return s.getAsInt();
+    }
+
     // ---- Minecraft
 
     /** {@code Minecraft.getResourcePackDirectory()}: a {@code File} in 1.16, a {@code Path} since 1.18. */
@@ -860,5 +875,15 @@ public final class ClientCalls1165 {
      */
     public static net.minecraft.client.renderer.RenderType.CompositeState renderTypeState(net.minecraft.client.renderer.RenderType type) {
         return type instanceof net.minecraft.client.renderer.RenderType.CompositeRenderType composite ? composite.state() : null;
+    }
+
+    /**
+     * 1.16 {@code TextureManager.getTexture(id)}: the texture registered under the id, or null (Forge 36 read its map and nothing else). 1.17+
+     * creates and loads a {@code SimpleTexture} reading the id itself as a file when nothing is registered, so a mod that registers its own texture
+     * under a made-up key when the lookup answers null (the usual 1.16 lazy-load) had its key loaded as a missing file and drew with an empty texture.
+     */
+    public static net.minecraft.client.renderer.texture.AbstractTexture getTexture(net.minecraft.client.renderer.texture.TextureManager manager,
+            net.minecraft.resources.ResourceLocation id) {
+        return manager.getTexture(id, null);
     }
 }

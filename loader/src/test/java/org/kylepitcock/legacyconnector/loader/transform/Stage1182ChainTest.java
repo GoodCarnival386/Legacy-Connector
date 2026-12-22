@@ -52,9 +52,11 @@ class Stage1182ChainTest {
             assertTrue(e.getKey().startsWith("net/minecraftforge/"), e.getKey());
             // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client), or the game class a
             // Forge wrapper became (stage C: DataSerializerEntry is the EntityDataSerializer it wrapped), or a Forge 36 stand-in of stage A1 for API
-            // that lasted until Forge 40 (the vertex pipeline, perspective and item models: v1_16_5)
+            // that lasted until Forge 40 (the vertex pipeline, perspective and item models: v1_16_5), or a Forge 43 event no later Forge posts (stage C:
+            // the chat preview event, v1_19_2)
             assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
                     || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/") || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_16_5/")
+                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_19_2/")
                     || e.getValue().startsWith("net/minecraft/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
@@ -179,6 +181,22 @@ class Stage1182ChainTest {
         Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
         assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/ServerLevel", "structureFeatureManager", "()Lnet/minecraft/world/level/StructureFeatureManager;"));
         assertEquals("structureManager", t.renamedMember("net/minecraft/server/level/ServerLevel", "structureFeatureManager", "()Lnet/minecraft/world/level/StructureManager;"));
+    }
+
+    @Test
+    void aModItemsOverrideOfAForgeItemHookIsRenamedThroughTheGameClass() {
+        // ATM7 run: a 1.18.2 item overrode IForgeItem.getContainerItem(stack), keyed by the interface Forge patched onto Item; the override kept its
+        // name, NeoForge's default getCraftingRemainingItem(stack) ran and made new ItemStack(null) (MineColonies' recipe scan of every such recipe)
+        Assumptions.assumeFalse(Mc1201Hierarchy.gameSupers("net/minecraft/world/item/Item").isEmpty(), "no 1.21.1 class index");
+        Forge1201Transformer t = transformer(LegacyVersion.V1_18_2);
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        assertEquals("getCraftingRemainingItem", t.inheritedThroughGameClass("net/minecraft/world/item/Item", "getContainerItem",
+                "(" + stack + ")" + stack, new java.util.HashSet<>()));
+        assertEquals("hasCraftingRemainingItem", t.inheritedThroughGameClass("net/minecraft/world/item/Item", "hasContainerItem",
+                "(" + stack + ")Z", new java.util.HashSet<>()));
+        // a method no Forge interface of the class renamed keeps its name
+        assertEquals(null, t.inheritedThroughGameClass("net/minecraft/world/item/Item", "useOn", "(Lnet/minecraft/world/item/context/UseOnContext;)"
+                + "Lnet/minecraft/world/InteractionResult;", new java.util.HashSet<>()));
     }
 
     @Test

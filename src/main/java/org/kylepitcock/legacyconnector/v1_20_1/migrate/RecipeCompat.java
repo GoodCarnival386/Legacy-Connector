@@ -45,7 +45,7 @@ public final class RecipeCompat {
 
     public static List getRecipesFor(RecipeManager manager, RecipeType type, Container container, Level level) {
         List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(type, container), level);
-        return found.stream().map(RecipeCompat::unwrap).toList();
+        return found.stream().map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
     }
 
     /**
@@ -61,15 +61,19 @@ public final class RecipeCompat {
         return (R) recipe;
     }
 
-    /** {@code getAllRecipesFor(type)}: 1.21.1 lists {@code RecipeHolder}s, 1.20.1 listed the recipes (the erased list type is the same: a cast failed in the mod). */
+    /**
+     * {@code getAllRecipesFor(type)}: 1.21.1 lists {@code RecipeHolder}s, 1.20.1 listed the recipes (the erased list type is the same: a cast failed in the mod).
+     * Like the lists of {@code getRecipesFor} and {@code getRecipes}, a new mutable list, as 1.18.2-1.20.1 collected it: mods sort it in place
+     * (an immutable list threw UnsupportedOperationException in a JEI plugin's registerRecipes).
+     */
     public static List getAllRecipesFor(RecipeManager manager, RecipeType type) {
         List<RecipeHolder> found = manager.getAllRecipesFor(type);
-        return found.stream().map(RecipeCompat::unwrap).toList();
+        return found.stream().map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
     }
 
     /** {@code getRecipes()}: 1.20.1 listed the recipes, 1.21.1 lists {@code RecipeHolder}s (same erased type: the cast fails in the mod). */
     public static java.util.Collection<Recipe<?>> getRecipes(RecipeManager manager) {
-        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).toList();
+        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
     }
 
     /** {@code byKey(id)}: the recipe, not its holder. */
@@ -1078,10 +1082,32 @@ public final class RecipeCompat {
     /**
      * Forge's {@code RecipeManager.context} (1.17 to 1.20.1; a recipe mod's {@code @Accessor} reads it to test recipe conditions while recipes load, KubeJS's
      * {@code RecipeManagerAccessor.getContext}): NeoForge keeps the reload's condition context in {@code ContextAwareReloadListener}, which the recipe manager
-     * extends. It is the reload's context while recipes load and {@code IContext.EMPTY} outside a reload, never null.
+     * extends. Forge set its field in the constructor, so a reader could keep what it read before the reload (KubeJS takes it when the server's resources
+     * are created, then tests every recipe's {@code conditions} with it); NeoForge injects the context only when the reload starts. So the reader gets a
+     * live view: each test asks the manager's context of that moment, or the running reload's while the manager still holds {@code IContext.EMPTY}
+     * (a {@code tag_empty} test against the empty context dropped every recipe it guarded, also those of {@code minecraft:dirt}).
      */
     public static net.neoforged.neoforge.common.conditions.ICondition.IContext recipeManagerContext(RecipeManager manager) {
         if (manager == null) return net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY;
+        return new LiveRecipeContext(manager);
+    }
+
+    /** The condition context a recipe manager holds now ({@link #recipeManagerContext}'s view). */
+    private record LiveRecipeContext(RecipeManager manager) implements net.neoforged.neoforge.common.conditions.ICondition.IContext {
+        @Override
+        public <T> java.util.Map<net.minecraft.resources.ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> getAllTags(
+                net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> registry) {
+            net.neoforged.neoforge.common.conditions.ICondition.IContext now = heldContext(manager);
+            if (now == net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY) {
+                net.neoforged.neoforge.common.conditions.ICondition.IContext reload = org.kylepitcock.legacyconnector.core.event.GuardedReloadListeners.reloadContext();
+                if (reload != null) now = reload;
+            }
+            return now.getAllTags(registry);
+        }
+    }
+
+    /** The context the manager holds at this moment: the reload's while recipes load, {@code IContext.EMPTY} before the first reload. */
+    static net.neoforged.neoforge.common.conditions.ICondition.IContext heldContext(RecipeManager manager) {
         try {
             java.lang.reflect.Field f = conditionContext;
             if (f == null) {

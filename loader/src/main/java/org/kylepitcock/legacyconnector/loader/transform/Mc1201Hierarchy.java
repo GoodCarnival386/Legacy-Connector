@@ -310,7 +310,23 @@ public final class Mc1201Hierarchy {
         return mod.get(name);
     }
 
+    /** Direct supertypes of a 1.21.1 game class (super class first, the NeoForge extension interfaces included); empty for any other class. */
+    static List<String> gameSupers(String name) {
+        McClass c = name == null ? null : mc().get(name);
+        if (c == null) return List.of();
+        List<String> out = new ArrayList<>(1 + c.interfaces().length);
+        if (c.superName() != null) out.add(c.superName());
+        out.addAll(List.of(c.interfaces()));
+        return out;
+    }
+
     /** Direct supertypes (super class first). */
+    /** True/false when the Minecraft/NeoForge class {@code name} is known to be an interface / a class, null when not known. */
+    public static Boolean minecraftIsInterface(String name) {
+        McClass c = mc().get(name);
+        return c == null ? null : c.isInterface();
+    }
+
     public List<String> supers(String name) {
         List<String> out = new ArrayList<>(3);
         ClassNode n = mod.get(name);
@@ -601,7 +617,9 @@ public final class Mc1201Hierarchy {
                 && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name)) && generatedRecordBase(name) == null) {
             // the mod loader (FancyModLoader) does not depend on Minecraft: none of its types leads to a game class. A mod's own config spec (Forge's
             // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
-            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/")) return 0;
+            // Night Config (the config library the loader ships) depends on neither: a mod's config spec extending its UnmodifiableConfigWrapper got a
+            // bridge forwarding super calls to a 1.21.1 acceptConfig the wrapper never declares
+            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/") || name.startsWith("com/electronwill/nightconfig/")) return 0;
             if (NativeClasses1201.info(name) == null) return 2;
         }
         int unknown = 0;

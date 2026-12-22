@@ -822,3 +822,8 @@ software/bernie/geckolib/renderer/GeoArmorRenderer	getRightBootBone	()Lsoftware/
 software/bernie/geckolib/renderer/GeoArmorRenderer	getLeftBootBone	()Lsoftware/bernie/geckolib/cache/object/GeoBone;	=args	this>getGeoModel	(Lsoftware/bernie/geckolib/model/GeoModel;)Lsoftware/bernie/geckolib/cache/object/GeoBone;
 # Guava 33 dropped Files.fileTreeTraverser (its TreeTraverser: lib-classes.tsv): the same file tree from GuavaCompat
 com/google/common/io/Files	fileTreeTraverser	()Llegacyconnector/v1_12_2/com/google/common/collect/TreeTraverser;	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	fileTreeTraverser1122	-
+# TerraBlender 3.0 (1.20.1) to 4.x: Config.add/addNumber took (comment, key relative to the pushed section, ...); 4.x takes (full path, ..., comment)
+terrablender/config/Config	addNumber	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Number;Ljava/lang/Number;Ljava/lang/Number;)Ljava/lang/Number;	TerraBlenderCompat	addNumber	-
+terrablender/config/Config	add	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;	TerraBlenderCompat	add	-
+# Log4j 2.19 (Forge 1.20.1) -> the Log4j of NeoForge 1.21.1: ScriptManager.addScript now answers whether the script was added
+org/apache/logging/log4j/core/script/ScriptManager	addScript	(Lorg/apache/logging/log4j/core/script/AbstractScript;)V	Log4jCompat	addScript	-

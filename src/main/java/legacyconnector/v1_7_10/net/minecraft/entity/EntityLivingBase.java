@@ -63,6 +63,21 @@ public abstract class EntityLivingBase extends Entity {
     public double newPosX, newPosY, newPosZ, newRotationYaw, newRotationPitch;
     protected int entityAge;
     protected float randomYawVelocity;
+    /** Phantom field: {@link #mcc$get$jumpTicks} (the modern jump cooldown; mods also reach it by field position). */
+    @Deprecated
+    protected int jumpTicks;
+    private int mcc$local_jumpTicks;
+
+    /** jumpTicks: the modern jump cooldown ({@code noJumpDelay}). */
+    public static int mcc$get$jumpTicks(EntityLivingBase e) {
+        return e.mcc$entity != null ? org.kylepitcock.legacyconnector.v1_12_2.entity.ModernAccess1122.noJumpDelay(e.mcc$living()) : e.mcc$local_jumpTicks;
+    }
+
+    public static void mcc$set$jumpTicks(EntityLivingBase e, int v) {
+        if (e.mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.entity.ModernAccess1122.setNoJumpDelay(e.mcc$living(), v);
+        else e.mcc$local_jumpTicks = v;
+    }
+
     /** Phantom field: accesses are redirected to {@code mcc$get$moveForward} (the modern forward input). */
     @Deprecated
     public float moveForward;

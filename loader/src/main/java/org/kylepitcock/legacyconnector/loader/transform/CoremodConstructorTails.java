@@ -24,7 +24,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * per-player objects every mod of the API hangs its behaviour on). The shim builds its objects through its own constructors (a view of the
  * modern player: {@code EntityPlayerSP(Player)}), so the legacy constructor never runs; the generated mixin runs the inserted code at the end of
  * every constructor of the shim class instead, with the arguments of the legacy constructor the shim class gives for the object ({@code
- * mcc$takeLegacyConstructorArgs()}: once per object, so a constructor that delegates to another runs it once; null when the class gives none).
+ * mcc$takeLegacyConstructorArgs(descriptor)}, in the shape of that constructor: once per object, so a constructor that delegates to another runs it once; null when the class gives none).
  * The code a transformer inserted right after the super constructor call (Player API: {@code clientPlayerAPI = ClientPlayerAPI.create(this)},
  * {@code beforeLocalConstructing}) runs there too, first: the constructor's own body between them is the shim's construction.
  * Fail closed: only straight-line insertions right after the super constructor call and right before the constructor's one return, reading
@@ -150,7 +150,9 @@ final class CoremodConstructorTails {
         MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, body + "$inject", "(L" + CI + ";)V", null, null);
         Label skip = new Label();
         h.visitVarInsn(Opcodes.ALOAD, 0);
-        h.visitMethodInsn(Opcodes.INVOKEVIRTUAL, target, TAKE, "()[Ljava/lang/Object;", false);
+        // the constructor's descriptor (legacy names): the shim class gives the arguments in that version's shape (1.6.4's EntityPlayerMP takes a name)
+        h.visitLdcInsn(tail.desc());
+        h.visitMethodInsn(Opcodes.INVOKEVIRTUAL, target, TAKE, "(Ljava/lang/String;)[Ljava/lang/Object;", false);
         h.visitVarInsn(Opcodes.ASTORE, 2);
         h.visitVarInsn(Opcodes.ALOAD, 2);
         h.visitJumpInsn(Opcodes.IFNULL, skip);

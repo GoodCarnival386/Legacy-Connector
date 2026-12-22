@@ -41,7 +41,10 @@ public final class Parts1165 {
     private static final Map<Model, int[]> TEXTURE_SIZES = Collections.synchronizedMap(new WeakHashMap<>());
     /** The texture size every part of a root baked by {@link #bake} has: what the 1.16 constructor that stands behind the root set on its model. */
     private static final Map<ModelPart, int[]> BAKED_SIZES = Collections.synchronizedMap(new WeakHashMap<>());
-    private static final java.util.Set<Direction> ALL_FACES = EnumSet.allOf(Direction.class);
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class Faces {
+        static final java.util.Set<Direction> ALL_FACES = EnumSet.allOf(Direction.class);
+    }
 
     private static ModelPart make(float texWidth, float texHeight, int u, int v) {
         ModelPart part = new ModelPart(new ObjectArrayList<>(), new LinkedHashMap<>());
@@ -201,7 +204,7 @@ public final class Parts1165 {
 
     private static ModelPart box(ModelPart part, float x, float y, float z, float w, float h, float d, float gx, float gy, float gz, boolean mirror) {
         Data data = data(part);
-        part.cubes.add(new ModelPart.Cube(data.u, data.v, x, y, z, w, h, d, gx, gy, gz, mirror, data.texWidth, data.texHeight, ALL_FACES));
+        part.cubes.add(new ModelPart.Cube(data.u, data.v, x, y, z, w, h, d, gx, gy, gz, mirror, data.texWidth, data.texHeight, Faces.ALL_FACES));
         return part;
     }
 
@@ -282,7 +285,7 @@ public final class Parts1165 {
 
     /** {@code =args} token of 1.16's {@code new ModelBox(...)}: 1.17's cube also takes the faces it draws; 1.16 drew all six. */
     public static java.util.Set<Direction> allFaces() {
-        return ALL_FACES;
+        return Faces.ALL_FACES;
     }
 
     /** {@code part.createShallowCopy()} of 1.16: a part with the same pose, texture size, offset and mirror flag, without cubes or children. */

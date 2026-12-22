@@ -33,6 +33,7 @@ public final class ClientEvents1165 {
         GlState1165.install();
         DispatcherSections1165.install();
         DispatcherFluids1165.install();
+        Screens1165.install();
     }
 
     /** {@code FOVUpdateEvent.getEntity()}: the player. */

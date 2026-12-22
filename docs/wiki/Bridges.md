@@ -366,8 +366,45 @@ translated in place) meet through that modern object. One copy of a mod serves t
   coremod field stand-ins, `CoremodFields.standIn`), so later indices stay right; the shim's own extra fields come last. 1.6.4 and older
   mods, which run on the 1.7.10 shim, get Forge 1.6.4's order from a 1.6.4 table built the same way (keyed by the 1.7.10 class names
   through the forward layer's class renames; Thermal Expansion 1.5.2 reads `FurnaceRecipes` field 3, Forge's `metaSmeltingList`); for a
-  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). Methods keep the JVM's
-  order, which never matched the source order.
+  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). 1.5.2 and 1.4.7 mods
+  count their own version's fields: 1.6 rewrote classes such as `StringTranslate`, whose field 1 was the `translateTable` RedPower's
+  `Config` reads. Their tables come from the 1.5.2 / 1.4.7 client with Forge's patched classes laid over it (its universal zip holds them
+  whole), named through the loader's `legacy/<version>/notch.txt`; a class those tables lack answers as for a 1.6.4 mod. 1.2.5 mods (hosted
+  as 1.4.7 ones) get Forge 1.2.5's table (its client zip over the 1.2.5 client, named through the 1.2.5 -> 1.4.7 join table): 1.3 to 1.4.7
+  rewrote `InventoryPlayer` (field 4, the cursor stack), `Minecraft` (field 1, the static instance 1.2.5's
+  `ModLoader.getMinecraftInstance` read), `RenderEngine`, `RenderGlobal` and `EntityLiving` (field 78, `jumpTicks`). The run time tells a
+  1.2.5 mod's frames from 1.4.7 ones (`Ids.sourceVersionOnStack`); the shim declares the fields those reads name (`theMinecraft`, the
+  phantoms `InventoryPlayer.itemStack` and `EntityLivingBase.jumpTicks`). Methods keep the JVM's order, which never matched the source order.
+- **Fields by their old names (1.6.4 and older).** A mod of 1.6.4 or older that asks for a game field by name (`getDeclaredField`, its own
+  version's MCP name, SRG id or notch name) on a class or field 1.7.10 renamed gets the 1.7.10 field through the same forward tables the loader
+  renames its bytecode with (`NotchNames.forwardField`; methods the same way, `forwardMethods`, each candidate tried with the given parameter types; the runtime carries copies of the tables under `legacyconnector/forward-names/`):
+  Smart Moving 14.6 reads `NetServerHandler.ticksForFloatKick` ("f"), 1.7.10's `NetHandlerPlayServer.floatingTickCount`. 1.6.4's
+  `NetworkListenThread` (`server.getNetworkThread()`, gone in 1.7.10) is a live view of the players' legacy connection handlers: a mod that
+  swaps a player's handler for its own subclass (`connections.set(i, handler)`) makes it that player's `playerNetServerHandler`. When
+  that subclass overrides `handleFlying` or `handlePlace`, the host's movement and use / place packets go to the override as 1.6.4 packets, and
+  its `super` call runs the host's own handling of the same packet (`HandlerOverrides164`): Smart Moving 14.6 turns its movement hunger
+  batch on and off around it and lifts the eye height of an item used while crawling. The other client packets the host handles on the server
+  thread go the same way (`HandlerOverrides164.Method`): digging, held slot, arm swing, entity action, entity use / attack, respawn, window
+  close, enchanting, abilities and riding input, each built as the 1.6.4 packet a 1.6.4 client would have sent. Not dispatched: chat,
+  keep-alive and sign text (the host handles them on the network thread; 1.6.4 ran every handler method on the server thread), custom
+  payloads (ModLoader's and Forge's channels have their own path), and modern packets with no 1.6.4 shape (off-hand actions, interact-at,
+  window clicks, creative slots).
+- **Coremods of 1.6.4 and older on the 1.7.10 shim.** Their mods run on the 1.7.10 shim classes, so a coremod's changes to Minecraft's classes
+  are changes to those: the loader finds the shim class under the host's prefix when the version has none of its own (`CoremodInPlaceSwaps.shimClass`),
+  and the run time reads the version's swap list as 1.7.10's (`ClassSwaps.host`), so Player API 1.6.4's in-place swaps reach the modern player.
+  Code a coremod added at the end of a constructor runs with the arguments in that constructor's own shape (the tail passes its descriptor to
+  `mcc$takeLegacyConstructorArgs`; 1.6.4's `EntityPlayerMP` takes the player's name where 1.7.10 takes a profile). A public method a coremod added
+  to a Minecraft class together with an interface links from every jar of the set, not only from the jar whose mixin adds it
+  (`CoremodAdditionMixins.addedThroughInterface`: Smart Moving 1.6.4 calls Player API's `getMcField` on the player class itself).
+- **ModLoader custom payloads (1.6.4 and older).** A channel registered with `ModLoader.registerPacketChannel` reaches
+  `serverCustomPayload(handler, packet)` on the server (the sender's own connection handler) and `clientCustomPayload(handler, packet)` on the
+  client, as FML's ModLoader did; the base class passes both on to `receiveCustomPacket`, so mods that only override that keep working.
+- **ModLoader world-load tick (1.3 to 1.6.4).** FML's ModLoader ran the client in-game hooks after a world loaded, before the player's first
+  tick; a mod may set up there what its first packet needs. The hooks run when the client player joins a world or is recreated (respawn,
+  dimension change), before it ticks (`ClientWorldLoadTick164`); 1.2.5 mods are left out (ModLoader 1.2.5 had no such tick).
+- **Food exhaustion and movement statistics** are player swap slots (`EXHAUSTION`, `MOVEMENT_STAT`): a player class that overrides
+  `addExhaustion`/`addMovementStat` (a swapped class, or Player API's in-place swap) gets the modern player's `causeFoodExhaustion` and
+  `checkMovementStatistics`.
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.

@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,41 @@ shot one
 
 
 class ParseTest(unittest.TestCase):
+    def _dir(self, files):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        for n, t in files.items():
+            with open(os.path.join(d, n + ".txt"), "w", encoding="utf-8") as f:
+                f.write(t)
+        return d
+
+    def test_steps_from_another_scenario(self):
+        d = self._dir({"shared": "mods: 1.7.10 Other-1.7.10\nworld: minecraft:normal\nwait 5\nexpect ^ok$ :: 'ok'\nshot shared",
+                       "inner": "mods: 1.6.4 X\nsteps: shared"})
+        sc = client.parse_scenario("v164", "mods: 1.6.4 Mod-1.6.4\nwait 1\nsteps: shared\nlogabsent Error", d)
+        # only this file's jars and world; the referenced steps run where the line stands
+        self.assertEqual(sc.mods, [("1.6.4", "Mod-1.6.4")])
+        self.assertEqual(sc.world, "minecraft:flat")
+        self.assertEqual([st.kind for st in sc.steps], ["control", "control", "expect", "shot", "logabsent"])
+        self.assertEqual(sc.steps_from, ["shared"])
+        # nested references are followed and listed
+        self.assertEqual(client.parse_scenario("outer", "steps: inner", d).steps_from, ["inner", "shared"])
+
+    def test_steps_from_a_missing_scenario_fails(self):
+        d = self._dir({})
+        with self.assertRaisesRegex(client.ScenarioError, "steps from nope: no such scenario"):
+            client.parse_scenario("x", "mods: 1.6.4 Mod\nsteps: nope", d)
+        for bad in ("steps:", "steps: a/b", "steps: a.txt"):
+            with self.assertRaises(client.ScenarioError):
+                client.parse_scenario("x", bad, d)
+
+    def test_circular_steps_fail(self):
+        d = self._dir({"a": "steps: b", "b": "wait 1\nsteps: a"})
+        with self.assertRaisesRegex(client.ScenarioError, "circular"):
+            client.parse_scenario("a", "steps: b", d)
+        with self.assertRaisesRegex(client.ScenarioError, "circular"):
+            client.parse_scenario("self", "steps: self", self._dir({"self": "steps: self"}))
+
     def test_parse(self):
         sc = client.parse_scenario("x", TEXT)
         self.assertEqual(sc.mods, [("1.7.10", "Thaumcraft-1.7.10"), ("1.12.2", "some mod.jar")])
@@ -337,6 +373,38 @@ class JarTest(unittest.TestCase):
             self.assertEqual(self.find("citadel", [d], "1.16.5"), (citadel, ""))
             self.assertEqual(self.find("alexsmobs", [d], "1.16.5"), (mobs, ""))
 
+    def test_a_version_range_in_the_name_or_the_metadata_serves_the_versions_inside(self):
+        """A file name with a Minecraft range (CrashAssistant-forge-1.19-1.20.1, packetfixer-3.3.0-1.18-1.20.4) serves the versions in it; a jar
+        whose name holds the mod's own version (EuphoriaPatcher-1.7.2-r5.6.1, Towns-and-Towers-1.12) serves what its mods.toml declares; a jar
+        in a version folder keeps that folder's version whatever it declares."""
+        import zipfile
+
+        def toml_jar(path, rng):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("META-INF/mods.toml", '[[dependencies.x]]\n    modId = "forge"\n[[dependencies.x]]\n    modId = "minecraft"\n'
+                                                 '    versionRange = "%s"\n' % rng)
+            return path
+
+        with tempfile.TemporaryDirectory() as d:
+            crash, fixer = self.jars(d, "CrashAssistant-forge-1.19-1.20.1-1.10.10.jar", "packetfixer-3.3.0-1.18-1.20.4-merged.jar")
+            self.assertEqual(self.find("CrashAssistant", [d], "1.20.1"), (crash, ""))
+            self.assertEqual(self.find("packetfixer", [d], "1.20.1"), (fixer, ""))
+            self.assertIsNone(self.find("CrashAssistant", [d], "1.21.1")[0])
+            self.assertIsNone(self.find("packetfixer", [d], "1.16.5")[0])
+            euph = toml_jar(os.path.join(d, "EuphoriaPatcher-1.7.2-r5.6.1-forge.jar"), "[1.13,)")
+            towns = toml_jar(os.path.join(d, "Towns-and-Towers-1.12-Fabric+Forge.jar"), "[1.19.3, )")
+            self.assertEqual(self.find("EuphoriaPatcher", [d], "1.20.1"), (euph, ""))
+            self.assertEqual(self.find("Towns-and-Towers", [d], "1.20.1"), (towns, ""))
+            self.assertIsNone(self.find("Towns-and-Towers", [d], "1.18.2")[0])
+            held = toml_jar(os.path.join(d, "pool", "1.18.2", "Wide-1.0.jar"), "[1.18,)")
+            self.assertIsNone(self.find("Wide", [d], "1.20.1")[0])
+            self.assertEqual(self.find("Wide", [d], "1.18.2"), (held, ""))
+        self.assertTrue(client._in_maven_range("[1.19, 1.20.1]", "1.20.1"))
+        self.assertFalse(client._in_maven_range("[1.20,1.20.1)", "1.20.1"))
+        self.assertTrue(client._in_maven_range("[1.20.1]", "1.20.1"))
+        self.assertFalse(client._in_maven_range("1.20", "1.20.1"))
+
     def test_only_other_versions_stays_missing_and_says_so(self):
         with tempfile.TemporaryDirectory() as d:
             self.jars(d, "thermal_expansion-1.18.2-9.2.2.24.jar")
@@ -649,6 +717,39 @@ class KillTest(unittest.TestCase):
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
+class MemoryTest(unittest.TestCase):
+    """The free-memory guard reads physical free memory on Windows too, and a client start waits for it."""
+
+    def test_windows_reads_free_physical_memory(self):
+        calls = []
+
+        class Done:
+            stdout = "6291456\r\n"   # KB
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return Done()
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertEqual(client.free_gb(), 6.0)
+        self.assertIn("FreePhysicalMemory", calls[0][-1])
+
+    def test_unreadable_memory_does_not_block(self):
+        def run(cmd, **kw):
+            raise OSError("no powershell")
+
+        with unittest.mock.patch.object(client.os, "name", "nt"), unittest.mock.patch.object(client.subprocess, "run", run):
+            self.assertIsNone(client.free_gb())
+
+    def test_start_waits_until_enough_is_free(self):
+        readings = iter([4.0, 5.9, 7.5])
+        sleeps = []
+        with unittest.mock.patch.object(client, "free_gb", lambda: next(readings)), \
+                unittest.mock.patch.object(client.time, "sleep", sleeps.append), contextlib.redirect_stderr(io.StringIO()):
+            client.wait_for_memory(6)
+        self.assertEqual(sleeps, [60, 60])
 
 
 if __name__ == "__main__":

@@ -97,6 +97,15 @@ public final class FailureAttribution1201 extends AbstractFilter {
                         mod, detail, "during " + phase + "; remove this mod, or install the library it needs; see latest.log");
                 boolean marks = fatal || !phase.equals("running") && context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
                 if (marks) org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, detail);
+            } else if (isLinkFailure(t) && nativeOwner(mod, root) != null) {
+                // a member of a NATIVE 1.21.1 library the mod's 1.20.1 build of that library had: a gap of the layer, the mod is kept (LoadGuard1201)
+                String lib = nativeOwner(mod, root);
+                String at = frameOf(t, mod);
+                LOG.error("Legacy {} mod '{}' uses {} during {}{}, which the installed native 1.21.1 build of {} no longer has: Legacy Connector does not "
+                        + "translate that part of the library's {} API for its 1.21.1 build yet (a gap of the layer, not of the mod). The mod is kept; that part of "
+                        + "it may be missing ({}).", version, mod, detail, phase, at == null ? "" : " at " + at, lib, version, shorten(context));
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR,
+                        mod, detail, "during " + phase + "; an API of " + lib + "'s " + version + " build that its native 1.21.1 build lacks; see latest.log");
             } else {
                 String at = frameOf(t, mod);
                 LOG.error("An exception was thrown in the code of legacy {} mod '{}' during {}: {}{} ({}). It is not a missing API, so the mod is kept; "
@@ -107,6 +116,12 @@ public final class FailureAttribution1201 extends AbstractFilter {
             }
         }
         return mod;
+    }
+
+    /** The native mod that owns the member a link failure names, or null (see {@code LoadGuard1201.nativeModOf}). */
+    private static String nativeOwner(String mod, Throwable root) {
+        String owner = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.otherModsMember(mod, root);
+        return owner == null ? null : org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.nativeModOf(owner);
     }
 
     /**
