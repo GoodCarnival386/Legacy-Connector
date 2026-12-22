@@ -509,7 +509,9 @@ and passes when `re.search(regex, answer)` matches; it is retried for 15 s. `exp
 second for up to that long: use it instead of a `wait` that only gives something time to happen (a quarry to dig, mobs to spawn, a world to
 generate), so the step ends as soon as the game is there; keep a plain `wait` where the time itself is the point (a check that nothing
 happened over a while, a timing measurement, a fixed settle before a snapshot or shot), the pattern would match before the event, or the
-JavaScript changes the game (places, spawns, switches, teleports: asked once a second, it would do that every second, and sooner). A step whose answer starts with `error:`, `unknown command` or
+JavaScript changes the game (places, spawns, switches, teleports: asked once a second, it would do that every second, and sooner); the parser
+refuses such an `expect within` (`ACTING_CALL` in `client.py`), and `python tools/dev/verify/client.py check [scenario ...]` checks files without
+a game. A step whose answer starts with `error:`, `unknown command` or
 `use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
 for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
 (`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one

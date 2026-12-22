@@ -142,6 +142,35 @@ class ParseTest(unittest.TestCase):
                 client.parse_scenario(f, fh.read())
 
 
+class ActingExpectTest(unittest.TestCase):
+    """An expect within runs its JavaScript once a second: JavaScript that acts must keep a wait and a plain expect."""
+
+    def parse(self, js):
+        return client.parse_scenario("x", "expect within 20 ^ok :: " + js)
+
+    def test_acting_calls_are_refused(self):
+        for js in ["e.legacy().switchOrientation()", "l.setBlock(p, s, 3)", "l.addFreshEntity(z)", "p.teleportTo(0,0,0)",
+                   "mc.options.setCameraType(x)", "z.discard()", "mc.execute(function(){})", "w.useOn(ctx)", "t.removePlayerTeam(t)"]:
+            with self.assertRaises(client.ScenarioError, msg=js) as cm:
+                self.parse(js)
+            self.assertIn("acts", str(cm.exception))
+
+    def test_reads_pass(self):
+        for js in ["server.executeBlocking(function(){r=l.getBlockState(p)})", "f.setAccessible(true); f.get(o)", "server.submit(s).get()",
+                   "p.onGround()", "o.push(x); m.put('a', 1)"]:
+            self.assertEqual(self.parse(js).steps[0].within, 20, js)
+
+    def test_plain_expect_may_act(self):
+        # a plain expect keeps its short retry after a wait: the rule is about expect within only
+        self.assertEqual(client.parse_scenario("x", "wait 100\nexpect ^ok :: e.switchOrientation()").steps[1].kind, "expect")
+
+    def test_check_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(client.check_main(["bc147-mining-below-zero"]), 0)
+        self.assertIn("1 scenario(s) checked, 0 bad", out.getvalue())
+
+
 class GroupTest(unittest.TestCase):
     """plan_units: scenarios with the same mods and world share one client; solo_reason keeps the others apart."""
 

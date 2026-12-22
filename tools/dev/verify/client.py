@@ -2,6 +2,7 @@
 """Scripted client scenarios for tools/dev/verify-client.sh (standard library only).
 
   client.py run <scenario> [...]       run scenarios (tools/dev/verify/scenarios/<name>.txt) in a real client, one at a time
+  client.py check [<scenario> ...]     parse scenarios without a game (all without names; also --check): syntax and lint rules
 
 A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.`: the mods folder itself), `world: <preset>` and
 `script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/) and `data: <zip fragment>` (a zip found
@@ -12,7 +13,8 @@ and world: one check list for two jar sets, e.g. the same mod family on two Mine
 reference fails the scenario), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
-  expect within <s> <regex> :: <JavaScript>   the same, asked once a second for up to <s> seconds (instead of a wait for something to happen)
+  expect within <s> <regex> :: <JavaScript>   the same, asked once a second for up to <s> seconds (instead of a wait for something to happen);
+                                   its JavaScript must only read: a call that acts (ACTING_CALL: set*, use, place, spawn, ...) is a parse error
   shot <name>                      screenshot, copied to build/devtools/verify-client/<scenario>/<name>.png
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
   serverlogabsent <regex>          the same for the scenario's dedicated server (needs `server:`)
@@ -108,6 +110,21 @@ def _check_regex(name, no, pat):
         raise ScenarioError("%s:%d: bad regex: %s" % (name, no, e))
 
 
+# Calls that change the game rather than read it. An expect within runs its JavaScript once a second from the start, so such a call would run
+# sooner than a wait allowed and again every second (bc147-mining-below-zero's switchOrientation kept turning the engine). setAccessible only
+# opens a field for reading; submit / executeBlocking only carry a read to the server thread. NBT/map put is left out: reads build maps too.
+ACTING_CALL = re.compile(r"\.(set(?!Accessible\b)[A-Z]\w*|switch\w*|place\w*|use(?:On|Item\w*)?|click\w*|spawn\w*|addFreshEntity|addEntity|"
+                         r"addPlayer\w*|remove\w*|discard|kill|hurt|attack\w*|interact\w*|teleport\w*|destroy\w*|performCommand|executeCommand|"
+                         r"sendCommand|sendChat\w*|give\w*|drop\w*|insert\w*|extract\w*|fill\w*|drain\w*|grow\w*|onBlock\w*|onItem\w*|"
+                         r"activate\w*|tick|explode|ignite|execute(?!Blocking)\w*)\s*\(")
+
+
+def acting_call(js):
+    """The first call in the JavaScript that changes the game (ACTING_CALL), or None."""
+    m = ACTING_CALL.search(js)
+    return m.group(1) if m else None
+
+
 def included_steps(name, ref, no, scenario_dir, seen):
     """The steps of scenario `ref` for a `steps:` line of `name` (line `no`), and the names they came from (nested references included)."""
     if not ref or os.path.basename(ref) != ref or ref.endswith(".txt"):
@@ -170,6 +187,10 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if not pat or not js:
                 raise ScenarioError("%s:%d: empty regex or JavaScript" % (name, no))
             _check_regex(name, no, pat)
+            act = acting_call(js) if within is not None else None
+            if act:
+                raise ScenarioError("%s:%d: expect within asks once a second, but its JavaScript acts (%s): keep a wait before a plain expect, "
+                                    "or move the action to a step of its own" % (name, no, act))
             steps.append(Step("expect", line, no, pattern=pat, js=js, within=within))
         elif low.startswith("logabsent ") or low.startswith("serverlogabsent "):
             kind = low.split()[0]
@@ -1228,7 +1249,26 @@ def main(argv):
     return 1 if failed else 0
 
 
+def check_main(argv):
+    """client.py check [scenario ...] (or --check): parses the scenario files (all without names) as a run would, lint rules included
+    (an expect within whose JavaScript acts); prints one line per bad file, exit code 1 when there is one."""
+    d = os.path.join(HERE, "scenarios")
+    names = argv or sorted(f[:-4] for f in os.listdir(d) if f.endswith(".txt"))
+    bad = 0
+    for n in names:
+        try:
+            with open(os.path.join(d, n + ".txt"), encoding="utf-8") as f:
+                parse_scenario(n, f.read())
+        except (OSError, ScenarioError) as e:
+            bad += 1
+            print("%s: %s" % (n, e))
+    print("%d scenario(s) checked, %d bad" % (len(names), bad))
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
+    if len(sys.argv) >= 2 and sys.argv[1] in ("check", "--check"):
+        sys.exit(check_main(sys.argv[2:]))
     if len(sys.argv) < 2 or sys.argv[1] != "run":
         print(__doc__)
         sys.exit(2)
