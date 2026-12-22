@@ -1152,33 +1152,38 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void anInjectHandlerReadingNoneOfItsCapturesFitsAReshapedConstructor() {
-        // Steam 'n' Rails: TextureAtlasSprite(TextureAtlas, Info, mips, w, h, x, y, NativeImage) at RETURN, the handler registers this only;
-        // 1.21.1's constructor is (ResourceLocation, SpriteContents, int, int, int, int)
+        // TextureAtlasSprite(TextureAtlas, Info, mips, w, h, x, y, NativeImage) at RETURN; 1.21.1's constructor is
+        // (ResourceLocation, SpriteContents, int, int, int, int). A handler of parameters no row gives (one more in front), which registers this only
         String sprite = "net/minecraft/client/renderer/texture/TextureAtlasSprite";
         String captures = "Lnet/minecraft/client/renderer/texture/TextureAtlas;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192;IIIII"
                 + "Lcom/mojang/blaze3d/platform/NativeImage;";
         ClassNode n = mixin("m/SpriteMixin", sprite);
-        MethodNode h = thisOnlyHandler(n, "onInit", "(" + captures + CI + ")V");
+        MethodNode h = thisOnlyHandler(n, "onInit", "(Ljava/lang/String;" + captures + CI + ")V");
         AnnotationNode a = injector(h, INJECT, "<init>", "RETURN", null);
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped);
         assertEquals("(" + CI + ")V", h.desc, "only the callback");
-        // the callback is copied from slot 1 into the slot the body reads (after this and 1+1+5+1 captured slots)
+        // the callback is copied from slot 1 into the slot the body reads (after this and 1+1+1+5+1 captured slots)
         assertTrue(h.instructions.getFirst() instanceof VarInsnNode l && l.getOpcode() == ALOAD && l.var == 1);
-        assertTrue(h.instructions.getFirst().getNext() instanceof VarInsnNode s2 && s2.getOpcode() == ASTORE && s2.var == 9);
-        // a handler that reads a capture keeps it (and the injection is judged as before)
+        assertTrue(h.instructions.getFirst().getNext() instanceof VarInsnNode s2 && s2.getOpcode() == ASTORE && s2.var == 10);
+        // a handler of the row's parameters (Steam 'n' Rails; Copycats keeps the info and the image to build the sprite of one part of a block) gets them from the contents;
+        // its refmap still names the old Info class
+        String refmap = "<init>(" + captures.replace("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192", sprite + "$Info") + ")V";
         ClassNode n2 = mixin("m/SpriteMixin2", sprite);
         MethodNode h2 = handler(n2, "onInit", "(" + captures + CI + ")V");
         injector(h2, INJECT, "<init>", "RETURN", null);
-        run(n2);
+        Mixin1201.Stats st2 = runWithRefmap(n2, "<init>", refmap);
+        assertEquals(0, st2.repair.dropped);
         assertEquals("(" + captures + CI + ")V", h2.desc);
-        // it cannot be handed those values: that hook alone is left out (Copycats' refmap still names the old Info class), not the class with it
+        MethodNode w2 = find(n2, "onInit$mcc1201");
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/SpriteContents;IIII" + CI + ")V", w2.desc);
+        assertEquals(List.of("atlas", "info", "mipLevel", "image", "onInit"), callNames(w2));
+        // values no row gives: that hook alone is left out, not the class with it
         ClassNode n3 = mixin("m/SpriteMixin3", sprite);
-        MethodNode h3 = handler(n3, "onInit", "(" + captures + CI + ")V");
+        MethodNode h3 = handler(n3, "onInit", "(Ljava/lang/String;" + captures + CI + ")V");
         injector(h3, INJECT, "<init>", "RETURN", null);
         n3.methods.add(thisOnlyHandler(mixin("m/Other", sprite), "own", "(" + CI + ")V"));
-        Mixin1201.Stats st3 = runWithRefmap(n3, "<init>", "<init>(" + captures.replace("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192",
-                sprite + "$Info") + ")V");
+        Mixin1201.Stats st3 = runWithRefmap(n3, "<init>", "<init>(Ljava/lang/String;" + refmap.substring(7));
         assertEquals(1, st3.repair.dropped);
         assertEquals(List.of("own"), n3.methods.stream().map(m -> m.name).toList());
     }
