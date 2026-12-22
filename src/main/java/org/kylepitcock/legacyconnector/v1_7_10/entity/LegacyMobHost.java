@@ -359,8 +359,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
      * 1.7.10 mobs that compute their held item (Invasion's zombies return a sword picked by their tier from {@code getHeldItem}, with nothing
      * in the equipment array) show and report what the legacy method answers: the modern renderer, the equipment tracker and
      * {@code getMainHandItem} read the main hand here. The stored stack (and the saved NBT, which reads the array directly) is
-     * left alone; a class that does not override getHeldItem is untouched. Runs on both sides: the client copy of the mob rebuilds its
-     * tier from the synched watcher and answers the same.
+     * left alone; a class that does not override getHeldItem is untouched. Runs on both sides, and each side answers what its own copy of the
+     * mob holds: a mod that reloads its item from the watcher only once per client copy (Invasion: watcher 29 against its own mark) keeps the
+     * old one there until the mob is tracked again, as on 1.7.10, whose equipment packet filled the array that getHeldItem override does not read.
      */
     @Override
     public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot) {

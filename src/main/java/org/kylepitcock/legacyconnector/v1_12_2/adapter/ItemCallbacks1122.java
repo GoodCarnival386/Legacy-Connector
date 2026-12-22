@@ -80,7 +80,9 @@ final class ItemCallbacks1122 {
         use = o("onItemUse", P, W, B, H, F, f, f, f) || o("placeBlockAt", S, P, W, B, F, f, f, f, IBlockState.class);
         useFirst = o("onItemUseFirst", P, W, B, F, f, f, f, H);
         update = o("onUpdate", S, W, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, int.class, boolean.class);
-        useFinish = o("onItemUseFinish", S, W, L);
+        // food is eaten through its modern food component; only a mod's own onItemUseFinish replaces that, not the one the shim's ItemFood has for super calls
+        useFinish = legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemFood
+                ? LegacyOverrideLookup1122.overridesBeforeConnectorBase(legacy.getClass(), "onItemUseFinish", S, W, L) : o("onItemUseFinish", S, W, L);
         foodEaten = o("onFoodEaten", S, W, P);
         stoppedUsing = o("onPlayerStoppedUsing", S, W, L, int.class);
         usingTick = o("onUsingTick", S, L, int.class);
@@ -95,9 +97,12 @@ final class ItemCallbacks1122 {
         effect = o("hasEffect", S);
         // an item with subtypes that also has a maximum damage (Galacticraft's canisters: damage = how empty) is not a modern damageable item, so
         // its modern stacks draw no bar by themselves; 1.12's defaults (damage / max damage) answer through the legacy methods
-        boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0;
+        // so does an item that answers its damage or maximum per stack and leaves the bar to 1.12's defaults, which ask those methods
+        boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0 || o("isDamaged", S) || o("getDamage", S) || o("getMaxDamage", S);
         durabilityBar = damageBar || o("showDurabilityBar", S);
-        durability = damageBar || o("getDurabilityForDisplay", S);
+        // an item that decides itself when the bar shows (showDurabilityBar) may keep its damage elsewhere (a maximum per stack, a tag), so it
+        // may have no modern max damage to size the bar from: the width is 1.12's getDurabilityForDisplay (default: damage / max damage of the stack)
+        durability = durabilityBar || o("getDurabilityForDisplay", S);
         // 1.12 colours the bar from getDurabilityForDisplay; an item that answers that itself (charge) has no modern max damage to colour from
         durabilityColor = durabilityBar || durability || o("getRGBDurabilityForDisplay", S);
         created = o("onCreated", S, W, P);

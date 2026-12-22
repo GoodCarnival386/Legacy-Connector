@@ -102,6 +102,26 @@ public final class ItemCallbacks {
         return result == null ? net.minecraft.world.item.ItemStack.EMPTY : result.mcc$modern();
     }
 
+    /** Forge's showDurabilityBar (1.7.10 default: damageable and damaged). */
+    static boolean barVisible(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        ItemStack view = ItemStack.mcc$wrap(stack);
+        return view != null && legacy.showDurabilityBar(view);
+    }
+
+    /** The bar's width (13 = full) from Forge's getDurabilityForDisplay (0 = full, 1 = empty). */
+    static int barWidth(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        return Math.round(13.0F - (float) barFraction(legacy, stack) * 13.0F);
+    }
+
+    static int barColor(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        return net.minecraft.util.Mth.hsvToRgb((float) (1.0 - barFraction(legacy, stack)) / 3.0F, 1.0F, 1.0F);
+    }
+
+    private static double barFraction(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        ItemStack view = ItemStack.mcc$wrap(stack);
+        return view == null ? 0 : Math.max(0, Math.min(1, legacy.getDurabilityForDisplay(view)));
+    }
+
     static int useDuration(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);
         return view == null ? 0 : legacy.getMaxItemUseDuration(view);

@@ -218,4 +218,9 @@ public final class LibraryCompat {
     public static ByteBuffer pointerBufferGetBuffer(org.lwjgl.PointerBuffer buffer) {
         return org.lwjgl.system.MemoryUtil.memByteBuffer(buffer.address(), buffer.capacity() * org.lwjgl.system.Pointer.POINTER_SIZE);
     }
+
+    /** Gson's {@code new LinkedTreeMap(comparator)}, which accepted null values. */
+    public static <K, V> com.google.gson.internal.LinkedTreeMap<K, V> linkedTreeMap(java.util.Comparator<? super K> comparator) {
+        return new com.google.gson.internal.LinkedTreeMap<>(comparator, true);
+    }
 }

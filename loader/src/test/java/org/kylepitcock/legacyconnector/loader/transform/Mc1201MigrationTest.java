@@ -3495,7 +3495,7 @@ class Mc1201MigrationTest implements Opcodes {
             m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
             node.methods.add(m);
         }
-        Mc1201Migration.keepAbstractOnlyInMethods(node);
+        Mc1201Migration.keepAbstractOnlyInMethods(node, hierarchy(node));
         assertTrue(setup.visibleAnnotations.isEmpty(), "no client class in the signature: the marker goes (a method reference names it on the server)");
         assertEquals(1, factory.visibleAnnotations.size(), "a client return type: the dist cleaner must still remove the method on a server");
     }
@@ -3524,6 +3524,47 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(name.visibleAnnotations.isEmpty(), "the layer calls getName on a dedicated server");
         assertEquals(1, render.visibleAnnotations.size(), "code that names a client class stays client-only");
         assertEquals(1, plainName.visibleAnnotations.size(), "a class outside the layer's stand-ins keeps its markers");
+    }
+
+    /**
+     * An armor item whose @OnlyIn(CLIENT) renderer factory returns a class that only leads to a client model (a library renderer extending HumanoidModel): the
+     * marker stays, so a dedicated server drops the method and the verifier never loads the renderer. Neither the interface the migration adds to the base
+     * item nor a stand-in super class changes that; the base item's abstract declaration keeps its marker too.
+     */
+    @Test
+    void onlyInStaysOnARendererFactoryOfAnItem() {
+        String marker = MIGRATE + "LegacyAttributeSource";
+        Mc1201Hierarchy.layerMarker(marker);
+        ClassNode renderer = cls("lib/ArmorRenderer", "net/minecraft/client/model/HumanoidModel");
+        ClassNode own = cls("mod/OwnRenderer", "lib/ArmorRenderer");
+        ClassNode base = cls("mod/BaseArmor", "net/minecraft/world/item/ArmorItem");
+        base.interfaces.add(marker);
+        MethodNode declared = method(base, ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "supplyRenderer", "()Llib/ArmorRenderer;");
+        ClassNode item = cls("mod/HoodArmor", "mod/BaseArmor");
+        ClassNode dyed = cls("mod/DyedArmor", MIGRATE + "LegacyDyeableArmorItem");
+        List<MethodNode> client = new java.util.ArrayList<>(List.of(declared));
+        for (ClassNode c : List.of(item, dyed)) {
+            MethodNode typed = method(c, ACC_PUBLIC, "supplyRenderer", "()Llib/ArmorRenderer;");
+            MethodNode erased = method(c, ACC_PUBLIC, "renderer", "()Ljava/lang/Object;");
+            for (MethodNode m : List.of(typed, erased)) {
+                m.instructions.add(new TypeInsnNode(Opcodes.NEW, "mod/OwnRenderer"));
+                m.instructions.add(new InsnNode(ARETURN));
+                client.add(m);
+            }
+        }
+        MethodNode plain = method(item, ACC_PUBLIC, "label", "()Ljava/lang/String;");
+        plain.instructions.add(new InsnNode(ACONST_NULL));
+        plain.instructions.add(new InsnNode(ARETURN));
+        client.add(plain);
+        for (MethodNode m : client) m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+
+        Mc1201Hierarchy h = hierarchy(renderer, own, base, item, dyed);
+        for (ClassNode c : List.of(base, item, dyed)) {
+            Mc1201Migration.keepAbstractOnlyInMethods(c, h);
+            Mc1201Migration.keepLayerReadOnlyInMethods(c, h);
+        }
+
+        for (MethodNode m : client) assertEquals(1, m.visibleAnnotations.size(), m.name + m.desc + " stays client-only");
     }
 
     /** A mod effect extending a stand-in (AttackDamageMobEffect) calls the 1.20.1 MobEffect.addAttributeModifier on itself: the MobEffect rule still applies. */

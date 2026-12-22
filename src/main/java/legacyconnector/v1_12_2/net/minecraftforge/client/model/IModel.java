@@ -25,7 +25,12 @@ public interface IModel {
     }
 
     default IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
-        return ModelLoaderRegistry.mcc$missingBaked();
+        return Models18.bake(this, state, format, bakedTextureGetter, false);
+    }
+
+    /** Until 1.11.2 the sprite getter was Guava's Function. */
+    default IBakedModel bake(IModelState state, VertexFormat format, com.google.common.base.Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
+        return Models18.bake(this, state, format, bakedTextureGetter, true);
     }
 
     default IModelState getDefaultState() {

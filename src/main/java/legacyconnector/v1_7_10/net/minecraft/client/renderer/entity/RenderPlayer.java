@@ -42,14 +42,6 @@ public class RenderPlayer extends RendererLivingEntity {
                 || mcc$replaced(model.bipedRightArm) || mcc$replaced(model.bipedLeftArm) || mcc$replaced(model.bipedRightLeg) || mcc$replaced(model.bipedLeftLeg));
     }
 
-    /**
-     * Whether a mod put a part of its own in the hat layer's place (FiskHeroes' {@code ModelRendererHatLayer}: a suit with a helmet draws a smaller hat
-     * so it does not poke through the helmet). The player stays on the modern model; the modern hat is hidden and this part drawn in its place.
-     */
-    public static boolean mcc$hatReplaced(ModelBiped model) {
-        return model != null && mcc$replaced(model.bipedHeadwear);
-    }
-
     private static boolean mcc$replaced(legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer part) {
         return part != null && part.getClass() != legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer.class;
     }
