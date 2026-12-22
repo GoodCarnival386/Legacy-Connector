@@ -23,11 +23,11 @@ PY="${PYTHON:-python}"
 # Linux/macOS runners have no cygpath: paths are already native there, so it passes its path arguments through unchanged
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINHOST=1 ;; *) WINHOST=0 ;; esac
 if [ "$WINHOST" = 0 ] && ! command -v cygpath >/dev/null 2>&1; then cygpath() { local a; for a in "$@"; do case "$a" in -*) ;; *) printf '%s\n' "$a" ;; esac; done; }; fi
-SUITES_DIR=tools/dev/verify/suites
+SUITES_DIR="${VERIFY_SUITES_DIR:-tools/dev/verify/suites}"  # (tools/dev/owed_checks.py runs suites it wrote itself)
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
 AUTOSTOP="${AUTOSTOP:-700}"
-SEARCH="${SEARCH_EXTRA:-} test-mods-172 test-mods-1102 test-mods-194 test-mods-189 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 test-mods-1152 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
+SEARCH="${SEARCH_EXTRA:-} test-mods-launch test-mods-172 test-mods-1102 test-mods-194 test-mods-189 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 test-mods-1152 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
 # read-only jar folders outside the checkout (absolute): ATM 9 holds the 1.20.1 mods, ATM 10 the native 1.21.1 libraries a 1.20.1 mod needs (suite lines `lib <fragment>`)
 # (on a machine without them the 1.20.1 corpus folder of the main checkout is used; a suite whose jars are absent reports MISSING per jar)
 ATM9_SET="${ATM9_MODS:-}"; ATM10_SET="${ATM10_MODS:-}"
@@ -129,9 +129,20 @@ run_suite() {
   rm -rf "$D/mods" "$D/world" "$D/config" "$D/crash-reports" "$D/logs" "$D/.legacyconnector/cache"
   mkdir -p "$D/mods" "$D/logs"
   cp -f "$chosen" "$D/logs/verify-jars.txt"
+  # `# launches: N` starts the same folder N times; `# place: root` puts the jars directly into mods/, so the layer's sorting is tested
+  local launches place k logs=() lm
+  launches="$(tr -d '\r' < "$file" | sed -n 's/^# launches:[[:space:]]*//p' | head -1)"; launches="${launches:-1}"
+  place="$(tr -d '\r' < "$file" | sed -n 's/^# place:[[:space:]]*//p' | head -1)"
+  # such a suite tests a first launch: nothing left from an earlier run (only Mojang's downloaded files are kept), no shared cache
+  if [ "$launches" -gt 1 ] || [ "$place" = root ]; then
+    find "$D/.legacyconnector" -mindepth 1 -maxdepth 1 ! -name vanilla -exec rm -rf {} + 2>/dev/null
+    rm -rf "$D/defaultconfigs"
+    local LEGACYCONNECTOR_SHARED_CACHE=""; export -n LEGACYCONNECTOR_SHARED_CACHE
+  fi
   for e in "${jars[@]}"; do
     ver="${e%%|*}"; j="${e#*|}"
-    if [ "$ver" = "lib" ]; then cp -f "$j" "$D/mods/"; else mkdir -p "$D/mods/$ver"; cp -f "$j" "$D/mods/$ver/"; fi
+    # (1.7.2 jars are never sorted out of mods/, so mods/1.7.2 is filled by hand)
+    if [ "$ver" = "lib" ] || { [ "$place" = root ] && [ "$ver" != "1.7.2" ]; }; then cp -f "$j" "$D/mods/"; else mkdir -p "$D/mods/$ver"; cp -f "$j" "$D/mods/$ver/"; fi
   done
   # VERIFY_COPY: folders copied into the run folder as they are (a pack's kubejs/ or config/), so the pack's own files are never edited
   for c in ${VERIFY_COPY:-}; do [ -d "$c" ] && { rm -rf "$D/$(basename "$c")"; cp -r "$c" "$D/"; }; done
@@ -148,7 +159,10 @@ run_suite() {
   # the dimension self test of big packs blocks the main thread for longer than the 60 s watchdog: never let it kill the test run
   sed -i '/^max-tick-time=/d' "$D/server.properties"; echo "max-tick-time=-1" >> "$D/server.properties"
 
-  glog="build/devtools/verify-$s-gradle.log"
+  for ((k=1; k<=launches; k++)); do
+  glog="build/devtools/verify-$s-gradle.log"; [ "$k" -gt 1 ] && glog="build/devtools/verify-$s-gradle-launch$k.log"
+  # a report left by the launch before must not name jars for this one
+  rm -f "$D/logs/legacyconnector-report.txt" "$D/logs/legacyconnector-degraded.txt"
   [ -n "${VERIFY_NOLOCK:-}" ] || take_slot
   if [ -n "${LEGACYCONNECTOR_SHARED_CACHE:-}" ]; then echo "shared translation cache: $LEGACYCONNECTOR_SHARED_CACHE"; fi  # passed to the game as -Dlegacyconnector.sharedCache by build.gradle
   if [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
@@ -174,6 +188,17 @@ run_suite() {
   # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
   "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" "$D/logs/legacyconnector-degraded.txt" \
     "$D/logs/verify-jars.txt" "$D/logs/legacyconnector-report.txt" > "build/devtools/verify-$s-metrics.json"
+  if [ "$launches" -gt 1 ] || [ "$place" = root ]; then
+    lm="build/devtools/verify-$s-launch$k"
+    cp -f "build/devtools/verify-$s-metrics.json" "$lm.json"
+    cp -f "$D/logs/legacyconnector-report.txt" "$lm-report.txt" 2>/dev/null || : > "$lm-report.txt"
+    logs+=("$lm.json" "$glog" "$lm-report.txt")
+  fi
+  [ -n "$timedout" ] && break
+  done
+  if [ ${#logs[@]} -gt 0 ]; then
+    "$PY" tools/dev/verify/verify.py launches "$D/logs/verify-jars.txt" "$D/mods" "$place" "${logs[@]}" > "build/devtools/verify-$s-metrics.json"
+  fi
   note=""; [ -n "$timedout" ] && note="$timedout"
   "$PY" - "$s" "build/devtools/verify-$s-metrics.json" "$note" > "$RESULTS.$s.tmp" <<'PYEOF'
 import json, sys

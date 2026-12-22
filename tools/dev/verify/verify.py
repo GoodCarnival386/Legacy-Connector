@@ -21,7 +21,7 @@ BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed
 # stand_ins: 1.20.1 registry entries replaced by a plain stand-in; out_of_memory: 1 when the server ran out of memory
 # launcher_fatal counts "!![Fatal]" and "Exception caught from launcher" lines: a launch the layer itself broke (startup smoke suites); never allowed, baseline or not
 # out_of_memory: whatever such a server still counted is not the mod set's result
-ALWAYS_BAD = ["launcher_fatal", "out_of_memory"]
+ALWAYS_BAD = ["launcher_fatal", "out_of_memory", "discovery_failed"]
 GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
 TOLERANCE = 0.02
 # alive/removed after the entity self test is not deterministic (random despawns; Traincraft varies 308 to 319 between identical runs)
@@ -56,10 +56,10 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
-           "crash_reports", "out_of_memory", "jars_not_located", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
+           "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
 SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
-         "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "entities_alive": "entOk",
+         "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "discovery_failed": "discF", "entities_alive": "entOk",
          "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
          "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
          "crash_reports": "crash", "verify_errors": "verr", "real_level_sites": "rlSite", "mixins_applied": "mixOk", "mixins_not_applied": "mixBad", "launcher_fatal": "fatal", "server_done": "done", "reached_selftest": "test"}
@@ -109,6 +109,7 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
         m["b173_mods_constructed"] = constructed
         m["b173_tests_failed"] = len(re.findall(r"\[LegacyConnector/B173\w+/\]: B1\.7\.3 .*TEST failed", text))
     m["launcher_fatal"] = text.count("!![Fatal]") + text.count("Exception caught from launcher")
+    m["discovery_failed"] = 1 if "legacy mod discovery failed" in text else 0
     m["out_of_memory"] = 1 if OUT_OF_MEMORY.search(text) else 0
     stand_ins = set(STAND_IN.findall(text))
     if stand_ins:
@@ -221,6 +222,66 @@ def never_located(jars, *texts):
     return out
 
 
+LOADED_MODS = re.compile(r"Loading \d+ legacy mod\(s\): \[(.*)\]")
+REPORT_MOD = re.compile(r"^  mod (.+?) -> (\S+)", re.M)
+TRANSLATED = re.compile(r"Legacy Connector: translated (.+?\.(?:jar|zip|litemod))(?: for .+?)? \(\d+ classes")
+AGAIN = re.compile(r"Legacy Connector: (.+?) is translated again: (.+)")
+
+
+def mods_of(log, report):
+    """The legacy mods of a launch: the ids of the compatibility report's mod lines and the runtime's own list."""
+    out = {m.group(1) for m in REPORT_MOD.finditer(report or "")}
+    for hit in LOADED_MODS.finditer(log or ""):
+        out.update(n.split(" [")[0].strip() for n in hit.group(1).split(", ") if n.strip())
+    return out
+
+
+def launch_metrics(launches, jars_text="", mods_dir=None, place=""):
+    """launches: [(metrics, log text, report text)] of a suite that starts its folder more than once, or with its jars in mods/ itself.
+    Returns the first launch's metrics (the ones compared with the baseline) with launch_problems (each fails the suite, baseline or not)
+    and launch_notes (printed)."""
+    out = dict(launches[0][0])
+    problems, notes, first = [], [], None
+    for n, (m, log, report) in enumerate(launches, 1):
+        head = "launch %d: " % n
+        for key in ("discovery_failed", "out_of_memory", "launcher_fatal", "jars_not_located"):
+            out[key] = max(out.get(key, 0), m.get(key, 0))
+        if m.get("discovery_failed"):
+            problems.append(head + "legacy mod discovery failed")
+        if m.get("jars_not_located"):
+            problems.append(head + "never named: " + ", ".join(m.get("not_located_jars", [])))
+        if m.get("mods_failed") or m.get("mods_failed_1201"):
+            problems.append(head + failures_note(m))
+        if not m.get("server_done") or not m.get("reached_selftest"):
+            problems.append(head + "the server did not start and run its self tests")
+        mods = mods_of(log, report)
+        if first is None:
+            first = (mods, m.get("mods_loaded_1201"))
+            if not mods and not m.get("mods_loaded_1201"):
+                problems.append(head + "no legacy mod at all")
+            continue
+        if mods != first[0]:
+            problems.append(head + "other mods than launch 1: missing [%s], new [%s]" % (", ".join(sorted(first[0] - mods)), ", ".join(sorted(mods - first[0]))))
+        if m.get("mods_loaded_1201") != first[1]:
+            problems.append(head + "%s 1.20.1 mods loaded, launch 1 had %s" % (m.get("mods_loaded_1201"), first[1]))
+        reasons = dict(AGAIN.findall(log or ""))
+        again = sorted(set(TRANSLATED.findall(log or "")))
+        if again:
+            notes.append(head + "translated again: " + "; ".join("%s (%s)" % (j, reasons.get(j, "no reason logged").strip()) for j in again))
+    if place == "root" and mods_dir:
+        # the point of putting them into mods/: each has to end up in its version folder, which the later launch then has to read
+        for line in jars_text.splitlines():
+            hit = PLACED_JAR.match(line)
+            if hit and hit.group(1) != "lib" and hit.group(2) != "<none>":
+                name = re.split(r"[\\/]", hit.group(2).strip())[-1]
+                if not os.path.isfile(os.path.join(mods_dir, hit.group(1), name)):
+                    problems.append("not sorted into mods/%s/: %s" % (hit.group(1), name))
+    out["launches"] = len(launches)
+    out["launch_problems"] = problems
+    out["launch_notes"] = notes
+    return out
+
+
 def legacy_failed_mods(text):
     """{"failed_mods": [...], "partly_loaded_mods": [...]} from the failure summary of the 1.7.10 / 1.12.2 lifecycle (names with their phase)."""
     out = {}
@@ -305,7 +366,7 @@ def failed_mods_1201(text):
 def unstable_metrics(suite, suites_dir=None):
     """Metrics a suite file exempts from the comparison: lines '# unstable: <metric> - <reason>' (the reason is required). The value is still
     measured and printed; every other metric of the suite is compared as usual."""
-    d = suites_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
+    d = suites_dir or os.environ.get("VERIFY_SUITES_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
     out = set()
     try:
         with open(os.path.join(d, suite + ".txt"), encoding="utf-8") as f:
@@ -332,6 +393,7 @@ def compare(baseline, metrics, unstable=(), suite=None):
     # never held by a baseline: a jar the layer did not even find was not tested at all
     if metrics.get("jars_not_located"):
         regs.append("jars_not_located: %s: %s" % (metrics["jars_not_located"], ", ".join(metrics.get("not_located_jars", []))))
+    regs += metrics.get("launch_problems") or []
     if baseline is None:
         return ("FAIL" if regs else "NEW"), regs
     for k in BAD:
@@ -368,6 +430,8 @@ def format_table(rows):
             lines.append("  %s REGRESSION %s" % (r["suite"], reg))
         if r.get("note"):
             lines.append("  %s %s: %s" % (r["suite"], r["status"], r["note"]))
+        for note in (r.get("metrics") or {}).get("launch_notes") or []:
+            lines.append("  %s note: %s" % (r["suite"], note))
         api = (r.get("metrics") or {}).get("api_only_jars")
         if api:
             lines.append("  %s note: no mod in it (API only), not named by the layer: %s" % (r["suite"], ", ".join(api)))
@@ -444,6 +508,18 @@ def main(argv):
 
         print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6)), indent=1, sort_keys=True))
         return 0
+    if len(argv) >= 8 and argv[1] == "launches":
+        def text(path):
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    return f.read()
+            except OSError:
+                return ""
+
+        rest = argv[5:]
+        runs = [(load(rest[i], {}), text(rest[i + 1]), text(rest[i + 2])) for i in range(0, len(rest) - 2, 3)]
+        print(json.dumps(launch_metrics(runs, text(argv[2]), argv[3], argv[4]), indent=1, sort_keys=True))
+        return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
         status, regs = compare(base, load(argv[4], {}), unstable_metrics(argv[3]), argv[3])
@@ -498,7 +574,8 @@ def main(argv):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
             # never record a server that ran out of memory or lost a jar: it falls through to the comparison and fails
-            if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located"):
+            if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located") \
+                    and not r["metrics"].get("launch_problems") and not r["metrics"].get("discovery_failed"):
                 floors = {k + "_min": base[r["suite"]][k + "_min"] for k in FLOORS if k + "_min" in base.get(r["suite"], {})}
                 base[r["suite"]] = dict(baseline_entry(r["metrics"]), **floors)
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})

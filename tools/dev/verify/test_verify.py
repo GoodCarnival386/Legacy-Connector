@@ -121,6 +121,37 @@ class FailureTest(unittest.TestCase):
             table = verify.format_table([{"suite": "s", "status": "PASS", "metrics": m, "regressions": []}])
             self.assertIn("no mod in it (API only), not named by the layer: api.zip", table)
 
+    def test_two_launches(self):
+        ok = {"server_done": 1, "reached_selftest": 1}
+        report = "a.jar  [1.15.2]\n  mod a -> a  (A 1)\n  mod b -> b  (B 1)\n"
+        log = "Loading 2 legacy mod(s): [a [1.12.2], b [1.12.2]]\n"
+        same = verify.launch_metrics([(ok, log, report), (ok, log + "[x] Legacy Connector: translated a.jar (3 classes, 0 JDK fixes) in 1 ms\n"
+                                                           "[x] Legacy Connector: a.jar is translated again: the mod set changed\n", report)])
+        self.assertEqual(same["launch_problems"], [])
+        self.assertEqual(same["launch_notes"], ["launch 2: translated again: a.jar (the mod set changed)"])
+        self.assertEqual(verify.compare(None, same)[0], "NEW")
+        # the second launch no longer finds a jar
+        lost = dict(ok, jars_not_located=1, not_located_jars=["a.jar"])
+        m = verify.launch_metrics([(ok, log, report), (lost, "Loading 1 legacy mod(s): [b [1.12.2]]\n", "  mod b -> b  (B 1)\n")])
+        status, regs = verify.compare(None, m)
+        self.assertEqual(status, "FAIL")
+        self.assertIn("launch 2: never named: a.jar", regs)
+        self.assertIn("launch 2: other mods than launch 1: missing [a], new []", regs)
+        # the first launch loses everything
+        dead = verify.parse_log("Legacy Connector: legacy mod discovery failed\n", None)
+        self.assertEqual(dead["discovery_failed"], 1)
+        m = verify.launch_metrics([(dict(ok, **{"discovery_failed": 1}), "", ""), (ok, log, report)])
+        self.assertIn("launch 1: legacy mod discovery failed", verify.compare(None, m)[1])
+
+    def test_a_jar_left_in_mods_is_a_launch_problem(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "1.12.2"))
+            open(os.path.join(d, "1.12.2", "a.jar"), "w").close()
+            jars = "  jar [ok] 1.12.2 a.jar -> C:/m/a.jar\n  jar [ok] 1.15.2 b.jar -> C:/m/b.jar\n"
+            ok = {"server_done": 1, "reached_selftest": 1}
+            m = verify.launch_metrics([(ok, "Loading 1 legacy mod(s): [a [1.12.2]]", "")], jars, d, "root")
+            self.assertEqual(m["launch_problems"], ["not sorted into mods/1.15.2/: b.jar"])
+
     def test_new_names_the_failures(self):
         m = verify.parse_log(self.DISABLED + "Legacy mods loaded in 5 ms (4 failed)\nSILENT FAILURE CHECKS: 1 passed, 0 failed\n" + self.STAND % "a", None)
         status, regs = verify.compare(None, m)

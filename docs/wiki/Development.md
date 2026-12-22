@@ -455,6 +455,12 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   generate each chunk they touched, with the whole pack's decoration, one at a time on the main thread. The overworld is the fallback when
   the level cannot be made.
 
+- **Launches.** A suite file line `# launches: 2` starts the same run folder again after the first launch; `# place: root` puts the jars into
+  `mods/` itself, so the layer sorts them (1.7.2 jars, which are never sorted, go to `mods/1.7.2/`). Launch 1 starts with no config, world or cache
+  (only the downloaded vanilla files stay). Each launch fails the suite, baseline or not, on a failed discovery, a failed mod, a placed jar never
+  named or a server that did not reach its self tests; a later launch also when its mods differ from launch 1's, and a root-placed jar when it is
+  not in its `mods/<version>/` afterwards. Jars translated again are listed with the logged reason. The baseline compares launch 1.
+
 ### Release pre-flight and startup smoke suites
 
 `tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, then the `smoke-*` suites, then every regression suite
@@ -464,7 +470,10 @@ A stable release needs a passing pre-flight (0.5.7 went out without one and ship
 
 The startup smoke suites (`tools/dev/verify/suites/smoke-*.txt`) are small, stable jar sets that must come up cleanly, so a launch the layer itself broke fails loudly:
 `smoke-coremods1710` (coremods that touch global state while jars are translated: INpureCore, CodeChickenCore, CoFHCore, NEI, AE2 rv3),
-`smoke-old` (1.6.4, 1.5.2, 1.4.7 and 1.2.5 together), `smoke-small1710`, `smoke-small1122`, `smoke-small1201`. Two metrics make them strict:
+`smoke-old` (1.6.4, 1.5.2, 1.4.7 and 1.2.5 together), `smoke-small1710`, `smoke-small1122`, `smoke-small1201`,
+`smoke-launch-versions` (one mod per version folder, placed in `mods/`, two launches), `smoke-launch-mixinbooter` (a mixin booter that writes its
+config during translation, two launches; #717). The two launch suites need their pinned jars in the gitignored `test-mods-launch/` of the main
+checkout; without them the pre-flight lists them as MISSING-JARS. Two metrics make them strict:
 `launcher_fatal` (lines with `!![Fatal]` or `Exception caught from launcher`; never allowed, with or without a baseline entry) and `server_done` (the server logged
 `Done (...)!`); together with `mods_failed` 0 and the baselined block/item/entity counts they catch a launch that stops or a mod that no longer loads.
 
@@ -473,6 +482,10 @@ On Windows (Git Bash) nothing else is needed: `JAR_ROOT` defaults to the main ch
 the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the server is stopped by
 `kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
 the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
+
+**Owed server checks.** Parallel workers do not wait for a server: they write what a run would have shown into their notes (format:
+`tools/dev/agent-tasks/BRIEF.md`, "Server checks owed"). `python tools/dev/owed_checks.py <notes ...>` runs them all in as few server starts as
+possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (free text); `--list` shows the plan and the commands first.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
