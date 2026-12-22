@@ -1072,7 +1072,7 @@ public final class Legacy1122BlockCore {
         }
         if (rayTraced && level != null && !IN_LEGACY_SHAPE.get()[0] && level.getBlockState(pos).is(block)) {
             var b = sampledShape(state, level, pos);
-            if (b != null && !b.isEmpty()) return b;
+            if (b != null) return b;
         }
         if (bounds && !IN_LEGACY_SHAPE.get()[0]) {
             var b = legacyBox(state, getter, pos, false);
@@ -1101,6 +1101,11 @@ public final class Legacy1122BlockCore {
     // dimensions need not have the same tile-dependent ray shape. A weak reference avoids retaining a closed world.
     private record Sampled(java.lang.ref.WeakReference<Level> level, long tick, BlockState state, net.minecraft.world.phys.shapes.VoxelShape shape) {}
 
+    /** Whether a line's hits lie wholly in the next cell (the sampling rays start a quarter block outside): when the same block stands there, a part of a multiblock's box that cell answers for. */
+    static boolean besideCell(double lo, double hi) {
+        return hi <= 0.0005 && lo < -0.0005 || lo >= 0.9995 && hi > 1.0005;
+    }
+
     /**
      * The shape a block that is selected by its own collisionRayTrace has: rays along the three axes from both sides, a 16 x 16 grid each, give the
      * voxels it hits between the entry and the exit of each line. The shape is kept for ten ticks. Null when the block never answers.
@@ -1117,7 +1122,7 @@ public final class Legacy1122BlockCore {
         try {
             int n = SAMPLES;
             boolean[][][] grid = new boolean[n][n][n];
-            boolean any = false;
+            boolean any = false, beside = false;
             var w = world(level);
             var lp = pos(pos);
             var ls = state(state);
@@ -1148,6 +1153,10 @@ public final class Legacy1122BlockCore {
                             double t = lo;
                             lo = hi;
                             hi = t;
+                        }
+                        if (besideCell(lo, hi) && level.getBlockState(pos.relative(net.minecraft.core.Direction.Axis.VALUES[axis], lo < 0 ? -1 : 1)).is(block)) {
+                            beside = true;
+                            continue;
                         }
                         int i0 = Math.max(0, Math.min(n - 1, (int) Math.floor((lo + 0.0005) * n))), i1 = Math.max(0, Math.min(n - 1, (int) Math.floor((hi - 0.0005) * n)));
                         if (i1 < i0) i1 = i0;
@@ -1181,6 +1190,8 @@ public final class Legacy1122BlockCore {
                 }
                 shape = net.minecraft.world.phys.shapes.Shapes.empty();
                 shape = net.minecraft.world.phys.shapes.Shapes.or(shape, boxes.toArray(new net.minecraft.world.phys.shapes.VoxelShape[0])).optimize();
+            } else if (beside) {
+                shape = net.minecraft.world.phys.shapes.Shapes.empty(); // answered, but only next door
             }
         } catch (RuntimeException | LinkageError e) {
             failure("collisionRayTrace", e);
