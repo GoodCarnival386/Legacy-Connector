@@ -484,8 +484,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 } catch (RuntimeException e) {
                     continue; // the game reports a file it cannot read
                 }
-                if (json == null || !convertDisplay18(json, source189, parent -> readJson(modelFile(
-                        parent.endsWith(SHADOW) ? parent.substring(0, parent.length() - SHADOW.length()) : parent, ns)))) continue;
+                if (json == null || !(convertDisplay18(json, source189, parent -> readJson(modelFile(
+                        parent.endsWith(SHADOW) ? parent.substring(0, parent.length() - SHADOW.length()) : parent, ns))) | ModelUv1122.contain(json))) continue;
                 byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                 out.put(file, () -> bytes);
             }
@@ -2860,11 +2860,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static java.util.Set<String> meshItemIds() {
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (legacyconnector.v1_12_2.net.minecraft.item.Item item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
-            if (item.getRegistryName() == null || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item) == null
-                    || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$variantList(item).isEmpty()) continue;
+            if (item.getRegistryName() == null || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stackModels(item).isEmpty()) continue;
             for (var modern : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values()) {
-                ResourceLocation key = modern == null ? null : BuiltInRegistries.ITEM.getKey(modern);
-                if (key != null) ids.add(key.toString());
+                if (modern == null || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stackMesh(item, modern) == null) continue;
+                ids.add(BuiltInRegistries.ITEM.getKey(modern).toString());
             }
         }
         return ids;
@@ -2886,6 +2885,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (json == null) return target;
             byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
             out.put(file, () -> bytes);
+            MOD_MODEL_COPIES.add(file); // still the mod's own file: its 1.8 camera transforms are converted like the others'
         }
         return ns + ":" + moved;
     }
@@ -2915,8 +2915,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     private static boolean meshModel(legacyconnector.v1_12_2.net.minecraft.item.Item item,
             legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation base, ResourceLocation id, Map<String, Supplier<byte[]>> out) {
-        if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item) == null) return false;
-        var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$variantList(item);
+        if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stackMesh(item, BuiltInRegistries.ITEM.get(id)) == null) return false;
+        var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stackModels(item);
         if (variants.isEmpty()) return false;
         JsonArray overrides = new JsonArray();
         String fallback = null;

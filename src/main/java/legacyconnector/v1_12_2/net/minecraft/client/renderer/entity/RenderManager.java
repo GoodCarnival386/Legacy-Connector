@@ -236,6 +236,7 @@ public class RenderManager {
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityParrot.class, new RenderParrot(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand.class, new RenderArmorStand(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.class, new RenderMinecart<>(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityPainting.class, new RenderPainting(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityGhast.class, new RenderGhast(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySnowman.class, new RenderSnowMan(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitch.class, new RenderWitch(this));
