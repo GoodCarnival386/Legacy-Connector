@@ -335,3 +335,5 @@ G	net/minecraft/stats/AchievementList	achievementList	Ljava/util/List;	sfield	le
 # the same name with another return type
 R	net/minecraft/enchantment/Enchantment	getRarity	()I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	enchantmentWeight	(Ljava/lang/Object;)I
 R	net/minecraft/world/gen/structure/StructureStart	getComponents	()Ljava/util/LinkedList;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	components	(Ljava/lang/Object;)Ljava/util/LinkedList;
+# the chat type was a byte until 1.12
+G	net/minecraftforge/client/event/ClientChatReceivedEvent	type	B	static	legacyconnector/v1_12_2/net/minecraftforge/client/event/ClientChatReceivedEvent	mcc$typeId	(Lnet/minecraftforge/client/event/ClientChatReceivedEvent;)B
