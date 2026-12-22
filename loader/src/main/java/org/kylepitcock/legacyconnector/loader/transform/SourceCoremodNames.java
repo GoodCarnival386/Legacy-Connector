@@ -22,10 +22,10 @@ import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 
 /**
- * How a coremod of a source version hosted as 1.12.2 (1.8.9 to 1.11.2) names the game members it patches. The SRG ids ({@code func_78087_a}) are the same in
+ * How a coremod of a source version hosted as 1.12.2 (1.8.9 to 1.11.2) or as 1.7.10 (1.7.2) names the game members it patches. The SRG ids ({@code func_78087_a}) are the same in
  * every Minecraft version that has the method, the obfuscated names are not. A coremod that looks its targets up by SRG id can therefore be told that it runs
- * on the obfuscated game and be shown 1.12.2's classes in SRG names: it finds the methods 1.12.2 still has, and its hooks are replayed like a 1.12.2
- * coremod's. One that writes its own version's obfuscated names (Render Player API, issue 704) can not: 1.12.2's table reads them as other classes.
+ * on the obfuscated game and be shown the hosting version's classes in SRG names: it finds the methods that version still has, and its hooks are replayed like
+ * those of a coremod of that version. One that writes its own version's obfuscated names (Render Player API, issue 704) can not: the hosting version's table reads them as other classes.
  */
 final class SourceCoremodNames {
     private static final Pattern METHOD_ID = Pattern.compile("(?<![A-Za-z0-9_])func_\\d+_[A-Za-z]+");
@@ -37,9 +37,18 @@ final class SourceCoremodNames {
 
     private SourceCoremodNames() {}
 
+    /** How the patching code names game members: mostly by SRG id, mostly by the obfuscated names of its version, or by neither (MCP names, mod classes only). */
+    enum Kind { SRG_ID, NOTCH, OTHER }
+
     /** Whether {@code jar} is a source version's coremod that names the game methods it patches by SRG id. */
     static boolean bySrgId(LegacyJar jar) {
-        if (!SourceCoremodNotes.sourceCoremod(jar) || jar.path == null) return false;
+        return kind(jar) == Kind.SRG_ID;
+    }
+
+    /** {@link Kind#OTHER} also for a jar that is no coremod of 1.7.2 or 1.8.9 to 1.11.2. */
+    static Kind kind(LegacyJar jar) {
+        if (jar.coreModClass == null || jar.coreModClass.isBlank() || jar.path == null || jar.sourceVersion == null
+                || !jar.sourceVersion.isSourceOn1122() && jar.sourceVersion != LegacyVersion.V1_7_2) return Kind.OTHER;
         Map<String, byte[]> classes = new HashMap<>();
         Set<String> packages = new HashSet<>();
         try (ZipFile zip = new ZipFile(jar.path.toFile())) {
@@ -56,7 +65,7 @@ final class SourceCoremodNames {
                 classes.put(name, bytes);
             }
         } catch (IOException | RuntimeException e) {
-            return false;
+            return Kind.OTHER;
         }
         List<String> strings = new ArrayList<>();
         for (var c : classes.entrySet()) {
@@ -64,7 +73,7 @@ final class SourceCoremodNames {
             String pkg = c.getKey().substring(0, c.getKey().lastIndexOf('/') + 1);
             if (indexOf(c.getValue(), ASM) >= 0 || !pkg.isEmpty() && packages.stream().anyMatch(p -> !p.isEmpty() && pkg.startsWith(p))) strings(c.getValue(), strings);
         }
-        return bySrgId(strings);
+        return kind(strings);
     }
 
     private static final byte[] FUNC = "func_".getBytes(StandardCharsets.UTF_8);
@@ -73,14 +82,15 @@ final class SourceCoremodNames {
      * From the string constants of the patching code. A coremod that knows a target by its MCP, SRG and obfuscated name (Quark) has about as many obfuscated
      * descriptors as SRG ids; one with more than twice as many finds and writes most of its targets by obfuscated name and uses an id here and there.
      */
-    static boolean bySrgId(Iterable<String> strings) {
+    static Kind kind(Iterable<String> strings) {
         Set<String> ids = new HashSet<>();
         Set<String> notch = new HashSet<>();
         for (String s : strings) {
             for (Matcher m = METHOD_ID.matcher(s); m.find();) ids.add(m.group());
             if (NOTCH_DESC.matcher(s).find()) notch.add(s);
         }
-        return !ids.isEmpty() && notch.size() <= 2 * ids.size();
+        if (notch.size() > 2 * ids.size()) return Kind.NOTCH;
+        return ids.isEmpty() ? Kind.OTHER : Kind.SRG_ID;
     }
 
     private static void strings(byte[] bytes, List<String> out) {
