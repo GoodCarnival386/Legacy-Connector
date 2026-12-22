@@ -2,13 +2,10 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -16,28 +13,20 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.CustomModelData;
-import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.Unbreakable;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
  * The 1.20.1 item NBT API ({@code getTag}, {@code getOrCreateTag}, {@code setTag}, {@code ItemStack.of}, {@code save}, ...) over 1.21.1 data components.
  * The loader redirects every call of these methods here.
  *
  * <p>Mapping: everything a mod stores is the {@code minecraft:custom_data} component; the keys vanilla gave a component of their own are converted in both
- * directions: {@code Damage}, {@code RepairCost}, {@code Unbreakable}, {@code CustomModelData}, a map item's {@code map}, {@code display.Name}/{@code display.Lore},
- * {@code Enchantments}/{@code StoredEnchantments}, {@code BlockEntityTag} and {@code EntityTag}. Components with no 1.20.1 key stay in the stack and survive
- * {@link #save} through the component form that {@link #of} reads back.</p>
+ * directions ({@link LiveItemTag}: the number keys, {@link ItemTagKeys}: all others). Components with no 1.20.1 key stay in the stack and survive {@link #save}
+ * through the component form that {@link #of} reads back.</p>
  *
- * <p>Limits (lossy at the edges, on purpose): {@link #getOrCreateTag} returns the custom data (a live tag that writes through) with the number keys
- * {@code Damage}, {@code RepairCost}, {@code Unbreakable} and {@code CustomModelData} read from and written to their components ({@link LiveItemTag}),
- * {@link #getTag} the same live tag, with the compound or list keys that are components now ({@code display}, enchantments, block entity data) shown
- * in it: putting or removing one of those keys writes its component, but a write into the nested tag it hands out is not seen (a stack with such keys
- * and no custom data gets a detached copy, so asking for a tag does not add an empty custom data to it). Component values are immutable and shared between stack copies, so a stack gets a private copy of its custom data the first time a tag is
- * handed out; that copy stays the stack's live tag (1.20.1 code writes {@code stack.getOrCreateTag().putInt(k, stack.getOrCreateTag().getInt(k) + 1)} and
- * expects both calls to give the same object), and {@link #unshareCopy} gives a copied stack its own.</p>
+ * <p>{@link #getOrCreateTag} and {@link #getTag} return the same live tag; the first gives the stack an (empty) custom data, the second and the write methods
+ * add one only when a key of the mod's own is written. Component values are immutable and shared between stack copies, so a stack gets a private copy of its
+ * custom data the first time a tag is handed out; that copy stays the stack's live tag (1.20.1 code writes
+ * {@code stack.getOrCreateTag().putInt(k, stack.getOrCreateTag().getInt(k) + 1)} and expects both calls to give the same object), and {@link #unshareCopy}
+ * gives a copied stack its own. {@link #setTag} writes only the keys whose value differs from the stack's.</p>
  */
 public final class ItemStackNbt {
     private ItemStackNbt() {}
@@ -72,28 +61,24 @@ public final class ItemStackNbt {
     }
 
     private static net.minecraft.nbt.Tag plain(net.minecraft.nbt.Tag t) {
-        return t instanceof LiveItemTag live ? live.copy() : t;
+        return LiveItemTag.isView(t) ? t.copy() : t;
     }
 
     public static CompoundTag getTag(ItemStack stack) {
         if (stack.isEmpty()) return null;
-        CompoundTag extra = converted(stack);
+        CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
+        // an explicitly empty custom data is an empty tag, as in 1.20.1 (`if (!hasTag()) setTag(new CompoundTag()); getTag().put(...)` is a common pattern)
+        if (data != null) return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
+        // no custom data yet: the same live view, which takes custom data only when the mod writes a key of its own. A damageable item always has one: 1.20.1's
+        // constructor gave every such stack a tag ({Damage:0}), so getTag never answered null for one (a flask's effect list read from it)
+        LiveItemTag view = LiveItemTag.pending(stack);
+        return depletable(stack) || !view.isEmpty() ? view : null;
+    }
+
+    /** The live tag to write into: like {@link #getOrCreateTag}, but a stack without custom data gets it only for a key of the mod's own. */
+    static LiveItemTag view(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (extra == null) {
-            // an explicitly empty custom data is an empty tag, as in 1.20.1 (`if (!hasTag()) setTag(new CompoundTag()); getTag().put(...)` is a common pattern)
-            if (data == null) {
-                // a damageable item: 1.20.1's constructor gave every such stack a tag ({Damage:0}), so getTag never answered null for one (a flask's
-                // effect list read from it). The view writes no data until the mod puts a key of its own (LiveItemTag.pending)
-                return depletable(stack) ? LiveItemTag.pending(stack, null) : null;
-            }
-            return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
-        }
-        // the number keys read through to their components; the compound keys (a named or enchanted stack) are shown, and a mod's own keys still write
-        // through, as they did into the 1.20.1 tag (weapon experience, settings saved by a menu packet)
-        if (data != null) return new LiveItemTag(stack, detach(stack, data), compoundKeys(extra));
-        // no custom data yet (a damaged or named stack): the same live view, which takes custom data only when the mod writes a key of its own (a write
-        // into the former detached copy was lost, unlike the 1.20.1 tag)
-        return LiveItemTag.pending(stack, compoundKeys(extra));
+        return data == null ? LiveItemTag.pending(stack) : new LiveItemTag(stack, detach(stack, data));
     }
 
     private static final java.lang.reflect.Constructor<CustomData> SHARING = sharingConstructor();
@@ -135,15 +120,15 @@ public final class ItemStackNbt {
      */
     public static CompoundTag getTagCopy(ItemStack stack, HolderLookup.Provider provider) {
         if (stack.isEmpty()) return null;
-        CompoundTag extra = converted(stack, provider);
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (extra == null) {
-            if (data == null || data.isEmpty()) return null;
-            return data.copyTag();
+        CompoundTag out = data == null ? new CompoundTag() : data.copyTag();
+        for (ItemTagKeys.Key key : ItemTagKeys.all()) {
+            if (!key.present(stack) || !key.on(stack)) continue;
+            Tag value = key.value(stack, out.tags, provider);
+            if (value != null) out.put(key.name, value);
         }
-        CompoundTag merged = data == null ? new CompoundTag() : data.copyTag();
-        merged.merge(extra);
-        return merged;
+        LiveItemTag.addNumbers(stack, out);
+        return out.isEmpty() ? null : out;
     }
 
     /**
@@ -207,43 +192,17 @@ public final class ItemStackNbt {
     /** A private custom data tag that writes through to the stack; the number keys that are components now go to them ({@link LiveItemTag}). */
     public static CompoundTag getOrCreateTag(ItemStack stack) {
         if (stack.isEmpty()) return new CompoundTag();
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         LiveItemTag tag = new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
         tag.absorb(); // asking for a tag to write into: number keys left in the custom data move to their components now (getTag only reads)
         return tag;
     }
 
-    /** The converted keys that are compounds or lists ({@code display}, enchantments, block entity data); null when there are none. */
-    private static CompoundTag compoundKeys(CompoundTag extra) {
-        CompoundTag out = null;
-        for (String key : extra.getAllKeys()) {
-            if (LiveItemTag.isRoutedKey(key)) continue;
-            if (out == null) out = new CompoundTag();
-            out.put(key, extra.get(key));
-        }
-        return out;
-    }
-
-    /** Writes the compound keys a live tag shows back to their components (the number components are left as they are). */
-    static void writeCompoundKeys(ItemStack stack, CompoundTag shown) {
-        stack.remove(DataComponents.CUSTOM_NAME);
-        stack.remove(DataComponents.LORE);
-        stack.remove(DataComponents.ENCHANTMENTS);
-        stack.remove(DataComponents.STORED_ENCHANTMENTS);
-        stack.remove(DataComponents.BLOCK_ENTITY_DATA);
-        stack.remove(DataComponents.ENTITY_DATA);
-        // the contents show as BlockEntityTag.Items: written back from there (an item whose default has a container keeps an empty one)
-        if (holdsContainer(stack)) {
-            if (stack.getItem().components().has(DataComponents.CONTAINER)) stack.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY);
-            else stack.remove(DataComponents.CONTAINER);
-        }
-        applyCompoundKeys(stack, shown.copy());
-    }
-
     /** Custom data instances made live for one stack (weak keys compare by identity). */
     private static final java.util.Map<CustomData, java.lang.ref.WeakReference<ItemStack>> LIVE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
-    private static boolean isLive(ItemStack stack, CustomData data) {
+    static boolean isLive(ItemStack stack, CustomData data) {
+        if (data == null) return false;
         java.lang.ref.WeakReference<ItemStack> owner = LIVE.get(data);
         return owner != null && owner.get() == stack;
     }
@@ -252,13 +211,19 @@ public final class ItemStackNbt {
         if (stack.get(DataComponents.CUSTOM_DATA) == data && isLive(stack, data)) return data.getUnsafe();
         CustomData fresh = CustomData.of(data.getUnsafe());
         stack.set(DataComponents.CUSTOM_DATA, fresh);
+        WaitingItemData.replaced(data, fresh);
         LIVE.put(fresh, new java.lang.ref.WeakReference<>(stack));
         return fresh.getUnsafe();
     }
 
     /** After {@code ItemStack.copy()}: a source stack with a live tag keeps writing into it, so the copy gets the data as its own, as 1.20.1 deep-copied the tag. */
     public static void unshareCopy(ItemStack source, ItemStack copy) {
-        if (LIVE.isEmpty() || copy == source || copy.isEmpty()) return;
+        if (copy == source || copy.isEmpty()) return;
+        if (!LIVE.isEmpty()) unshareLive(source, copy);
+        WaitingItemData.copied(source, copy);
+    }
+
+    private static void unshareLive(ItemStack source, ItemStack copy) {
         CustomData data = source.get(DataComponents.CUSTOM_DATA);
         if (data != null && copy.get(DataComponents.CUSTOM_DATA) == data && isLive(source, data))
             copy.set(DataComponents.CUSTOM_DATA, CustomData.of(data.getUnsafe()));
@@ -270,11 +235,10 @@ public final class ItemStackNbt {
     }
 
     public static CompoundTag getOrCreateTagElement(ItemStack stack, String key) {
-        CompoundTag tag = getOrCreateTag(stack);
-        if (tag.contains(key, Tag.TAG_COMPOUND)) return tag.getCompound(key);
-        CompoundTag fresh = new CompoundTag();
-        tag.put(key, fresh);
-        return fresh;
+        if (stack.isEmpty()) return new CompoundTag();
+        CompoundTag tag = view(stack);
+        if (!tag.contains(key, Tag.TAG_COMPOUND)) tag.put(key, new CompoundTag());
+        return tag.getCompound(key);
     }
 
     // ------------------------------------------------------------------ writing
@@ -282,30 +246,20 @@ public final class ItemStackNbt {
     /** The 1.20.1 {@code setTag}: null clears; converted keys go to their components, the rest to custom data. */
     public static void setTag(ItemStack stack, CompoundTag tag) {
         if (stack.isEmpty()) return;
-        stack.remove(DataComponents.CUSTOM_DATA);
-        if (tag == null) {
-            clearConverted(stack);
-            return;
-        }
-        CompoundTag rest = tag.copy();
-        applyConverted(stack, rest);
-        if (!rest.isEmpty() || tag.isEmpty()) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(rest));   // setTag(new CompoundTag()) leaves an empty tag, not none
+        LiveItemTag.replace(stack, tag);
     }
 
     public static void addTagElement(ItemStack stack, String key, Tag value) {
-        if (stack.isEmpty()) return;
-        CompoundTag whole = getTag(stack);
-        whole = whole == null ? new CompoundTag() : whole.copy();
-        whole.put(key, value);
-        setTag(stack, whole);
+        if (!stack.isEmpty()) view(stack).put(key, value);
     }
 
     public static void removeTagKey(ItemStack stack, String key) {
-        CompoundTag whole = getTag(stack);
-        if (whole == null || !whole.contains(key)) return;
-        whole = whole.copy();
-        whole.remove(key);
-        setTag(stack, whole);
+        CompoundTag tag = getTag(stack);
+        if (tag == null || !tag.contains(key)) return;
+        tag.remove(key);
+        // 1.20.1 dropped a tag that became empty
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null && data.isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
     }
 
     // ------------------------------------------------------------------ whole stacks
@@ -326,7 +280,7 @@ public final class ItemStackNbt {
         out.putByte("Count", (byte) Math.min(stack.getCount(), 127));
         out.putInt("count", stack.getCount());
         CompoundTag legacy = getTag(stack);
-        if (legacy != null) out.put("tag", legacy);
+        if (legacy != null) out.put("tag", legacy.copy()); // a copy: a saved form that is changed is no longer the stack's
         Tag modern = stack.save(provider);
         if (modern instanceof CompoundTag m && m.contains("components", Tag.TAG_COMPOUND)) out.put("components", m.getCompound("components"));
         return out;
@@ -395,56 +349,12 @@ public final class ItemStackNbt {
 
     // ------------------------------------------------------------------ converted keys
 
-    /** The keys 1.20.1 kept in the stack tag that 1.21.1 has components for; null when the stack has none of them. */
-    private static CompoundTag converted(ItemStack stack) {
-        return converted(stack, MigrateContext.provider());
-    }
-
-    private static CompoundTag converted(ItemStack stack, HolderLookup.Provider provider) {
-        CompoundTag out = null;
-        int damage = stack.getOrDefault(DataComponents.DAMAGE, 0);
-        if (damage > 0) (out = nonNull(out)).putInt("Damage", damage);
-        Integer repair = stack.get(DataComponents.REPAIR_COST);
-        if (repair != null && repair > 0) (out = nonNull(out)).putInt("RepairCost", repair);
-        if (stack.has(DataComponents.UNBREAKABLE)) (out = nonNull(out)).putBoolean("Unbreakable", true);
-        CustomModelData cmd = stack.get(DataComponents.CUSTOM_MODEL_DATA);
-        if (cmd != null) (out = nonNull(out)).putInt("CustomModelData", cmd.value());
-        net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
-        if (mapId != null && stack.getItem() instanceof net.minecraft.world.item.MapItem) (out = nonNull(out)).putInt("map", mapId.id());
-        Component name = stack.get(DataComponents.CUSTOM_NAME);
-        ItemLore lore = stack.get(DataComponents.LORE);
-        if (name != null || (lore != null && !lore.lines().isEmpty())) {
-            CompoundTag display = new CompoundTag();
-            if (name != null) display.putString("Name", Component.Serializer.toJson(name, provider));
-            if (lore != null && !lore.lines().isEmpty()) {
-                ListTag lines = new ListTag();
-                for (Component line : lore.lines()) lines.add(StringTag.valueOf(Component.Serializer.toJson(line, provider)));
-                display.put("Lore", lines);
-            }
-            (out = nonNull(out)).put("display", display);
-        }
-        ListTag ench = enchantments(stack.get(DataComponents.ENCHANTMENTS));
-        if (ench != null) (out = nonNull(out)).put("Enchantments", ench);
-        ListTag stored = enchantments(stack.get(DataComponents.STORED_ENCHANTMENTS));
-        if (stored != null) (out = nonNull(out)).put("StoredEnchantments", stored);
-        CompoundTag beTag = blockEntityTag(stack);
-        if (beTag != null) (out = nonNull(out)).put("BlockEntityTag", beTag);
-        // a spawn egg's, painting's or armor stand's entity data (1.20.1: EntityTag, read by mods' tooltips and placement code)
-        CustomData entity = stack.get(DataComponents.ENTITY_DATA);
-        if (entity != null && !entity.isEmpty()) (out = nonNull(out)).put("EntityTag", entity.copyTag());
-        return out;
-    }
-
     /**
-     * The 1.20.1 {@code BlockEntityTag} of a stack (a copy; null when it has none): the block entity data, and a container item's contents (a shulker
-     * box: 1.20.1 {@code BlockEntityTag.Items}, 1.21.1 the container component) as its {@code Items}, which mods' tooltips and previews read.
+     * The 1.20.1 {@code BlockEntityTag} of a stack (null when it has none): the block entity data with the parts 1.21.1 keeps in components of their own (a
+     * shulker box's contents, a banner's patterns), which mods' tooltips and previews read. The stack's live tag, as in 1.20.1.
      */
     public static CompoundTag blockEntityTag(ItemStack stack) {
-        CustomData be = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        CompoundTag beTag = be != null && !be.isEmpty() ? be.copyTag() : null;
-        ListTag items = containerItems(stack.get(DataComponents.CONTAINER));
-        if (items != null && (beTag == null || !beTag.contains("Items", Tag.TAG_LIST))) (beTag = nonNull(beTag)).put("Items", items);
-        return beTag;
+        return getTagElement(stack, "BlockEntityTag");
     }
 
     /** The 1.20.1 {@code Items} list of a container component ({@code Slot} + the 1.20.1 item form per filled slot); null when it holds nothing. */
@@ -479,42 +389,6 @@ public final class ItemStackNbt {
         return net.minecraft.world.item.component.ItemContainerContents.fromItems(slots);
     }
 
-    /** Whether the item keeps its contents in the container component (shulker boxes, chests, barrels... and any item a mod gave one). */
-    private static boolean holdsContainer(ItemStack stack) {
-        return stack.has(DataComponents.CONTAINER) || stack.getItem().components().has(DataComponents.CONTAINER);
-    }
-
-    private static CompoundTag nonNull(CompoundTag t) {
-        return t != null ? t : new CompoundTag();
-    }
-
-    private static ListTag enchantments(ItemEnchantments e) {
-        if (e == null || e.isEmpty()) return null;
-        ListTag list = new ListTag();
-        for (var entry : e.entrySet()) {
-            CompoundTag c = new CompoundTag();
-            entry.getKey().unwrapKey().ifPresent(k -> c.putString("id", k.location().toString()));
-            c.putShort("lvl", (short) entry.getIntValue());
-            list.add(c);
-        }
-        return list;
-    }
-
-    private static void clearConverted(ItemStack stack) {
-        stack.remove(DataComponents.REPAIR_COST);
-        stack.remove(DataComponents.UNBREAKABLE);
-        stack.remove(DataComponents.CUSTOM_MODEL_DATA);
-        if (stack.getItem() instanceof net.minecraft.world.item.MapItem) stack.remove(DataComponents.MAP_ID);
-        stack.remove(DataComponents.CUSTOM_NAME);
-        stack.remove(DataComponents.LORE);
-        stack.remove(DataComponents.ENCHANTMENTS);
-        stack.remove(DataComponents.STORED_ENCHANTMENTS);
-        stack.remove(DataComponents.BLOCK_ENTITY_DATA);
-        stack.remove(DataComponents.ENTITY_DATA);
-        stack.remove(DataComponents.DAMAGE);
-        if (depletable(stack)) stack.set(DataComponents.DAMAGE, 0);
-    }
-
     /**
      * 1.20.1's {@code getItem().canBeDepleted()} (max damage above 0), which gave a stack its {@code Damage} tag: the item's max_damage component. Not
      * {@code isDamageableItem()}: that also asks for the damage component (just removed while converting) and the unbreakable flag, and mods inject
@@ -524,105 +398,8 @@ public final class ItemStackNbt {
         return stack.has(DataComponents.MAX_DAMAGE);
     }
 
-    /** Moves the converted keys out of {@code tag} (what stays is custom data) into components. */
-    private static void applyConverted(ItemStack stack, CompoundTag tag) {
-        clearConverted(stack);
-        if (tag.contains("Damage", Tag.TAG_ANY_NUMERIC)) {
-            if (depletable(stack)) stack.set(DataComponents.DAMAGE, tag.getInt("Damage"));
-            tag.remove("Damage");
-        }
-        if (tag.contains("RepairCost", Tag.TAG_ANY_NUMERIC)) {
-            stack.set(DataComponents.REPAIR_COST, tag.getInt("RepairCost"));
-            tag.remove("RepairCost");
-        }
-        if (tag.contains("Unbreakable", Tag.TAG_ANY_NUMERIC)) {
-            if (tag.getBoolean("Unbreakable")) stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
-            tag.remove("Unbreakable");
-        }
-        if (tag.contains("CustomModelData", Tag.TAG_ANY_NUMERIC)) {
-            stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(tag.getInt("CustomModelData")));
-            tag.remove("CustomModelData");
-        }
-        if (stack.getItem() instanceof net.minecraft.world.item.MapItem && tag.contains("map", Tag.TAG_ANY_NUMERIC)) {
-            stack.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(tag.getInt("map")));
-            tag.remove("map");
-        }
-        applyCompoundKeys(stack, tag);
-    }
-
-    /** Moves {@code display}, the enchantment lists, {@code BlockEntityTag} and {@code EntityTag} out of {@code tag} into their components. */
-    private static void applyCompoundKeys(ItemStack stack, CompoundTag tag) {
-        if (tag.contains("display", Tag.TAG_COMPOUND)) {
-            CompoundTag display = tag.getCompound("display");
-            HolderLookup.Provider provider = MigrateContext.provider();
-            if (display.contains("Name", Tag.TAG_STRING)) {
-                try {
-                    stack.set(DataComponents.CUSTOM_NAME, Component.Serializer.fromJson(display.getString("Name"), provider));
-                } catch (RuntimeException ignored) {
-                    // malformed old name: dropped
-                }
-                display.remove("Name");
-            }
-            if (display.contains("Lore", Tag.TAG_LIST)) {
-                List<Component> lines = new ArrayList<>();
-                ListTag lore = display.getList("Lore", Tag.TAG_STRING);
-                for (int i = 0; i < lore.size(); i++) {
-                    try {
-                        lines.add(Component.Serializer.fromJson(lore.getString(i), provider));
-                    } catch (RuntimeException ignored) {
-                        // malformed line: dropped
-                    }
-                }
-                if (!lines.isEmpty()) stack.set(DataComponents.LORE, new ItemLore(lines));
-                display.remove("Lore");
-            }
-            if (display.isEmpty()) tag.remove("display");
-        }
-        enchantmentsFrom(stack, tag, "Enchantments", false);
-        enchantmentsFrom(stack, tag, "StoredEnchantments", true);
-        if (tag.contains("BlockEntityTag", Tag.TAG_COMPOUND)) {
-            CompoundTag be = tag.getCompound("BlockEntityTag").copy();
-            if (be.contains("Items", Tag.TAG_LIST) && holdsContainer(stack)) {
-                // the contents of a container item are its container component in 1.21.1 (the block entity reads them from there when placed)
-                stack.set(DataComponents.CONTAINER, containerOf(be.getList("Items", Tag.TAG_COMPOUND)));
-                be.remove("Items");
-                if (be.isEmpty() || be.size() == 1 && be.contains("id", Tag.TAG_STRING)) {
-                    stack.remove(DataComponents.BLOCK_ENTITY_DATA);
-                    tag.remove("BlockEntityTag");
-                    be = null;
-                }
-            }
-            if (be == null) {
-                // nothing but the contents: the container component holds them
-            } else if (be.contains("id", Tag.TAG_STRING)) stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(be));
-            else if (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi) {
-                var type = bi.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb
-                        ? eb.newBlockEntity(net.minecraft.core.BlockPos.ZERO, bi.getBlock().defaultBlockState()) : null;
-                if (type != null) {
-                    ResourceLocation key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type.getType());
-                    if (key != null) be.putString("id", key.toString());
-                }
-                stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(be));
-            }
-            tag.remove("BlockEntityTag");
-        }
-        if (tag.contains("EntityTag", Tag.TAG_COMPOUND)) {
-            // 1.21.1's entity data needs the entity id, which 1.20.1's EntityTag often left out (a painting's {variant:...}): taken from the item;
-            // without one the tag stays custom data, as before
-            CompoundTag entity = tag.getCompound("EntityTag").copy();
-            if (!entity.contains("id", Tag.TAG_STRING)) {
-                net.minecraft.world.entity.EntityType<?> type = entityTypeOf(stack);
-                if (type != null) entity.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
-            }
-            if (entity.contains("id", Tag.TAG_STRING)) {
-                stack.set(DataComponents.ENTITY_DATA, CustomData.of(entity));
-                tag.remove("EntityTag");
-            }
-        }
-    }
-
     /** The entity an item places, for an EntityTag written without an id: a spawn egg's own type, a painting, an item frame, an armor stand. */
-    private static net.minecraft.world.entity.EntityType<?> entityTypeOf(ItemStack stack) {
+    static net.minecraft.world.entity.EntityType<?> entityTypeOf(ItemStack stack) {
         net.minecraft.world.item.Item item = stack.getItem();
         if (item instanceof net.minecraft.world.item.SpawnEggItem egg) return egg.getType(new ItemStack(item));
         if (item == net.minecraft.world.item.Items.PAINTING) return net.minecraft.world.entity.EntityType.PAINTING;
@@ -630,23 +407,5 @@ public final class ItemStackNbt {
         if (item == net.minecraft.world.item.Items.GLOW_ITEM_FRAME) return net.minecraft.world.entity.EntityType.GLOW_ITEM_FRAME;
         if (item instanceof net.minecraft.world.item.ArmorStandItem) return net.minecraft.world.entity.EntityType.ARMOR_STAND;
         return null;
-    }
-
-    private static void enchantmentsFrom(ItemStack stack, CompoundTag tag, String key, boolean stored) {
-        if (!tag.contains(key, Tag.TAG_LIST)) return;
-        ListTag list = tag.getList(key, Tag.TAG_COMPOUND);
-        var lookup = MigrateContext.registries().lookup(Registries.ENCHANTMENT);
-        ItemEnchantments.Mutable m = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-        if (lookup.isPresent()) {
-            for (int i = 0; i < list.size(); i++) {
-                CompoundTag c = list.getCompound(i);
-                ResourceLocation id = ResourceLocation.tryParse(c.getString("id"));
-                if (id == null) continue;
-                Holder<Enchantment> h = lookup.get().get(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, id)).orElse(null);
-                if (h != null) m.set(h, c.getShort("lvl"));
-            }
-        }
-        stack.set(stored ? DataComponents.STORED_ENCHANTMENTS : DataComponents.ENCHANTMENTS, m.toImmutable());
-        tag.remove(key);
     }
 }

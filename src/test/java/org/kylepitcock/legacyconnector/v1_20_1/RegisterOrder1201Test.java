@@ -81,6 +81,31 @@ class RegisterOrder1201Test {
         }
     }
 
+    /** Banner patterns are data in 1.21.1 as well: one registered through Forge's event is written with its own id as texture and tooltip key. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void bannerPatternsRegisteredThroughTheEventBecomeDataEntries() {
+        var key = Registries.BANNER_PATTERN;
+        Consumer<Event> mod = RegisterOrder1201.ordered(e -> {
+            RegisterEvent re = (RegisterEvent) e;
+            legacyconnector.v1_20_1.ForgeApi1201.registerEventValue(re, key, net.minecraft.resources.ResourceLocation.parse("eventmod:gear"),
+                    () -> org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.newBannerPattern("eventmod_gear"));
+            legacyconnector.v1_20_1.ForgeApi1201.registerEventHelper(re, key, h -> ((RegisterEvent.RegisterHelper) h).register(
+                    net.minecraft.resources.ResourceLocation.parse("eventmod:leaf"),
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.newBannerPattern("lf")));
+        });
+        for (var k : List.of(Registries.BLOCK, Registries.ITEM, Registries.BLOCK_ENTITY_TYPE)) mod.accept(RegisterOrder1201.newEvent(k));
+        Map<String, java.util.function.Supplier<byte[]>> out = new java.util.HashMap<>();
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.contribute(net.minecraft.server.packs.PackType.SERVER_DATA, out);
+        for (String name : List.of("gear", "leaf")) {
+            var file = out.get("data/eventmod/banner_pattern/" + name + ".json");
+            assertTrue(file != null, name + " is written");
+            var json = com.google.gson.JsonParser.parseString(new String(file.get(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("eventmod:" + name, json.get("asset_id").getAsString());
+            assertEquals("block.minecraft.banner.eventmod." + name, json.get("translation_key").getAsString());
+        }
+    }
+
     /**
      * NeoForge 1.21.1 posts entity types between blocks and items; Forge 1.20.1 posted them after items. A library that keeps the item event and
      * registers into it when the entity type event comes (Moonlight's block set items) must have had the item event by then.

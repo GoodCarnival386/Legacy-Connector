@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
  * enchantment file of a modern id (mod namespace, its own name), its weight, levels, costs and translation key taken from the legacy object,
  * the items it applies to as an item tag (the legacy {@code canApply} over every item), and it joins the enchanting table, loot and trade tags.
  * That puts it in the creative tab's books and JEI, lets the table and loot offer it, and keeps it on the stack as a modern component;
- * {@link ItemBridge#syncEnchantments} and {@link ItemBridge#legacyEnchantments} translate between that component and the legacy
+ * {@link EnchantmentTags} translates between that component and the legacy
  * {@code ench} list (numeric id) the mod's own code reads.
  */
 public final class Enchantments1710 {
@@ -70,11 +70,20 @@ public final class Enchantments1710 {
         return id;
     }
 
+    /** How many enchantments there were when {@link #legacyId} last asked all of them for their names. */
+    private static volatile int namedCount = -1;
+
     /** The legacy numeric id of a mod enchantment's modern id, or -1 when it is none of the mod enchantments. */
     public static int legacyId(ResourceLocation id) {
         if (id == null || "minecraft".equals(id.getNamespace())) return -1;
         if (!BY_KEY.containsKey(id)) {
-            for (Enchantment e : Enchantment.enchantmentsList) modernId(e);
+            // asked for every tag read of a stack with a modern mod's enchantment: the list is walked again only when it has grown
+            int count = 0;
+            for (Enchantment e : Enchantment.enchantmentsList) if (e != null) count++;
+            if (count != namedCount) {
+                for (Enchantment e : Enchantment.enchantmentsList) modernId(e);
+                namedCount = count;
+            }
         }
         Integer legacy = BY_KEY.get(id);
         return legacy == null ? -1 : legacy;

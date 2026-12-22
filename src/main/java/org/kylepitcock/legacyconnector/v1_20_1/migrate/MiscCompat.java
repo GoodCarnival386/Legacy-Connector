@@ -1317,16 +1317,8 @@ public final class MiscCompat {
 
     /** {@code EnchantedBookItem.getEnchantments(stack)}: the stored enchantments as the list of {@code {id, lvl}} compounds. */
     public static net.minecraft.nbt.ListTag getBookEnchantments(ItemStack stack) {
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-        net.minecraft.world.item.enchantment.ItemEnchantments stored = stack.getOrDefault(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS,
-                net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
-        for (var e : stored.entrySet()) {
-            CompoundTag tag = new CompoundTag();
-            e.getKey().unwrapKey().ifPresent(k -> tag.putString("id", k.location().toString()));
-            tag.putShort("lvl", (short) e.getIntValue());
-            list.add(tag);
-        }
-        return list;
+        CompoundTag tag = ItemStackNbt.getTag(stack); // the stack's own list, as in 1.20.1
+        return tag == null ? new net.minecraft.nbt.ListTag() : tag.getList("StoredEnchantments", net.minecraft.nbt.Tag.TAG_COMPOUND);
     }
 
     public static net.minecraft.world.scores.Team getTeam(Entity entity) {
@@ -1621,6 +1613,11 @@ public final class MiscCompat {
         Tag saved = net.minecraft.world.effect.MobEffectInstance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, effect).getOrThrow();
         if (saved instanceof CompoundTag c) tag.merge(c);
         return tag;
+    }
+
+    /** {@code MobEffectInstance.load(CompoundTag)}: the 1.20.1 form (numbered from 1, as items and saves hold it) or the one {@link #saveEffect} writes. */
+    public static net.minecraft.world.effect.MobEffectInstance loadEffect(CompoundTag tag) {
+        return ItemTagKeys.effect(tag, MigrateContext.provider());
     }
 
     private static int cauldronMaps;

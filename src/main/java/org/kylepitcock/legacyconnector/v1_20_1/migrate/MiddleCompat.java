@@ -409,14 +409,14 @@ public final class MiddleCompat {
         return effect.addAttributeModifier(HolderCompat.holder(attribute), HolderCompat.modifierId(java.util.UUID.fromString(uuid)), amount, operation);
     }
 
-    /** {@code MobEffect.byId(int)}. */
+    /** {@code MobEffect.byId(int)}: 1.20.1 numbered the effects from 1 (speed), 1.21.1's registry counts from 0; ids in code and in item tags are 1.20.1's. */
     public static net.minecraft.world.effect.MobEffect effectById(int id) {
-        return net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.byId(id);
+        return net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.byId(id - 1);
     }
 
     /** {@code MobEffect.getId(MobEffect)}. */
     public static int effectGetId(net.minecraft.world.effect.MobEffect effect) {
-        return net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getId(effect);
+        return ItemTagKeys.legacyId(effect);
     }
 
     /** {@code AttributeModifier.getId()}: the UUID a 1.20.1 modifier was built from (a fresh stable one for modifiers made natively). */
