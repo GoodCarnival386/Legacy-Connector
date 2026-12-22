@@ -433,6 +433,14 @@ public final class MixinTargetCompat {
         return ((net.minecraft.server.ReloadableServerResources) resources).fullRegistries().get();
     }
 
+    /**
+     * 1.16 {@code TileEntity.load(BlockState, CompoundTag)} was handed the block state at the block entity's position (the chunk's state when a chunk
+     * loads it, the placed state otherwise); 1.17+ block entities hold that state themselves.
+     */
+    public static net.minecraft.world.level.block.state.BlockState blockStateOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.BlockEntity) blockEntity).getBlockState();
+    }
+
     /** 1.20.1 {@code RegistryDataLoader.loadRegistryContents} was given the registry's key next to the registry. */
     public static net.minecraft.resources.ResourceKey<?> registryKey(net.minecraft.core.WritableRegistry<?> registry) {
         return registry.key();

@@ -876,4 +876,14 @@ public final class ClientCalls1165 {
     public static net.minecraft.client.renderer.RenderType.CompositeState renderTypeState(net.minecraft.client.renderer.RenderType type) {
         return type instanceof net.minecraft.client.renderer.RenderType.CompositeRenderType composite ? composite.state() : null;
     }
+
+    /**
+     * 1.16 {@code TextureManager.getTexture(id)}: the texture registered under the id, or null (Forge 36 read its map and nothing else). 1.17+
+     * creates and loads a {@code SimpleTexture} reading the id itself as a file when nothing is registered, so a mod that registers its own texture
+     * under a made-up key when the lookup answers null (the usual 1.16 lazy-load) had its key loaded as a missing file and drew with an empty texture.
+     */
+    public static net.minecraft.client.renderer.texture.AbstractTexture getTexture(net.minecraft.client.renderer.texture.TextureManager manager,
+            net.minecraft.resources.ResourceLocation id) {
+        return manager.getTexture(id, null);
+    }
 }

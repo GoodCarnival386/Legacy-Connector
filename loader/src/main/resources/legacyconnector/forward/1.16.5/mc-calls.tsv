@@ -3494,3 +3494,4 @@ net/minecraft/world/entity/ai/behavior/GateBehavior	$get$behaviors	()Lorg/kylepi
 # gaps1165 top3 (Pixelmon): FishingBobberEntity.bringInHookedEntity() (pullEntity(entity) later); a mod's debug generator's super constructor (DebugChunkGenerator(biomes))
 net/minecraft/world/entity/projectile/FishingHook	bringInHookedEntity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	bringInHookedEntity	-
 net/minecraft/world/level/levelgen/DebugLevelSource	<init>	(Lnet/minecraft/core/Registry;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.debugBiome@0	(Lnet/minecraft/core/Holder$Reference;)V
+net/minecraft/client/renderer/texture/TextureManager	getTexture	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/texture/AbstractTexture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	getTexture	-
