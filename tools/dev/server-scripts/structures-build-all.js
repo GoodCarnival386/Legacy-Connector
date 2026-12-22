@@ -4,6 +4,8 @@
 // the world, chunk by chunk, as /place does.
 // When those places are refused, the structure's own placement is asked: every chunk its structure set allows, in rings around the places found, with the
 // world's seed and its biomes only, for up to 4 s (a mod can keep one chunk of 256 for itself, and choose the structure there by the biome or by chance).
+// When its placement has no valid chunk there either, every chunk around the places is asked the same way (a structure can want its biome for many chunks
+// around, which few chunks of a small biome have); the line then says that the chunk is off its placement.
 // Several runs: "structures-built.txt" in the script's directory lists what earlier runs built, which is left out; what they never asked comes first, what
 // they asked without success last. So a pack with more structures than the time limit allows is finished by running it again with the same directory
 // (copy the script into it again). Delete the file to ask everything, for instance after a code change.
@@ -34,16 +36,17 @@ function remember(id, result) {
   if (memory != null) Files.writeString(memory, id + "\t" + result + "\n", Option.CREATE, Option.APPEND);
 }
 // the first valid start in a chunk the structure's sets allow, nearest ring first around each centre (chunk positions); null when none in the time
-function byPlacement(structure, level, allowed, centres) {
+// everyChunk: the placement is not asked
+function byPlacement(structure, level, allowed, centres, everyChunk) {
   var source = level.getChunkSource(), state = source.getGeneratorState(), gen = source.getGenerator(), placements = [], until = Date.now() + 4000;
   server.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).forEach(function (set) {
     if (set.structures().stream().anyMatch(new Predicate({ test: function (entry) { return entry.structure().value() == structure; } }))) placements.push(set.placement());
   });
-  if (placements.length == 0) return { start: null, asked: -1 };
+  if (placements.length == 0 && !everyChunk) return { start: null, asked: -1 };
   var asked = 0;
   for (var r = 0; r < 96; r++) for (var c = 0; c < centres.length; c++) for (var x = -r; x <= r; x++) for (var z = -r; z <= r; z += Math.abs(x) == r || r == 0 ? 1 : 2 * r) {
     if (Date.now() > until) return { start: null, asked: asked };
-    var cx = centres[c].x + x, cz = centres[c].z + z, open = false;
+    var cx = centres[c].x + x, cz = centres[c].z + z, open = !!everyChunk;
     for (var p = 0; p < placements.length && !open; p++) open = placements[p].isStructureChunk(state, cx, cz);
     if (!open) continue;
     asked++;
@@ -83,9 +86,13 @@ for (var q = 0; q < queue.length; q++) {
         if (centres.length == 0) break;
         var tried = byPlacement(e.getValue(), level, allowed, centres.slice(0, 4));
         own = tried.asked < 0 ? "; it is in no structure set" : ", and so are " + tried.asked + " chunks of its own placement";
-        if (tried.start == null) break;
+        if (tried.start != null) own = ", at a chunk of its own placement (" + tried.asked + " asked)";
+        else {
+          tried = byPlacement(e.getValue(), level, allowed, centres.slice(0, 4), true);
+          own = tried.start == null ? own + ", and " + tried.asked + " chunks around" : ", at a chunk off its placement (" + tried.asked + " asked)";
+          if (tried.start == null) break;
+        }
         start = tried.start;
-        own = ", at a chunk of its own placement (" + tried.asked + " asked)";
       }
       if (start == null) {
       // a random place of its biomes at sea level near a spot of its own (wider after a miss)

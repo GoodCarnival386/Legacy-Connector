@@ -115,6 +115,16 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - Known and left: `RenderLayer.colorsOnDamage`, `Entity.burn`, `FlowerBlock.getEffectDuration`, light between the game's and full brightness, block entities whose renderer does not
   extend the old renderer class.
 
+## Slice 8 (2026-12-22, n1144): what a second structure run showed. Unit tests only
+
+- A structure or feature configured in code is written as data: the configuration writes itself (`serialize(DynamicOps)`) or through its class's `CODEC` (`Worldgen1152`).
+  Before, seven structures of the run were left out of the world ("configuration cannot be written"). Also 1.13.2 and 1.15.2.
+- Living entities of 1.14.4 and 1.13.2 mods get the attribute supplier 1.15.2 mods had (`Attributes1152`).
+- Advancement triggers with `createInstance(JsonObject, JsonDeserializationContext)` are read with the plain Gson context (`CritCompat`). Also 1.13.2 and 1.15.2.
+- A biome registered in code has its registry name before a world exists; a biome without one answers null, not an exception (1.13.2 to 1.18.2).
+- A loot pool's entries and conditions, read by reflection, are a list that can be added to (1.13.2 to 1.17.1); a loot handler of a 1.13.2 mod that asks for the server
+  before it runs is called again, as for 1.14.4 and 1.15.2.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,
