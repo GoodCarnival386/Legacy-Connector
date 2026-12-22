@@ -1,5 +1,7 @@
 # Worker nmalis, 2026-12-22: #666 (Galacticraft Legacy), #667 (MalisisDoors)
 
+Not compiled by this worker: the build turn was cancelled in favour of the lead's batch17 gate.
+
 Diagnosed from the mods' code, the reporters' logs and pictures. No game server and no game client was run.
 
 | Point | Cause | Fix | 1.7.10 (and hosted 1.0 to 1.7.2) | 1.12.2 (and hosted 1.8.9 to 1.11.2) | Beta | in-place 1.14.4 to 1.20.1 |
@@ -39,6 +41,8 @@ The player's answer of 19:45 (#666):
 - Door Factory, Block Mixer and mixed block write with flags 2 or 3, so silent writes are not their cause; only the multi-block cells use flag 1.
 - ece38309f9 (picked): a click on a larger box names the cell the look meets it in, else the server refuses it. 1.12.2 had the same defect for a
   `getBoundingBox` larger than its cell and has the rule now (`core/WholeBox`, shared); its blocks with their own ray trace are cut to their cell already.
+  Beta had it for a block with its own selection box and has the rule too. 1.14.4 to 1.18.2: open (a mod shape larger than its cell; whether those servers
+  made the check was not looked up); 1.19.2 and 1.20.1: not checked.
 - 1.12.2 boxes of several cells are sampled per cell (own ray trace), so the outline there is still per cell. Beta sends every write. 1.14.4 to 1.18.2: open, not checked further.
 
 ## In a client (lead or reporter)
