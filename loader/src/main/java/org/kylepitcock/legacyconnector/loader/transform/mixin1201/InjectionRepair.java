@@ -1057,7 +1057,7 @@ public final class InjectionRepair {
         return false;
     }
 
-    private static AnnotationNode singleAt(AnnotationNode a) {
+    static AnnotationNode singleAt(AnnotationNode a) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if (!"at".equals(a.values.get(i))) continue;
@@ -3215,7 +3215,7 @@ public final class InjectionRepair {
         return false;
     }
 
-    private static String string(AnnotationNode a, String key) {
+    static String string(AnnotationNode a, String key) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if (!key.equals(a.values.get(i))) continue;

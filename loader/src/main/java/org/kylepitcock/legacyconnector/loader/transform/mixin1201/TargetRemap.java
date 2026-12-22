@@ -303,29 +303,30 @@ public final class TargetRemap {
      * One {@code covered} row. Its proof speaks for every hook of the target, unless conditions narrow it to the hooks it was read for: {@code in=method}
      * (an injection point of that call inside this method; without it the row is for hooks of the target itself), {@code uses=member} (the handler names
      * that member; {@code a|b} for one of two names: the handler is read after its calls and fields were migrated), {@code also=method} (the same
-     * injector hooks that method too, where the hook lives on) and {@code gameOnly} (the handler calls no code of the mod: it only rearranges what the
+     * injector hooks that method too, where the hook lives on), {@code at=member} (the injector hooks that call) and {@code gameOnly} (the handler calls no code of the mod: it only rearranges what the
      * game already does; a line it logs is no effect).
      */
-    private record Covered(String in, List<String> uses, String also, boolean gameOnly, String proof) {
+    private record Covered(String in, List<String> uses, String also, String at, boolean gameOnly, String proof) {
         static Covered parse(String[] f) {
             String in = null;
             List<String> uses = new ArrayList<>();
-            String also = null;
+            String also = null, at = null;
             boolean gameOnly = false;
             for (String c : f.length > 6 ? f[6].trim().split(",") : new String[0]) {
                 if (c.startsWith("in=")) in = c.substring(3);
                 else if (c.startsWith("uses=")) uses.add(c.substring(5));
                 else if (c.startsWith("also=")) also = c.substring(5);
+                else if (c.startsWith("at=")) at = c.substring(3);
                 else if (c.equals("gameOnly")) gameOnly = true;
                 else if (!c.isEmpty()) throw new IllegalStateException("Unknown condition of a covered row: " + c);
             }
-            return new Covered(in, uses, also, gameOnly, f[4].trim() + ": " + f[5].trim());
+            return new Covered(in, uses, also, at, gameOnly, f[4].trim() + ": " + f[5].trim());
         }
 
         boolean matches(String inMethod, MethodNode handler) {
             if (!java.util.Objects.equals(in, inMethod)) return false;
-            if (uses.isEmpty() && also == null && !gameOnly) return true;
-            if (handler == null || also != null && !hooks(handler, also)) return false;
+            if (uses.isEmpty() && also == null && at == null && !gameOnly) return true;
+            if (handler == null || also != null && !hooks(handler, also) || at != null && !hooksCall(handler, at)) return false;
             List<String> left = new ArrayList<>(uses);
             for (var i : handler.instructions) {
                 String owner;
@@ -358,6 +359,17 @@ public final class TargetRemap {
                 }
             }
             return false;
+        }
+
+        /** Every injector of the handler hooks a call of {@code member}. */
+        private static boolean hooksCall(MethodNode handler, String member) {
+            List<AnnotationNode> injectors = InjectionRepair.injectorAnnotations(handler);
+            for (AnnotationNode a : injectors) {
+                AnnotationNode at = InjectionRepair.singleAt(a);
+                String target = at == null ? null : InjectionRepair.string(at, "target");
+                if (target == null || !target.contains(";" + member + "(")) return false;
+            }
+            return !injectors.isEmpty();
         }
 
         private static boolean gameCode(String owner) {

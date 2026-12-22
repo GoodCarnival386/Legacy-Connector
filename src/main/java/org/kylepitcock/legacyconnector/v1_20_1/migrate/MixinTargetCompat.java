@@ -1188,6 +1188,31 @@ public final class MixinTargetCompat {
         }
     }
 
+    /** A size 1.21.1 passes as a vector, as the block position 1.16.5 took. */
+    public static net.minecraft.core.BlockPos blockPosOf(net.minecraft.core.Vec3i size) {
+        return new net.minecraft.core.BlockPos(size);
+    }
+
+    /** {@code retOld=}: the value as it is (the old return type was a wider one). */
+    public static Object same(Object value) {
+        return value;
+    }
+
+    /** {@code retNew=}: what the handler answered (the new return type is a wider one). */
+    public static Object replaced(Object value, Object original) {
+        return value;
+    }
+
+    /** {@code retOld=} of {@code BlockEntity.getUpdatePacket}: a packet of another kind is none the old method could answer. */
+    public static Object blockEntityPacket(Object packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket ? packet : null;
+    }
+
+    /** {@code retNew=} of {@code getControllingPassenger}: 1.21.1 lets only a living entity control a vehicle; a handler's other answer keeps the original. */
+    public static Object livingController(Object value, Object original) {
+        return value == null || value instanceof net.minecraft.world.entity.LivingEntity ? value : original;
+    }
+
     /** The default texture Forge's armour texture hook was given, as text: the one of the armour layer. */
     public static String layerTexture(net.minecraft.world.item.ArmorMaterial.Layer layer, boolean inner) {
         return layer.texture(inner).toString();
