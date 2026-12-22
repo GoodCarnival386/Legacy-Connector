@@ -54,6 +54,26 @@ class BlockItem1165RowsTest {
     }
 
     @Test
+    void aStackAwareHarvestOverrideAnswersTheCorrectToolCheck() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;", aware = "(Lnet/minecraft/world/item/ItemStack;" + state + ")Z";
+        ClassNode node = modClass("mod/HeadedTool", "net/minecraft/world/item/Item");
+        for (String desc : List.of("(" + state + ")Z", aware)) {   // the stackless override is declared first
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, desc.equals(aware) ? "canHarvestBlock" : "isCorrectToolForDrops", desc, null, null);
+            m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            m.instructions.add(new InsnNode(Opcodes.IRETURN));
+            m.maxStack = 1;
+            m.maxLocals = 3;
+            node.methods.add(m);
+        }
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom("1.16.5")));
+        List<MethodNode> bridges = node.methods.stream().filter(m -> m.name.equals("isCorrectToolForDrops") && m.desc.equals(aware)).toList();
+        assertEquals(1, bridges.size(), "one method answers 1.21.1's check");
+        assertEquals("mod/HeadedTool.canHarvestBlock" + aware, calls(bridges.get(0)).stream().map(c -> c.owner + "." + c.name + c.desc).reduce("", String::concat));
+    }
+
+    @Test
     void craftingGridMenuFieldIsReadThroughTheHelper() {
         ClassNode node = modClass("mod/GridReader", "java/lang/Object");
         String grid = "net/minecraft/world/inventory/CraftingContainer";
