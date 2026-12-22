@@ -106,10 +106,10 @@ public class World implements IBlockAccess {
         return mcc$get$mapStorage(this).getUniqueDataId(key);
     }
 
-    private final LevelAccessor mcc$level;
+    private final org.kylepitcock.legacyconnector.core.worldgen.RegionRef mcc$level;
 
     protected World(LevelAccessor level) {
-        this.mcc$level = level;
+        this.mcc$level = level == null ? null : new org.kylepitcock.legacyconnector.core.worldgen.RegionRef(level);
         this.isRemote = level != null && level.isClientSide();
     }
 
@@ -158,10 +158,12 @@ public class World implements IBlockAccess {
     }
 
     private LevelAccessor lvl() {
+        if (mcc$level == null) return null;
+        LevelAccessor own = mcc$level.get();
         LevelAccessor region = REGION.get();
-        if (region != null && region != mcc$level && mcc$level instanceof Level full && mcc$fullLevel(region) == full) return region;
-        if (mcc$level instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
-        return mcc$level;
+        if (region != null && region != own && own instanceof Level full && mcc$fullLevel(region) == full) return region;
+        if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
+        return own;
     }
 
     /**
@@ -258,11 +260,11 @@ public class World implements IBlockAccess {
     public boolean mcc$providerFailed;
 
     /**
-     * The view of a world generation region, per thread. Regions live for one generation step; in {@link #VIEWS} (weak keys)
+     * The view of a world generation region, per thread, with its region (the view holds it weakly). Regions live for one generation step; in {@link #VIEWS} (weak keys)
      * they would never be released, because the view holds its region strongly: every region a legacy generator touched,
      * with all its proto chunks, stayed in memory (gigabytes after a few minutes of exploring).
      */
-    private static final ThreadLocal<World> REGION_VIEW = new ThreadLocal<>();
+    private static final ThreadLocal<org.kylepitcock.legacyconnector.core.worldgen.RegionRef.Current<World>> REGION_VIEW = new ThreadLocal<>();
 
     public static World mcc$wrap(LevelAccessor level) {
         if (level == null) return null;
@@ -282,10 +284,10 @@ public class World implements IBlockAccess {
 
     private static World mcc$wrapSlow(LevelAccessor level) {
         if (level instanceof net.minecraft.world.level.WorldGenLevel && !(level instanceof Level)) {
-            World cached = REGION_VIEW.get();
-            if (cached != null && cached.mcc$level == level) return cached;
+            var cached = REGION_VIEW.get();
+            if (cached != null && cached.region() == level) return cached.view();
             World view = new WorldServer(level);
-            REGION_VIEW.set(view);
+            REGION_VIEW.set(new org.kylepitcock.legacyconnector.core.worldgen.RegionRef.Current<>(level, view));
             return view;
         }
         if (org.kylepitcock.legacyconnector.core.VirtualLevels.isVirtual(level)) {

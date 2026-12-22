@@ -148,7 +148,7 @@ public final class PlacementSelfTest1122 {
         final net.minecraft.server.level.ServerPlayer player;
         final BlockPos ground;
         final List<net.minecraft.world.item.Item> items = new ArrayList<>();
-        final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>();
+        final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>(), replaced = new ArrayList<>();
         // the light of what was placed, asked the way the light engine asks it (state and position), beside what the block declared with setLightLevel
         final List<String> emitting = new ArrayList<>();
         int next, placed, lightTimeouts;
@@ -193,7 +193,7 @@ public final class PlacementSelfTest1122 {
             var budget = org.kylepitcock.legacyconnector.core.PlacementBudget.begin(level, MAX_WRITES);
             int written;
             try {
-                String result = place(item, id.toString());
+                String result = place(item, id.toString(), budget);
                 if (result == null) placed++;
                 else failing.add(id + " (" + result + ")");
             } finally {
@@ -217,6 +217,7 @@ public final class PlacementSelfTest1122 {
             if (!finished) LOG.warn("1.12.2 item placement: the server stops after {} of {} items", next, items.size());
             LOG.info("1.12.2 item placement: {} of {} placed ({} only while sneaking: {}; {} only on soil or beside water: {}), failing: {}", placed, items.size(), sneaking.size(),
                     sneaking, onSoil.size(), onSoil, failing);
+            if (!replaced.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) built something and removed their own block: {}", replaced.size(), replaced);
             if (!heavy.isEmpty()) LOG.info("1.12.2 item placement: {} item(s) wrote more than {} blocks and were stopped there: {}", heavy.size(), MAX_WRITES, heavy);
             if (!slow.isEmpty()) LOG.warn("1.12.2 item placement: {} item(s) took longer than {} s: {}", slow.size(), SLOW_NANOS / 1_000_000_000L, slow);
             if (lightTimeouts > 0) LOG.warn("1.12.2 item placement: the light engine did not catch up within {} s, {} time(s)", LIGHT_WAIT_NANOS / 1_000_000_000L, lightTimeouts);
@@ -225,7 +226,7 @@ public final class PlacementSelfTest1122 {
         }
 
         /** Null when the item placed its block, else why not. */
-        private String place(net.minecraft.world.item.Item item, String id) {
+        private String place(net.minecraft.world.item.Item item, String id, org.kylepitcock.legacyconnector.core.PlacementBudget budget) {
             try {
                 // what an earlier item left behind (a hive block's wasps, dropped stacks) would obstruct the placement of the next ones
                 clearEntities(new net.minecraft.world.phys.AABB(ground).inflate(8));
@@ -233,11 +234,17 @@ public final class PlacementSelfTest1122 {
                     level.setBlock(ground.offset(dx, dy, dz), dy == 0 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
                 }
                 player.setPos(ground.getX() - 1.0, ground.getY() + 1, ground.getZ() + 0.5);
+                budget.remember(ground.above());
                 ItemStack stack = new ItemStack(item);
                 player.setItemInHand(InteractionHand.MAIN_HAND, stack);
                 var hit = new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false);
                 InteractionResult r = item.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, hit));
                 boolean there = !level.getBlockState(ground.above()).isAir();
+                if (!there && budget.wroteBeside(ground.above())) {
+                    // the block was placed, built something and left air where it stood (a building's marker): no reason to try again
+                    replaced.add(id);
+                    return null;
+                }
                 if (!there) {
                     // some items place only while sneaking (RS' portable grid opens its GUI otherwise)
                     stack = new ItemStack(item);
