@@ -50,7 +50,9 @@ Refused as copies but one-line forwards by hand: `EntityAnimal.func_110196_bT` (
 - Forge's binary patches need commons-io and commons-compress 1.26 in front on a hand-made class path; the Pack200 unpacker closes `System.out`.
 - 1.4.7 and 1.5.2 Forge ship whole replaced classes, no binary patches: overlay the universal zip's root classes on the client jar and pass that as `--client`.
 - The shim index holds widened classes: "private" has to be read from the old class.
-- `copy_survey.py` calls Gradle; the numbers here came from the same main class run with plain java, so the `copySurvey` task itself has not been run.
+- The numbers here came from the main class run with plain java. The `copySurvey` task was run once through `copy_survey.py` (1.6.4): same verdicts but for the two members of
+  `ChestItemRenderHelper`, which batch18 renamed and implemented in between.
+- An `mcc$get$` accessor for an enum's `$VALUES` makes the enum's own `values()` a phantom read (generateShimIndex): `Vanilla1122.resolveStatic` answers it for every 1.12.2 enum.
 
 ## Written by hand (2026-12-22)
 
