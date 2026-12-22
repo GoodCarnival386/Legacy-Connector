@@ -262,7 +262,8 @@ public final class EventBridge1122 {
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             boolean attack = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent.class);
             boolean hurt = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingHurtEvent.class);
-            if (!attack && !hurt) return;
+            boolean armour = org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.armourHooked(e.getEntity());
+            if (!attack && !hurt && !armour) return;
             var entity = living(e.getEntity());
             if (entity == null) return;
             var source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(e.getSource());
@@ -286,6 +287,11 @@ public final class EventBridge1122 {
                     container.setNewDamage(after);
                     return before > 0.0F ? reduction * (after / before) : 0.0F;
                 });
+            }
+            // after the event, with the same source object: mods leave values on it there that their armour hooks read
+            if (armour) {
+                e.addReductionModifier(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ARMOR, (container, reduction) ->
+                        org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.armour(entity, source, container.getNewDamage(), reduction));
             }
         });
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre e) -> {

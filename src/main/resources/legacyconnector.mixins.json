@@ -41,6 +41,7 @@
     "ServerPlayerDimensionChangeAccess",
     "ExperienceOrbPickupDelay1122Mixin",
     "LivingEntityHurtWindow1122Mixin",
+    "LivingEntitySteps1122Mixin",
     "TagLoaderLegacyBuilderMixin",
     "TagLoaderForgeTagsMixin",
     "TagLoaderLegacyTags1165Mixin",

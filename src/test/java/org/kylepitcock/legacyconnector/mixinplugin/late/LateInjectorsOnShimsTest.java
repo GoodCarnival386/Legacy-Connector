@@ -43,6 +43,23 @@ class LateInjectorsOnShimsTest {
         check(dir, out);
     }
 
+    /** The steps of the living entity a 1.12.2 mod hooks (#717): the hooks fit the legacy class, and the layer knows which steps to run for it. */
+    @Test
+    void theStepsOfTheLivingEntityTakeAModsHooks(@TempDir Path dir) throws Exception {
+        String out = run(dir, LivingStepsRun.class, "steps", "LivingStepsMixin", "plugin.json", "mixinextras.init.mixins.json", MOD_CONFIG);
+        assertTrue(out.contains("walk=true totem=true armour=true update=false only=true fewer=false"), out);
+        ClassNode node = new ClassNode();
+        new ClassReader(Files.readAllBytes(dir.resolve("out.class"))).accept(node, 0);
+        for (String[] step : new String[][] {{"frostWalk", "steps$walk"}, {"checkTotemDeathProtection", "steps$totem"}, {"damageEntity", "steps$armour"}}) {
+            boolean calls = false;
+            for (MethodNode m : node.methods) {
+                if (!m.name.equals(step[0])) continue;
+                for (var i : m.instructions) calls |= i instanceof org.objectweb.asm.tree.MethodInsnNode c && c.name.endsWith(step[1]);
+            }
+            assertTrue(calls, step[0] + " does not call the mod's hook: " + out);
+        }
+    }
+
     private static void check(Path dir, String out) throws Exception {
         assertTrue(out.contains("log=" + EXPECTED), out);
         ClassNode node = new ClassNode();
@@ -59,14 +76,18 @@ class LateInjectorsOnShimsTest {
 
     /** Runs {@link LateMixinRun} in a new JVM; {@code dir/jar} stands for the translated mod's jar. */
     private static String run(Path dir, String... configs) throws Exception {
+        return run(dir, LateMixinRun.class, "mixins", "LateTargetMixin", configs);
+    }
+
+    private static String run(Path dir, Class<?> main, String mixins, String mixinName, String... configs) throws Exception {
         Path jar = dir.resolve("jar");
         put(jar, "META-INF/legacyconnector/provenance.json", "{\"mods\":[{\"id\":\"latefixture\"}]}");
         put(jar, "META-INF/services/org.spongepowered.asm.service.IGlobalPropertyService", FixtureMixinService.Properties.class.getName());
         put(jar, "plugin.json", "{\"package\":\"" + FIXTURE.replace('/', '.') + "none.compat\",\"plugin\":"
                 + "\"org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin\",\"compatibilityLevel\":\"JAVA_21\",\"mixins\":[]}");
-        put(jar, MOD_CONFIG, "{\"package\":\"" + FIXTURE.replace('/', '.') + "mixins\",\"required\":false,\"compatibilityLevel\":\"JAVA_21\","
-                + "\"mixins\":[\"LateTargetMixin\"],\"injectors\":{\"defaultRequire\":0}}");
-        String mixin = FIXTURE + "mixins/LateTargetMixin.class";
+        put(jar, MOD_CONFIG, "{\"package\":\"" + FIXTURE.replace('/', '.') + mixins + "\",\"required\":false,\"compatibilityLevel\":\"JAVA_21\","
+                + "\"mixins\":[\"" + mixinName + "\"],\"injectors\":{\"defaultRequire\":0}}");
+        String mixin = FIXTURE + mixins + "/" + mixinName + ".class";
         try (InputStream in = LateInjectorsOnShimsTest.class.getClassLoader().getResourceAsStream(mixin)) {
             Files.createDirectories(jar.resolve(mixin).getParent());
             Files.write(jar.resolve(mixin), in.readAllBytes());
@@ -76,7 +97,7 @@ class LateInjectorsOnShimsTest {
         String cp = (jar + File.pathSeparator + System.getProperty("java.class.path")).replace('\\', '/');
         Files.writeString(argFile, "-Xmx256m\n-Dmixin.service=" + FixtureMixinService.class.getName() + "\n-cp\n\"" + cp + "\"\n");
         List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "@" + argFile,
-                LateMixinRun.class.getName(), dir.resolve("out.class").toString()));
+                main.getName(), dir.resolve("out.class").toString()));
         command.addAll(List.of(configs));
         Path log = dir.resolve("log.txt");
         Process p = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
