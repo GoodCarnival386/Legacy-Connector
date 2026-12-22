@@ -946,8 +946,15 @@ public final class Gap1201 {
         // who refers to the classes of the jars' data generation packages, read as written (the translator empties the generators that refer to them)
         DatagenReferrers referrers = datagenReferrers(mods);
         List<Path> asWritten = List.copyOf(mods);
-        if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
-        sharedConflicts(mods, asWritten, report.resolveSibling(report.getFileName() + ".conflicts.tsv"));
+        Path conflicts = report.resolveSibling(report.getFileName() + ".conflicts.tsv");
+        if (LoaderFlags.GAP_TRANSLATE.on()) {
+            mods = translated(mods);
+            // the game merges translated jars, which all use the host's names whatever version they were written for
+            sharedConflicts(mods, asWritten, conflicts);
+        } else {
+            // raw jars of two versions name the same member differently (func_/m_ ids): every shared package would read as a conflict no launch has
+            Files.deleteIfExists(conflicts);
+        }
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
         // per jar: its own versions of classes another jar of the set gave first
