@@ -892,7 +892,8 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 TargetRemap.Entry e = TargetRemap.method(f[1], f[2], f[3]);
                 assertNotNull(e, line);
                 String name = e.newName() != null ? e.newName() : TargetRemap.renamed(f[1], f[2]); // name= flag, R rows: the 1.21.1 name of a renamed method
-                assertTrue(McMembers1201.get(f[1]).methods().contains(name + e.newDesc()), "1.21.1 has " + f[1] + "." + name + e.newDesc());
+                assertTrue(McMembers1201.get(f[1]).methods().contains(name + e.newDesc()) || TargetRemap.emulated(f[1], name).contains(e.newDesc()),
+                        "1.21.1 or the layer (E row) has " + f[1] + "." + name + e.newDesc());
                 assertEquals(Type.getArgumentTypes(f[3]).length, e.argMap().size(), "one source per old parameter: " + line);
                 rows++;
             }
@@ -1451,9 +1452,10 @@ class Mixin1201TargetRemapTest implements Opcodes {
         String map = NM + "world/level/saveddata/maps/MapItemSavedData;", player = NM + "world/entity/player/Player;", level = NM + "server/level/ServerLevel;";
         String state = NM + "world/level/block/state/BlockState;", stack = NM + "world/item/ItemStack;", getter = NM + "world/level/BlockGetter;";
         ClassNode n = mixin("m/MapMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
-        MethodNode load = handler(n, "load", "(" + tag + CI + ")V", "load(" + tag + ")V"), lock = handler(n, "lock", "(" + map + CI + ")V", "lockData");
+        handler(n, "load", "(" + tag + CI + ")V", "load(" + tag + ")V");
+        MethodNode lock = handler(n, "lock", "(" + map + CI + ")V", "lockData");
         assertEquals(0, run(n).repair.dropped);
-        assertEquals("lc$load(" + tag + ")V", selector(load));
+        assertEquals("lc$load(" + tag + ")V", selector(find(n, "load$mcc1201")));
         assertTrue(selector(lock).toString().startsWith("lc$lockData"), String.valueOf(selector(lock)));
 
         n = mixin("m/PacketMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
