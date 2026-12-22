@@ -262,3 +262,21 @@ net/minecraft/server/packs/metadata/pack/PackMetadataSectionSerializer	org/kylep
 # BufferVertexConsumer (1.16 IVertexConsumer; Forge 1.18.2-1.20.1 too), the element-by-element vertex writer 1.20.5 dropped: mods' own buffer builders
 # implement it (Building Gadgets' copy-paste preview). The stand-in writes the elements itself; was a 1.16.5 row, which 1.18.2+ jars never passed
 com/mojang/blaze3d/vertex/BufferVertexConsumer	org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165	hand
+# the stray's clothing layer is the skeleton clothing layer with its model and texture (the constructor: mc-calls.tsv)
+net/minecraft/client/renderer/entity/layers/StrayClothingLayer	net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/commands/CommandBuildContext$MissingTagAccessPolicy	org/kylepitcock/legacyconnector/v1_19_2/migrate/MissingTagAccessPolicy1192	hand
+net/minecraft/network/chat/ChatType$BoundNetwork	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyChatTypeBound1192	hand
+com/mojang/blaze3d/audio/OggAudioStream	net/minecraft/client/sounds/JOrbisAudioStream	hand
+net/minecraft/client/gui/screens/achievement/StatsUpdateListener	org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	hand
+net/minecraft/world/level/storage/loot/predicates/MatchTool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	hand
+net/minecraft/world/level/block/grower/OakTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/OakTreeGrower1165	hand
+net/minecraft/world/level/block/grower/BirchTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/BirchTreeGrower1165	hand
+net/minecraft/world/level/block/grower/SpruceTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/SpruceTreeGrower1165	hand
+net/minecraft/world/level/block/grower/JungleTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/JungleTreeGrower1165	hand
+net/minecraft/world/level/block/grower/AcaciaTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/AcaciaTreeGrower1165	hand
+net/minecraft/world/level/block/grower/DarkOakTreeGrower	org/kylepitcock/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	hand
+net/minecraft/world/level/storage/loot/LootPool$Serializer	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootPoolSerializer1165	hand
+# nested classes of a renamed class: a class row does not cover them
+net/minecraft/network/protocol/game/ServerboundResourcePackPacket$Action	net/minecraft/network/protocol/common/ServerboundResourcePackPacket$Action
+net/minecraft/client/gui/screens/LanguageSelectScreen$LanguageSelectionList	net/minecraft/client/gui/screens/options/LanguageSelectScreen$LanguageSelectionList
