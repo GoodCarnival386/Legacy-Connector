@@ -1,8 +1,11 @@
 package org.kylepitcock.legacyconnector.v1_15_2.migrate;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
+import java.lang.reflect.Method;
 import java.util.function.Function;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
@@ -16,24 +19,52 @@ import net.minecraft.world.level.levelgen.feature.configurations.TreeConfigurati
 
 /**
  * Minecraft 1.15's world generation types were built from a deserializer ({@code Function<Dynamic<?>, FC>}, DataFixerUpper 2) where 1.16 takes a
- * {@link Codec}: {@code new Feature<>(NoneFeatureConfiguration::deserialize)}. The deserializer becomes a codec that reads through it (writing a 1.15
- * configuration back is not possible: 1.15 had no serializer for it; configured features in code are never written), and the configurations' static
- * {@code deserialize(Dynamic)} methods read through the 1.16+ codec of the same class.
+ * {@link Codec}: {@code new Feature<>(NoneFeatureConfiguration::deserialize)}. The deserializer becomes a codec that reads through it and writes through the
+ * configuration's own {@code serialize(DynamicOps)} (1.15's interface method; a mod's class still has it) or the {@code CODEC} its class has since 1.16:
+ * the layer writes a structure a mod configured in code as data. The configurations' static {@code deserialize(Dynamic)} methods read through that codec.
  */
 public final class Worldgen1152 {
     private Worldgen1152() {}
 
-    /** A codec reading through a 1.15 deserializer. */
+    /** A codec reading through a 1.15 deserializer; it writes as {@link #write} does. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Codec<?> codec(Function<?, ?> deserializer) {
         Function<Dynamic<?>, Object> read = (Function) deserializer;
-        return Codec.PASSTHROUGH.flatXmap(dynamic -> {
-            try {
-                return DataResult.success(read.apply(dynamic));
-            } catch (RuntimeException e) {
-                return DataResult.error(() -> "1.15 deserializer failed: " + e);
+        return new Codec<Object>() {
+            @Override
+            public <T> DataResult<Pair<Object, T>> decode(DynamicOps<T> ops, T input) {
+                try {
+                    return DataResult.success(Pair.of(read.apply(new Dynamic<>(ops, input)), ops.empty()));
+                } catch (RuntimeException e) {
+                    return DataResult.error(() -> "1.15 deserializer failed: " + e);
+                }
             }
-        }, value -> DataResult.error(() -> "a 1.15 world generation configuration cannot be written: " + value));
+
+            @Override
+            public <T> DataResult<T> encode(Object value, DynamicOps<T> ops, T prefix) {
+                return write(value, ops, prefix);
+            }
+        };
+    }
+
+    /** A 1.15 configuration as data: through its own {@code serialize(DynamicOps)}, else through its class's {@code CODEC}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> DataResult<T> write(Object value, DynamicOps<T> ops, T prefix) {
+        try {
+            for (Method m : value.getClass().getMethods()) {
+                if (!m.getName().equals("serialize") || m.getParameterCount() != 1 || m.getParameterTypes()[0] != DynamicOps.class
+                        || !Dynamic.class.isAssignableFrom(m.getReturnType())) continue;
+                m.setAccessible(true);
+                return Codec.PASSTHROUGH.encode((Dynamic<?>) m.invoke(value, ops), ops, prefix);
+            }
+            if (value.getClass().getField("CODEC").get(null) instanceof Codec codec) return codec.encode(value, ops, prefix);
+        } catch (NoSuchFieldException e) {
+            // told below
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+            return DataResult.error(() -> "a 1.15 world generation configuration cannot be written: " + value + ": " + cause);
+        }
+        return DataResult.error(() -> "a 1.15 world generation configuration cannot be written: " + value);
     }
 
     private static <T> T parse(Codec<T> codec, Dynamic<?> dynamic) {
