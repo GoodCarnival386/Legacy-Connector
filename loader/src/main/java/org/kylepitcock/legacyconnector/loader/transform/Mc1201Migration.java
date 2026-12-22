@@ -2395,9 +2395,20 @@ public final class Mc1201Migration {
                 Boolean alsoBelow = h.implementedBelowInClasses(node.name, d.also(), d.name() + d.desc());
                 if (alsoBelow == null || alsoBelow) continue;
             }
+            if (bridgedAbove(node, h, t, d)) continue;
             node.methods.add(defaultMethod(d));
             c.bridges++;
         }
+    }
+
+    /** An ancestor overrides a legacy method that a bridge row turns into this very method: it has the bridge, or gets it when its own turn comes. */
+    private static boolean bridgedAbove(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Mc1201Tables.Default d) {
+        if (d.requires() == null) return false;
+        for (Bridge b : t.bridges) {
+            if (b.newName().equals(d.name()) && b.newDesc().equals(d.desc()) && b.owner().equals(d.owner())
+                    && h.implementedBelow(node.name, d.owner(), b.oldName() + b.oldDesc())) return true;
+        }
+        return false;
     }
 
     private static boolean declaresConcrete(ClassNode node, String key) {

@@ -359,7 +359,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public boolean isItemDamaged() {
-        return isItemStackDamageable() && getItemDamage() > 0;
+        return isItemStackDamageable() && item.isDamaged(this); // Forge asks the item (default: its damage is above 0)
     }
 
     public boolean hasTagCompound() {
