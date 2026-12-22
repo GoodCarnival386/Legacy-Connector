@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -20,15 +21,35 @@ public final class CompatEnchantments {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MIN_LEVEL = REGISTER.register("min_level",
             () -> DataComponentType.<Integer>builder().persistent(ExtraCodecs.POSITIVE_INT).build());
 
+    /**
+     * Forge's {@code isAllowedOnBooks} answering no: the enchanting table does not put it on a book, but still on the items it takes. 1.21.1's table
+     * has one list for both ({@code #in_enchanting_table}) and offers a book everything on it.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> NOT_ON_BOOKS = REGISTER.register("not_on_books",
+            () -> DataComponentType.<Unit>builder().persistent(Unit.CODEC).build());
+
     private CompatEnchantments() {}
+
+    /** Marks a generated enchantment file as not allowed on books. */
+    public static void writeNotOnBooks(JsonObject enchantment) {
+        effects(enchantment).add("legacyconnector:not_on_books", new JsonObject());
+    }
+
+    public static boolean notOnBooks(Enchantment enchantment) {
+        return NOT_ON_BOOKS.isBound() && enchantment.effects().has(NOT_ON_BOOKS.get());
+    }
+
+    private static JsonObject effects(JsonObject enchantment) {
+        JsonObject effects = enchantment.getAsJsonObject("effects");
+        if (effects == null) enchantment.add("effects", effects = new JsonObject());
+        return effects;
+    }
 
     /** Adds the lowest level to a generated enchantment file. */
     public static void writeMinLevel(JsonObject enchantment, int min, int max) {
         int level = Math.min(min, max);
         if (level <= 1) return;
-        JsonObject effects = enchantment.getAsJsonObject("effects");
-        if (effects == null) enchantment.add("effects", effects = new JsonObject());
-        effects.addProperty("legacyconnector:min_level", level);
+        effects(enchantment).addProperty("legacyconnector:min_level", level);
     }
 
     /** The lowest level of an enchantment; {@code original} for one that does not state it. */
