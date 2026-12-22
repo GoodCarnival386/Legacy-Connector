@@ -26,9 +26,9 @@ MCP names: `McpMappings` chains `mcp_stable:22-1.8.9` under the 1.12.2 names (ex
 ## Bridges and shim classes (second batch)
 
 - `bridge-methods.tsv` (31 rows): hands (`Item.onItemRightClick`, `onItemUse`, `Block.onBlockActivated`, `itemInteractionForEntity`, `EntityLiving.interact`) run the mod's 1.8 method for the main hand only (a `guard` column: the off hand returns PASS/false), the held stack comes from the new `heldPH` token, `boolean` becomes `EnumActionResult`, a returned stack replaces the held one (`Redirects189.rightClickResult`); commands (`processCommand` to `execute`, tab completion, permission), `TileEntity`/`WorldSavedData.writeToNBT` (void to returning the tag), `getDescriptionPacket` to `getUpdatePacket`, `Container.slotClick` (int mode to `ClickType`), `onNeighborBlockChange` to `neighborChanged`, `addCollisionBoxesToList`, block hooks that gained the state (`getMaterial`, `isOpaqueCube`, `isFullCube`, `getBlockHardness`, `getSelectedBoundingBox`, `shouldSideBeRendered`), mob sound names to `SoundEvent`.
-- Shim: `DataWatcher` (facade over `EntityDataManager`, id N is key 100+N; `entity.dataWatcher` is `Redirects189.dataWatcher(entity)`), `ChestGenHooks` and `WeightedRandomChestContent` (1.8 list API; additions are recorded for legacy code, not injected into loot tables), `PlayerInteractEvent.Action` (the `action` field is computed from the 1.12 subclass; `pos`, `face`, `world` read the getters), `LivingHurtEvent.ammount` field rules.
+- Shim: `DataWatcher` (facade over `EntityDataManager`, id N is key 100+N; `entity.dataWatcher` is `Redirects189.dataWatcher(entity)`), `ChestGenHooks` and `WeightedRandomChestContent` (1.8 list API; the additions are an extra pool of the modern loot table of the same structure, `ChestLoot189`), `PlayerInteractEvent.Action` (the `action` field is computed from the 1.12 subclass; `pos`, `face`, `world` read the getters), `LivingHurtEvent.ammount` field rules.
 - `IExtendedEntityProperties` (`Entity.registerExtendedProperties`/`getExtendedProperties`): kept on the entity's legacy view; as in Forge they read and write the entity's own tag, before the entity does, and every load asks them. For players and vanilla entities the tag is the layer's part of the persistent data: the mods' keys are shared there, the vanilla ones (`Health`, `Pos`, ...) are not in it. They are put there right before the entity is written (`core/EntityLegacyData`), so a chunk unload or a mob's dimension change keeps them. A player back from the End keeps the objects; after a death the mod copies them in `PlayerEvent.Clone`. Forge removed the interface on 2016-03-23, early in 1.9.
-- Known gaps of these: 1.12 fires `PlayerInteractEvent` once per hand (a 1.8.9 listener can run twice); mutable block bounds (`setBlockBounds*`) have no row yet; `FluidContainerRegistry`, `FishingHooks`, `BossStatus`, `LongHashMap` are not ported. `getRenderType` is answered by the shim (1 liquid, 2 left to the tile entity renderer, 3 the model, any other number draws nothing). `EntityInteractEvent` is posted once per click, as in 1.8 (`core/EntityClickOnce`).
+- Known gaps of these: 1.12 fires `PlayerInteractEvent` once per hand (a 1.8.9 listener can run twice); mutable block bounds (`setBlockBounds*`) have no row yet; `BossStatus`, `LongHashMap` are not ported. `getRenderType` is answered by the shim (1 liquid, 2 left to the tile entity renderer, 3 the model, any other number draws nothing). `EntityInteractEvent` is posted once per click, as in 1.8 (`core/EntityClickOnce`).
 
 ## Link probe (offline, 2026-12-21; gate ok)
 
@@ -66,7 +66,7 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
 ## Not done (in order)
 
 1. Block bounds (`setBlockBounds`, `setBlockBoundsBasedOnState`, `getBlockBounds*`), `getRenderType`, `Item.getColorFromItemStack`.
-2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, loot injection of `ChestGenHooks`.
+2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids.
    1.8's baked model API works through the 1.12.2 one: `IBakedModel.getFaceQuads`/`getGeneralQuads`/`getFormat`, `IFlexibleBakedModel`, `ISmartBlockModel.handleBlockState`, `ISmartItemModel.handleItemState`, `IModel.bake` and `IModelState.apply` with Guava functions and optionals. A mod that reads the 1.8 display names (`thirdperson`, `firstperson`) itself gets no in-hand transform from them.
 3. `ItemStack` nulls and `stackSize` are the 1.10.2 to 1.11.2 stage's, the 1.9.4 to 1.10.2 rows are the 1.9.4 stage's: until they merge, a 1.8.9 jar gets 1.11.2's tables and the runtime part of those stages only if they have landed.
 4. `tools/dev/verify.sh` suite `mc189` and the picker entry.
@@ -85,6 +85,11 @@ A 1.8 call or override whose shape is gone used to link to a stand-in that did n
 - Equipment by number (`getEquipmentInSlot`, `setCurrentItemOrArmor`, `getCurrentArmor`, `getHeldItem()`) and `getDataWatcher()` also when a mob asks itself: the redirect rows only match calls that name a vanilla class.
 - `GameRegistry.registerItem(item, name, modId)` registers; `EntityPotion` takes 1.8's damage values; a `BiomeDecorator` that overrides `genDecorations(biome)` runs and has `currentWorld` and `randomGenerator`.
 - `GuiAchievements` opens the advancements screen on the mod's page.
+- `FishingHooks`: modern fishing also rolls the fish, junk and treasure mods add. A chest filled from an unchanged `ChestGenHooks` category gets the modern loot table.
+- `EntitySkeleton.setSkeletonType`, `EntityZombie.setVillager`, `EntityHorse.setHorseType`, `EntityGuardian.setElder` (up to 1.10): these kinds are entities of their own now, so a vanilla mob is
+  exchanged for the other kind (`core/EntityKinds`), before it spawns when the mod made it, else by the game's own conversion. The object the mod holds stays valid.
+- `ForgeHooksClient.getArmorTexture`/`getArmorModel` with a slot number; `onDataWatcherUpdate` for the values a mod added; `FluidUtil` answering stacks and booleans, `EntityList` and spawn eggs by old name,
+  `IContainerListener.sendAllContents` with a list, `CreativeTabs.getIconItemDamage`, `BiomeDictionary.Type` as an enum. `FMLMissingMappingsEvent` exists and is never posted, as in the 1.7.10 lane.
 
-Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. `EntityZombie.setVillager` still does nothing (a zombie villager is an entity of its own). A potion made
+Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. A potion made
 after the registry events misses attribute changes added after its constructor.
