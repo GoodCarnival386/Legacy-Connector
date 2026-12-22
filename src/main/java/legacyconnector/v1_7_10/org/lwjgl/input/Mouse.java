@@ -152,12 +152,14 @@ public class Mouse {
         eventButtonState = state;
     }
 
+    // While a screen event is dispatched it is that event which is read, also one without a button (a movement right after a click, in the same
+    // frame): answered with the held click it was handled as a second press or release, which put a picked up item back into its slot.
     public static int getEventButton() {
-        return eventButton == -1 && readBuffer.hasRemaining() ? heldButton : eventButton;
+        return !inScreenEvent && eventButton == -1 && readBuffer.hasRemaining() ? heldButton : eventButton;
     }
 
     public static boolean getEventButtonState() {
-        return eventButton == -1 && readBuffer.hasRemaining() ? heldState : eventButtonState;
+        return !inScreenEvent && eventButton == -1 && readBuffer.hasRemaining() ? heldState : eventButtonState;
     }
 
     /**
