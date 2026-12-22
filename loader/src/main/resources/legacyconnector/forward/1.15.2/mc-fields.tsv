@@ -2,6 +2,16 @@
 # Keys are final host names with the 1.15 descriptor. The tag constants are generated (tools/dev/gen_tag_fields_1152.py).
 # Forge 1.15's Player.REACH_DISTANCE (ForgeMod.REACH_DISTANCE in 1.16) is vanilla's block interaction range now
 net/minecraft/world/entity/player/Player	REACH_DISTANCE	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/minecraft/world/entity/ai/attributes/Attributes.BLOCK_INTERACTION_RANGE	Lnet/minecraft/core/Holder;	value
+# Forge 1.15's PlantType was an enum with capitalised constants (Forge 1.16: a class)
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Plains	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	PLAINS	-	-
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Desert	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	DESERT	-	-
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Beach	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	BEACH	-	-
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Cave	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	CAVE	-	-
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Water	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	WATER	-	-
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Nether	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	NETHER	-	-
+legacyconnector/v1_20_1/net/minecraftforge/common/PlantType	Crop	Llegacyconnector/v1_20_1/net/minecraftforge/common/PlantType;	CROP	-	-
+# 1.15's BLOCK_POS (a BlockPos) is 1.16's ORIGIN (a Vec3); a 1.15 jar's reads and writes convert (Loot1152)
+net/minecraft/world/level/storage/loot/parameters/LootContextParams	BLOCK_POS	Lnet/minecraft/world/level/storage/loot/parameters/LootContextParam;	ORIGIN	-	-
 # BEGIN gen_tag_fields_1152.py (1.15 tag constants were typed Tag; the 1.17.1 stage's rows answer them by name)
 net/minecraft/tags/BlockTags	ACACIA_LOGS	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152.blockField
 net/minecraft/tags/BlockTags	ANVIL	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152.blockField

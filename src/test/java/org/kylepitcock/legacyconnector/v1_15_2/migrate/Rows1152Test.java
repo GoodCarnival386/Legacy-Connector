@@ -50,6 +50,17 @@ class Rows1152Test {
                 }
                 continue;
             }
+            if (f[3].startsWith("=post:")) {
+                // "=post:Class.method": the new result (the row's descriptor) to the old one (a primitive) or to Object (cast after the call)
+                String h = f[3].substring("=post:".length());
+                String c = h.substring(0, h.lastIndexOf('.'));
+                Type oldReturn = Type.getReturnType(desc);
+                boolean primitive = oldReturn.getSort() != Type.OBJECT && oldReturn.getSort() != Type.ARRAY;
+                find(c.contains("/") ? c : PKG + c, h.substring(h.lastIndexOf('.') + 1),
+                        "(" + Type.getReturnType(f[5]).getDescriptor() + ")" + (primitive ? oldReturn.getDescriptor() : "Ljava/lang/Object;"), l);
+                checked++;
+                continue;
+            }
             if (f[3].startsWith("=")) continue;
             String cls = f[3].contains("/") ? f[3] : PKG + f[3];
             if (!cls.startsWith(PKG)) continue;

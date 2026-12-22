@@ -209,4 +209,51 @@ public final class Gui1152 {
         net.minecraft.client.CameraType[] types = net.minecraft.client.CameraType.values();
         options.setCameraType(types[Math.floorMod(view, types.length)]);
     }
+
+    /** Forge 1.15's {@code GuiUtils.drawHoveringText(lines, mouseX, mouseY, screenWidth, screenHeight, maxWidth, font)}: Forge 36's form at the frame's pose. */
+    public static void drawHoveringText(List<String> lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165.drawHoveringText(ItemStack.EMPTY, pose(), components(lines), mouseX, mouseY, screenWidth,
+                screenHeight, maxTextWidth, font);
+    }
+
+    /** {@code GuiUtils.drawHoveringText(stack, lines, ...)}: as above, for the stack (tooltip events see it). */
+    public static void drawHoveringText(ItemStack stack, List<String> lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.gui.Gui1165.drawHoveringText(stack, pose(), components(lines), mouseX, mouseY, screenWidth,
+                screenHeight, maxTextWidth, font);
+    }
+
+    /** Forge 1.15's {@code GuiUtils.drawGradientRect(zLevel, left, top, right, bottom, startColor, endColor)}: vanilla's vertical gradient fill. */
+    public static void drawGradientRect(int zLevel, int left, int top, int right, int bottom, int startColor, int endColor) {
+        GuiGraphics g = graphics();
+        if (g != null) g.fillGradient(left, top, right, bottom, zLevel, startColor, endColor);
+    }
+
+    /** 1.15's {@code RenderTypeLookup.getRenderType(stack)}: 1.16 added whether the item is drawn directly (true: in a GUI or hand, no fabulous sorting). */
+    public static net.minecraft.client.renderer.RenderType itemRenderType(ItemStack stack) {
+        return net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(stack, true);
+    }
+
+    /** 1.15's {@code RenderTypeLookup.getRenderType(state)}: the entity layer a block drawn as an entity uses (1.16: with the direct flag). */
+    public static net.minecraft.client.renderer.RenderType blockRenderType(net.minecraft.world.level.block.state.BlockState state) {
+        return net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state, true);
+    }
+
+    /** 1.15's {@code options.fancyGraphics} (1.16: the graphics mode). */
+    public static boolean fancyGraphics(net.minecraft.client.Options options) {
+        return options.graphicsMode().get() != net.minecraft.client.GraphicsStatus.FAST;
+    }
+
+    public static void setFancyGraphics(net.minecraft.client.Options options, boolean fancy) {
+        options.graphicsMode().set(fancy ? net.minecraft.client.GraphicsStatus.FANCY : net.minecraft.client.GraphicsStatus.FAST);
+    }
+
+    /** 1.15's {@code minecraft.getFontManager()}: no object (1.21.1 keeps it private); its only 1.15 use, {@code get(fontId)}, is {@link #font}. */
+    public static net.minecraft.client.gui.font.FontManager fontManager(net.minecraft.client.Minecraft minecraft) {
+        return null;
+    }
+
+    /** 1.15's {@code fontManager.get(fontId)}: the game's font (1.16 picks the font set per text style; a mod's text keeps the default set). */
+    public static Font font(net.minecraft.client.gui.font.FontManager manager, net.minecraft.resources.ResourceLocation id) {
+        return net.minecraft.client.Minecraft.getInstance().font;
+    }
 }

@@ -48,3 +48,13 @@ com/mojang/datafixers/Dynamic	com/mojang/serialization/Dynamic	hand
 com/mojang/datafixers/OptionalDynamic	com/mojang/serialization/OptionalDynamic	hand
 com/mojang/datafixers/types/DynamicOps	com/mojang/serialization/DynamicOps	hand
 com/mojang/datafixers/types/JsonOps	com/mojang/serialization/JsonOps	hand
+# 1.15's pooled mutable position (try-with-resources): a stand-in, each acquire makes a new one
+net/minecraft/core/BlockPos$PooledMutableBlockPos	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPooledBlockPos1152	hand
+# 1.15's loot serializers (name and class; 1.16: types in a registry): stand-ins over the layer's JSON serializer (Loot1152)
+net/minecraft/world/level/storage/loot/predicates/LootItemCondition$Serializer	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyConditionSerializer1152	hand
+net/minecraft/world/level/storage/loot/functions/LootItemFunction$Serializer	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyFunctionSerializer1152	hand
+net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Serializer	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyConditionalFunctionSerializer1152	hand
+# 1.15's level storage (MCP SaveHandler): a stand-in answering the world's folder
+net/minecraft/world/level/storage/LevelStorage	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelStorage1152	hand
+# 1.15's SitGoal (1.16 SitWhenOrderedToGoal): a stand-in whose wantToSit sets the mob's order
+net/minecraft/world/entity/ai/goal/SitGoal	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySitGoal1152	hand

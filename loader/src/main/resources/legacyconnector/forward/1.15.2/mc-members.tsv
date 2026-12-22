@@ -17,6 +17,8 @@ net/minecraft/core/Direction	getRandomFace	(Ljava/util/Random;)Lnet/minecraft/co
 net/minecraft/world/entity/ai/attributes/Attribute	getName	()Ljava/lang/String;	getDescriptionId	hand
 net/minecraft/server/level/ServerLevel	getDimensionSpecificSpawn	()Lnet/minecraft/core/BlockPos;	getSharedSpawnPos	hand
 net/minecraft/world/entity/ai/attributes/AttributeMap	addAttributeModifiers	(Lcom/google/common/collect/Multimap;)V	addTransientAttributeModifiers	hand
+# 1.15's {M, L} UUID compound is kept (createUUIDTag/loadUUIDTag rows): 1.16's loadUUID reads another format
+net/minecraft/nbt/NbtUtils	loadUUIDTag	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/UUID;	loadUUIDTag	hand
 # BEGIN gen_member_renames_1152.py (SRG ids both versions have under another name; --work dwork)
 com/mojang/blaze3d/vertex/BreakingTextureGenerator	normalPose	:Lorg/joml/Matrix3f;	normalInversePose	gen
 com/mojang/realmsclient/RealmsMainScreen	realmsDataFetcher	:Lcom/mojang/realmsclient/gui/RealmsDataFetcher;	REALMS_DATA_FETCHER	gen
@@ -70,7 +72,6 @@ net/minecraft/gametest/framework/GameTestInfo	getTestPos	()Lnet/minecraft/core/B
 net/minecraft/gametest/framework/GameTestInfo	testPos	:Lnet/minecraft/core/BlockPos;	structureBlockPos	gen
 net/minecraft/gametest/framework/MultipleTestTracker	add	(Lnet/minecraft/gametest/framework/GameTestInfo;)V	addTestToTrack	gen
 net/minecraft/gametest/framework/StructureUtils	createStructureBoundingBox	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	getStructureBoundingBox	gen
-net/minecraft/nbt/NbtUtils	loadUUIDTag	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/UUID;	loadUUID	gen
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleSetEquippedItem	(Lnet/minecraft/network/protocol/game/ClientboundSetEquippedItemPacket;)V	handleSetEquipment	gen
 net/minecraft/network/protocol/game/DebugMobNameGenerator	getMobName	(Ljava/util/UUID;)Ljava/lang/String;	getEntityName	gen
 net/minecraft/network/protocol/game/ServerGamePacketListener	handleRecipeBookUpdatePacket	(Lnet/minecraft/network/protocol/game/ServerboundRecipeBookUpdatePacket;)V	handleRecipeBookSeenRecipePacket	gen
