@@ -121,7 +121,7 @@ final class LibraryMixinFit1201 {
             String pkg = NativeClasses1201.packagePrefix(target, 4);
             String sibling = pkg == null ? null : MOVED.get(pkg);
             if (sibling == null || Mc1201Tables.ofFallbackLibrary(target) || h.knows(target)) return null;
-            if (Boolean.TRUE.equals(NativeClasses1201.presence(target)) || !Boolean.TRUE.equals(NativeClasses1201.presence(sibling))) return null;
+            if (Boolean.TRUE.equals(NativeClasses1201.presence(target)) || !NativeClasses1201.inLibraryPackage(sibling)) return null;
         }
         return targets.isEmpty() ? null : targets.get(0);
     }

@@ -30,7 +30,7 @@ class SodiumRenderRows1201Test {
     void a1201ModReachesTheRealChunkRenderer() {
         var classes = Mc1201Tables.forSource("1.20.1").classes;
         for (String c : List.of("render/SodiumWorldRenderer", "render/chunk/RenderSection", "render/chunk/RenderSectionManager",
-                "render/chunk/DefaultChunkRenderer", "render/chunk/shader/ChunkShaderInterface", "gl/shader/ShaderLoader", "gl/device/CommandList", "gl/device/GLRenderDevice$ImmediateCommandList")) {
+                "render/chunk/DefaultChunkRenderer", "render/chunk/shader/ChunkShaderInterface", "gl/shader/ShaderLoader", "gl/device/CommandList", "gl/device/GLRenderDevice$ImmediateCommandList", "gui/screen/ConfigCorruptedScreen", "render/chunk/compile/pipeline/BlockRenderer")) {
             assertEquals(NEW + c, classes.get(OLD + c), c);
         }
     }
