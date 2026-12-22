@@ -82,6 +82,43 @@ class DimensionMixins1165Test {
         assertEquals(List.of("defaultDimensions"), node.methods.get(2).visibleAnnotations.get(0).values.get(1));
     }
 
+    @Test
+    void aHookOfThe116ServerConstructorFollowsItOntoTheWorldStem() {
+        // Oh The Biomes You'll Go adds its features to every biome at the end of the server's constructor, and reads none of its parameters
+        String server = "net/minecraft/server/MinecraftServer";
+        String old = "Ljava/lang/Thread;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;"
+                + "Lnet/minecraft/world/level/storage/WorldData;Lnet/minecraft/server/packs/repository/PackRepository;Ljava/net/Proxy;Lcom/mojang/datafixers/DataFixer;"
+                + "Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165;Lcom/mojang/authlib/minecraft/MinecraftSessionService;"
+                + "Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lnet/minecraft/server/level/progress/ChunkProgressListenerFactory;";
+        ClassNode node = ae2Shape();
+        node.name = "test/MinecraftServerMixin";
+        node.superName = "java/lang/Object";
+        node.version = Opcodes.V17;
+        node.invisibleAnnotations.get(0).values.set(1, new ArrayList<>(List.of(Type.getObjectType(server))));
+        node.methods.clear();
+        // a selector keeps the name of a class the layer replaces with one of its own; the handler is already moved
+        MethodNode hook = inject("addFeatures", "(" + old + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V",
+                "<init>(" + old.replace("org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165", "net/minecraft/server/ServerResources") + ")V");
+        hook.access = Opcodes.ACC_PRIVATE;
+        hook.instructions.clear();
+        // reads its world data, so the handler keeps its parameters and a wrapper hands them over
+        hook.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 4));
+        hook.instructions.add(new InsnNode(Opcodes.POP));
+        hook.instructions.add(new InsnNode(Opcodes.RETURN));
+        hook.maxLocals = 14;
+        hook.maxStack = 1;
+        node.methods.add(hook);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(node, java.util.Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.16.5"), st);
+        assertEquals(0, st.repair.dropped);
+        MethodNode wrapper = node.methods.stream().filter(m -> m != hook).findFirst().orElseThrow();
+        assertTrue(wrapper.desc.startsWith("(Ljava/lang/Thread;Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;"
+                + "Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/WorldStem;"), wrapper.desc);
+        List<String> calls = new ArrayList<>();
+        for (var in : wrapper.instructions) if (in instanceof MethodInsnNode c) calls.add(c.name);
+        assertEquals(List.of("registriesOf", "worldDataOf", "resourcesOf", "sessionServiceOf", "profilesOf", "profileCacheOf", "addFeatures"), calls);
+    }
+
     /** BYG 1.3.5's shape: the head of both generator methods, selected by name only. */
     @Test
     void theGeneratorHooksOfTheNetherAndTheEndMoveOntoTheStandIns() {
