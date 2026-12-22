@@ -560,4 +560,30 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
             assertEquals(shape.equals("writer gone"), st.repair.notes.stream().anyMatch(s -> s.contains(".draw(") && s.contains("reads the field seen, set by store")), shape);
         }
     }
+
+    /** The game calls the longer overloads: a view a mod holds still, a camera roll and a tooltip background hooked in the short ones never showed. */
+    @Test
+    void hooksInTheCameraAndTooltipOverloadsTheGameNoLongerCallsFollowTheCalledOnes() {
+        ClassNode n = mixin("m/CameraMixin", "net/minecraft/client/Camera");
+        MethodNode hold = handler(n, "hold", "(FF" + CALLBACK + ")V", INJECT, "setRotation", null, "at", new ArrayList<Object>(List.of(at("HEAD", null))), "cancellable", true);
+        MethodNode roll = handler(n, "roll", "(F)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "setRotation",
+                at("INVOKE", "Lorg/joml/Quaternionf;rotationYXZ(FFF)Lorg/joml/Quaternionf;"), "index", 2);
+        String painter = "Lnet/minecraft/client/gui/GuiGraphics;";
+        ClassNode t = mixin("m/TooltipMixin", "net/minecraft/client/gui/screens/inventory/tooltip/TooltipRenderUtil");
+        MethodNode fill = handler(t, "fill", "(" + painter + "IIIIII" + CALLBACK + ")V", INJECT, "renderRectangle", null, "at", new ArrayList<Object>(List.of(at("HEAD", null))));
+        fill.access |= ACC_STATIC;
+        for (MethodNode m : List.of(hold, fill)) {
+            m.instructions.clear();
+            m.instructions.add(new InsnNode(RETURN));
+        }
+        Mixin1201.Stats camera = run(n), tooltip = run(t);
+        assertEquals(0, camera.repair.dropped + tooltip.repair.dropped, camera.repair.notes + " " + tooltip.repair.notes);
+        assertEquals("setRotation(FFF)V", selector(roll.invisibleAnnotations.get(0)));
+        for (ClassNode c : List.of(n, t)) {
+            MethodNode hook = c.methods.stream().filter(m -> m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+            String args = c == n ? "FFF" : painter + "IIIIIII";
+            assertEquals((c == n ? "setRotation(" : "renderRectangle(") + args + ")V", selector(hook.invisibleAnnotations.stream().filter(a -> a.desc.equals(INJECT)).findFirst().orElseThrow()));
+            assertEquals("(" + args + CALLBACK + ")V", hook.desc);
+        }
+    }
 }
