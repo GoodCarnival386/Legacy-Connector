@@ -155,9 +155,9 @@ public final class Forge1201Runtime {
         // enchantments legacy code looked up while mods loaded: the ids this world lacks are reported as losses
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) ->
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.reportUnresolved());
-        // Forge 1.19.2/1.20.1 code that rewrote every item's enchantment level answers (IForgeItem defaults): NeoForge's level event runs it
         // a Forge 36 tool whose harvest level depends on the stack: its own getHarvestLevel decides
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_16_5.migrate.Harvest1165::onHarvestCheck);
+        // Forge 1.19.2/1.20.1 code that rewrote every item's enchantment level answers (IForgeItem defaults): NeoForge's level event runs it
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantLevelHooks::onGetLevel);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.compat.ForgeItemDelegates1201.install());
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_16_5.compat.ToolInfusionLevels1165.install());
