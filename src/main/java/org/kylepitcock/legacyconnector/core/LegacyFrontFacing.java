@@ -38,6 +38,22 @@ public final class LegacyFrontFacing {
         return south && !north ? Direction.NORTH : Direction.SOUTH;
     }
 
+    /**
+     * Beta to 1.12.2: the facing of a double chest. South (or east when it lies along z) unless the other half already faces the opposite way or a wall stands
+     * behind either half with both front sides open.
+     *
+     * @param join from one half to the other
+     * @param neighbour the facing of the half that stood there before
+     * @param solid whether a solid block stands beside either half on the side
+     */
+    public static Direction ofPair(Direction join, Direction neighbour, Predicate<Direction> solid) {
+        Direction usual = join.getAxis() == Axis.X ? Direction.SOUTH : Direction.EAST, other = usual.getOpposite();
+        boolean behind = solid.test(other), before = solid.test(usual);
+        if (behind && !before) return usual;
+        if (before && !behind) return other;
+        return neighbour == other ? other : usual;
+    }
+
     /** 1.8 to 1.12.2: the written facing, turned round when it points into a wall and the other side is open. */
     public static Direction outOfWall(Direction facing, Predicate<Direction> solid) {
         return facing.getAxis() != Axis.Y && solid.test(facing) && !solid.test(facing.getOpposite()) ? facing.getOpposite() : facing;
@@ -62,12 +78,14 @@ public final class LegacyFrontFacing {
     /** A write that waited for its chunk, with the walls that stand there now. */
     public static BlockState settle(LevelReader level, BlockPos pos, BlockState state, boolean ignoreWritten) {
         if (!state.hasBlockEntity()) return state;
-        Predicate<Direction> solid = side -> {
-            BlockPos at = pos.relative(side);
-            return level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
-        };
+        Predicate<Direction> solid = side -> solidAt(level, pos.relative(side));
         if (ignoreWritten) return ignoringWritten(state, solid);
         return level.getBlockState(pos).is(state.getBlock()) ? state : keepingWritten(state, solid);
+    }
+
+    /** Whether a block the front turns away from stands there; false where it cannot be read. */
+    public static boolean solidAt(LevelReader level, BlockPos at) {
+        return level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
     }
 
     private static BlockState turned(BlockState state, Direction facing) {

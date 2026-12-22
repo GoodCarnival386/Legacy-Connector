@@ -918,6 +918,7 @@ public class World implements IBlockAccess {
      * A write of a populator past its generation region (not the deep pass, which writes below 0 only) is placed when that chunk
      * is loaded: 1.7.10 generated the chunk on the spot (Witchery's Torment mazes span four chunks from chunk 0, 0).
      */
+    /** @param meta the metadata of a metadata write (state null); -2 for a torch written with a direction or as standing, which keeps it */
     private void deferOutsideRegion(BlockPos p, BlockState state, int meta) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion r) || inDeepPass() && p.getY() >= deepCross()) return;
         // The shifted pass keeps ore writes only ({@link #mcc$splitDrops}), but past the region the block it would replace is unknown, so that
@@ -927,7 +928,7 @@ public class World implements IBlockAccess {
         // shifted run, each copy a fixed distance lower and cut off at the region's edge.
         if (shiftedPass() && (state == null || state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock
                 || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || !mcc$oreLike(state))) return;
-        Runnable write = state != null ? () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, true)
+        Runnable write = state != null ? () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, meta != -2)
                 : () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
         // part of what the generator run builds (a locatable legacy structure, LegacyGeneratorStructures)
         org.kylepitcock.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
@@ -1031,7 +1032,7 @@ public class World implements IBlockAccess {
             // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
             if (genDeep) mcc$deepRefused(p, state);
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(genDeep ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_DEEP_BAND : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
-            deferOutsideRegion(p, state, -1);
+            deferOutsideRegion(p, state, meta == 0 || !org.kylepitcock.legacyconnector.core.LegacyTorchSupport.standing(state) ? -1 : -2);
             return false;
         }
         if (mcc$splitDrops(x, y, z, p, state)) { // ore split between the normal and the deep pass
@@ -1115,6 +1116,14 @@ public class World implements IBlockAccess {
      * tick there, a mod's crystal takes the side it grows from, a mod's placeholder block replaces itself. A generation region
      * calls nothing, so it runs here for fluids and for mod blocks that have their own.
      */
+    /** A mod's furnace, dispenser or chest whose write waited for its chunk and is placed while that chunk generates: turned as in {@code setBlock}. */
+    public static void mcc$deferredFrontAdded(LevelAccessor region, BlockPos p, BlockState placed) {
+        Block block = placed.hasBlockEntity() ? BlockBridge.rawLegacyBlock(placed) : null;
+        if (block == null || block.mcc$vanilla != null || !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
+                || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest)) return;
+        mcc$wrap(region).mcc$generatedBlockAdded(block, p.getX(), p.getY(), p.getZ());
+    }
+
     private void mcc$generatedBlockAdded(Block block, int x, int y, int z) {
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
@@ -1143,7 +1152,7 @@ public class World implements IBlockAccess {
         if (level.getBlockState(p) == state) return state; // the block and metadata already there: 1.7.10 did nothing
         return org.kylepitcock.legacyconnector.core.LegacyFrontFacing.ignoringWritten(state, side -> {
             BlockPos at = p.relative(side);
-            return !outsideRegion(at) && level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
+            return !outsideRegion(at) && org.kylepitcock.legacyconnector.core.LegacyFrontFacing.solidAt(level, at);
         });
     }
 
@@ -1164,7 +1173,8 @@ public class World implements IBlockAccess {
     private BlockState mcc$pairChests(BlockPos p, BlockState state, int flags) {
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
         try {
-            var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, this::mcc$readForPairing);
+            var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, this::mcc$readForPairing,
+                    at -> !outsideRegion(at) && org.kylepitcock.legacyconnector.core.LegacyFrontFacing.solidAt(lvl(), at));
             if (joined == null) return state;
             mcc$writePartner(joined, flags);
             return joined.self();

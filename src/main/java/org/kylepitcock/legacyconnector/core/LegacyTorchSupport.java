@@ -23,6 +23,12 @@ public final class LegacyTorchSupport {
         return state.is(Blocks.TORCH) || state.is(Blocks.REDSTONE_TORCH);
     }
 
+    /** @param noDirection the torch was written with metadata 0 by a mod of 1.7.10 or older: it takes a wall even where it could stand */
+    public static BlockState settle(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state, boolean noDirection) {
+        if (!noDirection) return settle(level, pos, state);
+        return attach(state, pos, (at, side) -> level.hasChunkAt(at) && level.getBlockState(at).isFaceSturdy(level, at, side));
+    }
+
     /** A torch whose write waited for its chunk: when it stands on nothing it had no direction, and its walls can be read only now. */
     public static BlockState settle(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         if (!standing(state) || state.canSurvive(level, pos)) return state;

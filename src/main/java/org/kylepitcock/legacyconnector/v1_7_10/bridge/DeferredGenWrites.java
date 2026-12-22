@@ -91,14 +91,14 @@ public final class DeferredGenWrites {
         return m.keySet().stream().mapToLong(Long::longValue).toArray();
     }
 
-    /** {@code meta} of a block write whose facing comes from the walls (Beta to 1.7.10, LegacyFrontFacing); a write restored from disk loses it. */
+    /** {@code meta} of a block write whose direction comes from the walls (1.7.10 and older: LegacyFrontFacing, LegacyTorchSupport); a write restored from disk loses it. */
     private static final int FROM_WALLS = -2;
 
     public static void block(ServerLevel level, BlockPos pos, BlockState state) {
         block(level, pos, state, false);
     }
 
-    /** @param fromWalls whether the block is written under 1.7.10's rules, which ignored the written facing of furnaces, dispensers and chests */
+    /** @param fromWalls whether 1.7.10 took the block's direction from the walls: any furnace, dispenser or chest, and a torch with metadata 0 */
     public static void block(ServerLevel level, BlockPos pos, BlockState state, boolean fromWalls) {
         BlockPos key = pos.immutable();
         // writing the block that is already waiting there changes nothing and must not use up the queue's room: cave carvers line their
@@ -595,11 +595,11 @@ public final class DeferredGenWrites {
                     Map<BlockPos, BlockState> states = STATES.get(level);
                     if (states != null) states.remove(w.pos, w.state);
                     BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true);
-                    placed = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(region, w.pos, placed);
-                    placed = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(region, w.pos, placed, w.meta == FROM_WALLS);
+                    placed = settle(region, w, placed);
                     if (region.setBlock(w.pos, placed, 2)) {
                         refreshShapes(region, w.pos);
                         if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, w.pos, placed);
+                        if (w.meta == FROM_WALLS) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, w.pos, placed);
                     }
                 } else {
                     BlockState current = region.getBlockState(w.pos);
@@ -611,6 +611,18 @@ public final class DeferredGenWrites {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
             }
         }
+    }
+
+    /** Torches, fronts and double chests take their direction from the blocks around them, which can be read only now. */
+    private static BlockState settle(net.minecraft.world.level.LevelAccessor level, Write w, BlockState state) {
+        state = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(level, w.pos, state, w.meta == FROM_WALLS);
+        state = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(level, w.pos, state, w.meta == FROM_WALLS);
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
+        var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(w.pos, state, at -> level.hasChunkAt(at) ? level.getBlockState(at) : null,
+                at -> org.kylepitcock.legacyconnector.core.LegacyFrontFacing.solidAt(level, at));
+        if (joined == null) return state;
+        level.setBlock(joined.partnerPos(), joined.partner(), WRITE_FLAGS & ~1 | 16);
+        return joined.self();
     }
 
     /** Whether the block this attach write was made for has been replaced by another one since; else it is used up now. */
@@ -653,8 +665,7 @@ public final class DeferredGenWrites {
                     if (states != null) states.remove(w.pos, w.state);
                     BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true);
                     if (!w.intercepted) {
-                        placed = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(level, w.pos, placed);
-                        placed = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(level, w.pos, placed, w.meta == FROM_WALLS);
+                        placed = settle(level, w, placed);
                     }
                     if(w.intercepted)org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,w.pos,placed,WRITE_FLAGS,512);
                     else level.setBlock(w.pos, placed, WRITE_FLAGS);

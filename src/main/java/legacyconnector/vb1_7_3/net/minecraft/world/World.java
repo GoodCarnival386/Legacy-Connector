@@ -446,9 +446,11 @@ public class World implements BlockView {
     private void chestChanged(BlockPos pos){
         java.util.function.Function<BlockPos,BlockState> read=p->state(p.getX(),p.getY(),p.getZ());
         java.util.function.BiConsumer<BlockPos,BlockState> write=this::writeChestState;
-        org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos,read,write);
+        java.util.function.Predicate<BlockPos> solid=p->!org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,p)
+                &&state(p.getX(),p.getY(),p.getZ()).isSolidRender(mcc$access(),p);
+        org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos,read,write,solid);
         for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
-            org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos.relative(side),read,write);
+            org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos.relative(side),read,write,solid);
     }
     private void writeChestState(BlockPos pos,BlockState state){
         if(org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,pos,state))return;

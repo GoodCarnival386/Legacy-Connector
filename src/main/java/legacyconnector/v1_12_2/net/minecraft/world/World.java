@@ -879,7 +879,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (level.getBlockState(p).is(state.getBlock())) return state; // onBlockAdded ran only when the block changed
         return org.kylepitcock.legacyconnector.core.LegacyFrontFacing.keepingWritten(state, side -> {
             var at = p.relative(side);
-            return !outsideRegion(at) && level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
+            return !outsideRegion(at) && org.kylepitcock.legacyconnector.core.LegacyFrontFacing.solidAt(level, at);
         });
     }
 
@@ -950,7 +950,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      */
     private BlockState joinChest(net.minecraft.core.BlockPos p, BlockState state, int flags) {
         if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
-        var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, q -> outsideRegion(q) ? null : acc().getBlockState(q));
+        var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, q -> outsideRegion(q) ? null : acc().getBlockState(q),
+                q -> !outsideRegion(q) && org.kylepitcock.legacyconnector.core.LegacyFrontFacing.solidAt(acc(), q));
         if (joined == null) return state;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(joined.partnerPos(), joined.partner(), 2);
         else acc().setBlock(joined.partnerPos(), joined.partner(), (flags & ~1) | 2 | 16);
