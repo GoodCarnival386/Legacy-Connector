@@ -114,4 +114,24 @@ class InheritedOverride1201Test implements Opcodes {
         Mixin1201.Stats st = run(n);
         assertTrue(st.addedNodes.isEmpty(), "no override of a final method");
     }
+
+    @Test
+    void headHookOfTheOldSpawnListLandsInAnOverrideOfTheNewOne() {
+        // a 1.16 structure-mob hook: HEAD of NoiseChunkGenerator.getMobsAt(Biome, ...) -> List; 1.21.1's noise generator only inherits
+        // ChunkGenerator.getMobsAt(Holder, ...) -> WeightedRandomList. The M row retypes the injection, the override holds it.
+        String gen = "net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator";
+        String rest = "Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/core/BlockPos;";
+        String oldDesc = "(Lnet/minecraft/world/level/biome/Biome;" + rest + ")Ljava/util/List;";
+        String newDesc = "(Lnet/minecraft/core/Holder;" + rest + ")Lnet/minecraft/util/random/WeightedRandomList;";
+        ClassNode n = mixin("m/SpawnMixin", gen);
+        MethodNode h = handler(n, "(Lnet/minecraft/world/level/biome/Biome;" + rest + CIR + ")V");
+        h.name = "structureMobs";
+        inject(h, "getMobsAt" + oldDesc, "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped + " " + st.repair.notes);
+        boolean override = false;
+        for (ClassNode added : st.addedNodes)
+            for (MethodNode m : added.methods) override |= m.name.equals("getMobsAt") && m.desc.equals(newDesc);
+        assertTrue(override, "an override of getMobsAt" + newDesc + " in " + st.addedClasses + " " + st.repair.notes);
+    }
 }

@@ -1851,6 +1851,28 @@ public final class InjectionRepair {
         return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
     }
 
+    /**
+     * An {@code @Inject} at the edges of an old signature that an M row (no {@code name=}) retypes, into a class that only inherits the new one: the
+     * injection follows the row (its wrapper handler rebuilds the old arguments and return value) and the class gets the override that calls the inherited
+     * method ({@link #INHERITED_OVERRIDES}). Null when no row fits the handler, the new method is not inherited there, or it cannot be overridden.
+     */
+    private static Outcome inheritedByRow(HostIndex idx, MethodNode handler, String owner, String prefix, String name, String old, HostIndex.Lookup lk,
+            AnnotationNode a) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0 || hasLocalsCapture(a)) return null;
+        List<Type> captured = new ArrayList<>(Arrays.asList(ha).subList(0, cb));
+        boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
+        TargetRemap.Entry re = TargetRemap.method(owner, name, old, idx.allSupers(owner));
+        if (re == null || re.newName() != null || !lk.chain().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
+                || captured.size() > re.argMap().size()
+                || !(re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))) return null;
+        String from = idx.overridableFrom(owner, name, re.newDesc());
+        if (from == null) return null;
+        INHERITED_OVERRIDES.put(a, owner + "." + name + re.newDesc() + "\t" + from);
+        return Outcome.remap(prefix + name + re.newDesc(), re);
+    }
+
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
@@ -1876,6 +1898,11 @@ public final class InjectionRepair {
                     INHERITED_OVERRIDES.put(a, owner + "." + name + d + "\t" + from);
                     return Outcome.KEEP;
                 }
+                // the same, for an old signature an M row of the same name retypes (1.16 getMobsAt(Biome) -> List is getMobsAt(Holder) ->
+                // WeightedRandomList, which 1.21.1's noise generator only inherits): the row's wrapper handler lands in the override of the new one
+                Outcome retyped = INJECT.equals(injector) && d != null && !lk.chain().contains(d) && atEdges(a) && TargetRemap.emulated(owner, name).isEmpty()
+                        ? inheritedByRow(idx, handler, owner, prefix, name, d, lk, a) : null;
+                if (retyped != null) return retyped;
                 if (TargetRemap.emulated(owner, name).isEmpty())
                     return Outcome.silent(owner.replace('/', '.') + " only inherits " + name + " (Mixin injects only into methods a class declares"
                             + (INJECT.equals(injector) && atEdges(a) && d != null && lk.chain().contains(d) ? "; the inherited one is final, static or not visible there" : "")

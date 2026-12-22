@@ -371,6 +371,24 @@ public final class MixinTargetCompat {
         return potion == null ? null : potion.value();
     }
 
+    /** 1.16-1.18.1 passed a {@code Biome}, 1.18.2+ pass its holder ({@code ChunkGenerator.getMobsAt}). */
+    public static net.minecraft.world.level.biome.Biome biomeOf(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return biome == null ? null : biome.value();
+    }
+
+    /** 1.21.1's spawn list ({@code WeightedRandomList}) as the plain list 1.16 {@code getMobsAt} returned (null stays null: no value yet at HEAD). */
+    public static Object spawnsAsList(Object spawns) {
+        return spawns instanceof net.minecraft.util.random.WeightedRandomList<?> w ? w.unwrap() : spawns;
+    }
+
+    /** The handler's plain spawn list back as 1.21.1's weighted list (entries that are not spawner data are left out: the list holds nothing else). */
+    public static Object listAsSpawns(Object list, Object original) {
+        if (!(list instanceof java.util.List<?> l)) return list;
+        java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> out = new java.util.ArrayList<>(l.size());
+        for (Object o : l) if (o instanceof net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData d) out.add(d);
+        return net.minecraft.util.random.WeightedRandomList.create(out);
+    }
+
     /** 1.20.1 passed a {@code MobEffect}, 1.21.1 passes its holder. */
     public static net.minecraft.world.effect.MobEffect effectOf(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
         return effect.value();
