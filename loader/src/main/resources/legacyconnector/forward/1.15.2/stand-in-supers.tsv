@@ -63,3 +63,6 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagValues1152	org/kylepitc
 # layered texture, collision box event
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLayeredTexture1152	net/minecraft/client/renderer/texture/AbstractTexture
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCollisionBoxes1152	net/neoforged/neoforge/event/level/LevelEvent
+# translations by key, music kinds
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLocale1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMusic1152	java/lang/Enum

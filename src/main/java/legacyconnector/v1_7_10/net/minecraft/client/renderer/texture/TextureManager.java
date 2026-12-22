@@ -53,7 +53,8 @@ public class TextureManager implements ITickable {
         }
         bindTexture(org.kylepitcock.legacyconnector.v1_6_4.bridge.Textures152.location(path));
         // a 1.4.7 index sheet: tessellator UVs are tile positions of this image, not atlas UVs (IsbrhQuads maps them to the cut tiles)
-        if (path != null && path.indexOf(':') < 0 && path.endsWith(".png")) RenderContext.setSheet(path);
+        if (path != null && path.indexOf(':') < 0 && path.endsWith(".png")
+                && !org.kylepitcock.legacyconnector.v1_6_4.bridge.Textures152.boundAsAtlas(path)) RenderContext.setSheet(path);
     }
 
     /** The last path given to {@code bindTexture(String)} or {@code getTexture(String)} (Animations147 learns an animated tile's sheet from it). */
