@@ -44,3 +44,5 @@ net/minecraftforge/client/model/ItemLayerModel	org/kylepitcock/legacyconnector/v
 net/minecraftforge/client/model/pipeline/UnpackedBakedQuad	org/kylepitcock/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144	hand
 net/minecraftforge/client/model/pipeline/UnpackedBakedQuad$Builder	org/kylepitcock/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144$Builder	hand
 net/minecraftforge/client/model/animation/TileEntityRendererFast	org/kylepitcock/legacyconnector/v1_14_4/client/FastRenderer1144	hand
+net/minecraftforge/client/event/RenderLivingEvent$Specials	org/kylepitcock/legacyconnector/v1_14_4/migrate/Specials1144	hand
+net/minecraftforge/client/event/RenderLivingEvent$Specials$Pre	org/kylepitcock/legacyconnector/v1_14_4/migrate/Specials1144$Pre	hand

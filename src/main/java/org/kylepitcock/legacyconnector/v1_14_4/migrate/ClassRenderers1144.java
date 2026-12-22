@@ -31,11 +31,34 @@ public final class ClassRenderers1144 {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, EntityJoinLevelEvent.class, ClassRenderers1144::joined);
     }
 
+    private static final Map<Class<?>, EntityType<?>> TYPES = new ConcurrentHashMap<>();
+
+    /** The type of the entities of exactly that class: the game's own by the declarations in {@code EntityType}, a mod's once one was in the client's level; or null. */
+    static EntityType<?> typeOf(Class<?> entityClass) {
+        if (!TYPES.containsKey(entityClass)) declared();
+        return TYPES.get(entityClass);
+    }
+
+    /** {@code public static final EntityType<Pig> PIG}: the class is in the field's generic signature. */
+    private static synchronized void declared() {
+        if (TYPES.containsKey(net.minecraft.world.entity.animal.Pig.class)) return;
+        for (java.lang.reflect.Field f : EntityType.class.getFields()) {
+            if (f.getType() != EntityType.class || !(f.getGenericType() instanceof java.lang.reflect.ParameterizedType t)
+                    || !(t.getActualTypeArguments()[0] instanceof Class<?> c)) continue;
+            try {
+                TYPES.putIfAbsent(c, (EntityType<?>) f.get(null));
+            } catch (IllegalAccessException e) {
+                // public fields only
+            }
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void joined(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide()) return;
         Entity entity = event.getEntity();
         if (!SEEN.add(entity.getType())) return;
+        TYPES.put(entity.getClass(), entity.getType());
         IRenderFactory1165<?> factory = find(BY_CLASS, entity.getClass());
         if (factory != null) RenderingRegistry1165.registerEntityRenderingHandler((EntityType) entity.getType(), (IRenderFactory1165) factory);
     }
