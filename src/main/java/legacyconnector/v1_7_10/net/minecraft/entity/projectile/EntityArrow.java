@@ -62,7 +62,7 @@ public class EntityArrow extends Entity implements IProjectile {
         var a = e.mcc$vanilla();
         if (a == null) return;
         var pickup = a.pickup; // a modern arrow given a player as its owner becomes one players can pick up; writing 1.7.10's field changed nothing else
-        a.setOwner(v == null ? null : v.mcc$entity);
+        org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(a, v == null ? null : v.mcc$entity);
         a.pickup = pickup;
     }
 

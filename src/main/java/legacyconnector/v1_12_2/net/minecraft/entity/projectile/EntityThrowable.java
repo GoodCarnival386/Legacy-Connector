@@ -299,6 +299,6 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     public static void mcc$set$thrower(EntityThrowable e, EntityLivingBase v) {
         e.mcc$thrower = v;
-        if (!e.mcc$hosted() && e.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) p.setOwner(v == null ? null : v.mcc$entity);
+        if (!e.mcc$hosted() && e.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(p, v == null ? null : v.mcc$entity);
     }
 }
