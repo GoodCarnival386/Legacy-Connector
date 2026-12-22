@@ -1724,6 +1724,28 @@ class Mc1201MigrationTest implements Opcodes {
                 "the widget narration migration must be idempotent");
     }
 
+    /** 1.20.1's list took the screen's height plus top and bottom, 1.21.1's takes its own height: bottom - top, or it runs on below its bottom. */
+    @Test
+    void aListsHeightIsTheDistanceFromItsTopToItsBottom() {
+        for (String base : new String[] {"AbstractSelectionList", "ObjectSelectionList", "ContainerObjectSelectionList"}) {
+            String owner = "net/minecraft/client/gui/components/" + base;
+            ClassNode list = cls("test/MyList", owner);
+            MethodNode init = method(list, ACC_PUBLIC, "<init>", "(Lnet/minecraft/client/Minecraft;IIIII)V");
+            init.instructions.add(new VarInsnNode(ALOAD, 0));
+            init.instructions.add(new VarInsnNode(ALOAD, 1));
+            for (int i = 2; i <= 6; i++) init.instructions.add(new VarInsnNode(ILOAD, i));
+            init.instructions.add(new MethodInsnNode(INVOKESPECIAL, owner, "<init>", "(Lnet/minecraft/client/Minecraft;IIIII)V", false));
+            init.instructions.add(new InsnNode(RETURN));
+            init.maxStack = 7;
+            init.maxLocals = 7;
+            apply(list);
+            assertEquals("(Lnet/minecraft/client/Minecraft;IIII)V", find(init, owner, "<init>").desc, base);
+            MethodInsnNode height = find(init, MIGRATE + "Round12ClientCompat", "listHeight");
+            assertNotNull(height, base);
+            assertEquals("(II)I", height.desc);
+        }
+    }
+
     @Test
     void unrelatedNonWidgetNarrationMethodsAreNotRenamed() {
         ClassNode other = cls("test/OtherNarratable", "java/lang/Object");
