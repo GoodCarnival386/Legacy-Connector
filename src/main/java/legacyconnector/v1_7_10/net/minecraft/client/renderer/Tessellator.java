@@ -5,13 +5,16 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.LegacyVertices;
 
 /** 1.7.10 Tessellator: buffered legacy geometry, emitted into the active render context on draw(). */
 public class Tessellator {
+    /** The object in {@code instance}, for the shim itself: shim code may not read a virtual field directly. */
+    private static final Tessellator mcc$shared = new Tessellator();
+
     /**
      * The render thread's Tessellator. Legacy code reads the field through {@link #mcc$get$instance} (a virtual field): a
      * chunk-meshing thread that captures legacy block renderers gets a Tessellator of its own, so it never shares a draw with the
      * render thread (or another chunk thread), and the public fields mods read back ({@link #color}, {@link #isDrawing}) belong to
      * the caller's thread.
      */
-    public static final Tessellator instance = new Tessellator();
+    public static final Tessellator instance = mcc$shared;
     private static final ThreadLocal<Tessellator> LOCAL = new ThreadLocal<>();
 
     /** {@code Tessellator.instance} as legacy code reads it: this thread's own Tessellator once it has one, else the render thread's. */
@@ -32,7 +35,7 @@ public class Tessellator {
      * so the block was invisible, or they landed in whatever the render thread drew at that moment.
      */
     private Tessellator mcc$target() {
-        if (this != instance) return this;
+        if (this != mcc$shared) return this;
         Tessellator own = LOCAL.get();
         return own != null ? own : this;
     }
