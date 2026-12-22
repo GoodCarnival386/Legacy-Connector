@@ -40,9 +40,14 @@ public class LoadController {
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (var mod : org.kylepitcock.legacyconnector.core.LegacyMods.ordered()) {
             if (!org.kylepitcock.legacyconnector.core.LegacyMods.family(mod.version).equals("1.7.10") || !seen.add(mod.legacyId)) continue;
-            out.put(mod.legacyId, CHANNELS.computeIfAbsent(mod.legacyId, com.google.common.eventbus.EventBus::new));
+            out.put(mod.legacyId, mcc$channel(mod.legacyId));
         }
         return out.build();
+    }
+
+    /** The lifecycle channel of a mod (its container's {@code eventBus}). */
+    public static com.google.common.eventbus.EventBus mcc$channel(String modId) {
+        return CHANNELS.computeIfAbsent(modId, com.google.common.eventbus.EventBus::new);
     }
 
     /** After the mod's own handlers ran (FML registered its container first on the channel): the others subscribed to the channel hear the event. */

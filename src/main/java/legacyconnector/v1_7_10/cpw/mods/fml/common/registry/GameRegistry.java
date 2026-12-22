@@ -26,6 +26,13 @@ public class GameRegistry {
     }
 
     /** Forge's private registry of generators; DragonAPI's retrogen settings read it reflectively. */
+    /** FML's list of fuel handlers, the one the furnaces ask: a mod may put its own list here by reflection (to override other mods' fuel values). */
+    private static java.util.List<legacyconnector.v1_7_10.cpw.mods.fml.common.IFuelHandler> fuelHandlers = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static java.util.List<legacyconnector.v1_7_10.cpw.mods.fml.common.IFuelHandler> mcc$fuelHandlers() {
+        return fuelHandlers;
+    }
+
     private static final java.util.Set<IWorldGenerator> worldGenerators = new java.util.LinkedHashSet<>();
     /** Forge's generator list sorted by weight (read reflectively like {@code worldGenerators}). */
     private static final java.util.List<IWorldGenerator> sortedGeneratorList = new java.util.ArrayList<>();

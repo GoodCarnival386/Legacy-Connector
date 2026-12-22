@@ -56,6 +56,16 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void redirectsGuavasDroppedCloseQuietly() {
+        ClassNode n = node("t/Close");
+        MethodNode m = method(n, "x", "(Ljava/io/Closeable;)V");
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "com/google/common/io/Closeables", "closeQuietly", "(Ljava/io/Closeable;)V", false));
+        JavaCompatRedirects.apply(n);
+        assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "GuavaCompat.closeQuietly(Ljava/io/Closeable;)V")), insns(m).toString());
+    }
+
+    @Test
     void redirectsUuidParsingForLegacyCode() {
         ClassNode n = node("t/Uuid");
         MethodNode m = method(n, "f", "(Ljava/lang/String;)Ljava/util/UUID;");

@@ -1,10 +1,11 @@
 package org.kylepitcock.legacyconnector.v1_6_4.bridge;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler;
 import legacyconnector.v1_6_4.cpw.mods.fml.common.ITickHandler;
+import legacyconnector.v1_6_4.cpw.mods.fml.common.SingleIntervalHandler;
 import legacyconnector.v1_6_4.cpw.mods.fml.common.TickType;
 import legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side;
 
@@ -23,6 +24,7 @@ public final class TickDispatch {
         final ITickHandler handler;
         final Side side;
         final IScheduledTickHandler scheduled;
+        final IScheduledTickHandler listed;
         int countdown;
         boolean active = true;
         int errors;
@@ -33,13 +35,38 @@ public final class TickDispatch {
             this.handler = handler;
             this.side = side;
             this.scheduled = handler instanceof IScheduledTickHandler s ? s : null;
+            this.listed = scheduled != null ? scheduled : new SingleIntervalHandler(handler);
         }
     }
 
-    private final List<Entry> entries = new CopyOnWriteArrayList<>();
+    /** Replaced as a whole on every change: a tick in progress goes on over the list it started with. */
+    private volatile List<Entry> entries = List.of();
 
-    public void add(ITickHandler handler, Side side) {
-        entries.add(new Entry(handler, side));
+    public synchronized void add(ITickHandler handler, Side side) {
+        List<Entry> next = new ArrayList<>(entries);
+        next.add(new Entry(handler, side));
+        entries = List.copyOf(next);
+    }
+
+    /** FML's list of the side's handlers in calling order: scheduled ones as they are, the others in a {@link SingleIntervalHandler}. A copy. */
+    public List<IScheduledTickHandler> list(Side side) {
+        List<IScheduledTickHandler> out = new ArrayList<>();
+        for (Entry e : entries) if (e.side == side) out.add(e.listed);
+        return out;
+    }
+
+    /** Puts a list in place of {@link #list}: its order is the new calling order, handlers it leaves out are no longer called and new ones are. */
+    public synchronized void replace(Side side, List<?> handlers) {
+        if (handlers == null || handlers.equals(list(side))) return;
+        List<Entry> next = new ArrayList<>();
+        for (Entry e : entries) if (e.side != side) next.add(e);
+        for (Object h : handlers) {
+            Entry known = null;
+            for (Entry e : entries) if (e.side == side && e.listed == h) known = e;
+            if (known != null) next.add(known);
+            else if (h instanceof ITickHandler handler) next.add(new Entry(handler, side));
+        }
+        entries = List.copyOf(next);
     }
 
     /** Whether some handler of {@code side} wants {@code type} ({@code null} type: any scheduled handler, which needs the game tick to count). */
