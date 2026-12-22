@@ -396,6 +396,20 @@ class JarTest(unittest.TestCase):
             (plain,) = self.jars(d, "test-mods-1122/Some-mod.jar")
             self.assertIsNone(client.jar_version(plain))
 
+    def test_named_version_in_a_later_root_beats_a_declared_open_range(self):
+        """A 1.18.2 jar whose metadata declares [1.18.2,) is only the last resort for a 1.20.1 line: a later root may hold the 1.20.1 jar."""
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            old, plain, new = self.jars(d, "a/thermal_foundation-1.18.2-9.2.2.jar", "b/thermal_foundation.jar", "c/thermal_foundation-1.20.1-11.0.6.jar")
+            with zipfile.ZipFile(old, "w") as z:
+                z.writestr("META-INF/mods.toml", '[[dependencies.thermal]]\nmodId="minecraft"\nversionRange="[1.18.2,)"\n')
+            a, b, c = (os.path.join(d, x) for x in "abc")
+            self.assertEqual(self.find("thermal_foundation", [a, b, c], "1.20.1"), (new, ""))
+            self.assertEqual(self.find("thermal_foundation", [a, b, c], "1.18.2"), (old, ""))
+            got, said = self.find("thermal_foundation", [a, b], "1.20.1")
+            self.assertEqual(got, old)
+            self.assertIn("named for another version", said)
+
     def test_dot_takes_a_host_jar_filed_in_a_version_folder(self):
         """A '.' line takes a native jar whose name says 1.21.1 even when it is filed inside a version folder beside the legacy jars it serves
         (1_12_2/jei-1.21.1-...), but never a jar that names nothing and sits in another version's folder."""
@@ -448,8 +462,12 @@ class JarTest(unittest.TestCase):
             self.assertIsNone(self.find("packetfixer", [d], "1.16.5")[0])
             euph = toml_jar(os.path.join(d, "EuphoriaPatcher-1.7.2-r5.6.1-forge.jar"), "[1.13,)")
             towns = toml_jar(os.path.join(d, "Towns-and-Towers-1.12-Fabric+Forge.jar"), "[1.19.3, )")
-            self.assertEqual(self.find("EuphoriaPatcher", [d], "1.20.1"), (euph, ""))
-            self.assertEqual(self.find("Towns-and-Towers", [d], "1.20.1"), (towns, ""))
+            got, said = self.find("EuphoriaPatcher", [d], "1.20.1")
+            self.assertEqual(got, euph)
+            self.assertIn("declares this one", said)  # taken for its metadata alone: said in the log
+            got, said = self.find("Towns-and-Towers", [d], "1.20.1")
+            self.assertEqual(got, towns)
+            self.assertIn("declares this one", said)
             self.assertIsNone(self.find("Towns-and-Towers", [d], "1.18.2")[0])
             held = toml_jar(os.path.join(d, "pool", "1.18.2", "Wide-1.0.jar"), "[1.18,)")
             self.assertIsNone(self.find("Wide", [d], "1.20.1")[0])

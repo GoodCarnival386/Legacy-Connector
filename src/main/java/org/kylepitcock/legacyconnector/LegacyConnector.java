@@ -309,7 +309,10 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.client.LegacyConnectorClient.register(container);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
-        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.LegacyGuiIcons.register();
+        if (FMLEnvironment.dist.isClient()) {
+            org.kylepitcock.legacyconnector.core.client.LegacyGuiIcons.register();
+            org.kylepitcock.legacyconnector.core.client.LegacySplitSheets.register();
+        }
         // LOWEST: legacy loading runs after every modern mod registered its own entries for that registry.
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);
         modBus.addListener(LegacyLifecycle::onCommonSetup);

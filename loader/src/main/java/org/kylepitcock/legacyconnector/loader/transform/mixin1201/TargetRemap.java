@@ -56,7 +56,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code name=<newName>} (the new target's name, for this old descriptor only, see {@link Entry#newName}) and
  * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}) and
  * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}) and
- * {@code paramLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#paramLocals}).
+ * {@code paramLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#paramLocals}) and
+ * {@code vars=<old slot>:<new slot>[+...]} (see {@link Entry#movedSlot}).
  */
 public final class TargetRemap {
     /** argmap token: the old parameter is the new target instance (cast to the old parameter's type); needs an instance wrapper. */
@@ -116,6 +117,19 @@ public final class TargetRemap {
                 for (String d : f.substring("paramLocals=".length()).split("\\+")) if (d.equals(type.getDescriptor())) return true;
             }
             return false;
+        }
+
+        /**
+         * {@code vars=21:22+...}: the new body keeps the old body's variable of slot 21 in slot 22, at the same points: a {@code @ModifyVariable} that pins
+         * the slot ({@code index}) follows. -1 when the row says nothing about the slot.
+         */
+        public int movedSlot(int slot) {
+            String vars = flag("vars=");
+            if (vars != null) for (String v : vars.split("\\+")) {
+                int c = v.indexOf(':');
+                if (Integer.parseInt(v.substring(0, c)) == slot) return Integer.parseInt(v.substring(c + 1));
+            }
+            return -1;
         }
 
         /** The new parameter index that old parameter {@code p} is passed on as (an index token), or -1 when the row derives or drops it. */

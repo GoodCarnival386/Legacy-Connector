@@ -32,7 +32,8 @@ if (lcTmp) {
 }
 
 repositories {
-    mavenCentral()
+    // Ornithe is only on its own server: Maven Central answers 429 to such requests at times, which failed the build of the name tables
+    mavenCentral { content { excludeGroup 'net.ornithemc' } }
     maven { url = 'https://maven.neoforged.net/releases' }
 }
 

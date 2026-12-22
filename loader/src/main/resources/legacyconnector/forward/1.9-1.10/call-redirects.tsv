@@ -3,6 +3,9 @@
 # --- chat: 1.9/1.10 addChatComponentMessage(component) went to the action bar
 virtual	*	sendStatusMessage	(L{S}net/minecraft/util/text/ITextComponent;)V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	sendStatusMessage
 # --- registration the way 1.9/1.10 did it (1.11 removed registerBlock, registerItem, findItem)
+static	net/minecraftforge/fml/common/registry/GameRegistry	registerBlock	(L{S}net/minecraft/block/Block;)L{S}net/minecraft/block/Block;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	registerBlock
+static	net/minecraftforge/fml/common/registry/GameRegistry	registerBlock	(L{S}net/minecraft/block/Block;Ljava/lang/Class;)L{S}net/minecraft/block/Block;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	registerBlock
+static	net/minecraftforge/fml/common/registry/GameRegistry	registerItem	(L{S}net/minecraft/item/Item;)V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	registerItem
 static	net/minecraftforge/fml/common/registry/GameRegistry	registerBlock	(L{S}net/minecraft/block/Block;Ljava/lang/String;)L{S}net/minecraft/block/Block;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	registerBlock
 static	net/minecraftforge/fml/common/registry/GameRegistry	registerBlock	(L{S}net/minecraft/block/Block;Ljava/lang/Class;Ljava/lang/String;)L{S}net/minecraft/block/Block;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	registerBlock
 static	net/minecraftforge/fml/common/registry/GameRegistry	registerBlock	(L{S}net/minecraft/block/Block;Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Object;)L{S}net/minecraft/block/Block;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	registerBlock

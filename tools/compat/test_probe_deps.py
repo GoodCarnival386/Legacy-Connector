@@ -178,5 +178,36 @@ class FetchVersion(unittest.TestCase):
         self.assertFalse(fetch_probe_mods.for_version({}, "1.19.2"))
 
 
+def user_class(owner, member):
+    """A class file that calls owner.member()V (constant pool only, as much as class_references reads)."""
+    import struct
+    utf = lambda x: b"\x01" + struct.pack(">H", len(x)) + x.encode()
+    pool = [utf("t/User"), b"\x07" + struct.pack(">H", 1), utf(owner), b"\x07" + struct.pack(">H", 3), utf(member), utf("()V"),
+            b"\x0c" + struct.pack(">HH", 5, 6), b"\x0a" + struct.pack(">HH", 4, 7)]
+    return b"\xca\xfe\xba\xbe" + struct.pack(">HHH", 0, 52, len(pool) + 1) + b"".join(pool) + struct.pack(">HHHHHHH", 1, 2, 0, 0, 0, 0, 0)
+
+
+class SwapTest(unittest.TestCase):
+    """A library is exchanged for an older build only when that helps more mods than it breaks."""
+    def packed(self, **classes):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for n, data in classes.items():
+                z.writestr(n + ".class", data)
+        return buf.getvalue()
+
+    def test_mods_that_need_the_newer_build_count_against_an_older_one(self):
+        new = self.packed(**{"lib/New": user_class("x/Y", "z"), "lib/Same": user_class("x/Y", "z")})
+        old = self.packed(**{"lib/Old": user_class("x/Y", "z"), "lib/Same": user_class("x/Y", "z")})
+        wants_new = self.packed(**{"a/A": user_class("lib/New", "f")})
+        wants_old = self.packed(**{"b/B": user_class("lib/Old", "f")})
+        neutral = self.packed(**{"c/C": user_class("lib/Same", "inherited"), "c/D": user_class("other/Mod", "f")})
+        self.assertEqual((2, 1), resolve_probe_deps.swap_effect(new, old, [wants_new, wants_new, wants_old, neutral, b"no zip"]))
+
+    def test_references_are_read_from_the_constant_pool(self):
+        self.assertEqual({("t/User", None), ("lib/A", None), ("lib/A", "go")}, resolve_probe_deps.class_references(user_class("lib/A", "go")))
+        self.assertEqual(set(), resolve_probe_deps.class_references(b"junk"))
+
+
 if __name__ == "__main__":
     unittest.main()

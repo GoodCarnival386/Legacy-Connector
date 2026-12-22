@@ -361,8 +361,8 @@ net/minecraft/world/level/block/state/BlockState	getCloneItemStack	(Lnet/minecra
 net/minecraft/world/entity/Entity	canChangeDimensions	()Z	MiscCompat	canChangeDimensions	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D	MiscCompat	myRidingOffset	-
 net/minecraft/world/item/DiggerItem	<init>	(FFLnet/minecraft/world/item/Tier;Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V	=args	2,3,MiscCompat.diggerProps@2+0+1+4	(Lnet/minecraft/world/item/Tier;Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V
-net/minecraft/client/gui/components/ObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,2,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
-net/minecraft/client/gui/components/ContainerObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,2,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
+net/minecraft/client/gui/components/ObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
+net/minecraft/client/gui/components/ContainerObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
 net/minecraft/world/item/enchantment/EnchantmentHelper	enchantItem	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Lnet/minecraft/world/item/ItemStack;	MiscCompat	enchantItem	-
 com/mojang/blaze3d/vertex/VertexConsumer	vertex	(FFFFFFFFFIIFFF)V	VertexCompat	vertex	-
 com/mojang/serialization/DataResult	get	()Lcom/mojang/datafixers/util/Either;	MiscCompat	dataResultGet	(Lcom/mojang/serialization/DataResult;)Lcom/mojang/datafixers/util/Either;
@@ -654,7 +654,7 @@ net/minecraft/client/resources/DefaultPlayerSkin	getSkinModelName	(Ljava/util/UU
 net/minecraft/client/gui/components/EditBox	moveCursorToStart	()V	MiddleClientCompat	moveCursorToStart
 net/minecraft/client/multiplayer/ClientLevel	putNonPlayerEntity	(ILnet/minecraft/world/entity/Entity;)V	MiddleClientCompat	putNonPlayerEntity
 net/minecraft/client/multiplayer/ClientPacketListener	registryAccess	()Lnet/minecraft/core/RegistryAccess;	MiddleClientCompat	registryAccess
-net/minecraft/client/gui/components/AbstractSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,2,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
+net/minecraft/client/gui/components/AbstractSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
 net/minecraft/world/level/storage/loot/BuiltInLootTables	register	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	LootTableCompat	lootTableId	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/world/item/MobBucketItem	<init>	(Ljava/util/function/Supplier;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$Properties;)V	LegacyMobBucketItem	create	-
 net/minecraft/world/level/storage/DimensionDataStorage	get	(Ljava/util/function/Function;Ljava/lang/String;)Lnet/minecraft/world/level/saveddata/SavedData;	RoundCompat	getSavedData	-

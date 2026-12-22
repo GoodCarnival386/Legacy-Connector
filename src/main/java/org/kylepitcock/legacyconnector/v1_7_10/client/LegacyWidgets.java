@@ -30,6 +30,14 @@ public final class LegacyWidgets {
             put(sheet, "widget/button_disabled", 0, 46);
             put(sheet, "widget/button", 0, 66);
             put(sheet, "widget/button_highlighted", 0, 86);
+            // the off hand slots (1.9) and the lock buttons (1.8)
+            put(sheet, "hud/hotbar_offhand_left", 24, 22);
+            put(sheet, "hud/hotbar_offhand_right", 53, 22);
+            String[] states = {"", "_highlighted", "_disabled"};
+            for (int i = 0; i < states.length; i++) {
+                put(sheet, "widget/locked_button" + states[i], 0, 146 + i * 20);
+                put(sheet, "widget/unlocked_button" + states[i], 20, 146 + i * 20);
+            }
             Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy widgets sheet: {}", e.toString());

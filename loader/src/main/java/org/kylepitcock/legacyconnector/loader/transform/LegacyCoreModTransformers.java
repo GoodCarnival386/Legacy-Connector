@@ -1252,7 +1252,7 @@ public final class LegacyCoreModTransformers {
             org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
             new ClassReader(bytes).accept(node, 0);
             if (JavaCompatRedirects.apply(node) == 0) return bytes;
-            ClassWriter writer = new ClassWriter(0);
+            ClassWriter writer = MethodMaximums.writer(node);
             node.accept(writer);
             return writer.toByteArray();
         } catch (RuntimeException e) {

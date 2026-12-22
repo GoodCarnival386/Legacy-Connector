@@ -82,13 +82,6 @@ class EnchantmentCombat1122Test {
         }
     }
 
-    private static final class Tough extends Fighter {
-        @Override
-        public float applyArmorCalculations(DamageSource source, float amount) {
-            throw new AssertionError("asked a second time");
-        }
-    }
-
     private static ItemStack with(Enchantment e, int level) {
         ItemStack s = new ItemStack(Items.DIAMOND_SWORD);
         s.addEnchantment(e, level);
@@ -139,7 +132,7 @@ class EnchantmentCombat1122Test {
     @Test
     void anUnhookedArmourStepKeepsTheModernResult() throws Exception {
         assertEquals(4.0F, LivingSteps1122.armour(bare(Fighter.class), DamageSource.GENERIC, 10.0F, 4.0F), 1.0E-5F);
-        assertEquals(4.0F, LivingSteps1122.armour(bare(Tough.class), DamageSource.GENERIC, 10.0F, 4.0F), "a mob's own armour rule already counted");
+        assertEquals(4.0F, LivingSteps1122.armour(bare(testentries.ToughZombie1122.class), DamageSource.GENERIC, 10.0F, 4.0F), "a mob's own armour rule already counted");
         assertEquals(10.0F, LivingSteps1122.armour(bare(Fighter.class), DamageSource.GENERIC, 10.0F, 10.0F), "nothing was left");
         assertTrue(Float.isNaN(LivingSteps1122.knownArmour(bare(Fighter.class), 5.0F)), "nothing stays behind after a step");
     }
