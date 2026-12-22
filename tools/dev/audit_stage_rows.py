@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finds forward-table call, field and bridge rows that sit in a too old stage: the member was still there in a LATER source version, so a jar of that version never
+"""Finds forward-table class, call, field and bridge rows that sit in a too old stage: the member was still there in a LATER source version, so a jar of that version never
 gets the row (a 1.19.2 jar starts at the 1.19.2 tables, a row of forward/1.16.5 is not asked) and ends as an unresolved reference.
 
 usage: audit_stage_rows.py [--check | --apply]      (needs loader/build/mojang-mappings/<ver>-client.txt: ./gradlew :loader:genSrgMojang1201 and the others)
@@ -120,7 +120,7 @@ def supers():
 
 
 def inherits(key, now, up):
-    """Whether 1.21.1 still has the member in the class or a super type (a constructor: the class only)."""
+    """Whether the member set (now: a version's) has the member in the class or a super type by 1.21.1's hierarchy (a constructor: the class only)."""
     todo = [key[0]]
     while todo:
         c = todo.pop()
@@ -129,6 +129,33 @@ def inherits(key, now, up):
         if key[1] != "<init>":
             todo += up.get(c, [])
     return False
+
+
+# class rows that stay in their stage although a later version has the class and 1.21.1 lacks it: the stand-in has the older shape only
+KEPT_CLASSES = {
+    **dict.fromkeys(["JigsawFeature", "OceanMonumentFeature", "SwamplandHutFeature", "WoodlandMansionFeature", "NetherFortressFeature", "StrongholdFeature",
+                     "DesertPyramidFeature", "JunglePyramidFeature", "EndCityFeature"], "1.18.2 structures are piece generators (StructureFeature1182), not 1.17's starts"),
+    **dict.fromkeys(["ChunkStatus$GenerationTask", "ChunkStatus$LoadingTask", "ChunkStatus$SimpleGenerationTask"], "doWork takes other arguments in every version"),
+    "WorldGenSettingsComponent": "1.18.2 and 1.19.2 build it from other world data",
+    "AbstractTreeFeature": "1.15's tree feature is another class",
+}
+
+
+def find_classes():
+    """{version: [(stage the row is in, row)]}: class rows of an older stage whose class a later version still declares, 1.21.1 does not, and no table that version passes renames."""
+    declared = {s: {line.split(" -> ")[0].replace(".", "/") for line in (MAPPINGS / f"{s}-client.txt").read_text(encoding="utf-8").splitlines() if line and line[0] not in " #"}
+                for s in STAGES}
+    now = {key[0] for key in host()} | set(supers())
+    out, seen = collections.defaultdict(list), set()
+    for index in range(len(STAGES) - 2, -1, -1):
+        for row in rows(STAGES[index], "mc-classes.tsv"):
+            if len(row) < 2 or row[0] == row[1] or row[0] in now or row[0] in seen or row[0].rsplit("/", 1)[-1] in KEPT_CLASSES:
+                continue
+            later = next((v for v in reversed(STAGES[index + 1:]) if row[0] in declared[v]), None)
+            if later and not any(r[0] == row[0] for s in STAGES[STAGES.index(later):] for r in rows_cached(s, "mc-classes.tsv")):
+                seen.add(row[0])
+                out[later].append((STAGES[index], row))
+    return out
 
 
 def host():
@@ -191,7 +218,7 @@ def find():
                 key = (row[0], "$get$" + row[1], "()" + row[2]) if table == "mc-fields.tsv" else (row[0], row[1], row[2].split("@")[0])
                 if not key[0].startswith(("net/minecraft/", "com/mojang/")) or inherits(key, now, up):   # a class of the layer answers its members itself
                     continue
-                later = next((v for v in reversed(STAGES[index + 1:]) if key in declared[v]), None)
+                later = next((v for v in reversed(STAGES[index + 1:]) if inherits(key, declared[v], up)), None)   # a row names the receiver: the member may be a super type's
                 if later is None or taken.setdefault((table, key), stage) != stage or answered(key, STAGES[STAGES.index(later):], up) or bridged(key, STAGES[STAGES.index(later):], up):
                     continue
                 if table == "mc-calls.tsv" and "/" not in row[3] and not row[3].startswith("="):
@@ -206,9 +233,12 @@ def main():
     ap.add_argument("--check", action="store_true", help="exit 1 when there are any")
     a = ap.parse_args()
     found = find()
+    for later, moved in find_classes().items():
+        found["mc-classes.tsv", later] = moved
     for (table, later), moved in sorted(found.items()):
         for stage, row in moved:
-            print(f"{later} {table}: still there, row only in {stage}: {row[0]}.{row[1]}{row[2]} -> {row[3].rsplit('/', 1)[-1]}.{row[4]}")
+            print(f"{later} {table}: still there, row only in {stage}: " + (f"{row[0]} -> {row[1]}" if table == "mc-classes.tsv"
+                  else f"{row[0]}.{row[1]}{row[2]} -> {row[3].rsplit('/', 1)[-1]}.{row[4]}"))
         if a.apply:
             path = TABLES / later / table
             text = path.read_text(encoding="utf-8").rstrip("\n") if path.exists() else "# see forward/1.20.1/" + table

@@ -94,6 +94,14 @@ public final class Biomes1152 {
         return (Biome) org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaValue(Registries.BIOME, id);
     }
 
+    /** {@code Biome.EXPLORABLE_BIOMES}: the overworld's biomes, the set "Adventuring Time" asks for (1.21.1 reads it from the overworld's preset). */
+    public static java.util.Set<Biome> explorable() {
+        java.util.Set<Biome> out = new java.util.LinkedHashSet<>();
+        net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD.usedBiomes().map(key -> registry().get(key.location()))
+                .filter(java.util.Objects::nonNull).forEach(out::add);
+        return out;
+    }
+
     /**
      * A 1.15 jar's {@code ForgeRegistries.BIOMES}: Forge's handle while a world runs; before one (where 1.15 mods add their ores), a registry of the game's
      * own biomes, so walking it reaches every vanilla biome.

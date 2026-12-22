@@ -54,6 +54,10 @@ MANUAL = {
     M + "client/particle/EffectRenderer": M + "client/particle/ParticleManager",
     M + "client/particle/EntityFX": M + "client/particle/Particle",
     M + "block/Block$SoundType": M + "block/SoundType",
+    # 1.9 gave the name to a new class for all six sides
+    M + "block/BlockDirectional": M + "block/BlockHorizontal",
+    M + "item/ItemEditableBook": M + "item/ItemWrittenBook",
+    M + "entity/ai/attributes/ServersideAttributeMap": M + "entity/ai/attributes/AttributeMap",
     M + "client/renderer/entity/RendererLivingEntity": M + "client/renderer/entity/RenderLivingBase",
     M + "inventory/ICrafting": M + "inventory/IContainerListener",
     M + "server/management/ItemInWorldManager": M + "server/management/PlayerInteractionManager",
@@ -100,11 +104,6 @@ MANUAL = {
     "net/minecraftforge/fml/common/registry/RegistryDelegate": "net/minecraftforge/registries/IRegistryDelegate",
     "net/minecraftforge/fml/common/registry/IForgeRegistryEntry": "net/minecraftforge/registries/IForgeRegistryEntry",
     "net/minecraftforge/fml/common/registry/IForgeRegistryEntry$Impl": "net/minecraftforge/registries/IForgeRegistryEntry$Impl",
-    "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Finish": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Finish",
-    "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Start": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Start",
-    "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Tick": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Tick",
-    "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Stop": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Stop",
-    "net/minecraftforge/event/entity/player/PlayerUseItemEvent": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent",
     "net/minecraftforge/fml/common/gameevent/PlayerEvent": "net/minecraftforge/fml/common/gameevent/PlayerEvent",
 }
 # Forge's own classes are not in the SRG list (only Minecraft's are): these rows are written as they stand

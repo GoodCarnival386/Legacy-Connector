@@ -25,8 +25,33 @@ public final class Effects1122 {
     private Effects1122() {}
 
     /** A potion was registered: makes and registers its modern effect (vanilla potions are the modern ones already). */
+    private static java.util.List<Potion> pending = new java.util.ArrayList<>();
+
+    /** Makes the modern effects of the potions 1.8 constructors registered so far; one made later gets its effect at once. */
+    public static void flush() {
+        java.util.List<Potion> made;
+        synchronized (Effects1122.class) {
+            made = pending;
+            pending = null;
+        }
+        if (made == null) return;
+        for (Potion potion : made) {
+            potion.mcc$pending = false;
+            register(potion);
+        }
+    }
+
     public static void register(Potion potion) {
         if (potion == null || potion.getRegistryName() == null || EFFECTS.containsKey(potion)) return;
+        if (potion.mcc$pending) {
+            synchronized (Effects1122.class) {
+                if (pending != null) {
+                    pending.add(potion);
+                    return;
+                }
+            }
+            potion.mcc$pending = false;
+        }
         var name = potion.getRegistryName();
         if ("minecraft".equals(name.getNamespace())) return;
         try {

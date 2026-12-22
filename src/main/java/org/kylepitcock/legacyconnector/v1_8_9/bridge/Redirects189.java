@@ -382,4 +382,293 @@ public final class Redirects189 {
     public static boolean modifiersApply(Object item, Object slot) {
         return slot == modifierSlot(item);
     }
+
+    // ------------------------------------------------------------------ values 1.9 gave a type of their own (BridgeMethods)
+
+    /** 1.8's click mode: the same order as {@code ClickType}. */
+    public static Object clickType(int mode) {
+        var all = legacyconnector.v1_12_2.net.minecraft.inventory.ClickType.values();
+        return mode < 0 || mode >= all.length ? all[0] : all[mode];
+    }
+
+    /** 1.8's equipment number: 0 held, 1 feet to 4 head. */
+    public static Object slotOfIndex(int index) {
+        return switch (index) {
+            case 1 -> EntityEquipmentSlot.FEET;
+            case 2 -> EntityEquipmentSlot.LEGS;
+            case 3 -> EntityEquipmentSlot.CHEST;
+            case 4 -> EntityEquipmentSlot.HEAD;
+            default -> EntityEquipmentSlot.MAINHAND;
+        };
+    }
+
+    public static int slotIndexOf(Object slot) {
+        return switch ((EntityEquipmentSlot) slot) {
+            case FEET -> 1;
+            case LEGS -> 2;
+            case CHEST -> 3;
+            case HEAD -> 4;
+            default -> 0;
+        };
+    }
+
+    /** 1.8's armour type: 0 head to 3 feet. */
+    public static Object slotOfArmorType(int armorType) {
+        return armorSlot(armorType);
+    }
+
+    /** -1 for a hand, which no armour type is. */
+    public static int armorTypeOf(Object slot) {
+        int index = slot == null ? 0 : slotIndexOf(slot);
+        return index == 0 ? -1 : 4 - index;
+    }
+
+    /** {@code ItemArmor.armorType}. */
+    public static int armorType(ItemArmor item) {
+        return armorTypeOf(item.armorType);
+    }
+
+    /** 1.8's mobility flag: 0 moves, 1 breaks, 2 stays. */
+    public static Object pushReaction(int flag) {
+        return flag == 1 ? legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.DESTROY : flag == 2 ? legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.BLOCK : legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.NORMAL;
+    }
+
+    public static int mobilityFlag(Object reaction) {
+        return reaction == legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.DESTROY ? 1 : reaction == legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.BLOCK ? 2 : 0;
+    }
+
+    /** The name a 1.8 mod is given for a sound: 1.12's, which every by-name call here takes too. */
+    public static Object soundName(Object sound) {
+        return sound == null ? null : ((SoundEvent) sound).getSoundName().toString();
+    }
+
+    /** The id of a 1.8 sound event name. */
+    public static ResourceLocation soundId(ResourceLocation sound) {
+        if (sound == null) return null;
+        SoundEvent event = sound("minecraft".equals(sound.getNamespace()) ? sound.getResourcePath() : sound.toString());
+        return event.getSoundName();
+    }
+
+    /** 1.8 kept an owner as the text of the id, empty for none. */
+    public static Object ownerName(Object uuid) {
+        return uuid == null ? "" : uuid.toString();
+    }
+
+    public static Object ownerUuid(Object name) {
+        if (name == null || ((String) name).isEmpty()) return null;
+        try {
+            return java.util.UUID.fromString((String) name);
+        } catch (IllegalArgumentException e) {
+            return null; // a player name from an old world
+        }
+    }
+
+    /** The state at a position a 1.8 block method was called with, when it is that block's; else the block's default state. */
+    public static Object stateAt(Object block, Object access, Object pos) {
+        Block b = (Block) block;
+        if (access != null && pos != null) {
+            try {
+                IBlockState state = ((legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess) access).getBlockState((BlockPos) pos);
+                if (state != null && state.getBlock() == b) return state;
+            } catch (RuntimeException e) {
+                // an access that cannot answer there
+            }
+        }
+        return b.getDefaultState();
+    }
+
+    // ------------------------------------------------------------------ blocks
+
+    /** {@code Block.getRenderColor}: the item colour of vanilla's tinted blocks, white for the others. */
+    public static int renderColor(Block block, IBlockState state) {
+        var name = block.getRegistryName();
+        if (name == null || !"minecraft".equals(name.getNamespace())) return 0xFFFFFF;
+        return switch (name.getResourcePath()) {
+            case "grass" -> 0x7CBD6B;
+            case "tallgrass" -> state != null && block.getMetaFromState(state) == 0 ? 0xFFFFFF : 0x7CBD6B;
+            case "leaves" -> switch (state == null ? 0 : block.getMetaFromState(state) & 3) {
+                case 1 -> 0x619961;
+                case 2 -> 0x80A755;
+                default -> 0x48B518;
+            };
+            case "leaves2", "vine" -> 0x48B518;
+            case "waterlily" -> 0x71C35C;
+            default -> 0xFFFFFF;
+        };
+    }
+
+    public static double minX(Block b) {
+        return b.mcc$bounds18()[0];
+    }
+
+    public static double minY(Block b) {
+        return b.mcc$bounds18()[1];
+    }
+
+    public static double minZ(Block b) {
+        return b.mcc$bounds18()[2];
+    }
+
+    public static double maxX(Block b) {
+        return b.mcc$bounds18()[3];
+    }
+
+    public static double maxY(Block b) {
+        return b.mcc$bounds18()[4];
+    }
+
+    public static double maxZ(Block b) {
+        return b.mcc$bounds18()[5];
+    }
+
+    public static void setMinX(Block b, double v) {
+        b.mcc$bound18(0, v);
+    }
+
+    public static void setMinY(Block b, double v) {
+        b.mcc$bound18(1, v);
+    }
+
+    public static void setMinZ(Block b, double v) {
+        b.mcc$bound18(2, v);
+    }
+
+    public static void setMaxX(Block b, double v) {
+        b.mcc$bound18(3, v);
+    }
+
+    public static void setMaxY(Block b, double v) {
+        b.mcc$bound18(4, v);
+    }
+
+    public static void setMaxZ(Block b, double v) {
+        b.mcc$bound18(5, v);
+    }
+
+    // ------------------------------------------------------------------ registration in constructors
+
+    /** The name a self-registering 1.8 potion or enchantment gets: a name without a mod id belongs to the mod being loaded. */
+    public static ResourceLocation ownName(ResourceLocation name) {
+        if (!"minecraft".equals(name.getNamespace())) return name;
+        String mod = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
+        return mod == null || mod.equals("minecraft") ? name : new ResourceLocation(mod, name.getResourcePath());
+    }
+
+    /** The rarity whose weight (10, 5, 2, 1) is the nearest. */
+    public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.Rarity rarity(int weight) {
+        return weight >= 8 ? legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.Rarity.COMMON : weight >= 4 ? legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.Rarity.UNCOMMON
+                : weight >= 2 ? legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.Rarity.RARE : legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.Rarity.VERY_RARE;
+    }
+
+    /** 1.8 asked the worn armour for armour enchantments and the held item for the others. */
+    public static EntityEquipmentSlot[] enchantmentSlots(legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType type) {
+        EntityEquipmentSlot[] armor = {EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
+        if (type == legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ARMOR || type == legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ARMOR_HEAD || type == legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ARMOR_CHEST
+                || type == legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ARMOR_LEGS || type == legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ARMOR_FEET) return armor;
+        if (type == legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ALL || type == null) {
+            return new EntityEquipmentSlot[] {EntityEquipmentSlot.MAINHAND, armor[0], armor[1], armor[2], armor[3]};
+        }
+        return new EntityEquipmentSlot[] {EntityEquipmentSlot.MAINHAND};
+    }
+
+    /** The extra argument that picks the 1.8 constructor of a thrown entity. */
+    public static Void thrown() {
+        return null;
+    }
+
+    // ------------------------------------------------------------------ entities and events
+
+    /** {@code EntityArrow.canBePickedUp}: 0 no, 1 yes, 2 in creative mode. */
+    public static int canBePickedUp(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow arrow) {
+        return arrow.pickupStatus == null ? 0 : arrow.pickupStatus.ordinal();
+    }
+
+    public static void setCanBePickedUp(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow arrow, int value) {
+        arrow.pickupStatus = legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.getByOrdinal(value);
+        if (arrow.mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a) a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.byOrdinal(value);
+    }
+
+    /** {@code EntityMoveHelper.update}: whether there is somewhere to go. */
+    public static boolean moveUpdate(legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityMoveHelper helper) {
+        return helper.action == legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityMoveHelper.Action.MOVE_TO;
+    }
+
+    public static void setMoveUpdate(legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityMoveHelper helper, boolean update) {
+        helper.action = update ? legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityMoveHelper.Action.MOVE_TO : legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityMoveHelper.Action.WAIT;
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result useBlock(PlayerInteractEvent event) {
+        return event instanceof PlayerInteractEvent.RightClickBlock r ? r.getUseBlock() : event instanceof PlayerInteractEvent.LeftClickBlock l ? l.getUseBlock()
+                : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+    }
+
+    public static void setUseBlock(PlayerInteractEvent event, legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result result) {
+        if (event instanceof PlayerInteractEvent.RightClickBlock r) r.setUseBlock(result);
+        else if (event instanceof PlayerInteractEvent.LeftClickBlock l) l.setUseBlock(result);
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result useItem(PlayerInteractEvent event) {
+        return event instanceof PlayerInteractEvent.RightClickBlock r ? r.getUseItem() : event instanceof PlayerInteractEvent.LeftClickBlock l ? l.getUseItem()
+                : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+    }
+
+    public static void setUseItem(PlayerInteractEvent event, legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result result) {
+        if (event instanceof PlayerInteractEvent.RightClickBlock r) r.setUseItem(result);
+        else if (event instanceof PlayerInteractEvent.LeftClickBlock l) l.setUseItem(result);
+    }
+
+    /** {@code PlaySoundAtEntityEvent.name}. */
+    public static String playedSound(legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent event) {
+        return (String) soundName(event.getSound());
+    }
+
+    public static void setPlayedSound(legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent event, String name) {
+        event.setSound(sound(name));
+    }
+
+    /** {@code ForgeEventFactory.onBucketUse}: the stack a handler put in place of the bucket, null when none did. */
+    public static ItemStack onBucketUse(EntityPlayer player, World world, ItemStack stack, legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult target) {
+        var result = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onBucketUse(player, world, stack, target);
+        return result == null ? null : result.getResult();
+    }
+
+    // ------------------------------------------------------------------ potions by damage value
+
+    private static final String[] POTION_NAMES = {null, "regeneration", "swiftness", "fire_resistance", "poison", "healing", "night_vision", null, "weakness", "strength",
+            "slowness", "leaping", "harming", "water_breathing", "invisibility", null};
+    /** Bit n: potion n has a strong / a long form in 1.12. */
+    private static final int STRONG = 1 << 1 | 1 << 2 | 1 << 4 | 1 << 5 | 1 << 9 | 1 << 11 | 1 << 12, LONG = 0x7FFE & ~(1 << 5 | 1 << 7 | 1 << 12);
+
+    /** The 1.12 potion type of a 1.8 potion's damage: the low four bits are the effect, 0x20 the second level, 0x40 the longer time. */
+    static String potionName(int damage) {
+        int effect = damage & 15;
+        if (POTION_NAMES[effect] == null) return "water";
+        if ((damage & 0x20) != 0 && (STRONG >> effect & 1) != 0) return "strong_" + POTION_NAMES[effect];
+        if ((damage & 0x40) != 0 && (LONG >> effect & 1) != 0) return "long_" + POTION_NAMES[effect];
+        return POTION_NAMES[effect];
+    }
+
+    /** The splash potion 1.8 meant with a damage value. */
+    public static ItemStack splashPotion(int damage) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.addPotionToItemStack(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.SPLASH_POTION),
+                legacyconnector.v1_12_2.net.minecraft.potion.PotionType.getPotionTypeForName("minecraft:" + potionName(damage)));
+    }
+
+    // ------------------------------------------------------------------ members with another return type
+
+    /** {@code Enchantment.getWeight()} (1.12's {@code getRarity} under the same SRG name). */
+    public static int enchantmentWeight(Object enchantment) {
+        return ((legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment) enchantment).getRarity().getWeight();
+    }
+
+    /** {@code StructureStart.getComponents()}: the list the start keeps. */
+    public static java.util.LinkedList<?> components(Object start) {
+        java.util.List<?> kept = ((legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureStart) start).getComponents();
+        return kept instanceof java.util.LinkedList<?> list ? list : new java.util.LinkedList<>(kept);
+    }
+
+    /** {@code GameRegistry.registerItem(item, name, modId)}: 1.8 used the active mod's id whatever was passed. */
+    public static Item registerItem(Item item, String name, String modId) {
+        return org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.registerItemReturning(item, name);
+    }
 }

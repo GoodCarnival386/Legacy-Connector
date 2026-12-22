@@ -164,7 +164,8 @@ public final class RegistryNames1182 {
                 if (key.isPresent()) return key.get().location();
             }
         }
-        return null;
+        // a biome (or another data entry) of the game handed out before any world, as ForgeRegistries.BIOMES gives them to a mod's common setup
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(entry);
     }
 
     /** {@code entry.setRegistryName(name)}: Forge's answer was the entry itself. */

@@ -233,7 +233,15 @@ public final class ItemStack {
             mcc$looseTag = getTagCompound();
             mcc$emptiedMeta = getItemDamage();
         }
+        boolean wasEmpty = mcc$stack.isEmpty();
         mcc$stack.setCount(count);
+        if (wasEmpty && mcc$looseTagSet && !mcc$stack.isEmpty()) {
+            // a tag assigned while the count was 0, before the count was raised again
+            NBTTagCompound tag = mcc$looseTag;
+            mcc$looseTag = null;
+            mcc$looseTagSet = false;
+            setTagCompound(tag);
+        }
     }
 
     /** The damage this view had when legacy code took its count to 0 (see {@link #mcc$setCount}); -1 otherwise. */
@@ -246,13 +254,29 @@ public final class ItemStack {
         return mcc$item;
     }
 
+    /**
+     * A stack counted down to 0 is still the slot's stack to 1.7.10, and mods turn it into another item from there
+     * ({@code if (--stack.stackSize <= 0) { stack.itemID = written; stack.stackSize = 1; }}: a paper that becomes a written one). A modern stack of 0
+     * hides its item and components, so it is counted as 1 meanwhile; without that the view got a stack of its own and the slot never changed.
+     */
     public void setItem(Item item) {
-        net.minecraft.world.item.ItemStack replacement = ItemBridge.toModern(item, mcc$count(), getItemDamage());
+        int count = mcc$count(), meta = getItemDamage();
+        boolean usedUp = count <= 0 && mcc$stack != net.minecraft.world.item.ItemStack.EMPTY;
+        if (usedUp) mcc$stack.setCount(1);
+        try {
+            mcc$become(item, usedUp ? 1 : count, meta);
+        } finally {
+            if (usedUp && mcc$stack != net.minecraft.world.item.ItemStack.EMPTY) mcc$stack.setCount(count);
+        }
+    }
+
+    private void mcc$become(Item item, int count, int meta) {
+        net.minecraft.world.item.ItemStack replacement = ItemBridge.toModern(item, count, meta);
         if (!mcc$stack.isEmpty() && !replacement.isEmpty()) {
             // the stack keeps its tag and other components (IC2 swaps a battery between its empty and charged item and the charge stays)
-            Integer meta = replacement.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
+            Integer storedMeta = replacement.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
             replacement.applyComponents(mcc$stack.getComponentsPatch());
-            if (meta != null) replacement.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), meta);
+            if (storedMeta != null) replacement.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), storedMeta);
             else replacement.remove(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
         }
         if (mcc$wrapped && !mcc$stack.isEmpty() && !replacement.isEmpty()) {
@@ -399,6 +423,8 @@ public final class ItemStack {
      * registered) is empty in the modern game and cannot hold components, so a tag set on it is kept here.
      */
     private NBTTagCompound mcc$looseTag;
+    /** {@link #mcc$looseTag} was assigned while the stack was empty (not kept from before it was used up). */
+    private boolean mcc$looseTagSet;
 
     public boolean hasTagCompound() {
         // As 1.7.10: a stack whose tag was assigned an (empty) compound has one. Code such as
@@ -491,10 +517,12 @@ public final class ItemStack {
             mcc$enchantmentsWait = false;
             mcc$forgetTag();
             mcc$looseTag = null;
+            mcc$looseTagSet = false;
             return;
         }
         if (mcc$stack.isEmpty()) {
             mcc$looseTag = tag;
+            mcc$looseTagSet = true;
             return;
         }
         // a tag assigned whole replaces the stack's data; its later edits merge like a view's. The stack's own tag put back after an edit is a view's edit.

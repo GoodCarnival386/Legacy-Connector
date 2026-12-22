@@ -2,6 +2,7 @@
 # (hand table + packet / BiomeGen / FX rules + unique simple names). Targets are checked against legacy/1.12.2/hierarchy.txt by Mc189JarsTest. Classes 1.12 removed are not listed:
 # the shim (ChestGenHooks, FluidContainerRegistry, DataWatcher facade, ...) or the synthesizer stands in for them. Applied after the 1.11.2/1.10.2/1.9.4 tables, which map the older names they know.
 net/minecraft/block/Block$SoundType	net/minecraft/block/SoundType
+net/minecraft/block/BlockDirectional	net/minecraft/block/BlockHorizontal
 net/minecraft/block/state/BlockState	net/minecraft/block/state/BlockStateContainer
 net/minecraft/block/state/BlockState$StateImplementation	net/minecraft/block/state/BlockStateContainer$StateImplementation
 net/minecraft/block/state/pattern/BlockHelper	net/minecraft/block/state/pattern/BlockMatcher
@@ -108,11 +109,13 @@ net/minecraft/entity/ai/EntityAIArrowAttack	net/minecraft/entity/ai/EntityAIAtta
 net/minecraft/entity/ai/EntityAIAttackOnCollide	net/minecraft/entity/ai/EntityAIAttackMelee
 net/minecraft/entity/ai/EntityMinecartMobSpawner	net/minecraft/entity/item/EntityMinecartMobSpawner
 net/minecraft/entity/ai/attributes/BaseAttributeMap	net/minecraft/entity/ai/attributes/AbstractAttributeMap
+net/minecraft/entity/ai/attributes/ServersideAttributeMap	net/minecraft/entity/ai/attributes/AttributeMap
 net/minecraft/event/ClickEvent	net/minecraft/util/text/event/ClickEvent
 net/minecraft/event/ClickEvent$Action	net/minecraft/util/text/event/ClickEvent$Action
 net/minecraft/event/HoverEvent	net/minecraft/util/text/event/HoverEvent
 net/minecraft/event/HoverEvent$Action	net/minecraft/util/text/event/HoverEvent$Action
 net/minecraft/inventory/ICrafting	net/minecraft/inventory/IContainerListener
+net/minecraft/item/ItemEditableBook	net/minecraft/item/ItemWrittenBook
 net/minecraft/item/ItemReed	net/minecraft/item/ItemBlockSpecial
 net/minecraft/network/login/client/C00PacketLoginStart	net/minecraft/network/login/client/CPacketLoginStart
 net/minecraft/network/login/client/C01PacketEncryptionResponse	net/minecraft/network/login/client/CPacketEncryptionResponse

@@ -1667,7 +1667,7 @@ net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	<
 net/minecraft/client/gui/components/AbstractWidget	renderTexture	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V	Round7ClientCompat	widgetRenderTexture
 net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewing	-
 # 1.20.1's StrayClothingLayer (1.21.1: SkeletonClothingLayer with the stray's layer and overlay texture)
-net/minecraft/client/renderer/entity/layers/StrayClothingLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)V	Round8ClientCompat	strayClothingLayer	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)Lnet/minecraft/client/renderer/entity/layers/RenderLayer;
+net/minecraft/client/renderer/entity/layers/SkeletonClothingLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)V	Round8ClientCompat	strayClothingLayer	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)Lnet/minecraft/client/renderer/entity/layers/SkeletonClothingLayer;
 # Player.awardRecipes/resetRecipes(Collection<Recipe>) of 1.20.1: 1.21.1 takes RecipeHolders (same erased descriptor)
 net/minecraft/world/entity/player/Player	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	-
 net/minecraft/world/entity/player/Player	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	-
@@ -2764,7 +2764,31 @@ net/minecraft/client/MouseHandler	turnPlayer	()V	=	handleAccumulatedMovement	-
 # mixin shadows of fields 1.20.5 retyped: a treasure map's decoration (a holder now), the loom's result layers (BannerPatternLayers without the base now)
 net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	$get$mapDecoration	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	LegacyShadowFields1201	mapDecoration	(Lnet/minecraft/world/level/storage/loot/functions/ExplorationMapFunction;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;
 net/minecraft/client/gui/screens/inventory/LoomScreen	$get$resultBannerPatterns	()Ljava/util/List;	LegacyLoomScreen1201	resultBannerPatterns	(Lnet/minecraft/client/gui/screens/inventory/LoomScreen;)Ljava/util/List;
+# what Forge 47 still had, whose rows stood in an older stage only (tools/dev/audit_forge_rows.py); ForgeRegistry.getKey(int) answers a key
+net/minecraft/world/level/BaseSpawner	getSpawnerEntity	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Spawner1165	spawnerEntity
+net/minecraft/world/item/ItemStack	deserializeNBT	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	deserializeNBT
+net/neoforged/neoforge/common/util/BlockSnapshot	getReplacedBlock	()Lnet/minecraft/world/level/block/state/BlockState;	=	getState	()Lnet/minecraft/world/level/block/state/BlockState;
+net/minecraft/world/entity/Entity	getDimensionsForge	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	dimensionsForge	-
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	MemberGaps1201	registryKeyById	-
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/client/gui/components/AbstractSelectionList	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	setFocused	(Lnet/minecraft/client/gui/components/AbstractSelectionList;Lnet/minecraft/client/gui/components/events/GuiEventListener;)V
+# more members 1.21.1 lacks, from the offline probe (MemberGaps1201, MemberGapsClient1201)
+net/minecraft/world/item/enchantment/EnchantmentHelper	getSneakingSpeedBonus	(Lnet/minecraft/world/entity/LivingEntity;)F	MemberGaps1201	sneakingSpeedBonus	-
+net/minecraft/client/gui/components/tabs/Tab	tick	()V	MemberGapsClient1201	tabTick	-
+net/minecraft/client/gui/components/tabs/TabManager	tickCurrent	()V	MemberGapsClient1201	tickCurrent	-
+net/minecraft/client/gui/components/AbstractSelectionList	setLeftPos	(I)V	MemberGapsClient1201	setLeftPos	-
+net/minecraft/client/renderer/ShaderInstance	$get$INVERSE_VIEW_ROTATION_MATRIX	()Lcom/mojang/blaze3d/shaders/Uniform;	MemberGapsClient1201	inverseViewRotation	-
+net/minecraft/server/packs/repository/FolderRepositorySource	detectPackResources	(Ljava/nio/file/Path;Z)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;	MemberGapsClient1201	detectPack	-
+net/neoforged/neoforge/fluids/FluidStack	getOrCreateChildTag	(Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag;	LiveFluidTag	getOrCreateChildTag	-
+# second batch of the same probe
+net/minecraft/world/entity/LivingEntity	onSoulSpeedBlock	()Z	MemberGaps1201	onSoulSpeedBlock	-
+net/minecraft/world/entity/projectile/Fireball	getItemRaw	()Lnet/minecraft/world/item/ItemStack;	=	getItem
+net/minecraft/world/level/ForcedChunksSavedData	load	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/ForcedChunksSavedData;	MemberGaps1201	loadForcedChunks	-
+net/minecraft/advancements/AdvancementRewards$Builder	loot	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementRewards$Builder;	MemberGaps1201	rewardLoot	-
+net/minecraft/advancements/AdvancementRewards$Builder	addLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementRewards$Builder;	MemberGaps1201	addRewardLoot	-
 # the jigsaw assembler run by the mod itself (JigsawPlacer1182)
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	<init>	(Lnet/minecraft/core/Registry;ILnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Ljava/util/List;Lnet/minecraft/util/RandomSource;)V	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacer1182	create	(Lnet/minecraft/core/Registry;ILnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Ljava/util/List;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer;
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	tryPlacingChildren	(Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;IZLnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/world/level/levelgen/RandomState;)V	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacer1182	tryPlacingChildren	-
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	$get$placing	()Ljava/util/Deque;	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacer1182	placing	-
+# Forge's default respawn position (super call of an override, mc-bridges.tsv)
+net/minecraft/world/level/block/Block	getRespawnPosition	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;FLnet/minecraft/world/entity/LivingEntity;)Ljava/util/Optional;@special	RespawnBlocks1201	defaultPosition	-
