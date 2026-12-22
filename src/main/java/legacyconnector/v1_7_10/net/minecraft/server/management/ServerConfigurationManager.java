@@ -170,6 +170,18 @@ public class ServerConfigurationManager {
         return new legacyconnector.v1_7_10.net.minecraft.stats.StatisticsFile(player == null ? null : player.mcc$player().getUUID());
     }
 
+    /** Minecraft 1.7.2 (and 1.6.4): the names of the operators, in lower case. */
+    public java.util.Set getOps() {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (String op : getOppedPlayerNames()) names.add(op.toLowerCase(java.util.Locale.ROOT));
+        return names;
+    }
+
+    /** Minecraft 1.7.2's statistics file by player name (1.7.6 asks with the player). */
+    public legacyconnector.v1_7_10.net.minecraft.stats.StatisticsFile func_148538_i(String name) {
+        return getPlayerStatsFile(getPlayerByUsername(name));
+    }
+
     public int getCurrentPlayerCount() {
         return mcc$server.getCurrentPlayerCount();
     }
