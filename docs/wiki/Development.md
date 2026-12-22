@@ -166,7 +166,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     name stays hidden.
   - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
     `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
-    `ClassPath.from`) or lists a jar through a resource's URL (`JarURLConnection`, `FileSystems` by URI): it may open the file as a zip and
+    `ClassPath.from`) or opens a resource's URL with `FileSystems` by URI: it may open the file as a zip and
     list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
     folder mods, nested jars), and a jar that would save under 64 KiB. A file stays in the translated jar when it sits in a folder with
     classes (data files move with their package), the original holds its name twice, or the zip filesystem would spell the name differently.
@@ -880,6 +880,11 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
     their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
+  - Packages several jars of the set ship (a fork beside the original mod, two mods shading two versions of a library): every jar is linked against its
+    OWN copy, because the set is a download and no pack. What a game with both jars would break is listed beside the rating, never in it
+    (`SplitPackageResolver.conflicts`: the launch's own choice of the copy, only members the jar really uses): `sharedConflicts` in the records, a
+    "Conflict:" sentence in the mod's note, and a list in the probe's output. Jars with a common mod id are alternatives; only the first takes part.
+    `checkLegacyMod` prints the same lines (`shared packages: A together with B: ...`) for a pack.
   - `native` ("Use the native 1.21.1 version", 1.20.1 only for now: `native_lookup.NATIVE_MC`): a NeoForge 1.21.1 build exists on Modrinth (lookup by file hash, then by project slug = mod
     id; `loaders=neoforge`, `game_versions=1.21.1`). Answers are cached in `tools/compat/native-modrinth.tsv` (sha1 or `id:<modid>` to project, slug, yes/no), so a probe
     runs offline with `--no-native` and does not hammer the API (one request at a time, own User-Agent); `--refresh-native` asks again. A mod that has a better-sourced rating keeps
@@ -1102,6 +1107,9 @@ Problems that existed when the check was added are frozen in `tools/dev/forward-
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
+`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
+never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+
 `python3 tools/dev/audit_stage_rows.py` compares the call, field and bridge rows with the member lists of every source version and lists those whose member a later
 version still had (`--apply` moves them up; then run the dedup tool). Run it after adding rows to a stage older than 1.20.1.
 

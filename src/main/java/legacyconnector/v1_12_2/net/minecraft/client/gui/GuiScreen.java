@@ -195,25 +195,30 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void initGui() {
     }
 
-    /** Called once a tick (see {@link #mcc$tick}); the hosting screen hands each event to the handlers itself. */
+    /**
+     * 1.12 called this every tick before {@link #updateScreen} to take the waiting mouse and key events. The hosting screen dispatches the
+     * events; it makes this call too, because a mod's override does its own work in it.
+     */
     public void handleInput() throws IOException {
+        mcc$input.take();
     }
 
+    /** Mouse events the hosting screen passes on; a screen with its own {@code handleInput} gets them inside it, as in the original game. */
+    public final org.kylepitcock.legacyconnector.core.client.TickInput mcc$input = new org.kylepitcock.legacyconnector.core.client.TickInput(this, GuiScreen.class, "handleInput");
+
     /**
-     * One client tick of an open screen, in the game's order: {@link #handleInput}, then {@link #updateScreen} unless the input changed the
-     * screen. The hosting screen has handed out the events already, so the base method does nothing; a screen that overrides it does its
-     * once-a-tick work there (Galacticraft's star map clears the distance of the last drag, which every frame adds to its position:
-     * without the call the map ran on after a drag until it was out of sight).
+     * One tick of the screen: {@link #handleInput}, then {@link #updateScreen} unless the input handling opened or closed a screen ({@code current}:
+     * the game's screen now).
      */
-    public void mcc$tick() {
-        var game = net.minecraft.client.Minecraft.getInstance();
-        var open = game == null ? null : game.screen;
+    public void mcc$tick(java.util.function.Supplier<Object> current) {
+        Object before = current.get();
         try {
             handleInput();
+            mcc$input.take(); // an override that does not call this class
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-        if (game == null || game.screen == open) updateScreen();
+        if (current.get() == before) updateScreen();
     }
 
     /** Turns the mouse event being dispatched into a click, release or drag, as 1.12 did (mods override this to read the wheel). */

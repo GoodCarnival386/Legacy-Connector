@@ -147,13 +147,13 @@ public final class GuiBridge {
         buf.readBytes(data);
         PacketDistributor.sendToPlayer(sp, new LegacyPayload(FAMILY, "manual", 0, data));
         sp.containerMenu = menu;
-        sp.initMenu(menu);
+        menu.mcc$setOpening(true);
+        try {
+            sp.initMenu(menu);
+        } finally {
+            menu.mcc$setOpening(false);
+        }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(sp, menu));
-    }
-
-    /** {@code openContainer = container} on the client's own player. */
-    public static void assignOnClient(net.minecraft.world.entity.player.Player player, Container container) {
-        if (FMLEnvironment.dist.isClient()) Client.assignOpenContainer(player, container);
     }
 
     /** Client side of {@link MenuType} creation: rebuild the legacy GUI from the menu extra data. */
@@ -178,16 +178,9 @@ public final class GuiBridge {
         return new String(modId, StandardCharsets.UTF_8);
     }
 
-    /** Client: asks the server for the open menu's contents again (they went out before the client had a menu with the id). */
-    public static void requestContents(int windowId) {
-        ByteBuf buf = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.buffer().writeInt(windowId);
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
-        PacketDistributor.sendToServer(new LegacyPayload(FAMILY, "resync", 0, data));
-    }
-
     static void receive(LegacyPayload payload, IPayloadContext context) {
         if ("resync".equals(payload.channel())) {
+            // the client took a manually opened menu after its first contents had arrived: send them again
             if (context.flow().isServerbound() && context.player() instanceof ServerPlayer sp && payload.data().length >= 4) {
                 int id = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.wrap(payload.data()).readInt();
                 context.enqueueWork(() -> {
@@ -238,10 +231,6 @@ public final class GuiBridge {
 
         static void manualOpen(int windowId) {
             org.kylepitcock.legacyconnector.v1_7_10.client.ClientGui.manualOpen(windowId);
-        }
-
-        static void assignOpenContainer(net.minecraft.world.entity.player.Player player, Container container) {
-            org.kylepitcock.legacyconnector.v1_7_10.client.ClientGui.assignOpenContainer(player, container);
         }
 
         static void progressBar(int windowId, int id, int value) {

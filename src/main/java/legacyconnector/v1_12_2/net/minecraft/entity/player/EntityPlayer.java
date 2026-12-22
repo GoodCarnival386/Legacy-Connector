@@ -465,6 +465,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$player().giveExperienceLevels(levels);
     }
 
+    /** 1.8 to 1.10: takes levels away. */
+    public void removeExperienceLevel(int levels) {
+        addExperienceLevel(-levels);
+    }
+
     public void onEnchant(ItemStack stack, int levels) {
         mcc$player().onEnchantmentPerformed(Stacks1122.toModern(stack), levels);
     }
@@ -528,6 +533,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public void disableShield(boolean always) {
         mcc$player().disableShield();
+    }
+
+    /** 1.8: a right click on an entity; whether anything happened. */
+    public boolean interactWith(Entity entity) {
+        return interactOn(entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interactOn(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
@@ -731,8 +741,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
         else if (p instanceof EntityPlayerMP mp && m instanceof net.minecraft.server.level.ServerPlayer sp) {
             // a container the mod made and opens by hand (its own packet showed the GUI on the client): the server hosts it in a menu under the window id the mod counted
             org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122.openManual(sp, mp.mcc$windowCounter, v);
-        } else if (m.level() != null && m.level().isClientSide) {
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122.assignOnClient(m, v);
+        } else if (m.level() != null && m.level().isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            // the client half of a container opened by hand: the mod's messages name the window id of the open container
+            org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.assignContainer(m, v);
         }
     }
 

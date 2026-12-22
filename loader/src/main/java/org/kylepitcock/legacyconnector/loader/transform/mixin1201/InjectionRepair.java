@@ -641,7 +641,7 @@ public final class InjectionRepair {
                 String old = m.group(3) != null ? m.group(3) : !hs.isEmpty() && hs.get(0) != null ? hs.get(0) : TargetRemap.uniqueOldDescriptor(owner, m.group(2), List.of(), supers);
                 TargetRemap.Entry e = old == null ? null : TargetRemap.method(owner, m.group(2), old, supers);
                 if (e == null) continue;
-                String newName = TargetRemap.renamed(owner, m.group(2), supers);
+                String newName = e.newName() != null ? e.newName() : TargetRemap.renamed(owner, m.group(2), supers);
                 HostIndex.Lookup lk = idx.methods(owner, newName);
                 if (lk.gone() || !lk.declared().contains(e.newDesc())) continue;
                 Type[] oldArgs = Type.getArgumentTypes(old);

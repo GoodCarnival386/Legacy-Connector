@@ -191,4 +191,16 @@ public final class ProbeGaps1192 {
     public static boolean runVersionCheck() {
         return net.neoforged.fml.loading.FMLConfig.getBoolConfigValue(net.neoforged.fml.loading.FMLConfig.ConfigValue.VERSION_CHECK);
     }
+
+    /** Forge 41 to 43 {@code pack.init(type)}: the pack listed its namespaces ahead of time; 1.21.1's packs do so themselves. */
+    public static void initPack(net.minecraft.server.packs.PackResources pack, net.minecraft.server.packs.PackType type) {
+    }
+
+    public static void initPackNamespace(net.minecraft.server.packs.PackResources pack, String namespace) {
+    }
+
+    /** Forge 41 to 43 {@code IGlobalLootModifier.getJson(dynamic)}: the value as JSON, whatever form it is read from. */
+    public static com.google.gson.JsonElement dynamicJson(com.mojang.serialization.Dynamic<?> input) {
+        return input.convert(com.mojang.serialization.JsonOps.INSTANCE).getValue();
+    }
 }

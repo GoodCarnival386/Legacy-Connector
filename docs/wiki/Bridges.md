@@ -115,7 +115,7 @@ A 1.12.2 mod jar whose mod id a native mod of the pack already holds (the same m
 1.21.1) is not run: it serves its 1.12.2 add-ons as the native mod's API library from where it is (loader `NativeSuccessorApis1122`,
 switch `experimental.nativeApiLibraries`, on by default); the jar is not moved, renamed or written. With the switch `false` both copies are
 left as they are and the log names the clash. Jars a library bridge replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar running as a mod. A jar that registers
-nothing itself (no blockstate or item model file, no use of Forge's registry event or `GameRegistry`: a pure code library such as CodeChickenLib) runs beside the native
+nothing itself (no blockstate or item model file, no use of Forge's registry event or `GameRegistry`: a pure code library such as CodeChickenLib) and that another 1.12.2 mod requires runs beside the native
 build as `<id>_legacy`, because its add-ons need what its own startup sets up (its blockstate loader, sprite lists). The 1.12.2 Tinkers' Construct
 and Mantle jars beside Modern Foundry or a modern Mantle also serve in place.
 

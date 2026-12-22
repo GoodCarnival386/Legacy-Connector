@@ -178,7 +178,7 @@ public class ModLoader {
     }
 
     private static BiomeGenBase[] base12Biomes() {
-        return new BiomeGenBase[] {BiomeGenBase.desert, BiomeGenBase.forest, BiomeGenBase.extremeHills, BiomeGenBase.swampland, BiomeGenBase.plains, BiomeGenBase.taiga, BiomeGenBase.jungle};
+        return legacyconnector.v1_6_4.facade.net.minecraft.world.WorldType.mcc$get$base12Biomes();
     }
 
     public static void addSpawn(Class<? extends Entity> entityClass, int weightedProb, int min, int max, EnumCreatureType spawnList) {

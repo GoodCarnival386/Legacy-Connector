@@ -481,7 +481,7 @@ public class RenderBlocks {
         }
     }
 
-    /** The metadata a block item is drawn with: a piston (render type 16) always faced up in 1.4.7 to 1.7.10, whatever the stack's damage. */
+    /** The metadata an item's block is drawn with: 1.7.10 drew a piston (render type 16) facing up, whatever the stack's damage. */
     public static int mcc$itemMeta(int renderType, int meta) {
         return renderType == 16 ? 1 : meta;
     }

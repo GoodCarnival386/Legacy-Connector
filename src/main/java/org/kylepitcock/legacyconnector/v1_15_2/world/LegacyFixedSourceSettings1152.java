@@ -9,6 +9,9 @@ public class LegacyFixedSourceSettings1152 implements LegacyBiomeSourceSettings1
 
     public LegacyFixedSourceSettings1152(LevelData level) {}
 
+    /** 1.14.4's constructor. */
+    public LegacyFixedSourceSettings1152() {}
+
     public LegacyFixedSourceSettings1152 setBiome(Biome biome) {
         this.biome = biome;
         return this;

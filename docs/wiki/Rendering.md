@@ -473,19 +473,18 @@ successor). Not tested in a game client.
 
 ## 1.8 to 1.12.2 item and block models (client)
 
-- **Blended items.** 1.8 to 1.14.4 drew every item model blended; the game cuts out a block item unless its block is on the translucent layer.
-  Items of these versions swap the cut-out item sheets for the blended one (`ItemBlend1122`).
+- **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
+  A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
+  item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
 - **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
-  modern item of its own; the item picks one by the stack's metadata (`ModelLoader.mcc$chooser`, `mcc$choices`).
-- **UVs past the texture.** `ModelUvs1122` moves a face's uv back onto its texture and cuts what still sticks out. Past the edge lies whatever the atlas put there.
-- **Paintings.** `RenderPainting` draws an `EntityPainting` a mod made only to draw it (no modern entity behind it) with the art set on it, from
-  the old painting sheet (`PaintingQuads`, shared with 1.7.10); a real painting goes to the game's own renderer.
+  modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
+- **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.
+- **Paintings.** `RenderPainting` draws an `EntityPainting` a mod made only to draw it (no modern entity behind it) with the art set on it.
 
 ## Selection boxes larger than their block (1.7.10)
 
 A block with its own `collisionRayTrace` and a `getSelectedBoundingBoxFromPool` that leaves its cell (a hatch of 2x3x2 cells answers one 2x2
-lid from each) is hit and outlined by that whole box where the look meets it, as in 1.7.10 (`LegacyBlockCore.wholeSelection`). The cell the look
-meets the box in answers for it (`cellOfHit`); the other cells of the same multiblock are empty there.
+lid from each) is hit and outlined by that whole box where the look meets it, as in 1.7.10 (`LegacyBlockCore.wholeSelection`).
 
 ## 1.12.2 chat screens, toast stacks and the server ping (client)
 

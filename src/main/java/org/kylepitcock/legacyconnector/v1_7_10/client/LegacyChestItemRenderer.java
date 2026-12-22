@@ -68,17 +68,16 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     /** A chest drawn by legacy code through {@code RenderBlocks.renderBlockAsItem}, in the unit cube of the current legacy matrix. */
     public static void renderInContext(Block block, int meta, float brightness) {
-        if (TileEntityRendererChestHelper.instance.getClass() != TileEntityRendererChestHelper.class) {
-            TileEntityRendererChestHelper.instance.renderChest(block, meta, brightness);
-            return;
-        }
-        renderDefaultInContext(block);
+        TileEntityRendererChestHelper.instance.renderChest(block, meta, brightness);
     }
 
-    /** What 1.7.10's own chest helper drew (never a mod's helper, which may call this through {@code super}). */
-    public static void renderDefaultInContext(Block block) {
+    /**
+     * 1.7.10's own chest helper ({@link TileEntityRendererChestHelper#renderChest}, 1.6.4's ChestItemRenderHelper): entity renderers call it
+     * for a falling or carried chest (an air-dropped crate), and a mod's helper hands it the blocks it does not know.
+     */
+    public static void renderDefault(Block block) {
         PoseStack pose = RenderContext.pose();
-        if (pose == null || block == null) return;
+        if (pose == null) return;
         pose.pushPose();
         // the legacy chest without a world faced south; the modern block state's default faces north
         pose.translate(0.5, 0.5, 0.5);

@@ -57,17 +57,6 @@ public class LegacyMenu1122 extends AbstractContainerMenu {
         listenerAdded = true;
     }
 
-    /** Client: the mod assigned the container to the player by hand and the server's window id has not arrived yet. */
-    private boolean detached;
-
-    public boolean mcc$detached() {
-        return detached;
-    }
-
-    public void mcc$setDetached(boolean detached) {
-        this.detached = detached;
-    }
-
     private static final java.lang.reflect.Field CONTAINER_ID = containerIdField();
 
     private static java.lang.reflect.Field containerIdField() {

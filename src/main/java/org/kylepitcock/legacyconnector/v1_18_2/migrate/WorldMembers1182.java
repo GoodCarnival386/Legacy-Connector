@@ -24,6 +24,23 @@ import net.minecraft.world.level.pathfinder.PathType;
 public final class WorldMembers1182 {
     private WorldMembers1182() {}
 
+    /**
+     * {@code setBlock(pos, state, flags)} of a mod made before 1.19. Without flag 2 the server tells no client; the clicking player's client had run the same
+     * code and kept its block. Since 1.19 the client takes back what the server does not confirm, so such a write is sent when a click makes it.
+     */
+    public static boolean setBlock(net.minecraft.world.level.LevelWriter level, BlockPos pos, BlockState state, int flags) {
+        boolean placed = level.setBlock(pos, state, flags);
+        if (placed && level instanceof net.minecraft.world.level.LevelAccessor written) org.kylepitcock.legacyconnector.core.ClickAim.wrote(written, pos, flags);
+        return placed;
+    }
+
+    /** 1.16-1.18 {@code setBlock(pos, state, flags, recursionLeft)}: as {@link #setBlock(net.minecraft.world.level.LevelWriter, BlockPos, BlockState, int)}. */
+    public static boolean setBlock(net.minecraft.world.level.LevelWriter level, BlockPos pos, BlockState state, int flags, int recursionLeft) {
+        boolean placed = level.setBlock(pos, state, flags, recursionLeft);
+        if (placed && level instanceof net.minecraft.world.level.LevelAccessor written) org.kylepitcock.legacyconnector.core.ClickAim.wrote(written, pos, flags);
+        return placed;
+    }
+
     /** 1.17-1.18 {@code Mob.getMeleeAttackRangeSqr(target)}: twice the mob's width, squared, plus the target's width (1.20 checks boxes instead). */
     public static double meleeAttackRangeSqr(Mob mob, LivingEntity target) {
         float reach = mob.getBbWidth() * 2.0F;

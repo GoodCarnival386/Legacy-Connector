@@ -39,8 +39,12 @@ public final class LegacyDimensionManager1152 {
         return Dims1152.getLevel(server, type);
     }
 
-    /** {@code DimensionManager.keepLoaded(type, keep)}: every level stays loaded in 1.21.1. */
-    public static void keepLoaded(LegacyDimensionType1152 type, boolean keep) {}
+    private static final java.util.Set<LegacyDimensionType1152> KEPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** {@code DimensionManager.keepLoaded(type, keep)}: whether that changed the mod's request (every level stays loaded in 1.21.1 either way). */
+    public static boolean keepLoaded(LegacyDimensionType1152 type, boolean keep) {
+        return keep ? KEPT.add(type) : KEPT.remove(type);
+    }
 
     /** {@code DimensionManager.keepLoaded(type)}. */
     public static void keepLoaded(LegacyDimensionType1152 type) {}

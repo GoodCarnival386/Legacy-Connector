@@ -510,6 +510,7 @@ public final class LegacyConnector {
             });
         }
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ChestLootBridge1710.register(game);
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.ChestLoot189.register(game);
         game.addListener(FuelBridge::onBurnTime);
         if (FMLEnvironment.dist.isClient()) EventBridge1710.registerClient(game);
     }

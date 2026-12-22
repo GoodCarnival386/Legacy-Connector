@@ -117,11 +117,14 @@ class NativeSuccessorApis1122Test {
         LegacyJar registering = zip(mods.resolve("events.jar"), "events", java.util.Map.of("a/A.class", "Lnet/minecraftforge/event/RegistryEvent$Register;"));
         LegacyJar old = zip(mods.resolve("gameregistry.jar"), "gameregistry", java.util.Map.of("b/B.class", "net/minecraftforge/fml/common/registry/GameRegistry"));
         LegacyJar models = zip(mods.resolve("models.jar"), "models", java.util.Map.of("c/C.class", "x", "assets/c/models/item/book.json", "{}"));
-        List<LegacyJar> legacy = new ArrayList<>(List.of(library, registering, old, models));
+        LegacyJar map = zip(mods.resolve("map.jar"), "map", java.util.Map.of("m/Map.class", "x"));
+        LegacyJar addon = jar(mods.resolve("addon.jar"), "addon");
+        addon.mods.getFirst().dependencies = "required-after:forge;required-after:Library@[1.0,);required-after:events;required-after:gameregistry;required-after:models;after:map";
+        List<LegacyJar> legacy = new ArrayList<>(List.of(library, registering, old, models, map, addon));
 
-        NativeSuccessorApis1122.apply(mods, legacy, Set.of("library", "events", "gameregistry", "models"), List.of());
+        NativeSuccessorApis1122.apply(mods, legacy, Set.of("library", "events", "gameregistry", "models", "map"), List.of());
 
-        assertEquals(List.of(library), legacy);
+        assertEquals(List.of(library, addon), legacy, "a mod nobody requires (map) does not run twice");
         assertFalse(LegacyApiLibraries1122.holdsInPlace("library.jar"));
         assertTrue(LegacyApiLibraries1122.holdsInPlace("events.jar"));
     }

@@ -52,6 +52,12 @@ public final class Gap1201 {
         /** Its final methods a subclass could override ({@code name+desc}, with their access flags): overriding one fails to load. */
         final Map<String, Integer> finalMethods = new HashMap<>();
 
+        /** Whether a link check sees no difference between the two copies. */
+        boolean sameShape(Cls o) {
+            return methods.equals(o.methods) && fields.equals(o.fields) && java.util.Objects.equals(superName, o.superName)
+                    && java.util.Arrays.equals(interfaces, o.interfaces) && access == o.access && finalMethods.equals(o.finalMethods);
+        }
+
         /** Access flags and final methods of a class read from bytes. */
         void finals(ClassNode n) {
             access = n.access;
@@ -432,7 +438,7 @@ public final class Gap1201 {
     }
 
     /** Merges what the indexed mixins add into their targets, as the game does when it applies them (KubeJS's kjs$ methods on Block...). */
-    private void applyMixinAdds(Map<String, Cls> own) {
+    private int applyMixinAdds(Map<String, Cls> own) {
         int merged = 0;
         for (MixinAdds m : MIXIN_ADDS.values()) {
             for (String t : m.targets()) {
@@ -448,7 +454,7 @@ public final class Gap1201 {
                 merged++;
             }
         }
-        System.out.println("mixin members merged into " + merged + " target class(es)");
+        return merged;
     }
 
     private static boolean isMixin(ClassNode n) {
@@ -852,15 +858,82 @@ public final class Gap1201 {
     }
 
     /**
-     * The jars as their class loaders see them in the game: the packages several of them ship (a library two mods shade unrelocated) merged into one
-     * shared library whose richest copy serves all (SplitPackageResolver, the decision a launch makes). Indexed as written, the first jar's copy won (an
-     * older Jackson in one mod hid the members the other mod's newer copy has: 206 false gaps). The copies keep the jars' file names.
+     * The conflicts a pack holding two of the jars would have in the packages both ship ({@code SplitPackageResolver.conflicts}): jar TAB other jar TAB
+     * member, beside the report ({@code .conflicts.tsv}, read by tools/compat/probe.py). They do not change a jar's rating.
      */
-    private static List<Path> splitView(List<Path> mods) throws IOException {
-        Map<Path, Path> view = org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(mods, ToolTemp.createDirectory("gap1201-split-view"));
-        if (view.isEmpty()) return mods;
-        System.out.println("split packages: " + view.size() + " jar(s) checked with the copies the game loads (shared library, as in a launch)");
-        return mods.stream().map(m -> view.getOrDefault(m, m)).toList();
+    private static void sharedConflicts(List<Path> translated, List<Path> asWritten, Path file) throws IOException {
+        Map<String, Set<String>> ids = new HashMap<>();
+        for (Path m : asWritten) ids.put(m.getFileName().toString(), tomlModIds(m));
+        Map<Path, Set<String>> idsOf = new HashMap<>();
+        for (Path m : translated) idsOf.put(m, ids.getOrDefault(m.getFileName().toString(), Set.of()));
+        try (PrintStream out = new PrintStream(Files.newOutputStream(file))) {
+            for (var c : org.kylepitcock.legacyconnector.loader.SplitPackageResolver.conflicts(translated.stream().filter(m -> !nativeReplaced(m)).toList(), idsOf)) {
+                String jar = c.jar().getFileName().toString(), with = c.servedBy().getFileName().toString();
+                System.out.println(CheckJar.conflictLine(jar, with, c.members()));
+                c.members().forEach(x -> out.println(jar + "\t" + with + "\t" + x));
+            }
+        } catch (IOException | RuntimeException e) {
+            System.out.println("Shared package check failed: " + e);
+        }
+    }
+
+    /** One jar's classes over those of the whole set: a class two jars ship in two versions is read as the jar's own copy ({@link #indexSet}). */
+    private static final class OwnFirst extends java.util.AbstractMap<String, Cls> {
+        private final Map<String, Cls> mine, set;
+
+        OwnFirst(Map<String, Cls> mine, Map<String, Cls> set) {
+            this.mine = mine;
+            this.set = set;
+        }
+
+        @Override
+        public Cls get(Object name) {
+            Cls c = mine.get(name);
+            return c != null ? c : set.get(name);
+        }
+
+        @Override
+        public boolean containsKey(Object name) {
+            return mine.containsKey(name) || set.containsKey(name);
+        }
+
+        @Override
+        public Set<Entry<String, Cls>> entrySet() {
+            Map<String, Cls> all = new HashMap<>(set);
+            all.putAll(mine);
+            return all.entrySet();
+        }
+    }
+
+    private static Map<String, Cls> ownFirst(Map<String, Cls> mine, Map<String, Cls> set) {
+        return mine == null || mine.isEmpty() ? set : new OwnFirst(mine, set);
+    }
+
+    /**
+     * Indexes the classes of one jar of the set into {@code set} (the first jar's copy serves the others) and returns those of its classes another jar
+     * gave in another version: a jar links against its own copy, whichever jar of the download is read first (an older Jackson in one mod hid the
+     * members another mod's newer copy has: 206 false gaps; a fork's classes were read as the original mod's).
+     */
+    private static Map<String, Cls> indexSet(Path jar, Map<String, Cls> set) throws IOException {
+        Map<String, Cls> mine = new HashMap<>();
+        index(jar, mine);
+        Map<String, Cls> other = new HashMap<>();
+        for (var e : mine.entrySet()) {
+            Cls first = set.putIfAbsent(e.getKey(), e.getValue());
+            if (first != null && !first.sameShape(e.getValue())) other.put(e.getKey(), e.getValue());
+        }
+        return other;
+    }
+
+    /** Test access: the members jar {@code of} sees on a class of a set (names with descriptors), as {@link #run} looks them up. */
+    static boolean linksInSet(List<Path> jars, Path of, String owner, String method) throws IOException {
+        Map<String, Cls> set = new HashMap<>();
+        Map<String, Cls> own = null;
+        for (Path j : jars) {
+            Map<String, Cls> mine = indexSet(j, set);
+            if (j.equals(of)) own = mine;
+        }
+        return new Gap1201().hasMember(owner, method, true, ownFirst(own, set), new HashSet<>());
     }
 
     private void run(List<Path> mods, Path report) throws IOException {
@@ -873,10 +946,12 @@ public final class Gap1201 {
         // who refers to the classes of the jars' data generation packages, read as written (the translator empties the generators that refer to them)
         DatagenReferrers referrers = datagenReferrers(mods);
         List<Path> asWritten = List.copyOf(mods);
-        mods = splitView(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
+        sharedConflicts(mods, asWritten, report.resolveSibling(report.getFileName() + ".conflicts.tsv"));
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
+        // per jar: its own versions of classes another jar of the set gave first
+        Map<Path, Map<String, Cls>> versions = new HashMap<>();
         // the set's own jars first, their jar-in-jar copies after: a nested older copy of a library must not shadow the library jar of the set
         // (the game loads the top-level jar, or the newest nested copy, never an older nested one over it)
         indexingSet = true;
@@ -885,13 +960,16 @@ public final class Gap1201 {
             for (Path m : mods) {
                 // a library with a native 1.21.1 build (libraries.tsv) is replaced by that build at run time: its 1.20.1 classes must not shadow the 1.21.1 ones
                 if (nativeReplaced(m)) continue;
-                index(m, own);
+                if (mode == 2) index(m, own);
+                else versions.put(m, indexSet(m, own));
             }
         }
         nestedMode = 0;
         indexingSet = false;
         // the mods' own members must be renamed like the references to them (descriptors with moved classes, SRG names of overrides)
-        for (Cls c : own.values()) {
+        List<Cls> indexed = new ArrayList<>(own.values());
+        versions.values().forEach(v -> indexed.addAll(v.values()));
+        for (Cls c : indexed) {
             Set<String> ms = new HashSet<>(), fs = new HashSet<>();
             for (String k : c.methods) {
                 int at = k.lastIndexOf('(');
@@ -918,7 +996,8 @@ public final class Gap1201 {
         for (String c : target.keySet()) provided.add(root(c));
         for (String c : own.keySet()) provided.add(root(c));
         Map<String, Set<String>> absent = new TreeMap<>();
-        applyMixinAdds(own);
+        System.out.println("mixin members merged into " + applyMixinAdds(own) + " target class(es)");
+        for (Map<String, Cls> v : versions.values()) if (!v.isEmpty()) applyMixinAdds(v);
         PrintStream out = new PrintStream(Files.newOutputStream(report));
         // per jar detail (jar TAB kind TAB symbol), input of tools/compat/gap1201_rank.py
         PrintStream detail = new PrintStream(Files.newOutputStream(report.resolveSibling(report.getFileName() + ".detail.tsv")));
@@ -941,7 +1020,7 @@ public final class Gap1201 {
         onlyFromDatagen = onlyFromDatagen(referrers.byFamily(), referrers.excluded(), c -> dataProvider(c, own));
         if (!onlyFromDatagen.isEmpty()) System.out.println("data generation by its callers alone: " + onlyFromDatagen.size() + " class famil(ies) of data generation packages");
         List<java.util.concurrent.Future<Checked>> checks = new ArrayList<>();
-        for (Path mod : mods) checks.add(pool.submit(() -> checkJar(mod, own)));
+        for (Path mod : mods) checks.add(pool.submit(() -> checkJar(mod, ownFirst(versions.get(mod), own))));
         pool.shutdown();
         List<Checked> checkedJars = new ArrayList<>();
         for (var future : checks) {

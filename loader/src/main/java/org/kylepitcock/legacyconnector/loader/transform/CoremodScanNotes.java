@@ -145,11 +145,14 @@ public final class CoremodScanNotes {
         }
     }
 
-    /** The original jars of a version that cannot be had, after looking for them and trying the download. */
+    /**
+     * The original jars of a version that cannot be had, after looking for them and trying the download. Without the Minecraft jar there is no scan, so the
+     * Forge jar, there or not, was not used either: counting it as had made each start translate the whole set again while only Minecraft's was missing.
+     */
     public static Set<String> missing(Path vanillaJar, Path forgeJar, String mc) {
         Set<String> out = new TreeSet<>();
         if (vanillaJar == null) out.add(MINECRAFT);
-        if (forgeJar == null && ForgeJar.knows(mc)) out.add(FORGE);
+        if ((vanillaJar == null || forgeJar == null) && ForgeJar.knows(mc)) out.add(FORGE);
         return out;
     }
 }

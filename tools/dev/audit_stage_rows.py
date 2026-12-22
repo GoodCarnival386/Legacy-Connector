@@ -17,6 +17,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 TABLES = ROOT / "loader/src/main/resources/legacyconnector/forward"
 MAPPINGS = ROOT / "loader/build/mojang-mappings"
 STAGES = ["1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1"]
+# members a later version still had, but made final or no longer called there: an older stage's bridge row of an override is complete (read in the client jars)
+OVERRIDES_END = {
+    ("net/minecraft/world/level/block/Block", "canOcclude"): "1.15.2",
+    ("net/minecraft/world/level/block/Block", "getLootTable"): "1.16.5",
+    ("net/minecraft/world/level/block/FallingBlock", "getTickDelay"): "1.16.5",
+    ("net/minecraft/world/level/block/BasePressurePlateBlock", "getTickDelay"): "1.16.5",
+}
 PRIMITIVES = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S", "int": "I", "long": "J", "float": "F", "double": "D"}
 
 
@@ -220,6 +227,8 @@ def find():
                     continue
                 later = next((v for v in reversed(STAGES[index + 1:]) if inherits(key, declared[v], up)), None)   # a row names the receiver: the member may be a super type's
                 if later is None or taken.setdefault((table, key), stage) != stage or answered(key, STAGES[STAGES.index(later):], up) or bridged(key, STAGES[STAGES.index(later):], up):
+                    continue
+                if table == "mc-bridges.tsv" and STAGES.index(stage) < STAGES.index(OVERRIDES_END.get(key[:2], STAGES[0])):
                     continue
                 if table == "mc-calls.tsv" and "/" not in row[3] and not row[3].startswith("="):
                     row = row[:3] + [f"org/kylepitcock/legacyconnector/v{stage.replace('.', '_')}/migrate/{row[3]}"] + row[4:]

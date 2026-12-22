@@ -51,9 +51,24 @@ public class DataWatcher {
         owner.getDataManager().register(key, stored(value));
     }
 
+    /** A value of a kind (0 byte, 1 short, 2 int, 3 float, 4 string, 5 stack, 6 position) that is not known yet. */
+    public void addObjectByDataType(int id, int type) {
+        addObject(id, switch (type) {
+            case 0 -> (Object) (byte) 0;
+            case 1 -> (short) 0;
+            case 2 -> 0;
+            case 3 -> 0.0F;
+            case 4 -> "";
+            case 5 -> ItemStack.EMPTY;
+            case 6 -> legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN;
+            default -> throw new IllegalArgumentException("Unknown data type: " + type);
+        });
+    }
+
     public synchronized void updateObject(int id, Object value) {
         DataParameter<Object> key = keys.get(id);
         if (key == null) return;
+        if (value == null && ItemStack.class == kinds.get(id)) value = ItemStack.EMPTY;
         owner.getDataManager().set(key, stored(value));
     }
 

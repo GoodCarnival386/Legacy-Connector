@@ -275,19 +275,6 @@ public final class CheckJar {
                 }
             });
         }
-        // the game merges the packages several jars ship (a library two mods shade unrelocated) into one shared library, the richest copy serving all
-        // (SplitPackageResolver): each jar is linked against the copy its class loader gets in the game, not its own
-        {
-            List<LegacyJar> split = jars.stream().filter(j -> LibraryBridges.obsoleteReason(j) == null).toList();
-            Map<Path, Path> view = org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(
-                    split.stream().map(LegacyJar::existing).toList(), out.resolve("split-view"));
-            for (LegacyJar j : split) {
-                Path copy = view.get(j.existing());
-                if (copy == null) continue;
-                System.out.println(j.fileName() + ": links against the copies of its shared packages the game loads (another jar's, merged as in a launch)");
-                j.path = copy;
-            }
-        }
         Map<LegacyVersion, java.util.Set<String>> peerNames = new EnumMap<>(LegacyVersion.class);
         for (LegacyJar jar : jars) {
             if (jar.version == LegacyVersion.V1_12_2 && LibraryBridges.obsoleteReason(jar) == null)
@@ -389,6 +376,8 @@ public final class CheckJar {
             if (!"-q".equals(LoaderFlags.CHECK_QUIET.get(""))) System.out.print(result.links.render());
         }
         }
+        // each jar linked against its own classes first; what a pack holding two of the jars would break in their shared packages is listed beside that
+        sharedConflicts(outJars, recordsByOutJar);
         checkAssets(recordsByOutJar, originals);
         if (!"false".equalsIgnoreCase(LoaderFlags.CHECK_VERIFY.get())) {
             System.out.println("verify: " + VERIFY_TOTALS[0] + " classes, " + VERIFY_TOTALS[1] + " methods, " + VERIFY_TOTALS[2] + " findings in " + VERIFY_TOTALS[3] + " groups (all jars)");
@@ -420,6 +409,45 @@ public final class CheckJar {
         }
         // -Dlegacyconnector.check.verify.fail=true: a non-zero exit code when the bytecode verification found anything (CI use)
         if ("true".equalsIgnoreCase(LoaderFlags.CHECK_VERIFY_FAIL.get()) && VERIFY_TOTALS[2].get() > 0) System.exit(1);
+    }
+
+    /** The conflicts of the translated jars' shared packages ({@code SplitPackageResolver.conflicts}), printed and added to the records as "sharedConflicts". */
+    private static void sharedConflicts(Map<LegacyJar, Path> outJars, Map<Path, JsonObject> records) {
+        List<Path> translated = new ArrayList<>();
+        Map<Path, java.util.Set<String>> ids = new java.util.HashMap<>();
+        Map<Path, LegacyJar> jarOf = new java.util.HashMap<>();
+        for (var e : outJars.entrySet()) {
+            if (records.containsKey(e.getValue())) jarOf.put(e.getValue(), e.getKey());
+        }
+        for (Path p : records.keySet()) { // the set's order
+            if (!jarOf.containsKey(p) || !Files.isRegularFile(p)) continue;
+            translated.add(p);
+            ids.put(p, new java.util.HashSet<>(jarOf.get(p).mods.stream().map(m -> m.legacyId).filter(java.util.Objects::nonNull).toList()));
+        }
+        try {
+            for (var c : org.kylepitcock.legacyconnector.loader.SplitPackageResolver.conflicts(translated, ids)) {
+                String with = jarOf.get(c.servedBy()).fileName();
+                System.out.println(conflictLine(jarOf.get(c.jar()).fileName(), with, c.members()));
+                records.get(c.jar()).asMap().computeIfAbsent("sharedConflicts", k -> new JsonArray()).getAsJsonArray().add(conflictJson(with, c.members()));
+            }
+        } catch (IOException | RuntimeException e) {
+            System.out.println("Shared package check failed: " + e);
+        }
+    }
+
+    static String conflictLine(String jar, String with, List<String> members) {
+        return "shared packages: " + jar + " together with " + with + ": the game serves the copy of " + with + ", which lacks " + members.size() + " member(s) it uses: "
+                + String.join(", ", members.subList(0, Math.min(3, members.size()))) + (members.size() > 3 ? ", ..." : "");
+    }
+
+    private static JsonObject conflictJson(String with, List<String> members) {
+        JsonObject o = new JsonObject();
+        o.addProperty("with", with);
+        o.addProperty("count", members.size());
+        JsonArray examples = new JsonArray();
+        members.stream().limit(5).forEach(examples::add);
+        o.add("members", examples);
+        return o;
     }
 
     /**

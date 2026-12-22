@@ -30,7 +30,7 @@ import net.minecraft.world.item.component.Unbreakable;
  * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. A number key a mod
  * wrote before this view existed (in custom data) reads as itself and moves to its component on the next write or merge.</p>
  */
-final class LiveItemTag extends CompoundTag {
+public final class LiveItemTag extends CompoundTag {
     private static final String DAMAGE = "Damage";
     private static final String REPAIR_COST = "RepairCost";
     private static final String UNBREAKABLE = "Unbreakable";
@@ -200,7 +200,7 @@ final class LiveItemTag extends CompoundTag {
     }
 
     /** Everything {@code setTag} does: the stack's data becomes {@code tag} (null: none). Only what differs from the stack's own is written. */
-    static void replace(ItemStack stack, CompoundTag tag) {
+    public static void replace(ItemStack stack, CompoundTag tag) {
         WaitingItemData.adopt(stack);
         boolean emptyTag = tag != null && tag.isEmpty();
         CompoundTag source = tag == null ? new CompoundTag() : tag.copy();

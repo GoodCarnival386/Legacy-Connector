@@ -53,6 +53,16 @@ class CoremodScanNotesTest {
     }
 
     @Test
+    void theForgeJarAloneIsNotWorthANewScan() {
+        // as the scan notes it: Forge's jar is not looked for without Minecraft's
+        nextStart().scanned("1.7.10", CoremodScanNotes.missing(null, null, "1.7.10"));
+        for (int start = 0; start < 2; start++) {
+            assertEquals(Set.of(), nextStart().retry(List.of("1.7.10"), mc -> CoremodScanNotes.missing(null, JAR, mc)), "no scan without the Minecraft jar");
+            assertTrue(nextStart().incomplete("1.7.10"));
+        }
+    }
+
+    @Test
     void withoutCoremodsThereIsNothingToRepeat() {
         nextStart().scanned("1.7.10", CoremodScanNotes.missing(null, null, "1.7.10"));
         assertEquals(Set.of(), nextStart().retry(List.of("1.12.2"), mc -> Set.of()));

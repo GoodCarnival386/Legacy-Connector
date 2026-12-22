@@ -37,10 +37,18 @@ class WholeSelection1710Test {
     }
 
     /** An open lid seen from above and outside: the look enters the door's cells a block above and beside where it meets the panel (the log of #667's client run). */
-    @Test void aClickTooFarFromTheCellItNamesIsRefused() {
+    @Test void aClickNamesTheCellItMeetsTheBoxIn() {
         var panel = AxisAlignedBB.getBoundingBox(0.125, 150.25, -0.25, 1.875, 152, -0.125);
         Vec3 eye = new Vec3(0.5, 154.62, -3.5), end = eye.add(new Vec3(1.0, 151.7, -0.1875).subtract(eye).normalize().scale(6));
+        assertEquals(new BlockPos(0, 151, -1), LegacyBlockCore.meetingCell(panel, eye, end));
         assertFalse(LegacyBlockCore.clickAccepted(panel, new BlockPos(0, 152, -2), eye, end), "the first cell on the way is refused");
         assertTrue(LegacyBlockCore.clickAccepted(panel, new BlockPos(0, 151, -1), eye, end));
+    }
+
+    @Test void theUndersideAndTheTopOfALidBelongToItsOwnCell() {
+        assertEquals(new BlockPos(10, 65, 20), LegacyBlockCore.meetingCell(LID, new Vec3(10.5, 62, 20.5), new Vec3(10.5, 67, 20.5)));
+        var flush = AxisAlignedBB.getBoundingBox(10, 65.875, 20, 12, 66, 22); // its top is the border to the next cell
+        assertEquals(new BlockPos(10, 65, 20), LegacyBlockCore.meetingCell(flush, new Vec3(10.5, 68, 20.5), new Vec3(10.5, 63, 20.5)));
+        assertNull(LegacyBlockCore.meetingCell(LID, new Vec3(10.5, 65.05, 20.5), new Vec3(10.5, 63, 20.5)), "from inside");
     }
 }

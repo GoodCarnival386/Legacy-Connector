@@ -320,7 +320,7 @@ public class LegacyHostedScreen extends AbstractContainerScreen<LegacyMenu> {
     protected void containerTick() {
         super.containerTick();
         keyPairing.flush(this::sendKey);
-        if (!failed) failed = !ScreenGuard.run(this, legacy::mcc$tick);
+        if (!failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$tick(ClientGui::open));
     }
 
     @Override

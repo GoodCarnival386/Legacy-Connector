@@ -54,6 +54,7 @@ public final class Forge1201Runtime {
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_12_2.client.BlendedBlockItems1122.registerInPlace(modBus);
         // 1.19.2 mods that open Items.ifPart2 list the bundle in the tools tab (Bundle1192)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_19_2.migrate.Bundle1192::onTabContents);
         // Forge 1.20.1 registry ids 1.21.1 renamed or dropped (attributes, a loot condition, the NBT ingredients): aliases and stand-in types
@@ -165,6 +166,10 @@ public final class Forge1201Runtime {
             if (e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_20_1.compat.ModTagKeys1201.install();
         });
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_16_5.compat.ToolInfusionLevels1165.install());
+        // 1.14.4 and 1.13.2 blocks answer themselves whether they hide their neighbours
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144::apply));
+        // offsets and loot tables blocks answered by method (1.14.4 to 1.18.2)
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(org.kylepitcock.legacyconnector.v1_18_2.migrate.BlockAnswers1182::apply));
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onLevelTickPre);
@@ -267,10 +272,10 @@ public final class Forge1201Runtime {
         return s.getOrDefault(modId, "1.20.1");
     }
 
-    /** Whether {@code modId} is a mod of 1.16.5 or an older version of the in-place pipeline (1.15.2, 1.14.4), whose jars pass the 1.16.5 stage too. */
+    /** Whether {@code modId} is a mod of 1.16.5 or an older version of the in-place pipeline (1.15.2 to 1.13.2), whose jars pass the 1.16.5 stage too. */
     public static boolean upTo1165(String modId) {
         return switch (sourceVersion(modId)) {
-            case "1.16.5", "1.15.2", "1.14.4" -> true;
+            case "1.16.5", "1.15.2", "1.14.4", "1.13.2" -> true;
             default -> false;
         };
     }

@@ -208,17 +208,17 @@ public final class OverlayJars {
     }
 
     /**
-     * Code that lists a jar through a resource's URL: {@code JarURLConnection}, {@code FileSystems} by URI (also as the redirect to
-     * {@code ModJarFiles}). The JDK opens the one file such a URL names, so that file must hold everything.
+     * Code that opens a resource's URL with {@code FileSystems} by URI (also as the redirect to {@code ModJarFiles}). It may go on with
+     * {@code Paths.get(uri)}, which the JDK answers from the one file the URL names, so that file must hold everything.
+     * {@code JarURLConnection.getJarFile()} needs no whole jar: {@code ModJarFiles} answers the joined one.
      */
     static boolean listsByUrl(String owner, String method, String descriptor) {
-        if (owner.equals("java/net/JarURLConnection")) return true;
         return (owner.equals("java/nio/file/FileSystems") || owner.endsWith("/ModJarFiles"))
                 && (method.equals("newFileSystem") || method.equals("getFileSystem")) && descriptor.startsWith("(Ljava/net/URI;");
     }
 
     private static final byte[][] MARKERS = {
-        "JarURLConnection".getBytes(StandardCharsets.UTF_8), "newFileSystem".getBytes(StandardCharsets.UTF_8),
+        "newFileSystem".getBytes(StandardCharsets.UTF_8),
         "getFileSystem".getBytes(StandardCharsets.UTF_8),
         "getSource".getBytes(StandardCharsets.UTF_8), "getModContainer".getBytes(StandardCharsets.UTF_8),
         "getCodeSource".getBytes(StandardCharsets.UTF_8), "getFilePath".getBytes(StandardCharsets.UTF_8),

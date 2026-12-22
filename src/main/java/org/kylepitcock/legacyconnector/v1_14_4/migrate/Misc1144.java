@@ -25,6 +25,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import org.kylepitcock.legacyconnector.v1_15_2.migrate.Biomes1152;
 import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyTagWrapper1152;
+import org.kylepitcock.legacyconnector.v1_15_2.world.LegacyBiomeSource1152;
 import org.kylepitcock.legacyconnector.v1_16_5.world.Biomes1165;
 import org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171;
@@ -111,12 +112,42 @@ public final class Misc1144 {
         return getBiome(source, pos.getX(), pos.getZ());
     }
 
+    /** {@code biomeSource.getNoiseBiome(x, z)}: the biome of a cell of 4x4 blocks. */
+    public static Biome getNoiseBiome(BiomeSource source, int x, int z) {
+        return source instanceof LegacyBiomeSource1152 own ? own.getNoiseBiome(x, z) : Biomes1165.getNoiseBiome(source, x, 16, z);
+    }
+
+    /** {@code biomeSource.getBiomeBlock(x, z, width, depth)}: the biomes of block columns, row by row. */
+    public static Biome[] getBiomeBlock(BiomeSource source, int x, int z, int width, int depth) {
+        return getBiomeBlock(source, x, z, width, depth, true);
+    }
+
+    public static Biome[] getBiomeBlock(BiomeSource source, int x, int z, int width, int depth, boolean cached) {
+        if (source instanceof LegacyBiomeSource1152 own) return own.getBiomeBlock(x, z, width, depth, cached);
+        Biome[] out = new Biome[width * depth];
+        for (int dz = 0; dz < depth; dz++) for (int dx = 0; dx < width; dx++) out[dz * width + dx] = getBiome(source, x + dx, z + dz);
+        return out;
+    }
+
+    /** {@code biomeSource.containsOnly(x, z, radius, biomes)}. */
+    public static boolean containsOnly(BiomeSource source, int x, int z, int radius, java.util.List<Biome> allowed) {
+        return source instanceof LegacyBiomeSource1152 own ? own.containsOnly(x, z, radius, allowed) : allowed.containsAll(getBiomesWithin(source, x, z, radius));
+    }
+
+    /** {@code biomeSource.findBiome(x, z, radius, biomes, random)}: 1.15 asks at a height. */
+    public static BlockPos findBiome(BiomeSource source, int x, int z, int radius, java.util.List<Biome> wanted, java.util.Random random) {
+        return source instanceof LegacyBiomeSource1152 own ? own.findBiome(x, z, radius, wanted, random)
+                : org.kylepitcock.legacyconnector.v1_15_2.world.Generation1152.findBiomeHorizontal(source, x, 64, z, radius, wanted, random);
+    }
+
     /** {@code biomeSource.getBiomesWithin(x, z, radius)}: the biomes of a square of block columns. */
     public static java.util.Set<Biome> getBiomesWithin(BiomeSource source, int x, int z, int radius) {
+        if (source instanceof LegacyBiomeSource1152 own) return own.getBiomesWithin(x, z, radius);
         return Biomes1165.getBiomesWithin(source, x, 64, z, radius);
     }
 
     public static Biome getBiome(BiomeSource source, int x, int z) {
+        if (source instanceof LegacyBiomeSource1152 own) return own.getBiome(x, z);
         return Biomes1165.getNoiseBiome(source, x >> 2, 16, z >> 2);
     }
 }

@@ -946,6 +946,33 @@ public final class MixinTargetCompat {
         return new net.minecraft.client.resources.PlayerSkin(s.texture(), s.textureUrl(), setCape ? cape : s.capeTexture(), setElytra ? elytra : s.elytraTexture(), s.model(), s.secure());
     }
 
+    /** The value a getter hook leaves ({@code TargetRemap.Entry.getter}): {@code converted} when it answered and that has a place, else the game's. */
+    public static Object answered(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<?> old, Object own, Object converted) {
+        return old.isCancelled() && converted != null ? converted : own;
+    }
+
+    public static Object textureOfSkin(Object skin) {
+        return skin(skin) == null ? null : skin(skin).texture();
+    }
+
+    public static Object skinWithTexture(Object texture, Object original) {
+        net.minecraft.client.resources.PlayerSkin s = skin(original);
+        return s == null || !(texture instanceof net.minecraft.resources.ResourceLocation t) ? null
+                : new net.minecraft.client.resources.PlayerSkin(t, s.textureUrl(), s.capeTexture(), s.elytraTexture(), s.model(), s.secure());
+    }
+
+    /** {@code getModelName()}: "default" or "slim". */
+    public static Object modelNameOfSkin(Object skin) {
+        return skin(skin) == null ? null : skin(skin).model().id();
+    }
+
+    /** Another name than those two (a mod's own player renderer) is the default model: 1.21.1 has no others. */
+    public static Object skinWithModelName(Object name, Object original) {
+        net.minecraft.client.resources.PlayerSkin s = skin(original);
+        return s == null || !(name instanceof String n) ? null : new net.minecraft.client.resources.PlayerSkin(s.texture(), s.textureUrl(), s.capeTexture(),
+                s.elytraTexture(), net.minecraft.client.resources.PlayerSkin.Model.byName(n), s.secure());
+    }
+
     public static Object capeOfSkin(Object skin) {
         return skin(skin) == null ? null : skin(skin).capeTexture();
     }
@@ -974,6 +1001,16 @@ public final class MixinTargetCompat {
     /** {@code Camera.getMaxZoom(double)} (1.20.1) became {@code getMaxZoom(float)}: the argument as the old double. */
     public static double floatToDouble(float value) {
         return value;
+    }
+
+    /** {@code SpectatorGui.onMouseScrolled(double)} (up to 1.20.1) takes the whole steps as an {@code int}: the argument as the old double. */
+    public static double intToDouble(int value) {
+        return value;
+    }
+
+    /** The ticks {@code Entity.igniteForTicks} gets after a hook of {@code setSecondsOnFire(seconds)} replaced the seconds it read; unchanged ones keep them. */
+    public static int withSecondsOnFire(int ticks, int seconds) {
+        return OverrideBridges1201.secondsOfTicks(ticks) == seconds ? ticks : seconds * 20;
     }
 
     /**

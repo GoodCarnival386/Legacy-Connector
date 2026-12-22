@@ -90,6 +90,26 @@ public class BiomeDictionary {
             return getType(name);
         }
 
+        // an enum until 1.10
+
+        public String name() {
+            return name;
+        }
+
+        public int ordinal() {
+            return java.util.Arrays.asList(values()).indexOf(this);
+        }
+
+        public static Type[] values() {
+            return getAll().toArray(new Type[0]);
+        }
+
+        public static synchronized Type valueOf(String name) {
+            Type type = byName.get(name);
+            if (type == null) throw new IllegalArgumentException("No enum constant BiomeDictionary.Type." + name);
+            return type;
+        }
+
         /** Every type, vanilla's and the ones mods added, in the order they were made. */
         public static synchronized java.util.Collection<Type> getAll() {
             return Collections.unmodifiableCollection(new java.util.ArrayList<>(byName.values()));

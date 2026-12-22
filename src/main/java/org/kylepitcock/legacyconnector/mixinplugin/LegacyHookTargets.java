@@ -33,6 +33,9 @@ public final class LegacyHookTargets {
             // 1.12.2's enchantment getters: the game asks them only when hooked (EnchantmentGetters1122)
             "legacyconnector/v1_12_2/net/minecraft/enchantment/EnchantmentHelper",
             "legacyconnector/v1_12_2/net/minecraft/enchantment/EnchantmentProtection",
+            // the in-place lanes' getters 1.21.1 no longer asks, asked again only when hooked (EnchantmentQueries1201)
+            "net/minecraft/world/item/enchantment/EnchantmentHelper",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyProtectionEnchantment",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
             "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
             // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
@@ -111,7 +114,7 @@ public final class LegacyHookTargets {
     }
 
     private static String bare(String selector) {
-        String s = selector.trim();
+        String s = selector.replace(" ", ""); // Mixin reads selectors without their spaces: "getMobLooting (L...;)I" is one of a mod
         if (s.startsWith("L")) {
             int semi = s.indexOf(';');
             if (semi > 0) s = s.substring(semi + 1);

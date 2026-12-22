@@ -411,6 +411,15 @@ public final class BridgeMethods {
             il.add(obj);
             return true;
         }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/world/IBlockAccess"))
+                && to.getInternalName().equals(h.relocate("net/minecraft/world/World"))) {
+            // a block query that took the World then and any block view since (getLightOpacity, isBlockReplaceable, getPlantID, 1.8's collision
+            // box): the light engine, chunk meshing and path finding ask with a view that is no World, which a cast refused
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, to.getInternalName().startsWith("legacyconnector/v1_12_2/") ? ACCESS_WORLD_1122 : ACCESS_WORLD_1710,
+                    "of", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         // a vanilla generator is no IChunkProvider here; 1.8 code only calls it, and those calls dispatch (Worldgen189): no cast, the JVM accepts any object as an interface
         if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/world/gen/IChunkGenerator"))
                 && to.getInternalName().equals(h.relocate("net/minecraft/world/chunk/IChunkProvider"))) return true;
@@ -421,6 +430,8 @@ public final class BridgeMethods {
         return false;
     }
 
+    private static final String ACCESS_WORLD_1710 = "org/kylepitcock/legacyconnector/v1_7_10/bridge/AccessWorld";
+    private static final String ACCESS_WORLD_1122 = "org/kylepitcock/legacyconnector/v1_12_2/bridge/AccessWorld1122";
     private static final String GUAVA = "com/google/common/base/";
     private static final Map<String, String> GUAVA_TYPES = Map.of(GUAVA + "Optional", "java/util/Optional", GUAVA + "Function", "java/util/function/Function");
 
