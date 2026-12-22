@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Forge-era language providers (FMLModType LANGPROVIDER, alone or nested) are kept away from NeoForge 1.21.1, which stops the launch on them. */
-class LegacyModLocatorForgeLanguageProviderTest {
+class ForgeLanguageProvidersTest {
     @TempDir
     Path dir;
 
@@ -47,25 +47,25 @@ class LegacyModLocatorForgeLanguageProviderTest {
     void languageProviderJarIsTaken() throws Exception {
         Path p = write("provider.jar", zip("META-INF/MANIFEST.MF", manifest("LANGPROVIDER"),
                 "META-INF/services/net.minecraftforge.forgespi.language.IModLanguageProvider", "a.Provider\n"));
-        assertTrue(LegacyModLocator.forgeLanguageProvider(p));
+        assertTrue(ForgeLanguageProviders.isProvider(p));
     }
 
     @Test
     void libraryNestingALanguageProviderIsTaken() throws Exception {
         Path p = write("all.jar", zip("META-INF/MANIFEST.MF", manifest("LIBRARY"),
                 "META-INF/jarjar/lang.jar", nested("LANGPROVIDER"), "META-INF/jarjar/lib.jar", nested("GAMELIBRARY")));
-        assertTrue(LegacyModLocator.forgeLanguageProvider(p));
+        assertTrue(ForgeLanguageProviders.isProvider(p));
     }
 
     @Test
     void plainLibraryIsLeftAlone() throws Exception {
         Path p = write("lib.jar", zip("META-INF/MANIFEST.MF", manifest("LIBRARY"), "META-INF/jarjar/lib.jar", nested("GAMELIBRARY")));
-        assertFalse(LegacyModLocator.forgeLanguageProvider(p));
+        assertFalse(ForgeLanguageProviders.isProvider(p));
     }
 
     @Test
     void nativeNeoForgeJarIsLeftAlone() throws Exception {
         Path p = write("native.jar", zip("META-INF/neoforge.mods.toml", "modLoader=\"javafml\"\n", "META-INF/jarjar/lang.jar", nested("LANGPROVIDER")));
-        assertFalse(LegacyModLocator.forgeLanguageProvider(p));
+        assertFalse(ForgeLanguageProviders.isProvider(p));
     }
 }

@@ -719,7 +719,7 @@ public final class Gap1201 {
                     System.out.println("left out (not a legacy Forge mod, the game does not load it): " + m.getFileName());
                     continue;
                 }
-                if (org.kylepitcock.legacyconnector.loader.LegacyModLocator.forgeLanguageProvider(m)) {
+                if (org.kylepitcock.legacyconnector.loader.ForgeLanguageProviders.isProvider(m)) {
                     // the locator claims a Forge language provider and loads none (NeoForge 1.21.1 has no such type); its native build serves the mods
                     System.out.println("left out (Forge language provider, the game does not load it): " + m.getFileName());
                     continue;
