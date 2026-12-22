@@ -34,7 +34,7 @@ org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182	net/neoforged/bus/
 org/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/migrate/EmptyArgumentSerializer1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	java/lang/Object
-org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182	net/minecraft/world/level/levelgen/feature/Feature
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182	net/minecraft/world/level/levelgen/structure/Structure
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182$Context	java/lang/Record
