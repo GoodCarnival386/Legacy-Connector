@@ -64,6 +64,8 @@ public record LegacyClimateModifier(HolderSet<Biome> biomes, Optional<Float> tem
         if (change.downfall() != null) json.addProperty("downfall", change.downfall());
         if (change.precipitation() != null) json.addProperty("precipitation", change.precipitation());
         if (change.waterColor() != null) json.addProperty("water_color", change.waterColor());
+        // for user reports: which biome is colder or wetter because of a legacy mod
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").info("A legacy mod ({}) changed the climate of {}: {}", lane, biome, json);
         byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
         out.put("data/legacyconnector/neoforge/biome_modifier/climate_" + lane + "/" + biome.getPath() + ".json", () -> bytes);
     }
