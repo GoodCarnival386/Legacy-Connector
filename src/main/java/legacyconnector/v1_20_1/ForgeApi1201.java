@@ -2039,10 +2039,9 @@ public final class ForgeApi1201 {
         return net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
     }
 
-    /** A fluid stack's NBT is its {@code CUSTOM_DATA} component; the compound handed out is a copy (changes need {@code setTag}). */
+    /** A fluid stack's NBT is its {@code CUSTOM_DATA} component; the compound handed out writes through to it ({@code LiveFluidTag}). */
     public static net.minecraft.nbt.CompoundTag fluidGetTag(net.neoforged.neoforge.fluids.FluidStack stack) {
-        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        return data == null ? null : data.copyTag();
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.LiveFluidTag.getTag(stack);
     }
 
     public static boolean fluidHasTag(net.neoforged.neoforge.fluids.FluidStack stack) {
@@ -2050,8 +2049,7 @@ public final class ForgeApi1201 {
     }
 
     public static net.minecraft.nbt.CompoundTag fluidGetOrCreateTag(net.neoforged.neoforge.fluids.FluidStack stack) {
-        net.minecraft.nbt.CompoundTag tag = fluidGetTag(stack);
-        return tag != null ? tag : new net.minecraft.nbt.CompoundTag();
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.LiveFluidTag.getOrCreateTag(stack);
     }
 
     public static void fluidSetTag(net.neoforged.neoforge.fluids.FluidStack stack, net.minecraft.nbt.CompoundTag tag) {

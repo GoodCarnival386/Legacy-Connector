@@ -207,7 +207,7 @@ class BlockItem1165RowsTest {
         List<ClassNode> all = List.of(child, coloured, charged, plain);
         for (ClassNode n : all) h.add(n);
         // the child first: its parent has no bridge yet
-        for (ClassNode n : all) Mc1201Migration.apply(n, h, Mc1201Tables.load(ForwardStage.A1_1165));
+        for (ClassNode n : all) Mc1201Migration.apply(n, h, Mc1201Tables.load(ForwardStage.A2_1171));
         assertEquals("barColor", barColor(charged).get(0).name);
         assertTrue(barColor(coloured).stream().anyMatch(i -> i.name.equals("getRGBDurabilityForDisplay")));
         assertEquals(null, barColor(child));

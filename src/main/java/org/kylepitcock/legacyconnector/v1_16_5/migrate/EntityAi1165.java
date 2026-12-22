@@ -708,4 +708,10 @@ public final class EntityAi1165 {
             throw new IllegalStateException(e);
         }
     }
+
+    /** 1.16's {@code Entity.setLocationFromBoundingbox()}: the entity stands at the middle of its box's floor. */
+    public static void setLocationFromBoundingbox(net.minecraft.world.entity.Entity entity) {
+        net.minecraft.world.phys.AABB box = entity.getBoundingBox();
+        entity.setPosRaw((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0);
+    }
 }

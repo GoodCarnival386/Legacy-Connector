@@ -57,9 +57,16 @@ class Stage1182ChainTest {
             assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
                     || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/") || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_16_5/")
                     || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_19_2/")
-                    || e.getValue().startsWith("net/minecraft/"), e.getValue());
+                    || e.getValue().startsWith("net/minecraft/") || e.getValue().startsWith("net/neoforged/neoforge/client/model/obj/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
+    }
+
+    /** The event has another class name per stage, so the 1.16.5 and 1.18.2 member rows look the same but are both needed. */
+    @Test
+    void aMemberRowGoesByItsOwnStagesClassName() {
+        for (String v : new String[] {"1.16.5", "1.17.1", "1.18.2"})
+            assertEquals("getModels", Forge1201Transformer.forgeMembers(v).get("net/minecraftforge/client/event/ModelBakeEvent.getModelRegistry()Ljava/util/Map;"), v);
     }
 
     @Test

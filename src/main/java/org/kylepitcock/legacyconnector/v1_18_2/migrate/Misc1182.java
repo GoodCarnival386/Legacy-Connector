@@ -129,6 +129,10 @@ public final class Misc1182 {
         return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json, member, LEGACY_CONTEXT);
     }
 
+    public static boolean processConditions(com.google.gson.JsonArray conditions) {
+        return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(conditions, LEGACY_CONTEXT);
+    }
+
     /** Forge 36-40's {@code condition.test()}: no context then; the one {@link #processConditions} uses. A mod's own condition answers through the
      * {@code test(IContext)} bridge stage B gives it (mc-bridges.tsv), which calls its {@code test()}. */
     public static boolean testCondition(net.neoforged.neoforge.common.conditions.ICondition condition) {
