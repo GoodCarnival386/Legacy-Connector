@@ -1085,6 +1085,12 @@ public final class Gap1201 {
     }
 
     private static List<Path> translated(List<Path> mods) throws IOException {
+        return translated(mods, null);
+    }
+
+    /** The jars through the real translator as one mod set, as {@code -Dgap.translate} does; {@code each} gets every jar's result (on the translating thread). */
+    public static List<Path> translated(List<Path> mods, java.util.function.BiConsumer<Path, org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer.Result> each)
+            throws IOException {
         String keep = LoaderFlags.GAP_TRANSLATED_DIR.get();
         Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : ToolTemp.createDirectory("gap1201-");
         var shim = shimIndex();
@@ -1144,7 +1150,7 @@ public final class Gap1201 {
             return th;
         });
         List<java.util.concurrent.Future<Path>> pending = new ArrayList<>();
-        for (Path m : mods) pending.add(pool.submit(() -> translateOne(new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim), m, dir, peers)));
+        for (Path m : mods) pending.add(pool.submit(() -> translateOne(new org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer(shim), m, dir, peers, each)));
         pool.shutdown();
         for (var f : pending) {
             try {
@@ -1163,13 +1169,18 @@ public final class Gap1201 {
 
     /** One jar through the transformer and the translation audit: the translated jar, or null when it failed. */
     private static Path translateOne(org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer transformer, Path m, Path dir,
-            java.util.Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) {
+            java.util.Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers,
+            java.util.function.BiConsumer<Path, org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer.Result> each) {
             Path t = dir.resolve(m.getFileName());
             try {
                 var lj = new org.kylepitcock.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1;
                 lj.sourceVersion = detectedSource(m);
                 var res = transformer.transform(lj, t, peers);
+                if (each != null) {
+                    each.accept(m, res);
+                    return t;
+                }
                 if (res.softLinked > 0) SOFT.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softSymbols);
                 if (!res.softSites.isEmpty()) SOFT_SITES.put(m.getFileName().toString(), new TreeMap<>(res.softSites));
                 if (!res.softMixinSymbols.isEmpty()) SOFT_MIXIN.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softMixinSymbols);
