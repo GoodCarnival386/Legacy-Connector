@@ -424,6 +424,38 @@ class Mixin1201Test implements Opcodes {
         assertTrue(helper, "the bridge calls the call table's helper with the receiver first");
     }
 
+    /** A mixin of a slime calls getAttribute(Attribute), which its super mixin (of LivingEntity) shadows: the row of LivingEntity answers it. */
+    @Test
+    void aCallOfAShadowOfTheSuperMixinGoesToTheRowsHelper() {
+        var rows = Mc1201Tables.forSource("1.20.1");
+        var row = rows.calls.values().stream().filter(r -> r.owner().equals("net/minecraft/world/entity/LivingEntity") && r.name().equals("getAttribute")).findFirst().orElseThrow();
+        for (boolean shadowLeft : new boolean[] {true, false}) {
+            ClassNode base = mixin("m/LivingMixin", "net/minecraft/world/entity/LivingEntity");
+            if (shadowLeft) {
+                MethodNode shadow = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getAttribute", row.desc(), null, null);
+                shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+                base.methods.add(shadow);
+            }
+            ClassNode sub = mixin("m/SlimeMixin", "net/minecraft/world/entity/monster/Slime");
+            sub.superName = base.name;
+            MethodNode use = new MethodNode(ACC_PUBLIC, "use", row.desc(), null, null);
+            use.visitVarInsn(ALOAD, 0);
+            use.visitVarInsn(ALOAD, 1);
+            use.visitMethodInsn(INVOKEVIRTUAL, sub.name, "getAttribute", row.desc(), false);
+            use.visitInsn(ARETURN);
+            use.visitMaxs(2, 2);
+            sub.methods.add(use);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(base);
+            h.add(sub);
+            assertEquals(1, Mixin1201.rerouteInheritedShadowCalls(sub, h, rows));
+            var call = (org.objectweb.asm.tree.MethodInsnNode) use.instructions.get(2);
+            assertEquals(INVOKESTATIC, call.getOpcode());
+            assertEquals(row.helperName(), call.name);
+            assertEquals("(Lnet/minecraft/world/entity/LivingEntity;" + row.desc().substring(1), call.desc);
+        }
+    }
+
     /** An add-on reading its base mod's accessor of a field 1.21.1 kept with another type (TitleScreen.splash: the text until 1.19.2, a SplashRenderer now). */
     @Test
     void anotherJarsAccessorOfARetypedFieldCallsTheHelper() {

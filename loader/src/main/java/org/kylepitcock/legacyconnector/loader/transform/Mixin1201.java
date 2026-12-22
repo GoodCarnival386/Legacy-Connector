@@ -818,6 +818,7 @@ final class Mixin1201 {
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
+        st.shadowsRetargeted += rerouteInheritedShadowCalls(node, h, t);
         // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
         for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
         String lost = "Mixin " + node.name + ": injector ";
@@ -3310,6 +3311,45 @@ final class Mixin1201 {
         }
         node.methods.removeAll(gone);
         return gone.size();
+    }
+
+    /**
+     * The same for a shadow declared in a mixin super class of the jar ({@code SwetMixin extends SlimeMixin extends ... LivingEntityMixin}, which shadows
+     * {@code getAttribute(Attribute)}): the call names the sub mixin, which declares nothing, and the super mixin's shadow goes on its own. The row of the
+     * super mixin's target answers the call. Works whichever of the two classes is translated first; returns the calls replaced.
+     */
+    static int rerouteInheritedShadowCalls(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t) {
+        List<ClassNode> supers = new ArrayList<>();
+        Set<String> seen = new HashSet<>(Set.of(node.name));
+        for (ClassNode c = h.modClass(node.superName); c != null && isMixin(c) && seen.add(c.name); c = h.modClass(c.superName)) supers.add(c);
+        if (supers.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEVIRTUAL || !mi.owner.equals(node.name)
+                    || declares(node, mi)) continue;
+            Mc1201Tables.Call call = null;
+            for (ClassNode c : supers) {
+                // a method of the super mixin itself is no shadow: the call reaches it
+                if (c.methods.stream().anyMatch(o -> o.name.equals(mi.name) && o.desc.equals(mi.desc) && !plainShadow(o.invisibleAnnotations, o.visibleAnnotations))) break;
+                List<String> targets = targetsOf(c);
+                if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/") || McMembers1201.get(targets.get(0)) == null) continue;
+                if (!Boolean.FALSE.equals(hasMember(targets.get(0), mi.name + mi.desc, true, h, new HashSet<>()))) continue;
+                List<String> owners = new ArrayList<>(List.of(targets.get(0)));
+                owners.addAll(h.supers(targets.get(0)));
+                for (String o : owners) if (call == null) call = t.calls.get(o + "." + mi.name + mi.desc);
+                if (call != null) break;
+            }
+            if (call == null || call.helper().startsWith("=")) continue;
+            m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(),
+                    call.helperDesc() != null ? call.helperDesc() : "(L" + call.owner() + ";" + mi.desc.substring(1), false));
+            n++;
+        }
+        return n;
+    }
+
+    private static boolean declares(ClassNode node, org.objectweb.asm.tree.MethodInsnNode call) {
+        for (MethodNode m : node.methods) if (m.name.equals(call.name) && m.desc.equals(call.desc)) return true;
+        return false;
     }
 
     /**
