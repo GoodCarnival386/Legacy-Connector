@@ -109,6 +109,7 @@ public final class CrossVersion1710 {
                 if (data != null) out.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, data);
                 var name = modern.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
                 if (name != null) out.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name);
+                for (String key : EnchantmentTags.KEYS) if (EnchantmentTags.of(modern, key) != null) out.set(EnchantmentTags.type(key), EnchantmentTags.of(modern, key));
                 return out;
             }
         });

@@ -54,3 +54,7 @@ com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_TEX_NORMAL	Lcom/mojang/bl
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_TEX2_COLOR	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionTex2Color
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_NORMAL	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionNormal
 org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntityRenderer1165	BREAKING_LOCATIONS	[Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144.breakingLocations
+net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	xOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.xOff
+net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	yOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.yOff
+net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	zOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.zOff
+net/minecraft/tags/BlockTags	DIRT_LIKE	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144.dirtLike

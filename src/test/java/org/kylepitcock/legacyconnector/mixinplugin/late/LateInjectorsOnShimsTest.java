@@ -90,6 +90,25 @@ class LateInjectorsOnShimsTest {
         }
     }
 
+    /** A mod's own levels on the enchantment getters (#717): each hook lands in the method 1.12.2 has, and the layer knows which getters to ask. */
+    @Test
+    void theEnchantmentGettersTakeAModsHooks(@TempDir Path dir) throws Exception {
+        String out = run(dir, EnchantmentGettersRun.class, "getters", "HelperGettersMixin,ProtectionGettersMixin,RegistryMixin", "plugin.json",
+                "mixinextras.init.mixins.json", MOD_CONFIG);
+        assertTrue(out.contains("looting=true knockback=false blast=true burning=false"), out);
+        for (String[] hook : new String[][] {{"EnchantmentHelper", "getLootingModifier", "getters$looting"},
+                {"EnchantmentProtection", "getBlastDamageReduction", "getters$blast"}, {"ForgeRegistry", "register", "getters$register"}}) {
+            ClassNode node = new ClassNode();
+            new ClassReader(Files.readAllBytes(dir.resolve(hook[0] + ".class"))).accept(node, 0);
+            boolean calls = false;
+            for (MethodNode m : node.methods) {
+                if (!m.name.equals(hook[1])) continue;
+                for (var insn : m.instructions) calls |= insn instanceof org.objectweb.asm.tree.MethodInsnNode c && c.name.contains(hook[2]);
+            }
+            assertTrue(calls, hook[0] + "." + hook[1] + " does not call " + hook[2] + ": " + out);
+        }
+    }
+
     private static void check(Path dir, String out) throws Exception {
         assertTrue(out.contains("log=" + EXPECTED), out);
         ClassNode node = new ClassNode();

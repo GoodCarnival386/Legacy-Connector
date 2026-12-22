@@ -10,6 +10,8 @@
     "ArrowEmptyPickupSave1201Mixin",
     "ChunkMapGeneratorLevelMixin",
     "CommandResultContext1201Mixin",
+    "LootingCountOlderNeoForge1201Mixin",
+    "LootingChanceOlderNeoForge1201Mixin",
     "BlockPredicateLegacyBlocksMixin",
     "EntityPushthrough1165Mixin",
     "LegacyBlockSpawnRuleMixin",

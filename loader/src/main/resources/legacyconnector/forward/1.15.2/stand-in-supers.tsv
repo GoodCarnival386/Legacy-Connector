@@ -55,3 +55,5 @@ org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRenderHandler1152	java/lang/
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacySkyHandler1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTag1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagCollection1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	java/lang/Object

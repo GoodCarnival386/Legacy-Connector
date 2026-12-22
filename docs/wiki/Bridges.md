@@ -1023,6 +1023,25 @@ the one a mod was seen reading):
 - **Spectators:** 1.7.10 had no spectator mode, so legacy code sees a spectator as creative (`capabilities.isCreativeMode`,
   `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
 
+## Enchantments in a stack's NBT
+
+Up to 1.12.2 a stack's enchantments are lists of `{id, lvl}` in its NBT (`ench` on an item, `StoredEnchantments` in an enchanted book). In
+the host they are the components `enchantments` and `stored_enchantments`, and those are the only truth for what both
+sides know: the tag a mod reads shows the component's current entries, and a key the mod wrote becomes the component again.
+
+- A write changes only what the mod changed. Writing another key (a charge, a counter) leaves alone what the game did to the enchantments since the mod
+  took the tag, for example a level or Mending added by an anvil. Taking the list away, or the whole tag, takes the enchantments away.
+- What the old version cannot name (Mending before 1.9, a modern mod's enchantment) is not in the numeric list and survives every write.
+- What the host has no place for stays in the custom data and is shown to the mod: an id nobody registered, a level above 255 (the component gets 255).
+- The enchantment registry exists only with a world or a connection. A list written earlier waits in the custom data and becomes the component the next
+  time the stack is used in a world. The registry is that of the side the code runs on, so this also works on a client of a remote server.
+- A stack saved by an earlier version whose list is still in the custom data is read as such a waiting list. If the game had taken the enchantments off
+  the item since then (a grindstone), they come back: the list was never cleared, and mods kept seeing it.
+
+Code: `core/EnchantmentLists` (shared rules for numeric ids), `v1_7_10/bridge/EnchantmentTags` (1.4.7 to 1.7.10, and 1.2.5), `v1_12_2/bridge/StoredEnchantments1122`
+(1.8.9 to 1.12.2). Server round (a mod's book, anvils, Mending, another key, save and reload):
+`tools/dev/server-scripts/scenarios/enchantments-round.js`.
+
 ## Mods' tracks (1.7.10, 1.12.2)
 
 A block of a class extending `BlockRailBase` (Railcraft's, LOTR's and other mods' tracks) is a real 1.21 rail: its host is

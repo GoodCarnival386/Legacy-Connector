@@ -17,7 +17,8 @@ public final class PackedChunkWrites {
     private static final int OVERHEAD = 80;
 
     private long[] entries = new long[8];
-    private int used, live;
+    /** {@code taken}: table slots in use, those of removed writes included. */
+    private int used, live, taken;
     /** Open addressing by position: index into {@link #entries} plus one, 0 = free. Slots are never freed, only pointed at a newer entry. */
     private int[] table = new int[16];
 
@@ -60,7 +61,7 @@ public final class PackedChunkWrites {
     /** The source of the write waiting at the position, or -1. */
     public int sourceOf(int x, int y, int z) {
         int at = table[slot(position(x, y, z))];
-        return at == 0 ? -1 : source(entries[at - 1]);
+        return at == 0 || (int) entries[at - 1] == NONE ? -1 : source(entries[at - 1]);
     }
 
     /** Records a write; true when the position had none before. {@code inPlace}: a replaced write keeps its turn, else it goes to the end. */
@@ -69,20 +70,31 @@ public final class PackedChunkWrites {
         int position = position(x, y, z);
         int slot = slot(position);
         int at = table[slot];
-        if (at != 0 && (inPlace || at == used)) {
+        boolean had = at != 0 && (int) entries[at - 1] != NONE;
+        if (had && (inPlace || at == used)) {
             entries[at - 1] = pack(position, value, source);
             return false;
         }
-        if (at != 0) entries[at - 1] = pack(position, NONE, 0);
+        if (had) entries[at - 1] = pack(position, NONE, 0);
         if (used == entries.length) {
             makeRoom();
             slot = slot(position);
         }
         entries[used++] = pack(position, value, source);
+        if (table[slot] == 0) taken++;
         table[slot] = used;
-        if (at != 0) return false;
-        live++;
-        if (live * 4 > table.length * 3) reindex(table.length * 2);
+        if (!had) live++;
+        if (taken * 4 > table.length * 3) reindex(live * 2 > table.length ? table.length * 2 : table.length);
+        return !had;
+    }
+
+    /** Forgets the write waiting at the position; false when there is none. */
+    public boolean remove(int x, int y, int z) {
+        int position = position(x, y, z);
+        int at = table[slot(position)];
+        if (at == 0 || (int) entries[at - 1] == NONE) return false;
+        entries[at - 1] = pack(position, NONE, 0);
+        live--;
         return true;
     }
 
@@ -103,7 +115,12 @@ public final class PackedChunkWrites {
 
     private void reindex(int size) {
         table = new int[size];
-        for (int i = 0; i < used; i++) if ((int) entries[i] != NONE) table[slot(position(entries[i]))] = i + 1;
+        taken = 0;
+        for (int i = 0; i < used; i++) {
+            if ((int) entries[i] == NONE) continue;
+            table[slot(position(entries[i]))] = i + 1;
+            taken++;
+        }
     }
 
     /** The waiting writes in order; {@code x} and {@code z} are 0-15. */

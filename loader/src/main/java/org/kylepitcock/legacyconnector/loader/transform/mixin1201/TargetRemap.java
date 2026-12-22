@@ -754,6 +754,10 @@ public final class TargetRemap {
                     STAND_IN_CALLS.put(f[1] + "." + f[2] + f[3], "L" + f[4] + ";" + f[5].trim() + f[3]);
                     continue;
                 }
+                if (f[0].equals("N") && f.length >= 7) {
+                    PER_CALL.put(f[1] + "." + f[2] + f[3], new String[] {f[4].trim(), f[5].trim(), f[6].trim()});
+                    continue;
+                }
                 if (f[0].equals("L") && f.length >= 6) {
                     String helper = f[5].trim();
                     int dot = helper.lastIndexOf('.');
@@ -1011,6 +1015,16 @@ public final class TargetRemap {
 
     /** {@code T} rows (see {@link #standInCall}). */
     private static final Map<String, String> STAND_IN_CALLS = new HashMap<>();
+    private static final Map<String, String[]> PER_CALL = new HashMap<>();
+
+    /**
+     * An {@code N} row: a library method that ran on every call of its caller and now runs only while a kept result is empty. {@code {caller name+desc,
+     * the call that answers the kept result, the method without arguments that empties it}}, or null.
+     */
+    public static synchronized String[] perCall(String owner, String nameAndDesc) {
+        load();
+        return PER_CALL.get(owner + "." + nameAndDesc);
+    }
 
     /**
      * A {@code T} row: a call 1.21.1 no longer makes ({@code owner.name+desc}) that a layer stand-in makes in its place, at the same point of the

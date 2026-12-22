@@ -71,4 +71,25 @@ class PackedChunkWritesTest {
             }
         }
     }
+
+    @Test
+    void aRemovedWriteIsGoneAndItsPlaceCanBeUsedAgain() {
+        var random = new Random(11);
+        var w = new PackedChunkWrites();
+        var expected = new java.util.HashMap<Integer, Integer>();
+        for (int i = 0; i < 60_000; i++) {
+            int x = random.nextInt(16), z = random.nextInt(16), y = random.nextInt(40), at = y << 8 | z << 4 | x;
+            if (random.nextInt(3) == 0) {
+                assertEquals(expected.remove(at) != null, w.remove(x, y, z));
+                assertEquals(PackedChunkWrites.NONE, w.get(x, y, z));
+                assertEquals(-1, w.sourceOf(x, y, z));
+            } else {
+                assertEquals(expected.put(at, i) == null, w.put(x, y, z, i, 2, random.nextBoolean()));
+            }
+            assertEquals(expected.size(), w.size());
+        }
+        var seen = new java.util.HashMap<Integer, Integer>();
+        w.forEach((x, y, z, value, source) -> seen.put(y << 8 | z << 4 | x, value));
+        assertEquals(expected, seen);
+    }
 }

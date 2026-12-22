@@ -1141,7 +1141,18 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
 
         private static List<List<?>> lists(List<? extends List<?>> in) {
             List<List<?>> out = new ArrayList<>();
-            if (in != null) for (List<?> l : in) out.add(l == null ? new ArrayList<>() : new ArrayList<>(l));
+            if (in != null) for (List<?> l : in) out.add(l == null ? new ArrayList<>() : flat(l));
+            return out;
+        }
+
+        /** JEI 4 expanded every list of a slot, lists and ingredients inside it included (LucraftCore puts a slot's list into another list). */
+        private static List<?> flat(Iterable<?> l) {
+            List<Object> out = new ArrayList<>();
+            for (Object o : l) {
+                if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient i) out.addAll(List.of(i.getMatchingStacks()));
+                else if (o instanceof Iterable<?> nested) out.addAll(flat(nested));
+                else out.add(o);
+            }
             return out;
         }
 

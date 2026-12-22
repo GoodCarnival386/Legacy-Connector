@@ -30,14 +30,29 @@
 - A mod mob with its own `applyArmorCalculations` keeps the modern result: the hook on the call is not asked for it.
 - `ISpecialArmor` pieces are worked out before the armour step, with another legacy source object: a value a mod left on the source is not seen for them.
 - 1.7.10 mods' mixins on vanilla classes are not applied at all (only accessors, `LegacyMixinConfigs`), so the living steps have no 1.7.10 counterpart.
-- Mixins on other `EnchantmentHelper` getters of 1.12.2 (`getKnockbackModifier`, `getFireAspectModifier`, `getEfficiencyModifier`, ...) are applied, but whether the
-  modern game asks those getters was not looked at.
+- Hooked `EnchantmentHelper`/`EnchantmentProtection` getters (1.12.2 family) count since the second branch (`EnchantmentGetters1122`, wiki Entities). A hook that
+  lowers fire aspect does not remove vanilla's fire; a hook on the first `setFire` of `attackTargetEntityWithCurrentItem` has no counterpart (the fire of a
+  killing hit is lit before the loot instead).
+- `ForgeRegistry.register` is declared by the class (mods hook it to keep entries out); `EntityZombieVillager.finishConversion` ends the modern conversion.
 
 ## Server checks owed
 
 Not run on a server, not seen in a client. The script prints OK or WRONG per value, with a control without the mod's enchantment beside each.
 
 ```checks
+check: levels a mod adds to vanilla enchantments (1.12.2)
+command: mkdir -p run-subtest/mods/1.12.2 && cp "C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-af4674fc6813f7475/test-mods-717/sme.jar" "C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-af4674fc6813f7475/test-mods-717/00FermiumBooter-1.7.1.jar" run-subtest/mods/1.12.2/ && LIBS=lib bash tools/dev/run-server-script.sh mod-enchantment-levels-1122 200 100 --fresh
+expect-log: Advanced Looting III more than control OK
+expect-log: Advanced Knockback II more than control OK
+expect-log: Advanced Efficiency V more than control OK
+expect-log: Advanced Lure III more than control OK
+expect-log: Advanced Luck of the Sea III more than control OK
+expect-log: Advanced Fire Protection IV burns shorter OK
+expect-log: zombie villager cured OK
+expect-log: END levels
+reject-log: WRONG|: EXC
+control-log: control Looting III 3 OK
+
 check: mod enchantments in a fight (1.12.2)
 command: mkdir -p run-subtest/mods/1.12.2 && cp "C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-af4674fc6813f7475/test-mods-717/sme.jar" "C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-af4674fc6813f7475/test-mods-717/00FermiumBooter-1.7.1.jar" run-subtest/mods/1.12.2/ && LIBS=lib bash tools/dev/run-server-script.sh mod-enchantment-callbacks-1122 500 100 --fresh
 expect-log: Advanced Protection IV 6\.8 OK

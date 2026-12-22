@@ -690,7 +690,11 @@ public final class LegacyJarInspector {
         String evidence1171 = evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1182 = evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1192 = evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence = evidence1144 != null ? "Minecraft 1.14.4, " + evidence1144 + " (hosted through the 1.20.1 chain after forward stages Z0, A0, A1, A2, B and C)"
+        // a data pack in a jar has no code to go by: its pack format names the version its files are written for
+        LegacyVersion dataPack = evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null || evidence1192 != null
+                || dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
+        String evidence = dataPack != null ? "Minecraft " + dataPack.id() + ", a data pack without code whose pack.mcmeta has that version's format (hosted through the 1.20.1 chain)"
+                : evidence1144 != null ? "Minecraft 1.14.4, " + evidence1144 + " (hosted through the 1.20.1 chain after forward stages Z0, A0, A1, A2, B and C)"
                 : evidence1152 != null ? "Minecraft 1.15.2, " + evidence1152 + " (hosted through the 1.20.1 chain after forward stages A0, A1, A2, B and C)"
                 : evidence1165 != null ? "Minecraft 1.16.5, " + evidence1165 + " (hosted through the 1.20.1 chain after forward stages A1, A2, B and C)"
                 : evidence1171 != null ? "Minecraft 1.17.1, " + evidence1171 + " (hosted through the 1.20.1 chain after forward stages A2, B and C)"
@@ -709,6 +713,7 @@ public final class LegacyJarInspector {
             jar.mods.add(d);
         }
         jar.version = LegacyVersion.V1_20_1;
+        if (dataPack != null) jar.sourceVersion = dataPack;
         if (evidence1192 != null) jar.sourceVersion = LegacyVersion.V1_19_2;
         if (evidence1182 != null) jar.sourceVersion = LegacyVersion.V1_18_2;
         if (evidence1182 != null) {

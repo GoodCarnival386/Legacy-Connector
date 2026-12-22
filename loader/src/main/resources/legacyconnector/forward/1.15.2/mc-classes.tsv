@@ -113,3 +113,5 @@ net/minecraft/world/level/biome/OverworldBiomeSourceSettings	org/kylepitcock/leg
 net/minecraft/world/level/biome/TheEndBiomeSourceSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndSourceSettings1152	hand
 net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyOverworldSource1152	hand
 net/minecraft/world/level/biome/TheEndBiomeSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndSource1152	hand
+net/minecraft/world/level/levelgen/feature/RandomScatteredFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	hand
+net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePools	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	hand

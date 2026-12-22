@@ -115,7 +115,8 @@ public class EnchantmentHelper {
         return max;
     }
 
-    private static int mcc$level(String name, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
+    /** The plain level of a vanilla enchantment, without what mods' hooks make of the getters below. */
+    public static int mcc$level(String name, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
         return getMaxEnchantmentLevel(Enchantment.getEnchantmentByLocation(name), entity);
     }
 

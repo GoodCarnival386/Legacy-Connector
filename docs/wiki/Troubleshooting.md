@@ -114,8 +114,8 @@ Each key appears once per mod however often it happens; `(layer)` or `(layer mix
 
 ## Older NeoForge 21.1 builds
 
-Legacy Connector starts on any NeoForge 21.1 build. NeoForge added the looting hook (`EnchantedEntityLootEvent`) in 21.1.263; on an older build the log
-warns once and 1.20.1 mods' `LootingLevelEvent` listeners are not asked for the looting level of a kill. Update NeoForge to have them.
+Legacy Connector is built and tested on 21.1.268. NeoForge added the looting hook (`EnchantedEntityLootEvent`) in 21.1.263; on an older build the layer
+asks 1.20.1 mods' `LootingLevelEvent` listeners through its own hooks and the log says so once. Other mods can need a newer build themselves.
 
 ## "Compat pass ... skipped" in the translation notes
 
