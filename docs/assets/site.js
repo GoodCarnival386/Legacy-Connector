@@ -423,7 +423,7 @@
   var EARLY_NOTE = {
     "1.15.2": "Forge 1.15.2 mods are remapped in place like 1.16.5 to 1.20.1, as one more stage in front of 1.16.5; put jars in mods/1.15.2/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
     "1.14.4": "In the nightly builds only. Forge 1.14.4 mods pass one stage in front of 1.15.2; put jars in mods/1.14.4/. Early alpha: the first six mods load on a test server; not tried in a game client yet.",
-    "1.13.2": "In development, in no release or nightly yet. Forge 1.13.2 mods will pass one stage in front of 1.14.4. Only the groundwork is written; no mod has run yet.",
+    "1.13.2": "In the nightly builds only, groundwork. Forge 1.13.2 mods pass one stage in front of 1.14.4; put jars in mods/1.13.2/. No mod has been run in a game yet. Many files offered for 1.13.2 are data packs or cover many versions and hold no 1.13.2 code, which lifts the percentage; of the mods with 1.13.2 code of their own, about half translate completely.",
     "1.1": "In the nightly builds only. Small ModLoader mods for 1.1 are renamed to 1.4.7 names like 1.2.5 ones; put jars in mods/1.1/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
     "1.0": "In the nightly builds only. Small ModLoader mods for 1.0 are renamed to 1.4.7 names like 1.2.5 ones; put jars in mods/1.0/. Early alpha: the first mods load on a test server; not tried in a game client yet."
   };
