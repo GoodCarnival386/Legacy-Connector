@@ -1076,10 +1076,31 @@ public final class Legacy1122BlockCore {
         }
         if (bounds && !IN_LEGACY_SHAPE.get()[0]) {
             var b = legacyBox(state, getter, pos, false);
-            if (b != null) return b;
+            if (b != null) return level == null ? b : targeted(b, level, pos, context);
         }
         var s = staticShape(state);
         return s != null ? s : host.mcc$super$getShape(state, getter, pos, context);
+    }
+
+    /**
+     * A box larger than the block's cell (each block of a multi-block answers the whole one) for a player's look: the click names the cell the look meets
+     * the box in, see {@link org.kylepitcock.legacyconnector.core.WholeBox}.
+     */
+    private net.minecraft.world.phys.shapes.VoxelShape targeted(net.minecraft.world.phys.shapes.VoxelShape shape, Level level, BlockPos pos,
+            net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (shape.isEmpty() || !(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec)
+                || !(ec.getEntity() instanceof net.minecraft.world.entity.player.Player player)) return shape;
+        var box = shape.bounds().move(pos);
+        if (!org.kylepitcock.legacyconnector.core.WholeBox.leaves(box, pos)) return shape;
+        var eye = player.getEyePosition();
+        var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange() + 1.0));
+        return org.kylepitcock.legacyconnector.core.WholeBox.target(box, pos, org.kylepitcock.legacyconnector.core.WorldPositions.toFrame(level, pos, eye),
+                org.kylepitcock.legacyconnector.core.WorldPositions.toFrame(level, pos, end), met -> {
+                    var other = level.getBlockState(met);
+                    if (!other.is(block)) return false;
+                    var its = legacyBox(other, level, met, false);
+                    return its != null && !its.isEmpty() && org.kylepitcock.legacyconnector.core.WholeBox.same(its.bounds().move(met), box);
+                });
     }
 
     /**

@@ -37,7 +37,9 @@ The player's answer of 19:45 (#666):
   every write the client predicted. No mod is known to need it.
 - Not related to the double click fix (4675da7d0b): that one is about mouse events in screens.
 - Door Factory, Block Mixer and mixed block write with flags 2 or 3, so silent writes are not their cause; only the multi-block cells use flag 1.
-- 1.12.2 boxes of several cells are sampled per cell, so the outline there is still per cell. Beta sends every write. 1.14.4 to 1.18.2: open, not checked further.
+- ece38309f9 (picked): a click on a larger box names the cell the look meets it in, else the server refuses it. 1.12.2 had the same defect for a
+  `getBoundingBox` larger than its cell and has the rule now (`core/WholeBox`, shared); its blocks with their own ray trace are cut to their cell already.
+- 1.12.2 boxes of several cells are sampled per cell (own ray trace), so the outline there is still per cell. Beta sends every write. 1.14.4 to 1.18.2: open, not checked further.
 
 ## In a client (lead or reporter)
 
