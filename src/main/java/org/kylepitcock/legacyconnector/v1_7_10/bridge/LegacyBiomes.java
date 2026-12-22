@@ -378,12 +378,19 @@ public final class LegacyBiomes {
      * grey and tinted with the whole colour, so the multiplier applies to the default blue.
      */
     static int waterColor(int multiplier) {
-        int out = 0;
-        for (int shift = 0; shift <= 16; shift += 8) out |= ((DEFAULT_WATER >> shift & 0xFF) * (multiplier >> shift & 0xFF) / 255) << shift;
-        return out;
+        return org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.modernWater(multiplier);
     }
 
-    private static final int DEFAULT_WATER = 0x3F76E4;
+    /** The climates mods wrote into the game's own biomes, as biome modifiers on the modern biomes (config {@code legacy.biomeClimate}). */
+    public static void contributeClimates(Map<String, Supplier<byte[]>> out) {
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.biomeClimate()) return;
+        BiomeGenBase.mcc$climateChanges().forEach((legacy, change) -> {
+            ResourceLocation id = LegacyEntitySpawns.modernBiome(legacy);
+            // several legacy biomes can stand on one modern biome (Desert and DesertHills): the main one decides, a variant edited alone changes nothing
+            if (id == null || !id.getNamespace().equals("minecraft") || LegacyEntitySpawns.legacyBiome(id) != legacy) return;
+            org.kylepitcock.legacyconnector.core.worldgen.LegacyClimateModifier.contribute(out, "1710", id, change);
+        });
+    }
 
     private static int safeColor(Supplier<Integer> s, int fallback) {
         try {

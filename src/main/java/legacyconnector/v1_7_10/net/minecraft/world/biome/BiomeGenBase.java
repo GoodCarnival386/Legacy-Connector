@@ -35,6 +35,13 @@ public class BiomeGenBase {
     public static final Height height_RockyWaters = new Height(0.1F, 0.8F);
     public static final Height height_LowIslands = new Height(0.2F, 0.3F);
     public static final Height height_PartiallySubmerged = new Height(-0.2F, 0.1F);
+    /**
+     * While this class initialises: the biomes made are the game's (no owning mod), also when a mod's own init is what first touches the class. They were
+     * filed under that mod, so what it wrote into them was not seen as an edit of a vanilla biome. Declared before the biomes; the static block after
+     * them ends it.
+     */
+    private static boolean mcc$vanillaInit = true;
+
     public static final BiomeGenBase ocean = new BiomeGenBase(0).setHeight(height_Oceans).setBiomeName("Ocean").setTemperatureRainfall(0.5F, 0.5F).setColor(112);
     public static final BiomeGenBase plains = new BiomeGenBase(1).setHeight(height_LowPlains).setBiomeName("Plains").setTemperatureRainfall(0.8F, 0.4F).setColor(9286496);
     public static final BiomeGenBase desert = new BiomeGenBase(2).setHeight(height_LowPlains).setBiomeName("Desert").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(16421912);
@@ -76,36 +83,31 @@ public class BiomeGenBase {
     public static final BiomeGenBase mesaPlateau_F = new BiomeGenBase(38).setHeight(height_HighPlateaus).setBiomeName("Mesa Plateau F").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(11573093);
     public static final BiomeGenBase mesaPlateau = new BiomeGenBase(39).setHeight(height_HighPlateaus).setBiomeName("Mesa Plateau").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(13274213);
 
-    /** While {@link #mcc$addVanillaMutations} runs: the biomes made are vanilla's (no owning mod). No initializer: it must not be reset after the block below. */
-    private static boolean mcc$vanillaMutations;
-
     static {
         mcc$addVanillaMutations();
+        mcc$vanillaInit = false;
     }
 
-    /** Temperature, rainfall, snow and rain flags of each vanilla biome as the game made them, to tell what a mod changed later (see {@link #mcc$climateEdits}). */
-    private static final float[][] MCC_CLIMATE_BASE = new float[256][];
+    /** The climate of each vanilla biome as the game made it, to tell what a mod changed later (see {@link #mcc$climateChanges}). */
+    private static final org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate[] MCC_CLIMATE_BASE =
+            new org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate[256];
 
     static {
-        for (int i = 0; i < biomeList.length; i++) {
-            BiomeGenBase b = biomeList[i];
-            if (b != null && b.mcc$owner == null) MCC_CLIMATE_BASE[i] = new float[] {b.temperature, b.rainfall, b.enableSnow ? 1F : 0F, b.enableRain ? 1F : 0F};
-        }
+        for (int i = 0; i < biomeList.length; i++) if (biomeList[i] != null) MCC_CLIMATE_BASE[i] = biomeList[i].mcc$climate();
     }
 
-    /**
-     * The vanilla biomes whose climate a mod changed (1.7.10 mods wrote {@code temperature} and called {@code setEnableSnow()} on the game's own biomes):
-     * per biome {id, temperature, rainfall, hasPrecipitation (1/0), changed (1 when the temperature changed), changed rainfall, changed precipitation}.
-     */
-    public static List<float[]> mcc$climateEdits() {
-        List<float[]> out = new ArrayList<>();
+    private org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate mcc$climate() {
+        return new org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate(temperature, rainfall, enableSnow, enableRain, waterColorMultiplier);
+    }
+
+    /** What mods wrote into the climate fields of the game's own biomes ({@code temperature}, {@code setEnableSnow()}, ...), by biome. */
+    public static java.util.Map<BiomeGenBase, org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.Change> mcc$climateChanges() {
+        var out = new java.util.LinkedHashMap<BiomeGenBase, org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.Change>();
         for (int i = 0; i < biomeList.length; i++) {
-            float[] base = MCC_CLIMATE_BASE[i];
             BiomeGenBase b = biomeList[i];
-            if (base == null || b == null || b.mcc$owner != null || b.biomeID != i) continue;
-            boolean precipBase = base[2] != 0F || base[3] != 0F, precip = b.enableSnow || b.enableRain;
-            boolean t = Float.compare(b.temperature, base[0]) != 0, r = Float.compare(b.rainfall, base[1]) != 0, p = precip != precipBase || (b.enableSnow && base[2] == 0F);
-            if (t || r || p) out.add(new float[] {i, b.temperature, b.rainfall, precip ? 1F : 0F, t ? 1F : 0F, r ? 1F : 0F, p ? 1F : 0F});
+            if (MCC_CLIMATE_BASE[i] == null || b == null || b.mcc$owner != null) continue;
+            var change = MCC_CLIMATE_BASE[i].changeTo(b.mcc$climate());
+            if (change != null) out.put(b, change);
         }
         return out;
     }
@@ -116,32 +118,27 @@ public class BiomeGenBase {
      * built on one of them takes it over as in 1.7.10. Each generates as the 1.21 biome its id maps to.
      */
     private static void mcc$addVanillaMutations() {
-        mcc$vanillaMutations = true;
-        try {
-            mcc$mutation(plains, "Sunflower Plains");
-            mcc$mutation(desert, null);
-            mcc$mutation(forest, "Flower Forest");
-            mcc$mutation(taiga, null);
-            mcc$mutation(swampland, null);
-            mcc$mutation(icePlains, "Ice Plains Spikes");
-            mcc$mutation(jungle, null);
-            mcc$mutation(jungleEdge, null);
-            mcc$mutation(coldTaiga, null);
-            mcc$mutation(savanna, null);
-            mcc$mutation(savannaPlateau, null);
-            mcc$mutation(mesa, "Mesa (Bryce)");
-            mcc$mutation(mesaPlateau_F, null);
-            mcc$mutation(mesaPlateau, null);
-            mcc$mutation(birchForest, null);
-            mcc$mutation(birchForestHills, null);
-            mcc$mutation(roofedForest, null);
-            mcc$mutation(megaTaiga, "Mega Spruce Taiga");
-            mcc$mutation(extremeHills, null);
-            mcc$mutation(extremeHillsPlus, null);
-            mcc$mutation(megaTaigaHills, "Redwood Taiga Hills M");
-        } finally {
-            mcc$vanillaMutations = false;
-        }
+        mcc$mutation(plains, "Sunflower Plains");
+        mcc$mutation(desert, null);
+        mcc$mutation(forest, "Flower Forest");
+        mcc$mutation(taiga, null);
+        mcc$mutation(swampland, null);
+        mcc$mutation(icePlains, "Ice Plains Spikes");
+        mcc$mutation(jungle, null);
+        mcc$mutation(jungleEdge, null);
+        mcc$mutation(coldTaiga, null);
+        mcc$mutation(savanna, null);
+        mcc$mutation(savannaPlateau, null);
+        mcc$mutation(mesa, "Mesa (Bryce)");
+        mcc$mutation(mesaPlateau_F, null);
+        mcc$mutation(mesaPlateau, null);
+        mcc$mutation(birchForest, null);
+        mcc$mutation(birchForestHills, null);
+        mcc$mutation(roofedForest, null);
+        mcc$mutation(megaTaiga, "Mega Spruce Taiga");
+        mcc$mutation(extremeHills, null);
+        mcc$mutation(extremeHillsPlus, null);
+        mcc$mutation(megaTaigaHills, "Redwood Taiga Hills M");
     }
 
     private static void mcc$mutation(BiomeGenBase base, String name) {
@@ -242,7 +239,7 @@ public class BiomeGenBase {
 
     public BiomeGenBase(int id, boolean register) {
         var owner = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-        this.mcc$owner = mcc$vanillaMutations ? null : owner == null ? mcc$ownerByCaller() : owner.record().modernId;
+        this.mcc$owner = mcc$vanillaInit ? null : owner == null ? mcc$ownerByCaller() : owner.record().modernId;
         if (register) id = mcc$resolveIdConflict(id, mcc$owner, getClass());
         this.biomeID = id;
         this.rootHeight = height_Default.rootHeight;

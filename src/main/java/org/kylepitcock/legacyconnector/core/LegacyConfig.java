@@ -107,7 +107,7 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
-            # The climate a 1.7.10 mod writes into a vanilla biome (a mod that makes the forests snowy: temperature, rainfall, setEnableSnow) is applied to the
+            # The climate a mod of 1.12.2 or older writes into a vanilla biome (a mod that makes the forests snowy: temperature, rainfall, setEnableSnow) is applied to the
             # game's biome (grass colour, snow and ice follow). Only biomes a mod changed are touched. false: vanilla biomes keep the game's climate.
             legacy.biomeClimate = true
 
@@ -595,7 +595,7 @@ public final class LegacyConfig {
         return bool("dimensions.replacedEnd", true);
     }
 
-    /** {@code legacy.biomeClimate} (on): the climate a 1.7.10 mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier. */
+    /** {@code legacy.biomeClimate} (on): the climate a legacy mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier. */
     public static boolean biomeClimate() {
         return bool("legacy.biomeClimate", true);
     }

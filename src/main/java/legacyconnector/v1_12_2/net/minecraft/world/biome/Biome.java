@@ -82,7 +82,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     private float heightVariation;
     private float temperature;
     private float rainfall;
-    private final int waterColor;
+    private int waterColor;
     private boolean enableSnow;
     private boolean enableRain;
     public IBlockState topBlock;
@@ -230,6 +230,27 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         if (biome.getRegistryName() == null) biome.setRegistryName(key);
         var registry = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES;
         if (!registry.containsKey(key)) registry.register(biome);
+    }
+
+    /** A vanilla biome's climate as 1.12.2 made it (null for a mod's biome), to tell what a mod changed later. */
+    private org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate mcc$climateBase;
+
+    /** Gives a vanilla biome its 1.12.2 climate. */
+    public void mcc$vanillaClimate(org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate climate) {
+        this.temperature = climate.temperature();
+        this.rainfall = climate.rainfall();
+        this.enableSnow = climate.snow();
+        this.enableRain = climate.rain();
+        this.waterColor = climate.water();
+        this.mcc$climateBase = climate;
+    }
+
+    /**
+     * What mods wrote into the climate fields of this vanilla biome (1.8.9's public fields and setters; reflection or an access transformer later), or null.
+     */
+    public org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.Change mcc$climateChange() {
+        return mcc$climateBase == null ? null : mcc$climateBase.changeTo(
+                new org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate(temperature, rainfall, enableSnow, enableRain, waterColor));
     }
 
     public BiomeDecorator createBiomeDecorator() {
