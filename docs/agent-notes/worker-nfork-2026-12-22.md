@@ -157,6 +157,28 @@ The gap in `LegacyGuiDepth` named under round 6 is closed: the move to the old d
 the model-view lies at the depth it had when the emulation began. It is taken back when an inner `glPopMatrix` returns to the game's projection. `glOrtho` without
 `glLoadIdentity` before it multiplies the game's projection and still moves nothing.
 
+## Round 8: up to bc42e9758a, on batch19 86a1bdc104
+
+Nine commits. Only the changed files were compiled (against another worktree's build) and only their tests run: no index, no full gate.
+
+| fork commit | kept | other versions |
+|---|---|---|
+| a285a95755 (#666 `handleInput`) | ours (`core.client.TickInput`); the fork's has no Beta part and runs the events before the override, not inside it | 1.4.7 to 1.7.10 and 1.8.9 to 1.12.2 share the two hosts; Beta: client screens done before, screens run on the server fixed here |
+| 224c351fae (#667 kept `Tessellator`) | ours; the fork's test added | 1.12.2 has one `Tessellator` for all threads, Beta's drawing state is per thread: not affected |
+| b2be10edf9 (#705 icon) | ours, the same line | 1.7.10 always translated the item; 1.12.2 has no achievements |
+| bf35a932a2 (own `overrides`) | the fork's, narrower | one mixin for every version |
+| cdf0779d24 (data pack jars) | the fork's, with stricter tests for a native pack | 1.14.4 to 1.20.1 through one detector; older versions have no data pack jars, 1.13.2 has no rule (format 4 is read as 1.14.4) |
+| a308565041 (left out jars) | the fork's | every version, one locator |
+| bc42e9758a (states before `Blocks`) | the fork's, with the race closed | 1.8.9 to 1.12.2; 1.7.10 fills its vanilla table before it answers and replaces in place; Beta not checked |
+| bd16e695d7, 2eab0f364e | scenario and survey tool | - |
+
+Input: the hosts forward every mouse event once, either at once or (a screen with its own `handleInput`) from the queue inside the tick; keys always at once. `Mouse.next()` and
+`Keyboard.next()` answer false to 1.7.10 and 1.12.2 mods, so an override that polls them finds nothing to handle a second time.
+
+Data packs, over the 137 local jars with a `neoforge.mods.toml`: 79 were taken as legacy before the correction, 36 after it. The 43 others declare 1.21.1's format or
+have its folder names, and most of them had been taken by the older rule for Forge builds already. One of them (`lucky-block-island`) declares formats 1 to 1024 but has only old folders:
+the game loads it and reads nothing of it.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -182,6 +204,9 @@ in front of and behind water, with and without a shader pack.
 Round 7, client scenarios: `factory667`, `malisis1122-container`, `malisis1710`, `station666`, `furniture705`, `pistonitems669`, `glasscraft714`,
 `irons1201-circlet`, `shared-hooks1201`, `xaero1710-net`, `b173-millenaire-furnace`. By hand: a 1.7.10 or 1.12.2 HUD or screen that draws an item or model under
 `glOrtho(.., 1000, 3000)` after `glPushMatrix` in the projection (none known); a 1.7.10 creative tab with a search bar.
+
+Round 8, client scenarios: `gcmap666`, `mixed667`, `datapack1201-wrapped`, `malisis1122-container` (its new door part). By hand: a multi-version Modrinth data pack jar
+for 1.21.1 (for example `creeper-drop-tnt`) works as the game's own; Tinkers' Construct 1.12.2 bows look right and log no model errors; the "is left out" lines of a real pack.
 
 ```checks
 check: item-data-round
