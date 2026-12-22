@@ -353,6 +353,7 @@ public final class Forge1201Transformer {
      */
     private String forgeMember(String owner, String name, String descriptor) {
         String r = forgeMemberOf(owner, name, descriptor);
+        if (r == null) r = mixinTargetMember(owner, name, descriptor);
         if (r != null || (!ownSupers.containsKey(owner) && (peerInfo == null || !peerInfo.containsKey(owner)))) return r;
         String key = owner + "." + name + (descriptor == null ? "" : descriptor);
         String cached = inheritedMembers.get(key);
@@ -360,6 +361,102 @@ public final class Forge1201Transformer {
         r = inheritedForgeMember(owner, name, descriptor, new HashSet<>());
         inheritedMembers.put(key, r == null ? "" : r);
         return r;
+    }
+
+    /** A mixin of the jar: its targets, and its {@code @Shadow} / {@code @Overwrite} members (methods as name + descriptor, fields as {@code name:}), in the jar's own names. */
+    private record MixinMembers(List<String> targets, Set<String> members) {}
+
+    private Map<String, MixinMembers> mixinMembers = Map.of();
+
+    /**
+     * The rename of a mixin's own {@code @Shadow} or {@code @Overwrite} member: it is the target's member under the target's name, so a method a later Forge
+     * renamed ({@code IForgeItemStack.getItemEnchantability()}, now {@code getEnchantmentValue}) is declared, and called on the mixin, under the new name.
+     * The rows asked are the ones a call naming the target would get; {@code shadow$} stays in front of the name. Null: no rename.
+     */
+    private String mixinTargetMember(String owner, String name, String descriptor) {
+        MixinMembers mixin = mixinMembers.get(owner);
+        if (mixin == null || !mixin.members.contains(name + (descriptor == null ? ":" : descriptor))) return null;
+        String prefix = name.startsWith("shadow$") ? "shadow$" : "";
+        for (String target : mixin.targets) {
+            if (target.equals(owner) || mixinMembers.containsKey(target)) continue;
+            String r = forgeMember(target, name.substring(prefix.length()), descriptor);
+            if (r != null) return prefix + r;
+        }
+        return null;
+    }
+
+    /** What {@link #mixinTargetMember} needs of one class, or null when it is no mixin or has no such member. */
+    private static MixinMembers mixinMembersOf(ClassReader reader) {
+        List<String> targets = new ArrayList<>();
+        Set<String> members = new HashSet<>();
+        final int api = org.objectweb.asm.Opcodes.ASM9;
+        reader.accept(new org.objectweb.asm.ClassVisitor(api) {
+            @Override
+            public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                if (!desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) return null;
+                return new org.objectweb.asm.AnnotationVisitor(api) {
+                    @Override
+                    public org.objectweb.asm.AnnotationVisitor visitArray(String key) {
+                        if (!key.equals("value") && !key.equals("targets")) return null;
+                        return new org.objectweb.asm.AnnotationVisitor(api) {
+                            @Override
+                            public void visit(String n, Object v) {
+                                targets.add(v instanceof Type t ? t.getInternalName() : v.toString().replace('.', '/'));
+                            }
+                        };
+                    }
+                };
+            }
+
+            // the class annotations come before the members
+            private org.objectweb.asm.AnnotationVisitor member(String desc, String key) {
+                if (desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") || desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) members.add(key);
+                return null;
+            }
+
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String d, String sig, String[] ex) {
+                if (targets.isEmpty()) return null;
+                return new org.objectweb.asm.MethodVisitor(api) {
+                    @Override
+                    public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                        return member(desc, name + d);
+                    }
+                };
+            }
+
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String d, String sig, Object value) {
+                if (targets.isEmpty()) return null;
+                return new org.objectweb.asm.FieldVisitor(api) {
+                    @Override
+                    public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                        return member(desc, name + ":");
+                    }
+                };
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return members.isEmpty() ? null : new MixinMembers(List.copyOf(targets), members);
+    }
+
+    /**
+     * The Forge rename a mixin selector or {@code @At} target needs ({@code ForgeHooksClient.fireKeyInput} is {@code onKeyInput} since Forge 41): {@code owner}
+     * as the string spells it or as the class renames left it, {@code rest} the descriptor, {@code :} and a field's, or empty. Without a descriptor the rename
+     * must be the same for every row of that name. Null: no rename.
+     */
+    String forgeSelectorMember(String owner, String name, String rest) {
+        String descriptor = rest.startsWith("(") ? rest : null;
+        String r = forgeMemberOf(owner, name, descriptor);
+        Map<String, String> renamed = forgeMembersByRenamedOwner();
+        if (r == null && descriptor != null) r = renamed.get(owner + "." + name + descriptor);
+        if (r == null) r = renamed.get(owner + "." + name);
+        if (r != null || !rest.isEmpty()) return r;
+        for (Map<String, String> rows : List.of(forgeMembers(source), renamed)) {
+            Set<String> names = new HashSet<>();
+            for (Map.Entry<String, String> e : rows.entrySet()) if (e.getKey().startsWith(owner + "." + name + "(")) names.add(e.getValue());
+            if (names.size() == 1) return names.iterator().next();
+        }
+        return null;
     }
 
     private String inheritedForgeMember(String owner, String name, String descriptor, Set<String> seen) {
@@ -1137,6 +1234,7 @@ public final class Forge1201Transformer {
         }
         ownClasses = new HashSet<>(classes.keySet());
         Map<String, String[]> supers = new HashMap<>();
+        Map<String, MixinMembers> mixinsOfJar = new HashMap<>();
         for (Map.Entry<String, byte[]> c : classes.entrySet()) {
             try {
                 org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(c.getValue());
@@ -1147,11 +1245,14 @@ public final class Forge1201Transformer {
                 if (sup != null) all[i++] = sup;
                 for (String f : ifs) all[i++] = f;
                 supers.put(c.getKey(), all);
+                MixinMembers mixin = mixinMembersOf(cr);
+                if (mixin != null) mixinsOfJar.put(c.getKey(), mixin);
             } catch (RuntimeException ignored) {
                 // an unreadable class is reported where it is read for translation
             }
         }
         ownSupers = supers;
+        mixinMembers = mixinsOfJar;
         subclassStandIns = SubclassStandIns1201.forJar(supers);
         if (!subclassStandIns.isEmpty()) result.notes.add("Classes made final in 1.21.1 that the jar extends: it names the layer's stand-ins " + new java.util.TreeMap<>(subclassStandIns));
         peerInfo = peers;
@@ -1248,6 +1349,7 @@ public final class Forge1201Transformer {
                 + String.join(", ", datagen.kept.stream().limit(8).map(x -> x.replace('/', '.')).toList()) + (datagen.kept.size() > 8 ? ", ..." : ""));
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
         Mixin1201.Stats mixinStats = new Mixin1201.Stats();
+        mixinStats.forgeMembers = this::forgeSelectorMember;
         mixinStats.refmaps = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parse(other);
         mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         Set<String> jarClasses = new HashSet<>();
