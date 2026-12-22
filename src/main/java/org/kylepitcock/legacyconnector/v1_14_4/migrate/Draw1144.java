@@ -49,7 +49,10 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
 public final class Draw1144 {
     private Draw1144() {}
 
-    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null};
+    /** The sides whose quads are drawn, then null for the quads without one; its own class, so this helper loads no Minecraft class when it is loaded. */
+    private static final class Sides {
+        static final Direction[] ALL = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null};
+    }
 
     private static MultiBufferSource.BufferSource buffers() {
         return Minecraft.getInstance().renderBuffers().bufferSource();
@@ -151,7 +154,7 @@ public final class Draw1144 {
     private static List<BakedQuad> quads(BakedModel model, BlockState state) {
         List<BakedQuad> out = new ArrayList<>();
         RandomSource random = RandomSource.create();
-        for (Direction side : SIDES) {
+        for (Direction side : Sides.ALL) {
             random.setSeed(42L);
             out.addAll(model.getQuads(state, side, random));
         }
