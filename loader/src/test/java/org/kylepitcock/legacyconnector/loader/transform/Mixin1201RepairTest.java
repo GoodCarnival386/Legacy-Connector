@@ -118,6 +118,25 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(-1, a.values.indexOf("allow"));
     }
 
+    /** A hook written once with the Mojang name and once with the SRG id, one of which must match: both do after the names moved. */
+    @Test
+    void theTwinOfAGroupedHookGoesAndTheGroupWithIt() {
+        ClassNode n = mixin("m/GroupMixin", ITEM_STACK);
+        for (String[] w : new String[][] {{"named", "HEAD"}, {"srg", "HEAD"}, {"other", "RETURN"}}) {
+            MethodNode h = handler(n, w[0], "(" + CIR + ")V");
+            AnnotationNode a = injector(h, INJECT, "isEmpty()Z", w[1], null);
+            a.values.set(a.values.indexOf("method") + 1, new ArrayList<>(List.of("isEmpty()Z", "isEmpty()Z")));
+            AnnotationNode g = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Group;");
+            g.values = new ArrayList<>(List.of("name", "empty", "min", 1, "max", 1));
+            (h.visibleAnnotations != null ? h.visibleAnnotations : h.invisibleAnnotations).add(g);
+        }
+        assertEquals(3, InjectorGroups1201.apply(n));
+        List<Integer> left = new ArrayList<>();
+        for (MethodNode m : n.methods) if (List.of("named", "srg", "other").contains(m.name)) left.add((m.visibleAnnotations != null ? m.visibleAnnotations : m.invisibleAnnotations).size());
+        assertEquals(List.of(1, 0, 1), left);
+        assertEquals(0, InjectorGroups1201.apply(n));
+    }
+
     @Test
     void aConstructorInvokerThatNoLongerMatchesGoesWithTheInjectorCallingIt() {
         // Item has no Item(int) constructor in 1.21.1 (and is no enum, so nothing rewrites the invoker)

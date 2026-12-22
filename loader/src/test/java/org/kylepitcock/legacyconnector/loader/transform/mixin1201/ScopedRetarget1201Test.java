@@ -88,6 +88,22 @@ class ScopedRetarget1201Test {
         assertEquals(List.of("containerChanged"), value(other, "method"));
     }
 
+    /** A bed in a mod's own dimension: the hook names the method by its bare name and has no refmap. */
+    @Test
+    void aRedirectOfTheNaturalDimensionTestFollowsItWithoutARefmap() {
+        String natural = "Lnet/minecraft/world/level/dimension/DimensionType;natural()Z";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", natural));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("startSleepInBed")), "at", at));
+        MethodNode handler = new MethodNode(2, "canSleep", "(Lnet/minecraft/world/level/dimension/DimensionType;)Z", null, null);
+        assertTrue(InjectionRepair.scopedRetarget(handler, List.of(a), List.of("net/minecraft/server/level/ServerPlayer"), java.util.Map.of(), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lambda$startSleepInBed$13(Lnet/minecraft/core/BlockPos;)Lcom/mojang/datafixers/util/Either;"), value(a, "method"));
+        assertEquals(natural, value(at, "target"));
+        assertTrue(org.kylepitcock.legacyconnector.loader.transform.McMembers1201.get("net/minecraft/server/level/ServerPlayer").methods()
+                .contains("lambda$startSleepInBed$13(Lnet/minecraft/core/BlockPos;)Lcom/mojang/datafixers/util/Either;"));
+    }
+
     private static final String STACK = "net/minecraft/world/item/ItemStack";
     private static final String TOOLTIP = "getTooltipLines(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;)Ljava/util/List;";
     private static final String NAMES_AT = "L" + STACK + ";appendEnchantmentNames(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V";

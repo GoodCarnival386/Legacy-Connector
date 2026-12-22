@@ -961,11 +961,14 @@ public final class InjectionRepair {
         String target = at == null ? null : string(at, "target");
         Matcher m = SELECTOR.matcher(sel);
         if (target == null || !m.matches()) return false;
-        String desc = m.group(3) != null ? m.group(3) : hint;
-        if (desc == null) return false;
+        String known = m.group(3) != null ? m.group(3) : hint;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         Integer oldOrdinal = intValue(at, "ordinal");
         for (String owner : owners) {
+            // a bare name without a refmap: the one row of that name and call says which method it was
+            List<TargetRemap.Scoped> rows = known != null ? List.of() : TargetRemap.scopedAll(owner, m.group(2), null, target, oldOrdinal);
+            String desc = known != null ? known : rows.size() == 1 ? rows.get(0).oldDesc() : null;
+            if (desc == null) continue;
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
             if (s == null || !s.atNew().equals(target)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;

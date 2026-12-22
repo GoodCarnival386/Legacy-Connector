@@ -710,6 +710,7 @@ final class Mixin1201 {
             fixAll(m.invisibleAnnotations, ctx);
             fixAll(m.visibleAnnotations, ctx);
         }
+        st.requireRemoved += InjectorGroups1201.apply(node);
         for (FieldNode f : node.fields) {
             fixAll(f.invisibleAnnotations, ctx);
             fixAll(f.visibleAnnotations, ctx);
