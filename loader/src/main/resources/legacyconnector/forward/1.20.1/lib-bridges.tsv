@@ -454,3 +454,8 @@ mezz/jei/api/gui/handlers/IGuiProperties	getGuiXSize	()I	guiXSize	()I	-	-	-
 mezz/jei/api/gui/handlers/IGuiProperties	getGuiYSize	()I	guiYSize	()I	-	-	-
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenWidth	()I	screenWidth	()I	-	-	-
 mezz/jei/api/gui/handlers/IGuiProperties	getScreenHeight	()I	screenHeight	()I	-	-	-
+# Iron's Spells 'n Spellbooks 1.20.1 -> 1.21.1: a projectile's impact sound is a holder; it was a supplier, and the event itself before that
+io/redspace/ironsspellbooks/entity/spells/AbstractMagicProjectile	getImpactSound	()Ljava/util/Optional;	getImpactSound	()Ljava/util/Optional;	-	own:org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.impactSound	-
+io/redspace/ironsspellbooks/entity/spells/AbstractMagicProjectile	doImpactSound	(Ljava/util/function/Supplier;)V	doImpactSound	(Lnet/minecraft/core/Holder;)V	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.soundSupplier@0	-	-
+io/redspace/ironsspellbooks/entity/spells/AbstractMagicProjectile	doImpactSound	(Lnet/minecraft/sounds/SoundEvent;)V	doImpactSound	(Lnet/minecraft/core/Holder;)V	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.soundEvent@0	-	-
+io/redspace/ironsspellbooks/item/armor/UpgradeType	getAttribute	()Lnet/minecraft/world/entity/ai/attributes/Attribute;	getAttribute	()Lnet/minecraft/core/Holder;	-	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.attributeHolder	-

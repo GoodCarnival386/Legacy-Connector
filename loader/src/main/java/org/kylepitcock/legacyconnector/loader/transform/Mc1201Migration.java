@@ -1194,6 +1194,8 @@ public final class Mc1201Migration {
                             Call more = made == null && call.getOpcode() == Opcodes.INVOKESPECIAL ? t.calls.get(call.owner + ".<init>" + call.desc + "@special") : null;
                             if (more == null) more = t.calls.get(call.owner + ".<init>" + call.desc);
                             if (more == null || more == rule || !more.helper().startsWith("=")) break;
+                            // a row that keeps the descriptor is for calls written that way: the row before gave the constructor all it needs
+                            if (call.desc.equals(more.helperDesc())) break;
                             inPlace(m, call, more);
                             rule = more;
                             if (call.desc.equals(was)) break;
@@ -1316,7 +1318,7 @@ public final class Mc1201Migration {
                 if (rule != null) {
                     rewriteField(m, f, rule);
                     c.fields++;
-                } else if (codecBecameMapCodec(m, f, h)) {
+                } else if (codecBecameMapCodec(m, f, h) || LibraryRegistryFields1201.apply(m, f, h)) {
                     c.fields++;
                 }
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC && !h.isMod(f.owner)) {
@@ -2426,6 +2428,12 @@ public final class Mc1201Migration {
             // AbstractWidget.updateTooltip, was widened by the mod's access transformer)
             if ((old.access & Opcodes.ACC_PRIVATE) != 0) continue;
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
+            if (b.ret() != null && b.ret().startsWith("own:")) {
+                if (!h.isSubclassOf(node.name, b.owner())) continue;
+                adaptResults(old, b.ret().substring("own:".length()));
+                c.bridges++;
+                continue;
+            }
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;
                 MethodNode self = viaInterface(node, old, b);
@@ -2454,6 +2462,20 @@ public final class Mc1201Migration {
                     && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b, h);
             node.methods.add(bridge);
             c.bridges++;
+        }
+    }
+
+    /**
+     * {@code own:Class.method} rows: the method kept its signature, but what a generic result holds changed (an {@code Optional<Supplier>} holds a holder
+     * now). The mod's own method answers through the static helper, which takes and returns that type.
+     */
+    private static void adaptResults(MethodNode m, String helper) {
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot), type = Type.getReturnType(m.desc).getDescriptor();
+        if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+        for (AbstractInsnNode in : m.instructions.toArray()) {
+            if (in.getOpcode() != Opcodes.ARETURN) continue;
+            m.instructions.insertBefore(in, new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), "(" + type + ")" + type, false));
         }
     }
 
