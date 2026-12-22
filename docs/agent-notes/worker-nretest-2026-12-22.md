@@ -43,6 +43,9 @@ the upper half of the side fits; the lower half finds ground and places nothing.
 
 Jars are in the gitignored `test-mods-nretest/` of this worktree (from the issues' attachments).
 
+`nretest-mc189`: the suite's line `buildcraft-7.2.8` matches `buildcraft-7.2.8-builders.jar` first when the module jars lie beside `buildcraft-7.2.8.jar`.
+The batch 17 run used that wrong jar, and its missing BuildCraft Core was the only failure. The check needs the whole `buildcraft-7.2.8.jar`.
+
 ```checks
 check: nretest-malisis-loads
 jar: 1.7.10 C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-a584a306d919a0e02/test-mods-nretest/malisiscore-1.7.10-0.14.3.jar
