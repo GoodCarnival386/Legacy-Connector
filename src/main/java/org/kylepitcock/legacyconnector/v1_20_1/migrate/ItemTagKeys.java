@@ -131,8 +131,8 @@ final class ItemTagKeys {
     }
 
     /** The keys by name, in the order {@code setTag} writes them. */
-    private static final Map<String, Key> KEYS = new LinkedHashMap<>();
-    private static final Key[] ALL;
+    private static volatile Map<String, Key> KEYS = new LinkedHashMap<>();
+    private static volatile Key[] ALL;
     static final HideFlagsKey HIDE_FLAGS = new HideFlagsKey();
 
     static Key key(String name) {
@@ -141,6 +141,38 @@ final class ItemTagKeys {
 
     static Key[] all() {
         return ALL;
+    }
+
+    /**
+     * A key of a mod whose native build keeps the value in a component of its own ({@link ModTagKeys}). Called while the mods register, before any of them has
+     * a stack; {@code old} is null for a key that is only written (an earlier name of another one).
+     */
+    static synchronized <T> void add(String name, DataComponentType<T> type, java.util.function.UnaryOperator<Tag> now, java.util.function.UnaryOperator<Tag> old) {
+        Codec<T> codec = type.codec();
+        if (codec == null) return;
+        Map<String, Key> keys = new LinkedHashMap<>(KEYS);
+        keys.remove(HIDE_FLAGS.name); // stays the last one
+        keys.put(name, new OwnKey<T>(name, type, stack -> true) {
+            @Override
+            boolean present(ItemStack stack) {
+                return old != null && super.present(stack);
+            }
+
+            @Override
+            Tag from(ItemStack stack, T value, HolderLookup.Provider provider) {
+                Tag tag = old == null ? null : codec.encodeStart(ops(provider), value).result().orElse(null);
+                return tag == null ? null : old.apply(tag);
+            }
+
+            @Override
+            T to(ItemStack stack, T before, Tag tag, HolderLookup.Provider provider) {
+                Tag converted = now.apply(tag);
+                return converted == null ? null : codec.parse(ops(provider), converted).result().orElse(null);
+            }
+        });
+        keys.put(HIDE_FLAGS.name, HIDE_FLAGS);
+        KEYS = keys;
+        ALL = keys.values().toArray(new Key[0]);
     }
 
     // ------------------------------------------------------------------ helpers
