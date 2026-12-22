@@ -296,7 +296,63 @@ public final class TargetRemap {
      * {@code covered} rows: {@code owner.name+desc} (desc {@code *}: any) to the 1.21.1 member that does the hook's work itself and the one-line proof.
      * A hook of a gone target that such a row names is still removed, but reported as covered by 1.21.1, not as a loss.
      */
-    private static final Map<String, String> COVERED = new HashMap<>();
+    private static final Map<String, List<Covered>> COVERED = new HashMap<>();
+
+    /**
+     * One {@code covered} row. Its proof speaks for every hook of the target, unless conditions narrow it to the hooks it was read for: {@code in=method}
+     * (an injection point of that call inside this method; without it the row is for hooks of the target itself), {@code uses=member} (the handler names
+     * that member) and {@code gameOnly} (the handler calls no code of the mod: it only rearranges what the game already does).
+     */
+    private record Covered(String in, List<String> uses, boolean gameOnly, String proof) {
+        static Covered parse(String[] f) {
+            String in = null;
+            List<String> uses = new ArrayList<>();
+            boolean gameOnly = false;
+            for (String c : f.length > 6 ? f[6].trim().split(",") : new String[0]) {
+                if (c.startsWith("in=")) in = c.substring(3);
+                else if (c.startsWith("uses=")) uses.add(c.substring(5));
+                else if (c.equals("gameOnly")) gameOnly = true;
+                else if (!c.isEmpty()) throw new IllegalStateException("Unknown condition of a covered row: " + c);
+            }
+            return new Covered(in, uses, gameOnly, f[4].trim() + ": " + f[5].trim());
+        }
+
+        boolean matches(String inMethod, MethodNode handler) {
+            if (!java.util.Objects.equals(in, inMethod)) return false;
+            if (uses.isEmpty() && !gameOnly) return true;
+            if (handler == null) return false;
+            List<String> left = new ArrayList<>(uses);
+            for (var i : handler.instructions) {
+                String owner;
+                String name;
+                if (i instanceof MethodInsnNode c) {
+                    owner = c.owner;
+                    name = c.name;
+                } else if (i instanceof org.objectweb.asm.tree.FieldInsnNode c) {
+                    owner = c.owner;
+                    name = c.name;
+                } else if (i instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode) {
+                    if (gameOnly) return false;   // a lambda's body is another method: not read, so nothing is claimed
+                    continue;
+                } else {
+                    continue;
+                }
+                left.remove(name);
+                if (gameOnly && !gameCode(owner)) return false;
+            }
+            return left.isEmpty();
+        }
+
+        private static boolean gameCode(String owner) {
+            if (owner.startsWith("[")) return true;
+            for (String p : new String[] {"java/", "net/minecraft/", "net/minecraftforge/", "net/neoforged/", "com/mojang/", "org/spongepowered/asm/",
+                    "org/kylepitcock/legacyconnector/", "legacyconnector/"}) {
+                if (owner.startsWith(p)) return true;
+            }
+            return false;
+        }
+    }
+
     private static final Map<String, String> RENAMED = new HashMap<>();
     /** {@code S} rows (see {@link #scoped}). */
     private static final List<Scoped> SCOPED = new ArrayList<>();
@@ -566,15 +622,22 @@ public final class TargetRemap {
 
     /**
      * The 1.21.1 member and proof of a {@code covered} row for a dropped target ({@code owner.name+desc}, or {@code owner.name} without a descriptor), or
-     * null. The row's descriptor {@code *} matches any.
+     * null. The row's descriptor {@code *} matches any. {@code inMethod}: the hooked method, for an injection point at a call of {@code target} (null: a
+     * hook of the target itself); {@code handler}: the hook's body, which the row's conditions are asked of.
      */
-    public static synchronized String covered(String target) {
+    public static synchronized String covered(String target, String inMethod, MethodNode handler) {
         load();
         if (target == null) return null;
-        String r = COVERED.get(target);
-        if (r != null) return r;
         int paren = target.indexOf('(');
-        return COVERED.get((paren < 0 ? target : target.substring(0, paren)) + "*");
+        for (String key : new String[] {target, (paren < 0 ? target : target.substring(0, paren)) + "*"}) {
+            for (Covered c : COVERED.getOrDefault(key, List.of())) if (c.matches(inMethod, handler)) return c.proof();
+        }
+        return null;
+    }
+
+    /** The same for a whole mixin whose target class is gone (a row of name and descriptor {@code *}). */
+    public static String coveredClass(String owner) {
+        return covered(owner + ".*", null, null);
     }
 
     private static synchronized void load() {
@@ -594,7 +657,9 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("covered")) {
                     // owner, name, descriptor (or *), the 1.21.1 member, the proof; a row without proof text is no proof (check_forward_tables fails it)
-                    if (f.length >= 6 && !f[4].isBlank() && !f[5].isBlank()) COVERED.put(f[1] + "." + f[2] + f[3].trim(), f[4].trim() + ": " + f[5].trim());
+                    if (f.length >= 6 && !f[4].isBlank() && !f[5].isBlank()) {
+                        COVERED.computeIfAbsent(f[1] + "." + f[2] + f[3].trim(), k -> new ArrayList<>()).add(Covered.parse(f));
+                    }
                     continue;
                 }
                 if (f[0].equals("R") && f.length >= 4) {

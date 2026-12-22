@@ -852,7 +852,14 @@ final class Mixin1201 {
                 return 1;
             }
             if (!anyPresent && missing != null) {
-                st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
+                String cover = targets.size() == 1 && unmet == null
+                        ? org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.coveredClass(missing) : null;
+                if (cover != null) {
+                    st.repair.covered++;
+                    st.repair.coveredTargets.add("class " + missing + "\t" + cover);
+                    st.repair.notes.add("Mixin " + node.name + " removed, its target " + missing + " is covered by 1.21.1 (" + cover + ")");
+                }
+                else st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
                 st.droppedClasses.add(node.name);
                 stripMixinMarker(node);
                 return 0;
@@ -1000,6 +1007,13 @@ final class Mixin1201 {
             }
             it.remove();
             removed++;
+            String cover = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.covered(targets.get(0) + "." + m.name + m.desc, null, m);
+            if (cover != null) {
+                st.repair.covered++;
+                st.repair.coveredTargets.add(targets.get(0) + "." + m.name + m.desc + "\t" + cover);
+                st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " removed, covered by 1.21.1 (" + cover + ")");
+                continue;
+            }
             st.repair.dropped++;
             st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
             st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");

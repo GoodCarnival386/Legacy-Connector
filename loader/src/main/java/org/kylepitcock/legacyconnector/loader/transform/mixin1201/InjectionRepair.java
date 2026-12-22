@@ -399,7 +399,7 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
-                        String cover = TargetRemap.covered(eff.target);
+                        String cover = TargetRemap.covered(eff.target, null, handler);
                         if (cover != null) {
                             counts.covered++;
                             counts.notes.add("Mixin " + id + ": injection into " + sel + " removed, covered by 1.21.1 (" + cover + ")");
@@ -2833,6 +2833,15 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
+                        String cover = coveredPoint(injector, handler, at, o);
+                        if (cover != null) {
+                            counts.covered++;
+                            counts.notes.add("Mixin " + id + ": injection point at " + string(at, "target") + " removed, covered by 1.21.1 (" + cover + ")");
+                            counts.coveredTargets.add("at " + (o.target != null ? o.target : string(at, "target")) + "\t" + cover);
+                            it.remove();
+                            changed = true;
+                            break;
+                        }
                         counts.atDropped++;
                         counts.notes.add("Mixin " + id + ": injection point dropped: " + o.reason);
                         counts.droppedTargets.add("at	" + (o.target != null ? o.target : string(at, "target")) + "	" + o.reason + "	" + injector.desc.substring(injector.desc.lastIndexOf('/') + 1));
@@ -2845,6 +2854,24 @@ public final class InjectionRepair {
             if (ats.isEmpty()) setList(injector, "at", ats);
         }
         return changed;
+    }
+
+    /** The proof of a {@code covered} row for a dead injection point: every method the injector names must have one ({@code in=method}). */
+    private static String coveredPoint(AnnotationNode injector, MethodNode handler, AnnotationNode at, Outcome o) {
+        String target = o.target;
+        if (target == null) {
+            Matcher m = string(at, "target") == null ? null : AT_TARGET.matcher(string(at, "target"));
+            if (m == null || !m.matches()) return null;
+            target = m.group(1) + "." + m.group(2) + (m.group(3) == null ? "" : m.group(3));
+        }
+        List<Object> methods = stringList(injector, "method");
+        if (methods == null || methods.isEmpty()) return null;
+        String proof = null;
+        for (Object sel : methods) {
+            Matcher m = SELECTOR.matcher(String.valueOf(sel));
+            if (!m.matches() || (proof = TargetRemap.covered(target, m.group(2), handler)) == null) return null;
+        }
+        return proof;
     }
 
     private static boolean singleAtProof(AnnotationNode injector, MethodNode handler, AnnotationNode at, String id, HostIndex idx, Counts counts, List<String> hosts) {
