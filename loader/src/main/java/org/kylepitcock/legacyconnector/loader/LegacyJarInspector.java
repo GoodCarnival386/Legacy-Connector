@@ -535,7 +535,19 @@ public final class LegacyJarInspector {
         }
         String mc = dependencyRange(neo, "minecraft");
         // no Minecraft pin at all (a multi-loader jar whose NeoForge file is a template): decided by the code like the 1.21.1 case, see below
-        if (mc == null || mc.isBlank()) return zip.getEntry("META-INF/mods.toml") == null ? null : inspectMislabelledForgeJar(zip, path, "(no minecraft pin)");
+        if (mc == null || mc.isBlank()) {
+            boolean forgeFile = zip.getEntry("META-INF/mods.toml") != null;
+            // a data pack a converter wrapped for every loader: the pack format says which version its files are for. As a native mod the game would not
+            // read its folders (recipes/, loot_tables/: 1.21 renamed them)
+            if (!DataPackJars.forHost(zip) && DataPackJars.version(zip) != null) {
+                LegacyJar jar = inspectForge1201(zip, path, forgeFile ? "META-INF/mods.toml" : "META-INF/neoforge.mods.toml");
+                if (jar != null) {
+                    jar.versionEvidence = "neoforge.mods.toml names no Minecraft version; " + jar.versionEvidence;
+                    return jar;
+                }
+            }
+            return forgeFile ? inspectMislabelledForgeJar(zip, path, "(no minecraft pin)") : null;
+        }
         if (rangeContains(mc, new int[] {1, 21, 1})) return inspectMislabelledForgeJar(zip, path, mc);
         if (!rangeContains(mc, new int[] {1, 20, 1}) && !rangeContains(mc, new int[] {1, 20})) {
             // a Forge 1.16 to 1.19 jar that ships its mods.toml a second time as neoforge.mods.toml (same text, an old Minecraft pin): NeoForge rejects
@@ -692,10 +704,16 @@ public final class LegacyJarInspector {
         String evidence1171 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1182 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1192 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        // a data pack in a jar has no code to go by: its pack format names the version its files are written for
-        LegacyVersion dataPack = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null || evidence1192 != null
-                || dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
-        String evidence = dataPack != null ? "Minecraft " + dataPack.id() + ", a data pack without code whose pack.mcmeta has that version's format (hosted through the 1.20.1 chain)"
+        // a data pack in a jar has no code to go by: its pack format names the version its files are written for. It also corrects a loaderVersion with no
+        // dependency beside it, which is only a lower bound there (converters write [40,) into every jar)
+        LegacyVersion packed = dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
+        if (packed != null && dependencyRange(text, "forge") == null && (evidence1171 != null && packed != LegacyVersion.V1_17_1 || evidence1182 != null || evidence1192 != null)) {
+            List<LegacyVersion> newer = evidence1192 != null ? List.of(LegacyVersion.V1_20_1) : evidence1182 != null ? List.of(LegacyVersion.V1_19_2, LegacyVersion.V1_20_1)
+                    : List.of(LegacyVersion.V1_18_2, LegacyVersion.V1_19_2, LegacyVersion.V1_20_1);
+            if (newer.contains(packed)) evidence1171 = evidence1182 = evidence1192 = null;
+        }
+        LegacyVersion dataPack = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null || evidence1192 != null ? null : packed;
+        String evidence = dataPack != null ? "Minecraft " + dataPack.id() + ", a data pack without code whose pack.mcmeta has that version's format" + (dataPack == LegacyVersion.V1_20_1 ? "" : " (hosted through the 1.20.1 chain)")
                 : evidence1132 != null ? "Minecraft 1.13.2, " + evidence1132 + " (hosted through the 1.20.1 chain after forward stages Y0, Z0, A0, A1, A2, B and C)"
                 : evidence1144 != null ? "Minecraft 1.14.4, " + evidence1144 + " (hosted through the 1.20.1 chain after forward stages Z0, A0, A1, A2, B and C)"
                 : evidence1152 != null ? "Minecraft 1.15.2, " + evidence1152 + " (hosted through the 1.20.1 chain after forward stages A0, A1, A2, B and C)"
@@ -716,7 +734,7 @@ public final class LegacyJarInspector {
             jar.mods.add(d);
         }
         jar.version = LegacyVersion.V1_20_1;
-        if (dataPack != null) jar.sourceVersion = dataPack;
+        if (dataPack != null && dataPack != LegacyVersion.V1_20_1) jar.sourceVersion = dataPack;
         if (evidence1192 != null) jar.sourceVersion = LegacyVersion.V1_19_2;
         if (evidence1182 != null) jar.sourceVersion = LegacyVersion.V1_18_2;
         if (evidence1182 != null) {
@@ -839,7 +857,7 @@ public final class LegacyJarInspector {
     }
 
     /** The version range a {@code [[dependencies.X]]} table gives for {@code modId}, or null. */
-    private static String dependencyRange(String text, String modId) {
+    static String dependencyRange(String text, String modId) {
         var sections = java.util.regex.Pattern.compile("(?ms)^\\s*\\[\\[([^]]+)]]\\s*(.*?)(?=^\\s*\\[|\\z)").matcher(text);
         while (sections.find()) {
             if (!sections.group(1).startsWith("dependencies.")) continue;
