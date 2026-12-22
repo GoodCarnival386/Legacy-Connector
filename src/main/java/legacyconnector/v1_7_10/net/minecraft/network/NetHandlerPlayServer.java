@@ -44,6 +44,56 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
         org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
     }
 
+    /** 1.6.4 {@code NetServerHandler.handleBlockDig}: as {@link #handleFlying}, for the digging packet. */
+    public void handleBlockDig(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet14BlockDig packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleBlockItemSwitch}: as {@link #handleFlying}, for the held slot packet. */
+    public void handleBlockItemSwitch(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet16BlockItemSwitch packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleAnimation}: as {@link #handleFlying}, for the arm swing packet. */
+    public void handleAnimation(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet18Animation packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleEntityAction}: as {@link #handleFlying}, for the entity action packet. */
+    public void handleEntityAction(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet19EntityAction packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleUseEntity}: as {@link #handleFlying}, for the entity use / attack packet. */
+    public void handleUseEntity(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet7UseEntity packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleClientCommand}: as {@link #handleFlying}, for the respawn packet. */
+    public void handleClientCommand(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet205ClientCommand packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleCloseWindow}: as {@link #handleFlying}, for the window close packet. */
+    public void handleCloseWindow(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet101CloseWindow packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handleEnchantItem}: as {@link #handleFlying}, for the enchanting packet. */
+    public void handleEnchantItem(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet108EnchantItem packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.handlePlayerAbilities}: as {@link #handleFlying}, for the abilities packet. */
+    public void handlePlayerAbilities(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet202PlayerAbilities packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /** 1.6.4 {@code NetServerHandler.func_110774_a}: as {@link #handleFlying}, for the riding input packet. */
+    public void func_110774_a(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet27PlayerInput packet) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
     /** Phantom field: read and written through {@link #mcc$get$floatingTickCount} (reflection by name too: Smart Moving resets it while climbing). */
     @Deprecated
     public int floatingTickCount;
