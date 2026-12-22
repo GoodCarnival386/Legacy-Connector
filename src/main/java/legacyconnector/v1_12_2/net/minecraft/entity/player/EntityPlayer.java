@@ -535,6 +535,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$player().disableShield();
     }
 
+    /** 1.8: a right click on an entity; whether anything happened. */
+    public boolean interactWith(Entity entity) {
+        return interactOn(entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interactOn(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         if (entity == null || entity.mcc$entity == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
         var r = mcc$player().interactOn(entity.mcc$entity, mcc$hand(hand));
