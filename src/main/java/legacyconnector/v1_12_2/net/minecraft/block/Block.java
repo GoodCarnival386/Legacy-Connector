@@ -1049,7 +1049,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
-        return canRenderInLayer(layer);
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSites1122.renderLayer(canRenderInLayer(layer), state, layer);
     }
 
     /**

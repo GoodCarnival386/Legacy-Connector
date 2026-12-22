@@ -419,12 +419,24 @@ public final class SecondWorldView {
 
     /** The game's section at the block origin {@code (x, y, z)}, or null when that place is outside the game's section grid now. */
     public static net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection gameSectionAt(int x, int y, int z) {
-        var lr = Minecraft.getInstance().levelRenderer;
+        var mc = Minecraft.getInstance();
+        var lr = mc == null ? null : mc.levelRenderer;
         if (lr == null || lr.viewArea == null) return null;
         var section = lr.viewArea.getRenderSectionAt(new net.minecraft.core.BlockPos(x, y, z));
         if (section == null) return null;
         var o = section.getOrigin();
         return o.getX() == x && o.getY() == y && o.getZ() == z ? section : null;
+    }
+
+    /**
+     * The game's compiled section at the block origin {@code (x, y, z)}, or null: outside the grid, not compiled yet, or Sodium renders (the game's own
+     * sections are then not compiled, and Sodium searches a second view's sections itself).
+     */
+    public static net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection gameCompiledAt(int x, int y, int z) {
+        if (Minecraft.getInstance() == null || org.kylepitcock.legacyconnector.compat.SodiumSecondView.renders()) return null;
+        var section = gameSectionAt(x, y, z);
+        var compiled = section == null ? null : section.getCompiled();
+        return compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED ? null : compiled;
     }
 
     /** A delta tracker at one partial tick (the frame of the caller). */

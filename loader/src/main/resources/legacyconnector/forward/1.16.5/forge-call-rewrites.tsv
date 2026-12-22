@@ -20,7 +20,7 @@ net/neoforged/neoforge/client/ClientHooks.setRenderLayer(Lnet/minecraft/client/r
 net/neoforged/neoforge/common/CommonHooks.getBurnTime(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.burnTime
 # batch 5
 legacyconnector/v1_20_1/net/minecraftforge/registries/RegistryBuilder.create()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Registry1165.create
-net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modFileById
+net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EarlyMods1165.modFileById
 net/neoforged/neoforge/client/ClientHooks.handlePerspective(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.handlePerspective
 net/neoforged/fml/event/lifecycle/FMLClientSetupEvent.getMinecraftSupplier()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.minecraftSupplier
 net/neoforged/neoforge/event/AddReloadListenerEvent.getDataPackRegistries()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.serverResources
@@ -44,11 +44,11 @@ net/neoforged/neoforge/client/ClientHooks.bossBarRenderPost(Lcom/mojang/blaze3d/
 # IForgePacketBuffer.getBuffer() (Forge 36: the buffer itself, for default-method access from a packet helper); NeoForge's buffer extension has no such member
 net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension.getBuffer()Lnet/minecraft/network/FriendlyByteBuf;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.packetBuffer
 # ModList.isLoaded: a library installed with a different API than the 1.16.5 one reads as absent (#659)
-net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modListIsLoaded
+net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EarlyMods1165.modListIsLoaded
 # Forge 36: a world type's "Customize" screen, kept with the type (ForgeWorldType1165.registerEditor)
 net/neoforged/neoforge/client/ForgeWorldTypeScreens.registerFactory(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165;Lorg/kylepitcock/legacyconnector/v1_16_5/client/PresetEditor1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165.registerEditor
 # Forge 36 ModFile.findResource(String): one slash-separated path (Forge 37: the segments, findResource(String...))
-net/neoforged/fml/loading/moddiscovery/ModFile.findResource(Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modFileFindResource
+net/neoforged/fml/loading/moddiscovery/ModFile.findResource(Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EarlyMods1165.modFileFindResource
 # Forge 36 RegistryObject.of(name, Supplier<Class>) (Forge 37 kept only the class forms): the registry of the supplied entry class
 net/neoforged/neoforge/registries/DeferredHolder.create(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.registryObjectOf
 # ConfigGuiHandler.getGuiFactoryFor(ModInfo): Forge 39 renamed it getScreenFactoryFor(IModInfo) (a mod opening another mod's config screen)

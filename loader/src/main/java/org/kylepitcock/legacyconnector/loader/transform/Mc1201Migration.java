@@ -1118,6 +1118,13 @@ public final class Mc1201Migration {
                         && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
     }
 
+    /** Whether the cast types what a {@code Supplier.get()} (a registry object's too) or {@code Holder.value()} just answered. */
+    private static boolean suppliedValue(TypeInsnNode cast) {
+        AbstractInsnNode before = cast.getPrevious();
+        while (before != null && before.getOpcode() < 0) before = before.getPrevious();
+        return before instanceof MethodInsnNode call && call.desc.equals("()Ljava/lang/Object;") && (call.name.equals("get") || call.name.equals("value"));
+    }
+
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         Deque<TypeInsnNode> news = new ArrayDeque<>();
         AbstractInsnNode next;
@@ -1131,6 +1138,11 @@ public final class Mc1201Migration {
                 boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
                 m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat",
                         cast ? "supplier" : "isSupplier", cast ? "(Ljava/lang/Object;)Ljava/util/function/Supplier;" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
+            } else if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.CHECKCAST && ti.desc.equals(CODEC) && suppliedValue(ti)) {
+                // SERIALIZER.get() of a registry of codecs in 1.20.1 (biome modifier serializers, chunk generators ...) that holds map codecs in 1.21.1
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/EntityCompat",
+                        "asCodec", "(Ljava/lang/Object;)" + CODEC_DESC, false));
                 c.calls++;
             } else if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)
                     && ti.desc.equals(PACK_SERIALIZER_1192)) {
@@ -1324,7 +1336,8 @@ public final class Mc1201Migration {
         }
     }
 
-    private static final String CODEC_DESC = "Lcom/mojang/serialization/Codec;";
+    private static final String CODEC = "com/mojang/serialization/Codec";
+    private static final String CODEC_DESC = "L" + CODEC + ";";
     private static final String MAP_CODEC = "com/mojang/serialization/MapCodec";
 
     /**

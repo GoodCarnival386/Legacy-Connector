@@ -828,6 +828,29 @@ class DataConverter1201Test {
                 + "{\"type\":\"minecraft:husk\",\"weight\":5,\"minCount\":2,\"maxCount\":4}]", spawns);
     }
 
+    private static JsonElement convertedSpawners(String spawners) {
+        return one("data/m/forge/biome_modifier/spawns.json", "{\"type\":\"forge:add_spawns\",\"biomes\":\"#m:has\",\"spawners\":" + spawners + "}",
+                "data/m/neoforge/biome_modifier/spawns.json").getAsJsonObject().get("spawners");
+    }
+
+    @Test
+    void aBiomeModifiersSingleSpawnEntryWithAZeroMinimumIsConverted() {
+        same("{\"type\":\"m:ocean\",\"weight\":8,\"minCount\":1,\"maxCount\":4}",
+                convertedSpawners("{\"type\":\"m:ocean\",\"weight\":10,\"minCount\":0,\"maxCount\":4}"));
+    }
+
+    @Test
+    void aBiomeModifiersListOfSpawnEntriesIsConverted() {
+        same("[{\"type\":\"m:b\",\"weight\":1,\"minCount\":1,\"maxCount\":1},{\"type\":\"m:c\",\"weight\":5,\"minCount\":2,\"maxCount\":4}]",
+                convertedSpawners("[{\"type\":\"m:a\",\"weight\":3,\"minCount\":0,\"maxCount\":0},{\"type\":\"m:b\",\"weight\":2,\"minCount\":0,\"maxCount\":1},"
+                        + "{\"type\":\"m:c\",\"weight\":5,\"minCount\":2,\"maxCount\":4}]"));
+    }
+
+    @Test
+    void aBiomeModifiersSingleEntryWithoutMobsAddsNothing() {
+        same("[]", convertedSpawners("{\"type\":\"m:ocean\",\"weight\":2,\"minCount\":0,\"maxCount\":0}"));
+    }
+
     @Test
     void worldgenForgeConditionsMoveToNeoForgeAndMergeWithoutLoss() {
         JsonElement migrated = one("data/palladium/worldgen/structure/example.json", """

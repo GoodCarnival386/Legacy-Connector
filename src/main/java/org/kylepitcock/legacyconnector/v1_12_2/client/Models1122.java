@@ -171,6 +171,13 @@ public final class Models1122 {
         return legacy(missing);
     }
 
+    /** Whether the game has baked its block models (before that a state has none to look up). */
+    public static boolean baked() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var renderer = mc == null ? null : mc.getBlockRenderer();
+        return renderer != null && renderer.getBlockModelShaper().getModelManager().getMissingModel() != null;
+    }
+
     /**
      * The game's missing model; during the first bake (ModelEvent.ModifyBakingResult, where mods' IModel.bake runs) the manager has none yet and
      * answers null for every location, so the one being baked stands in (a null baked model made Botania's special flowers and Astral Sorcery's
