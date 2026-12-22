@@ -67,6 +67,7 @@ public final class Forge1165 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerExtensionPoint(ModContainer container, ExtensionPoint1165<?> point, Supplier<?> value) {
+        if (container != null && value != null && point == ExtensionPoint1165.GUIFACTORY) org.kylepitcock.legacyconnector.v1_13_2.migrate.Menus1132.registerGuiFactory(container.getModId(), value);
         if (container == null || point != ExtensionPoint1165.CONFIGGUIFACTORY || value == null) return;
         BiFunction factory = (minecraft, parent) -> ((BiFunction) value.get()).apply(minecraft, parent);
         container.registerExtensionPoint(ConfigScreenHandler$ConfigScreenFactory.class,

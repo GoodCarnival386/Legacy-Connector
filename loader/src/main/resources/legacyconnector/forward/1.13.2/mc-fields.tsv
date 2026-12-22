@@ -1,0 +1,5 @@
+# 1.13.2 -> 1.14.4 (forward stage Y0): static fields. Columns as in forward/1.20.1/mc-fields.tsv.
+net/minecraft/world/level/ClipContext$Fluid	NEVER	Lnet/minecraft/world/level/ClipContext$Fluid;	NONE	-	-
+net/minecraft/world/level/ClipContext$Fluid	ALWAYS	Lnet/minecraft/world/level/ClipContext$Fluid;	ANY	-	-
+# the lightmap's texture unit
+com/mojang/blaze3d/platform/GLX	field_77476_b	I	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Glx1144.GL_TEXTURE1
