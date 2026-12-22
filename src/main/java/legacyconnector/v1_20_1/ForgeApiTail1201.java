@@ -127,6 +127,13 @@ public final class ForgeApiTail1201 {
         return stack.getFluid();
     }
 
+    /**
+     * Forge's protected {@code FluidStack.updateEmpty()}, which a subclass called after changing its fluid or amount to refresh Forge's cached (private)
+     * empty flag. NeoForge's stack works out {@code isEmpty()} from its fluid and amount on every call, so there is nothing to refresh.
+     */
+    public static void fluidUpdateEmpty(net.neoforged.neoforge.fluids.FluidStack stack) {
+    }
+
     // ---- interaction events
 
     private static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result fromTri(net.neoforged.neoforge.common.util.TriState s) {
@@ -553,10 +560,42 @@ public final class ForgeApiTail1201 {
 
     /** {@code Ingredient.Value.serialize()} (an item or tag entry as JSON; 1.21.1 describes them through the value codec). */
     public static com.google.gson.JsonObject ingredientValueSerialize(net.minecraft.world.item.crafting.Ingredient.Value value) {
+        // a mod's own value class implemented 1.20.1's abstract serialize(): it still has it, and only it knows its own fields (a counted tag value's
+        // count); the game's value codec knows the item and tag values only and failed on any other
+        java.lang.reflect.Method own = value == null ? null : OWN_VALUE_SERIALIZE.get(value.getClass());
+        if (own != null) {
+            try {
+                return (com.google.gson.JsonObject) own.invoke(value);
+            } catch (ReflectiveOperationException e) {
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                if (cause instanceof RuntimeException re) throw re;
+                if (cause instanceof Error er) throw er;
+                throw new IllegalStateException(cause);
+            }
+        }
         com.google.gson.JsonElement json = net.minecraft.world.item.crafting.Ingredient.Value.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value)
                 .getOrThrow(msg -> new IllegalStateException(msg));
         return json.getAsJsonObject();
     }
+
+    /** The {@code serialize()} a value class of a mod declares (1.20.1's abstract method of {@code Ingredient.Value}), or null for the game's own values. */
+    private static final ClassValue<java.lang.reflect.Method> OWN_VALUE_SERIALIZE = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("serialize");
+                    if (!com.google.gson.JsonObject.class.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                    org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
+                    return m;
+                } catch (NoSuchMethodException ignored) {
+                    // look in the superclass
+                }
+            }
+            return null;
+        }
+    };
 
     // ---- mod list
 
@@ -600,11 +639,31 @@ public final class ForgeApiTail1201 {
     /**
      * The id a legacy lookup of Forge's own mod uses here: Forge 1.20.1's mod list answers {@code "forge"} (its mod file, container, isLoaded), NeoForge
      * has the same mod as {@code "neoforge"}. A mod reading Forge's file in a static initializer (Ender IO's conduit bundle reads its mod info to tell
-     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. The version the mod then reads is NeoForge's own (21.x),
-     * which no check for a Forge 47 build accepts; the file's {@code versionString()} answers as Forge 1.20.1 ({@link #modFileVersionString}).
+     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. What the mod then reads of that mod answers as Forge
+     * 1.20.1's: {@link #modInfoDisplayName}, {@link #modInfoVersion}, the file's {@code versionString()} ({@link #modFileVersionString}).
      */
     static String forgeModId(String modId) {
         return "forge".equals(modId) ? "neoforge" : modId;
+    }
+
+    /**
+     * {@code IModInfo.getDisplayName()} in legacy code: NeoForge's own mod answers as Forge 1.20.1's ({@code "Forge"}). Legacy lookups of {@code "forge"}
+     * find NeoForge's mod ({@link #forgeModId}); mods tell Forge from NeoForge 1.20.1 by this name (Tinkers' {@code Util.isNeo()}), and on Forge 1.20.1
+     * it never said NeoForge.
+     */
+    public static String modInfoDisplayName(net.neoforged.neoforgespi.language.IModInfo info) {
+        return "neoforge".equals(info.getModId()) ? "Forge" : info.getDisplayName();
+    }
+
+    private static volatile org.apache.maven.artifact.versioning.ArtifactVersion forgeVersion;
+
+    /** {@code IModInfo.getVersion()} in legacy code: NeoForge's own mod answers with the Forge 1.20.1 build (mods gate on "47.x or higher"), any other its own. */
+    public static org.apache.maven.artifact.versioning.ArtifactVersion modInfoVersion(net.neoforged.neoforgespi.language.IModInfo info) {
+        if (!"neoforge".equals(info.getModId())) return info.getVersion();
+        var v = forgeVersion;
+        if (v == null) forgeVersion = v = new org.apache.maven.artifact.versioning.DefaultArtifactVersion(
+                legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION);
+        return v;
     }
 
     /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */

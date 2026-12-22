@@ -514,7 +514,7 @@
   ],
   "client": [
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",
-    "ClientPacketListenerDisconnectLegacy1201Mixin", "ClientHooksPingInfoLegacy1201Mixin", "OnlineServerEntryPingInfoLegacy1201Mixin", "ParticleEngineLegacyEnd1201Mixin", "AbstractWidgetLegacyTooltip1201Mixin", "WidgetTooltipHolderLegacyPositioner1201Mixin",
+    "ClientPacketListenerDisconnectLegacy1201Mixin", "WorldListEntryLoadWorldLegacy1201Mixin", "ClientHooksPingInfoLegacy1201Mixin", "OnlineServerEntryPingInfoLegacy1201Mixin", "ParticleEngineLegacyEnd1201Mixin", "AbstractWidgetLegacyTooltip1201Mixin", "WidgetTooltipHolderLegacyPositioner1201Mixin",
     "ClientChunkCachePacketBlockEntitiesMixin", "AtlasDefinitionReadMixin",
     "BookAccessLegacy1201Mixin", "BookViewScreenTextureLegacy1201Mixin", "PageButtonTextureLegacy1201Mixin",
     "ScreenPassEvents1192KeyMixin", "ScrollPanelGradient1192Mixin",

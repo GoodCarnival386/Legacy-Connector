@@ -340,9 +340,15 @@ public final class Mc1201Migration {
         if (declared(node, "codec", desc) != null) return;
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "codec", desc, null, null);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getID", "()Lnet/minecraft/resources/ResourceLocation;", false));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper", "conditionCodecOf",
-                "(Lnet/minecraft/resources/ResourceLocation;)Lcom/mojang/serialization/MapCodec;", false));
+        if (declared(node, "getID", "()Lnet/minecraft/resources/ResourceLocation;") != null) {
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getID", "()Lnet/minecraft/resources/ResourceLocation;", false));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper", "conditionCodecOf",
+                    "(Lnet/minecraft/resources/ResourceLocation;)Lcom/mojang/serialization/MapCodec;", false));
+        } else {
+            // an abstract condition base leaves getID() to its subclasses: 1.21.1's ICondition has no such method, so the name cannot link from here
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper",
+                    "conditionCodecOfCondition", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;", false));
+        }
         m.instructions.add(new InsnNode(Opcodes.ARETURN));
         m.maxStack = 1;
         m.maxLocals = 1;
