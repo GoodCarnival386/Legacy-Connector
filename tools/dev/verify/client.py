@@ -367,7 +367,7 @@ def find_jar(fragment, roots=None, version=None):
     a jar named for this version. A tie between different jars of the winning kind is printed (the sorted first is taken), so a run never picks among look-alikes silently;
     a fragment that only other versions' jars match is printed too and stays missing."""
     frag = fragment.lower()
-    want = None if version in (None, "", ".") else version
+    want = None if version in (None, "", ".") else version.split("/")[0]  # "1.12.2/api": the API library folder of 1.12.2
     others, declared = [], None
     for r in (roots or [os.path.join(JAR_ROOT, s) for s in SEARCH] + [os.path.join(JAR_ROOT, "1.12.2 test mods")]):
         if not os.path.isdir(r):
