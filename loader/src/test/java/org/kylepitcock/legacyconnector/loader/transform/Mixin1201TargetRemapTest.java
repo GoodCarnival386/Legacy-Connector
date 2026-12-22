@@ -1426,6 +1426,37 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("setupRotations") && x.desc.equals(args + "F)V")));
     }
 
+    /** javac copies the annotation to the generic method's bridge: the target's own bridge does its work, and a forward to the mixin's goes with it. */
+    @Test
+    void anOverwrittenBridgeLeavesTheTargetsOwn() {
+        ClassNode n = mixin("m/DrownedMixin", "net/minecraft/client/renderer/entity/DrownedRenderer");
+        String rest = "Lcom/mojang/blaze3d/vertex/PoseStack;FFF", real = "(" + NM + "world/entity/monster/Drowned;" + rest, bridge = "(" + NM + "world/entity/LivingEntity;" + rest;
+        MethodNode m = handler(n, "setupRotations", real + ")V", "x"), b = handler(n, "setupRotations", bridge + ")V", "x"), f = handler(n, "setupRotations", bridge + "F)V", "x");
+        for (MethodNode o : List.of(m, b)) o.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        f.invisibleAnnotations = null;
+        b.access = ACC_PROTECTED | ACC_BRIDGE | ACC_SYNTHETIC;
+        f.access = ACC_PUBLIC | ACC_SYNTHETIC;
+        b.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, n.name, "setupRotations", real + ")V", false));
+        f.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, n.name, "setupRotations", bridge + ")V", false));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        assertTrue(n.methods.stream().noneMatch(x -> x.desc.contains("LivingEntity;")), "both bridges are gone");
+        assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("setupRotations") && x.desc.equals(real + "F)V")));
+    }
+
+    /** A map's hook after the read of its stack's tag (framed frames' markers). */
+    @Test
+    void aHookAtTheMapStacksTagStays() {
+        String stack = NM + "world/item/ItemStack;", player = NM + "world/entity/player/Player;";
+        ClassNode n = mixin("m/MapMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
+        MethodNode h = handler(n, "hook", "(" + player + stack + CI + ")V", "tickCarriedBy");
+        AnnotationNode at = (AnnotationNode) ((List<?>) h.invisibleAnnotations.get(0).values.get(3)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", stack + "getTag()" + NM + "nbt/CompoundTag;"));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+        assertTrue(String.valueOf(at.values).contains("getOrDefault("), String.valueOf(at.values));
+    }
+
     /** The two glints 1.21.1 no longer has are no loss; another hook of the same method is. */
     @Test
     void theGoneGlintsAreCovered() {

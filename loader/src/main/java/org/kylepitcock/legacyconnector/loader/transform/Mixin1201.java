@@ -984,7 +984,7 @@ final class Mixin1201 {
     static int removeUnlocatedOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx, Stats st) {
         if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
         int removed = 0;
-        List<MethodNode> resigned = new ArrayList<>();
+        List<MethodNode> resigned = new ArrayList<>(), bridges = new ArrayList<>();
         for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
             MethodNode m = it.next();
             AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
@@ -992,6 +992,13 @@ final class Mixin1201 {
             if (ow == null || ow.values != null && ow.values.contains("aliases")) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null) continue;
+            if (compilerBridge(node, m) && !lk.declared().contains(m.desc)) {
+                // javac copies @Overwrite to the bridge of a generic method: the target's own bridge calls the method that is overwritten. A forward the
+                // layer made from the target's bridge to this one would replace that and lead nowhere
+                it.remove();
+                bridges.add(m);
+                continue;
+            }
             String why = null;
             if (lk.gone()) why = "method " + m.name + " does not exist in " + targets.get(0).replace('/', '.') + " (1.21.1)";
             else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
@@ -1025,8 +1032,27 @@ final class Mixin1201 {
             st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
             st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
         }
+        for (MethodNode b : bridges) {
+            node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && m.name.equals(b.name) && calls(m, node.name, b.name, b.desc)
+                    && idx.methods(targets.get(0), m.name).declared().contains(m.desc));
+        }
         node.methods.addAll(resigned);
         return removed;
+    }
+
+    /** A bridge javac made for a generic method the mixin itself declares (same name, the real method beside it). */
+    private static boolean compilerBridge(ClassNode node, MethodNode m) {
+        int bridge = org.objectweb.asm.Opcodes.ACC_BRIDGE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
+        if ((m.access & bridge) != bridge) return false;
+        for (MethodNode o : node.methods) if (o != m && (o.access & bridge) == 0 && o.name.equals(m.name) && calls(m, node.name, o.name, o.desc)) return true;
+        return false;
+    }
+
+    private static boolean calls(MethodNode m, String owner, String name, String desc) {
+        for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(owner) && mi.name.equals(name) && mi.desc.equals(desc)) return true;
+        }
+        return false;
     }
 
     /**
