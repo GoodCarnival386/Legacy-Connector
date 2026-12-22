@@ -19,6 +19,7 @@
     "LegacyBannerUpgrade1165Mixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
+    "PlacedStackNewItemMixin",
     "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
