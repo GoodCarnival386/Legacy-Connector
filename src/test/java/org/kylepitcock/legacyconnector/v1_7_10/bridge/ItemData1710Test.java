@@ -563,4 +563,31 @@ class ItemData1710Test {
         assertEquals(2, ((net.minecraft.world.item.component.Fireworks) stack.mcc$modern().get(DataComponents.FIREWORKS)).flightDuration());
         assertEquals(mods, ItemStack.mcc$wrap(stack.mcc$modern().copy()).getTagCompound().mcc$modern());
     }
+
+    /** A mod's robe: armour of its own material that says its colour itself. */
+    private static final class Robe extends ItemArmor {
+        Robe() {
+            super(ArmorMaterial.IRON, 0, 1);
+        }
+
+        @Override
+        public int getColor(ItemStack stack) {
+            var tag = stack.getTagCompound();
+            return tag != null && tag.getCompoundTag("display").hasKey("color") ? tag.getCompoundTag("display").getInteger("color") : 6961280;
+        }
+    }
+
+    @Test
+    void aDyedRobesIconHasItsColour() {
+        ItemStack dyed = new ItemStack(Items.leather_chestplate, 1, 0);
+        dyed.setTagCompound(new NBTTagCompound(tag("{display:{color:2121983}}")));
+        Robe robe = new Robe();
+        assertTrue(robe.mcc$coloured());
+        assertEquals(2121983, robe.getColorFromItemStack(dyed, 0));
+        assertEquals(16777215, robe.getColorFromItemStack(dyed, 1), "the layer over the cloth");
+        assertEquals(6961280, robe.getColorFromItemStack(new ItemStack(Items.leather_chestplate, 1, 0), 0));
+        ItemArmor iron = new ItemArmor(ItemArmor.ArmorMaterial.IRON, 0, 1);
+        assertFalse(iron.mcc$coloured());
+        assertEquals(16777215, iron.getColorFromItemStack(dyed, 0));
+    }
 }
