@@ -120,6 +120,52 @@ public final class Redirects189 {
         world.playSound((EntityPlayer) null, x, y, z, event, SoundCategory.BLOCKS, volume, pitch);
     }
 
+    /** {@code ItemRecord.recordName} (a field in 1.8): {@code "records." + recordName} is the disc's sound. */
+    public static String recordName(legacyconnector.v1_12_2.net.minecraft.item.ItemRecord disc) {
+        return disc.mcc$recordName();
+    }
+
+    /** The 1.9 to 1.12 level event of a 1.8 one: 1.9 renumbered the sounds (1005 played a record and became the iron door, 1010 the record). */
+    static int levelEvent(int type) {
+        return switch (type) {
+            case 1003 -> 1006; // door
+            case 1004 -> 1009; // fizz
+            case 1005 -> 1010; // record
+            case 1006 -> 1012; // door close
+            case 1007 -> 1015; // ghast charge
+            case 1008 -> 1016; // ghast fireball
+            case 1009 -> 1018; // blaze fireball
+            case 1010 -> 1019; // zombie at a wooden door
+            case 1011 -> 1020; // zombie at an iron door
+            case 1012 -> 1021; // door broken
+            case 1013 -> 1023; // wither spawn (broadcast)
+            case 1014 -> 1024; // wither shoot
+            case 1015 -> 1025; // bat
+            case 1016 -> 1026; // zombie infects
+            case 1017 -> 1027; // zombie villager cured
+            case 1018 -> 1028; // dragon death (broadcast)
+            case 1020 -> 1029; // anvil break
+            case 1021 -> 1030; // anvil use
+            case 1022 -> 1031; // anvil land
+            default -> type;
+        };
+    }
+
+    /** {@code World.playAuxSFX(type, pos, data)}. */
+    public static void playAuxSFX(Object world, int type, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int data) {
+        ((World) world).playEvent(levelEvent(type), pos, data);
+    }
+
+    /** {@code World.playAuxSFXAtEntity(player, type, pos, data)}. */
+    public static void playAuxSFXAtEntity(Object world, EntityPlayer player, int type, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int data) {
+        ((World) world).playEvent(player, levelEvent(type), pos, data);
+    }
+
+    /** {@code World.playBroadcastSound(type, pos, data)}. */
+    public static void playBroadcastSound(Object world, int type, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int data) {
+        ((World) world).playBroadcastSound(levelEvent(type), pos, data);
+    }
+
     /** {@code EntityPlayer.playSound(name, volume, pitch)} (1.8 took a string). */
     public static void playSound(Object receiver, String name, float volume, float pitch) {
         Entity entity = (Entity) receiver;

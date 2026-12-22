@@ -45,9 +45,21 @@ public class ItemRecord extends Item {
     }
 
     public static ItemRecord getBySound(SoundEvent soundIn) {
+        if (soundIn == null) return null;
         synchronized (RECORDS) {
-            return RECORDS.get(soundIn);
+            ItemRecord known = RECORDS.get(soundIn);
+            if (known != null || soundIn.getSoundName() == null) return known;
+            // another object of the same sound (a vanilla disc is made on first use, with a sound object of its own)
+            for (var e : RECORDS.entrySet()) {
+                if (e.getKey() != null && soundIn.getSoundName().equals(e.getKey().getSoundName())) return e.getValue();
+            }
+            return null;
         }
+    }
+
+    /** 1.8's {@code recordName}: the name the disc was made with. */
+    public String mcc$recordName() {
+        return mcc$recordName != null ? mcc$recordName : displayName.substring("item.record.".length(), displayName.length() - ".desc".length());
     }
 
     @Override
