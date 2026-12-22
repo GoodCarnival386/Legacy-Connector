@@ -39,16 +39,17 @@ import org.slf4j.Logger;
  *       1.21.1 ships), and {@code Biomes.X} the biome of that name; once a world runs, the world's own.</li>
  *   <li>Removing from a feature list ({@code biome.getFeaturesForStep(step)}) is carried the same way; removing from {@code getMobs} has no effect.</li>
  *   <li>A structure of a mod joins the biomes it is added to, but its spacing (a method of the structure in 1.15) is not translated yet.</li>
- *   <li>Biomes a 1.15 mod registers itself are not covered here (that needs the 1.15 biome builder).</li>
+ *   <li>A biome a 1.15 mod makes itself ({@link LegacyBiome1152}) collects its additions by object, from its constructor on; they join the game's biome of
+ *       the id it was registered under. {@code level.getBiome(pos)} answers the mod's object for it ({@link #getBiome}).</li>
  * </ul>
  */
 public final class Biomes1152 {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final Map<ResourceLocation, List<Object[]>> FEATURES = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>>> REMOVED = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, List<Object[]>> SPAWNS = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, List<Object[]>> CARVERS = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, Set<ConfiguredStructureFeature1171<?>>> STRUCTURES = new ConcurrentHashMap<>();
+    private static final Map<Object, List<Object[]>> FEATURES = new ConcurrentHashMap<>();
+    private static final Map<Object, Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>>> REMOVED = new ConcurrentHashMap<>();
+    private static final Map<Object, List<Object[]>> SPAWNS = new ConcurrentHashMap<>();
+    private static final Map<Object, List<Object[]>> CARVERS = new ConcurrentHashMap<>();
+    private static final Map<Object, Set<ConfiguredStructureFeature1171<?>>> STRUCTURES = new ConcurrentHashMap<>();
     private static final Map<List<Object>, ConfiguredFeature<?, ?>> CONFIGURED = new ConcurrentHashMap<>();
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static volatile boolean subscribed;
@@ -107,6 +108,7 @@ public final class Biomes1152 {
                 if (registry == null) beforeWorld = registry = new legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper<>(registry());
             }
         }
+        registry();   // the biomes mods registered meanwhile
         return registry;
     }
 
@@ -123,11 +125,37 @@ public final class Biomes1152 {
                 if (r == null) vanilla = r = vanillaBiomes();
             }
         }
+        withModBiomes((MappedRegistry<Biome>) r);
         return r;
     }
 
+    /** The biomes mods registered so far join the list before a world (mods walk it to add their ores to every biome). */
+    private static void withModBiomes(MappedRegistry<Biome> registry) {
+        synchronized (Biomes1152.class) {
+            for (var e : org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.recorded(Registries.BIOME).entrySet()) {
+                if (e.getValue() instanceof Biome b && !registry.containsKey(e.getKey())) Registry.register(registry, e.getKey(), b);
+            }
+        }
+    }
+
+    /** A biome a mod registers straight into {@code ForgeRegistries.BIOMES} is written as data, as one registered in the register event. */
+    private static final class BiomeList extends MappedRegistry<Biome> {
+        BiomeList() {
+            super(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        }
+
+        @Override
+        public net.minecraft.core.Holder.Reference<Biome> register(net.minecraft.resources.ResourceKey<Biome> key, Biome biome, net.minecraft.core.RegistrationInfo info) {
+            if (org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(biome) == null
+                    && org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.BIOME, biome) == null) {
+                org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registerData(Registries.BIOME, key.location(), biome);
+            }
+            return super.register(key, biome, info);
+        }
+    }
+
     private static Registry<Biome> vanillaBiomes() {
-        MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        MappedRegistry<Biome> registry = new BiomeList();
         for (java.lang.reflect.Field f : net.minecraft.world.level.biome.Biomes.class.getFields()) {
             try {
                 if (!(f.get(null) instanceof net.minecraft.resources.ResourceKey<?> key)) continue;
@@ -144,12 +172,121 @@ public final class Biomes1152 {
         MinecraftServer server = server();
         ResourceLocation id = server == null ? null : server.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome);
         if (id == null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(biome);
+        if (id == null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.BIOME, biome);
         if (id == null && beforeWorld != null) id = beforeWorld.getKey(biome);
         return id;
     }
 
-    private static ResourceLocation target(Biome biome, String what) {
+    /** What a biome's additions are kept under: a mod's own biome object itself (it has no id yet in its constructor), any other biome's id. */
+    private static Object owner(Biome biome) {
+        return biome instanceof LegacyBiome1152 ? biome : id(biome);
+    }
+
+    /** The mod's own biome object registered under {@code id}, or null. */
+    private static LegacyBiome1152 own(ResourceLocation id) {
+        if (id == null) return null;
+        java.util.Optional<LegacyBiome1152> known = OWN.get(id);
+        if (known != null) return known.orElse(null);
+        LegacyBiome1152 own = org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(Registries.BIOME, id) instanceof LegacyBiome1152 b ? b : null;
+        if (server() != null) OWN.put(id, java.util.Optional.ofNullable(own));   // registration is over
+        return own;
+    }
+
+    private static final Map<ResourceLocation, java.util.Optional<LegacyBiome1152>> OWN = new ConcurrentHashMap<>();
+
+    /**
+     * 1.15's {@code level.getBiome(pos)}: for a biome a 1.15 mod made, the mod's own object (the game's is the copy read from its data), so that
+     * {@code biome == ModBiomes.X}, {@code instanceof} and the class's own methods work.
+     */
+    public static Biome getBiome(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
+        var holder = level.getBiome(pos);
+        LegacyBiome1152 own = own(holder.unwrapKey().map(net.minecraft.resources.ResourceKey::location).orElse(null));
+        return own != null ? own : holder.value();
+    }
+
+    /** The game's biome a 1.15 biome object stands for: the running world's of its id, else the object. */
+    private static Biome inWorld(Biome biome) {
+        MinecraftServer server = server();
+        if (server == null || !(biome instanceof LegacyBiome1152)) return biome;
         ResourceLocation id = id(biome);
+        Biome found = id == null ? null : server.registryAccess().registryOrThrow(Registries.BIOME).get(id);
+        return found == null ? biome : found;
+    }
+
+    /** What {@code BiomeDefaultFeatures.addXxx(biome)} adds ({@link BiomeDefaults1152}), run on the biome's builder when it loads, in the mod's order. */
+    static void defaults(Biome biome, java.util.function.Consumer<net.minecraft.world.level.biome.BiomeGenerationSettings.Builder> additions) {
+        Object id = target(biome, "default feature");
+        if (id == null) return;
+        FEATURES.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {null, additions});
+        subscribe();
+    }
+
+    /** 1.15's {@code biome.getCarvers(step)}: the configured carvers. */
+    public static List<ConfiguredWorldCarver<?>> getCarvers(Biome biome, GenerationStep.Carving step) {
+        List<ConfiguredWorldCarver<?>> out = new ArrayList<>();
+        for (var carver : inWorld(biome).getGenerationSettings().getCarvers(step)) out.add(carver.value());
+        Object id = owner(biome);
+        if (server() == null && id != null) {
+            for (Object[] c : CARVERS.getOrDefault(id, List.of())) if (c[0] == step) out.add((ConfiguredWorldCarver<?>) c[1]);
+        }
+        return out;
+    }
+
+    /** 1.15's {@code biome.getFlowerFeatures()}. */
+    public static List<ConfiguredFeature<?, ?>> getFlowerFeatures(Biome biome) {
+        return inWorld(biome).getGenerationSettings().getFlowerFeatures();
+    }
+
+    /** 1.15's {@code biome.getSurfaceBuilder()}. */
+    public static org.kylepitcock.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165 getSurfaceBuilder(Biome biome) {
+        return org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceOf(biome);
+    }
+
+    /** 1.15's {@code biome.getSurfaceBuilderConfig()}. */
+    public static org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1165 getSurfaceBuilderConfig(Biome biome) {
+        return getSurfaceBuilder(biome).config();
+    }
+
+    /** 1.15's {@code biome.getParent()}: the biome a mod's biome is a variant of; the game's variants are biomes of their own since 1.18. */
+    public static String getParent(Biome biome) {
+        return biome instanceof LegacyBiome1152 own ? own.getParent() : null;
+    }
+
+    /** 1.15's {@code biome.isMutated()}. */
+    public static boolean isMutated(Biome biome) {
+        return getParent(biome) != null;
+    }
+
+    /** 1.15's {@code Biome.getMutatedVariant(biome)}: the biome a mod made whose parent is {@code biome}, or null. */
+    public static Biome getMutatedVariant(Biome biome) {
+        ResourceLocation id = biome == null ? null : id(biome);
+        if (id == null) return null;
+        for (Object value : org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.recorded(Registries.BIOME).values()) {
+            if (value instanceof LegacyBiome1152 b && b.getParent() != null && id.equals(ResourceLocation.tryParse(b.getParent()))) return b;
+        }
+        return null;
+    }
+
+    /** 1.15's {@code biome.generate(step, generator, level, seed, random, pos)}: a mod's chunk generator decorates a chunk with a step of the biome. */
+    public static void generate(Biome biome, GenerationStep.Decoration step, net.minecraft.world.level.chunk.ChunkGenerator generator,
+            net.minecraft.world.level.LevelAccessor level, long seed, net.minecraft.world.level.levelgen.WorldgenRandom random, net.minecraft.core.BlockPos pos) {
+        var steps = inWorld(biome).getGenerationSettings().features();
+        if (step.ordinal() >= steps.size() || !(level instanceof net.minecraft.world.level.WorldGenLevel region)) return;
+        int index = 0;
+        for (var feature : steps.get(step.ordinal())) {
+            random.setFeatureSeed(seed, index++, step.ordinal());
+            feature.value().placeWithBiomeCheck(region, generator, random, pos);
+        }
+    }
+
+    /** 1.15 Forge's {@code BiomeManager.addBiome(type, entry)} (nothing answered; whether it was added since 1.16). */
+    public static void addBiome(org.kylepitcock.legacyconnector.v1_16_5.migrate.BiomeManager1165.BiomeType type,
+            org.kylepitcock.legacyconnector.v1_16_5.migrate.BiomeManager1165.BiomeEntry entry) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.BiomeManager1165.addBiome(type, entry);
+    }
+
+    private static Object target(Biome biome, String what) {
+        Object id = owner(biome);
         if (id == null && WARNED.add(what)) LOG.warn("A 1.15.2 mod added a {} to a biome the layer has no id for; it is left out", what);
         return id;
     }
@@ -157,7 +294,7 @@ public final class Biomes1152 {
     /** 1.15's {@code biome.addFeature(step, feature)}: the feature joins the biome's step when the biome loads. */
     public static void addFeature(Biome biome, GenerationStep.Decoration step, ConfiguredFeature<?, ?> feature) {
         if (structureOf(feature) != null) return;   // the step that built a started structure's pieces: 1.21.1 does that itself
-        ResourceLocation id = target(biome, "feature");
+        Object id = target(biome, "feature");
         if (id == null) return;
         FEATURES.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {step, feature});
         subscribe();
@@ -181,9 +318,9 @@ public final class Biomes1152 {
         StepFeatures(Biome biome, GenerationStep.Decoration step) {
             this.biome = biome;
             this.step = step;
-            ResourceLocation id = id(biome);
+            Object id = owner(biome);
             Set<?> removed = id == null ? Set.of() : REMOVED.getOrDefault(id, Set.of());
-            var steps = biome.getGenerationSettings().features();
+            var steps = inWorld(biome).getGenerationSettings().features();
             if (step.ordinal() < steps.size()) {
                 for (var placed : steps.get(step.ordinal())) {
                     var key = placed.unwrapKey().orElse(null);
@@ -214,7 +351,7 @@ public final class Biomes1152 {
         @Override
         public void add(int index, ConfiguredFeature<?, ?> feature) {
             addFeature(biome, step, feature);
-            ResourceLocation id = id(biome);
+            Object id = owner(biome);
             Object source = null;
             for (Object[] added : id == null ? List.<Object[]>of() : FEATURES.getOrDefault(id, List.of())) if (added[1] == feature) source = added;
             features.add(index, feature);
@@ -226,7 +363,7 @@ public final class Biomes1152 {
         @SuppressWarnings("unchecked")
         public ConfiguredFeature<?, ?> remove(int index) {
             Object source = sources.remove(index);
-            ResourceLocation id = target(biome, "feature removal");
+            Object id = target(biome, "feature removal");
             if (id != null && source instanceof net.minecraft.resources.ResourceKey<?> key) {
                 REMOVED.computeIfAbsent(id, k -> ConcurrentHashMap.newKeySet())
                         .add((net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>) key);
@@ -241,7 +378,7 @@ public final class Biomes1152 {
 
     /** 1.15's {@code biome.addCarver(step, carver)}: the carver joins the biome's when the biome loads. */
     public static void addCarver(Biome biome, GenerationStep.Carving step, ConfiguredWorldCarver<?> carver) {
-        ResourceLocation id = target(biome, "carver");
+        Object id = target(biome, "carver");
         if (id == null) return;
         CARVERS.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {step, carver});
         subscribe();
@@ -249,7 +386,7 @@ public final class Biomes1152 {
 
     /** 1.15's protected {@code biome.addSpawn(category, spawn)} (mods reach it with an access transformer). */
     public static void addSpawn(Biome biome, MobCategory category, MobSpawnSettings.SpawnerData spawn) {
-        ResourceLocation id = target(biome, "spawn");
+        Object id = target(biome, "spawn");
         if (id == null) return;
         SPAWNS.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {category, spawn});
         subscribe();
@@ -277,7 +414,7 @@ public final class Biomes1152 {
     /** 1.15's {@code biome.addStructureStart(configuredStructure)}: the structure may start in the biome (its biomes since 1.18). */
     public static void addStructureStart(Biome biome, ConfiguredFeature<?, ?> feature) {
         ConfiguredStructureFeature1171<?> structure = structureOf(feature);
-        ResourceLocation id = target(biome, "structure");
+        Object id = target(biome, "structure");
         if (id == null || structure == null) return;
         STRUCTURES.computeIfAbsent(id, k -> ConcurrentHashMap.newKeySet()).add(structure);
         subscribe();
@@ -285,12 +422,12 @@ public final class Biomes1152 {
 
     /** 1.15's {@code biome.isValidStart(structure)}: whether the structure starts in the biome: one a mod added, or one of the running world. */
     public static boolean isValidStart(Biome biome, StructureFeature1171<?> structure) {
-        ResourceLocation id = id(biome);
+        Object id = owner(biome);
         if (id == null) return false;
         for (ConfiguredStructureFeature1171<?> s : STRUCTURES.getOrDefault(id, Set.of())) if (s.feature == structure) return true;
         MinecraftServer server = server();
         if (server == null) return false;
-        var holder = server.registryAccess().registryOrThrow(Registries.BIOME).wrapAsHolder(biome);
+        var holder = server.registryAccess().registryOrThrow(Registries.BIOME).wrapAsHolder(inWorld(biome));
         for (var s : server.registryAccess().registryOrThrow(Registries.STRUCTURE)) {
             if (s instanceof ConfiguredStructureFeature1171<?> c && c.feature == structure && s.biomes().contains(holder)) return true;
         }
@@ -302,15 +439,18 @@ public final class Biomes1152 {
      * spawns when the biome loads.
      */
     public static List<MobSpawnSettings.SpawnerData> getMobs(Biome biome, MobCategory category) {
-        ResourceLocation id = id(biome);
-        return new Additions(biome.getMobSettings().getMobs(category).unwrap(), id, category);
+        Object id = owner(biome);
+        List<MobSpawnSettings.SpawnerData> current = new ArrayList<>(inWorld(biome).getMobSettings().getMobs(category).unwrap());
+        // before a world, the spawns the mod gave its own biome so far
+        if (server() == null && id != null) for (Object[] s : SPAWNS.getOrDefault(id, List.of())) if (s[0] == category) current.add((MobSpawnSettings.SpawnerData) s[1]);
+        return new Additions(current, id, category);
     }
 
     private static final class Additions extends ArrayList<MobSpawnSettings.SpawnerData> {
-        private final ResourceLocation biome;
+        private final Object biome;
         private final MobCategory category;
 
-        Additions(Collection<MobSpawnSettings.SpawnerData> current, ResourceLocation biome, MobCategory category) {
+        Additions(Collection<MobSpawnSettings.SpawnerData> current, Object biome, MobCategory category) {
             super(current);
             this.biome = biome;
             this.category = category;
@@ -341,7 +481,7 @@ public final class Biomes1152 {
         }
     }
 
-    private static void subscribe() {
+    static void subscribe() {
         if (subscribed) return;
         synchronized (Biomes1152.class) {
             if (subscribed) return;
@@ -352,7 +492,18 @@ public final class Biomes1152 {
 
     /** The layer's biome modifier loads a biome: the features and spawns 1.15 mods added to it. */
     private static void onBiomeLoading(BiomeLoading1182 event) {
-        ResourceLocation id = event.getName();
+        LegacyBiome1152 own = own(event.getName());
+        if (own != null) {
+            var colors = own.ownColors(event.getEffects());
+            if (colors != null) event.layerEffects(colors);
+            apply(event, own);
+        }
+        apply(event, event.getName());
+    }
+
+    /** The additions kept under {@code id} (a biome id, or a mod's own biome object). */
+    @SuppressWarnings("unchecked")
+    private static void apply(BiomeLoading1182 event, Object id) {
         Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>> removed = REMOVED.get(id);
         if (removed != null) {
             for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {
@@ -361,9 +512,13 @@ public final class Biomes1152 {
         }
         for (Object[] f : FEATURES.getOrDefault(id, List.of())) {
             try {
+                if (f[0] == null) {
+                    ((java.util.function.Consumer<net.minecraft.world.level.biome.BiomeGenerationSettings.Builder>) f[1]).accept(event.getGeneration());
+                    continue;
+                }
                 org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.addFeature(event.getGeneration(), (GenerationStep.Decoration) f[0], (ConfiguredFeature<?, ?>) f[1]);
             } catch (RuntimeException | LinkageError e) {
-                if (WARNED.add("f" + id)) LOG.warn("A 1.15.2 feature could not be added to biome {}: {}", id, e.toString());
+                if (WARNED.add("f" + id)) LOG.warn("A 1.15.2 feature could not be added to biome {}: {}", event.getName(), e.toString());
             }
         }
         for (Object[] c : CARVERS.getOrDefault(id, List.of())) {
@@ -388,7 +543,7 @@ public final class Biomes1152 {
 
     /** 1.15's {@code biome.getCreatureProbability()} (1.16 moved it to the spawn settings). */
     public static float getCreatureProbability(Biome biome) {
-        return biome.getMobSettings().getCreatureProbability();
+        return inWorld(biome).getMobSettings().getCreatureProbability();
     }
 
     /** The key of a 1.15 biome object, for calls that take a key since 1.16 ({@code BiomeDictionary}). */

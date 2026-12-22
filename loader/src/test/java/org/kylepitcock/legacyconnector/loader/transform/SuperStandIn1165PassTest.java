@@ -83,4 +83,26 @@ class SuperStandIn1165PassTest {
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165", c.superName);
         assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165", ((MethodInsnNode) init.instructions.get(2)).owner);
     }
+
+    /** A 1.15 mod's own biome class calls the builder constructor 1.16 removed: it extends the layer's biome; a class made with 1.16's parts stays. */
+    @Test
+    void aBiomeClassMadeWithTheBuilderExtendsTheLayersBiome() {
+        String biome = "net/minecraft/world/level/biome/Biome";
+        String layer = "org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152";
+        for (String desc : new String[] {"(Lnet/minecraft/world/level/biome/Biome$BiomeBuilder;)V", "()V"}) {
+            ClassNode c = new ClassNode();
+            c.version = Opcodes.V1_8;
+            c.access = Opcodes.ACC_PUBLIC;
+            c.name = "mod/MarshBiome";
+            c.superName = biome;
+            MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+            init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, biome, "<init>", desc, false));
+            init.instructions.add(new InsnNode(Opcodes.RETURN));
+            c.methods.add(init);
+            SuperStandIn1165Pass.apply(c);
+            String expected = desc.equals("()V") ? biome : layer;
+            assertEquals(expected, c.superName);
+            assertEquals(expected, ((MethodInsnNode) init.instructions.get(0)).owner);
+        }
+    }
 }

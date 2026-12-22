@@ -132,7 +132,7 @@ public final class TwinOres1165 {
 
     private static boolean is1165Namespace(String namespace) {
         return namespace != null && !namespace.equals("minecraft") && !namespace.equals("neoforge")
-                && "1.16.5".equals(Forge1201Runtime.sourceVersion(namespace));
+                && Forge1201Runtime.upTo1165(namespace);
     }
 
     private static void onRegister(RegisterEvent event) {

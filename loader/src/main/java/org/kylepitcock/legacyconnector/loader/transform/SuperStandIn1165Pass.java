@@ -40,6 +40,10 @@ final class SuperStandIn1165Pass {
             "net/minecraft/world/level/block/CauldronBlock",
             new Rebase("net/minecraft/world/level/block/CauldronBlock", "(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V",
                     "org/kylepitcock/legacyconnector/v1_16_5/migrate/Cauldron1165"),
+            // Biome(builder), 1.14/1.15's constructor for a mod's own biome class (1.16 made biomes data)
+            "net/minecraft/world/level/biome/Biome",
+            new Rebase("net/minecraft/world/level/biome/Biome", "(Lnet/minecraft/world/level/biome/Biome$BiomeBuilder;)V",
+                    "org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152"),
             ANNOTATION_DATA,
             new Rebase(ANNOTATION_DATA, "(Lorg/objectweb/asm/Type;Ljava/lang/annotation/ElementType;Lorg/objectweb/asm/Type;Ljava/lang/String;Ljava/util/Map;)V",
                     "org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165"));

@@ -21,3 +21,4 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	java/lang/Ob
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTempCategory1152	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	net/minecraft/world/level/biome/Biome

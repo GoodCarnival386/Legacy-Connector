@@ -83,6 +83,14 @@ public class BiomeLoading1182 extends Event implements org.kylepitcock.legacycon
         Biomes1182.unsupported("BiomeLoadingEvent.setEffects");
     }
 
+    /** The loading biome's effects as a layer class made them (the colours of a 1.15 mod's biome class). */
+    public void layerEffects(BiomeSpecialEffects effects) {
+        var b = builder.getSpecialEffects();
+        b.skyColor(effects.getSkyColor());
+        effects.getGrassColorOverride().ifPresent(b::grassColorOverride);
+        effects.getFoliageColorOverride().ifPresent(b::foliageColorOverride);
+    }
+
     /** Forge's builder, a game {@code Builder} as in Forge 1.16-1.18 ({@link GenerationSettingsBuilder1182}), adding to the modifier's builder. */
     public GenerationSettingsBuilder1182 getGeneration() {
         if (generation == null) generation = new GenerationSettingsBuilder1182(builder.getGenerationSettings());

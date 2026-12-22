@@ -53,6 +53,13 @@ public final class BiomeTerrain1165 {
         return biome;
     }
 
+    /** A biome object standing for {@code built} (a 1.15 mod's own biome class): the terrain values of the builder and its surface are its. */
+    public static void adopt(Biome built, Biome biome, Object surface) {
+        float[] terrain = BUILT.get(built);
+        if (terrain != null) BUILT.put(biome, terrain.clone());
+        if (surface != null) BUILT_SURFACE.put(biome, surface);
+    }
+
     /** 1.16 {@code BiomeGenerationSettings.Builder.surfaceBuilder(surface)} (a {@code ConfiguredSurfaceBuilder1165}). */
     public static void surfaceBuilder(Object generationBuilder, Object surface) {
         PENDING_SURFACE.put(generationBuilder, surface);

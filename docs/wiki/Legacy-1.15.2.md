@@ -58,7 +58,10 @@ cache key carries the source version.
   the surface); the ore filler enum is `RuleTest`. Biomes: `biome.addFeature(step, feature)` and `biome.getMobs(category).add(spawn)` are recorded per biome id and handed to the
   biome by the layer's biome modifier (the native extension point); before a world, `ForgeRegistries.BIOMES`, `Registry.BIOME` and `Biomes.X` answer the game's own biomes.
   `addCarver`, `addStructureStart` and `addSpawn` in code work the same way, and the structure constants 1.15 kept in `Feature` are found there.
-  Removals from biome lists have no effect, and biomes a 1.15 mod builds itself (`Biome.Builder`) are not translated yet.
+  Removals from biome feature lists are carried, removals from spawn lists are not. A biome a mod makes itself (`class X extends Biome` with the 1.15
+  `Biome.Builder`) extends `LegacyBiome1152` (`SuperStandIn1165Pass`): its water colours, surface builder, depth, scale and category are kept, what it adds in and after its
+  constructor (features, carvers, spawns, `BiomeDefaultFeatures.addXxx(biome)`: `BiomeDefaults1152`) joins the game's biome of its id when that loads, and `level.getBiome(pos)`
+  answers the mod's object. Overridden sky, grass and foliage colours become constants. Not run in a game yet; the spawn biome list has no counterpart.
 - Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
   `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
   1.21.1 passes one; hardness and light are taken once per state.
@@ -85,7 +88,7 @@ Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modr
 | A0 batch 6 (p6) | 124 | 17 | 59 |
 
 "Links" means every reference resolves, not that the mod works. The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
-(`Biome.Builder`, 6), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
+(`Biome.Builder`, 6; added after that run), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
 
 ## Limits
 
