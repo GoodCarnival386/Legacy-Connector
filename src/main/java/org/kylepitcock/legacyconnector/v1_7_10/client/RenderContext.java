@@ -218,6 +218,8 @@ public final class RenderContext {
         com.mojang.blaze3d.vertex.VertexSorting savedSorting;
         org.joml.Matrix4f savedModelView;
         PoseStack.Pose foldedPose;
+        /** How far the folded base was moved to the old GUI depth ({@link LegacyGuiDepth}); taken back when the projection ends. */
+        float guiDepthShift;
         /** The legacy code loaded the identity into the model-view before starting its own projection (a HUD that draws in normalised coordinates). */
         boolean modelIdentityPending;
         /** Scratch for {@link #quad}: the corners with the texture matrix applied. */
@@ -2597,7 +2599,13 @@ public final class RenderContext {
         if (s.matrixMode == GL_TEXTURE) {
             s.textureMatrix = new org.joml.Matrix4f(m);
         } else if (s.matrixMode == GL_PROJECTION) {
-            if (beginProjection(s)) setProjection(s, m);
+            boolean first = s.projection == null, identity = s.modelIdentityPending;
+            if (!beginProjection(s)) return;
+            if (first && !identity && gui(s) != null) {
+                s.guiDepthShift = LegacyGuiDepth.shift(s.foldedPose.pose());
+                s.foldedPose.pose().translateLocal(0, 0, s.guiDepthShift);
+            }
+            setProjection(s, m);
         } else if (s.projection == null && pose(s) != null && m.equals(new org.joml.Matrix4f())) {
             // glPushMatrix, glLoadIdentity, then glMatrixMode(GL_PROJECTION): the identity belongs to the projection the code is about to
             // start; beginProjection puts it into the pose (the HUD pass sits at a raised depth that a projection of its own would clip)
@@ -2665,6 +2673,13 @@ public final class RenderContext {
         }
     }
 
+    /** The current pose as the modern renderer sees it: without the base model-view a legacy projection still in force put into it. */
+    static org.joml.Matrix4f modernPose() {
+        State s = st();
+        org.joml.Matrix4f m = new org.joml.Matrix4f(pose(s).last().pose());
+        return s.projection == null ? m : LegacyGuiDepth.unfold(m, s.savedModelView, s.guiDepthShift);
+    }
+
     /** Puts the modern projection and model-view back (the legacy code popped its projection, or the frame ended). */
     private static void endProjection(State s) {
         if (s.projection == null) return;
@@ -2679,10 +2694,11 @@ public final class RenderContext {
                     RenderSystem.applyModelViewMatrix();
                 } finally {
                     // The folded base may sit below the top pose when legacy code pops projection first.
-                    if (s.foldedPose != null) s.foldedPose.pose().mulLocal(new org.joml.Matrix4f(s.savedModelView).invert());
+                    if (s.foldedPose != null) LegacyGuiDepth.unfold(s.foldedPose.pose(), s.savedModelView, s.guiDepthShift);
                     s.projection = null;
                     s.projectionStack.clear();
                     s.foldedPose = null;
+                    s.guiDepthShift = 0;
                 }
             }
         }
