@@ -89,9 +89,12 @@ public final class Round6Compat {
         return found;
     }
 
-    /** The trigger of each condition a 1.21.1 factory made as a {@code Criterion} that a legacy call got back as the bare condition ({@link #condition}). */
+    /**
+     * The trigger of each condition a 1.21.1 factory made as a {@code Criterion} that a legacy call got back as the bare condition ({@link #condition}). By
+     * identity: the conditions are records, so "slept in a bed" and "every tick" without a player predicate are equal and shared one entry.
+     */
     private static final java.util.Map<CriterionTriggerInstance, net.minecraft.advancements.CriterionTrigger<?>> MADE_BY =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /** A 1.21.1 factory's {@code Criterion} as the 1.20.1 factory's bare condition; its trigger is remembered for {@link #newCriterion}. */
     static <T extends CriterionTriggerInstance> T condition(net.minecraft.advancements.Criterion<T> criterion) {

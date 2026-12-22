@@ -102,6 +102,10 @@ class MemberGaps1201Test {
         var slept = Round6Compat.playerCondition(ResourceLocation.withDefaultNamespace("slept_in_bed"), null);
         assertSame(net.minecraft.advancements.CriteriaTriggers.SLEPT_IN_BED, Round6Compat.newCriterion(slept).trigger());
         assertTrue(slept.player().isEmpty());
+        var tick = Round6Compat.playerCondition(ResourceLocation.withDefaultNamespace("tick"), null);
+        assertEquals(slept, tick);
+        assertSame(net.minecraft.advancements.CriteriaTriggers.TICK, Round6Compat.newCriterion(tick).trigger());
+        assertSame(net.minecraft.advancements.CriteriaTriggers.SLEPT_IN_BED, Round6Compat.newCriterion(slept).trigger(), "an equal condition of another trigger");
         var used = Round6Compat.itemUsedOnEntity(null, net.minecraft.advancements.critereon.ItemPredicate.Builder.item(), null);
         assertSame(net.minecraft.advancements.CriteriaTriggers.PLAYER_INTERACTED_WITH_ENTITY, Round6Compat.newCriterion(used).trigger());
     }
