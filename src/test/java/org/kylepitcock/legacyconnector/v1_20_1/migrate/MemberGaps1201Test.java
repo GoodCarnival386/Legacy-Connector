@@ -113,4 +113,17 @@ class MemberGaps1201Test {
         assertSame(other, org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.otherAxeBlocks());
         assertTrue(org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.hoeBlocks().contains(Blocks.HAY_BLOCK));
     }
+
+    @Test
+    void anIdMappersIdsAreALiveObjectMap() {
+        var mapper = new net.minecraft.core.IdMapper<String>();
+        mapper.add("a");
+        mapper.add("b");
+        var ids = IdMapperIds1201.of(mapper);
+        assertEquals(1, ids.getInt("b"));
+        assertEquals(2, ids.object2IntEntrySet().size());
+        assertEquals(-1, ids.getInt("c"));
+        ids.clear();
+        assertEquals(-1, mapper.getId("a"));
+    }
 }

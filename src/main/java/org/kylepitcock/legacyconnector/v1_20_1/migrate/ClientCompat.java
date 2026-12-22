@@ -152,6 +152,11 @@ public final class ClientCompat {
         model.setColor(net.minecraft.util.FastColor.ARGB32.colorFromFloat(1.0F, r, g, b));
     }
 
+    /** {@code ColorableHierarchicalModel.setColor(r, g, b)} (the tadpole's and tropical fish's kind of model), as {@link #modelColor}. */
+    public static void hierarchicalModelColor(net.minecraft.client.model.ColorableHierarchicalModel<?> model, float r, float g, float b) {
+        model.setColor(net.minecraft.util.FastColor.ARGB32.colorFromFloat(1.0F, r, g, b));
+    }
+
     private static java.lang.reflect.Method pingInfo;
     private static boolean pingInfoFailed;
 

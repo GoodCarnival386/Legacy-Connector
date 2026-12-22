@@ -2395,6 +2395,7 @@ net/minecraft/world/item/BucketItem	canBlockContainFluid	(Lnet/minecraft/world/l
 # WolfModel/ColorableAgeableListModel.setColor(r, g, b): one packed colour now (a wolf-like renderer darkens its model while wet)
 net/minecraft/client/model/WolfModel	setColor	(FFF)V	ClientCompat	wolfModelColor	(Lnet/minecraft/client/model/WolfModel;FFF)V
 net/minecraft/client/model/ColorableAgeableListModel	setColor	(FFF)V	ClientCompat	modelColor	(Lnet/minecraft/client/model/ColorableAgeableListModel;FFF)V
+net/minecraft/client/model/ColorableHierarchicalModel	setColor	(FFF)V	ClientCompat	hierarchicalModelColor	(Lnet/minecraft/client/model/ColorableHierarchicalModel;FFF)V
 # DownloadedPackSource.getDownloadHeaders() (static): the resource pack download headers (a map mod reads the game version from them)
 net/minecraft/client/resources/DownloadedPackSource	getDownloadHeaders	()Ljava/util/Map;	ClientCompat	downloadHeaders	()Ljava/util/Map;
 # ResourceLocationArgument.getItemModifier(context, name): item modifiers are the reloadable ITEM_MODIFIER registry now (a command's "modifier" id)
@@ -2820,3 +2821,5 @@ net/minecraft/world/entity/animal/frog/Frog	setVariant	(Lnet/minecraft/world/ent
 net/minecraft/world/level/block/MangrovePropaguleBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MemberGaps1201.mangroveGrower@,0	(Lnet/minecraft/world/level/block/grower/TreeGrower;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/item/ItemStack	$get$capNBT	()Lnet/minecraft/nbt/CompoundTag;	MemberGaps1201	stackCapabilityData	-
 net/minecraft/world/item/ItemStack	$set$capNBT	(Lnet/minecraft/nbt/CompoundTag;)V	MemberGaps1201	setStackCapabilityData	-
+# IdMapper's ids by value: an object map before 1.21 (by reference now); a mod's own mapper empties it
+net/minecraft/core/IdMapper	$get$tToId	()Lit/unimi/dsi/fastutil/objects/Object2IntMap;	IdMapperIds1201	of	-
