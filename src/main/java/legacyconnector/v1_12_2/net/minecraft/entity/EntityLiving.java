@@ -407,6 +407,10 @@ public abstract class EntityLiving extends EntityLivingBase {
 
 
     public static EntityEquipmentSlot getSlotForItemStack(ItemStack stack) {
+        if (stack == null) return EntityEquipmentSlot.MAINHAND;
+        EntityEquipmentSlot own = stack.getItem() == null ? null : stack.getItem().getEquipmentSlot(stack);
+        if (own != null) return own;
+        if (stack.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor armor) return armor.armorType;
         var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         if (modern.isEmpty()) return EntityEquipmentSlot.MAINHAND;
         if (modern.getItem() instanceof net.minecraft.world.item.ShieldItem) return EntityEquipmentSlot.OFFHAND;
