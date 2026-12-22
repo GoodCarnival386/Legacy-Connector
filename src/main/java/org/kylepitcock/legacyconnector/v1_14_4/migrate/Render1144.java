@@ -201,4 +201,51 @@ public final class Render1144 {
 
     /** 1.14 renderers set the angles before drawing a name or an item; the camera owns them now. */
     public static void setPlayerRot(Object dispatcher, float value) {}
+
+    // ------------------------------------------------------------------ members of the 1.14 renderers
+
+    /** {@code renderer.solidRender} (1.14: the entity is drawn a second time as its team outline; the outline is a buffer of its own now). */
+    public static boolean solidRender(Object renderer) {
+        return false;
+    }
+
+    public static void setSolidRender(Object renderer, boolean value) {}
+
+    /** {@code renderer.bindTexture(entity)}: the entity's own texture for the next draw; false when it has none. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static boolean bindEntityTexture(net.minecraft.client.renderer.entity.EntityRenderer renderer, net.minecraft.world.entity.Entity entity) {
+        net.minecraft.resources.ResourceLocation location = renderer.getTextureLocation(entity);
+        if (location == null) return false;
+        layerBindTexture(renderer, location);
+        return true;
+    }
+
+    /** {@code entity.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    public static int entityLightColor(net.minecraft.world.entity.Entity entity) {
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
+        return entity.level().hasChunkAt(pos) ? net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), pos) : 0;
+    }
+
+    /** A mod draws an item entity itself: {@code itemRenderer.render(entity, x, y, z, yaw, partialTicks)} in the model-view it set up. */
+    public static void renderItemEntity(net.minecraft.client.renderer.entity.ItemEntityRenderer renderer, net.minecraft.world.entity.item.ItemEntity entity,
+            double x, double y, double z, float yaw, float partialTicks) {
+        MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
+        PoseStack pose = new PoseStack();
+        pose.translate(x, y, z);
+        renderer.render(entity, yaw, partialTicks, pose, buffers, entityLightColor(entity));
+        buffers.endBatch();
+    }
+
+    /** {@code BlockEntityRenderer.BREAKING_LOCATIONS}: the ten breaking stages. The destroy stage is always -1 here ({@link #blockEntityRender}). */
+    public static net.minecraft.resources.ResourceLocation[] breakingLocations() {
+        net.minecraft.resources.ResourceLocation[] out = new net.minecraft.resources.ResourceLocation[10];
+        for (int i = 0; i < out.length; i++) out[i] = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_" + i + ".png");
+        return out;
+    }
+
+    /**
+     * Forge 28's {@code OBJLoader.addDomain(domain)} let the domain's files name {@code .obj} models. A model file that names the OBJ loader needs no
+     * permission now; a blockstate that names an {@code .obj} file directly is not translated (2 of 417 corpus jars; the generators call this always).
+     */
+    public static void objDomain(org.kylepitcock.legacyconnector.v1_16_5.client.model.obj.OBJLoader1165 loader, String domain) {}
 }

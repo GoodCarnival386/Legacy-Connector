@@ -151,3 +151,13 @@ net/minecraft/client/model/EntityModel	setupAnim	(Lnet/minecraft/world/entity/En
 net/minecraft/client/model/EntityModel	render	(Lnet/minecraft/world/entity/Entity;FFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	callRender	(Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/world/entity/Entity;FFFFFF)V
 net/minecraft/client/model/HumanoidModel	setupAnim	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	callHumanoidSetupAnim	-
 net/minecraft/client/model/HumanoidModel	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	callHumanoidRender	-
+
+# item renderer in the item properties, renderers by entity class, small members of 1.14 renderers
+net/minecraft/world/item/Item$Properties	setTEISR	(Ljava/util/function/Supplier;)Lnet/minecraft/world/item/Item$Properties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Isters1165	setISTER	-
+org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderingRegistry1165	registerEntityRenderingHandler	(Ljava/lang/Class;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/IRenderFactory1165;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClassRenderers1144	register	-
+org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJLoader1165	addDomain	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	objDomain	-
+net/minecraft/client/renderer/entity/EntityRenderer	$get$solidRender	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	solidRender	(Ljava/lang/Object;)Z
+net/minecraft/client/renderer/entity/EntityRenderer	$set$solidRender	(Z)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	setSolidRender	(Ljava/lang/Object;Z)V
+net/minecraft/client/renderer/entity/EntityRenderer	bindTexture	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	bindEntityTexture	-
+net/minecraft/client/renderer/entity/ItemEntityRenderer	render	(Lnet/minecraft/world/entity/item/ItemEntity;DDDFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	renderItemEntity	-
+net/minecraft/world/entity/Entity	getLightColor	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	entityLightColor	-

@@ -53,3 +53,4 @@ com/mojang/blaze3d/vertex/DefaultVertexFormat	ENTITY	Lcom/mojang/blaze3d/vertex/
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_TEX_NORMAL	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionTexNormal
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_TEX2_COLOR	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionTex2Color
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_NORMAL	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionNormal
+net/minecraft/client/renderer/blockentity/BlockEntityRenderer	BREAKING_LOCATIONS	[Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144.breakingLocations

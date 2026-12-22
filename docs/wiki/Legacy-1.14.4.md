@@ -53,10 +53,24 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - Vertex formats 1.15 removed (`BLOCK_NORMALS`, `ENTITY`, `POSITION_TEX_NORMAL`, `POSITION_TEX2_COLOR`, `POSITION_NORMAL`) -> the 1.21.1 format with the same
   elements, else the largest one the old writes still fill; `VertexFormat.getElementCount/getElement/hasUv` (`Vf1144`).
 
+## Slice 3 (2026-12-21, n1144)
+
+- Recognition: besides the 1.14-only classes, SRG method ids only 1.14.4 has (`Mc1144Jars.SRG_ONLY_114`, checked against the later tables by a test) decide a jar
+  without a `minecraft` range. `Mc1152Jars.srgMember` also takes an id with its descriptor: `sendMessage(text)` kept its id in 1.16 with one more argument, so the old
+  shape says "before 1.16". **Limit:** a 1.14 jar with no range and nothing only 1.14 has goes through the 1.15.2 stage (it uses nothing Z0 translates by reference), and
+  one that uses nothing older than 1.16 either is taken as 1.16.5; `mods/1.14.4/` decides both.
+- Render layers (`render(entity, 7 floats)`, `bindTexture`, `setLightColor`), item renderers (`renderByItem(stack)` of a TEISR, `Item.Properties.setTEISR`), calls of a model's
+  `setupAnim`/`render` from a renderer, `renderToBuffer` bridged to the 1.21.1 packed-colour form (`Render1144`, `Model1144`).
+- Renderers registered by entity class (`RenderingRegistry.registerEntityRenderingHandler(Class, factory)`) are bound to the entity type when the first entity of the class
+  enters the client's level (`ClassRenderers1144`). A mod's replacement for a game entity's renderer registered this way shows only after the next resource reload.
+- `Biome.makeComposite` (`Worldgen1144`); the biome additions themselves, decorators and ore configurations are the 1.15.2 stage's (same shape in both versions).
+- `OBJLoader.addDomain` is accepted and does nothing: a blockstate that names an `.obj` file directly (Forge's `forge_marker` format, 2 of 417 corpus jars: RFTools Power, XNet) is not
+  translated.
+- Suite `tools/dev/verify/suites/mc1144.txt`.
+
 ## Not done
 
-The probe's ranking decides the order. Known: `Biome.makeComposite`/`addFeature`/`addStructureStart` (1.15 mods' `Biome.addFeature` is not handled by the
-1.15.2 stage either), the Forge 28 model system (`IModel`, `TRSRTransformation`, `UnpackedBakedQuad` with its own vertex format), mutable 1.14 vertex formats
+The probe's ranking decides the order. Known: the Forge 28 model system (`IModel`, `TRSRTransformation`, `UnpackedBakedQuad` with its own vertex format), mutable 1.14 vertex formats
 (`new VertexFormat()`, `addElement`), `ModelPart$Cube` constructors, `CreativeModeTab(String)` (to
 check in the probe), server runs.
 
