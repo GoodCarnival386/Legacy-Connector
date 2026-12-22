@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -74,11 +75,15 @@ public final class HostedTiles<H> {
 
     /**
      * Whether the host stands in a loaded chunk of its level: a block entity made to draw an item or a preview has the level too, but no chunk holds it.
-     * Never loads a chunk; only on the level's own thread.
+     * Never loads a chunk or waits for one; only on the level's own thread.
      */
     public static boolean inChunk(Level level, BlockEntity host) {
         if (level == null || host.isRemoved() || host.getLevel() != level) return false;
         var pos = host.getBlockPos();
-        return level.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.FULL, false) instanceof LevelChunk chunk && chunk.getBlockEntities().get(pos) == host;
+        int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+        // the server's getChunk waits for a chunk that is on its way, also when it is asked not to load one: a tile entity reading the list while its
+        // own chunk is made ready would wait for itself
+        var chunk = level instanceof ServerLevel server ? server.getChunkSource().getChunkNow(x, z) : level.getChunk(x, z, ChunkStatus.FULL, false);
+        return chunk instanceof LevelChunk full && full.getBlockEntities().get(pos) == host;
     }
 }
