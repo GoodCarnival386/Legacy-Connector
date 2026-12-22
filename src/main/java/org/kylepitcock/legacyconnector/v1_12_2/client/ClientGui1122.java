@@ -84,6 +84,7 @@ public final class ClientGui1122 {
         // a mod that swaps the title screen from its tick would put a broken screen back every time
         if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard.broken(replace[0])) return;
         mc.setScreen(host(replace[0]));
+        tickManual();
     }
 
     /**
@@ -225,10 +226,45 @@ public final class ClientGui1122 {
      * clicks and closing find it.
      */
     public static void manualOpen(int windowId) {
+        if (adoptManual(windowId, false)) return;
+        // the mod's own packet may build the screen later (IC2 opens its GUI on the next client tick): wait for it a while
+        pendingManual = windowId;
+        pendingManualTicks = MANUAL_WAIT_TICKS;
+    }
+
+    /** A manually opened menu whose screen has not appeared yet (-1: none), and the client ticks left to wait for it. */
+    private static int pendingManual = -1;
+    private static int pendingManualTicks;
+    private static final int MANUAL_WAIT_TICKS = 40;
+
+    private static boolean adoptManual(int windowId, boolean late) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu && menu.mcc$adopt(windowId)) return;
-        // no screen to take the menu (the mod's packet failed): tell the server so that its menu does not swallow the inventory clicks
-        if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(windowId));
+        if (mc.player == null || !(mc.screen instanceof LegacyContainerScreen1122 cs) || !(cs.getMenu() instanceof ClientMenu1122 menu) || !menu.mcc$adopt(windowId)) return false;
+        if (late) {
+            // its contents went out with the open, before this menu had the id: ask for them again
+            var buf = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.buffer().writeInt(windowId);
+            byte[] data = new byte[buf.readableBytes()];
+            buf.readBytes(data);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new org.kylepitcock.legacyconnector.core.network.LegacyPayload("1.12.2-gui", "resync", 0, data));
+        }
+        return true;
+    }
+
+    /**
+     * Each client tick and after a legacy screen opens: a waiting manually opened menu goes to the screen that has appeared; with none in
+     * time (the mod's packet failed) the server is told, so that its menu does not swallow the inventory clicks.
+     */
+    public static void tickManual() {
+        if (pendingManual < 0) return;
+        int id = pendingManual;
+        if (adoptManual(id, true)) {
+            pendingManual = -1;
+            return;
+        }
+        if (--pendingManualTicks > 0) return;
+        pendingManual = -1;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(id));
     }
 
     public static void openFromServer(IGuiHandler handler, int id, int x, int y, int z) {
