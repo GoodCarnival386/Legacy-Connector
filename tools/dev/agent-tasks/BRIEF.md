@@ -101,7 +101,7 @@ Keys: `check` (name), and exactly one of `suite` (a suite of `tools/dev/verify/s
 (a shell command from the repo root; exit 0 expected, log expectations on its output). Expectations: `expect: <metric> <op> <number>` (metrics
 of `verify.py`), `expect-log` / `reject-log` (regex over the game log and the compatibility report). `control` / `control-log` must hold or
 the check is INVALID (it measured nothing). `allow: <metric>` accepts that one regression. Optional: `launches`, `place`, `level-type` (as in a
-suite file), `alone: yes`, `search: <folder>` (more jar folders for a suite). A failed mod, lost jar, crash of the launch or a suite regression
+suite file), `order: <n>` (lower runs earlier; default 100), `alone: yes`, `search: <folder>` (more jar folders for a suite). A failed mod, lost jar, crash of the launch or a suite regression
 fails a check whatever it expects. Jar checks that expect only log lines and zero counts share one server start, so keep them that way.
 
 ## Costly mistakes to avoid

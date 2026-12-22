@@ -28,10 +28,12 @@ zip) has only a unit test.
 ```checks
 check: launch-versions
 suite: smoke-launch-versions
+search: C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-af8097b8a3f2579e2/test-mods-launch
 control-log: Loading \d+ legacy mod
 
 check: launch-mixinbooter
 suite: smoke-launch-mixinbooter
+search: C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-af8097b8a3f2579e2/test-mods-launch
 control-log: Loading \d+ legacy mod
 
 check: api-only-note
