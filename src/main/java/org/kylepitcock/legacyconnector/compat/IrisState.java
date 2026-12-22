@@ -140,6 +140,59 @@ public final class IrisState {
         }
     }
 
+    /** A render type of Iris's solid classes, which are drawn first, goes to its blended class; later classes stay. */
+    public static void liftToBlended(Object renderType) {
+        if (!resolved) resolve();
+        if (getTransparency == null || !blendingHolder.isInstance(renderType)) return;
+        try {
+            Object now = getTransparency.invoke(renderType);
+            if (now instanceof Enum<?> e && e.name().startsWith("OPAQUE")) setBatchingClass(renderType, "GENERAL_TRANSPARENT");
+        } catch (Throwable t) {
+            // keep Iris's own classification
+        }
+    }
+
+    private static volatile boolean groupsResolved;
+    private static Class<?> groupable;
+    private static MethodHandle maybeStartGroup, endGroup;
+
+    /** The buffer source is Iris's batching one: it sorts render types by class and cannot be flushed while the level is drawn. */
+    public static boolean batches(Object source) {
+        if (!groupsResolved) resolveGroups();
+        return groupable != null && groupable.isInstance(source);
+    }
+
+    /** Starts a group, in which Iris keeps the order of the types of a class; false when one is open already or cannot be started. */
+    public static boolean startGroup(Object source) {
+        try {
+            return batches(source) && (boolean) maybeStartGroup.invoke(source);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void endGroup(Object source) {
+        try {
+            if (batches(source)) endGroup.invoke(source);
+        } catch (Throwable t) {
+            // the group was ended already
+        }
+    }
+
+    private static synchronized void resolveGroups() {
+        if (groupsResolved) return;
+        try {
+            Class<?> c = Class.forName("net.irisshaders.batchedentityrendering.impl.Groupable");
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            maybeStartGroup = lookup.findVirtual(c, "maybeStartGroup", MethodType.methodType(boolean.class));
+            endGroup = lookup.findVirtual(c, "endGroup", MethodType.methodType(void.class));
+            groupable = c;
+        } catch (Throwable t) {
+            groupable = null; // no Iris
+        }
+        groupsResolved = true;
+    }
+
     private static volatile boolean capturedResolved;
     private static MethodHandle currentAlphaTest;
 

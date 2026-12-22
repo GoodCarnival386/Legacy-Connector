@@ -2570,6 +2570,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 + "|fallbackLibs=" + org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey()).getBytes(StandardCharsets.UTF_8));
         md.update(Integer.toString(bundledElsewhere.getOrDefault(LegacyVersion.V1_20_1, Set.of()).hashCode()).getBytes(StandardCharsets.UTF_8));
         md.update(("|crossVersion=" + !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get()) + "|" + crossFit).getBytes(StandardCharsets.UTF_8));
+        md.update(LibraryBridges.aliasKey().getBytes(StandardCharsets.UTF_8));
         // which part of the key moved, when translations are not reused between launches
         LOG.info("Legacy Connector: 1.20.1 translation key parts: crossVersion {} fmlIds {} sideBySide {} fallbackLibs {} bundledElsewhere {} crossFit {} loader {} runtime {} index {}",
                 shortHash(crossVersion.fingerprint()), shortHash(String.valueOf(new java.util.TreeMap<>(LegacyModDecl.fmlIds()))), shortHash(SideBySide.current().fingerprint()),

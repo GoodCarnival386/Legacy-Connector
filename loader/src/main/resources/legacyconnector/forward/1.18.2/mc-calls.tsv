@@ -672,6 +672,8 @@ net/minecraft/WorldVersion	getWorldVersion	()I	org/kylepitcock/legacyconnector/v
 # Block.pushEntitiesUp takes a LevelAccessor since 1.19 (1.18.2: Level; a Level is one). One row on Block covers calls through a mod's own
 # block class (the redirect walks the Minecraft ancestors of the call's owner).
 net/minecraft/world/level/block/Block	pushEntitiesUp	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	=	-	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+# LoomScreen.resultBannerPatterns: pairs with the base layer first (1.21.1: BannerPatternLayers without it); a mixin shadow reads the old list
+net/minecraft/client/gui/screens/inventory/LoomScreen	$get$resultBannerPatterns	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/client/LoomShadows1182	resultBannerPatterns	(Lnet/minecraft/client/gui/screens/inventory/LoomScreen;)Ljava/util/List;
 # BannerPattern.hasPatternItem (a field up to 1.19.2): 1.21.1 keeps it in the no_item_required tag (BannerData1165)
 net/minecraft/world/level/block/entity/BannerPattern	$get$hasPatternItem	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerData1165	hasPatternItem	(Lnet/minecraft/world/level/block/entity/BannerPattern;)Z
 # 1.18.2's toast slot array: one per component, ToastInstance1192

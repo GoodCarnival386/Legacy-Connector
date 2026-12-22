@@ -1,0 +1,91 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** Shadows of members 1.21.1 retyped: the mixin's own reads and calls take the way the same access takes in any other class, so its hooks stay. */
+class RetypedShadows1201Test {
+    private static final String NM = "net/minecraft/";
+    private static final String PLACER = NM + "recipebook/ServerPlaceRecipe";
+    private static final String RECIPE = "L" + NM + "world/item/crafting/Recipe;", HOLDER = "L" + NM + "world/item/crafting/RecipeHolder;";
+    private static final String MARKER = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;";
+
+    private static String read(String target, String name, String desc, String source, boolean isStatic) {
+        ClassNode n = new ClassNode();
+        n.name = "mod/ShadowMixin";
+        FieldNode f = new FieldNode(isStatic ? Opcodes.ACC_STATIC : 0, name, desc, null, null);
+        n.fields.add(f);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        if (!isStatic) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(isStatic ? Opcodes.GETSTATIC : Opcodes.GETFIELD, n.name, name, desc));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        assertTrue(Mixin1201.rerouteShadowedField(n, f, target, Mc1201Tables.forSource(source)), name + " of " + source);
+        for (var in : m.instructions) {
+            assertTrue(!(in instanceof FieldInsnNode), "no read of the shadow is left");
+            if (in instanceof MethodInsnNode mi) return mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name;
+        }
+        return null;
+    }
+
+    @Test
+    void readsOfRetypedFieldsGoToTheirHelpers() {
+        String registries = "L" + NM + "core/RegistryAccess$Frozen;";
+        for (String source : List.of("1.18.2", "1.19.2")) assertEquals("ShadowFields1182.registryHolder", read(NM + "server/MinecraftServer", "registryHolder", registries, source, false));
+        String loom = NM + "client/gui/screens/inventory/LoomScreen";
+        assertEquals("LoomShadows1182.resultBannerPatterns", read(loom, "resultBannerPatterns", "Ljava/util/List;", "1.18.2", false));
+        assertEquals("LegacyLoomScreen1201.resultBannerPatterns", read(loom, "resultBannerPatterns", "Ljava/util/List;", "1.19.2", false));
+        assertEquals("LegacyShadowFields1201.mapDecoration", read(NM + "world/level/storage/loot/functions/ExplorationMapFunction", "mapDecoration", MARKER, "1.19.2", false));
+        // an mc-fields row: a static field whose value a helper without arguments answers
+        assertEquals("ClientGaps1192.selectedTabIndex", read(NM + "client/gui/screens/inventory/CreativeModeInventoryScreen", "selectedTab", "I", "1.19.2", true));
+    }
+
+    private static MethodNode shadow(ClassNode n, String name, String desc) {
+        MethodNode s = new MethodNode(Opcodes.ACC_PROTECTED | Opcodes.ACC_ABSTRACT, name, desc, null, null);
+        s.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(s);
+        return s;
+    }
+
+    @Test
+    void callsOfShadowsWhoseParametersChangedAreRewrittenInPlace() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/PlacerMixin";
+        n.superName = "java/lang/Object";
+        MethodNode clicked = shadow(n, "handleRecipeClicked", "(" + RECIPE + "Z)V"), clear = shadow(n, "clearGrid", "(Z)V");
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "(" + RECIPE + ")V", null, null);
+        m.maxLocals = 2;
+        m.maxStack = 3;
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, "handleRecipeClicked", "(" + RECIPE + "Z)V", false));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, "clearGrid", "(Z)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        Mixin1201.rerouteShadowedCalls(n, List.of(PLACER), new Mc1201Hierarchy(), Mc1201Tables.get());
+        assertEquals("(" + HOLDER + "Z)V", clicked.desc);
+        assertEquals("()V", clear.desc);
+        List<String> calls = new ArrayList<>();
+        for (var in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name + mi.desc);
+        assertTrue(calls.contains("handleRecipeClicked(" + HOLDER + "Z)V"), calls.toString());
+        assertTrue(calls.contains("clearGrid()V"), calls.toString());
+        assertTrue(n.methods.containsAll(List.of(clicked, clear)), "the shadows stay, in their new form");
+    }
+}

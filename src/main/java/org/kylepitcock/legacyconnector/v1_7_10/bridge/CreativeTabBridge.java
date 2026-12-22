@@ -44,6 +44,15 @@ public final class CreativeTabBridge {
         return out;
     }
 
+    /**
+     * The parameters to build a tab's contents again with. A mod may remember the parameters a tab was built with and skip a build whose parameters say
+     * nothing changed ({@code ItemDisplayParameters.needsUpdate}; a performance mod does), but a legacy listing also follows the mod's own state. That
+     * check compares the registries by identity, so each call gets the game's registries in a new registry access.
+     */
+    static CreativeModeTab.ItemDisplayParameters relistParameters(net.minecraft.world.flag.FeatureFlagSet features, boolean op, net.minecraft.core.RegistryAccess registries) {
+        return new CreativeModeTab.ItemDisplayParameters(features, op, new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(registries.registries()));
+    }
+
     public static synchronized void onTabCreated(CreativeTabs tab) {
         CUSTOM.add(tab);
         org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710 owner = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();

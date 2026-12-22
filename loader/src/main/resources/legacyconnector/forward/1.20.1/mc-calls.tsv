@@ -168,6 +168,7 @@ net/minecraft/world/food/FoodProperties	getEffects	()Ljava/util/List;	MiscCompat
 com/mojang/blaze3d/vertex/VertexConsumer	defaultColor	(IIII)V	MiscCompat	defaultColor	-
 com/mojang/blaze3d/vertex/VertexConsumer	unsetDefaultColor	()V	MiscCompat	unsetDefaultColor	-
 net/minecraft/client/resources/DefaultPlayerSkin	getDefaultSkin	(Ljava/util/UUID;)Lnet/minecraft/resources/ResourceLocation;	ClientCompat	getDefaultSkin	-
+net/minecraft/client/resources/PlayerSkin	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/PlayerSkin$Model;)V	ClientCompat	newDefaultSkin	-
 net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V	=args	1;RecipeCompat.rememberId@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
 net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;	MiscCompat	getMobType	-
 net/minecraft/server/MinecraftServer	getLootData	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	MiscCompat	getLootData	-
@@ -2640,7 +2641,6 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Lj
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
 net/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance	changedDurability	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	changedDurability
 net/minecraft/client/resources/model/ModelBakery	predicate	(Lnet/minecraft/world/level/block/state/StateDefinition;Ljava/lang/String;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	predicate	-
-net/minecraft/client/gui/screens/inventory/LoomScreen	$get$resultBannerPatterns	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/client/LoomShadows1182	resultBannerPatterns	(Lnet/minecraft/client/gui/screens/inventory/LoomScreen;)Ljava/util/List;
 net/minecraft/client/renderer/blockentity/BannerRenderer	renderPatterns	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/resources/model/Material;ZLjava/util/List;Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderBannerPatterns	-
 net/minecraft/world/entity/player/Player	awardRecipesByKey	([Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	awardRecipesByKey	-
 net/minecraft/world/entity/decoration/HangingEntity	getWidth	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hangingWidth	-
@@ -2757,3 +2757,6 @@ net/minecraft/world/level/pathfinder/Path	$get$targetNodes	()Ljava/util/Set;	Mem
 # MouseHandler.turnPlayer() read the clock, turned the player by the gathered movement and cleared it: handleAccumulatedMovement now (turnPlayer(double) is only
 # its middle part, private; a mixin into turnPlayer still means that one, so this is a call row and not a rename)
 net/minecraft/client/MouseHandler	turnPlayer	()V	=	handleAccumulatedMovement	-
+# mixin shadows of fields 1.20.5 retyped: a treasure map's decoration (a holder now), the loom's result layers (BannerPatternLayers without the base now)
+net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	$get$mapDecoration	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	LegacyShadowFields1201	mapDecoration	(Lnet/minecraft/world/level/storage/loot/functions/ExplorationMapFunction;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;
+net/minecraft/client/gui/screens/inventory/LoomScreen	$get$resultBannerPatterns	()Ljava/util/List;	LegacyLoomScreen1201	resultBannerPatterns	(Lnet/minecraft/client/gui/screens/inventory/LoomScreen;)Ljava/util/List;

@@ -218,6 +218,11 @@ public final class LibraryBridges {
         return other != null ? other : legacyId;
     }
 
+    /** The aliases as part of a translation's key (they are written into the translated dependency tables), empty without any. */
+    static String aliasKey() {
+        return userAliases.isEmpty() ? "" : "|aliases=" + new java.util.TreeMap<>(userAliases);
+    }
+
     /** Lower-case ids of the engine-only mods that are never loaded: a dependency on one of them counts as satisfied. */
     public static Set<String> obsoleteIds() {
         return ENGINE_MODS.keySet();

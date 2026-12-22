@@ -622,6 +622,29 @@ class Mixin1201RepairTest implements Opcodes {
         assertTrue(st.repair.notes.stream().anyMatch(x -> x.contains("onCreate") && x.contains("return type")), st.repair.notes.toString());
     }
 
+    /** A hook that goes because it uses a shadowed member 1.21.1 lacks was counted as dropped, but no line of the report named it. */
+    @Test
+    void aHookLostWithItsShadowIsNamedInTheReport() {
+        ClassNode n = mixin("m/ShadowUserMixin", ENTITY);
+        org.objectweb.asm.tree.FieldNode f = new org.objectweb.asm.tree.FieldNode(org.objectweb.asm.Opcodes.ACC_PRIVATE, "goneSince1201", "I", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode h = handler(n, "onTick", "(" + CI + ")V");
+        injector(h, INJECT, "tick", "HEAD", null);
+        org.objectweb.asm.tree.InsnList read = new org.objectweb.asm.tree.InsnList();
+        read.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+        read.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETFIELD, "m/ShadowUserMixin", "goneSince1201", "I"));
+        read.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        h.instructions.insert(read);
+        h.maxStack = Math.max(h.maxStack, 1);
+        Mixin1201.Stats st = run(n);
+        assertFalse(n.methods.contains(h));
+        assertEquals(1, st.repair.dropped);
+        assertEquals(1, st.repair.droppedTargets.size(), st.repair.droppedTargets.toString());
+        String report = st.droppedSummary();
+        assertTrue(report.contains("m/ShadowUserMixin.onTick") && report.contains("goneSince1201"), report);
+    }
+
     @Test
     void oneDeadSelectorOfSeveralIsRemovedFromItsAnnotation() {
         ClassNode n = mixin("m/TwoMixin", ENTITY);

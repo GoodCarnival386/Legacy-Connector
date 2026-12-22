@@ -497,6 +497,7 @@ public final class DataConverter1201 {
                 for (int i = Worldgen1182.convert(root); i > 0; i--) c.hit("worldgen_1182");
             }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
+            if (np.contains("/biome_modifier/") && root.isJsonObject()) modifierSpawners(root.getAsJsonObject(), c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21
             if (np.contains("/tags/") && root.isJsonObject() && root.getAsJsonObject().has("replace") && root.getAsJsonObject().get("replace").isJsonPrimitive()
@@ -2827,6 +2828,20 @@ public final class DataConverter1201 {
             c.hit("spawn_count");
         }
         return false;
+    }
+
+    /**
+     * The {@code spawners} of a biome modifier, one entry or a list of them, by the same rule. A single entry that spawns no mob becomes an empty list,
+     * a valid modifier that adds nothing (only in Forge's own type: another type's codec may not take a list).
+     */
+    private static void modifierSpawners(JsonObject modifier, Ctx c) {
+        JsonElement spawners = modifier.get("spawners");
+        if (spawners instanceof JsonArray list) {
+            for (int i = list.size() - 1; i >= 0; i--) if (spawnEntryWithoutMobs(list.get(i), c)) list.remove(i);
+        } else if (spawners instanceof JsonObject && spawnEntryWithoutMobs(spawners, c)
+                && modifier.get("type") instanceof JsonPrimitive type && type.getAsString().matches("(neo)?forge:add_spawns")) {
+            modifier.add("spawners", new JsonArray());
+        }
     }
 
     private static void worldgenShapes(JsonElement e, Ctx c) {

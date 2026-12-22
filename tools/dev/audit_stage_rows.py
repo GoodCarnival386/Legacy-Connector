@@ -7,6 +7,9 @@ usage: audit_stage_rows.py [--check | --apply]      (needs loader/build/mojang-m
 For every call, static field or bridge row of an older table: the newest version whose Mojang mappings declare the member (types renamed to the final names through mc-classes.tsv),
 unless a table that version does pass has a row for it or renames it, or 1.21.1 still has it. A name is the one the loader gives the jar: an SRG id that
 1.20.1 kept is read as 1.20.1's name at once (SrgMojangTable.loadChain), so a member that was only renamed is no finding.
+
+Descriptors are erased: a List, Set, Supplier or Object may hold another element type in the later version (LoomScreen.resultBannerPatterns: patterns up to 1.18.2,
+holders since 1.19). Read the helper of every such finding before --apply; where the meaning changed, the later version needs its own row.
 """
 import argparse, collections, gzip, pathlib, re, sys
 

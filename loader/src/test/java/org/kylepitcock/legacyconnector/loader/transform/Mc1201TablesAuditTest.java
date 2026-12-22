@@ -751,4 +751,13 @@ class Mc1201TablesAuditTest {
         assertTrue(Mc1201Tables.forSource("1.20.1").bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/renderer/entity/player/PlayerRenderer")
                 && b.oldName().equals("setupRotations")), "a 1.20.1 mod's player renderer override is never called");
     }
+
+    /** One erased descriptor, two meanings: the loom's list holds bare patterns up to 1.18.2 and holders from 1.19 on. */
+    @Test
+    void theLoomsPatternListHasEachVersionsElementType() {
+        String member = "net/minecraft/client/gui/screens/inventory/LoomScreen.$get$resultBannerPatterns()Ljava/util/List;";
+        assertTrue(Mc1201Tables.forSource("1.18.2").calls.get(member).helper().endsWith("/LoomShadows1182"), "1.18.2 reads Pair<BannerPattern, DyeColor>");
+        for (String v : new String[] {"1.19.2", "1.20.1"})
+            assertTrue(Mc1201Tables.forSource(v).calls.get(member).helper().endsWith("/LegacyLoomScreen1201"), v + " reads Pair<Holder<BannerPattern>, DyeColor>");
+    }
 }
