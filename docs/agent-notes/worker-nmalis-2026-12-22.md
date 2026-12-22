@@ -27,6 +27,18 @@ The player's answer of 19:45 (#666):
 - The video was downloaded but not viewed (no decoder on this machine).
 - Container screens that override `handleInput()` still get mouse events at once, not in the tick.
 
+## The rusty hatch (#667): d406e75680 and 0f07b7dd52 joined
+
+- Same two defects, two implementations. Kept: d406e75680 (the server sends what a click writes without flag 2; a selection box that leaves its cell is hit
+  and outlined whole), because its author ran it in a client (12 of 12 cells on both sides) and other players get the cells too. Removed:
+  `ClientPrediction.wrote` and `LegacyBlockCore.cellOfHit` of 0f07b7dd52. Kept from there: the 1.12.2 write path for tile entity states, now also sent, and
+  the 1.12.2 shape sampling.
+- The server send covers clicks on a block (`ClickAim`), not silent writes while breaking a block or using an item in the air; the removed one covered
+  every write the client predicted. No mod is known to need it.
+- Not related to the double click fix (4675da7d0b): that one is about mouse events in screens.
+- Door Factory, Block Mixer and mixed block write with flags 2 or 3, so silent writes are not their cause; only the multi-block cells use flag 1.
+- 1.12.2 boxes of several cells are sampled per cell, so the outline there is still per cell. Beta sends every write. 1.14.4 to 1.18.2: open, not checked further.
+
 ## In a client (lead or reporter)
 
 - #666: rocket or creative planet screen: counts of the items in the hotbar; drag the map once, let go: it stands still.
