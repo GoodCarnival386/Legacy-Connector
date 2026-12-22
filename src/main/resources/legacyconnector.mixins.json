@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "GameEventIdentityMixin",
     "FolderPacksLegacy1182Mixin",
     "InteractWithDoorLegacy1182Mixin",
     "InteractWithDoorLegacyAccess",
@@ -705,8 +706,8 @@
     "ClientGuiTeeProfilerHookMixin",
     "ClientRenderEntityHookMixin",
     "LegacyEntityRendererFallbackMixin",
-    "ClientRenderSectionsHookMixin",
     "NamedPlayerRenderersMixin",
+    "ClientRenderSectionsHookMixin",
     "ClientRenderTileHookMixin",
     "ModelLoaderProgressMixin",
     "ModelBakeryProgressMixin",
