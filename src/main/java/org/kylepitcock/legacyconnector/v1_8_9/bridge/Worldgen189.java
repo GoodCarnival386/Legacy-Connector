@@ -162,6 +162,47 @@ public final class Worldgen189 {
         return original;
     }
 
+    // ------------------------------------------------------------------ structures, chunks and biomes
+
+    /** {@code start.components}: the shim keeps a linked list, as 1.8 declared it. */
+    @SuppressWarnings("unchecked")
+    public static java.util.LinkedList<legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent> components(legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureStart start) {
+        return (java.util.LinkedList<legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent>) start.getComponents();
+    }
+
+    /** 1.8 turned a block's metadata with the piece before placing it; since 1.9 setBlockState turns the state itself, so it stays as designed here. */
+    public static int metadataWithOffset(legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent piece, legacyconnector.v1_12_2.net.minecraft.block.Block block, int meta) {
+        return meta;
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.block.Block block(Chunk chunk, int x, int y, int z) {
+        return chunk.getBlockState(x, y, z).getBlock();
+    }
+
+    public static int blockMetadata(Chunk chunk, BlockPos pos) {
+        var state = chunk.getBlockState(pos);
+        return state.getBlock().getMetaFromState(state);
+    }
+
+    /** {@code biome.getIntRainfall()}: 16.16 fixed point. */
+    public static int intRainfall(Biome biome) {
+        return (int) (biome.getRainfall() * 65536.0F);
+    }
+
+    public static List<Chunk> loadedChunks(ChunkProviderServer provider) {
+        return new java.util.ArrayList<>(provider.getLoadedChunks());
+    }
+
+    /** 1.8's End had no cities. */
+    public static boolean endStructures() {
+        return false;
+    }
+
+    /** Where 1.8's End put arriving players (WorldProviderEnd.getSpawnCoordinate). */
+    public static BlockPos endSpawn() {
+        return new BlockPos(100, 50, 0);
+    }
+
     // ------------------------------------------------------------------ dimensions: provider ids before 1.9's DimensionType
 
     /** Provider id to the type the layer registers dimensions with. */

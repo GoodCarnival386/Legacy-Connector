@@ -55,7 +55,13 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
 - Dimensions: `DimensionManager.registerProviderType(id, class, keepLoaded)` and `registerDimension(id, providerId)` make a `DimensionType` of the provider class (named after it); `WorldProvider.getDimensionType` answers the registered one for providers that have none.
 - `hasNoSky`, a field until 1.11, sets `nether` and `hasSkyLight` (1.10.2 and 1.9.4 too: their caves had sky light).
 - Events: `ChunkProviderEvent` is `ChunkGeneratorEvent`; `event.chunkProvider` reads the generator. Not there: `InitNoiseGensEvent` with its array (a generator keeps its own noise).
+- Structures: `StructureStart.components` is the list the start keeps; `getMetadataWithOffset` answers the metadata unchanged, because `setBlockState` of 1.12 turns the state itself. A piece that turns its states by hand is turned twice.
+- `DecorateBiomeEvent.pos`, `Chunk.getBlock(x, y, z)`, `Biome.getIntRainfall`, `ChunkProviderServer.loadedChunks`; `BiomeDictionary.registerBiomeType` and `getBiomesForType` (1.10.2 and 1.9.4 too).
 - Not run in a world yet; offline only.
+
+## Registry names
+
+`setRegistryName` (returning the block or item) and `getRegistryName` (a string) are `R` rows, so calls on a mod's own block class count too. `GameRegistry.registerBlock(block)`, `registerBlock(block, itemClass)` and `registerItem(item)` take the name the object carries (1.9.4 and 1.10.2 too); a name given again with `registerBlock(block, name)` is ignored.
 
 ## Not done (in order)
 

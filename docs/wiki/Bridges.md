@@ -222,6 +222,17 @@ names reads them as the newer copy's. Report line: `side-by-side: ... its conten
 with modern mods or another version through `CrossVersionPackages`; the unit adds the id isolation there. Per-library overrides: `experimental.sideBySideLibraries.include`/`.exclude`.
 Implementation: `loader/.../SideBySide.java` (plan, relocation), `SideBySidePlanner.java` (decision), `Forge1201Transformer` (1.20.1 application).
 
+## Known limit: one copy of a class that several mods ship
+
+When several mods of one legacy version ship the same package unrelocated, the game loads one copy of each class (`SplitPackageResolver`: one copy serves a
+whole library). A mod built against another copy can then miss members. Forge has the same limit: its single class loader also loads one copy for all mods
+(1.7.10 takes jars by file name), so this is not counted as a loss, although the mod that misses out need not be the same one there. Checked for Backhand and The Offhand Mod
+on 1.7.10, which both ship `MysteriumPatchesFixesO` with different fields: Backhand's copy is the one loaded on Forge and here, and The Offhand Mod misses
+its own fields. A static check of the full test sets on 2026-12-22 compared our choice with filling a library's absent classes from the next best copy.
+Missing members, ours against that: 1.7.10 (696 jars) 16 against 25, 1.12.2 (706 jars) 34 (Resourcify) against 12 (Favorita), 1.8.9 (596 jars) 10
+(Safra, Modifier Keybinds, Pets Mod) against 0. Neither choice is right for every mod, so ours stays. The counts cover only classes the two choices serve differently,
+and nothing was run in a game for them.
+
 ## Items later vanilla added
 
 Old mods added items their Minecraft lacked and modern vanilla now has (mutton, rabbit hide, prismarine shards, copper ingots, the 1.8
