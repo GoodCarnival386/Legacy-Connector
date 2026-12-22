@@ -1458,6 +1458,8 @@ public final class Forge1201Transformer {
             viaCalls += AbstractEventChain1201.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
+            // NeoForge: a block whose light depends on the position must say so, or a chunk being lit never asks it (after the renames: 1.16.5 getLightValue)
+            viaCalls += DynamicLight1201Pass.apply(node);
             // lambda bridges and markers that one erased or renamed type made identical (IForgeRegistryEntry -> Object): the JVM refuses duplicates
             viaCalls += LambdaBridges1201.apply(node);
             // a mixin handler's return value of a class the layer retyped (model location, bakery, model data): the layer's class in the handler, the game's for the game

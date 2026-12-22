@@ -149,6 +149,8 @@ public final class PlacementSelfTest1122 {
         final BlockPos ground;
         final List<net.minecraft.world.item.Item> items = new ArrayList<>();
         final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>();
+        // the light of what was placed, asked the way the light engine asks it (state and position), beside what the block declared with setLightLevel
+        final List<String> emitting = new ArrayList<>();
         int next, placed, lightTimeouts;
         java.util.concurrent.CompletableFuture<?> light;
         long lightSince;
@@ -218,6 +220,7 @@ public final class PlacementSelfTest1122 {
             if (!heavy.isEmpty()) LOG.info("1.12.2 item placement: {} item(s) wrote more than {} blocks and were stopped there: {}", heavy.size(), MAX_WRITES, heavy);
             if (!slow.isEmpty()) LOG.warn("1.12.2 item placement: {} item(s) took longer than {} s: {}", slow.size(), SLOW_NANOS / 1_000_000_000L, slow);
             if (lightTimeouts > 0) LOG.warn("1.12.2 item placement: the light engine did not catch up within {} s, {} time(s)", LIGHT_WAIT_NANOS / 1_000_000_000L, lightTimeouts);
+            if (!emitting.isEmpty()) LOG.info("1.12.2 placed light (declared->emitted): {}", emitting.size() > 60 ? emitting.subList(0, 60) : emitting);
             subtypeRoundTrip();
         }
 
@@ -262,6 +265,13 @@ public final class PlacementSelfTest1122 {
                     }
                 }
                 String result = there ? null : "result " + r + why(item, level, player, stack, hit);
+                if (there) {
+                    var state = level.getBlockState(ground.above());
+                    var block = legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+                    int declared = block == null ? 0 : block.mcc$light();
+                    int emitted = state.getLightEmission(level, ground.above());
+                    if (declared > 0 || emitted > 0) emitting.add(id + "=" + declared + "->" + emitted);
+                }
                 level.setBlock(ground.above(), Blocks.AIR.defaultBlockState(), 2);
                 return result;
             } catch (RuntimeException | LinkageError ex) {

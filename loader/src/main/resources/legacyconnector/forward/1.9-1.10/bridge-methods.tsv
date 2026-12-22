@@ -14,3 +14,6 @@ net/minecraft/item/Item	getHarvestLevel	(Lnet/minecraft/item/ItemStack;Ljava/lan
 net/minecraft/world/World	getCollisionBoxes	(Lnet/minecraft/util/math/AxisAlignedBB;)Ljava/util/List;	getCollisionBoxes	(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;)Ljava/util/List;	1
 # 1.11 made IRecipe.getRemainingItems answer a NonNullList: a mod's own override that answers an array gets the 1.12 bridge (the array is converted; calls have their own redirect)
 net/minecraft/item/crafting/IRecipe	getRemainingItems	(Lnet/minecraft/inventory/InventoryCrafting;)[Lnet/minecraft/item/ItemStack;	getRemainingItems	(Lnet/minecraft/inventory/InventoryCrafting;)Lnet/minecraft/util/NonNullList;	0	declarations
+# 1.9/1.10 Forge gave the collision box hook the World, 1.12 the IBlockAccess (asked with the chunk during generation and pathfinding: the shim's box then)
+net/minecraft/block/Block	getCollisionBoundingBox	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/AxisAlignedBB;	getCollisionBoundingBox	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/AxisAlignedBB;			I,1
+net/minecraft/block/Block	causesSuffocation	()Z	causesSuffocation	(Lnet/minecraft/block/state/IBlockState;)Z

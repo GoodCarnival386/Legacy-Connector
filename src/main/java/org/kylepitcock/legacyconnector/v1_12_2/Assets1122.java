@@ -3090,10 +3090,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             return copy;
         }
-        // vanilla's own models keep the render type the game gives its own blocks, except the redstone dust ones: a wire of a mod is a block of its own
-        // and the mostly transparent dust textures drew black on the solid layer
-        boolean vanillaDust = model.startsWith("minecraft:block/redstone_dust");
-        if (chain.blocked || colon < 0 || (model.startsWith("minecraft:") && !vanillaDust) || model.contains("builtin/")) return copy;
+        // a vanilla model carries no render type of its own (the game gives one to each of ITS blocks in ItemBlockRenderTypes): a mod block that
+        // asks for a layer (getBlockLayer/canRenderInLayer CUTOUT, TRANSLUCENT) or whose texture has see-through texels needs it on the model, else
+        // it draws on the solid layer (Glasscraft's glass, a mod block of the model "glass", was solid grey)
+        if (chain.blocked || colon < 0 || model.contains("builtin/")) return copy;
         // the blockstate's Forge "transform" (forge:default-block...) is the display of the baked model a mod's ModelBakeEvent handler reads from the
         // model registry to wrap it as the item model (Tinkers' casting table: BakedTableModel keeps the wrapped model's transforms); a model with no
         // display draws the item at identity scale in the slot

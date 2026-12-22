@@ -568,6 +568,12 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     }
 
     @Override
+    public boolean hasDynamicLightEmission(BlockState state) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.hasDynamicLightEmission(state) : c.hasDynamicLightEmission(state);
+    }
+
+    @Override
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getLightBlock(state, level, pos) : c.getLightBlock(state, level, pos);
@@ -908,6 +914,11 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     public int mcc$super$getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         return super.getLightEmission(state, level, pos);
+    }
+
+    @Override
+    public boolean mcc$super$hasDynamicLightEmission(BlockState state) {
+        return super.hasDynamicLightEmission(state);
     }
 
     @Override

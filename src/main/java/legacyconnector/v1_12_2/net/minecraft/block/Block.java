@@ -406,7 +406,32 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             var v = mcc$vanilla.integer(mcc$vmeta(state), "light");
             if (v != null) return v;
         }
+        return getLightValue();
+    }
+
+    /** 1.8.9's form without a state, which blocks of that version override: the 1.9+ form ends here. */
+    public int getLightValue() {
         return lightValue;
+    }
+
+    /** Forge 1.8.9's position form, which blocks of that version override (and ask through {@code super}): the state at the position's light. */
+    public int getLightValue(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return getLightValue(world.getBlockState(pos));
+    }
+
+    private static final ClassValue<Boolean> MCC_LIGHT_BY_POSITION18 = new LightByPosition18();
+
+    /** Named, so that the anonymous classes of this file keep their numbers (check_shim_members.py). */
+    private static final class LightByPosition18 extends ClassValue<Boolean> {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+                        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class).getDeclaringClass() != Block.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
     }
 
     public boolean isOpaqueCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -1013,6 +1038,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
+        return canRenderInLayer(layer);
+    }
+
+    /**
+     * Forge 1.8.9 to 1.10.2: the form without a state, which blocks of those versions override. 1.12 asks the form with a state, whose default ends
+     * here, so their override decides the layer (else it drew solid).
+     */
+    public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
         return getRenderLayer() == layer;
     }
 
@@ -1603,7 +1636,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Forge: the light the block gives at a position (its state's light by default). */
     public int getLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return state.getLightValue();
+        return MCC_LIGHT_BY_POSITION18.get(getClass()) ? getLightValue(world, pos) : state.getLightValue();
     }
 
     public int getLightOpacity(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
