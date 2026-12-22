@@ -1312,16 +1312,17 @@ public final class BlockBridge {
             Block still = stillLiquid(state);
             if (still != null) return still;
         }
-        if (org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) {
-            Object known = ((org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$slot1710();
+        // (no slot: unit tests, which run without the mixins)
+        if (org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE && modern instanceof org.kylepitcock.legacyconnector.core.perf.LegacySlot slot) {
+            Object known = slot.legacyconnector$slot1710();
             if (known == PER_STATE) return perStateBlock(state);
             if (known != null) return (Block) known;
             if (VanillaFlattening.splitsAcrossIds(modern)) {
-                ((org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$setSlot1710(PER_STATE);
+                slot.legacyconnector$setSlot1710(PER_STATE);
                 return perStateBlock(state);
             }
             Block made = legacyBlockLocked(state);
-            ((org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$setSlot1710(made);
+            slot.legacyconnector$setSlot1710(made);
             return made;
         }
         if (VanillaFlattening.splitsAcrossIds(modern)) return perStateBlock(state);
@@ -1391,9 +1392,9 @@ public final class BlockBridge {
     public static int legacyMeta(BlockState state) {
         state = org.kylepitcock.legacyconnector.api.internal.BlockReadAs.as1710(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         if (state.getBlock() instanceof LegacyBlockAdapter) return LegacyBlockAdapter.metaOf(state);
-        if (!org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) return vanillaMeta(state);
+        if (!org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE
+                || !((Object) state instanceof org.kylepitcock.legacyconnector.core.perf.LegacyStateSlot slot)) return vanillaMeta(state);
         // a vanilla state's metadata depends on the state alone (the flattening table): remembered on the state, plus one
-        var slot = (org.kylepitcock.legacyconnector.core.perf.LegacyStateSlot) state;
         int known = slot.legacyconnector$meta1710();
         if (known != 0) return known - 1;
         int meta = vanillaMeta(state);
