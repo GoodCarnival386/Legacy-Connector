@@ -765,7 +765,7 @@ public final class MiddleCompat {
     /** {@code buf.readWithCodec(ops, codec)}. */
     public static <T> T readWithCodec(net.minecraft.network.FriendlyByteBuf buf, com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops,
             com.mojang.serialization.Codec<T> codec) {
-        return buf.readWithCodec(ops, codec, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        return buf.readWithCodec(ops, codec, org.kylepitcock.legacyconnector.core.network.PeerNbt.accounterFor(buf));
     }
 
     /** {@code buf.writeWithCodec(ops, codec, value)} returned nothing in 1.20.1. */
