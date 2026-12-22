@@ -420,4 +420,42 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         for (MethodNode m : n.methods) if (m.name.equals(name)) return m;
         return null;
     }
+
+    private static final String ARMOR_LAYER = "net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer";
+    private static final String ARMOR_ARGS = POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;"
+            + "Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;";
+    private static final String CALLBACK = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+
+    @Test
+    void anArmorHookFollowsTheOverloadNeoForgeDraws() {
+        // the old renderArmorPiece is still declared, deprecated and uncalled: by full descriptor, or by name alone
+        for (String old : List.of("renderArmorPiece(" + ARMOR_ARGS + ")V", "renderArmorPiece")) {
+            for (AnnotationNode point : List.of(at("HEAD", null), at("INVOKE", "L" + ARMOR_LAYER + ";renderModel(" + POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;"
+                    + "ILnet/minecraft/world/item/ArmorItem;Lnet/minecraft/client/model/Model;ZFFFLnet/minecraft/resources/ResourceLocation;)V"))) {
+                ClassNode n = mixin("m/ArmorMixin", ARMOR_LAYER);
+                MethodNode h = handler(n, "drawOwnModel", "(" + ARMOR_ARGS + CALLBACK + ")V", INJECT, old, point);
+                h.instructions.clear();
+                h.instructions.add(new InsnNode(RETURN));
+                Mixin1201.Stats st = run(n);
+                assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+                MethodNode injected = n.methods.stream().filter(m -> m.invisibleAnnotations != null
+                        && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+                assertEquals("renderArmorPiece(" + ARMOR_ARGS + "FFFFFF)V", selector(injected.invisibleAnnotations.get(0)));
+                assertEquals("(" + ARMOR_ARGS + "FFFFFF" + CALLBACK + ")V", injected.desc);
+                if (point.values.contains("INVOKE")) assertTrue(point.values.get(3).toString().endsWith("renderModel(" + POSE
+                        + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/model/Model;ILnet/minecraft/resources/ResourceLocation;)V"));
+            }
+        }
+    }
+
+    @Test
+    void aValueHookInTheArmorPieceMovesWithoutItsHandlerChanging() {
+        ClassNode n = mixin("m/ArmorStackMixin", ARMOR_LAYER);
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        MethodNode h = handler(n, "stack", "(" + stack + ")" + stack, MODIFY_EXPRESSION, "renderArmorPiece",
+                at("INVOKE", "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)" + stack));
+        assertEquals(0, run(n).repair.dropped);
+        assertEquals("renderArmorPiece(" + ARMOR_ARGS + "FFFFFF)V", selector(h.invisibleAnnotations.get(0)));
+        assertEquals("(" + stack + ")" + stack, h.desc);
+    }
 }

@@ -84,6 +84,14 @@ public final class TargetRemap {
         }
 
         /**
+         * 1.21.1 still declares the old signature, but only as a deprecated overload that hands over to the new one and that the game does not call:
+         * injectors into the old one follow the row all the same ({@link TargetRemap#uncalledOverload}).
+         */
+        public boolean uncalled() {
+            return flags.contains("uncalled");
+        }
+
+        /**
          * The new body stores the old one's locals, in the same order, at the points a locals-capturing handler may hook (the method moved with its body,
          * only its parameters changed): such handlers get a wrapper that passes the captured locals on. Without the flag they are not wrapped.
          */
@@ -950,6 +958,16 @@ public final class TargetRemap {
             if (e != null) return e;
         }
         return featurePlace(owner, name, oldDesc, ancestors);
+    }
+
+    /** The descriptor among {@code declared} that a row flagged {@code uncalled} moves to another declared one, or null. */
+    static String uncalledOverload(String owner, String name, List<String> declared, List<String> ancestors) {
+        if (declared.size() < 2) return null;
+        for (String d : declared) {
+            Entry e = method(owner, name, d, ancestors);
+            if (e != null && e.uncalled() && !e.newDesc().equals(d) && declared.contains(e.newDesc())) return d;
+        }
+        return null;
     }
 
     /** The {@code at=HEAD} rows of each old method ({@code owner.name+desc}), in table order: the first is the main one, each other a second wrapper. */
