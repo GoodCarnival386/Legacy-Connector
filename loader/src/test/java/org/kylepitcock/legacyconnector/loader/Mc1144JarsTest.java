@@ -140,6 +140,22 @@ class Mc1144JarsTest {
         }
     }
 
+    /** {@code sendMessage(text)} kept its id when 1.16 gave it a sender: only the old shape says "before 1.16". */
+    @Test
+    void theOldChatCallIsNo116Jar() {
+        String old = "(Lnet/minecraft/util/text/ITextComponent;)V", with = "(Lnet/minecraft/util/text/ITextComponent;Ljava/util/UUID;)V";
+        assertEquals("func_145747_a", Mc1152Jars.srgMember(chatCall(old), Mc1152Jars.SRG_ONLY_115));
+        assertEquals(null, Mc1152Jars.srgMember(chatCall(with), Mc1152Jars.SRG_ONLY_115));
+    }
+
+    private static byte[] chatCall(String desc) {
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_ABSTRACT, "example/Chat", null, "java/lang/Object", null);
+        cw.newMethod("net/minecraft/entity/Entity", "func_145747_a", desc, false);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     private final java.util.Map<String, java.util.Set<String>> idsByVersion = new java.util.HashMap<>();
 
     private java.util.Set<String> srgIds(String version) throws IOException {

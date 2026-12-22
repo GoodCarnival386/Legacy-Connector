@@ -87,7 +87,9 @@ public final class Mc1152Jars {
      * 1.15.2 corpus, which also catches the jars that name no 1.15-only class (GUI and HUD mods). A 1.16 build references none of them.
      */
     static final java.util.Set<String> SRG_ONLY_115 = java.util.Set.of("func_150254_d", "func_175063_a", "func_180425_c", "func_211126_b", "func_211708_a",
-            "func_78271_c", "func_199885_a", "func_150238_a", "func_150257_a", "func_150258_a", "func_145839_a", "func_186058_p");
+            "func_78271_c", "func_199885_a", "func_150238_a", "func_150257_a", "func_150258_a", "func_145839_a", "func_186058_p",
+            // with its descriptor: sendMessage(text) kept its id when 1.16 added the sender to it
+            "func_145747_a(Lnet/minecraft/util/text/ITextComponent;)V");
 
     /** Why the jar's classes are 1.15 ones (a removed MCP class, else a removed SRG method id they call or override), or null. */
     static String classEvidence(ZipFile zip) throws IOException {
@@ -102,7 +104,7 @@ public final class Mc1152Jars {
         return srgMember(zip, SRG_ONLY_115);
     }
 
-    /** The first of {@code ids} a class of the jar calls (a member reference) or declares, or null ({@link Mc1144Jars} asks with 1.14's). */
+    /** The first of {@code ids} a class of the jar calls (a member reference) or declares, or null ({@link Mc1144Jars} asks with 1.14's); an entry may carry its descriptor. */
     static String srgMember(ZipFile zip, java.util.Set<String> ids) throws IOException {
         for (java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             java.util.zip.ZipEntry e = en.nextElement();
@@ -126,12 +128,13 @@ public final class Mc1152Jars {
                 if (offset <= 0 || bytes[offset - 1] != 12) continue;   // CONSTANT_NameAndType: the member's name
                 String name = cr.readUTF8(offset, buf);
                 if (ids.contains(name)) return name;
+                if (ids.contains(name + cr.readUTF8(offset + 2, buf))) return name;
             }
             String[] found = new String[1];
             cr.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
                 @Override
                 public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                    if (found[0] == null && ids.contains(name)) found[0] = name;
+                    if (found[0] == null && (ids.contains(name) || ids.contains(name + descriptor))) found[0] = name;
                     return null;
                 }
             }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
