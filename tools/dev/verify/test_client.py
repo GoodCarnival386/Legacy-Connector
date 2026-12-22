@@ -6,6 +6,8 @@ import tempfile
 import unittest
 import unittest.mock
 import shutil
+import subprocess
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import client
@@ -762,6 +764,113 @@ class KillTest(unittest.TestCase):
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
+def _java_exe():
+    """A java of 11 or newer (the dummy processes run a single source file): JAVA_HOME's first, then the one on PATH; None if neither is."""
+    import re as _re
+    for j in (os.path.join(os.environ.get("JAVA_HOME", ""), "bin", "java.exe") if os.environ.get("JAVA_HOME") else None, shutil.which("java")):
+        if not j or not os.path.isfile(j):
+            continue
+        try:
+            out = subprocess.run([j, "-version"], capture_output=True, text=True, timeout=60).stderr
+        except (OSError, subprocess.SubprocessError):
+            continue
+        m = _re.search(r'version "(\d+)(?:\.(\d+))?', out)
+        if m and (int(m.group(1)) >= 11 or False):
+            return j
+    return None
+
+
+_JAVA = _java_exe() if os.name == "nt" else None
+
+
+@unittest.skipUnless(os.name == "nt" and _JAVA and shutil.which("powershell"), "the Windows kill path: needs Windows, java 11+ and powershell")
+class WindowsKillTest(unittest.TestCase):
+    """kill_client on Windows (kill-client.ps1) against real, idle java.exe processes whose command lines carry what a client's carries: the
+    checkout and the game directory (direct start: <game>\\.lc-launch\\...), or the checkout's shared Gradle arguments file. No game starts:
+    each process runs a one-line sleeping Java program. Everything lives in a fresh temporary folder, so only the test's own processes match.
+    Covers a group's client (the group runs in its first scenario's game directory) and the look-alike directory of another scenario."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="lc-killtest-")
+        self.root = os.path.join(self.tmp, "Check[out] 1")   # brackets and a space: matched as plain text, not as a wildcard class
+        self.games = os.path.join(self.root, "run-verify-client")
+        os.makedirs(self.games)
+        self.src = os.path.join(self.tmp, "Idle.java")
+        with open(self.src, "w") as f:
+            f.write("public class Idle { public static void main(String[] a) throws Exception { Thread.sleep(120000); } }\n")
+        self.procs = []
+        self.saved_root = client.ROOT
+        client.ROOT = self.root
+
+    def tearDown(self):
+        client.ROOT = self.saved_root
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+            p.wait(30)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def start(self, *marks):
+        p = subprocess.Popen([_JAVA] + ["-Dlc.mark%d=%s" % (i, m) for i, m in enumerate(marks)] + [self.src],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.procs.append(p)
+        return p
+
+    def wait_until_listed(self, procs):
+        # the command line is readable as soon as the process exists; give the launcher a moment so none exits before the check
+        time.sleep(3)
+        for p in procs:
+            self.assertIsNone(p.poll(), "a dummy java process ended by itself")
+
+    def test_kills_only_the_group_client(self):
+        group_dir = os.path.join(self.games, "quark1201-chestitems")         # a group runs in its first scenario's game directory
+        mine = self.start(os.path.join(self.root, "build"), os.path.join(group_dir, ".lc-launch", "screenshotTestRunProgramArgs.txt"))
+        look_alike = self.start(os.path.join(self.root, "build"),
+                                os.path.join(self.games, "quark1201-chestitems-2", ".lc-launch", "screenshotTestRunProgramArgs.txt"))
+        other_checkout = self.start(os.path.join(self.tmp, "other", "build"),   # the same scenario in another worktree: its own game directory
+                                    os.path.join(self.tmp, "other", "run-verify-client", "quark1201-chestitems", ".lc-launch",
+                                                 "screenshotTestRunProgramArgs.txt"))
+        solo_rerun = self.start(os.path.join(self.root, "build"),   # a scenario after a group failure runs alone in its own directory
+                                os.path.join(self.games, "quark1201-runetooltip", ".lc-launch", "screenshotTestRunProgramArgs.txt"))
+        self.wait_until_listed([mine, look_alike, other_checkout, solo_rerun])
+        client.kill_client(group_dir)
+        mine.wait(30)
+        time.sleep(1)
+        self.assertIsNotNone(mine.poll(), "the group's client was not stopped")
+        for p, what in ((look_alike, "the look-alike game directory's client"), (other_checkout, "another checkout's client"),
+                        (solo_rerun, "the solo rerun's client")):
+            self.assertIsNone(p.poll(), what + " was stopped too")
+        client.kill_client(os.path.join(self.games, "quark1201-runetooltip"))   # and that one is found by its own directory
+        solo_rerun.wait(30)
+        self.assertIsNone(look_alike.poll())
+
+    def test_server_of_this_checkout_only(self):
+        # kill-server.ps1 (verify.sh suite timeouts, corpus runs): this checkout's serverSubTest java, never a worktree below it, another
+        # checkout whose path starts the same, or a java without the server's arguments file
+        args = os.path.join("build", "moddev", "serverSubTestRunProgramArgs.txt")
+        mine = self.start(os.path.join(self.root, args))
+        nested = self.start(os.path.join(self.root, ".claude", "worktrees", "w1", args))
+        prefix = self.start(os.path.join(self.root + "-2", args))
+        other = self.start(os.path.join(self.tmp, "other", args))
+        not_server = self.start(os.path.join(self.root, "build", "moddev", "clientRunProgramArgs.txt"))
+        self.wait_until_listed([mine, nested, prefix, other, not_server])
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(client.HERE, "kill-server.ps1"),
+                        "-Root", self.root.replace("\\", "/")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        mine.wait(30)
+        time.sleep(1)
+        for p, what in ((nested, "a worktree's server"), (prefix, "the look-alike checkout's server"), (other, "another checkout's server"),
+                        (not_server, "a java without the server's arguments")):
+            self.assertIsNone(p.poll(), what + " was stopped too")
+
+    def test_gradle_started_client_of_this_checkout(self):
+        gradle = self.start(os.path.join(self.root, "build", "moddev", "screenshotTestRunProgramArgs.txt"))
+        foreign = self.start(os.path.join(self.tmp, "other", "build", "moddev", "screenshotTestRunProgramArgs.txt"))
+        self.wait_until_listed([gradle, foreign])
+        client.kill_client(os.path.join(self.games, "x"))
+        gradle.wait(30)
+        self.assertIsNone(foreign.poll(), "another checkout's Gradle-started client was stopped")
 
 
 class MemoryTest(unittest.TestCase):
