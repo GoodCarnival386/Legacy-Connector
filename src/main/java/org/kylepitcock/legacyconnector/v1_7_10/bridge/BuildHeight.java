@@ -73,4 +73,20 @@ public final class BuildHeight {
     public static double shiftBottom(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, double threshold) {
         return threshold + (entity != null ? bottom(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(entity)) : 0);
     }
+
+    /**
+     * Shifts a 1.7.10 negative void threshold that code compares with the camera entity's position by the bottom of the world being viewed (the
+     * client's level; the threshold itself without one, or where the level keeps 1.7.10's range).
+     */
+    public static double shiftBottomView(double threshold) {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return threshold;
+        return threshold + ClientBottom.get();
+    }
+
+    private static final class ClientBottom {
+        static int get() {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            return level == null ? 0 : Math.min(0, level.getMinBuildHeight());
+        }
+    }
 }

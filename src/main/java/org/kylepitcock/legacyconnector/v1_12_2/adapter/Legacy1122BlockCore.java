@@ -200,8 +200,10 @@ public final class Legacy1122BlockCore {
         this.relativeHardness = overrides(legacy, "getPlayerRelativeBlockHardness", S, EntityPlayer.class, W, P);
         this.positionHardness = overrides(legacy, "getBlockHardness", S, W, P);
         Class<?> A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class;
-        this.bounds = overrides(legacy, "getBoundingBox", S, A, P);
-        this.collisionBox = overrides(legacy, "getCollisionBoundingBox", S, A, P);
+        // a 1.8 block that sets its bounds per position (setBlockBoundsBasedOnState) has world-dependent bounds like a 1.12 getBoundingBox override
+        boolean byState = legacyconnector.v1_12_2.net.minecraft.block.Block.MCC_BOUNDS_BY_STATE.get(legacy.getClass());
+        this.bounds = byState || overrides(legacy, "getBoundingBox", S, A, P);
+        this.collisionBox = byState || legacyconnector.v1_12_2.net.minecraft.block.Block.MCC_COLLISION18.get(legacy.getClass()) || overrides(legacy, "getCollisionBoundingBox", S, A, P);
         this.fireSource = overrides(legacy, "isFireSource", W, P, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class);
         this.harvestRule = overrides(legacy, "canHarvestBlock", A, P, EntityPlayer.class);
         Class<?> V = legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class;

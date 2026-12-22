@@ -1322,7 +1322,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$entity != null && mcc$entity.level() != null) {
             var actualSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide();
             var reported = mcc$entity instanceof net.minecraft.world.entity.player.Player ? MCC_PLAYER_CAP_SIDE_REPORTED : MCC_CAP_SIDE_REPORTED;
-            if (actualSide.isClient() != mcc$entity.level().isClientSide() && reported.compareAndSet(false, true)) {
+            // a vanilla worker thread (Worker-Main-N) loads the entities of a chunk off the game's threads and has no side of its own: it falls back
+            // to the game's distribution (client in single player), which is no sign of a wrong-side query; the event below is scoped to the entity's own level
+            boolean workerThread = Thread.currentThread().getName().startsWith("Worker-");
+            if (!workerThread && actualSide.isClient() != mcc$entity.level().isClientSide() && reported.compareAndSet(false, true)) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn(
                         "Capability attachment side mismatch: {} on thread {} reports {} for {} world",
                         getClass().getName(), Thread.currentThread().getName(), actualSide,
@@ -2352,6 +2355,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         else if (vehicle.mcc$entity != null && m.getVehicle() != vehicle.mcc$entity) m.startRiding(vehicle.mcc$entity, true);
     }
 
+    /** Phantom: 1.8's single rider ({@link #mcc$get$riddenByEntity}; 1.9 made it a passenger list). */
+    @Deprecated
+    public Entity riddenByEntity;
+
+    public static Entity mcc$get$riddenByEntity(Entity e) {
+        var m = e.mcc$entity;
+        if (m == null) return null;
+        var passengers = m.getPassengers();
+        return passengers.isEmpty() ? null : EntityBridge1122.wrap(passengers.get(0));
+    }
+
+    public static void mcc$set$riddenByEntity(Entity e, Entity rider) {
+        var m = e.mcc$entity;
+        if (m == null) return;
+        if (rider == null) m.ejectPassengers();
+        else if (rider.mcc$entity != null && rider.mcc$entity.getVehicle() != m) rider.mcc$entity.startRiding(m, true);
+    }
+
     public Entity getLowestRidingEntity() {
         var m = mcc$entity;
         return m == null ? this : EntityBridge1122.wrap(m.getRootVehicle());
@@ -2403,6 +2424,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$entity != null && mcc$entity.isControlledByLocalInstance();
     }
 
+    /** 1.8: ride the entity, or get off with null. */
+    public void mountEntity(Entity vehicle) {
+        if (vehicle == null) dismountRidingEntity();
+        else startRiding(vehicle);
+    }
+
     public boolean startRiding(Entity vehicle) {
         return startRiding(vehicle, false);
     }
@@ -2435,8 +2462,16 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
+    /** 1.8: places the rider ({@code riddenByEntity}); a vehicle that overrides it is called in place of 1.12's updatePassenger. */
+    public void updateRiderPosition() {
+    }
+
     public void updatePassenger(Entity passenger) {
         if (passenger == null || passenger.mcc$entity == null || mcc$entity == null) return;
+        if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "updateRiderPosition")) {
+            updateRiderPosition(); // 1.8: the vehicle places its rider itself
+            return;
+        }
         if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getMountedYOffset")) {
             passenger.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + passenger.getYOffset(), mcc$entity.getZ());
             return;

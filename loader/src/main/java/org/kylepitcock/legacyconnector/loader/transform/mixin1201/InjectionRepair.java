@@ -1705,6 +1705,11 @@ public final class InjectionRepair {
             return new MethodInsnNode(Opcodes.INVOKESTATIC, PACKS_1192, "legacySource", "(" + MODERN_SOURCE + ")" + LEGACY_SOURCE, false);
         }
         if (now.getSort() != Type.OBJECT) return null;
+        if (now.getInternalName().equals("net/minecraft/core/HolderLookup$Provider") && was.getDescriptor().equals("Lnet/minecraft/core/RegistryAccess;")) {
+            // 1.21.1 recipes take the lookup provider where 1.20.1 took the registry access (the provider is the access in a running game)
+            return new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/RetypedCaptures1201", "registryAccess",
+                    "(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/core/RegistryAccess;", false);
+        }
         if (now.getInternalName().equals("net/minecraft/world/level/saveddata/maps/MapId") && was.getSort() == Type.INT) {
             return new MethodInsnNode(Opcodes.INVOKEVIRTUAL, now.getInternalName(), "id", "()I", false);
         }
@@ -1988,6 +1993,8 @@ public final class InjectionRepair {
                 // matches(CraftingInput, Level))
                 String kept = keptPrefixOverload(injector, handler, a, desc, decl, idx::allSupers);
                 if (kept != null) return Outcome.repair(prefix + name + kept, List.of());
+                String widened = widenedOverload(injector, handler, desc, decl, idx::allSupers);
+                if (widened != null) return Outcome.repair(prefix + name + widened, List.of());
                 return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
             }
             List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions(desc, c.get(0));
@@ -2467,6 +2474,30 @@ public final class InjectionRepair {
         // a generic bridge (matches(RecipeInput, Level) next to matches(CraftingInput, Level)) takes supertypes of the real method's parameters
         if (found.size() > 1) found.removeIf(d -> found.stream().anyMatch(e -> !e.equals(d) && widens(d, e, supers)));
         return found.size() == 1 ? found.get(0) : null;
+    }
+
+    /** Injectors whose handler sees the arguments or the result of an inner call, never the target method's own parameters (unless a {@code @Local} says so). */
+    private static final Set<String> INNER_CALL_INJECTORS = Set.of(REDIRECT, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+            "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", MODIFY_RETURN, "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;",
+            "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;", "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;",
+            "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+
+    /**
+     * The one overload that is {@code oldDesc} with parameters widened to a supertype ({@code applySplash(List, Entity)} became {@code (Iterable, Entity)}),
+     * same return type, for an injector whose handler never sees the target's parameters (it works on an inner call, no {@code @Local} capture), so the
+     * wider type changes nothing it reads. Null when not exactly one.
+     */
+    static String widenedOverload(String injector, MethodNode handler, String oldDesc, List<String> decl, java.util.function.Function<String, List<String>> supers) {
+        if (!INNER_CALL_INJECTORS.contains(injector)) return null;
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        if (hasParamAnnotations(handler, 0, ha.length)) return null;
+        String found = null;
+        for (String d : decl) {
+            if (d.equals(oldDesc) || !Type.getReturnType(d).equals(Type.getReturnType(oldDesc)) || !widens(d, oldDesc, supers)) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
     }
 
     /** Whether every parameter of {@code bridge} is the one of {@code real} or a supertype of it (and one differs). */

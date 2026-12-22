@@ -340,6 +340,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         vanillaModelAliases(out);
         itemModels(out);
         foreignParentTextures(out);
+        displayKeys18(out);
         orphanObjVariants(out);
         long itemsMs = (System.nanoTime() - t0) / 1_000_000;
         Stats stats = new Stats();
@@ -460,6 +461,192 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * {@code botania:items/lens} over hosted 1.7.10 Botania): each missing one goes through {@link #renamedTexture}. Runs only when mods of
      * another version are loaded, and reads only the 1.12.2 mods' own model files.
      */
+    /**
+     * 1.8 models name their camera transforms {@code thirdperson} and {@code firstperson} (one hand); 1.9 split them into
+     * {@code ..._righthand}/{@code ..._lefthand} and the game now reads only those, so a 1.8 block's item drew with no transform
+     * (an upright, oversized or mis-turned block in the inventory, hand and on the ground). The old keys are copied to both hands.
+     */
+    private static void displayKeys18(Map<String, Supplier<byte[]>> out) {
+        for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            if (r.legacyId == null || !"1.12.2".equals(org.kylepitcock.legacyconnector.core.LegacyMods.family(r.version))) continue;
+            boolean source189 = r.metadata != null && r.metadata.has("sourceVersion") && "1.8.9".equals(r.metadata.get("sourceVersion").getAsString());
+            String ns = Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
+            for (String file : org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.paths(ns)) {
+                if (!file.endsWith(".json") || !file.startsWith("assets/" + ns + "/models/") || out.containsKey(file)) continue;
+                JsonObject json = readJson(file);
+                if (json == null || !convertDisplay18(json, source189, parent -> readJson(modelFile(parent, ns)))) continue;
+                byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
+                out.put(file, () -> bytes);
+            }
+        }
+    }
+
+    /** The file of a model a parent entry names ({@code mod:block/x}, {@code block/x} = minecraft). */
+    private static String modelFile(String parent, String fallbackNs) {
+        int colon = parent.indexOf(':');
+        String ns = colon < 0 ? "minecraft" : parent.substring(0, colon);
+        return "assets/" + ns + "/models/" + parent.substring(colon + 1) + ".json";
+    }
+
+    /*
+     * 1.8 camera transforms in the 1.9+ form. Derived from 1.8.9's client code (ItemCameraTransforms.applyTransform, RenderItem, ItemRenderer,
+     * LayerHeldItem) against 1.21.1's (ItemTransform.apply, ItemRenderer, ItemInHandRenderer, ItemInHandLayer, GuiGraphics.renderItem):
+     *
+     * - A transform: 1.8 is translate, rotate y, x, z, scale (translation x 1/16 clamped to 1.5 blocks); 1.9+ is translate, rotate x, y, z, scale.
+     * - 1.8 drew every model at scale 0.5 before its -0.5 centring (RenderItem.renderItem); 1.9+ dropped that half.
+     * - GUI, 3D model: 1.8 under scale(1,1,-1) 0.5 40 rotate x 210, y -135; 1.21 under scale(16,-16,16). Equal when the new transform is
+     *   P * old with P = Rx(30) Ry(225), translation 1.25 P t, scale 0.625 s (identity gives block/block.json's gui exactly).
+     *   GUI, flat (builtin/generated) model: 1.8 scale 64 rotate x 180: the same rotation and scale, translation 2 t.
+     * - Third person: 1.8 arm, translate (-1, 7, 1)/16, scale 2 for a 3D model; 1.21 arm, Rx(-90) Ry(180), translate (1, 2, -10)/16. New rotation
+     *   Q^-1 R (Q^-1 = Ry(180) Rx(90)), scale s, translation Q^-1 ((-1, 7, 1) + 2 t) - (1, 2, -10).
+     * - First person: 1.8 translate (0.56, -0.52, -0.72), rotate y 45, scale 0.4, scale 2 for a 3D model; 1.21 the same translation. New rotation
+ *   Ry(45) R, scale 0.4 s, translation 0.8 Ry(45) t.
+ *
+ * Checked against Mojang's own 1.8 -> 1.9 conversion of its models (see Display18Test): stone's third person, block/block.json's first person
+ * and gui, item/generated's (apple) and item/handheld's (iron sword) third and first person all come out exactly (rotations to 1 degree),
+ * except the flat items' third-person facing (1.8's turn gives Ry(180) from item/generated's [0,0,0]; the thin slab looks the same, the
+ * sprite mirrored; 1.8's facing is kept). The hand scale 2 is applied to flat items too: Mojang's numbers need it, although 1.8.9's
+ * ItemModelGenerator marks flat items as not gui3d, which by the code read would have drawn them at half that size in the hands (open).
+ */
+    private static final double[][] GUI_BASE = mul(rot('x', 30), rot('y', 225));
+    private static final double[][] THIRD_INV = mul(rot('y', 180), rot('x', 90));
+    private static final double[][] FIRST_BASE = rot('y', 45);
+
+    /**
+     * A 1.8 model's camera transforms in 1.9+ form, see above. For a jar of another source version (1.9-1.12, whose game ignored the 1.8 keys)
+     * {@code thirdperson}/{@code firstperson} are only copied to both hands, as before. {@code parents} gives the JSON of a parent model or null;
+     * it decides whether the model is flat (its chain ends in builtin/generated). The left hand is the right one: the game mirrors it.
+     * Returns whether the model changed.
+     */
+    static boolean convertDisplay18(JsonObject json, boolean source189, java.util.function.Function<String, JsonObject> parents) {
+        JsonObject display = json.has("display") && json.get("display").isJsonObject() ? json.getAsJsonObject("display") : null;
+        boolean changed = false;
+        boolean flat = source189 && flat18(json, parents);
+        if (display != null) {
+            for (String k : new String[] {"thirdperson", "firstperson"}) {
+                if (!display.has(k) || !display.get(k).isJsonObject() || display.has(k + "_righthand")) continue;
+                JsonObject right;
+                if (!source189) right = display.getAsJsonObject(k).deepCopy();
+                else if (k.equals("thirdperson")) right = transform18(display.getAsJsonObject(k), THIRD_INV, 2, new double[] {-1, 7, 1}, new double[] {1, 2, -10}, 1);
+                else right = transform18(display.getAsJsonObject(k), FIRST_BASE, 0.8, null, null, 0.4);
+                display.add(k + "_righthand", right);
+                if (!display.has(k + "_lefthand")) display.add(k + "_lefthand", right.deepCopy());
+                changed = true;
+            }
+        }
+        if (!source189 || flat) {
+            if (flat && display != null && display.has("gui") && display.get("gui").isJsonObject()) {
+                display.add("gui", transform18(display.getAsJsonObject("gui"), rot('x', 0), 2, null, null, 1));
+                return true;
+            }
+            return changed;
+        }
+        if (display != null && display.has("gui") && display.get("gui").isJsonObject()) {
+            display.add("gui", guiTransform18(display.getAsJsonObject("gui")));
+            return true;
+        }
+        if (json.has("elements")) {
+            // a model with elements of its own and no gui transform: 1.8 drew it with the base alone
+            if (display == null) {
+                display = new JsonObject();
+                json.add("display", display);
+            }
+            JsonObject base = new JsonObject();
+            base.add("rotation", array(30, 225, 0));
+            base.add("translation", array(0, 0, 0));
+            base.add("scale", array(0.625, 0.625, 0.625));
+            display.add("gui", base);
+            return true;
+        }
+        return changed;
+    }
+
+    /** Whether 1.8 baked the model as a flat item (ItemModelGenerator: not gui3d): its parent chain ends in builtin/generated. */
+    static boolean flat18(JsonObject json, java.util.function.Function<String, JsonObject> parents) {
+        JsonObject m = json;
+        for (int depth = 0; depth < 16 && m != null; depth++) {
+            if (!m.has("parent") || !m.get("parent").isJsonPrimitive()) return false;
+            String parent = m.get("parent").getAsString();
+            String path = parent.startsWith("minecraft:") ? parent.substring(10) : parent;
+            if (path.equals("builtin/generated") || path.equals("item/generated") || path.equals("item/handheld")) return true;
+            if (path.startsWith("builtin/")) return false;
+            m = parents == null ? null : parents.apply(parent);
+        }
+        return false;
+    }
+
+    private static double[] vec3(JsonObject o, String key, double def, double limit) {
+        double[] v = {def, def, def};
+        if (o.has(key) && o.get(key).isJsonArray() && o.getAsJsonArray(key).size() == 3) {
+            for (int i = 0; i < 3; i++) v[i] = Math.max(-limit, Math.min(limit, o.getAsJsonArray(key).get(i).getAsDouble()));
+        }
+        return v;
+    }
+
+    private static double[][] mul(double[][] a, double[][] b) {
+        double[][] r = new double[3][3];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) for (int k = 0; k < 3; k++) r[i][j] += a[i][k] * b[k][j];
+        return r;
+    }
+
+    private static double[] apply(double[][] m, double[] v) {
+        return new double[] {m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+                m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]};
+    }
+
+    private static double[][] rot(char axis, double degrees) {
+        double c = Math.cos(Math.toRadians(degrees)), s = Math.sin(Math.toRadians(degrees));
+        return switch (axis) {
+            case 'x' -> new double[][] {{1, 0, 0}, {0, c, -s}, {0, s, c}};
+            case 'y' -> new double[][] {{c, 0, s}, {0, 1, 0}, {-s, 0, c}};
+            default -> new double[][] {{c, -s, 0}, {s, c, 0}, {0, 0, 1}};
+        };
+    }
+
+    /** 1.8's gui transform of a 3D model as the 1.9+ one (see above): rotation P R, translation 1.25 P t, scale 0.625 s. */
+    static JsonObject guiTransform18(JsonObject gui) {
+        return transform18(gui, GUI_BASE, 1.25, null, null, 0.625);
+    }
+
+    /**
+     * A 1.8 transform (translate, rotate y, x, z, scale; translation in model pixels) as the 1.9+ one (rotate x, y, z): rotation {@code pre} R,
+     * translation {@code pre} ({@code before} + {@code tf} t) - {@code after} (pixels; null = 0), scale {@code sf} s.
+     */
+    static JsonObject transform18(JsonObject src, double[][] pre, double tf, double[] before, double[] after, double sf) {
+        double[] r = vec3(src, "rotation", 0, 1e9), t = vec3(src, "translation", 0, 24), s = vec3(src, "scale", 1, 4);
+        double[][] m = mul(pre, mul(mul(rot('y', r[1]), rot('x', r[0])), rot('z', r[2])));
+        double[] v = new double[3];
+        for (int i = 0; i < 3; i++) v[i] = (before == null ? 0 : before[i]) + tf * t[i];
+        double[] nt = apply(pre, v);
+        if (after != null) for (int i = 0; i < 3; i++) nt[i] -= after[i];
+        // m = Rx(a) Ry(b) Rz(c)
+        double b = Math.asin(Math.max(-1, Math.min(1, m[0][2]))), a, c;
+        if (Math.abs(m[0][2]) < 0.999999) {
+            a = Math.atan2(-m[1][2], m[2][2]);
+            c = Math.atan2(-m[0][1], m[0][0]);
+        } else {
+            a = Math.atan2(m[2][1], m[1][1]);
+            c = 0;
+        }
+        JsonObject out = new JsonObject();
+        out.add("rotation", array(Math.toDegrees(a), Math.toDegrees(b), Math.toDegrees(c)));
+        out.add("translation", array(clamp(nt[0], 80), clamp(nt[1], 80), clamp(nt[2], 80)));
+        out.add("scale", array(clamp(sf * s[0], 4), clamp(sf * s[1], 4), clamp(sf * s[2], 4)));
+        return out;
+    }
+
+    private static double clamp(double v, double limit) {
+        return Math.max(-limit, Math.min(limit, v));
+    }
+
+    private static com.google.gson.JsonArray array(double x, double y, double z) {
+        var arr = new com.google.gson.JsonArray();
+        arr.add(Math.round(x * 1000.0) / 1000.0 + 0.0);
+        arr.add(Math.round(y * 1000.0) / 1000.0 + 0.0);
+        arr.add(Math.round(z * 1000.0) / 1000.0 + 0.0);
+        return arr;
+    }
+
     private static void foreignParentTextures(Map<String, Supplier<byte[]>> out) {
         java.util.Set<String> own = new java.util.HashSet<>(), foreign = new java.util.HashSet<>();
         for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {

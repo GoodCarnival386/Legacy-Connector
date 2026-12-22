@@ -1430,6 +1430,11 @@ public abstract class EntityLivingBase extends Entity {
         return mcc$get$handInventory(this);
     }
 
+    /** 1.8: the stack in use for a duration (a bow drawn): the main hand's use. */
+    public void setItemInUse(ItemStack stack, int duration) {
+        setActiveHand(EnumHand.MAIN_HAND);
+    }
+
     public void setActiveHand(EnumHand hand) {
         var l = mcc$living();
         if (l != null) l.startUsingItem(mcc$hand(hand));

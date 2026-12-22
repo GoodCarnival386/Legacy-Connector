@@ -352,6 +352,36 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return overridesTotalArmor() ? ((EntityLivingBase) legacy).getTotalArmorValue() : super.getArmorValue();
     }
 
+    /** True while the legacy getHeldItem runs: its own super call (the shim's, which reads the modern main hand) gets the stored stack. */
+    private boolean heldLookup;
+
+    /**
+     * 1.7.10 mobs that compute their held item (Invasion's zombies return a sword picked by their tier from {@code getHeldItem}, with nothing
+     * in the equipment array) show and report what the legacy method answers: the modern renderer, the equipment tracker and
+     * {@code getMainHandItem} read the main hand here. The stored stack (and the saved NBT, which reads the array directly) is
+     * left alone; a class that does not override getHeldItem is untouched. Runs on both sides: the client copy of the mob rebuilds its
+     * tier from the synched watcher and answers the same.
+     */
+    @Override
+    public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot) {
+        net.minecraft.world.item.ItemStack own = super.getItemBySlot(slot);
+        if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND || heldLookup || !(legacy instanceof EntityLivingBase l)
+                || !LegacyHosts.overrides(legacy.getClass(), "getHeldItem")) return own;
+        heldLookup = true;
+        try {
+            net.minecraft.world.item.ItemStack held = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(l.getHeldItem());
+            // the mod computed this item itself and its own damage already counts it: the modern equipment scan must not add the item's attribute modifiers (a sword's +damage) on top
+            if (held.isEmpty() || held.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers().isEmpty()) return held;
+            net.minecraft.world.item.ItemStack shown = held.copy();
+            shown.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+            return shown;
+        } catch (RuntimeException e) {
+            return own;
+        } finally {
+            heldLookup = false;
+        }
+    }
+
     @Override
     public int mcc$superArmorValue() {
         return super.getArmorValue();
@@ -781,11 +811,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         boolean region = !(level instanceof ServerLevel);
         if (region) l.mcc$worldOverride = level;
         try {
-            return l.getCanSpawnHere();
+            boolean allowed = l.getCanSpawnHere();
+            // a spawner's mob was asked only getCanSpawnHere in 1.7.10 (collision included, or not: the mod's rule decides alone); the game asks
+            // checkSpawnObstruction right after, which must not veto what the mod allowed (a worm spawned inside its buried spawner's rock)
+            mcc$spawnerAllowed = reason == net.minecraft.world.entity.MobSpawnType.SPAWNER && allowed;
+            return allowed;
         } finally {
             if (region) l.mcc$worldOverride = null;
         }
     }
+
+    private boolean mcc$spawnerAllowed;
 
     /**
      * A mob on a {@code waterCreature} spawn list spawns IN water: the game's rule that no liquid touches the new mob's box
@@ -794,6 +830,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
      */
     @Override
     public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        if (mcc$spawnerAllowed) {
+            mcc$spawnerAllowed = false;
+            return true;
+        }
         if (org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedAs(legacy.getClass(),
                 legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature)) {
             return level.isUnobstructed(this);

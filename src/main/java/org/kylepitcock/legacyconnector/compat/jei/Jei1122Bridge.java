@@ -681,6 +681,55 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     }
 
     /**
+     * Whether a recipe uses {@code stack} for something other than moving it between containers (fill and empty recipes of buckets, bottles and
+     * tanks, which machines offer for every registered fluid). Failures count as used: nothing gets hidden.
+     */
+    private static boolean usedByRecipes(IJeiRuntime runtime, net.neoforged.neoforge.fluids.FluidStack stack) {
+        try {
+            var focuses = runtime.getJeiHelpers().getFocusFactory();
+            List<List<FluidUseRule.Part>> recipes = new ArrayList<>();
+            for (var role : new RecipeIngredientRole[] {RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT}) {
+                var focus = focuses.createFocus(role, NeoForgeTypes.FLUID_STACK, stack);
+                List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories;
+                try (var found = runtime.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get()) {
+                    categories = found.toList();
+                }
+                for (var category : categories) collectParts(runtime, category, focus, stack, recipes);
+            }
+            return FluidUseRule.usedBeyondContainerMoves(recipes);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("JEI recipe lookup for a placeholder fluid failed: {}", e.toString());
+            return true;
+        }
+    }
+
+    private static <T> void collectParts(IJeiRuntime runtime, mezz.jei.api.recipe.category.IRecipeCategory<T> category,
+            mezz.jei.api.recipe.IFocus<?> focus, net.neoforged.neoforge.fluids.FluidStack placeholder, List<List<FluidUseRule.Part>> out) {
+        try (var recipes = runtime.getRecipeManager().createRecipeLookup(category.getRecipeType()).limitFocus(List.of(focus)).get()) {
+            for (T recipe : (Iterable<T>) recipes::iterator) {
+                var supplier = runtime.getRecipeManager().getRecipeIngredients(category, recipe);
+                List<FluidUseRule.Part> parts = new ArrayList<>();
+                for (var role : new RecipeIngredientRole[] {RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT}) {
+                    for (var ingredient : supplier.getIngredients(role)) parts.add(partOf(ingredient, placeholder));
+                }
+                out.add(parts);
+            }
+        }
+    }
+
+    private static FluidUseRule.Part partOf(mezz.jei.api.ingredients.ITypedIngredient<?> ingredient, net.neoforged.neoforge.fluids.FluidStack placeholder) {
+        Object value = ingredient.getIngredient();
+        if (value instanceof net.neoforged.neoforge.fluids.FluidStack fluid) {
+            return fluid.getFluid() == placeholder.getFluid() ? FluidUseRule.Part.SAME_FLUID : FluidUseRule.Part.OTHER;
+        }
+        if (value instanceof net.minecraft.world.item.ItemStack item && !item.isEmpty()
+                && item.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null) {
+            return FluidUseRule.Part.CONTAINER;
+        }
+        return FluidUseRule.Part.OTHER;
+    }
+
+    /**
      * The modern stacks a hidden 1.12 stack stands for. JEI 1.12 hid exactly that subtype, or every subtype for the wildcard metadata; a subtype
      * that has no modern item of its own (never listed, so never shown) hides nothing, where converting it would hide the item's base variant
      * (a mod hiding its unused metadata 4 hid the first variant the players need).
@@ -707,7 +756,16 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s && !s.isEmpty()) items.addAll(hiddenStacks(s));
             else if (o instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack f) fluids.add(FluidBridge1122.toModern(f));
         }
-        fluids.addAll(untaggedStackDependentFluids());
+        for (var placeholder : untaggedStackDependentFluids()) {
+            // JEI's hiding is global: a hidden ingredient also leaves every recipe slot it sits in, and takes the matching entries of the index-linked
+            // slots with it (the Fluid Transposer's bottle fills lost their potion entry, #311). Only a placeholder no recipe uses is hidden, and its
+            // bucket with it, so the fluid and its bucket follow one rule. The bare stack has a subtype of its own
+            // (LegacyConnectorJeiPlugin.fluidSubtype): without it its uid is the fluid, which JEI also matches as the grouping uid of every tagged stack.
+            if (usedByRecipes(runtime, placeholder)) continue;
+            fluids.add(placeholder);
+            var bucket = placeholder.getFluid().getBucket();
+            if (bucket != net.minecraft.world.item.Items.AIR) items.add(new net.minecraft.world.item.ItemStack(bucket));
+        }
         try {
             if (!items.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, items);
             if (!fluids.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(NeoForgeTypes.FLUID_STACK, fluids);

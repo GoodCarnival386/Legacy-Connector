@@ -27,4 +27,9 @@ public enum SkeletonType {
         for (SkeletonType t : values()) if (t.id == id) return t;
         return NORMAL;
     }
+
+    public static SkeletonType getByOrdinal(int ordinal) {
+        SkeletonType[] all = values();
+        return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NORMAL;
+    }
 }

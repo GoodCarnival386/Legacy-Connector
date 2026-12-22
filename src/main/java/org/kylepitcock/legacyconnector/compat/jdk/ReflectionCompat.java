@@ -881,6 +881,10 @@ public final class ReflectionCompat {
     }
 
     public static Object get(Field field, Object target) throws IllegalAccessException {
+        if (target == null && field.getType() == String.class && "MC_VERSION".equals(field.getName()) && isHostVersionConstant(field.getDeclaringClass())) {
+            String own = callerSourceVersion();   // javac inlined the mod's own version in its direct reads: a reflective read says the same
+            if (own != null) return own;
+        }
         if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) return org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(field, target);
         java.lang.reflect.Method getter = virtualAccessor(field, false);
         if (getter != null) return invokeVirtual(getter, field, target);
@@ -890,6 +894,23 @@ public final class ReflectionCompat {
         } catch (IllegalAccessException e) {
             if (!isStaticOk(field, target)) throw e;
             return unsafeGet(field, target);
+        }
+    }
+
+    private static boolean isHostVersionConstant(Class<?> owner) {
+        String n = owner.getName();
+        return n.equals("legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader") || n.equals("legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge");
+    }
+
+    /** The Minecraft version the translated mod on top of the stack was written for (a source version hosted on 1.12.2), or null. */
+    private static String callerSourceVersion() {
+        try {
+            return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames.map(f -> f.getDeclaringClass().getModule())
+                    .filter(m -> m != null && m.isNamed() && "TRANSFORMER".equals(m.getClassLoader() == null ? null : m.getClassLoader().getName()))
+                    .map(m -> org.kylepitcock.legacyconnector.core.LegacyMods.find(m.getName()))
+                    .filter(r -> r != null).findFirst().map(r -> r.metadata != null && r.metadata.has("sourceVersion") ? r.metadata.get("sourceVersion").getAsString() : null).orElse(null));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
         }
     }
 

@@ -36,8 +36,18 @@ public class RenderPlayer extends RendererLivingEntity {
      * the modern model does not have those parts.
      */
     public static boolean mcc$partsReplaced(ModelBiped model) {
-        return model != null && (mcc$replaced(model.bipedHead) || mcc$replaced(model.bipedHeadwear) || mcc$replaced(model.bipedBody)
+        // The hat layer alone does not count: a mod that swaps only it (a suit mod's own overlay layer, FiskHeroes' ModelRendererHatLayer) keeps the
+        // stock body, and drawing such a player through the legacy renderer lost the suits (torso and arms only, wrong texture, #151)
+        return model != null && (mcc$replaced(model.bipedHead) || mcc$replaced(model.bipedBody)
                 || mcc$replaced(model.bipedRightArm) || mcc$replaced(model.bipedLeftArm) || mcc$replaced(model.bipedRightLeg) || mcc$replaced(model.bipedLeftLeg));
+    }
+
+    /**
+     * Whether a mod put a part of its own in the hat layer's place (FiskHeroes' {@code ModelRendererHatLayer}: a suit with a helmet draws a smaller hat
+     * so it does not poke through the helmet). The player stays on the modern model; the modern hat is hidden and this part drawn in its place.
+     */
+    public static boolean mcc$hatReplaced(ModelBiped model) {
+        return model != null && mcc$replaced(model.bipedHeadwear);
     }
 
     private static boolean mcc$replaced(legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer part) {

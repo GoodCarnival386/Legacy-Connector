@@ -96,7 +96,26 @@ public final class BlockBridge {
 
     public static RegistryNamespaced legacyRegistry() {
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry<Block>(name -> byName(name), o -> o instanceof Block b0 ? nameOf(b0) : null, BlockBridge::byId, o -> o instanceof Block b1 ? idOf(b1) : -1,
-                () -> all().iterator());
+                () -> all().iterator(), BlockBridge::addDirect);
+    }
+
+    /**
+     * A mod's direct {@code Block.blockRegistry.addObject(id, name, block)} (MCreator mods) of a block nothing registered yet: registered as through
+     * GameRegistry.registerBlock, an unprefixed name under the active mod's id. False for what stays the registry's own default (a swap of a held entry).
+     */
+    static synchronized boolean addDirect(String name, Object obj) {
+        if (!(obj instanceof Block block) || name == null || nameOf(block) != null) return false;
+        int colon = name.indexOf(':');
+        String domain = colon < 0 ? null : name.substring(0, colon);
+        if (domain != null && domain.equals("minecraft")) return false;
+        if (domain == null && (LegacyModContainer1710.active() == null || byName("minecraft:" + name) != null)) return false; // a vanilla name is a swap
+        try {
+            register(block, ItemBlock.class, name.substring(colon + 1), domain, new Object[0]);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Could not register {} written directly to the block registry: {}", name, e.toString());
+            return false;
+        }
     }
 
     /**
@@ -1386,6 +1405,10 @@ public final class BlockBridge {
     private static int vanillaMeta(BlockState state) {
         Block wrapper = rawLegacyBlock(state);
         if (wrapper.mcc$vanilla == null || wrapper.mcc$vanilla.legacyId() < 0) return 0;
+        // a chest (single, or either half of a pair) has no state table: its metadata is the facing, 2 north, 3 south, 4 west, 5 east, as in 1.7.10
+        if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock && state.hasProperty(net.minecraft.world.level.block.ChestBlock.FACING)) {
+            return state.getValue(net.minecraft.world.level.block.ChestBlock.FACING).get3DDataValue();
+        }
         // nearest: a state 1.7.10 never had as such (a lower door half hinged right, a waterlogged stair) reads as the legacy state
         // sharing most of its properties, not as the block's first metadata (a door's facing would read as east)
         int key = VanillaFlattening.nearestLegacyKey(state);

@@ -70,8 +70,21 @@ First run: Craftable Creatures failed in init (`VillagerRegistry.getRegistry()` 
 `IFluidHandler`, `IFluidContainerItem` and `FluidContainerRegistry` too (a tile entity that implements the old handler answers the fluid capability through `OldFluidHandlers1122`). After that no mod fails.
 Not tested in a game client.
 
+### Second server set (suite `mc194b`, 2026-12-21)
+
+26 more jars (ActuallyAdditions, BloodMagic, Guide-API, Quark, DragonMounts, EnchantingPlus, ExtremeReactors, zerocore, refinedstorage, RFTools + RFTools Dimensions + McJtyLib,
+StorageDrawers, Teletubbies, weaponmod, Reforged, immcraft, Translocators, ChickenChunks, notenoughwands, VillageNames, ToughAsNails, ...): 0 mods failed,
+490 blocks, 1570 items, 45 entities, 711 of 714 items placed. Not tried in a game client. Defects this set found and the generic fixes: old `SoundEvent.registerSound(String)` (by reflection),
+`PersistentRegistryManager.createRegistry` (the registry is also an `IForgeRegistry`), `IMCMessage.getFunctionValue` with Guava `Optional`/`Function` (call redirect), `ShapelessRecipes.recipeItems`
+as `List<ItemStack>` (member forward), bone meal during chunk generation (grows through the generation region), a reflective `Loader.MC_VERSION` read answers the calling mod's own version,
+array-returning `IRecipe.getRemainingItems` overrides (return conversion). CodeChickenCore logs "Failed to inject MCPDeobfuscation Transformer": harmless (the layer runs no LaunchClassLoader transformers; that one only patches vanilla classes in a dev environment).
+
 ## Testing
 
 Jars in `run-subtest/mods/1.9.4/` (test jars: `test-mods-194/1.9.4/`, gitignored; `python tools/compat/fetch_probe_mods.py 1.9.4 test-mods-194/1.9.4`), suite
 `tools/dev/verify.sh mc194`, offline probe `python tools/compat/probe.py test-mods-194/1.9.4 --mc 1.9.4 --dry-run` (keep the jars in a folder named `1.9.4`, or the probe
 only takes the ones that declare 1.9). The weekly `probe.yml` run includes 1.9.4 with the other alpha versions.
+
+## Coremods of source versions (issue 704)
+
+A coremod of a source version hosted as 1.12.2 (1.8.9 to 1.11.2) is told `runtimeDeobfuscationEnabled = false` (`LegacyCoreModTransformers.obfuscatedNames`), so it writes MCP names. Before, it wrote its own version's notch names (Render Player API 1.9.4: `buh.a(Lbtv;)Z`, RenderPlayer.addLayer) and the loader read them with the 1.12.2 notch table (`buh` is ParticleTotem there): the generated `RenderPlayer.realAddLayer` failed verification when the world loaded. Server run `rpapi194` (Render Player API Core + MrCrayfish Skateboarding): 0 failed mods, no ParticleTotem synthesized any more. Not tried in a client. Limits: the scan of the vanilla classes shows the 1.12.2 classes in SRG names, so hooks such as Render Player API's own hook places into the renderer are not matched or replayed for these versions (only its added methods, which the shim class gets); a coremod that hardcodes notch names regardless of the flag is still not translated.

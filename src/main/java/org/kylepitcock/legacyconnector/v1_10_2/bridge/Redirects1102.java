@@ -117,7 +117,7 @@ public final class Redirects1102 {
     /** A call {@code item.getSubItems(item, tab, list)} on a shim item: 1.11 dropped the item argument and wants a NonNullList. */
     public static void callSubItems(Object item, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
         NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
-        ((Item) item).getSubItems(tab, target);
+        ((Item) item).mcc$subItemsAnyTab(tab, target);
         if (target != list) list.addAll(target);
     }
 
@@ -221,5 +221,23 @@ public final class Redirects1102 {
     }
 
     public static void setElder(Object guardian, boolean elder) {
+    }
+
+    // ------------------------------------------------------------------ banners
+
+    /** {@code EnumBannerPattern.getPatternID()}: the short pattern hash, 1.11's {@code BannerPattern.getHashname()}. */
+    public static String bannerPatternId(Object pattern) {
+        return ((legacyconnector.v1_12_2.net.minecraft.tileentity.BannerPattern) pattern).getHashname();
+    }
+
+    /** {@code banner.setItemValues(stack)}: the 1.10 form without the "is the item a pattern" flag. */
+    public static void bannerSetItemValues(Object banner, ItemStack stack) {
+        ((legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner) banner).setItemValues(stack, false);
+    }
+
+    /** {@code TileEntityBanner.setBaseColorAndPatterns(tag, baseColor, patterns)}: writes the banner NBT (Base, Patterns). */
+    public static void setBaseColorAndPatterns(NBTTagCompound tag, int baseColor, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList patterns) {
+        tag.setInteger("Base", baseColor);
+        if (patterns != null) tag.setTag("Patterns", patterns);
     }
 }

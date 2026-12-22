@@ -83,8 +83,45 @@ public final class HolderCompat {
             var key = registry.getResourceKey(value);
             if (key.isPresent()) return registry.getHolderOrThrow(key.get());
         }
+        // a data-driven registry of the current world (wolf variants, banner patterns, trim materials: static registries in 1.20.1, loaded from the data
+        // pack in 1.21.1): the holder of the world's own entry, so what the method stores can be saved and sent
+        Holder<?> dynamic = dynamicHolder(value);
+        if (dynamic != null) return dynamic;
         return Holder.direct(value);
     }
+
+    /** The holder of {@code value} in a data-driven registry of the current registry access, or null (no world, or no registry holds it). */
+    @SuppressWarnings("unchecked")
+    private static Holder<?> dynamicHolder(Object value) {
+        try {
+            net.minecraft.core.RegistryAccess access = MigrateContext.registries();
+            if (access == null) return null;
+            ResourceKey<? extends net.minecraft.core.Registry<?>> known = DYNAMIC_REGISTRY_OF.get(value.getClass());
+            if (known != null) {
+                var r = access.registry((ResourceKey<? extends net.minecraft.core.Registry<Object>>) known);
+                if (r.isPresent()) {
+                    var key = r.get().getResourceKey(value);
+                    if (key.isPresent()) return r.get().getHolderOrThrow(key.get());
+                }
+                return null;
+            }
+            var it = access.registries().iterator();
+            while (it.hasNext()) {
+                var entry = it.next();
+                net.minecraft.core.Registry<Object> reg = (net.minecraft.core.Registry<Object>) entry.value();
+                var key = reg.getResourceKey(value);
+                if (key.isPresent()) {
+                    DYNAMIC_REGISTRY_OF.put(value.getClass(), entry.key());
+                    return reg.getHolderOrThrow(key.get());
+                }
+            }
+        } catch (RuntimeException e) {
+            // no world yet: the direct holder below
+        }
+        return null;
+    }
+
+    private static final java.util.Map<Class<?>, ResourceKey<? extends net.minecraft.core.Registry<?>>> DYNAMIC_REGISTRY_OF = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.util.Map<Class<?>, net.minecraft.core.Registry<Object>> REGISTRY_OF = new java.util.concurrent.ConcurrentHashMap<>();
 

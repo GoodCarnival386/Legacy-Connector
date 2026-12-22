@@ -25,6 +25,12 @@ TOLERANCES = {"entities_alive": 0.10}
 # a drop of this many (or fewer) is never a regression: the entity self test places the types at random spots, and a mod's explosive
 # entity (Tinkers' slime explosive, a landmine) kills whichever neighbour happens to stand next to it
 ABS_SLACK = {"entities_alive": 1}
+# per-suite absolute slack (suite -> metric -> slack, replaces ABS_SLACK when larger); the global slack and the baseline numbers stay untouched.
+# smoke-small1122: 16..19 alive of 42 in identical runs (measured 19 on master 9d9a52619, 18 on c7fd30f61, 16 by the lead): quark:arrow_explosive
+# kills neighbours (quark:foxhound, quark:stoneling "KILLED, damage explosion") and botania:vine_ball discards itself when it finds no target.
+# tc4 has the same kind of noise (33..35 alive of 50: eldritch crab, firebat, mind spider, tiny taintacle "KILLED, damage mob" by neighbouring
+# hostile mobs) but keeps a floor in its baseline (entities_alive_min 31), which already covers it. entities_failed / entities_not_spawned stay strict.
+SUITE_SLACK = {"smoke-small1122": {"entities_alive": 3}}
 # a suite whose count spreads more than that between identical runs (projectiles that may or may not hit the arena wall, mobs that may or may
 # not kill a neighbour) keeps a floor in its baseline: "<metric>_min", the lowest count of several runs. With a floor only a count below it
 # is a regression, and "--update" keeps the floor (one run cannot measure a spread)
@@ -176,7 +182,7 @@ def unstable_metrics(suite, suites_dir=None):
     return out
 
 
-def compare(baseline, metrics, unstable=()):
+def compare(baseline, metrics, unstable=(), suite=None):
     """baseline: {metric: value} or None. Returns (status, [regression strings]). Metrics in unstable are not compared."""
     if unstable:
         baseline = None if baseline is None else {k: v for k, v in baseline.items() if k not in unstable}
@@ -203,7 +209,7 @@ def compare(baseline, metrics, unstable=()):
             if v < baseline[k + "_min"]:
                 regs.append("%s: floor %s (baseline %s), measured %s" % (k, baseline[k + "_min"], b, v))
             continue
-        if v < b * (1 - TOLERANCES.get(k, TOLERANCE)) and b - v > ABS_SLACK.get(k, 0):
+        if v < b * (1 - TOLERANCES.get(k, TOLERANCE)) and b - v > max(ABS_SLACK.get(k, 0), SUITE_SLACK.get(suite, {}).get(k, 0)):
             regs.append("%s: baseline %s, measured %s" % (k, b, v))
     return ("FAIL" if regs else "PASS"), regs
 
@@ -291,7 +297,7 @@ def main(argv):
         return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
-        status, regs = compare(base, load(argv[4], {}), unstable_metrics(argv[3]))
+        status, regs = compare(base, load(argv[4], {}), unstable_metrics(argv[3]), argv[3])
         print(json.dumps({"status": status, "regressions": regs}))
         return 0
     if len(argv) >= 6 and argv[1] == "result-write":
@@ -348,7 +354,7 @@ def main(argv):
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})
                 continue
             unstable = unstable_metrics(r["suite"])
-            status, regs = compare(base.get(r["suite"]), r["metrics"], unstable)
+            status, regs = compare(base.get(r["suite"]), r["metrics"], unstable, r["suite"])
             if r.get("note"):
                 regs = regs + [r["note"]]
                 status = "FAIL"

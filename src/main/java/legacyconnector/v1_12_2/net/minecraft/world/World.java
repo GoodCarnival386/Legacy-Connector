@@ -924,31 +924,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * to the same facing as 1.12 did. Structures that place double chests block by block get one double chest, not two single ones.
      */
     private BlockState joinChest(net.minecraft.core.BlockPos p, BlockState state, int flags) {
-        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)
-                || !state.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
-                || state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-            return state;
-        }
-        var facing = state.getValue(net.minecraft.world.level.block.ChestBlock.FACING);
-        for (var side : new net.minecraft.core.Direction[] {facing.getClockWise(), facing.getCounterClockWise()}) {
-            var np = p.relative(side);
-            if (outsideRegion(np)) continue;
-            BlockState n = acc().getBlockState(np);
-            if (n.getBlock() != state.getBlock() || !n.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
-                    || n.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE
-                    || n.getValue(net.minecraft.world.level.block.ChestBlock.FACING).getAxis() == side.getAxis()) {
-                continue;
-            }
-            // LEFT: the partner is at facing's clockwise side (ChestBlock.getConnectedDirection)
-            var mine = side == facing.getClockWise() ? net.minecraft.world.level.block.state.properties.ChestType.LEFT
-                    : net.minecraft.world.level.block.state.properties.ChestType.RIGHT;
-            BlockState partner = n.setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
-                    .setValue(net.minecraft.world.level.block.ChestBlock.TYPE, mine.getOpposite());
-            if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(np, partner, 2);
-            else acc().setBlock(np, partner, flags & ~1);
-            return state.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, mine);
-        }
-        return state;
+        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
+        var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(p, state, q -> outsideRegion(q) ? null : acc().getBlockState(q));
+        if (joined == null) return state;
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(joined.partnerPos(), joined.partner(), 2);
+        else acc().setBlock(joined.partnerPos(), joined.partner(), (flags & ~1) | 2 | 16);
+        return joined.self();
     }
 
     /**

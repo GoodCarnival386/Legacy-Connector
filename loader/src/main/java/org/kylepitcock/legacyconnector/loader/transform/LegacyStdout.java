@@ -19,11 +19,6 @@ import org.apache.logging.log4j.Logger;
  * wrapper) is recognised by its caller and passed straight through. Logging its output again would send every event back into the
  * same appender, which log4j drops as a recursive call: from then on the console, and a launcher's log view, showed only the
  * STDOUT and STDERR lines. Lines this wrapper logs itself pass through by the re-entrancy guard.
- *
- * <p>A finished line is logged after the stream's own lock is released, never inside it. A console appender holds its own lock
- * while it writes to this stream (TerminalConsoleAppender's class monitor), so logging under the stream's lock took the two locks in
- * the opposite order: a thread printing and a thread logging at the same time (parallel mod construction) hung the game for good
- * (KyleBeep/Legacy-Connector#698).
  */
 final class LegacyStdout {
     private static boolean installed;
@@ -45,89 +40,62 @@ final class LegacyStdout {
 
     /** A stream that logs each complete line to {@code logger} and writes appender output straight to {@code original}. */
     static PrintStream wrap(PrintStream original, Logger logger, boolean error) {
-        return new LoggingStream(new LineLogger(original, logger, error));
+        return new LockFreePrintStream(new LineLogger(original, logger, error));
     }
 
     /**
-     * Every write and print goes through the stream as before (a subclass of PrintStream locks on itself); the lines it finished are
-     * logged once this thread no longer holds that lock (the outermost call, when the caller synchronized on the stream itself).
+     * A PrintStream that never holds a monitor while it calls into the logger. {@link PrintStream}'s own methods synchronize on the
+     * stream and then call {@code write}: {@code println} held the stream's lock across {@code Logger.info}, while log4j's
+     * TerminalConsoleAppender (holding its class monitor) writes to {@code System.out}, this very stream, and waited for that lock:
+     * a deadlock between any two threads printing and logging at once (issue 698). Every output method here encodes and goes straight
+     * to the per-thread line buffer of {@link LineLogger}, which needs no lock.
      */
-    private static final class LoggingStream extends PrintStream {
-        private final LineLogger lines;
+    private static final class LockFreePrintStream extends PrintStream {
+        private final LineLogger sink;
 
-        LoggingStream(LineLogger lines) {
-            super(lines, true, StandardCharsets.UTF_8);
-            this.lines = lines;
+        LockFreePrintStream(LineLogger sink) {
+            super(sink, true, StandardCharsets.UTF_8);
+            this.sink = sink;
         }
 
-        private void logLines() {
-            if (!Thread.holdsLock(this)) lines.logPending();
+        private void emit(String s) {
+            byte[] bytes = s.getBytes(StandardCharsets.UTF_8);
+            sink.write(bytes, 0, bytes.length);
         }
 
-        @Override public void write(int b) { super.write(b); logLines(); }
-        @Override public void write(byte[] buf, int off, int len) { super.write(buf, off, len); logLines(); }
-        @Override public void write(byte[] buf) throws java.io.IOException { super.write(buf); logLines(); }
-        @Override public void writeBytes(byte[] buf) { super.writeBytes(buf); logLines(); }
-        @Override public void print(boolean b) { super.print(b); logLines(); }
-        @Override public void print(char c) { super.print(c); logLines(); }
-        @Override public void print(int i) { super.print(i); logLines(); }
-        @Override public void print(long l) { super.print(l); logLines(); }
-        @Override public void print(float f) { super.print(f); logLines(); }
-        @Override public void print(double d) { super.print(d); logLines(); }
-        @Override public void print(char[] s) { super.print(s); logLines(); }
-        @Override public void print(String s) { super.print(s); logLines(); }
-        @Override public void print(Object obj) { super.print(obj); logLines(); }
-        @Override public void println() { super.println(); logLines(); }
-        @Override public void println(boolean x) { super.println(x); logLines(); }
-        @Override public void println(char x) { super.println(x); logLines(); }
-        @Override public void println(int x) { super.println(x); logLines(); }
-        @Override public void println(long x) { super.println(x); logLines(); }
-        @Override public void println(float x) { super.println(x); logLines(); }
-        @Override public void println(double x) { super.println(x); logLines(); }
-        @Override public void println(char[] x) { super.println(x); logLines(); }
-        @Override public void println(String x) { super.println(x); logLines(); }
-        @Override public void println(Object x) { super.println(x); logLines(); }
-
-        @Override
-        public PrintStream format(String format, Object... args) {
-            super.format(format, args);
-            logLines();
-            return this;
-        }
-
-        @Override
-        public PrintStream format(java.util.Locale l, String format, Object... args) {
-            super.format(l, format, args);
-            logLines();
-            return this;
-        }
-
-        @Override
-        public PrintStream append(CharSequence csq) {
-            super.append(csq);
-            logLines();
-            return this;
-        }
-
-        @Override
-        public PrintStream append(CharSequence csq, int start, int end) {
-            super.append(csq, start, end);
-            logLines();
-            return this;
-        }
-
-        @Override
-        public PrintStream append(char c) {
-            super.append(c);
-            logLines();
-            return this;
-        }
-
-        @Override
-        public void flush() {
-            super.flush();
-            logLines();
-        }
+        @Override public void write(int b) { sink.write(b); }
+        @Override public void write(byte[] b, int off, int len) { sink.write(b, off, len); }
+        @Override public void write(byte[] b) { sink.write(b, 0, b.length); }
+        @Override public void writeBytes(byte[] b) { sink.write(b, 0, b.length); }
+        @Override public void flush() { sink.flush(); }
+        @Override public void close() { sink.flush(); }
+        @Override public boolean checkError() { return false; }
+        @Override public void print(boolean b) { emit(String.valueOf(b)); }
+        @Override public void print(char c) { emit(String.valueOf(c)); }
+        @Override public void print(int i) { emit(String.valueOf(i)); }
+        @Override public void print(long l) { emit(String.valueOf(l)); }
+        @Override public void print(float f) { emit(String.valueOf(f)); }
+        @Override public void print(double d) { emit(String.valueOf(d)); }
+        @Override public void print(char[] s) { emit(new String(s)); }
+        @Override public void print(String s) { emit(String.valueOf(s)); }
+        @Override public void print(Object o) { emit(String.valueOf(o)); }
+        @Override public void println() { emit(System.lineSeparator()); }
+        @Override public void println(boolean x) { emit(x + System.lineSeparator()); }
+        @Override public void println(char x) { emit(x + System.lineSeparator()); }
+        @Override public void println(int x) { emit(x + System.lineSeparator()); }
+        @Override public void println(long x) { emit(x + System.lineSeparator()); }
+        @Override public void println(float x) { emit(x + System.lineSeparator()); }
+        @Override public void println(double x) { emit(x + System.lineSeparator()); }
+        @Override public void println(char[] x) { emit(new String(x) + System.lineSeparator()); }
+        @Override public void println(String x) { emit(x + System.lineSeparator()); }
+        @Override public void println(Object x) { emit(String.valueOf(x) + System.lineSeparator()); }
+        @Override public PrintStream printf(String f, Object... a) { emit(String.format(f, a)); return this; }
+        @Override public PrintStream printf(java.util.Locale l, String f, Object... a) { emit(String.format(l, f, a)); return this; }
+        @Override public PrintStream format(String f, Object... a) { emit(String.format(f, a)); return this; }
+        @Override public PrintStream format(java.util.Locale l, String f, Object... a) { emit(String.format(l, f, a)); return this; }
+        @Override public PrintStream append(CharSequence c) { emit(String.valueOf(c)); return this; }
+        @Override public PrintStream append(CharSequence c, int start, int end) { emit(String.valueOf(c).substring(start, end)); return this; }
+        @Override public PrintStream append(char c) { emit(String.valueOf(c)); return this; }
     }
 
     /** Collects bytes into lines and logs each complete line; passes everything through while a log call of this thread is under way. */
@@ -140,8 +108,6 @@ final class LegacyStdout {
         private final Logger logger;
         private final boolean error;
         private final ThreadLocal<ByteArrayOutputStream> line = ThreadLocal.withInitial(ByteArrayOutputStream::new);
-        /** Lines this thread finished inside the stream's lock, logged once it is released. */
-        private final ThreadLocal<java.util.ArrayDeque<String>> pending = ThreadLocal.withInitial(java.util.ArrayDeque::new);
 
         LineLogger(PrintStream original, Logger logger, boolean error) {
             this.original = original;
@@ -151,6 +117,10 @@ final class LegacyStdout {
 
         @Override
         public void write(int b) {
+            writeLine(b);
+        }
+
+        private void writeLine(int b) {
             if (LOGGING.get()[0] || (line.get().size() == 0 && fromAppender())) {
                 original.write(b);
                 return;
@@ -168,7 +138,7 @@ final class LegacyStdout {
                 original.write(b, off, len);
                 return;
             }
-            for (int i = off; i < off + len; i++) write(b[i]);
+            for (int i = off; i < off + len; i++) writeLine(b[i]);
         }
 
         /** Whether a log4j appender is writing (one that took this wrapper for the console). */
@@ -181,25 +151,13 @@ final class LegacyStdout {
             String text = buffer.toString(StandardCharsets.UTF_8);
             buffer.reset();
             if (text.endsWith("\r")) text = text.substring(0, text.length() - 1);
-            pending.get().add(text);
-        }
-
-        /** Logs the lines this thread finished; called outside the stream's lock. */
-        void logPending() {
-            java.util.ArrayDeque<String> lines = pending.get();
-            if (lines.isEmpty()) return;
             boolean[] busy = LOGGING.get();
-            if (busy[0]) return; // a line being logged printed again: the outer call logs the rest
             busy[0] = true;
             try {
-                for (String text; (text = lines.poll()) != null; ) {
-                    try {
-                        if (error) logger.error(text);
-                        else logger.info(text);
-                    } catch (RuntimeException | LinkageError e) {
-                        original.println(text);
-                    }
-                }
+                if (error) logger.error(text);
+                else logger.info(text);
+            } catch (RuntimeException | LinkageError e) {
+                original.println(text);
             } finally {
                 busy[0] = false;
             }

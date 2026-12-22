@@ -53,6 +53,7 @@ MANUAL = {
     M + "world/gen/ChunkProviderDebug": M + "world/gen/ChunkGeneratorDebug",
     M + "client/particle/EffectRenderer": M + "client/particle/ParticleManager",
     M + "client/particle/EntityFX": M + "client/particle/Particle",
+    M + "block/Block$SoundType": M + "block/SoundType",
     M + "client/renderer/entity/RendererLivingEntity": M + "client/renderer/entity/RenderLivingBase",
     M + "inventory/ICrafting": M + "inventory/IContainerListener",
     M + "server/management/ItemInWorldManager": M + "server/management/PlayerInteractionManager",
@@ -107,12 +108,22 @@ MANUAL = {
     "net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks",
     "net/minecraftforge/fml/common/gameevent/PlayerEvent": "net/minecraftforge/fml/common/gameevent/PlayerEvent",
 }
+# particles whose 1.9 name is not Entity<X>FX -> Particle<X> (their inner factories follow the outer class)
+P = M + "client/particle/"
+PARTICLES = {P + a: P + b for a, b in {
+    "EntityAuraFX": "ParticleSuspendedTown", "EntityCrit2FX": "ParticleCrit", "EntityDropParticleFX": "ParticleDrip",
+    "EntityEnchantmentTableParticleFX": "ParticleEnchantmentTable", "EntityExplodeFX": "ParticleExplosion", "EntityFirework": "ParticleFirework",
+    "EntityFishWakeFX": "ParticleWaterWake", "EntityHugeExplodeFX": "ParticleExplosionHuge", "EntityLargeExplodeFX": "ParticleExplosionLarge",
+    "EntityParticleEmitter": "ParticleEmitter", "EntityPickupFX": "ParticleItemPickup", "EntityReddustFX": "ParticleRedstone",
+    "EntitySmokeFX": "ParticleSmokeNormal", "EntitySpellParticleFX": "ParticleSpell", "MobAppearance": "ParticleMobAppearance"}.items()}
+MANUAL.update({P + "EntityFirework$SparkFX": P + "ParticleFirework$Spark", P + "EntityFirework$OverlayFX": P + "ParticleFirework$Overlay",
+               P + "EntityFirework$StarterFX": P + "ParticleFirework$Starter"})
 # 1.8.9 classes whose 1.12.2 equivalents do not exist (removed or reshaped): never paired by simple name, left to the shim and the synthesizer
 NO_PAIR = {M + "util/MathHelper$1", "net/minecraftforge/fml/common/event/FMLMissingMappingsEvent"}
 
 PACKET = re.compile(r"^(net/minecraft/network/(?:play|login|handshake|status)/(?:server|client))/([SC])[0-9A-F]{2}Packet(\w+?)(\$.*)?$")
 BIOME = re.compile(r"^(net/minecraft/world/biome)/BiomeGen(\w+)$")
-FX = re.compile(r"^(net/minecraft/client/particle)/Entity(\w+?)FX$")
+FX = re.compile(r"^(net/minecraft/client/particle)/Entity(\w+?)FX(\$.*)?$")
 PREFIXES = ("net/minecraft/", "net/minecraftforge/")
 
 
@@ -236,9 +247,12 @@ def main():
             elif BIOME.match(c):
                 m = BIOME.match(c)
                 t = f"{m.group(1)}/Biome{m.group(2)}"
+            elif c.partition("$")[0] in PARTICLES:
+                outer, sep, inner = c.partition("$")
+                t = PARTICLES[outer] + sep + inner
             elif FX.match(c):
                 m = FX.match(c)
-                t = f"{m.group(1)}/Particle{m.group(2)}"
+                t = f"{m.group(1)}/Particle{m.group(2)}{m.group(3) or ''}"
             if t is None or t not in shim:
                 outer, _, inner = c.partition("$")
                 cands = by_simple.get(outer.rsplit("/", 1)[-1], [])

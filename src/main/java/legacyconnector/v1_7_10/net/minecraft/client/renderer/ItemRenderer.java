@@ -65,6 +65,13 @@ public class ItemRenderer {
         if (held.isEmpty()) itemToRender = null;
         else if (itemToRender == null || itemToRender.mcc$modern() != held) itemToRender = ItemStack.mcc$wrap(held);
         equippedItemSlot = player.getInventory().selected;
+        // 1.7.10's updateEquippedItem moved the raise animation here every tick; the modern hand renderer owns it now, so the legacy fields follow it
+        // (coremod accessors read them: FiskHeroes' getEquippedProgressSH for its offhand hand animation read a constant 1.0)
+        var hand = Minecraft.getInstance().gameRenderer == null ? null : Minecraft.getInstance().gameRenderer.itemInHandRenderer;
+        if (hand != null) {
+            equippedProgress = hand.mainHandHeight;
+            prevEquippedProgress = hand.oMainHandHeight;
+        }
         mcc$lastSyncedItem = itemToRender;
     }
 

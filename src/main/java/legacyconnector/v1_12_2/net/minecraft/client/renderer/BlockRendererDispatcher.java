@@ -89,6 +89,11 @@ public class BlockRendererDispatcher {
         return blockModelRenderer;
     }
 
+    /** 1.8: the model of a state at a position (the 1.8 blocks' state is already the actual one). */
+    public IBakedModel getModelFromBlockState(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return getModelForState(state);
+    }
+
     public IBakedModel getModelForState(IBlockState state) {
         return blockModelShapes.getModelForState(state);
     }

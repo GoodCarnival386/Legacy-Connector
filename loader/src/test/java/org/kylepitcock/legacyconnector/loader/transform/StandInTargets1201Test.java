@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /** Mixins into a class the layer hosts with its own stand-in apply there when the stand-in declares every member they reach. */
@@ -59,6 +60,34 @@ class StandInTargets1201Test implements Opcodes {
         method(variable, ACC_PRIVATE | ACC_STATIC, "hide", "(Ljava/util/List;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;",
                 "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "method", List.of("addPotionTooltip"));
         assertNull(StandInTargets1201.unmet(variable, MIG + "LegacyPotionUtils", null));
+    }
+
+    @Test
+    void injectionIntoThePotionColourAppliesToTheStandInsStaticCopy() {
+        // PotionUtils is the layer's stand-in: a library's @Inject into the static getColor(Collection) selected by its 1.20.1 owner and descriptor applies to the
+        // stand-in's own static method (a mixin target that is a stand-in, not a vanilla class)
+        ClassNode color = mixin("java/lang/Object", ACC_PUBLIC);
+        method(color, ACC_PRIVATE | ACC_STATIC, "ac_getColor", "(Ljava/util/Collection;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V",
+                "Lorg/spongepowered/asm/mixin/injection/Inject;", "method", List.of("Lnet/minecraft/world/item/alchemy/PotionUtils;getColor(Ljava/util/Collection;)I"));
+        assertNull(StandInTargets1201.unmet(color, MIG + "LegacyPotionUtils", null));
+    }
+
+    @Test
+    void enumExtensionMixinAppliesToTheMapDecorationTypeStandIn() {
+        // the 1.20.1 idiom that adds an enum constant (Alex's Caves' MapDecoration.Type mixin): a shadowed $VALUES and a constructor invoker that takes the
+        // enum's name and ordinal first; both are members of the stand-in enum (its compiler-made $VALUES, and the constructor of the 1.20.1 shape)
+        String type = MIG + "LegacyMapDecorationType";
+        ClassNode ext = mixin("java/lang/Object", ACC_PUBLIC);
+        FieldNode values = new FieldNode(ACC_PRIVATE | ACC_STATIC, "$VALUES", "[L" + type + ";", null, null);
+        values.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        ext.fields.add(values);
+        method(ext, ACC_PUBLIC | ACC_STATIC, "create", "(Ljava/lang/String;IZIZ)L" + type + ";", "Lorg/spongepowered/asm/mixin/gen/Invoker;", "value", "<init>");
+        assertTrue(StandInTargets1201.listed(type));
+        assertNull(StandInTargets1201.unmet(ext, type, null));
+        // an invoker of a constructor shape the stand-in lacks is still named as the reason
+        ClassNode other = mixin("java/lang/Object", ACC_PUBLIC);
+        method(other, ACC_PUBLIC | ACC_STATIC, "create", "(Ljava/lang/String;IJ)L" + type + ";", "Lorg/spongepowered/asm/mixin/gen/Invoker;", "value", "<init>");
+        assertEquals("invoker create(Ljava/lang/String;IJ)L" + type + ";", StandInTargets1201.unmet(other, type, null));
     }
 
     @Test
