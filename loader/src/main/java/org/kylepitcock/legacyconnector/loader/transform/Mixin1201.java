@@ -4287,7 +4287,8 @@ final class Mixin1201 {
                         // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
                         // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
                         // "=": the method's body moved unchanged, so its locals and points are the old ones
-                        String unsafe = "=".equals(row[2]) ? null : localReach(a, m, row[2]);
+                        // "locals": the layer's method holds the old locals in the old order; its points are named as they were (the owners do not move)
+                        String unsafe = "=".equals(row[2]) || "locals".equals(row[2]) ? null : localReach(a, m, row[2]);
                         sameBody |= "=".equals(row[2]);
                         if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
                         // a row of one overload keeps its descriptor: the new owner has the method under several (1.18.2's defaultDimensions)

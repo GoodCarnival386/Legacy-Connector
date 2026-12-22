@@ -352,7 +352,7 @@ C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions	org/kylepi
 C	net/minecraft/world/level/dimension/DimensionType	defaultNetherGenerator	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultEndGenerator	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 # Advancement.Builder.fromJson (an advancement is read with a codec since 1.20.2): the layer's method with its locals, asked for every advancement read
-C	net/minecraft/advancements/Advancement$Builder	fromJson	org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201	=
+C	net/minecraft/advancements/Advancement$Builder	fromJson	org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201	locals
 # H TAB owner TAB name(old desc) TAB stand-in: a mixin with an injector of that old method moves to the layer's stand-in of the old class as a whole.
 # 1.16's end biome source (Abnormals Core places its end biomes there)
 H	net/minecraft/world/level/biome/TheEndBiomeSource	getNoiseBiome(III)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_16_5/world/EndBiomeSource1165
@@ -361,6 +361,7 @@ H	net/minecraft/world/level/biome/TheEndBiomeSource	getNoiseBiome(III)Lnet/minec
 C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin(Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minecraft/core/RegistryAccess;J)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions(Lnet/minecraft/core/RegistryAccess;JZ)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
+# localType "locals": the layer's own method holds the old locals in the old order, so a hook may capture them; its points keep the names they had.
 # localType "=": the method body moved unchanged, so captured locals and points are the old ones, and @At targets owned by the old class (its calls
 # on this) name the new class. A mixin whose other injectors stay is split: the moving injectors go into a copy (Mixin1201.splitMoved).
 # 1.20 moved the riding statistics from Player to ServerPlayer

@@ -34,12 +34,19 @@ class ReloadOrder1165Test {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    /** Not frozen registry by registry: that fails on a block another test made without registering it. */
+    private static final class Access extends RegistryAccess.ImmutableRegistryAccess implements RegistryAccess.Frozen {
+        Access(Map<? extends ResourceKey<? extends Registry<?>>, ? extends Registry<?>> all) {
+            super(all);
+        }
+    }
+
     /** The game's registries, the ones read from data packs empty: enough for the commands to be built. */
     private static RegistryAccess.Frozen registries() {
         Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new HashMap<>();
         for (Registry<?> r : BuiltInRegistries.REGISTRY) all.put(r.key(), r);
         for (var data : RegistryDataLoader.WORLDGEN_REGISTRIES) all.put(data.key(), new MappedRegistry<>(data.key(), Lifecycle.stable()).freeze());
-        return new RegistryAccess.ImmutableRegistryAccess(all).freeze();
+        return new Access(all);
     }
 
     @Test
