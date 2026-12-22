@@ -8,7 +8,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
-/** A jar whose code lists a jar through a resource's URL keeps a whole translation: the JDK opens only the one file the URL names. */
+/** A jar whose code opens a resource's URL as a file system keeps a whole translation: Paths.get(uri) sees only the one file it names. */
 class OverlayJarsListsByUrlTest {
     private static boolean keptWhole(int opcode, String owner, String method, String descriptor) {
         ClassWriter cw = new ClassWriter(0);
@@ -26,14 +26,14 @@ class OverlayJarsListsByUrlTest {
     @Test
     void listingThroughAUrlKeepsTheJarWhole() {
         String redirected = "org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles";
-        assertEquals(true, keptWhole(Opcodes.INVOKEVIRTUAL, "java/net/JarURLConnection", "getJarFile", "()Ljava/util/jar/JarFile;"));
         assertEquals(true, keptWhole(Opcodes.INVOKESTATIC, "java/nio/file/FileSystems", "getFileSystem", "(Ljava/net/URI;)Ljava/nio/file/FileSystem;"));
         assertEquals(true, keptWhole(Opcodes.INVOKESTATIC, redirected, "newFileSystem", "(Ljava/net/URI;Ljava/util/Map;)Ljava/nio/file/FileSystem;"));
     }
 
     @Test
-    void openingAnotherFileByPathDoesNot() {
+    void openingAnotherFileByPathOrTheJoinedJarDoesNot() {
         String redirected = "org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles";
+        assertEquals(false, keptWhole(Opcodes.INVOKESTATIC, redirected, "getJarFile", "(Ljava/net/JarURLConnection;)Ljava/util/jar/JarFile;"));
         assertEquals(false, keptWhole(Opcodes.INVOKESTATIC, redirected, "newFileSystem", "(Ljava/nio/file/Path;)Ljava/nio/file/FileSystem;"));
         assertEquals(false, keptWhole(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getResource", "(Ljava/lang/String;)Ljava/net/URL;"));
     }

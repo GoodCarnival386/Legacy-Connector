@@ -1265,6 +1265,21 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void theSlotOfAnEquipableIsOneOfTheSixLegacyOnes() {
+        String slot = "()Lnet/minecraft/world/entity/EquipmentSlot;", equipable = "net/minecraft/world/item/Equipable";
+        ClassNode caller = cls("test/TrimModels", "java/lang/Object");
+        MethodNode read = method(caller, ACC_PUBLIC | ACC_STATIC, "slotOf", "(L" + equipable + ";)Lnet/minecraft/world/entity/EquipmentSlot;");
+        read.instructions.add(new VarInsnNode(ALOAD, 0));
+        read.instructions.add(new MethodInsnNode(INVOKEINTERFACE, equipable, "getEquipmentSlot", slot, true));
+        read.instructions.add(new InsnNode(ARETURN));
+
+        apply(caller);
+
+        assertNull(find(read, equipable, "getEquipmentSlot"));
+        assertNotNull(find(read, MIGRATE + "Round6Compat", "legacyEquipmentSlot"));
+    }
+
+    @Test
     void equipmentSlotSwitchTablesKeepTheRuntimeEnumSize() {
         String slot = "net/minecraft/world/entity/EquipmentSlot";
         String desc = "()[L" + slot + ";";

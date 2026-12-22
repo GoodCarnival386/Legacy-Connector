@@ -1115,6 +1115,28 @@ class Mixin1201Test implements Opcodes {
     }
 
     /**
+     * 1.16.5's tag appender constructor, which a furniture mod reaches through an invoker: 1.21.1's takes another builder, so the callers go to the
+     * layer's factory instead of a mixin class Mixin refuses to load.
+     */
+    @Test
+    void tagAppenderConstructorInvokerOf1165GoesToTheLayersFactory() {
+        String appender = "net/minecraft/data/tags/TagsProvider$TagAppender";
+        ClassNode n = mixin("m/mixin/AppenderAccess", appender);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "newTagProvider", "(Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182;"
+                + "Lnet/minecraft/core/Registry;Ljava/lang/String;)L" + appender + ";", null, null);
+        create.visitInsn(ACONST_NULL);
+        create.visitInsn(ARETURN);
+        create.visitMaxs(1, 3);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.16.5"), st);
+        assertEquals(Set.of("m/mixin/AppenderAccess"), st.droppedClasses);
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182#appender", st.standIns.get("m/mixin/AppenderAccess.newTagProvider" + create.desc));
+    }
+
+    /**
      * A 1.19.2 static constructor invoker {@code @Invoker("<init>") static DoorBlock create(Properties)}: 1.21.1 has only {@code DoorBlock(BlockSetType,
      * Properties)} and the stage C row rewrites the call in place ({@code =args}). The invoker builds the door itself with the 1.21.1 constructor, the
      * interface leaves its config, and a caller gets a private static bridge with the same body (the interface cannot be loaded).

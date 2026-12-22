@@ -223,6 +223,7 @@ public final class EntityBridge1122 {
         }
         var modern = entity.mcc$entity;
         ENTITIES.put(modern, entity);
+        org.kylepitcock.legacyconnector.core.EntityKinds.spawning(modern);
         // 1.12 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt)
         if (modern.isRemoved()) return false;
         if (level instanceof ServerLevel sl && sl.getEntity(modern.getUUID()) == modern) return true;

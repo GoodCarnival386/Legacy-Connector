@@ -104,7 +104,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         if (ownRaycast() && context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof net.minecraft.world.entity.player.Player player && level instanceof net.minecraft.world.level.Level l) {
             VoxelShape part = targetedPart(l, pos, player);
-            if (part != null) return part;
+            if (part != null) return targeted(part, l, pos, context);
         }
         // Beta's empty bucket traced with liquids on (canCollideCheck(meta, true)): a mod fluid's source is hit, its flowing parts are not
         if (context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entityContext
@@ -115,7 +115,27 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             call("canCollideCheck", () -> liquid[0] = !legacy.hasCollision(meta, false) && legacy.hasCollision(meta, true));
             if (liquid[0]) return Shapes.block();
         }
-        return queryShape(state,level,pos,false);
+        VoxelShape shape = queryShape(state,level,pos,false);
+        return level instanceof net.minecraft.world.level.Level l ? targeted(shape, l, pos, context) : shape;
+    }
+
+    /**
+     * A selection box larger than the block's cell (each block of a multi-block answers the whole one) for a player's look: the click names the cell the
+     * look meets the box in, see {@link org.kylepitcock.legacyconnector.core.WholeBox}.
+     */
+    private VoxelShape targeted(VoxelShape shape, net.minecraft.world.level.Level level, BlockPos pos, CollisionContext context) {
+        if (shape.isEmpty() || !selectedBoxOverridden() || !(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entityContext)
+                || !(entityContext.getEntity() instanceof net.minecraft.world.entity.player.Player player)) return shape;
+        var box = shape.bounds().move(pos);
+        if (!org.kylepitcock.legacyconnector.core.WholeBox.leaves(box, pos)) return shape;
+        var eye = player.getEyePosition();
+        var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange() + 1.0));
+        return org.kylepitcock.legacyconnector.core.WholeBox.target(box, pos, eye, end, met -> {
+            var other = level.getBlockState(met);
+            if (!other.is(this)) return false;
+            var its = queryShape(other, level, met, false);
+            return !its.isEmpty() && org.kylepitcock.legacyconnector.core.WholeBox.same(its.bounds().move(met), box);
+        });
     }
 
     private Boolean selectedBoxOverridden;

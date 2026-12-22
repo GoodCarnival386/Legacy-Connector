@@ -801,6 +801,12 @@ public final class Forge1201Transformer {
             return tables().renamedMember(owner, name, descriptor);
         }
 
+        /** The element of one of the game's annotations ({@code @BeforeBatch(m_177037_ = "...")}): its method by SRG id. */
+        @Override
+        public String mapAnnotationAttributeName(String descriptor, String name) {
+            return descriptor.startsWith("Lnet/minecraft/") ? srgOnly(name) : name;
+        }
+
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
             if (isForeignIsolated(owner)) return srgOnly(name);
@@ -1567,7 +1573,9 @@ public final class Forge1201Transformer {
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's subclass of a game class whose 1.16 constructor 1.17 removed extends the class below that still has it
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += SuperStandIn1165Pass.apply(node);
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {
+                    viaCalls += SuperStandIn1165Pass.apply(node, ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144));
+                }
                 // 1.16.5: a raw OpenGL call the core profile does not have and no row routes is skipped (LWJGL aborted the JVM at it)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += GlRemoved1165Pass.apply(node);
                 // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
@@ -1993,7 +2001,10 @@ public final class Forge1201Transformer {
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
-            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k)), mixinStats);
+            java.util.function.Predicate<String> inSet = k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k);
+            // "in no jar at all" only with the whole mod set at hand: a jar translated alone does not know the other jars
+            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, inSet),
+                    n -> setPeers != null && MixinMissingRefs1201.absent(n, inSet), mixinStats);
             if (missingRefs > 0) result.notes.add("Mixins: " + missingRefs + " member(s) removed because they reference a class that does not exist at run time (see mixin report lines)");
         }
         for (ClassNode node : nodes) {

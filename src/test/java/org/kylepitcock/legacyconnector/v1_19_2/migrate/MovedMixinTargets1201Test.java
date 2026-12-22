@@ -80,6 +80,11 @@ class MovedMixinTargets1201Test {
                 }
                 continue;
             }
+            // the layer's own method with the old locals in the old order: its test names them (DimensionMixins1165Test for the advancement reader)
+            if (type.equals("locals")) {
+                assertTrue(owner.startsWith("org/kylepitcock/legacyconnector/"), owner + "." + name + " is not the layer's own method");
+                continue;
+            }
             if (type.equals("-")) continue;   // no local a @ModifyVariable may reach: such mixins are left out, not retargeted
             Frame<BasicValue>[] frames = new Analyzer<>(new SimpleVerifier()).analyze(owner, m);
             // several types (Type+Type): each stored once

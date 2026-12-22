@@ -2,6 +2,10 @@
 # (the stand-ins of org/kylepitcock/legacyconnector/v1_18_2/migrate included); helpers live in that package.
 # owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
 
+# block writes: 1.19 made the client predict a click and take back what the server does not confirm; a silent write (no flag 2) of a click is sent
+net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	setBlock	(Lnet/minecraft/world/level/LevelWriter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z
+net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	setBlock	(Lnet/minecraft/world/level/LevelWriter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z
+
 # biome sources: 1.19 took the seed out of the end's source (BiomePresets1192 of stage C makes it)
 net/minecraft/world/level/biome/TheEndBiomeSource	<init>	(Lnet/minecraft/core/Registry;J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomePresets1192	theEnd	(Lnet/minecraft/core/Registry;J)Lnet/minecraft/world/level/biome/TheEndBiomeSource;
 
@@ -465,6 +469,7 @@ net/minecraft/client/gui/components/OptionsList	addSmall	(Lorg/kylepitcock/legac
 net/minecraft/client/gui/components/OptionsList	addSmall	([Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)V	org/kylepitcock/legacyconnector/v1_16_5/client/Option1165	addSmall	-
 net/minecraft/world/inventory/AbstractContainerMenu	getQuickCraftSlotCount	(Ljava/util/Set;ILnet/minecraft/world/item/ItemStack;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Menus1165	getQuickCraftSlotCount
 net/minecraft/data/recipes/ShapedRecipeBuilder	<init>	(Lnet/minecraft/world/level/ItemLike;I)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165.misc@,0,1	(Lnet/minecraft/data/recipes/RecipeCategory;Lnet/minecraft/world/level/ItemLike;I)V
+net/minecraft/data/tags/TagsProvider$TagAppender	<init>	(Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182;Lnet/minecraft/core/Registry;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/TagEntries1182	appender	(Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182;Lnet/minecraft/core/Registry;Ljava/lang/String;)Lnet/minecraft/data/tags/TagsProvider$TagAppender;
 net/minecraft/world/entity/Entity	getAllSlots	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getAllSlots
 net/minecraft/world/entity/player/Player	createPlayerUUID	(Ljava/lang/String;)Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	offlineUuid
 net/minecraft/world/item/BannerPatternItem	<init>	(Lnet/minecraft/world/level/block/entity/BannerPattern;Lnet/minecraft/world/item/Item$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BannerItems1165.patternTag@0,1	(Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V

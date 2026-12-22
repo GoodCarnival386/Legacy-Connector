@@ -66,31 +66,31 @@ public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         keys.flush(legacy);
-        guard(() -> legacy.mcc$mouseClicked((int) x, (int) y, button));
+        guard(() -> legacy.mcc$input.event(() -> legacy.mcc$mouseClicked((int) x, (int) y, button)));
         return true;
     }
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
-        guard(() -> legacy.mcc$mouseReleased((int) x, (int) y, button));
+        guard(() -> legacy.mcc$input.event(() -> legacy.mcc$mouseReleased((int) x, (int) y, button)));
         return true;
     }
 
     @Override
     public void mouseMoved(double x, double y) {
-        guard(() -> legacy.mcc$mouseMoved((int) x, (int) y));
+        guard(() -> legacy.mcc$input.event(() -> legacy.mcc$mouseMoved((int) x, (int) y)));
         super.mouseMoved(x, y);
     }
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        guard(() -> legacy.mcc$mouseDragged((int) x, (int) y));
+        guard(() -> legacy.mcc$input.event(() -> legacy.mcc$mouseDragged((int) x, (int) y)));
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        guard(() -> legacy.mcc$mouseScrolled((int) x, (int) y, scrollY));
+        guard(() -> legacy.mcc$input.event(() -> legacy.mcc$mouseScrolled((int) x, (int) y, scrollY)));
         return true;
     }
 
@@ -121,7 +121,7 @@ public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
     public void tick() {
         guard(() -> {
             keys.flush(legacy);
-            legacy.updateScreen();
+            legacy.mcc$tick(() -> net.minecraft.client.Minecraft.getInstance().screen);
         });
     }
 

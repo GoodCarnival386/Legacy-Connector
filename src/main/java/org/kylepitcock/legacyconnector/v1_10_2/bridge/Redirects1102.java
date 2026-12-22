@@ -228,16 +228,41 @@ public final class Redirects1102 {
 
     /** {@code skeleton.getSkeletonType()}: derived from the entity class. */
     public static legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType getSkeletonType(Object skeleton) {
+        var type = modernType(skeleton);
+        if (type == net.minecraft.world.entity.EntityType.WITHER_SKELETON) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER;
+        if (type == net.minecraft.world.entity.EntityType.STRAY) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.STRAY;
         if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER;
         if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityStray) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.STRAY;
         return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.NORMAL;
     }
 
-    /** {@code skeleton.setSkeletonType(type)}: an entity cannot change its class, so this does nothing (a mod spawns the right class instead). */
+    /** {@code skeleton.setSkeletonType(type)}: a vanilla skeleton becomes the modern entity of that type (a mod's own skeleton stays what it is). */
     public static void setSkeletonType(Object skeleton, legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType type) {
+        if (type == null || type == getSkeletonType(skeleton)) return;
+        become(skeleton, switch (type) {
+            case WITHER -> net.minecraft.world.entity.EntityType.WITHER_SKELETON;
+            case STRAY -> net.minecraft.world.entity.EntityType.STRAY;
+            case NORMAL -> net.minecraft.world.entity.EntityType.SKELETON;
+        });
+    }
+
+    /** The modern type of a vanilla mob (the one it is about to get when a change is pending); null for a mod's own entity. */
+    private static net.minecraft.world.entity.EntityType<?> modernType(Object legacy) {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.Entity e && e.mcc$entity != null && !e.mcc$hosted()
+                ? org.kylepitcock.legacyconnector.core.EntityKinds.typeOf(e.mcc$entity) : null;
+    }
+
+    private static void become(Object legacy, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type) {
+        if (modernType(legacy) == null) return;
+        var e = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) legacy;
+        org.kylepitcock.legacyconnector.core.EntityKinds.become(e.mcc$entity, type, fresh -> {
+            if (fresh != e.mcc$entity) org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(e, fresh);
+        });
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType getZombieType(Object zombie) {
+        if (modernType(zombie) == net.minecraft.world.entity.EntityType.HUSK) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK;
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z && z.isVillager()) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.ofProfession(z.getVillagerType());
         if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityHusk) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK;
         if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager v)
             return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.ofProfession(v.getProfession());
@@ -245,17 +270,61 @@ public final class Redirects1102 {
     }
 
     public static void setZombieType(Object zombie, legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType type) {
+        if (type == null || type == getZombieType(zombie)) return;
+        if (type.isVillager()) {
+            if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z) z.setVillagerType(type.getVillagerCareer());
+        } else {
+            become(zombie, type == legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK ? net.minecraft.world.entity.EntityType.HUSK
+                    : net.minecraft.world.entity.EntityType.ZOMBIE);
+        }
     }
 
     public static boolean isZombieVillager(Object zombie) {
-        return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager;
+        return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager
+                || zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z && z.isVillager();
     }
 
     public static boolean isElder(Object guardian) {
-        return guardian instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian;
+        return guardian instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian
+                || modernType(guardian) == net.minecraft.world.entity.EntityType.ELDER_GUARDIAN;
     }
 
     public static void setElder(Object guardian, boolean elder) {
+        if (elder != isElder(guardian)) become(guardian, elder ? net.minecraft.world.entity.EntityType.ELDER_GUARDIAN : net.minecraft.world.entity.EntityType.GUARDIAN);
+    }
+
+    /** {@code guardian.setElder()}: the client's form. */
+    public static void setElder(Object guardian) {
+        setElder(guardian, true);
+    }
+
+    /** The horses by their old number; made on use, as no static initialiser of a helper may touch a game class. */
+    private static java.util.List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.animal.horse.AbstractHorse>> horses() {
+        return java.util.List.of(net.minecraft.world.entity.EntityType.HORSE, net.minecraft.world.entity.EntityType.DONKEY,
+                net.minecraft.world.entity.EntityType.MULE, net.minecraft.world.entity.EntityType.ZOMBIE_HORSE,
+                net.minecraft.world.entity.EntityType.SKELETON_HORSE);
+    }
+
+    /** 1.8's {@code horse.getHorseType()}: 0 horse, 1 donkey (and llama), 2 mule, 3 zombie horse, 4 skeleton horse. */
+    public static int getHorseType(Object horse) {
+        var type = modernType(horse);
+        if (type == net.minecraft.world.entity.EntityType.LLAMA) return 1;
+        int known = type == null ? -1 : horses().indexOf(type);
+        return Math.max(known, 0);
+    }
+
+    /** {@code horse.setHorseType(type)}: a vanilla horse becomes the modern animal of that kind. */
+    public static void setHorseType(Object horse, int type) {
+        if (type >= 0 && type < horses().size() && type != getHorseType(horse)) become(horse, horses().get(type));
+    }
+
+    /** 1.9 and 1.10: {@code horse.getType()}. */
+    public static legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType horseType(Object horse) {
+        return legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType.getArmorType(getHorseType(horse));
+    }
+
+    public static void setHorseType(Object horse, legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType type) {
+        if (type != null) setHorseType(horse, type.getOrdinal());
     }
 
     // ------------------------------------------------------------------ banners
@@ -281,5 +350,107 @@ public final class Redirects1102 {
     /** {@code provider.hasNoSky = value}: one field until 1.11 split it into {@code nether} (the old field's id) and {@code hasSkyLight}. */
     public static void setNoSky(legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider, boolean noSky) {
         provider.mcc$setNoSky(noSky);
+    }
+
+    // ------------------------------------------------------------------ FluidUtil (a stack, null for "nothing", where 1.11 has a FluidActionResult)
+
+    private static ItemStack resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidActionResult result) {
+        return result.isSuccess() ? out(result.getResult()) : null;
+    }
+
+    /** 1.10 changed the given stack itself. */
+    private static void become(ItemStack stack, ItemStack now) {
+        if (now == stack) return;
+        if (now == null || now.isEmpty()) stack.setCount(0);
+        else stack.deserializeNBT(now.serializeNBT());
+    }
+
+    /** {@code FluidUtil.getFluidHandler(stack)}: a handler that works on the stack itself (1.11: on a copy it hands back as the container). */
+    public static legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler fluidHandlerOf(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        var cap = legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
+        if (cap != null && stack.hasCapability(cap, null)) {
+            var own = stack.getCapability(cap, null);
+            if (own != null) return own;
+        }
+        return legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack) == null ? null : new StackFluidHandler(stack);
+    }
+
+    private record StackFluidHandler(ItemStack stack) implements legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler {
+        private legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandlerItem handler() {
+            return stack.isEmpty() ? null : legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidTankProperties[] getTankProperties() {
+            var h = handler();
+            return h == null ? new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidTankProperties[0] : h.getTankProperties();
+        }
+
+        @Override
+        public int fill(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack resource, boolean doFill) {
+            var h = stack.getCount() == 1 ? handler() : null;
+            if (h == null) return 0;
+            int filled = h.fill(resource, doFill);
+            if (doFill && filled > 0) become(stack, h.getContainer());
+            return filled;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack drain(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack resource, boolean doDrain) {
+            var h = stack.getCount() == 1 ? handler() : null;
+            if (h == null) return null;
+            var drained = h.drain(resource, doDrain);
+            if (doDrain && drained != null) become(stack, h.getContainer());
+            return drained;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack drain(int maxDrain, boolean doDrain) {
+            var h = stack.getCount() == 1 ? handler() : null;
+            if (h == null) return null;
+            var drained = h.drain(maxDrain, doDrain);
+            if (doDrain && drained != null) become(stack, h.getContainer());
+            return drained;
+        }
+    }
+
+    public static ItemStack tryFillContainer(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler source, int max, EntityPlayer player, boolean doFill) {
+        return resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryFillContainer(in(container), source, max, player, doFill));
+    }
+
+    public static ItemStack tryEmptyContainer(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler target, int max, EntityPlayer player, boolean doDrain) {
+        return resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryEmptyContainer(in(container), target, max, player, doDrain));
+    }
+
+    public static boolean tryFillContainerAndStow(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler source,
+            legacyconnector.v1_12_2.net.minecraftforge.items.IItemHandler inventory, int max, EntityPlayer player) {
+        return stowed(container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryFillContainerAndStow(in(container), source, inventory, max, player));
+    }
+
+    public static boolean tryEmptyContainerAndStow(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler target,
+            legacyconnector.v1_12_2.net.minecraftforge.items.IItemHandler inventory, int max, EntityPlayer player) {
+        return stowed(container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryEmptyContainerAndStow(in(container), target, inventory, max, player));
+    }
+
+    public static boolean interactWithFluidHandler(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler handler, EntityPlayer player) {
+        return stowed(container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(in(container), handler, player));
+    }
+
+    private static boolean stowed(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidActionResult result) {
+        if (!result.isSuccess()) return false;
+        become(container, result.getResult());
+        return true;
+    }
+
+    public static ItemStack tryPickUpFluid(ItemStack container, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        return resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryPickUpFluid(in(container), player, world, pos, side));
+    }
+
+    /** The fluid's block was placed; the caller drained its container itself. */
+    public static boolean tryPlaceFluid(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack fluid, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (fluid == null || fluid.amount <= 0) return false;
+        return legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryPlaceFluid(player, world, pos, new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidTank(fluid.copy(), fluid.amount), fluid);
     }
 }

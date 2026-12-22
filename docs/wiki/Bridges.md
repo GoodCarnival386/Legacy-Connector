@@ -105,7 +105,9 @@ When an addon needs original Java classes that a native mod no longer ships, pla
 A 1.12.2 mod jar whose mod id a native mod of the pack already holds (the same mod, ported: Twilight Forest 1.12.2 beside Twilight Forest
 1.21.1) is not run: it serves its 1.12.2 add-ons as the native mod's API library from where it is (loader `NativeSuccessorApis1122`,
 switch `experimental.nativeApiLibraries`, on by default); the jar is not moved, renamed or written. With the switch `false` both copies are
-left as they are and the log names the clash. Jars a library bridge replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar running as a mod. The 1.12.2 Tinkers' Construct
+left as they are and the log names the clash. Jars a library bridge replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar running as a mod. A jar that registers
+nothing itself (no blockstate or item model file, no use of Forge's registry event or `GameRegistry`: a pure code library such as CodeChickenLib) and that another 1.12.2 mod requires runs beside the native
+build as `<id>_legacy`, because its add-ons need what its own startup sets up (its blockstate loader, sprite lists). The 1.12.2 Tinkers' Construct
 and Mantle jars beside Modern Foundry or a modern Mantle also serve in place.
 
 ### Providers that take classes from your own copy (`legacy-classes.txt`)
@@ -291,6 +293,12 @@ translated in place) meet through that modern object. One copy of a mod serves t
   for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
+- **Optional interfaces of a mod hosted in another version.** An `@Optional.Interface` stays on a class when only another version's jar holds
+  the interface (it was removed as absent). The class gets the interface's methods in that version's shape, which call its own: RFTools
+  1.7.10's machines answer 1.12.2 Ender IO's `IRedstoneConnectable` (a position and a facing for three coordinates and a direction). Class
+  files older than Java 7 reach the conversion through the same kind of generated helper as their calls. A method the class has no
+  counterpart for answers nothing (false, 0, null). In the other direction, a tile another version's code gets from its world is a view, and a
+  check for an interface sees the hosted mod's own tile behind it (1.7.10 RFTools' power monitor on a 1.12.2 capacitor bank).
 - **A dependency installed only for another version.** A required dependency that only another version's jar provides, whose API there
   does not link for the dependent (EnderIO 1.12.2 given only EnderCore 1.7.10), is a missing dependency: NeoForge's missing-dependency
   screen names it with the folder to put the right build in (`LegacyDependencies.otherVersionOnly`, run once the fit is known). Before, the
@@ -301,9 +309,18 @@ translated in place) meet through that modern object. One copy of a mod serves t
   (`core.crossversion.VersionBridges`: old names and metas and the hosted items they became) makes the hosted release answer them while it runs
   and the add-ons' own release is not installed: the mod counts as loaded for their version, its old names are items and blocks from their
   preInit on (`VersionBridges1710`, bound to the hosted items once that version's registry events ran), the ore dictionary already answers
-  across versions, and old message formats go through `CrossImc.registerTranslator`. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
+  across versions, and old message formats go through `CrossImc.registerTranslator`. The bridge also gives the old release's name and version,
+  and the add-ons' mod list (`Loader.getIndexedModList`) holds that entry while the bridge is active, so a version check reads the release the
+  add-on was written for. A target may also be a modern id (`=enderio:hootch_bucket`), for a filled bucket or a block without an item. When the
+  hosted release takes a metadata value but lists no subtype for it (tin powder in a pack without tin), the stack is the hosted item's first
+  variant with the hosted meta on it, as that version's own stacks are, and reads back as the old name and meta.
+  Add-ons that do link to the mod's old classes are served by rows of `cross-fills.tsv`, which `include`s the table a bridge keeps in its own
+  folder (`legacyconnector/compat/enderio/cross-fills.tsv`): `class` rows name the class that took an old one's place, `members` rows a method
+  whose shape changed too much to convert, and `static` rows the old main class's item and block fields, whose reads answer the bridged item of
+  that name. None of these rows applies when a jar of the add-ons' own version holds the class. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
   (`compat/enderio/EnderIO1710On1122`): 1.7.10 Simply Jetpacks' Dark Soularium alloy and flight control unit soul binding reach the 1.12.2
-  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
+  alloy smelter and soul binder, and JEI. Flaxbeard's Steam Power reads `EnderIO.itemAlloy` and `itemMaterial`, RFTools the capacitor bank's
+  stored power (`IPowerStorage`), and BuildCraft Compat the item conduit's connections. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
   (XML) and `recipe:soulbinder` (NBT) are rewritten as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads.
   They go under the sender's id marked `(1.7.10)`: 1.12.2 EnderIO groups IMC recipes by sender and refuses a duplicate name inside a group,
   and a mod present in both releases (EnderCore) sends its own 1.12.2 recipe for the same enchantment.
@@ -1041,6 +1058,45 @@ sides know: the tag a mod reads shows the component's current entries, and a key
 Code: `core/EnchantmentLists` (shared rules for numeric ids), `v1_7_10/bridge/EnchantmentTags` (1.4.7 to 1.7.10, and 1.2.5), `v1_12_2/bridge/StoredEnchantments1122`
 (1.8.9 to 1.12.2). Server round (a mod's book, anvils, Mending, another key, save and reload):
 `tools/dev/server-scripts/scenarios/enchantments-round.js`.
+
+## Other item data in a stack's NBT
+
+The other keys the old versions gave a meaning follow the same rules: the component is the truth, the tag shows it, a write changes only the keys the mod
+changed, and taking a key or the tag away brings back what the item has by itself.
+
+| Key | Component |
+| --- | --- |
+| `display.Name`, `display.Lore`, `display.color` | `custom_name`, `lore`, `dyed_color` |
+| `title`, `author`, `generation`, `pages` (signed book) | `written_book_content` |
+| `pages` (book and quill) | `writable_book_content` |
+| `RepairCost`, `Unbreakable` | `repair_cost`, `unbreakable` |
+| `AttributeModifiers` | `attribute_modifiers`, in every slot, as 1.7.10 knew no slots; a weapon keeps its attack speed, which 1.7.10 has no name for |
+| `CustomPotionEffects` | the custom effects of `potion_contents`; the potion itself is the stack's damage |
+| `SkullOwner` (a name or a profile) | `profile` |
+| `Fireworks`, `Explosion` | `fireworks`, `firework_explosion` |
+
+1.8.9 to 1.12.2 also have these:
+
+| Key | Component |
+| --- | --- |
+| `display.LocName` | `item_name` |
+| `AttributeModifiers` with `Slot` | `attribute_modifiers`, for that slot; the list replaces all of the item's own |
+| `Potion`, `CustomPotionColor`, `CustomPotionEffects` | `potion_contents` |
+| `HideFlags` | the tooltip flag of each component, and `hide_additional_tooltip`; a bit written before there is anything to hide is kept for it |
+| `CanDestroy`, `CanPlaceOn` | `can_break`, `can_place_on`; one old block name is all the blocks it became |
+| `BlockEntityTag.Items` of vanilla's containers | `container`; a mod's block reads its tag itself |
+| `BlockEntityTag.Patterns`, `BlockEntityTag.Base` (shield) | `banner_patterns`, `base_color` |
+
+- Text is shown with 1.7.10's colour codes. What they cannot say (a font, a hover text) stays on the item until a mod writes that key.
+- What the host has no place for stays in the custom data and is shown to the mod: a modifier's name, a modifier of an attribute the host does not have, an
+  effect id nobody registered, a player name longer than the game can save, a mod's own keys inside `Fireworks`. It is shown as long as the component
+  still says what the mod wrote; once the game has changed that, the tag shows the game's value.
+- An unbreakable tool keeps the damage it had, and takes none.
+
+Code: `core/itemdata` (`TagPart` holds the rules for one key, `PlainItemData` the keys), `v1_7_10/bridge/ItemTags1710` and
+`v1_12_2/bridge/ItemTags1122` (the lists of the versions). Not translated: other keys of a vanilla block's `BlockEntityTag`, a spawn egg's `EntityTag` written
+to a stack in an inventory, and a map's `Decorations`. Server
+round (write, the anvil renames, another key, save and reload, remove): `tools/dev/server-scripts/scenarios/item-data-round.js`.
 
 ## Mods' tracks (1.7.10, 1.12.2)
 

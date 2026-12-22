@@ -471,6 +471,21 @@ open screen as their parent (`ClientGui1122`): options, language, sounds, video,
 (`GuiCustomizeSkin`), chat settings (`ScreenChatOptions`) and the snooper settings (`GuiSnooper`, shown as the modern telemetry screen, its
 successor). Not tested in a game client.
 
+## 1.8 to 1.12.2 item and block models (client)
+
+- **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
+  A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
+  item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
+- **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
+  modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
+- **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.
+- **Paintings.** `RenderPainting` draws an `EntityPainting` a mod made only to draw it (no modern entity behind it) with the art set on it.
+
+## Selection boxes larger than their block (1.7.10)
+
+A block with its own `collisionRayTrace` and a `getSelectedBoundingBoxFromPool` that leaves its cell (a hatch of 2x3x2 cells answers one 2x2
+lid from each) is hit and outlined by that whole box where the look meets it, as in 1.7.10 (`LegacyBlockCore.wholeSelection`).
+
 ## 1.12.2 chat screens, toast stacks and the server ping (client)
 
 - **Chat screens.** A 1.12.2 `GuiChat` opened as itself is the modern chat screen. A mod's subclass (JourneyMap's chat over its full

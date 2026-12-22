@@ -405,15 +405,19 @@ public final class DeferredGenWrites {
         long key = key(pos);
         if (!byChunk.containsKey(key)) return;
         boolean[] gone = {false};
+        int[] was = {PackedChunkWrites.NONE, 0};
+        var others = new java.util.ArrayList<Write>(0);
         byChunk.computeIfPresent(key, (k, w) -> {
             synchronized (w) {
                 int source = w.blocks.sourceOf(pos.getX(), pos.getY(), pos.getZ());
+                was[0] = w.blocks.get(pos.getX(), pos.getY(), pos.getZ());
+                was[1] = source;
                 if (w.blocks.remove(pos.getX(), pos.getY(), pos.getZ())) {
                     gone[0] = true;
                     BLOCKS.decrementAndGet();
                     OWN.decrementAndGet(source);
                 }
-                gone[0] |= w.others.removeIf(o -> o.durable == 0 && !o.intercepted && o.pos.equals(pos));
+                gone[0] |= w.others.removeIf(o -> o.durable == 0 && !o.intercepted && o.pos.equals(pos) && others.add(o));
                 if (gone[0]) charge(w, w.isEmpty());
                 return w.isEmpty() ? null : w;
             }
@@ -421,9 +425,38 @@ public final class DeferredGenWrites {
         if (!gone[0]) return;
         VERSION.incrementAndGet();
         Map<BlockPos, Object> tiles = TILES.get(level);
-        if (tiles != null) tiles.remove(pos);
+        Object tile = tiles == null ? null : tiles.remove(pos);
         Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
-        if (attaches != null) attaches.remove(pos);
+        Consumer<BlockEntity> attach = attaches == null ? null : attaches.remove(pos);
+        Run run = RUN.get();
+        if (run != null) run.top().cleared.add(new Cleared(level, pos.immutable(), was[0], was[1], others, tile, attach));
+    }
+
+    /**
+     * A generator changes the metadata of a block of an earlier run that waits for a chunk it can write itself ({@link #waitingInReach}): the waiting
+     * block takes it on, and keeps its tile entity. False when no block waits there.
+     */
+    public static boolean metaInReach(ServerLevel level, BlockPos pos, int meta) {
+        if (waitingInReach(level, pos) == null) return false;
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        int source = source(org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.currentSource());
+        Run run = RUN.get();
+        queue(level, key(pos), w -> {
+            if (run != null) run.top().cleared.add(new Cleared(level, pos.immutable(), w.blocks.get(x, y, z), w.blocks.sourceOf(x, y, z), java.util.List.of(), null, null));
+            return merge(w, x, y, z, -1 - meta, source, true, true);
+        }, false);
+        return true;
+    }
+
+    /** What a generator run replaced of the waiting writes of earlier ones: back in the queue when the run is undone. */
+    private record Cleared(ServerLevel level, BlockPos pos, int value, int source, java.util.List<Write> others, Object tile, Consumer<BlockEntity> attach) {
+        void restore() {
+            long key = key(pos);
+            if (value != PackedChunkWrites.NONE) putBack(level, key, pos.getX(), pos.getY(), pos.getZ(), value, source);
+            if (!others.isEmpty()) queue(level, key, w -> w.others.addAll(others), false);
+            if (tile != null) TILES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(pos, tile);
+            if (attach != null) ATTACHES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(pos, attach);
+        }
     }
 
     private static BlockState stateIn(Waiting w, BlockPos pos) {
@@ -520,6 +553,7 @@ public final class DeferredGenWrites {
 
     private static final class Layer {
         final Map<ServerLevel, Map<Long, Waiting>> chunks = new java.util.LinkedHashMap<>();
+        final java.util.ArrayList<Cleared> cleared = new java.util.ArrayList<>(0);
 
         Waiting get(ServerLevel level, long key) {
             Map<Long, Waiting> byChunk = chunks.get(level);
@@ -548,6 +582,7 @@ public final class DeferredGenWrites {
         Layer done = run.layers.remove(run.layers.size() - 1);
         if (!run.layers.isEmpty()) {
             Layer outer = run.top();
+            outer.cleared.addAll(done.cleared);
             done.chunks.forEach((level, byChunk) -> byChunk.forEach((key, w) -> {
                 Waiting into = outer.get(level, key);
                 if (into == null) {
@@ -633,6 +668,11 @@ public final class DeferredGenWrites {
                 }
             }));
             layer.chunks.clear();
+        }
+        for (int i = run.layers.size() - 1; i >= Math.max(mark, 0); i--) {
+            var cleared = run.layers.get(i).cleared;
+            for (int k = cleared.size() - 1; k >= 0; k--) cleared.get(k).restore();
+            cleared.clear();
         }
     }
 

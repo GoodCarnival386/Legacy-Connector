@@ -63,6 +63,7 @@ public abstract class LegacyChunkGenerator1152 extends ChunkGenerator {
     /** The 1.21.1 arguments of the step running on this thread. */
     private static final class Step {
         WorldGenRegion region;
+        BiomeManager biomes;
         RandomState random;
         StructureManager structures;
         ChunkAccess chunk;
@@ -105,14 +106,46 @@ public abstract class LegacyChunkGenerator1152 extends ChunkGenerator {
         chunk.fillBiomesFromNoise(biomeSource, random == null ? Climate.empty() : random.sampler());
     }
 
+    // 1.14.4's forms of the steps 1.15 gave a biome manager or a region: 1.15's form does what 1.14.4's does until a mod overrides one of them, so the
+    // override of either version is asked and its super call reaches the step
+
+    protected Biome getCarvingBiome(ChunkAccess chunk) {
+        return chunk.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(chunk.getPos().getMinBlockX()), 0,
+                net.minecraft.core.QuartPos.fromBlock(chunk.getPos().getMinBlockZ())).value();
+    }
+
+    protected Biome getDecorationBiome(WorldGenRegion region, BlockPos pos) {
+        return region.getBiome(pos).value();
+    }
+
+    public void applyCarvers(ChunkAccess chunk, GenerationStep.Carving carving) {
+        Step s = STEP.get();
+        if (s == null || s.region == null) return;   // outside the step there is no region to carve with
+        BiomeManager biomes = s.biomes != null ? s.biomes : s.region.getBiomeManager();
+        GeneratorBridge1165.carvers(this, s.region, seed, s.random, biomes, s.structures, chunk, carving);
+    }
+
+    public void buildSurfaceAndBedrock(ChunkAccess chunk) {}
+
+    public void createStructures(ChunkAccess chunk, ChunkGenerator generator, StructureTemplateManager templates) {
+        Step s = STEP.get();
+        if (s != null && s.state != null) super.createStructures(s.registries, s.state, s.structures, chunk, templates);
+    }
+
+    /** The region of the step running on this thread, null outside one that has it. */
+    protected static WorldGenRegion stepRegion() {
+        Step s = STEP.get();
+        return s == null ? null : s.region;
+    }
+
     protected Biome getCarvingOrDecorationBiome(BiomeManager biomes, BlockPos pos) {
         return biomes.getBiome(pos).value();
     }
 
     public void applyCarvers(BiomeManager biomes, ChunkAccess chunk, GenerationStep.Carving carving) {
         Step s = STEP.get();
-        if (s == null || s.region == null) return;   // outside the step there is no region to carve with
-        GeneratorBridge1165.carvers(this, s.region, seed, s.random, biomes, s.structures, chunk, carving);
+        if (s != null) s.biomes = biomes;
+        applyCarvers(chunk, carving);
     }
 
     public BlockPos findNearestMapFeature(Level level, String name, BlockPos pos, int radius, boolean skipKnown) {
@@ -128,7 +161,9 @@ public abstract class LegacyChunkGenerator1152 extends ChunkGenerator {
         }
     }
 
-    public abstract void buildSurfaceAndBedrock(WorldGenRegion region, ChunkAccess chunk);
+    public void buildSurfaceAndBedrock(WorldGenRegion region, ChunkAccess chunk) {
+        buildSurfaceAndBedrock(chunk);
+    }
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
@@ -164,8 +199,7 @@ public abstract class LegacyChunkGenerator1152 extends ChunkGenerator {
     }
 
     public void createStructures(BiomeManager biomes, ChunkAccess chunk, ChunkGenerator generator, StructureTemplateManager templates) {
-        Step s = STEP.get();
-        if (s != null && s.state != null) super.createStructures(s.registries, s.state, s.structures, chunk, templates);
+        createStructures(chunk, generator, templates);
     }
 
     public void createReferences(LevelAccessor level, ChunkAccess chunk) {
@@ -237,7 +271,9 @@ public abstract class LegacyChunkGenerator1152 extends ChunkGenerator {
 
     @Override
     public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) {
-        run("buildSurfaceAndBedrock", step(random, structures, chunk), () -> buildSurfaceAndBedrock(region, chunk));
+        Step s = step(random, structures, chunk);
+        s.region = region;
+        run("buildSurfaceAndBedrock", s, () -> buildSurfaceAndBedrock(region, chunk));
     }
 
     @Override

@@ -67,6 +67,19 @@ class ForwardRedirectsTest {
     }
 
     @Test
+    void theOldFishingGettersReachTheRodInEveryVersionBefore1122() {
+        for (LegacyVersion source : new LegacyVersion[] {LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2}) {
+            for (String getter : new String[] {"getLuckOfSeaModifier", "getLureModifier"}) {
+                String desc = "(Llegacyconnector/v1_12_2/net/minecraft/entity/EntityLivingBase;)I";
+                ClassNode node = withCall(Opcodes.INVOKESTATIC, "legacyconnector/v1_12_2/net/minecraft/enchantment/EnchantmentHelper", getter, desc);
+                assertEquals(1, ForwardRedirects.apply(node, source), source + " " + getter);
+                assertEquals("org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112", call(node).owner);
+                assertEquals(getter + desc, call(node).name + call(node).desc);
+            }
+        }
+    }
+
+    @Test
     void versionsWithoutAForwardAreUntouched() {
         ClassNode node = withCall(Opcodes.INVOKEVIRTUAL, "legacyconnector/v1_7_10/net/minecraft/entity/player/EntityPlayer", "sendChatToPlayer", CHAT);
         assertEquals(0, ForwardRedirects.apply(node, LegacyVersion.V1_7_10));

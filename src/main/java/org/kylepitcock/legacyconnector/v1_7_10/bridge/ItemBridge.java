@@ -458,12 +458,45 @@ public final class ItemBridge {
         return item;
     }
 
-    /** Binds subtype {@code meta} of a {@link #wrapLate} wrapper to its modern item; false when it is not such a wrapper or out of range. */
-    public static synchronized boolean bindLate(Item wrapper, int meta, net.minecraft.world.item.Item modern) {
+    /** A subtype of a {@link #wrapLate} wrapper whose modern stacks carry another version's meta. */
+    private record Carried(net.minecraft.world.item.Item modern, int hostedMeta) {}
+
+    /** Per wrapper and own meta what its stacks carry, and back; both replaced whole, and null while nothing is carried (stack reads ask). */
+    private static volatile Map<Item, Map<Integer, Carried>> carried;
+    private static volatile Map<Carried, Object[]> carriedReverse;
+
+    private static void setCarried(Item wrapper, int meta, Carried value) {
+        Map<Item, Map<Integer, Carried>> all = new IdentityHashMap<>();
+        if (carried != null) carried.forEach((w, m) -> all.put(w, new HashMap<>(m)));
+        Map<Integer, Carried> own = all.computeIfAbsent(wrapper, w -> new HashMap<>());
+        if (value == null) own.remove(meta); else own.put(meta, value);
+        Map<Carried, Object[]> reverse = new HashMap<>();
+        all.forEach((w, m) -> m.forEach((own2, c) -> reverse.putIfAbsent(c, new Object[] {w, own2})));
+        carried = all;
+        carriedReverse = reverse.isEmpty() ? null : reverse;
+    }
+
+    /** {wrapper, own meta} of a stack that carries another version's meta for a {@link #wrapLate} wrapper, or null. */
+    private static Object[] carriedBy(net.minecraft.world.item.ItemStack stack) {
+        Map<Carried, Object[]> reverse = carriedReverse;
+        if (reverse == null) return null;
+        Integer meta = stack.get(CompatComponents.legacyMeta());
+        return meta == null ? null : reverse.get(new Carried(stack.getItem(), meta));
+    }
+
+    /**
+     * Binds subtype {@code meta} of a {@link #wrapLate} wrapper to its modern item; false when it is not such a wrapper or out of range.
+     * {@code hostedMeta} is the meta the hosted version's stacks carry on that item when it lists no subtype of its own for it, or -1.
+     */
+    public static synchronized boolean bindLate(Item wrapper, int meta, net.minecraft.world.item.Item modern, int hostedMeta) {
         net.minecraft.world.item.Item[] slots = LATE.get(wrapper);
         if (slots == null || modern == null || meta < 0 || meta >= slots.length) return false;
         slots[meta] = modern;
-        SUBTYPE_REVERSE.putIfAbsent(modern, new Object[] {wrapper, meta});
+        if (hostedMeta >= 0) setCarried(wrapper, meta, new Carried(modern, hostedMeta));
+        else {
+            if (carried != null) setCarried(wrapper, meta, null); // listed by now
+            SUBTYPE_REVERSE.putIfAbsent(modern, new Object[] {wrapper, meta});
+        }
         LEGACY_OF_MODERN.clear();
         cacheGeneration++;
         return true;
@@ -1397,6 +1430,12 @@ public final class ItemBridge {
             net.minecraft.world.item.Item fixed = fixedModern(info, meta);
             net.minecraft.world.item.Item modern = fixed != null ? fixed : vanillaItem(info.legacyName(), item.getHasSubtypes() ? meta : 0);
             var stack = new net.minecraft.world.item.ItemStack(modern, count);
+            Map<Item, Map<Integer, Carried>> hosted = carried;
+            Carried own = hosted == null || !hosted.containsKey(item) ? null : hosted.get(item).get(meta);
+            if (own != null) {
+                stack.set(CompatComponents.legacyMeta(), own.hostedMeta());
+                return stack;
+            }
             if (modern instanceof net.minecraft.world.item.MapItem) {
                 // a filled map's legacy damage is its map id; the wildcard reads back as itself
                 if (meta == Short.MAX_VALUE) stack.set(CompatComponents.legacyMeta(), meta);
@@ -1448,6 +1487,8 @@ public final class ItemBridge {
     public static Item legacyItemOf(net.minecraft.world.item.ItemStack stack) {
         net.minecraft.world.item.Item modern = stack.getItem();
         if (modern instanceof LegacyItemHolder h) return (Item) h.legacyItem();
+        Object[] bridged = carriedBy(stack);
+        if (bridged != null) return (Item) bridged[0];
         return legacyOfModern(modern);
     }
 
@@ -1592,9 +1633,17 @@ public final class ItemBridge {
         return rev;
     }
 
+    /** Whether the stack's damage is wear; an unbreakable tool keeps the damage it had, though the game no longer calls it damageable. */
+    private static boolean hasDurability(net.minecraft.world.item.ItemStack stack) {
+        return stack.isDamageableItem() || stack.has(DataComponents.UNBREAKABLE) && stack.has(DataComponents.MAX_DAMAGE);
+    }
+
     public static int legacyDamage(Item item, net.minecraft.world.item.ItemStack stack) {
         Integer explicit = stack.get(CompatComponents.legacyMeta());
-        if (explicit != null) return explicit;
+        if (explicit != null) {
+            Object[] bridged = carriedBy(stack);
+            return bridged != null && bridged[0] == item ? (Integer) bridged[1] : explicit;
+        }
         if (item == null) return 0;
         if (stack.getItem() instanceof net.minecraft.world.item.PotionItem && !(stack.getItem() instanceof LegacyItemHolder)) {
             // a vanilla potion is its 1.7.10 brewing value (a water bottle 0)
@@ -1608,7 +1657,7 @@ public final class ItemBridge {
         if (stack.getItem() instanceof LegacyItemHolder h) {
             return wornByDamage(item) ? stack.getDamageValue() : h.legacyMeta();
         }
-        if (stack.isDamageableItem()) return stack.getDamageValue();
+        if (hasDurability(stack)) return stack.getDamageValue();
         if (stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem egg && item.mcc$vanilla != null && SPAWN_EGG.equals(item.mcc$vanilla.legacyName())) {
             int id = SpawnEggIds.legacyId(egg);
             if (id >= 0) return id;
@@ -1697,7 +1746,7 @@ public final class ItemBridge {
             stack.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(Math.max(0, damage)));
             return stack;
         }
-        if (stack.isDamageableItem()) {
+        if (hasDurability(stack)) {
             if (damage == Short.MAX_VALUE) {
                 stack.set(CompatComponents.legacyMeta(), damage);
                 return stack;

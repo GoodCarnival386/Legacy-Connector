@@ -118,7 +118,9 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     @Override
     public void setLevel(net.minecraft.world.level.Level level) {
+        if (this.level != null && this.level != level) CLIENT_HOSTS.remove(this.level, this);
         super.setLevel(level);
+        if (level != null && level.isClientSide) CLIENT_HOSTS.add(level, this);
         if (legacy != null) legacy.setWorld(WorldBridge1122.wrap(level));
         if (hosted != null) hosted.setLevel(level);
     }
@@ -224,8 +226,23 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         }
     }
 
+    /** The hosts of client levels, whose chunks cannot be walked as the server's can (see {@code World.loadedTileEntityList}). */
+    private static final org.kylepitcock.legacyconnector.core.HostedTiles<Legacy1122BlockEntity> CLIENT_HOSTS = new org.kylepitcock.legacyconnector.core.HostedTiles<>();
+
+    /** The legacy tile entities in the loaded chunks of a client level, on the client's own thread. */
+    public static java.util.List<TileEntity> mcc$loadedOnClient(net.minecraft.world.level.Level level) {
+        java.util.List<TileEntity> out = new java.util.ArrayList<>();
+        for (Legacy1122BlockEntity host : CLIENT_HOSTS.hosts(level)) {
+            if (!org.kylepitcock.legacyconnector.core.HostedTiles.inChunk(level, host)) continue;
+            TileEntity te = host.legacy();
+            if (te != null) out.add(te);
+        }
+        return out;
+    }
+
     @Override
     public void setRemoved() {
+        CLIENT_HOSTS.remove(level, this);
         if (hosted != null) hosted.removed();
         if (legacy != null) {
             try {
@@ -254,6 +271,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     @Override
     public void onChunkUnloaded() {
+        CLIENT_HOSTS.remove(level, this);
         super.onChunkUnloaded();
         if (hosted != null) hosted.chunkUnloaded();
         TileEntity te = legacy;

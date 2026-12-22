@@ -346,7 +346,7 @@ public final class EntityCompat {
         net.minecraft.world.entity.EquipmentSlot slot = stack.getEquipmentSlot();
         if (slot != null) return slot;
         net.minecraft.world.item.Equipable equipable = net.minecraft.world.item.Equipable.get(stack);
-        return equipable != null ? equipable.getEquipmentSlot() : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
+        return equipable != null ? Round6Compat.legacyEquipmentSlot(equipable) : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
     }
 
     /**

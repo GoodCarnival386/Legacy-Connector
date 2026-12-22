@@ -240,6 +240,7 @@ public final class EntityBridge {
         }
         VIEWS.put(entity.mcc$entity, entity);
         remember(entity.mcc$entity, entity);
+        org.kylepitcock.legacyconnector.core.EntityKinds.spawning(entity.mcc$entity);
         // 1.7.10 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt).
         if (entity.mcc$entity.isRemoved()) return false;
         if (level instanceof net.minecraft.server.level.ServerLevel sl && sl.getEntity(entity.mcc$entity.getUUID()) == entity.mcc$entity) return true;

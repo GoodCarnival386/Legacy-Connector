@@ -51,6 +51,18 @@ public class ItemMonsterPlacer extends Item {
     }
 
     /** Names the entity the egg spawns. */
+    /** 1.9 and 1.10's form, with the old name ("Pig"). */
+    public static void applyEntityIdToItemStack(ItemStack stack, String entityName) {
+        ResourceLocation id = org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.keyOfName(entityName);
+        if (id != null) applyEntityIdToItemStack(stack, id);
+    }
+
+    /** 1.9 and 1.10: the old name of the entity the egg spawns, or null. */
+    public static String getEntityIdFromItem(ItemStack stack) {
+        ResourceLocation id = getNamedIdFrom(stack);
+        return id == null ? null : org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.oldNameOf(id);
+    }
+
     public static void applyEntityIdToItemStack(ItemStack stack, ResourceLocation entityId) {
         NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
         NBTTagCompound entityTag = tag.hasKey("EntityTag", 10) ? tag.getCompoundTag("EntityTag") : new NBTTagCompound();

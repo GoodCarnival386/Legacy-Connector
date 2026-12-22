@@ -15,7 +15,9 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    from a launcher's libraries or downloads it once from Forge's Maven (same `coremods.downloadVanilla` switch, only the exact file by SHA-1), and
    `ForgeBinPatches` applies its `binpatches.pack.lzma` (LZMA, Pack200 through the game's Commons Compress, GDiff per class) to the client classes
    before the scan; the result is cached in `.legacyconnector/vanilla/forge-<version>-binpatches.jar`. Without that jar the classes are scanned
-   unpatched, as before. The loader diffs
+   unpatched. A scan that lacked one of the two jars (no internet at the first start) is noted in the cache (`coremod-scan-missed.txt`,
+   `CoremodScanNotes`): the game shows a loading warning, the translations are not published to a shared cache, and the first start that finds or
+   downloads the jar translates the mods of that Minecraft version again, because what the scan finds is part of each of them. The loader diffs
    every method before and after and records each static hook call the transformer inserted, with a **site key**
    (`<class>.<method><desc>#head-cancel | tail | const:<v> | replace:<call> | after:<insn> | cancel-after:<insn>`), in
    `.legacyconnector/cache/coremod-hooks-<mc>.txt`. Classes, fields and methods a transformer *adds* are recorded in `coremod-structure-<mc>.txt`.

@@ -320,3 +320,7 @@ net/minecraftforge/client/model/TRSRTransformation	net/minecraftforge/common/mod
 net/minecraftforge/event/terraingen/ChunkProviderEvent	net/minecraftforge/event/terraingen/ChunkGeneratorEvent
 net/minecraftforge/event/terraingen/ChunkProviderEvent$InitNoiseField	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$InitNoiseField
 net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks
+net/minecraft/nbt/NBTBase$NBTPrimitive	net/minecraft/nbt/NBTPrimitive
+net/minecraft/entity/player/EntityPlayer$EnumStatus	net/minecraft/entity/player/EntityPlayer$SleepResult
+net/minecraft/server/management/PlayerManager	net/minecraft/server/management/PlayerChunkMap
+net/minecraft/server/management/PlayerManager$PlayerInstance	net/minecraft/server/management/PlayerChunkMapEntry
