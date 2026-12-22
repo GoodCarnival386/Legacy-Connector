@@ -466,6 +466,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * 1.8 models name their camera transforms {@code thirdperson} and {@code firstperson} (one hand); 1.9 split them into
      * {@code ..._righthand}/{@code ..._lefthand} and the game now reads only those, so a 1.8 block's item drew with no transform
      * (an upright, oversized or mis-turned block in the inventory, hand and on the ground). The old keys are copied to both hands.
+     * The same pass keeps the faces' texture coordinates on their own texture ({@link ModelUvs1122}).
      */
     private static void displayKeys18(Map<String, Supplier<byte[]>> out) {
         for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
@@ -484,8 +485,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 } catch (RuntimeException e) {
                     continue; // the game reports a file it cannot read
                 }
-                if (json == null || !convertDisplay18(json, source189, parent -> readJson(modelFile(
-                        parent.endsWith(SHADOW) ? parent.substring(0, parent.length() - SHADOW.length()) : parent, ns)))) continue;
+                if (json == null) continue;
+                boolean changed = convertDisplay18(json, source189, parent -> readJson(modelFile(
+                        parent.endsWith(SHADOW) ? parent.substring(0, parent.length() - SHADOW.length()) : parent, ns)));
+                changed |= ModelUvs1122.contain(json);
+                if (!changed) continue;
                 byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                 out.put(file, () -> bytes);
             }
