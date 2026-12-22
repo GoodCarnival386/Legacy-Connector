@@ -293,6 +293,7 @@ public final class InjectionRepair {
             Map<AnnotationNode, List<String>> hints, Counts counts) {
         String id = node.name + "." + handler.name + simple(handler.desc);
         boolean trimmed = scopedRetarget(handler, injectors, hosts, hints, id, counts);
+        trimmed |= slicesFollowMovedPoints(injectors, idx, id, counts);
         trimmed |= trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
         trimmed |= retypedOverload(handler, injectors, hosts, idx, id, counts);
         trimmed |= graphicsCaptures(handler, injectors, hosts, idx, id, counts);
@@ -664,20 +665,41 @@ public final class InjectionRepair {
             if (desc == null) continue;
             List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
             for (String owner : owners) {
-                TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
+                TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, intValue(at, "ordinal"));
                 if (s == null) continue;
-                if (m.group(3) == null && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
+                // (a row of the same method: the name-only selector still names it)
+                if (m.group(3) == null && !s.newName().equals(m.group(2)) && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
                 int open = s.atNew().indexOf('(');
                 if (open < 0) continue;
                 Type[] args = Type.getArgumentTypes(s.atNew().substring(open));
+                int oldOpen = target.indexOf('(');
+                Type[] oldArgs = oldOpen < 0 ? null : Type.getArgumentTypes(target.substring(oldOpen));
+                Integer newIndex = index;
                 if (index == null) {
                     // without an index Mixin picks the argument by its type: the same pick only when the call keeps its arguments
-                    int oldOpen = target.indexOf('(');
-                    if (oldOpen < 0 || !java.util.Arrays.equals(Type.getArgumentTypes(target.substring(oldOpen)), args)) continue;
-                } else if (index < 0 || index >= args.length || !args[index].equals(modified)) continue;
+                    if (oldArgs == null || !java.util.Arrays.equals(oldArgs, args)) continue;
+                } else {
+                    // a call that lost leading arguments and kept the rest in order (1.16's static fill(PoseStack, x0, y0, x1, y1, colour) is
+                    // GuiGraphics.fill(x0, y0, x1, y1, colour)): the same argument is that many places earlier
+                    if (oldArgs != null && oldArgs.length > args.length && index >= oldArgs.length - args.length && index < oldArgs.length
+                            && java.util.Arrays.equals(java.util.Arrays.copyOfRange(oldArgs, oldArgs.length - args.length, oldArgs.length), args))
+                        newIndex = index - (oldArgs.length - args.length);
+                    if (newIndex < 0 || newIndex >= args.length || !args[newIndex].equals(modified)) continue;
+                }
                 String prefix = m.group(1) == null ? "" : m.group(1);
                 setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
                 setString(at, "target", s.atNew());
+                if (newIndex != null && !newIndex.equals(index)) setValue(a, "index", newIndex);
+                if (s.ordinal() != null) {
+                    // the row's point in the new body (1.21.1 draws the loading bar's fill before its four borders, 1.16 after them)
+                    for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
+                        if (!"ordinal".equals(at.values.get(i))) continue;
+                        at.values.remove(i + 1);
+                        at.values.remove(i);
+                        break;
+                    }
+                    if (!"-".equals(s.ordinal())) at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
+                }
                 counts.notes.add("Mixin " + id + ": @ModifyArg into " + sel + " moved with its call to " + s.newName() + s.newDesc() + " at " + s.atNew());
                 String sources = TargetRemap.argsOnlySources(s);
                 if (sources != null && injectors.size() == 1) supplyArgsOnly(handler, sources, id, counts);
@@ -922,6 +944,7 @@ public final class InjectionRepair {
                 }
             }
             if (points.length > 1) addPoints(a, at, points);
+            MOVED_POINT.put(a, points[0]);
             TargetRemap.captureAt(a, s);
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
             if (toCall) {
@@ -1828,6 +1851,28 @@ public final class InjectionRepair {
         return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
     }
 
+    /**
+     * An {@code @Inject} at the edges of an old signature that an M row (no {@code name=}) retypes, into a class that only inherits the new one: the
+     * injection follows the row (its wrapper handler rebuilds the old arguments and return value) and the class gets the override that calls the inherited
+     * method ({@link #INHERITED_OVERRIDES}). Null when no row fits the handler, the new method is not inherited there, or it cannot be overridden.
+     */
+    private static Outcome inheritedByRow(HostIndex idx, MethodNode handler, String owner, String prefix, String name, String old, HostIndex.Lookup lk,
+            AnnotationNode a) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0 || hasLocalsCapture(a)) return null;
+        List<Type> captured = new ArrayList<>(Arrays.asList(ha).subList(0, cb));
+        boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
+        TargetRemap.Entry re = TargetRemap.method(owner, name, old, idx.allSupers(owner));
+        if (re == null || re.newName() != null || !lk.chain().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
+                || captured.size() > re.argMap().size()
+                || !(re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))) return null;
+        String from = idx.overridableFrom(owner, name, re.newDesc());
+        if (from == null) return null;
+        INHERITED_OVERRIDES.put(a, owner + "." + name + re.newDesc() + "\t" + from);
+        return Outcome.remap(prefix + name + re.newDesc(), re);
+    }
+
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
@@ -1845,8 +1890,36 @@ public final class InjectionRepair {
             if (lk.chainComplete() && !lk.chain().isEmpty()) {
                 Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a) : null;
                 if (moved != null) return moved;
+                // an @Inject at the method's edges (head, returns) runs the same in an override that only calls the inherited method: the layer adds
+                // that override to the class beside the mod's mixin (Mixin1201.inheritedOverrides), where 1.16-1.20 declared the method itself
+                String d = desc != null ? desc : hint;
+                String from = INJECT.equals(injector) && d != null && lk.chain().contains(d) && atEdges(a) ? idx.overridableFrom(owner, name, d) : null;
+                if (from != null && TargetRemap.emulated(owner, name).isEmpty()) {
+                    INHERITED_OVERRIDES.put(a, owner + "." + name + d + "\t" + from);
+                    return Outcome.KEEP;
+                }
+                // the same, for an old signature an M row of the same name retypes (1.16 getMobsAt(Biome) -> List is getMobsAt(Holder) ->
+                // WeightedRandomList, which 1.21.1's noise generator only inherits): the row's wrapper handler lands in the override of the new one
+                Outcome retyped = INJECT.equals(injector) && d != null && !lk.chain().contains(d) && atEdges(a) && TargetRemap.emulated(owner, name).isEmpty()
+                        ? inheritedByRow(idx, handler, owner, prefix, name, d, lk, a) : null;
+                if (retyped != null) return retyped;
+                // a point inside the body (a call): the class gets a copy of the inherited method's 1.21.1 body, made at run time where Mixin reads the
+                // class above (LegacyMixinPlugin, inherited bodies), so the body's own calls are there to inject at. Only where an S row placed the point
+                // in that body (MOVED_POINT): the loader does not read 1.21.1 bodies, and an old call kept as it is may not be in the new one. A body
+                // the copy cannot carry (private members, super calls, lambdas) is refused at run time with a log line
+                String fromBody = d != null && lk.chain().contains(d) && MOVED_POINT.containsKey(a) && TargetRemap.emulated(owner, name).isEmpty()
+                        ? idx.overridableFrom(owner, name, d) : null;
+                if (fromBody != null) {
+                    INHERITED_OVERRIDES.put(a, owner + "." + name + d + "\t" + fromBody + "\t" + COPY);
+                    return Outcome.KEEP;
+                }
                 if (TargetRemap.emulated(owner, name).isEmpty())
-                    return Outcome.silent(owner.replace('/', '.') + " only inherits " + name + " (Mixin injects only into methods a class declares)").at(owner + "." + name + (desc != null ? desc : hint != null ? hint : ""));
+                    return Outcome.silent(owner.replace('/', '.') + " only inherits " + name + " (Mixin injects only into methods a class declares"
+                            + (d == null || !lk.chain().contains(d) ? "" : idx.overridableFrom(owner, name, d) == null
+                                    ? "; the inherited one is final, static or not visible there, so the class cannot declare it"
+                                    : INJECT.equals(injector) ? "; the point lies inside the body and no row places it in the inherited 1.21.1 body"
+                                    : "; a call or constant inside the body, which no row places in the inherited 1.21.1 body")
+                            + ")").at(owner + "." + name + (desc != null ? desc : hint != null ? hint : ""));
             }
             return Outcome.KEEP;
         }
@@ -2398,6 +2471,71 @@ public final class InjectionRepair {
      * Injectors an S row moved into a lambda the host declares ({@link #hostDeclares}): the selector names it with the old method's descriptor, and the
      * proof judges it like any vanilla method (the re-sign of a PoseStack parameter to the lambda's GuiGraphics), where other lambda names stay unjudged.
      */
+    /**
+     * Injections kept for a method the 1.21.1 class only inherits: annotation to "owner.name+desc TAB the class it inherits it from". The class gets an
+     * override calling the inherited method beside the mod's mixin ({@link #inheritedOverride}).
+     */
+    private static final Map<AnnotationNode, String> INHERITED_OVERRIDES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The override an injection kept by {@code INHERITED_OVERRIDES} needs ("owner.name+desc TAB inherited from"), or null. */
+    public static String inheritedOverride(AnnotationNode injector) {
+        return INHERITED_OVERRIDES.get(injector);
+    }
+
+    /** The third field of an {@link #inheritedOverride} entry whose point lies inside the body: the class needs a copy of the inherited body, not a super call. */
+    public static final String COPY = "copy";
+
+    /** Every point of the injector is the method's head, a return or its tail: places an override that only calls the inherited method also has. */
+    static boolean atEdges(AnnotationNode a) {
+        Object v = null;
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if ("at".equals(a.values.get(i))) v = a.values.get(i + 1);
+        List<Object> ats = v instanceof AnnotationNode single ? List.of(single) : v instanceof List<?> l ? new ArrayList<>(l) : List.of();
+        if (ats.isEmpty()) return false;
+        for (Object o : ats) {
+            if (!(o instanceof AnnotationNode at)) return false;
+            String kind = string(at, "value");
+            if (!"HEAD".equals(kind) && !"RETURN".equals(kind) && !"TAIL".equals(kind)) return false;
+        }
+        return true;
+    }
+
+    /** {@code @Inject}s whose point an {@code S} row moved inside the method, with the new point's call: their slices follow ({@link #slicesFollowMovedPoints}). */
+    private static final Map<AnnotationNode, String> MOVED_POINT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The slice of an injection whose point a row moved: a bound at a call 1.21.1 no longer has anywhere (the method is gone from the class and every
+     * class above it) cannot match, and Mixin then does not widen the slice: a {@code to} that finds nothing ends the slice at its start, a {@code from}
+     * that finds nothing starts it at its end (MethodSlice.find hands back the fail value), so the moved point falls outside and the injection applies
+     * nowhere. The old point lay between the bounds, so such a bound becomes the new point itself (a 1.16 world-render hook sliced from the block
+     * outline's {@code getBlockPos} to {@code RenderSystem.multMatrix}, around {@code pushMatrix}; 1.21.1 has no matrix stack calls there and draws the
+     * debug renderer where the hook moved). A bound 1.21.1 still has stays as it is.
+     */
+    private static boolean slicesFollowMovedPoints(List<AnnotationNode> injectors, HostIndex idx, String id, Counts counts) {
+        boolean changed = false;
+        for (AnnotationNode a : injectors) {
+            String point = MOVED_POINT.get(a);
+            Object v = point == null ? null : value(a, "slice");
+            List<Object> slices = v instanceof AnnotationNode one ? List.of(one) : v instanceof List<?> l ? castList(l) : List.of();
+            for (Object o : slices) {
+                if (!(o instanceof AnnotationNode slice)) continue;
+                for (String bound : List.of("from", "to")) {
+                    if (!(value(slice, bound) instanceof AnnotationNode at) || !AT.equals(at.desc)) continue;
+                    String target = string(at, "target");
+                    String kind = string(at, "value");
+                    if (target == null || !("INVOKE".equals(kind) || "INVOKE_ASSIGN".equals(kind))) continue;
+                    Matcher m = AT_TARGET.matcher(target);
+                    if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(") || !idx.hasClass(m.group(1))) continue;
+                    HostIndex.Lookup l = idx.methods(m.group(1), m.group(2));
+                    if (l == null || !l.chainComplete() || l.chain().contains(m.group(3))) continue;
+                    at.values = new ArrayList<>(List.of("value", "INVOKE", "target", point));
+                    counts.notes.add("Mixin " + id + ": slice " + bound + " " + target + " (gone in 1.21.1) is the moved point " + point);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
     private static final Map<AnnotationNode, Boolean> MOVED_INTO_HOST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose";
