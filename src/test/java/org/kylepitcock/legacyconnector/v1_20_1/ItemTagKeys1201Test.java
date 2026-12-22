@@ -69,7 +69,9 @@ class ItemTagKeys1201Test {
         entries.add(entry(copy(source, Registries.TRIM_PATTERN)));
         entries.add(entry(copy(source, Registries.BANNER_PATTERN)));
         entries.add(entry(copy(source, Registries.DIMENSION_TYPE)));
-        world = new RegistryAccess.ImmutableRegistryAccess(entries.stream()).freeze();
+        // not frozen as a whole: the game's own registries are shared with the other test classes of this JVM, and freezing one with blocks or items
+        // another class made and never registered throws
+        world = new RegistryAccess.ImmutableRegistryAccess(entries.stream());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
