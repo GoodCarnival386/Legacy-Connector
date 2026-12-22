@@ -1,7 +1,5 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -38,7 +36,7 @@ public record LegacyRawPayload(ResourceLocation id, byte[] data) implements Cust
         return new LegacyRawPayload(id, bytes);
     });
 
-    private static final Set<ResourceLocation> REPORTED = ConcurrentHashMap.newKeySet();
+    private static final org.kylepitcock.legacyconnector.core.network.PeerNames REPORTED = new org.kylepitcock.legacyconnector.core.network.PeerNames();
 
     @Override
     public Type<LegacyRawPayload> type() {
@@ -67,9 +65,9 @@ public record LegacyRawPayload(ResourceLocation id, byte[] data) implements Cust
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("LegacyConnector");
 
     private static void handle(LegacyRawPayload payload, IPayloadContext context) {
-        if (deliver(payload, context.flow(), context.listener()) && REPORTED.add(payload.id())) {
+        if (deliver(payload, context.flow(), context.listener()) && REPORTED.first(payload.id().toString())) {
             LOGGER.info("A 1.20.1 mod sent raw packets on channel {}, which no 1.20.1 channel object of this side handles and no mod read; they are ignored"
-                    + " as Forge 1.20.1 did", payload.id());
+                    + " as Forge 1.20.1 did", org.kylepitcock.legacyconnector.core.network.PeerNames.shown(payload.id().toString()));
         }
     }
 

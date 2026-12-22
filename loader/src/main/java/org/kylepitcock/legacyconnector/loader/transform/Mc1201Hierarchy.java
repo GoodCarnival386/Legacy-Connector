@@ -54,6 +54,11 @@ public final class Mc1201Hierarchy {
         LAYER_MARKERS.add(name);
     }
 
+    /** Whether {@code name} is an interface the migration itself adds to classes (see {@link #LAYER_MARKERS}). */
+    static boolean isLayerMarker(String name) {
+        return LAYER_MARKERS.contains(name);
+    }
+
     /**
      * The layer's own classes (the Forge 1.20.1 facades a mod extends, {@code legacyconnector/v1_20_1/net/minecraftforge/...}): their supertypes lead on to
      * the Minecraft classes the rules are keyed by. Without it a mod item extending Forge's {@code ItemFluidContainer} never reached {@code Item}, and

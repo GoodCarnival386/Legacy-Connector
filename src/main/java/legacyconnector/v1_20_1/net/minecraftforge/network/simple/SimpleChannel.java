@@ -101,6 +101,8 @@ public class SimpleChannel {
         return name;
     }
 
+    private static final org.kylepitcock.legacyconnector.core.network.PeerNames UNKNOWN_LOGIN = new org.kylepitcock.legacyconnector.core.network.PeerNames();
+
     // ---- login messages ---------------------------------------------------------------------------------------------------
 
     /**
@@ -167,14 +169,16 @@ public class SimpleChannel {
             IndexedMessageCodec.MessageHandler<?> h = c.byIndex.get(index);
             if (h == null) continue;
             known = true;
+            NetworkEvent.Context context = new NetworkEvent.Context(ctx, loginIndex);
+            h.checkDirection(context);
             Object message = h.decode(new FriendlyByteBuf(buf.duplicate()));
             BiConsumer<Object, Integer> setter = c.loginIndexSetters.get(h);
             if (setter != null) setter.accept(message, loginIndex);
             String direction = ctx.flow().isServerbound() ? "serverbound" : "clientbound";
             c.logFlightTrace("login-payload-received", message, direction);
-            h.handle(message, new NetworkEvent.Context(ctx, loginIndex));
+            h.handle(message, context);
         }
-        if (!known) org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Login message with unknown index {} on channel {} dropped", index, name);
+        if (!known && UNKNOWN_LOGIN.first(name + " " + index)) org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Login message with unknown index {} on channel {} dropped", index, name);
     }
 
     // ---- registration with NeoForge ---------------------------------------------------------------------------------------
@@ -193,6 +197,9 @@ public class SimpleChannel {
          * buffer the encoder had drained (a machine screen whose open packet carries the machine's position did not open).
          */
         final byte[] sent;
+
+        /** The registries of the packet buffer a message was left undecoded from ({@link #decode}), or null. */
+        net.minecraft.core.RegistryAccess registries;
 
         /** The packet buffer kept alive for the handler, or null. */
         volatile io.netty.buffer.ByteBuf heldBuffer;
@@ -306,6 +313,14 @@ public class SimpleChannel {
         }
         IndexedMessageCodec.MessageHandler<?> h = byIndex.get(index);
         if (h == null) throw new IllegalStateException("Unknown message index " + index + " on channel " + name);
+        // a message with a direction stays bytes until the direction it came in is known (handle): Forge checked it before the mod's decoder ran
+        if (h.direction != null) {
+            byte[] bytes = new byte[buf.readableBytes()];
+            buf.readBytes(bytes);
+            Payload waiting = new Payload(h, null, bytes);
+            if (buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registry) waiting.registries = registry.registryAccess();
+            return waiting;
+        }
         // Forge decoded on the network thread with the buffer retained and released it after the handler: a decoder may keep the buffer and retain() it
         // later (SpectreLib's config sync does). NeoForge releases the buffer when this decode returns, so it is held until the handler is done.
         FriendlyByteBuf view = PacketBufferLifetime.payloadView(buf);
@@ -323,19 +338,21 @@ public class SimpleChannel {
         return payload;
     }
 
-    private void handle(Payload payload, IPayloadContext ctx) {
+    void handle(Payload payload, IPayloadContext ctx) {
         if (payload.handler == null && payload.raw != null) {
             handleShared(payload, ctx);
             return;
         }
+        NetworkEvent.Context context = new NetworkEvent.Context(ctx);
+        payload.handler.checkDirection(context);
         if (payload.sent != null) {
-            // the sender's own payload, not decoded (a memory connection): the receiver decodes its copy, as from the network
+            // not decoded yet: the sender's own payload (a memory connection), or a message whose direction had to be known first
             payload = received(payload);
         }
         String direction = ctx.flow().isServerbound() ? "serverbound" : "clientbound";
         logFlightTrace("payload-received", payload.message, direction);
         try {
-            payload.handler.handle(payload.message, new NetworkEvent.Context(ctx));
+            payload.handler.handle(payload.message, context);
         } finally {
             PacketBufferLifetime.release(payload.heldBuffer, payload.heldBuffer != null);
         }
@@ -349,6 +366,7 @@ public class SimpleChannel {
             IndexedMessageCodec.MessageHandler<?> h = c.byIndex.get(payload.rawIndex);
             if (h == null) continue;
             known = true;
+            h.checkDirection(new NetworkEvent.Context(ctx));
             FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload.raw));
             c.handle(c.new Payload(h, h.decode(buf)), ctx);
         }
@@ -381,7 +399,8 @@ public class SimpleChannel {
     public <MSG> IndexedMessageCodec.MessageHandler<MSG> registerMessage(int index, Class<MSG> messageType, BiConsumer<MSG, FriendlyByteBuf> encoder,
             Function<FriendlyByteBuf, MSG> decoder, BiConsumer<MSG, Supplier<NetworkEvent.Context>> consumer, Optional<NetworkDirection> direction) {
         logFlightTrace("message-registered-index-" + index, messageType, "registry");
-        IndexedMessageCodec.MessageHandler<MSG> h = new IndexedMessageCodec.MessageHandler<>(index, messageType, encoder, decoder, consumer);
+        IndexedMessageCodec.MessageHandler<MSG> h = new IndexedMessageCodec.MessageHandler<>(index, messageType, encoder, decoder, consumer,
+                direction == null ? null : direction.orElse(null));
         byIndex.put(index, h);
         byClass.put(messageType, h);
         return h;
@@ -392,7 +411,9 @@ public class SimpleChannel {
     }
 
     public <MSG> MessageBuilder<MSG> messageBuilder(Class<MSG> type, int id, NetworkDirection direction) {
-        return new MessageBuilder<>(this, type, id);
+        MessageBuilder<MSG> builder = new MessageBuilder<>(this, type, id);
+        builder.direction = direction;
+        return builder;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -413,7 +434,8 @@ public class SimpleChannel {
 
     /** The message a receiver decodes from what {@link #wrap} encoded. */
     Payload received(Payload sent) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(sent.sent));
+        var bytes = io.netty.buffer.Unpooled.wrappedBuffer(sent.sent);
+        FriendlyByteBuf buf = sent.registries == null ? new FriendlyByteBuf(bytes) : new net.minecraft.network.RegistryFriendlyByteBuf(bytes, sent.registries);
         Object message = sent.handler.decode(buf);
         PacketBufferLifetime.reportLeftover(buf, String.valueOf(name), message);
         return new Payload(sent.handler, message);
@@ -473,6 +495,8 @@ public class SimpleChannel {
         private Function<Boolean, ? extends List<?>> loginPackets;
         private BiConsumer<MSG, Integer> loginIndexSetter;
         private boolean needsResponse = true;
+        /** The direction the message may arrive in, or null for any. */
+        private NetworkDirection direction;
 
         MessageBuilder(SimpleChannel channel, Class<MSG> type, int id) {
             this.channel = channel;
@@ -556,7 +580,7 @@ public class SimpleChannel {
         }
 
         public void add() {
-            IndexedMessageCodec.MessageHandler<MSG> h = channel.registerMessage(id, type, encoder, decoder, consumer);
+            IndexedMessageCodec.MessageHandler<MSG> h = channel.registerMessage(id, type, encoder, decoder, consumer, Optional.ofNullable(direction));
             if (loginIndexSetter != null) channel.addLoginIndexSetter(h, loginIndexSetter);
             if (loginPackets != null) channel.addLoginMessage(h, loginPackets, needsResponse);
         }

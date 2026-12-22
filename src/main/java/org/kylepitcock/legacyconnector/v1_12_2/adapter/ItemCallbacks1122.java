@@ -27,7 +27,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * The item hooks a 1.12.2 item overrides, forwarded from its modern item (plain items and block items alike). Which hooks the mod
  * overrides is looked up once per item; the others keep the modern behaviour. Stacks are passed as live views, flushed after each call.
  */
-final class ItemCallbacks1122 {
+public final class ItemCallbacks1122 {
     private final Item legacy;
     final boolean rightClick;
     final boolean use;
@@ -80,7 +80,9 @@ final class ItemCallbacks1122 {
         use = o("onItemUse", P, W, B, H, F, f, f, f) || o("placeBlockAt", S, P, W, B, F, f, f, f, IBlockState.class);
         useFirst = o("onItemUseFirst", P, W, B, F, f, f, f, H);
         update = o("onUpdate", S, W, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, int.class, boolean.class);
-        useFinish = o("onItemUseFinish", S, W, L);
+        // food is eaten through its modern food component; only a mod's own onItemUseFinish replaces that, not the one the shim's ItemFood has for super calls
+        useFinish = legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemFood
+                ? LegacyOverrideLookup1122.overridesBeforeConnectorBase(legacy.getClass(), "onItemUseFinish", S, W, L) : o("onItemUseFinish", S, W, L);
         foodEaten = o("onFoodEaten", S, W, P);
         stoppedUsing = o("onPlayerStoppedUsing", S, W, L, int.class);
         usingTick = o("onUsingTick", S, L, int.class);
@@ -95,9 +97,12 @@ final class ItemCallbacks1122 {
         effect = o("hasEffect", S);
         // an item with subtypes that also has a maximum damage (Galacticraft's canisters: damage = how empty) is not a modern damageable item, so
         // its modern stacks draw no bar by themselves; 1.12's defaults (damage / max damage) answer through the legacy methods
-        boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0;
+        // so does an item that answers its damage or maximum per stack and leaves the bar to 1.12's defaults, which ask those methods
+        boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0 || o("isDamaged", S) || o("getDamage", S) || o("getMaxDamage", S);
         durabilityBar = damageBar || o("showDurabilityBar", S);
-        durability = damageBar || o("getDurabilityForDisplay", S);
+        // an item that decides itself when the bar shows (showDurabilityBar) may keep its damage elsewhere (a maximum per stack, a tag), so it
+        // may have no modern max damage to size the bar from: the width is 1.12's getDurabilityForDisplay (default: damage / max damage of the stack)
+        durability = durabilityBar || o("getDurabilityForDisplay", S);
         // 1.12 colours the bar from getDurabilityForDisplay; an item that answers that itself (charge) has no modern max damage to colour from
         durabilityColor = durabilityBar || durability || o("getRGBDurabilityForDisplay", S);
         created = o("onCreated", S, W, P);
@@ -231,7 +236,7 @@ final class ItemCallbacks1122 {
     private static volatile java.util.Map<net.minecraft.resources.ResourceLocation, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment> legacyEnchantments;
 
     /** The 1.12 enchantment behind a modern one (vanilla ids, mods' ids as {@code Enchantments1122} registers them), or null. */
-    static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment legacyEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
+    public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment legacyEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
         var key = holder.unwrapKey().orElse(null);
         if (key == null) return null;
         var map = legacyEnchantments;
@@ -247,12 +252,15 @@ final class ItemCallbacks1122 {
         return map.get(key.location());
     }
 
-    /** Forge's Item.canApplyAtEnchantingTable for a modern enchantment; null when the enchantment has no 1.12 counterpart. */
+    /**
+     * The enchanting table's question for a modern enchantment on an item that answers it itself: Forge asks the enchantment
+     * ({@code Enchantment.canApplyAtEnchantingTable}), which asks the item unless a mod overrides it. Null when the enchantment has no 1.12 counterpart.
+     */
     Boolean enchantingTable(net.minecraft.world.item.ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         var legacyEnchantment = legacyEnchantment(enchantment);
         if (legacyEnchantment == null) return null;
         try {
-            return legacy.canApplyAtEnchantingTable(Stacks1122.fromModern(stack), legacyEnchantment);
+            return legacyEnchantment.canApplyAtEnchantingTable(Stacks1122.fromModern(stack));
         } catch (RuntimeException | LinkageError e) {
             failure("canApplyAtEnchantingTable", e);
             return null;

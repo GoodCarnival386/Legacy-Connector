@@ -160,10 +160,20 @@ public final class GuiBridge1122 {
         return r == null ? null : handler(r.instance);
     }
 
-    private static void receive(LegacyPayload payload, IPayloadContext context) {
+    /** The mod id of an "open" message: a length and UTF-8 bytes; null when the length is no mod id's or more than there is. */
+    static String readModId(ByteBuf buf) {
+        if (buf.readableBytes() < 4) return null;
+        int length = buf.readInt();
+        if (length < 0 || length > 1024 || length > buf.readableBytes()) return null;
+        byte[] modId = new byte[length];
+        buf.readBytes(modId);
+        return new String(modId, StandardCharsets.UTF_8);
+    }
+
+    static void receive(LegacyPayload payload, IPayloadContext context) {
         if ("resync".equals(payload.channel())) {
             // the client's screen took a manually opened menu after its first contents had arrived: send them again
-            if (context.player() instanceof ServerPlayer sp) {
+            if (context.flow().isServerbound() && context.player() instanceof ServerPlayer sp && payload.data().length >= 4) {
                 int id = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.wrap(payload.data()).readInt();
                 context.enqueueWork(() -> {
                     if (sp.containerMenu instanceof LegacyMenu1122 menu && menu.containerId == id) menu.sendAllDataToRemote();
@@ -171,15 +181,15 @@ public final class GuiBridge1122 {
             }
             return;
         }
-        if (!FMLEnvironment.dist.isClient()) return;
+        if (!FMLEnvironment.dist.isClient() || !context.flow().isClientbound()) return;
         ByteBuf buf = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.wrap(payload.data());
         context.enqueueWork(() -> {
             if ("manual".equals(payload.channel())) {
                 Client.manualOpen(buf.readInt());
             } else if ("open".equals(payload.channel())) {
-                byte[] modId = new byte[buf.readInt()];
-                buf.readBytes(modId);
-                IGuiHandler handler = handlerFor(new String(modId, StandardCharsets.UTF_8));
+                String modId = readModId(buf);
+                if (modId == null || buf.readableBytes() < 12) return;
+                IGuiHandler handler = handlerFor(modId);
                 if (handler != null) Client.openFromServer(handler, payload.discriminator(), buf.readInt(), buf.readInt(), buf.readInt());
             }
         });

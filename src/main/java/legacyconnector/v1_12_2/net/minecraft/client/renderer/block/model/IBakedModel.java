@@ -5,8 +5,6 @@ import javax.vecmath.Matrix4f;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
-import legacyconnector.v1_12_2.net.minecraftforge.client.model.ISmartBlockModel;
-import legacyconnector.v1_12_2.net.minecraftforge.client.model.ISmartItemModel;
 import org.apache.commons.lang3.tuple.Pair;
 
 /**
@@ -15,27 +13,21 @@ import org.apache.commons.lang3.tuple.Pair;
  * that asks it for quads.
  */
 public interface IBakedModel {
-    /** 1.9 merged {@link #getFaceQuads}, {@link #getGeneralQuads} and {@link ISmartBlockModel} into this method; a 1.8 model only has those. */
     default List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long rand) {
-        IBakedModel model = this;
-        if (state != null && this instanceof ISmartBlockModel smart) {
-            IBakedModel chosen = smart.handleBlockState(state);
-            if (chosen != null) model = chosen;
-        }
-        return side == null ? model.getGeneralQuads() : model.getFaceQuads(side);
+        return legacyconnector.v1_12_2.net.minecraftforge.client.model.Models18.quads(this, state, side, rand);
     }
 
-    /** 1.8: the quads culled with the given side. A 1.8 model implements it, one of a later version answers from {@link #getQuads}. */
+    /** 1.8's culled quads of a side ({@link #getQuads} since 1.9). */
     default List<BakedQuad> getFaceQuads(EnumFacing side) {
-        return getQuads(null, side, 0L);
+        return legacyconnector.v1_12_2.net.minecraftforge.client.model.Models18.has(getClass()) ? java.util.Collections.emptyList() : getQuads(null, side, 0L);
     }
 
-    /** 1.8: the quads that are never culled. */
+    /** 1.8's quads no side culls ({@link #getQuads} with a null side since 1.9). */
     default List<BakedQuad> getGeneralQuads() {
-        return getQuads(null, null, 0L);
+        return legacyconnector.v1_12_2.net.minecraftforge.client.model.Models18.has(getClass()) ? java.util.Collections.emptyList() : getQuads(null, null, 0L);
     }
 
-    /** Forge 1.8 ({@code IFlexibleBakedModel}): the vertex format of the model's quads. */
+    /** Forge 1.8's {@code IFlexibleBakedModel.getFormat()}: the vertex format of the quads. */
     default legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat getFormat() {
         return legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.ITEM;
     }
@@ -53,9 +45,8 @@ public interface IBakedModel {
         return ItemCameraTransforms.DEFAULT;
     }
 
-    /** 1.9's overrides took the place of Forge 1.8's {@link ISmartItemModel}, a model that picks one per stack itself. */
     default ItemOverrideList getOverrides() {
-        return this instanceof ISmartItemModel ? ItemOverrideList.mcc$SMART : ItemOverrideList.NONE;
+        return legacyconnector.v1_12_2.net.minecraftforge.client.model.Models18.overrides(this);
     }
 
     default boolean isAmbientOcclusion(IBlockState state) {

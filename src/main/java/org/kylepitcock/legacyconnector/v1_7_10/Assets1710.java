@@ -709,7 +709,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     private static JsonObject model(Block b, String[] faces) {
         JsonObject model = new JsonObject();
         JsonObject tex = new JsonObject();
-        if (b.getRenderType() == 22 || b.getRenderType() == -1 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.drawnByNobody(b.getRenderType())
+        if (b.getRenderType() == 22 || b.getRenderType() == -1 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(b.getRenderType())
                 || noSides(b)) {
             // 22: chest; -1: not drawn as a block at all (a TileEntitySpecialRenderer draws it, e.g. BiblioCraft); a standard
             // block that draws none of its sides is the same (Witchery's oven, distillery, candelabra: TESR models).
@@ -970,7 +970,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 tex.addProperty("particle", iconName(ib.mcc$block(), 1, item.getMetadata(meta) & 15));
                 model.add("textures", tex);
             } else if (item instanceof ItemBlock ib && (ib.mcc$block().getRenderType() == -1
-                    || ib.mcc$block().getRenderType() < -1 && org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.drawnByNobody(ib.mcc$block().getRenderType()))) {
+                    || ib.mcc$block().getRenderType() < -1 && org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(ib.mcc$block().getRenderType()))) {
                 // 1.7.10 drew blocks without a block model as their 2D icon (renderItemIn3d is false for -1 and for any other negative
                 // type without a rendering handler).
                 model.addProperty("parent", "minecraft:item/generated");

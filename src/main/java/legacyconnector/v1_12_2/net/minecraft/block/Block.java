@@ -417,7 +417,32 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             var v = mcc$vanilla.integer(mcc$vmeta(state), "light");
             if (v != null) return v;
         }
+        return getLightValue();
+    }
+
+    /** 1.8.9's form without a state, which blocks of that version override: the 1.9+ form ends here. */
+    public int getLightValue() {
         return lightValue;
+    }
+
+    /** Forge 1.8.9's position form, which blocks of that version override (and ask through {@code super}): the state at the position's light. */
+    public int getLightValue(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return getLightValue(world.getBlockState(pos));
+    }
+
+    private static final ClassValue<Boolean> MCC_LIGHT_BY_POSITION18 = new LightByPosition18();
+
+    /** Named, so that the anonymous classes of this file keep their numbers (check_shim_members.py). */
+    private static final class LightByPosition18 extends ClassValue<Boolean> {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+                        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class).getDeclaringClass() != Block.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
     }
 
     public boolean isOpaqueCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -1024,6 +1049,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
+        return canRenderInLayer(layer);
+    }
+
+    /**
+     * Forge 1.8.9 to 1.10.2: the form without a state, which blocks of those versions override. 1.12 asks the form with a state, whose default ends
+     * here, so their override decides the layer (else it drew solid).
+     */
+    public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
         return getRenderLayer() == layer;
     }
 
@@ -1416,10 +1449,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         }
     };
 
-    /** 1.8: whether a block's class (below the shim's own classes) overrides {@link #getRenderType()}. */
+    /**
+     * 1.8: whether a 1.8 mod's block class (below the shim's own classes) overrides {@link #getRenderType()}. Only there: in a mod of 1.9 to 1.12 a
+     * method of that name is a leftover the game never called.
+     */
     public static final ClassValue<Boolean> MCC_RENDER18 = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> c) {
+            if (c.getName().startsWith("legacyconnector.") || !org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(c).startsWith("1.8")) return false;
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
                 for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
                     if (m.getName().equals("getRenderType") && m.getParameterCount() == 0 && m.getReturnType() == int.class) return true;
@@ -1614,7 +1651,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Forge: the light the block gives at a position (its state's light by default). */
     public int getLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return state.getLightValue();
+        return MCC_LIGHT_BY_POSITION18.get(getClass()) ? getLightValue(world, pos) : state.getLightValue();
     }
 
     public int getLightOpacity(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,

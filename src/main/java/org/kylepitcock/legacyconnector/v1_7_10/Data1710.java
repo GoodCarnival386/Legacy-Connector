@@ -30,7 +30,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyBiomes.contribute(out);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyWorldPresets.contributeData(out);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.contribute(out);
-        org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaBiomeClimate.contribute(out);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyBiomes.contributeClimates(out);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Records1710.contribute(out);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Enchantments1710.contribute(out);
         org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.contribute(out);

@@ -9,11 +9,11 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 
 /**
- * Forge 1.8 (gone in 1.9): a baked model that names its vertex format. A 1.8 jar's own references are renamed to {@link IBakedModel}, which has
- * {@code getFormat}, so that the return types of 1.8 and 1.12 methods agree; this name only holds the wrapper class.
+ * Forge 1.8: a baked model with a vertex format. Mods' uses of the interface itself mean {@link IBakedModel} (class-renames.tsv: 1.9 merged them),
+ * only its wrapper class is reached under this name.
  */
 public interface IFlexibleBakedModel extends IBakedModel {
-    /** A baked model seen with a vertex format. */
+    /** A vanilla model given a format. */
     class Wrapper implements IFlexibleBakedModel {
         private final IBakedModel parent;
         private final VertexFormat format;
@@ -54,7 +54,7 @@ public interface IFlexibleBakedModel extends IBakedModel {
         }
 
         @Override
-        @SuppressWarnings("deprecation")
+        @Deprecated
         public ItemCameraTransforms getItemCameraTransforms() {
             return parent.getItemCameraTransforms();
         }

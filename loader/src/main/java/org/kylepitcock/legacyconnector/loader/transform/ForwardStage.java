@@ -43,8 +43,15 @@ public record ForwardStage(String source, String target, String dir, String help
      */
     public static final ForwardStage A0_1152 = new ForwardStage("1.15.2", "1.16.5", "1.15.2", "org/kylepitcock/legacyconnector/v1_15_2/migrate/");
 
+    /**
+     * Stage Z0 (1.14.4 to 1.15.2): runs for the jars the inspector marks {@code LegacyVersion.V1_14_4} ({@code Mc1144Jars}), then stages A0 to D. Its tables are
+     * keyed by Mojang's 1.14.4 names ({@code Mcp1165Names.get("1.14.4")} renames the jar's MCP classes and SRG ids to those first); its rows name the final
+     * (host) classes, like every stage's. docs/wiki/Legacy-1.14.4.md.
+     */
+    public static final ForwardStage Z0_1144 = new ForwardStage("1.14.4", "1.15.2", "1.14.4", "org/kylepitcock/legacyconnector/v1_14_4/migrate/");
+
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(A0_1152, A1_1165, A2_1171, B_1182, C_1192, D_1201);
+    public static final List<ForwardStage> ALL = List.of(Z0_1144, A0_1152, A1_1165, A2_1171, B_1182, C_1192, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {

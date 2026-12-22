@@ -160,10 +160,23 @@ public final class Mcp1165Names {
      */
     public int renameJar(Map<String, byte[]> classes, Map<String, byte[]> resources) {
         int changed = 0;
-        for (Map.Entry<String, byte[]> e : classes.entrySet()) {
-            byte[] renamed = renameClass(e.getValue());
-            if (!java.util.Arrays.equals(renamed, e.getValue())) changed++;
-            e.setValue(renamed);
+        // the superclasses of the jar's own classes (MCP names): a mod class that extends a game class asks the game class's rows for a conflicting id
+        Map<String, String> supers = new java.util.HashMap<>();
+        if (members.keySet().stream().anyMatch(k -> k.indexOf(org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.OWNER_KEY) > 0)) {
+            for (byte[] data : classes.values()) {
+                ClassReader r = new ClassReader(data);
+                if (r.getSuperName() != null) supers.put(r.getClassName(), r.getSuperName());
+            }
+        }
+        JAR_SUPERS.set(supers);
+        try {
+            for (Map.Entry<String, byte[]> e : classes.entrySet()) {
+                byte[] renamed = renameClass(e.getValue());
+                if (!java.util.Arrays.equals(renamed, e.getValue())) changed++;
+                e.setValue(renamed);
+            }
+        } finally {
+            JAR_SUPERS.remove();
         }
         for (Map.Entry<String, byte[]> e : resources.entrySet()) {
             String name = e.getKey();
@@ -325,7 +338,7 @@ public final class Mcp1165Names {
         List<Map<String, Set<String>>> out = new ArrayList<>();
         for (ForwardStage stage : ForwardStage.ALL) {
             // stage A0 renames 1.15.2's names: a 1.16.5 jar's strings never meet them
-            if (stage.source().equals("1.15.2") && !version.equals("1.15.2")) { out.add(new HashMap<>()); continue; }
+            if ((stage.source().equals("1.15.2") || stage.source().equals("1.14.4")) && !version.equals(stage.source())) { out.add(new HashMap<>()); continue; }
             Map<String, Set<String>> renames = new HashMap<>();
             byte[] table = stage.read("mc-members.tsv");
             if (table != null) {
@@ -432,6 +445,26 @@ public final class Mcp1165Names {
         return null;
     }
 
+    /**
+     * The name of a conflicting id for the class {@code owner} (an MCP name): the row {@code id@owner}, else the first superclass that has one ({@link #superOf}); null
+     * when the id has no owner rows or the owner cannot decide (the caller falls back to the bare id's first name).
+     */
+    String byOwner(String owner, String id) {
+        for (int depth = 0; owner != null && depth < 32; depth++) {
+            String m = members.get(id + org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.OWNER_KEY + owner);
+            if (m != null) return m;
+            java.util.function.Function<String, String> sup = superOf;
+            owner = sup != null ? sup.apply(owner) : JAR_SUPERS.get() == null ? null : JAR_SUPERS.get().get(owner);
+        }
+        return null;
+    }
+
+    /** Superclass lookup (MCP names) for {@link #byOwner}; null: the owner must match the declaring class exactly. */
+    volatile java.util.function.Function<String, String> superOf;
+
+    /** The superclasses of the jar being renamed (its own classes only), per thread. */
+    private static final ThreadLocal<Map<String, String>> JAR_SUPERS = new ThreadLocal<>();
+
     private final class Names extends Remapper {
         @Override
         public String map(String internalName) {
@@ -441,12 +474,12 @@ public final class Mcp1165Names {
 
         @Override
         public String mapMethodName(String owner, String name, String descriptor) {
-            return member(name);
+            return member(owner, name);
         }
 
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
-            return member(name);
+            return member(owner, name);
         }
 
         @Override
@@ -461,8 +494,14 @@ public final class Mcp1165Names {
         }
 
         private String member(String name) {
+            return member(null, name);
+        }
+
+        /** The Mojang name of an id; a conflicting id (one id, different names per declaring class, MCPConfig 1.14.4 and 1.15.2) by the call's owner and its superclasses. */
+        private String member(String owner, String name) {
             if (name.length() > 6 && (name.startsWith("func_") || name.startsWith("field_"))) {
-                String m = members.get(name);
+                String m = owner == null ? null : byOwner(owner, name);
+                if (m == null) m = members.get(name);
                 if (m != null) return m;
             }
             return name;

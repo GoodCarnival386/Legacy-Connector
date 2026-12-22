@@ -152,9 +152,4 @@ public abstract class Render<T extends Entity> {
     public float mcc$shadowSize() {
         return shadowSize;
     }
-
-    /** Sets the shadow radius (a stand-in renderer handed to render events gets the modern renderer's before the handlers run). */
-    public void mcc$setShadowSize(float size) {
-        shadowSize = size;
-    }
 }

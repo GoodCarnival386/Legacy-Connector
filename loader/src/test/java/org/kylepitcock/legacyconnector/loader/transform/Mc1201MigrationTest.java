@@ -3527,13 +3527,54 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     /**
+     * An armor item whose @OnlyIn(CLIENT) renderer factory returns a class that only leads to a client model (a library renderer extending HumanoidModel): the
+     * marker stays, so a dedicated server drops the method and the verifier never loads the renderer. Neither the interface the migration adds to the base
+     * item nor a stand-in super class changes that; the base item's abstract declaration keeps its marker too.
+     */
+    @Test
+    void onlyInStaysOnARendererFactoryOfAnItem() {
+        String marker = MIGRATE + "LegacyAttributeSource";
+        Mc1201Hierarchy.layerMarker(marker);
+        ClassNode renderer = cls("lib/ArmorRenderer", "net/minecraft/client/model/HumanoidModel");
+        ClassNode own = cls("mod/OwnRenderer", "lib/ArmorRenderer");
+        ClassNode base = cls("mod/BaseArmor", "net/minecraft/world/item/ArmorItem");
+        base.interfaces.add(marker);
+        MethodNode declared = method(base, ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "supplyRenderer", "()Llib/ArmorRenderer;");
+        ClassNode item = cls("mod/HoodArmor", "mod/BaseArmor");
+        ClassNode dyed = cls("mod/DyedArmor", MIGRATE + "LegacyDyeableArmorItem");
+        List<MethodNode> client = new java.util.ArrayList<>(List.of(declared));
+        for (ClassNode c : List.of(item, dyed)) {
+            MethodNode typed = method(c, ACC_PUBLIC, "supplyRenderer", "()Llib/ArmorRenderer;");
+            MethodNode erased = method(c, ACC_PUBLIC, "renderer", "()Ljava/lang/Object;");
+            for (MethodNode m : List.of(typed, erased)) {
+                m.instructions.add(new TypeInsnNode(Opcodes.NEW, "mod/OwnRenderer"));
+                m.instructions.add(new InsnNode(ARETURN));
+                client.add(m);
+            }
+        }
+        MethodNode plain = method(item, ACC_PUBLIC, "label", "()Ljava/lang/String;");
+        plain.instructions.add(new InsnNode(ACONST_NULL));
+        plain.instructions.add(new InsnNode(ARETURN));
+        client.add(plain);
+        for (MethodNode m : client) m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+
+        Mc1201Hierarchy h = hierarchy(renderer, own, base, item, dyed);
+        for (ClassNode c : List.of(base, item, dyed)) {
+            Mc1201Migration.keepAbstractOnlyInMethods(c, h);
+            Mc1201Migration.keepLayerReadOnlyInMethods(c, h);
+        }
+
+        for (MethodNode m : client) assertEquals(1, m.visibleAnnotations.size(), m.name + m.desc + " stays client-only");
+    }
+
+    /**
      * An item that reaches a layer stand-in keeps {@code @OnlyIn(CLIENT)} on a screen factory whose lambda returns a client-only type of another jar of
      * the set: the method itself names none, but without the marker the verifier loaded that type with the item on a dedicated server.
      */
     @Test
     void onlyInStaysWhenALambdaOfTheMethodNamesAClassOfTheSet() {
         ClassNode item = cls("mod/Hammer", "java/lang/Object");
-        item.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStackAttributeSource");
+        item.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial");
         MethodNode lambda = method(item, ACC_PRIVATE | ACC_STATIC | Opcodes.ACC_SYNTHETIC, "lambda$screens$0", "()Llib/client/Addon;");
         lambda.instructions.add(new InsnNode(ACONST_NULL));
         lambda.instructions.add(new InsnNode(ARETURN));
@@ -3565,7 +3606,7 @@ class Mc1201MigrationTest implements Opcodes {
     @Test
     void onlyInStaysWhenTheSignatureNamesAClientTypeOfAnotherJar() {
         ClassNode base = cls("mod/BaseArmor", "java/lang/Object");
-        base.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStackAttributeSource");
+        base.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial");
         MethodNode declared = new MethodNode(ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "supplyRenderer", "()Llib/ArmorRenderer;", null, null);
         MethodNode data = new MethodNode(ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "data", "()Llib/Data;", null, null);
         base.methods.add(declared);

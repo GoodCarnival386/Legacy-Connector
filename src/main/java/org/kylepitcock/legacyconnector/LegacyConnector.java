@@ -232,8 +232,9 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.vb1_7_3.PlayerInventoryNetworkB173.install();
 
         CompatComponents.REGISTER.register(modBus);
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.vb1_7_3.SpawnOverrideModifierB173.REGISTER.register(modBus);
-        org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaBiomeClimate.REGISTER.register(modBus);
+        org.kylepitcock.legacyconnector.core.worldgen.LegacyClimateModifier.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.vb1_7_3.BetaMetadataIngredient.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.v1_20_1.migrate.PredicateIngredient1201.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.core.recipe.OversizedCraftingRecipe.REGISTER.register(modBus);
