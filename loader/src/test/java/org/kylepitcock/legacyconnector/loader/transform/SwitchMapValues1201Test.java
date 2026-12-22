@@ -80,6 +80,9 @@ class SwitchMapValues1201Test {
         for (String source : java.util.List.of("1.15.2", "1.16.5", "1.17.1", "1.18.2")) {
             assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165", switchMapOwner(source, "net/minecraft/world/level/block/entity/BannerPattern"), source);
         }
+        for (String source : java.util.List.of("1.15.2", "1.16.5", "1.18.2")) {
+            assertTrue(Mc1201Tables.forSource(source).calls.containsKey("net/minecraft/world/level/block/entity/BannerPattern.ordinal()I"), source);
+        }
         assertEquals("net/minecraft/world/item/ArmorItem$Type", switchMapOwner("1.20.1", "net/minecraft/world/item/ArmorItem$Type"));
     }
 
