@@ -10,7 +10,8 @@ import net.minecraft.world.item.ItemStack;
  * object and the connection to the integrated server handed packets over as objects, so a stack taken from the creative inventory was one object on both
  * sides: a GUI without a container that wrote the held stack's tag (a design chosen from a list) had written the server's stack. 1.5.2 copies the stack
  * in that packet, so nothing of the kind worked there. Here the two sides have a stack each and the server's came back over the client's at the next
- * inventory update; the slots such a GUI changed are therefore sent to the server when it closes, as the creative inventory sends its own.
+ * inventory update; the slots such a GUI changed are therefore sent to the server when it closes, as the creative inventory sends its own. 1.3.2 was the
+ * same (its creative packet kept the stack object too), and {@code Ids.versionOf} answers 1.4.7 for mods of 1.3.2 and older, which are hosted as such.
  */
 public final class SharedStacks147 {
     private SharedStacks147() {}
