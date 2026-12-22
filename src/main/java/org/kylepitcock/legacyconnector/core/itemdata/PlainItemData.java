@@ -371,6 +371,14 @@ public final class PlainItemData {
         };
     }
 
+    /** The game's rocket with the {@code Fireworks} of a legacy tag, which may be a mod item's; without them (or for null) it neither explodes nor flies longer. */
+    public static ItemStack rocketOf(CompoundTag legacy) {
+        ItemStack out = new ItemStack(Items.FIREWORK_ROCKET);
+        out.set(DataComponents.FIREWORKS, new Fireworks(0, List.of()));
+        if (legacy != null && legacy.get("Fireworks") instanceof CompoundTag c) rocket().write(out, c);
+        return out;
+    }
+
     private static CompoundTag explosionTag(FireworkExplosion e) {
         CompoundTag out = new CompoundTag();
         out.putByte("Type", (byte) e.shape().getId());

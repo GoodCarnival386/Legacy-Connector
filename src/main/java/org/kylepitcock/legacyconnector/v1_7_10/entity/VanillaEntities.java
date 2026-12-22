@@ -54,6 +54,7 @@ public final class VanillaEntities {
         put("item.EntityEnderPearl", () -> EntityType.ENDER_PEARL);
         put("item.EntityExpBottle", () -> EntityType.EXPERIENCE_BOTTLE);
         put("item.EntityEnderCrystal", () -> EntityType.END_CRYSTAL);
+        put("item.EntityFireworkRocket", () -> EntityType.FIREWORK_ROCKET);
         put("item.EntityXPOrb", () -> EntityType.EXPERIENCE_ORB);
         put("EntityLeashKnot", () -> EntityType.LEASH_KNOT);
         put("item.EntityItemFrame", () -> EntityType.ITEM_FRAME);

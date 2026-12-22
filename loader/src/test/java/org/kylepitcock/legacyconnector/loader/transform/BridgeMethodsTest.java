@@ -158,7 +158,7 @@ class BridgeMethodsTest implements Opcodes {
     }
 
     @Test
-    void differingReferenceParametersAreCast() {
+    void aBlockViewHandedToAWorldParameterBecomesAWorldOverIt() {
         Hierarchy h = hierarchy();
         ClassNode mod = mod(h, "mod/Seed", ITEM, n -> {
             n.interfaces.add(PLANTABLE);
@@ -167,6 +167,9 @@ class BridgeMethodsTest implements Opcodes {
         assertEquals(1, BridgeMethods.apply(mod, h, LegacyVersion.V1_6_4));
         MethodNode bridge = find(mod, "getPlantMetadata", "(L" + ACCESS + ";III)I");
         assertNotNull(bridge);
+        // not a bare cast: the light engine and chunk meshing pass a view that is no World
+        assertEquals(List.of(INVOKESTATIC + ":org/kylepitcock/legacyconnector/v1_7_10/bridge/AccessWorld.of(Ljava/lang/Object;)Ljava/lang/Object;",
+                INVOKEVIRTUAL + ":mod/Seed.getPlantMetadata(L" + WORLD + ";III)I"), ops(bridge));
         boolean cast = false;
         for (AbstractInsnNode i = bridge.instructions.getFirst(); i != null; i = i.getNext()) cast |= i.getOpcode() == CHECKCAST;
         assertTrue(cast);
