@@ -81,3 +81,5 @@ net/minecraft/world/level/block/state/properties/AbstractProperty	net/minecraft/
 net/minecraft/world/level/LevelType	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	hand
 net/minecraft/tags/TagManager	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	hand
 net/minecraft/tags/SynchronizableTagCollection	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	hand
+net/minecraft/world/level/levelgen/feature/RandomScatteredFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	hand
+net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePools	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	hand

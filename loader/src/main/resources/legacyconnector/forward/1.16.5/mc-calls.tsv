@@ -3130,3 +3130,4 @@ net/minecraft/world/item/DyeColor	getTextureDiffuseColorBGR	()I	org/kylepitcock/
 com/mojang/blaze3d/platform/GlStateManager	_pixelTransfer	(IF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	pixelTransfer	(IF)V
 # 1.16 PistonMovingBlockEntity.moveByPositionAndProgress(AABB) was an instance method (mixins shadow it); 1.17 made it private and static with the position
 net/minecraft/world/level/block/piston/PistonMovingBlockEntity	moveByPositionAndProgress	(Lnet/minecraft/world/phys/AABB;)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165	moveByPositionAndProgress	-
+net/minecraft/client/Minecraft	getAverageFps	()I	=	getFps	-

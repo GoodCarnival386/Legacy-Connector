@@ -13,8 +13,13 @@ public final class Worldgen1144 {
 
     /** {@code Biome.makeComposite(feature, config, decorator, decoratorConfig)} = 1.15's {@code feature.configured(config).decorated(decorator.configured(decoratorConfig))}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static ConfiguredFeature<?, ?> makeComposite(Feature<?> feature, FeatureConfiguration config, FeatureDecorator1171<?> decorator,
+    public static ConfiguredFeature<?, ?> makeComposite(Object structureOrFeature, FeatureConfiguration config, FeatureDecorator1171<?> decorator,
             DecoratorConfiguration1171 decoratorConfig) {
+        // a structure was a feature: the step that builds its started pieces
+        if (structureOrFeature instanceof org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171 structure) {
+            return org.kylepitcock.legacyconnector.v1_15_2.migrate.Biomes1152.configuredStructure(structure, config);
+        }
+        Feature<?> feature = (Feature<?>) structureOrFeature;
         return Features1171.decorated(Features1171.configured(feature, config), ((FeatureDecorator1171) decorator).configured(decoratorConfig));
     }
 

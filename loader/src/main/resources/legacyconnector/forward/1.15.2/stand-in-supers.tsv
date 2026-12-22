@@ -19,3 +19,5 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyItemProperty1152	java/lang
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	net/neoforged/neoforge/event/level/BlockEvent
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	java/lang/Object
