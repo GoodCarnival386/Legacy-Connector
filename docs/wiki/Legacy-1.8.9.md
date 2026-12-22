@@ -89,7 +89,8 @@ A 1.8 call or override whose shape is gone used to link to a stand-in that did n
 - `EntitySkeleton.setSkeletonType`, `EntityZombie.setVillager`, `EntityHorse.setHorseType`, `EntityGuardian.setElder` (up to 1.10): these kinds are entities of their own now, so a vanilla mob is
   exchanged for the other kind (`core/EntityKinds`), before it spawns when the mod made it, else by the game's own conversion. The object the mod holds stays valid.
 - `ForgeHooksClient.getArmorTexture`/`getArmorModel` with a slot number; `onDataWatcherUpdate` for the values a mod added; `FluidUtil` answering stacks and booleans, `EntityList` and spawn eggs by old name,
-  `IContainerListener.sendAllContents` with a list, `CreativeTabs.getIconItemDamage`, `BiomeDictionary.Type` as an enum. `FMLMissingMappingsEvent` exists and is never posted, as in the 1.7.10 lane.
+  `IContainerListener.sendAllContents` with a list, `CreativeTabs.getIconItemDamage`, `BiomeDictionary.Type` as an enum. Numeric fluid ids, `World.playRecord` by name, `PlayerManager` (`PlayerChunkMap`),
+  `EntityPlayer.EnumStatus` (`SleepResult`), the chat message type as a byte, `ModelBakery.addVariantName`. `FMLMissingMappingsEvent` exists and is never posted, as in the 1.7.10 lane.
 
 Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. A potion made
 after the registry events misses attribute changes added after its constructor.
