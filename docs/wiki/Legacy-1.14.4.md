@@ -115,6 +115,11 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - Known and left: `RenderLayer.colorsOnDamage`, `Entity.burn`, `FlowerBlock.getEffectDuration`, light between the game's and full brightness, block entities whose renderer does not
   extend the old renderer class.
 
+## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
+
+- The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,
+  `ActionResult.newResult`, `Level.getHorizonHeight`.
+
 ## Not done
 
 Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
