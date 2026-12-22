@@ -16,6 +16,9 @@ net/neoforged/neoforge/registries/DeferredHolder.stream()Ljava/util/stream/Strea
 net/neoforged/neoforge/registries/RegisterEvent.getForgeRegistry()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	registerEventForgeRegistry
 net/neoforged/neoforge/registries/GameData.checkPrefix(Ljava/lang/String;Z)Lnet/minecraft/resources/ResourceLocation;	gameDataCheckPrefix
 # capabilities: any receiver (block entity, entity, stack, level, a mod's own provider); super.getCapability of a Minecraft parent becomes superGetCapability
+# a call naming BlockEntity itself: the same, but its super form is Forge's BlockEntity.getCapability (attached capabilities, without
+# BaseContainerBlockEntity's default item handler, which overrode it)
+net/minecraft/world/level/block/entity/BlockEntity.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	blockEntityGetCapability
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
 # event bus

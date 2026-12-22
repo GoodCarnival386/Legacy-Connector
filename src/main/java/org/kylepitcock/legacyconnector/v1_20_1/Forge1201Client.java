@@ -125,6 +125,8 @@ final class Forge1201Client {
     private static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         // sign materials of wood types a mod added before the registries were loaded (Sheets1201)
         event.enqueueWork(org.kylepitcock.legacyconnector.v1_20_1.migrate.Sheets1201::flush);
+        // 1.14.4 blocks and fluids that answer their render layer from getRenderLayer() (Layers1144 marks)
+        event.enqueueWork(org.kylepitcock.legacyconnector.v1_14_4.migrate.LayersClient1144::apply);
         for (String id : Forge1201Runtime.modIds()) {
             ModList.get().getModContainerById(id).ifPresent(c -> c.getCustomExtension(ConfigScreenHandler$ConfigScreenFactory.class).ifPresent(f ->
                     c.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> f.screenFunction().apply(Minecraft.getInstance(), parent))));

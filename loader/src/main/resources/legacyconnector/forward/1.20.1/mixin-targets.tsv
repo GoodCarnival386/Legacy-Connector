@@ -258,6 +258,9 @@ E	net/minecraft/world/item/armortrim/ArmorTrim	getColorPaletteSuffix	(Lorg/kylep
 E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getCapability	(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	public
 E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	invalidateCaps	()V	public
 E	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	reviveCaps	()V	public
+# Forge 1.19.2/1.20.1 BaseContainerBlockEntity.getCapability(cap, side) (its default item handler, an unsided InvWrapper): mods inject into it to give
+# a container of their own its faces instead (answering super.getCapability, BlockEntity's); put back by BaseContainerCapabilitiesLegacy1201Mixin
+E	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	getCapability	(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	public
 # 1.20.1 ServerPlayer.getExitPortal(level, exitPos, isNether, border): the nether portal a player arrives at (1.21.1: NetherPortalBlock.getExitPortal
 # searches); asked for players before that search (ServerPlayerExitPortalLegacy1201Mixin, NetherPortalBlockExitPortalLegacy1201Mixin)
 E	net/minecraft/server/level/ServerPlayer	getExitPortal	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/level/border/WorldBorder;)Ljava/util/Optional;	protected

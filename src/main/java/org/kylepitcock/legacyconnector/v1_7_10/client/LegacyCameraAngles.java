@@ -21,7 +21,7 @@ public final class LegacyCameraAngles {
         double p = Math.asin(sinP);
         double q = Math.atan2(-view.m02(), view.m22());
         double r = Math.atan2(-view.m10(), view.m11());
-        if (Math.hypot(view.m02(), view.m22()) < 1.0e-7) {
+        if (Math.hypot(view.m02(), view.m22()) < 1.0e-5) {
             // straight up or down (where the mouse stops): roll and yaw turn about the same axis and both answers above are rounding noise.
             // The yaw stays the camera's own and the roll takes the rest: Rz(r) = view * (Rx(p) * Ry(q))^-1
             q = Math.toRadians(yaw + 180.0F);

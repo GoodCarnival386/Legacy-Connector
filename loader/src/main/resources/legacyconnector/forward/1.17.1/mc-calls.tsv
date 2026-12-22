@@ -203,3 +203,5 @@ net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	render
 net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderIcons	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderIcons	-
 net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderLabels	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderLabels	-
 net/minecraft/world/entity/LivingEntity	jumpInLiquid	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V	=args	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171.fluidKey@0	(Lnet/minecraft/tags/TagKey;)V
+# calculateRGBColor took the brightness as a number (0 low, 1 normal, 2 high, 3 lowest) before 1.18 made it an enum with the same ids
+net/minecraft/world/level/material/MapColor	calculateRGBColor	(I)I	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171	calculateRgbColor	(Lnet/minecraft/world/level/material/MapColor;I)I
