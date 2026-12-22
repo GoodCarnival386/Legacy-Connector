@@ -75,3 +75,8 @@ net/minecraft/world/level/levelgen/placement/MonsterRoomPlacementConfiguration	n
 # 1.14's culling camera (interface Culler, class FrustumCuller) is 1.15's Frustum: shouldRender overrides and isVisible calls keep their shape
 net/minecraft/client/renderer/culling/Culler	net/minecraft/client/renderer/culling/Frustum	hand
 net/minecraft/client/renderer/culling/FrustumCuller	net/minecraft/client/renderer/culling/Frustum	hand
+# trees written in code, and the chest and bed models renderers drew themselves
+net/minecraft/world/level/levelgen/feature/AbstractTreeFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/TreeFeature1144	hand
+net/minecraft/client/model/ChestModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestModel1144	hand
+net/minecraft/client/model/LargeChestModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/LargeChestModel1144	hand
+net/minecraft/client/model/BedModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/BedModel1144	hand

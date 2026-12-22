@@ -20,6 +20,12 @@ public final class Render1144 {
 
     private Render1144() {}
 
+    /** 1.14's {@code debugRenderer.shouldRender()}: whether the chunk border view is on (the game only answers that while switching it). */
+    public static boolean shouldRenderDebug(net.minecraft.client.renderer.debug.DebugRenderer renderer) {
+        renderer.switchRenderChunkborder();
+        return renderer.switchRenderChunkborder();
+    }
+
     /** A 1.14.4 block entity renderer class (its {@code render(te, x, y, z, partialTicks, destroyStage)} override). */
     public interface OldBlockEntityRenderer {
         void render(BlockEntity blockEntity, double x, double y, double z, float partialTicks, int destroyStage);
