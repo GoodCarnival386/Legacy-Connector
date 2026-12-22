@@ -33,4 +33,29 @@ public final class RegionChunks {
             return false;
         }
     }
+
+    /**
+     * Whether the chunk is loaded in the sense legacy code gives the word: its terrain exists. For a level that is not a generation region
+     * this is {@code hasChunk}. A generation region also hands out chunks up to eight away that only know which structures start in them;
+     * 1.12 had no such chunk, there a generator saw a chunk with its terrain or none at all. A generator that asks whether everything around a
+     * place is loaded before it puts something there (a group of mobs with its distance to the next group) would otherwise never be told no.
+     */
+    public static boolean hasTerrain(net.minecraft.world.level.LevelReader level, int cx, int cz) {
+        if (!readable(level, cx, cz)) return false;
+        if (!(level instanceof WorldGenRegion region)) return true;
+        var center = region.getCenter();
+        if (center.x == cx && center.z == cz) return true;
+        try {
+            GenerationChunkHolder holder = region.cache.get(cx, cz);
+            var chunk = holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
+            return chunk != null && terrainDone(chunk.getPersistedStatus());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The first status at which a chunk is what 1.12's {@code generateChunk} returned: terrain, surface and caves, not populated yet. */
+    static boolean terrainDone(ChunkStatus status) {
+        return status != null && status.isOrAfter(ChunkStatus.CARVERS);
+    }
 }

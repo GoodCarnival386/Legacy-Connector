@@ -89,6 +89,14 @@ public class ChunkProviderServer implements IChunkProvider {
 
     @Override
     public Chunk getLoadedChunk(int x, int z) {
+        // in a generation region a chunk without its terrain is not loaded yet, as in 1.12
+        if (access() instanceof net.minecraft.server.level.WorldGenRegion region
+                && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.hasTerrain(region, x, z)) return null;
+        return mcc$chunkInView(x, z);
+    }
+
+    /** The chunk if this thread's level can serve it, in a generation region also one that has no terrain yet. */
+    private Chunk mcc$chunkInView(int x, int z) {
         var access = access();
         if (access == null) return null;
         if (access instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -108,7 +116,7 @@ public class ChunkProviderServer implements IChunkProvider {
      */
     @Override
     public Chunk provideChunk(int x, int z) {
-        Chunk loaded = getLoadedChunk(x, z);
+        Chunk loaded = mcc$chunkInView(x, z);
         if (loaded != null) return loaded;
         // A stand-in owns a 1.5 MB block buffer: a mod that probes the same unloaded chunks again and again (an explosion that walks a whole
         // radius asks per block) froze the server for a minute allocating them, so the most recent ones are kept.
@@ -127,7 +135,7 @@ public class ChunkProviderServer implements IChunkProvider {
     private final it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<Chunk> mcc$standIns = new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
 
     public Chunk loadChunk(int x, int z) {
-        return getLoadedChunk(x, z);
+        return mcc$chunkInView(x, z);
     }
 
     /** Forge's loading with a callback: the chunk is looked up now and the callback runs once it is there (1.12.2 could queue it). */
@@ -254,7 +262,7 @@ public class ChunkProviderServer implements IChunkProvider {
     public boolean chunkExists(int x, int z) {
         var access = access();
         if (access instanceof net.minecraft.server.level.ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
-        return access != null && access.hasChunk(x, z);
+        return org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.hasTerrain(access, x, z);
     }
 
     @Override
