@@ -226,6 +226,7 @@ public final class LegacyEnchantmentViews {
     /** The enchanting table's candidates ({@code ItemStack.isPrimaryItemFor}): Forge 1.20.1 asked {@code canApplyAtEnchantingTable}, and {@code isAllowedOnBooks} for a book. */
     public static boolean primary(ItemStack stack, Holder<Enchantment> holder, boolean original) {
         boolean book = stack.getItem() == net.minecraft.world.item.Items.BOOK;
+        if (book && org.kylepitcock.legacyconnector.core.data.CompatEnchantments.notOnBooks(holder.value())) return false; // a mod's own enchantment, any version
         LegacyEnchantment view = mixedView(holder);
         if (view == null) return original;
         ASKING.set(Boolean.TRUE);

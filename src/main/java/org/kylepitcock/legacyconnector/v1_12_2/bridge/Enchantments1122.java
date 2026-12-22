@@ -56,12 +56,14 @@ public final class Enchantments1122 {
                     put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
                     definition.addProperty("primary_items", "#" + tableTag);
                 }
+                boolean books = safe(enchantment::isAllowedOnBooks, true);
+                if (!books) org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeNotOnBooks(definition);
                 put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
                 String key = id.toString();
                 boolean treasure = safe(enchantment::isTreasureEnchantment, false);
                 if (treasure) tags.computeIfAbsent("treasure", k -> new LinkedHashSet<>()).add(key);
-                else if (safe(enchantment::isAllowedOnBooks, true)) tags.computeIfAbsent("in_enchanting_table", k -> new LinkedHashSet<>()).add(key);
-                if (safe(enchantment::isAllowedOnBooks, true)) {
+                else if (books || !table.isEmpty()) tags.computeIfAbsent("in_enchanting_table", k -> new LinkedHashSet<>()).add(key);
+                if (books) {
                     tags.computeIfAbsent("on_random_loot", k -> new LinkedHashSet<>()).add(key);
                     tags.computeIfAbsent("tradeable", k -> new LinkedHashSet<>()).add(key);
                 }
@@ -108,6 +110,7 @@ public final class Enchantments1122 {
         if (names.isEmpty()) names.add("any");
         for (String s : names) slots.add(s);
         o.add("slots", slots);
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeMinLevel(o, safe(enchantment::getMinLevel, 1), max);
         return o;
     }
 
