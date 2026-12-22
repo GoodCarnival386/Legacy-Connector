@@ -101,6 +101,7 @@ public final class ClientEvents1122 {
         // packets an item's onBlockStartBreak sent outside a prediction still go out
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> org.kylepitcock.legacyconnector.v1_12_2.bridge.StartBreak1122.flush());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> postPushOut());
+        bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui1122.tickManual());
         bus.addListener((net.neoforged.neoforge.client.event.SelectMusicEvent e) -> {
             if (replacedMusic() != null) e.setMusic(null);
         });
