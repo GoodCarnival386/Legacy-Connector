@@ -83,7 +83,7 @@ class CoveredTarget1201Test {
         AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
         at.values = new ArrayList<>(List.of("value", "HEAD"));
         AnnotationNode inj = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
-        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("setRepairCost")), "at", new ArrayList<Object>(List.of(at))));
+        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("Lnet/minecraft/world/item/ItemStack;setRepairCost(I)V")), "at", new ArrayList<Object>(List.of(at))));
         m.invisibleAnnotations = new ArrayList<>(List.of(inj));
         n.methods.add(m);
         return translate(n);
