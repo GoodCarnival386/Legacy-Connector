@@ -51,3 +51,8 @@ net/neoforged/neoforge/client/ForgeWorldTypeScreens.registerFactory(Lorg/kylepit
 net/neoforged/fml/loading/moddiscovery/ModFile.findResource(Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modFileFindResource
 # Forge 36 RegistryObject.of(name, Supplier<Class>) (Forge 37 kept only the class forms): the registry of the supplied entry class
 net/neoforged/neoforge/registries/DeferredHolder.create(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.registryObjectOf
+# ConfigGuiHandler.getGuiFactoryFor(ModInfo): Forge 39 renamed it getScreenFactoryFor(IModInfo) (a mod opening another mod's config screen)
+legacyconnector/v1_20_1/net/minecraftforge/client/ConfigScreenHandler.getGuiFactoryFor(Lnet/neoforged/fml/loading/moddiscovery/ModInfo;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.guiFactoryFor
+# ForgeEventFactory.onClientSendMessage (NeoForge: ClientHooks, same ClientChatEvent); ForgeHooksClient.getWorldRenderPass (never set in Forge 36: 0)
+net/neoforged/neoforge/event/EventHooks.onClientSendMessage(Ljava/lang/String;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.onClientSendMessage
+net/neoforged/neoforge/client/ClientHooks.getWorldRenderPass()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.worldRenderPass

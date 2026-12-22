@@ -949,4 +949,46 @@ public final class LinkGaps1192 {
         }
         return any;
     }
+
+    /** {@code TextureAtlasSprite.isTransparent(frame, x, y)} (1.19.3 moved the pixels to {@code SpriteContents}): the same pixel test. */
+    public static boolean spriteTransparent(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, int frame, int x, int y) {
+        return sprite.contents().isTransparent(frame, x, y);
+    }
+
+    /** {@code LocalPlayer.isRidingJumpable()} (1.19.4: {@code jumpableVehicle()}): whether the player rides a vehicle it can make jump. */
+    public static boolean ridingJumpable(net.minecraft.client.player.LocalPlayer player) {
+        return player.jumpableVehicle() != null;
+    }
+
+    /**
+     * {@code serverStatus.setDescription(text)} on the running server's status (1.19.4 made the status a record the server rebuilds from its MOTD):
+     * the server's MOTD becomes the text (its plain string; formatting codes in it still show) and the status is rebuilt. A status that is not the
+     * running server's is a copy nobody sends, as before.
+     */
+    public static void statusDescription(net.minecraft.network.protocol.status.ServerStatus status, net.minecraft.network.chat.Component description) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || description == null || server.getStatus() != status) return;
+        server.setMotd(description.getString());
+        server.invalidateStatus();
+    }
+
+    /** {@code StructureTemplate.processBlockInfos(level, ...)} with a plain level accessor (since 1.19.3 a server one): the level, which is one. */
+    public static net.minecraft.world.level.ServerLevelAccessor serverAccessor(net.minecraft.world.level.LevelAccessor level) {
+        return (net.minecraft.world.level.ServerLevelAccessor) level;
+    }
+
+    /** 1.16-1.19.2 {@code Quaternion}'s fields i, j, k, r: JOML's x, y, z, w. */
+    public static float quaternionI(org.joml.Quaternionf q) { return q.x; }
+    public static float quaternionJ(org.joml.Quaternionf q) { return q.y; }
+    public static float quaternionK(org.joml.Quaternionf q) { return q.z; }
+    public static float quaternionR(org.joml.Quaternionf q) { return q.w; }
+    public static void setQuaternionI(org.joml.Quaternionf q, float v) { q.x = v; }
+    public static void setQuaternionJ(org.joml.Quaternionf q, float v) { q.y = v; }
+    public static void setQuaternionK(org.joml.Quaternionf q, float v) { q.z = v; }
+    public static void setQuaternionR(org.joml.Quaternionf q, float v) { q.w = v; }
+
+    /** {@code EditBox.renderHighlight(x1, y1, x2, y2)} (1.16-1.19.2 drew it without a matrix argument): drawn with the frame's graphics. */
+    public static void editBoxHighlight(net.minecraft.client.gui.components.EditBox box, int x1, int y1, int x2, int y2) {
+        box.renderHighlight(Gui1192.frameGraphics(), x1, y1, x2, y2);
+    }
 }

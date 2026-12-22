@@ -1977,6 +1977,7 @@ net/minecraft/world/entity/projectile/AbstractArrow	$get$knockback	()I	EntityCom
 net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowSetKnockback	-
 net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Members1201Compat	xpOrbRepair	(Lnet/minecraft/world/entity/ExperienceOrb;Lnet/minecraft/world/entity/player/Player;I)I
 net/minecraft/world/entity/Mob	enchantSpawnedArmor	(Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V	Members1201Compat	enchantSpawnedArmor	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V
+net/minecraft/world/entity/Mob	enchantSpawnedWeapon	(Lnet/minecraft/util/RandomSource;F)V	Members1201Compat	enchantSpawnedWeapon	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;F)V
 net/minecraft/world/item/CrossbowItem	getShotPitches	(Lnet/minecraft/util/RandomSource;)[F	Members1201Compat	crossbowShotPitches	(Lnet/minecraft/util/RandomSource;)[F
 net/minecraft/world/item/CrossbowItem	getRandomShotPitch	(ZLnet/minecraft/util/RandomSource;)F	Members1201Compat	shotPitch	(ZLnet/minecraft/util/RandomSource;)F
 net/minecraft/world/entity/LivingEntity	shouldRemoveSoulSpeed	(Lnet/minecraft/world/level/block/state/BlockState;)Z	Members1201Compat	shouldRemoveSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/block/state/BlockState;)Z
@@ -2613,3 +2614,6 @@ net/neoforged/neoforge/server/ServerLifecycleHooks	buildPackFinder	(Ljava/util/M
 # SetContainerContents.setContents(BlockEntityType): 1.21.1 takes the container component the items go into
 net/minecraft/world/level/storage/loot/functions/SetContainerContents	setContents	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/storage/loot/functions/SetContainerContents$Builder;	LootCompat	setContents	-
 net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	chorusPlacement	(Lnet/minecraft/world/level/block/ChorusPlantBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+# gaps1165 top3 (Pixelmon): ServerData.lan (a server type since 1.20.2) read and written as a field
+net/minecraft/client/multiplayer/ServerData	$get$lan	()Z	CallGapsClient1201	serverLan	(Lnet/minecraft/client/multiplayer/ServerData;)Z
+net/minecraft/client/multiplayer/ServerData	$set$lan	(Z)V	CallGapsClient1201	setServerLan	(Lnet/minecraft/client/multiplayer/ServerData;Z)V
