@@ -1,2 +1,9 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
+
+- **Items and blocks of old mods in the inventory should no longer look too dark** (1.7.10, 1.12.2 and the versions that run on them, Beta 1.7.3, 1.14.4). Not yet compared side by side in the game.
+- **Enchantments of old mods do more:** their protection, their effects after a hit, the levels they add to vanilla enchantments (1.12.2) and a mod's own enchanting table (1.12.2). Not yet tried in the game.
+- **1.14.4 and 1.15.2 (early alpha):** much more of the drawing and custom models works, and the structures of these mods generate. In a server test all 12 structures of a 1.14.4 mod were built.
+- **1.16.5 to 1.20.1:** many more of the changes mods make to the game's own code apply again, also with Sodium 0.8 installed.
+- **1.8.9:** world types, chunk generators and dimensions of 1.8 mods run, and blocks and items that name themselves are registered under the right name.
+- **Worlds start again with mods that replace vanilla biomes with files in an old format** (1.14.4 to 1.20.1).

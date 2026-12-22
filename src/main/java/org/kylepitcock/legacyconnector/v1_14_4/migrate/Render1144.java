@@ -26,6 +26,13 @@ public final class Render1144 {
         return renderer.switchRenderChunkborder();
     }
 
+    private static int light = 0xF000F0;
+
+    /** The packed light of the renderer running now, for the draws 1.14 lit by the current lightmap coordinates; full bright outside one (a GUI). */
+    static int light() {
+        return light;
+    }
+
     /** A 1.14.4 block entity renderer class (its {@code render(te, x, y, z, partialTicks, destroyStage)} override). */
     public interface OldBlockEntityRenderer {
         void render(BlockEntity blockEntity, double x, double y, double z, float partialTicks, int destroyStage);
@@ -34,6 +41,8 @@ public final class Render1144 {
     /** The 1.15 {@code render(te, partialTicks, pose, buffers, light, overlay)} of a 1.14.4 renderer. */
     public static void blockEntityRender(Object renderer, BlockEntity blockEntity, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (!(renderer instanceof OldBlockEntityRenderer old)) return;
+        int before = Render1144.light;
+        Render1144.light = light;
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -41,6 +50,7 @@ public final class Render1144 {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 block entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
+            Render1144.light = before;
             Render1165.popMatrix();
         }
     }
@@ -86,6 +96,8 @@ public final class Render1144 {
 
     private static void entityPass(Object renderer, PoseStack pose, MultiBufferSource buffers, int light, Runnable old) {
         EntityPass outer = ENTITY_PASS.get();
+        int before = Render1144.light;
+        Render1144.light = light;
         ENTITY_PASS.set(new EntityPass(pose, buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
         Render1165.pushMatrix();
         try {
@@ -96,6 +108,7 @@ public final class Render1144 {
         } finally {
             Render1165.popMatrix();
             ENTITY_PASS.set(outer);
+            Render1144.light = before;
         }
     }
 
@@ -131,6 +144,8 @@ public final class Render1144 {
             float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch) {
         if (!(layer instanceof OldLayer old)) return;
         EntityPass pass = ENTITY_PASS.get();
+        int before = Render1144.light;
+        Render1144.light = light;
         Render1165.pushMatrix();
         try {
             // inside a 1.14.4 renderer the model-view already holds that renderer's pose; the layer's pose includes it
@@ -140,6 +155,7 @@ public final class Render1144 {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(layer.getClass().getName())) LOG.error("1.14.4 render layer {} failed (logged once)", layer.getClass().getName(), e);
         } finally {
+            Render1144.light = before;
             Render1165.popMatrix();
         }
     }
@@ -169,6 +185,8 @@ public final class Render1144 {
             MultiBufferSource buffers, int light, int overlay) {
         if (!(renderer instanceof OldItemRenderer old)) return;
         ItemPass outer = ITEM_PASS.get();
+        int before = Render1144.light;
+        Render1144.light = light;
         ITEM_PASS.set(new ItemPass(context, pose, buffers, light, overlay));
         Render1165.pushMatrix();
         try {
@@ -179,6 +197,7 @@ public final class Render1144 {
         } finally {
             Render1165.popMatrix();
             ITEM_PASS.set(outer);
+            Render1144.light = before;
         }
     }
 
@@ -251,7 +270,7 @@ public final class Render1144 {
 
     /**
      * Forge 28's {@code OBJLoader.addDomain(domain)} let the domain's files name {@code .obj} models. A model file that names the OBJ loader needs no
-     * permission now; a blockstate that names an {@code .obj} file directly is not translated (2 of 417 corpus jars; the generators call this always).
+     * permission now, and a blockstate that names an {@code .obj} file gets a model file when the jar is translated (ForgeBlockstates1144).
      */
     public static void objDomain(org.kylepitcock.legacyconnector.v1_16_5.client.model.obj.OBJLoader1165 loader, String domain) {}
 
@@ -299,4 +318,18 @@ public final class Render1144 {
             if (FAILED.add(caller.getName() + ".scale")) LOG.error("1.14.4 entity renderer {}: super.scale failed (logged once)", caller.getName(), t);
         }
     }
+
+    /** A call of {@code renderer.scale(entity, partialTicks)} from the mod's own render method: its override, else what Minecraft's does to the pose. */
+    public static void callScale(net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer, net.minecraft.world.entity.LivingEntity entity, float partialTicks) {
+        if (renderer instanceof OldScale old) old.scale(entity, partialTicks);
+        else superScale(renderer, entity, partialTicks);
+    }
+
+    /** {@code renderer.getTeamColor(entity)}: the outline colour of its team, white without one. */
+    public static int teamColor(Object renderer, net.minecraft.world.entity.Entity entity) {
+        return entity.getTeamColor();
+    }
+
+    /** {@code gameRenderer.resetFogColor(black)}: the fixed-function fog colour; the game sets its fog colour for each frame itself. */
+    public static void resetFogColor(net.minecraft.client.renderer.GameRenderer renderer, boolean black) {}
 }

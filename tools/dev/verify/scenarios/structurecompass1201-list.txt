@@ -20,6 +20,8 @@ expect ^released$ :: (function(){mc.executeBlocking(function(){mc.options.keyShi
 shot structurecompass1201-list
 expect ^screen CompassScreen list StructureListWidget rows [1-9][0-9]*$ :: (function(){var s=mc.screen;if(s==null)return 'screen none';var L=Java.type('net.minecraft.client.gui.components.AbstractSelectionList');var l=null;var it=s.children().iterator();while(it.hasNext()){var c=it.next();if(c instanceof L){l=c;break;}}return 'screen '+s.getClass().getSimpleName()+' list '+(l==null?'none':l.getClass().getSimpleName()+' rows '+l.children().size());})()
 expect ^override renderListBackground$ :: (function(){var s=mc.screen;var L=Java.type('net.minecraft.client.gui.components.AbstractSelectionList');var it=s.children().iterator();while(it.hasNext()){var c=it.next();if(c instanceof L){var ms=c.getClass().getDeclaredMethods();var o=[];for(var i=0;i<ms.length;i++){var n=ms[i].getName();if(n=='renderListBackground'||n=='renderBackground')o.push(n);}return 'override '+o.join(' ');}}return 'no list';})()
+# the list ends above the search box: its 1.20.1 constructor names top and bottom, and the screen's height is not the list's
+expect ^list ends above the search box$ :: (function(){var s=mc.screen;var L=Java.type('net.minecraft.client.gui.components.AbstractSelectionList');var E=Java.type('net.minecraft.client.gui.components.EditBox');var l=null,e=null;var it=s.children().iterator();while(it.hasNext()){var c=it.next();if(c instanceof L)l=c;if(c instanceof E)e=c;}if(l==null||e==null)return 'list '+l+' box '+e;return l.getBottom()<=e.getY()&&l.getHeight()>50?'list ends above the search box':'list '+l.getY()+'..'+l.getBottom()+' box '+e.getY();})()
 close
 logabsent NoSuchMethodError
 logabsent AbstractMethodError

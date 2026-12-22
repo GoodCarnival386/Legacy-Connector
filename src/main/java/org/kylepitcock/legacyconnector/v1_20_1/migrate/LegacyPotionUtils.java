@@ -75,9 +75,9 @@ public final class LegacyPotionUtils {
     public static List<MobEffectInstance> getCustomEffects(net.minecraft.nbt.CompoundTag tag) {
         List<MobEffectInstance> out = new java.util.ArrayList<>();
         if (tag != null && tag.contains("CustomPotionEffects", net.minecraft.nbt.Tag.TAG_LIST)) {
-            var ops = MigrateContext.provider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
             for (net.minecraft.nbt.Tag t : tag.getList("CustomPotionEffects", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                MobEffectInstance.CODEC.parse(ops, t).result().ifPresent(out::add);
+                MobEffectInstance effect = ItemTagKeys.effect(t, MigrateContext.provider());
+                if (effect != null) out.add(effect);
             }
         } else if (tag instanceof LiveItemTag live) {
             out.addAll(getCustomEffects(live.stack()));

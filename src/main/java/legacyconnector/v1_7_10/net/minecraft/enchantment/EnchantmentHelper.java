@@ -33,7 +33,9 @@ public class EnchantmentHelper {
 
     public static Map getEnchantments(ItemStack stack) {
         Map<Integer, Integer> out = new LinkedHashMap<>();
-        NBTTagList list = stack == null ? null : stack.getEnchantmentTagList();
+        // as 1.7.10: a book's are the ones stored in it
+        NBTTagList list = stack == null ? null : stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook book
+                ? book.func_92110_g(stack) : stack.getEnchantmentTagList();
         if (list == null) return out;
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound e = list.getCompoundTagAt(i);
@@ -44,16 +46,20 @@ public class EnchantmentHelper {
 
     public static void setEnchantments(Map enchantments, ItemStack stack) {
         NBTTagList list = new NBTTagList();
+        var book = stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook b ? b : null;
         for (Object o : enchantments.entrySet()) {
             Map.Entry<?, ?> entry = (Map.Entry<?, ?>) o;
             NBTTagCompound e = new NBTTagCompound();
             e.setShort("id", (short) ((Number) entry.getKey()).intValue());
             e.setShort("lvl", (short) ((Number) entry.getValue()).intValue());
             list.appendTag(e);
+            int id = ((Number) entry.getKey()).intValue();
+            if (book != null && id >= 0 && id < Enchantment.enchantmentsList.length && Enchantment.enchantmentsList[id] != null) {
+                book.addEnchantment(stack, new EnchantmentData(id, ((Number) entry.getValue()).intValue()));
+            }
         }
         if (list.tagCount() > 0) {
-            stack.setTagInfo("ench", list);
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.syncEnchantments(stack, false);
+            if (book == null) stack.setTagInfo("ench", list);
         } else if (stack.hasTagCompound()) {
             stack.getTagCompound().removeTag("ench");
         }

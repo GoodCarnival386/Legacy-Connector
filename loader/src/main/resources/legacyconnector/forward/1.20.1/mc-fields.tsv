@@ -563,5 +563,30 @@ net/minecraft/world/level/chunk/status/ChunkStatus	POST_FEATURES	Ljava/util/Enum
 net/minecraft/tags/ItemTags	TOOLS	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.tools
 # SET_NBT became SET_CUSTOM_DATA (1.20.5, item components)
 net/minecraft/world/level/storage/loot/functions/LootItemFunctions	SET_NBT	Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	SET_CUSTOM_DATA	-	-
+# the boss bar sheet 1.20.2 split into sprites; the frog variants are registry keys since 1.20.5
+net/minecraft/client/gui/components/BossHealthOverlay	GUI_BARS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	MemberGaps1201.guiBars
+net/minecraft/world/entity/animal/FrogVariant	TEMPERATE	Lnet/minecraft/world/entity/animal/FrogVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.frogVariant
+net/minecraft/world/entity/animal/FrogVariant	WARM	Lnet/minecraft/world/entity/animal/FrogVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.frogVariant
+net/minecraft/world/entity/animal/FrogVariant	COLD	Lnet/minecraft/world/entity/animal/FrogVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.frogVariant
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/client/gui/components/PlayerTabOverlay	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_5	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_13	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_BLOCKS	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_CAT	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_CHIRP	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_FAR	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_MALL	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_MELLOHI	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_PIGSTEP	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_STAL	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_STRAD	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_WAIT	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_WARD	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_OTHERSIDE	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/sounds/SoundEvents	MUSIC_DISC_RELIC	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/client/resources/model/ModelBakery	STATIC_DEFINITIONS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.staticDefinitions
+net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.effectColorAccessor
+net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
 # ResourceKey.VALUES by "<registry>:<location>" (1.20.5 keys it by a record): a view (a static accessor of it reads the same helper)
 net/minecraft/resources/ResourceKey	VALUES	Ljava/util/Map;	-	none	Members1201Compat.resourceKeyValues

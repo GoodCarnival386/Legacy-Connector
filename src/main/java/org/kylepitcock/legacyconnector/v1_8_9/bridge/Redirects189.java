@@ -173,6 +173,36 @@ public final class Redirects189 {
         return name == null ? null : name.toString();
     }
 
+    public static Block setRegistryName(Block block, String name) {
+        block.setRegistryName(name);
+        return block;
+    }
+
+    public static Block setRegistryName(Block block, String modId, String name) {
+        block.setRegistryName(modId, name);
+        return block;
+    }
+
+    public static Block setRegistryName(Block block, ResourceLocation name) {
+        block.setRegistryName(name);
+        return block;
+    }
+
+    public static Item setRegistryName(Item item, String name) {
+        item.setRegistryName(name);
+        return item;
+    }
+
+    public static Item setRegistryName(Item item, String modId, String name) {
+        item.setRegistryName(modId, name);
+        return item;
+    }
+
+    public static Item setRegistryName(Item item, ResourceLocation name) {
+        item.setRegistryName(name);
+        return item;
+    }
+
     /** {@code enchantment.effectId}. */
     public static int enchantmentId(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment) {
         return legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentID(enchantment);

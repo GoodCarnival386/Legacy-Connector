@@ -1234,6 +1234,11 @@ public final class MixinTargetCompat {
         return id == null ? original : id;
     }
 
+    /** {@code voidCancel=} of a method that returned nothing and now answers whether it changed something: a handler that cancelled kept it from doing so. */
+    public static void unchanged(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (cir.isCancelled()) cir.setReturnValue(false);
+    }
+
     /**
      * 1.20.1 {@code EnchantmentHelper.selectEnchantment}/{@code getAvailableEnchantmentResults}'s treasure flag, from the candidates 1.21.1 passes instead:
      * true when they include a treasure enchantment (loot that may roll one), false for the enchanting table's list. Reads the stream up, so only an

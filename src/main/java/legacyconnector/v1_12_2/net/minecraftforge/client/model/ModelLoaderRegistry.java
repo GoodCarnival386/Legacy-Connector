@@ -456,10 +456,9 @@ public class ModelLoaderRegistry {
         private IBakedModel bakeNow() {
             if (location == null) return mcc$missingBaked();
             if (location instanceof ModelResourceLocation mrl) {
-                var baking = org.kylepitcock.legacyconnector.v1_12_2.client.CustomModels1122.baking();
-                if (baking != null) {
+                if (org.kylepitcock.legacyconnector.v1_12_2.client.CustomModels1122.baking() != null) {
                     for (var modern : org.kylepitcock.legacyconnector.v1_12_2.client.Models1122.modernLocations(mrl)) {
-                        var found = baking.get(modern);
+                        var found = org.kylepitcock.legacyconnector.v1_12_2.client.CustomModels1122.bakingModel(modern);
                         if (found != null) return org.kylepitcock.legacyconnector.v1_12_2.client.Models1122.legacy(found);
                     }
                 }
@@ -472,8 +471,7 @@ public class ModelLoaderRegistry {
                 return game;
             }
             var key = net.minecraft.client.resources.model.ModelResourceLocation.standalone(location.mcc$modern());
-            var baking = org.kylepitcock.legacyconnector.v1_12_2.client.CustomModels1122.baking();
-            var modern = baking != null ? baking.get(key) : null;
+            var modern = org.kylepitcock.legacyconnector.v1_12_2.client.CustomModels1122.bakingModel(key);
             if (modern == null) modern = net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(key);
             if (modern == null) modern = org.kylepitcock.legacyconnector.v1_12_2.client.Models1122.missingModern();
             return org.kylepitcock.legacyconnector.v1_12_2.client.Models1122.legacy(modern);

@@ -47,6 +47,8 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.OwnMethods1201;
  *       {@code getHarvestTool}/{@code getHarvestLevel} is asked for its default state);</li>
  *   <li>an item's {@code addToolType(ToolType, level)} and a digger's block set become its {@link Tool} component ({@link #legacyTool}): Forge 36's drop
  *       rule per tool type and level, and a digger's speed on its tool types' blocks and its block set;</li>
+ *   <li>an item class's own {@code getHarvestLevel(stack, tool, player, state)} (a tool whose level depends on the stack: a head, a mode, a charge) decides
+ *       at the harvest check ({@link #onHarvestCheck});</li>
  *   <li>the Forge 36 queries ({@code getHarvestTool}, {@code getToolTypes}, {@code getHarvestLevel}, {@code isToolEffective}) answer from that record, or
  *       from the tags for blocks no legacy mod made, and call a legacy class's own override when it has one.</li>
  * </ul>
@@ -159,6 +161,27 @@ public final class Harvest1165 {
     /** Forge 36 {@code ForgeHooks.canHarvestBlock}: the 1.17+ harvest check (correct tool when the block requires one, then the harvest event). */
     public static boolean canHarvestBlock(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return EventHooks.doPlayerHarvestCheck(player, state, level, pos);
+    }
+
+    /**
+     * Forge 36's {@code ForgeHooks.canHarvestBlock} for the held stack's own {@code getHarvestLevel} override: on a block that requires a tool and has a
+     * harvest tool, a level of 0 or more decides against the block's harvest level. Null when that rule does not decide (no override, no harvest tool, a
+     * negative level): the item's correct-tool answer stays, as Forge 36 fell back to {@code canHarvestBlock(stack, state)}.
+     */
+    static Boolean ownLevelHarvests(ItemStack stack, Player player, BlockState state) {
+        if (stack.isEmpty() || !state.requiresCorrectToolForDrops()) return null;
+        Item item = stack.getItem();
+        if (override(item.getClass(), "getHarvestLevel", int.class, ItemStack.class, ToolType1165.class, Player.class, BlockState.class) == null) return null;
+        ToolType1165 tool = getHarvestTool(state);
+        if (tool == null) return null;
+        int level = getHarvestLevel(item, stack, tool, player, state);
+        return level < 0 ? null : level >= getHarvestLevel(state);
+    }
+
+    /** Game bus listener of the runtime, first in line: other mods' listeners see Forge 36's answer, as they did there. */
+    public static void onHarvestCheck(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck event) {
+        Boolean own = ownLevelHarvests(event.getEntity().getMainHandItem(), event.getEntity(), event.getTargetBlock());
+        if (own != null) event.setCanHarvest(own);
     }
 
     // ------------------------------------------------------------------ items

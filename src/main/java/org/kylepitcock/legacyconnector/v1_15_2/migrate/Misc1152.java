@@ -168,6 +168,11 @@ public final class Misc1152 {
         throw new IllegalArgumentException("a 1.15 feature was placed into " + level.getClass().getName() + ", which is no world generation level");
     }
 
+    /** {@link #genLevel} for a 1.21.1 method that takes a {@code ServerLevelAccessor}. */
+    public static net.minecraft.world.level.ServerLevelAccessor genServerLevel(net.minecraft.world.level.LevelAccessor level) {
+        return genLevel(level);
+    }
+
     /**
      * 1.15's {@code server.getResources()} (the reloadable data manager): 1.16's data pack resources' manager, on which a registered loader joins every
      * later data reload (LateReloadListeners1165). A loader registered at server start misses the initial load, which 1.21.1 runs before the server.
@@ -406,5 +411,16 @@ public final class Misc1152 {
 
     public static void serverWarn(net.minecraft.server.MinecraftServer server, String message) {
         org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn(message);
+    }
+
+    /** {@code attribute.importLegacyName(name)}: the name an attribute had in worlds before 1.8; nothing reads those any more. */
+    public static net.minecraft.world.entity.ai.attributes.RangedAttribute importLegacyName(net.minecraft.world.entity.ai.attributes.RangedAttribute attribute, String name) {
+        return attribute;
+    }
+
+    /** {@code registry.register(id, value)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object register(net.minecraft.core.WritableRegistry registry, net.minecraft.resources.ResourceLocation id, Object value) {
+        return net.minecraft.core.Registry.register((net.minecraft.core.Registry) registry, id, value);
     }
 }
