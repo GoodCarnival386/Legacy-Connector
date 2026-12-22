@@ -1026,7 +1026,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
         boolean placed = level.setBlock(p, modernState, flags);
-        if (placed) org.kylepitcock.legacyconnector.core.ClientPrediction.wrote(level, p, flags);
+        if (placed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(level, p, flags);
         return placed;
     }
 
