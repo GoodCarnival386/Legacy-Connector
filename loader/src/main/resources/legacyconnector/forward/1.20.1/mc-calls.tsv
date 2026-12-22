@@ -2810,3 +2810,6 @@ net/minecraft/client/gui/components/AbstractSelectionList	clickedHeader	(II)V	=r
 # the hopper's pick-up area as a shape; a firework made from its tag
 net/minecraft/world/level/block/entity/Hopper	getSuckShape	()Lnet/minecraft/world/phys/shapes/VoxelShape;	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201	suckShape	(Lnet/minecraft/world/level/block/entity/Hopper;)Lnet/minecraft/world/phys/shapes/VoxelShape;
 net/minecraft/client/particle/FireworkParticles$Starter	<init>	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDDDDLnet/minecraft/client/particle/ParticleEngine;Lnet/minecraft/nbt/CompoundTag;)V	=args	0,1,2,3,4,5,6,7,org/kylepitcock/legacyconnector/v1_20_1/migrate/Fireworks1201.explosions@8	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDDDDLnet/minecraft/client/particle/ParticleEngine;Ljava/util/List;)V
+# NeoForge renamed the pack size question and the horse armour tick (IItemExtension.onAnimalArmorTick)
+net/neoforged/neoforge/event/EventHooks	getMaxSpawnPackSize	(Lnet/minecraft/world/entity/Mob;)I	=	getMaxSpawnClusterSize	-
+net/minecraft/world/item/ItemStack	onHorseArmorTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Mob;)V	=	onAnimalArmorTick	-

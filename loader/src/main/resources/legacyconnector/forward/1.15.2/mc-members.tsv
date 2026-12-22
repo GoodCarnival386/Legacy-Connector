@@ -213,3 +213,6 @@ net/minecraft/world/level/block/Block$Properties	isTicking	:Z	isRandomlyTicking	
 net/minecraft/world/entity/projectile/ThrowableProjectile	ownerId	:Ljava/util/UUID;	ownerUUID	hand
 # batch 21: may the player change the block (spawn protection, world border)
 net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z	mayInteract	hand
+# batch 22
+net/minecraft/world/entity/player/Player	canDestroy	(Lnet/minecraft/world/level/block/state/BlockState;)Z	hasCorrectToolForDrops	hand
+net/minecraft/locale/Language	getElement	(Ljava/lang/String;)Ljava/lang/String;	getOrDefault	hand
