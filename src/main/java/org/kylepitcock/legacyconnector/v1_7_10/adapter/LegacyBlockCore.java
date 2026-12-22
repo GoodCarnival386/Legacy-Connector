@@ -1498,23 +1498,18 @@ public final class LegacyBlockCore {
         return Shapes.create(x1, y1, z1, x2, y2, z2);
     }
 
-    private static net.minecraft.world.phys.Vec3 meeting(AxisAlignedBB box, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
-        var modern = new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
-        return modern.contains(eye) ? null : modern.clip(eye, end).orElse(null);
+    private static net.minecraft.world.phys.AABB modern(AxisAlignedBB box) {
+        return new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
-    /** The cell in which the look enters {@code box}; null when it starts inside or misses. */
+    /** See {@link org.kylepitcock.legacyconnector.core.WholeBox#meetingCell}. */
     static BlockPos meetingCell(AxisAlignedBB box, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
-        var at = meeting(box, eye, end);
-        return at == null ? null : BlockPos.containing(at.add(end.subtract(eye).normalize().scale(1.0E-4)));
+        return org.kylepitcock.legacyconnector.core.WholeBox.meetingCell(modern(box), eye, end);
     }
 
-    /** Whether the game's server takes a click on {@code box} that names {@code pos}: within a block of its middle on every axis. */
+    /** See {@link org.kylepitcock.legacyconnector.core.WholeBox#clickAccepted}. */
     static boolean clickAccepted(AxisAlignedBB box, BlockPos pos, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
-        var at = meeting(box, eye, end);
-        if (at == null) return true;
-        var d = at.subtract(net.minecraft.world.phys.Vec3.atCenterOf(pos));
-        return Math.abs(d.x) <= 1 && Math.abs(d.y) <= 1 && Math.abs(d.z) <= 1;
+        return org.kylepitcock.legacyconnector.core.WholeBox.clickAccepted(modern(box), pos, eye, end);
     }
 
     private static boolean sameBox(AxisAlignedBB a, AxisAlignedBB b) {
