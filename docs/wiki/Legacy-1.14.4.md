@@ -172,6 +172,12 @@ Both versions have the same single conflicting id (measured 2026-12-21):
 
 Tests: `SrgMojangTableTest.conflictingIdsKeepEveryOwnersNameWhenTolerated`, `Mcp1165ConflictingIdTest`.
 
+## Java 8's JavaScript engine (2026-12-22)
+
+Mods that ask a `ScriptEngineManager` for Nashorn (by name, extension, MIME type or from the factory list) get the engine the game ships
+(`compat/jdk/ScriptEngineCompat`, rows in `forward/1.20.1/mc-calls.tsv`), and `jdk.nashorn.api.scripting` classes are its classes (`lib-classes.tsv`). This holds
+for 1.13.2 to 1.20.1 and, through `JavaCompatRedirects` and `LegacyRemapper`, for the older versions. Not run in a game yet.
+
 ## Mod dimensions (2026-12-22)
 
 They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also have 1.14.4's shapes: the two-argument `Dimension` constructor with

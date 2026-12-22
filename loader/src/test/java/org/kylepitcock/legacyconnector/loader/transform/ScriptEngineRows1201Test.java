@@ -61,4 +61,15 @@ class ScriptEngineRows1201Test {
             assertEquals(expected, calls(node), "shim " + l[0]);
         }
     }
+
+    /** A mod that makes the engine itself names Java 8's classes; the game's copy has another package. */
+    @Test
+    void nashornsPublicClassesAreTheGamesCopy() {
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1")) {
+            var classes = Mc1201Tables.forSource(source).classes;
+            for (String c : List.of("AbstractJSObject", "ClassFilter", "JSObject", "NashornException", "NashornScriptEngine", "NashornScriptEngineFactory",
+                    "ScriptObjectMirror", "ScriptUtils", "URLReader"))
+                assertEquals("org/openjdk/nashorn/api/scripting/" + c, classes.get("jdk/nashorn/api/scripting/" + c), source);
+        }
+    }
 }

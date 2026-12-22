@@ -984,6 +984,16 @@ snownee/jade/api/ui/IBoxStyle	org/kylepitcock/legacyconnector/v1_20_1/migrate/Ja
 snownee/jade/impl/ui/ProgressArrowElement	snownee/jade/api/ui/IElement
 # Java 8's sun.reflect.Reflection (getCallerClass), gone since Java 9: the layer's replacement, as for 1.7.10-1.12.2 jars (LegacyRemapper)
 sun/reflect/Reflection	org/kylepitcock/legacyconnector/compat/jdk/Reflection
+# Java 8's JavaScript engine (Nashorn) by its class names: the standalone one the game ships, its public API (LegacyRemapper renames the package for the shim versions)
+jdk/nashorn/api/scripting/AbstractJSObject	org/openjdk/nashorn/api/scripting/AbstractJSObject
+jdk/nashorn/api/scripting/ClassFilter	org/openjdk/nashorn/api/scripting/ClassFilter
+jdk/nashorn/api/scripting/JSObject	org/openjdk/nashorn/api/scripting/JSObject
+jdk/nashorn/api/scripting/NashornException	org/openjdk/nashorn/api/scripting/NashornException
+jdk/nashorn/api/scripting/NashornScriptEngine	org/openjdk/nashorn/api/scripting/NashornScriptEngine
+jdk/nashorn/api/scripting/NashornScriptEngineFactory	org/openjdk/nashorn/api/scripting/NashornScriptEngineFactory
+jdk/nashorn/api/scripting/ScriptObjectMirror	org/openjdk/nashorn/api/scripting/ScriptObjectMirror
+jdk/nashorn/api/scripting/ScriptUtils	org/openjdk/nashorn/api/scripting/ScriptUtils
+jdk/nashorn/api/scripting/URLReader	org/openjdk/nashorn/api/scripting/URLReader
 # Guava 33 (1.21.1) dropped TreeTraverser (and Files.fileTreeTraverser, lib-calls.tsv): the 1.12.2 shim's copy, same traversal orders
 com/google/common/collect/TreeTraverser	legacyconnector/v1_12_2/com/google/common/collect/TreeTraverser
 # Iron's Spells 'n Spellbooks 1.20.1 classes its 1.21.1 build dropped or renamed (add-ons; the layer's own stand-ins)
