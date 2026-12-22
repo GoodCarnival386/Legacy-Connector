@@ -1,0 +1,18 @@
+# Chisel 1.0.2 for 1.12.2 (#89): no block state and no item of the mod draws the missing texture, and a wall of its blocks draws with the mod's
+# textures. Without a connected-texture mod for the host version installed the blocks keep their unconnected textures (Continuity connects them).
+# judge: the blocks of both walls show stone, brick, glass and metal patterns, none magenta and black; the creative tab shows icons.
+mods: 1.12.2 Chisel-MC1.12.2-1.0.2
+mods: 1.12.2 CTM-MC1.12.2-1.0.2
+cmd /gamemode creative @s
+cmd /gamerule doMobSpawning false
+cmd /time set noon
+cmd /gamerule doDaylightCycle false
+cmd /fill -14 148 -6 14 148 12 minecraft:stone
+cmd /tp @s 0.5 149 0.5 0 0
+wait 40
+expect ^chisel states [1-9][0-9]+ missing 0 items [1-9][0-9]+ missing 0$ :: (function(){var out='not run';mc.executeBlocking(function(){try{var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');var RS=Java.type('net.minecraft.util.RandomSource');var D=Java.type('net.minecraft.core.Direction');var IS=Java.type('net.minecraft.world.item.ItemStack');var ds=[null];D.values().forEach?D.values().forEach(function(d){ds.push(d);}):0;if(ds.length==1)for each(var d in Java.from(D.values()))ds.push(d);var bad=[],items=[],n=0,m=0;var sh=mc.getBlockRenderer().getBlockModelShaper();var ir=mc.getItemRenderer();var miss=function(q){return String(q.getSprite().contents().name()).indexOf('missingno')>=0;};var scan=function(model,st){for(var i=0;i<ds.length;i++){var it=model.getQuads(st,ds[i],RS.create(1)).iterator();while(it.hasNext())if(miss(it.next()))return true;}return false;};BR.BLOCK.forEach(function(b){var k=String(BR.BLOCK.getKey(b));if(k.indexOf('chisel:')!=0)return;var ss=b.getStateDefinition().getPossibleStates();for(var i=0;i<ss.size();i++){var s=ss.get(i);if(String(s.getRenderShape())!='MODEL')continue;n++;try{if(scan(sh.getBlockModel(s),s))bad.push(k.substring(7)+'#'+i);}catch(x){bad.push(k+'#'+i+' '+x);}}});BR.ITEM.forEach(function(it){var k=String(BR.ITEM.getKey(it));if(k.indexOf('chisel:')!=0)return;m++;try{var s=new IS(it);var mod=ir.getModel(s,mc.level,mc.player,0);if(!mod.isCustomRenderer()&&scan(mod,null))items.push(k.substring(7));}catch(x){items.push(k+' '+x);}});out='chisel states '+n+' missing '+bad.length+' items '+m+' missing '+items.length;log.info('[chisel] block states with the missing texture: '+bad.slice(0,150).join(' '));log.info('[chisel] items with the missing texture: '+items.slice(0,150).join(' '));}catch(e){out='error '+e;}});log.info(out);return out;})()
+expect ^chisel placed [1-9][0-9]* .*$ :: (function(){var r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');var RL=Java.type('net.minecraft.resources.ResourceLocation');var BP=Java.type('net.minecraft.core.BlockPos');var l=server.overworld();var ns=["marble", "limestone", "factory", "technical", "laboratory", "temple", "tyrian", "futura", "voidstone", "antiblock", "glass", "cloud", "bricks", "ironpane", "blockiron", "blockgold", "lavastone", "waterstone", "netherbrick", "bookshelf_oak", "planks-oak"];var n=0,no=[];for(var i=0;i<ns.length;i++){var b=BR.BLOCK.getOptional(RL.fromNamespaceAndPath('chisel',ns[i])).orElse(null);if(b==null){no.push(ns[i]);continue;}l.setBlock(new BP(6-2*(i%7),149+2*Math.floor(i/7),7),b.defaultBlockState(),2);n++;}return 'chisel placed '+n+' unknown '+no.join(',');}catch(e){return 'error '+e;}}})).get();log.info(r);return r;})()
+wait 40
+look 0 -12
+wait 20
+shot chisel-wall
