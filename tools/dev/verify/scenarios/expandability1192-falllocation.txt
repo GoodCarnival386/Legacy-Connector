@@ -2,7 +2,10 @@
 # static FallLocation.getCurrentFallLocation(entity): the moved hook must apply, be static and ask the library's swim event about that very entity.
 # A dry player counts as in water only while a listener of the event says so. ExpandAbility is bundled in Artifacts.
 #   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh expandability1192-falllocation
-mods: 1.19.2 artifacts-1.19.2 curios-forge-1.19.2 cloth-config-8 architectury-6
+mods: 1.19.2 artifacts-1.19.2
+mods: 1.19.2 curios-forge-1.19.2
+mods: 1.19.2 cloth-config-8
+mods: 1.19.2 architectury-6
 wait 40
 expect ^dry null$ :: 'dry '+Java.type('net.minecraft.world.damagesource.FallLocation').getCurrentFallLocation(mc.player)
 expect ^listening$ :: (function(){ var E=Java.type('be.florens.expandability.api.forge.PlayerSwimEvent'), S=Java.type('java.lang.System'); S.setProperty('lc.swim','on'); Java.type('net.neoforged.neoforge.common.NeoForge').EVENT_BUS['addListener(net.neoforged.bus.api.EventPriority,boolean,java.lang.Class,java.util.function.Consumer)'](Java.type('net.neoforged.bus.api.EventPriority').NORMAL, false, E.class, new (Java.type('java.util.function.Consumer'))({accept:function(e){ if (S.getProperty('lc.swim')=='on') e.setResult(e.getResult().getClass().getField('ALLOW').get(null)); }})); return 'listening'; })()
