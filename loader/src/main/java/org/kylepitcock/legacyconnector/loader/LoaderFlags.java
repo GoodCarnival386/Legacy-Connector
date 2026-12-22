@@ -66,6 +66,8 @@ public enum LoaderFlags {
     MC172("legacyconnector.mc172", Type.STRING, "unset", Category.COMPAT, "true or false: 1.7.2 hosting on or off, wins over the config key."),
     MC125("legacyconnector.mc125", Type.STRING, "unset", Category.COMPAT, "true or false: 1.2.5 hosting on or off, wins over the config key."),
     MC132("legacyconnector.mc132", Type.STRING, "unset", Category.COMPAT, "true or false: 1.3.2 hosting on or off, wins over the config key."),
+    MC11("legacyconnector.mc11", Type.STRING, "unset", Category.COMPAT, "true or false: 1.1 hosting on or off, wins over the config key."),
+    MC10("legacyconnector.mc10", Type.STRING, "unset", Category.COMPAT, "true or false: 1.0 hosting on or off, wins over the config key."),
     /** false: reads of the literal height 0 are not turned into reads of the world's bottom layer (loader pass WorldFloorReadRewriter). */
     FLOOR_READS("legacyconnector.floorReads", Type.STRING, "unset", Category.WORKAROUND, "false: 1.7.10 reads of the block at the literal height 0 stay at y=0 instead of reading the world's bottom layer (diagnostic switch)."),
     /** true or false: side-by-side library versions on or off, wins over the config key. */
