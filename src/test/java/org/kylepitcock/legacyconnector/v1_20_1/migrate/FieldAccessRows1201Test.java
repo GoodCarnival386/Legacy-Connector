@@ -224,4 +224,35 @@ class FieldAccessRows1201Test {
         assertNull(ReflectedFields1165.standIn(Object.class, "color1"));
         assertFalse(FieldAccessRows1201.find(net.minecraft.world.item.alchemy.PotionBrewing.class, "POTION_MIXES").instance());
     }
+
+    /**
+     * A field 1.21.1 kept by name with another type (#659: a mod cast {@code ItemOverrides.overrides} and {@code ModelPart.cubes} to 1.16's lists): the row
+     * of the mod's stage or a later one answers, an older stage's does not, and a field whose value still fits stays the real one.
+     */
+    @Test
+    void aRetypedFieldIsAnsweredInTheOldType() throws Exception {
+        int stage1165 = FieldAccessRows1201.stageOf("1.16.5"), stage1201 = FieldAccessRows1201.stageOf("1.20.1");
+        var overrides = net.minecraft.client.renderer.block.model.ItemOverrides.class.getDeclaredField("overrides");
+        var cubes = net.minecraft.client.model.geom.ModelPart.class.getDeclaredField("cubes");
+        var children = net.minecraft.client.model.geom.ModelPart.class.getDeclaredField("children");
+        assertEquals("overrides", FieldAccessRows1201.retyped(overrides, stage1165).getter().getName());
+        assertEquals("cubes", FieldAccessRows1201.retyped(cubes, stage1165).getter().getName());
+        assertEquals("children", FieldAccessRows1201.retyped(children, stage1165).getter().getName());
+        for (var f : List.of(overrides, cubes, children)) assertNull(FieldAccessRows1201.retyped(f, stage1201), f.getName());
+        // 1.16's List is still what a NonNullList is
+        assertNull(FieldAccessRows1201.retyped(net.minecraft.world.inventory.AbstractContainerMenu.class.getDeclaredField("slots"), stage1165));
+        // the loot lists have their own conversion, which knows Forge 36's lists from 1.20.1's arrays
+        assertNull(FieldAccessRows1201.retyped(net.minecraft.world.level.storage.loot.LootPool.class.getDeclaredField("entries"), stage1165));
+        // the layer's own lookups (no translated mod on the stack) get the real field
+        assertSame(net.minecraft.client.model.geom.ModelPart.class, Round7Compat.findField(net.minecraft.client.model.geom.ModelPart.class, "cubes").getDeclaringClass());
+    }
+
+    @Test
+    void fitsByName() {
+        assertTrue(FieldAccessRows1201.fits(java.util.ArrayList.class, "Ljava/util/List;"));
+        assertFalse(FieldAccessRows1201.fits(java.util.Map.class, "Ljava/util/List;"));
+        assertTrue(FieldAccessRows1201.fits(String[].class, "[Ljava/lang/CharSequence;"));
+        assertFalse(FieldAccessRows1201.fits(java.util.List.class, "[Ljava/lang/String;"));
+        assertFalse(FieldAccessRows1201.fits(String[].class, "Ljava/util/List;"));
+    }
 }

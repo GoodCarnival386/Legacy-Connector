@@ -98,7 +98,19 @@ public final class ReflectedFields1165 {
 
     /** A copy of {@link #legacy$accessor} standing for the access row of {@code owner.name}, or null when no row answers that field. */
     static Field accessorField(Class<?> owner, String name) {
-        var accessor = org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.find(owner, name);
+        return accessorField(org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.find(owner, name));
+    }
+
+    /**
+     * What a mod's lookup that found {@code real} gets: the field itself, or, when 1.21.1 only kept its name and an access row answers it in the type
+     * the mod was written for, a stand-in for that row, as a direct read of the field goes through the row's helper.
+     */
+    public static Field retyped(Field real) {
+        Field standIn = accessorField(org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.retyped(real));
+        return standIn != null ? standIn : real;
+    }
+
+    private static Field accessorField(org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.Accessor accessor) {
         if (accessor == null) return null;
         try {
             Field field = ReflectedFields1165.class.getField("legacy$accessor");
