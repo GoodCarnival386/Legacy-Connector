@@ -54,6 +54,7 @@ public final class Forge1201Runtime {
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_12_2.client.BlendedBlockItems1122.registerInPlace(modBus);
         // 1.19.2 mods that open Items.ifPart2 list the bundle in the tools tab (Bundle1192)
         modBus.addListener(org.kylepitcock.legacyconnector.v1_19_2.migrate.Bundle1192::onTabContents);
         // Forge 1.20.1 registry ids 1.21.1 renamed or dropped (attributes, a loot condition, the NBT ingredients): aliases and stand-in types

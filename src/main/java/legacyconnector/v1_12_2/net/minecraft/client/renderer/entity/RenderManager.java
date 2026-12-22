@@ -247,6 +247,7 @@ public class RenderManager {
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityParrot.class, new RenderParrot(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand.class, new RenderArmorStand(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.class, new RenderMinecart<>(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityPainting.class, new RenderPainting(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityGhast.class, new RenderGhast(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySnowman.class, new RenderSnowMan(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitch.class, new RenderWitch(this));
@@ -263,7 +264,6 @@ public class RenderManager {
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySheep.class, new RenderSheep(this));
             // a mod arrow subclass nobody registered (Cavern's) went to the client as a plain arrow in 1.12
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityTippedArrow.class, new RenderTippedArrow(this));
-            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityPainting.class, new RenderPainting(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItemFrame.class, new RenderItemFrame(this, null));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.class, new RenderBoat(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class,new RenderEntityItem(this, legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem.mcc$instance()));
