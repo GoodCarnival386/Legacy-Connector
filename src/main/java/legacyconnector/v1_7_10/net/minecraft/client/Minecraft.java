@@ -336,6 +336,14 @@ public class Minecraft {
     }
 
     /**
+     * {@code Minecraft.debug}: the frame rate text of the debug screen, "60 fps, 12 chunk updates"; mods read the number in front of it (a map that
+     * draws less often at a low rate). The chunk updates are not counted.
+     */
+    public static String mcc$get$debug(Minecraft m) {
+        return net.minecraft.client.Minecraft.getInstance().getFps() + " fps, 0 chunk updates";
+    }
+
+    /**
      * {@code Minecraft.refreshTexturePacksScheduled}: mods that add a resource pack at run time (Portal Gun's downloaded sound pack)
      * set it so the game reloads its resources at the end of the frame; reading it answers false (the reload is queued at once).
      */

@@ -971,6 +971,11 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return m.getCurrentServerData();
     }
 
+    /** {@code Minecraft.debug}: the frame rate text of the debug screen; mods read the number in front of it. The chunk updates are not counted. */
+    public static String mcc$get$debug(Minecraft m) {
+        return getDebugFPS() + " fps (0 chunk updates) T: " + net.minecraft.client.Minecraft.getInstance().options.framerateLimit().get();
+    }
+
     public static long mcc$get$systemTime(Minecraft m) {
         return getSystemTime();
     }
