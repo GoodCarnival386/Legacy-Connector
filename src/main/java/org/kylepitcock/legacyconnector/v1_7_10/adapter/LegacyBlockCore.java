@@ -1455,7 +1455,15 @@ public final class LegacyBlockCore {
                     if (box != null) {
                         // a block of a larger door answers the whole door's box: where the look meets it, that is the target and the outline
                         VoxelShape whole = wholeSelection(box, pos, eye, end);
-                        if (whole != null) return whole;
+                        if (whole != null) {
+                            // today's server refuses a click further than a block from the middle of the block it names, 1.7.10 did not: name the cell the
+                            // look meets the box in when it is one of the same door, else keep to this block's own part of the box
+                            BlockPos met = meetingCell(box, eye, end);
+                            if (met == null || met.equals(pos)) return whole;
+                            if (level.getBlockState(met).getBlock() == level.getBlockState(pos).getBlock()
+                                    && sameBox(box, legacy.getSelectedBoundingBoxFromPool(world(level), met.getX(), met.getY(), met.getZ()))) return Shapes.empty();
+                            if (clickAccepted(box, pos, eye, end)) return whole;
+                        }
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
                                 Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
                         if (!selected.isEmpty()) return selected;
@@ -1488,6 +1496,29 @@ public final class LegacyBlockCore {
         var modern = new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
         if (!modern.contains(eye) && modern.clip(eye, end).isEmpty()) return null;
         return Shapes.create(x1, y1, z1, x2, y2, z2);
+    }
+
+    private static net.minecraft.world.phys.Vec3 meeting(AxisAlignedBB box, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
+        var modern = new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        return modern.contains(eye) ? null : modern.clip(eye, end).orElse(null);
+    }
+
+    /** The cell in which the look enters {@code box}; null when it starts inside or misses. */
+    static BlockPos meetingCell(AxisAlignedBB box, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
+        var at = meeting(box, eye, end);
+        return at == null ? null : BlockPos.containing(at.add(end.subtract(eye).normalize().scale(1.0E-4)));
+    }
+
+    /** Whether the game's server takes a click on {@code box} that names {@code pos}: within a block of its middle on every axis. */
+    static boolean clickAccepted(AxisAlignedBB box, BlockPos pos, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
+        var at = meeting(box, eye, end);
+        if (at == null) return true;
+        var d = at.subtract(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        return Math.abs(d.x) <= 1 && Math.abs(d.y) <= 1 && Math.abs(d.z) <= 1;
+    }
+
+    private static boolean sameBox(AxisAlignedBB a, AxisAlignedBB b) {
+        return b != null && a.minX == b.minX && a.minY == b.minY && a.minZ == b.minZ && a.maxX == b.maxX && a.maxY == b.maxY && a.maxZ == b.maxZ;
     }
 
     /** A box (relative to the block) with a volume, not further than {@link #SELECTION_REACH} from the cell. */
