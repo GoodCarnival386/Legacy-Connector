@@ -139,6 +139,76 @@ class WaitingWriteMarksTest {
         DeferredGenWrites.overwritten(levels[0], pos);
     }
 
+    /** A generator call that is undone (it built into a modern structure) had already taken a waiting chest of an earlier run out of the queue. */
+    @Test
+    void anUndoneRunGivesBackWhatItReplaced() throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
+        var level = levelOf(unsafe);
+        var chest = Blocks.CHEST.defaultBlockState();
+        if (Block.BLOCK_STATE_REGISTRY.getId(chest) < 0) Block.BLOCK_STATE_REGISTRY.add(chest);
+        var pos = new net.minecraft.core.BlockPos(65, 64, 82);
+        long key = net.minecraft.world.level.ChunkPos.asLong(4, 5);
+        DeferredGenWrites.putBack(level, key, 1, 64, 2, Block.getId(chest), 1);
+        assertEquals("filled", DeferredGenWrites.tile(level, pos, s -> "filled", be -> {}));
+
+        for (boolean nested : new boolean[] {false, true}) {
+            int mark = DeferredGenWrites.beginRun();
+            if (nested) DeferredGenWrites.beginRun();
+            DeferredGenWrites.overwritten(level, pos);
+            assertEquals(null, DeferredGenWrites.waitingInReach(level, pos), "the generator sees its own block");
+            if (nested) DeferredGenWrites.endRun();
+            DeferredGenWrites.discardSince(mark);
+            DeferredGenWrites.endRun();
+            assertSame(chest, DeferredGenWrites.waitingInReach(level, pos));
+            assertEquals("filled", DeferredGenWrites.standIn(level, pos), "with what was put into it");
+        }
+
+        DeferredGenWrites.beginRun();
+        DeferredGenWrites.overwritten(level, pos);
+        DeferredGenWrites.endRun();
+        assertEquals(0, DeferredGenWrites.pendingChunks(level).length, "a run that is kept replaces it for good");
+        assertEquals(null, DeferredGenWrites.standIn(level, pos));
+    }
+
+    /** A generator turned a furnace an earlier run had left waiting for that chunk: the metadata went to the block standing there before it. */
+    @Test
+    void aMetadataChangeReachesTheWaitingBlockAndIsUndoneWithItsRun() throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var level = levelOf((sun.misc.Unsafe) unsafeField.get(null));
+        for (var state : Blocks.FURNACE.getStateDefinition().getPossibleStates()) {
+            if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
+        }
+        var furnace = Blocks.FURNACE.defaultBlockState();
+        var facing = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+        var pos = new net.minecraft.core.BlockPos(65, 64, 82);
+        assertEquals(false, DeferredGenWrites.metaInReach(level, pos, 5), "nothing waits there: the caller changes the block itself");
+        DeferredGenWrites.putBack(level, net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(furnace), 1);
+
+        int mark = DeferredGenWrites.beginRun();
+        assertTrue(DeferredGenWrites.metaInReach(level, pos, 5));
+        assertEquals(net.minecraft.core.Direction.EAST, DeferredGenWrites.waitingInReach(level, pos).getValue(facing));
+        DeferredGenWrites.discardSince(mark);
+        DeferredGenWrites.endRun();
+        assertSame(furnace, DeferredGenWrites.waitingInReach(level, pos));
+        DeferredGenWrites.overwritten(level, pos);
+    }
+
+    private static net.minecraft.server.level.ServerLevel levelOf(sun.misc.Unsafe unsafe) throws Exception {
+        var server = (net.minecraft.server.MinecraftServer) unsafe.allocateInstance(net.minecraft.server.dedicated.DedicatedServer.class);
+        set(net.minecraft.util.thread.BlockableEventLoop.class, "pendingRunnables", server, new java.util.concurrent.ConcurrentLinkedQueue<Object>());
+        set(net.minecraft.server.MinecraftServer.class, "serverThread", server, Thread.currentThread());
+        var level = (net.minecraft.server.level.ServerLevel) unsafe.allocateInstance(net.minecraft.server.level.ServerLevel.class);
+        set(net.minecraft.server.level.ServerLevel.class, "server", level, server);
+        set(net.minecraft.world.level.Level.class, "dimensionTypeRegistration", level, net.minecraft.core.Holder.direct(new net.minecraft.world.level.dimension.DimensionType(
+                java.util.OptionalLong.empty(), true, false, false, true, 1, true, false, 0, 256, 256, net.minecraft.tags.BlockTags.INFINIBURN_OVERWORLD,
+                net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0,
+                new net.minecraft.world.level.dimension.DimensionType.MonsterSettings(false, false, net.minecraft.util.valueproviders.ConstantInt.of(0), 0))));
+        return level;
+    }
+
     private static void set(Class<?> owner, String field, Object target, Object value) throws Exception {
         var f = owner.getDeclaredField(field);
         f.setAccessible(true);

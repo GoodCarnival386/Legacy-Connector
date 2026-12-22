@@ -102,6 +102,44 @@ class LibraryMixinFit1201Test implements Opcodes {
         z.closeEntry();
     }
 
+    /** Drippy Loading Screen registers its elements when FancyMenu starts, with a class the installed FancyMenu has no base for. */
+    @Test
+    void aHookThatHandsOverToTheModsOwnCodeIsGuarded() throws Exception {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        for (String name : List.of("register", "plain")) {
+            MethodNode m = new MethodNode(ACC_PRIVATE, name, "(IZ" + CI + ")V", null, null);
+            m.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(INJECT)));
+            // the parameter's slot is written again with another type: the handler's frame names no locals
+            m.visitLdcInsn("x");
+            m.visitVarInsn(ASTORE, 1);
+            if (name.equals("register")) m.visitMethodInsn(INVOKESTATIC, "m/Mod", "registerAll", "()V", false);
+            m.visitInsn(RETURN);
+            m.maxStack = 1;
+            m.maxLocals = 4;
+            n.methods.add(m);
+        }
+        assertEquals(1, LibraryHookGuard1201.contain(n));
+        MethodNode guarded = n.methods.stream().filter(m -> m.name.equals("register")).findFirst().orElseThrow();
+        assertEquals(1, guarded.tryCatchBlocks.size());
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, guarded);
+        n.accept(new ClassWriter(ClassWriter.COMPUTE_MAXS));
+        ClassNode game = mixin("net/minecraft/client/Minecraft", ACC_PUBLIC);
+        guarded.tryCatchBlocks.clear();
+        game.methods.add(guarded);
+        // the hook of the game's loading overlay calls a method the mixin adds, and that one makes the mod's screen
+        guarded.instructions.clear();
+        guarded.visitMethodInsn(INVOKESTATIC, game.name, "makeScreen", "()V", false);
+        guarded.visitInsn(RETURN);
+        assertEquals(0, LibraryHookGuard1201.contain(game));
+        MethodNode helper = new MethodNode(ACC_PRIVATE | ACC_STATIC, "makeScreen", "()V", null, null);
+        helper.visitMethodInsn(INVOKESTATIC, "m/Mod", "screen", "()V", false);
+        helper.visitInsn(RETURN);
+        game.methods.add(helper);
+        assertEquals(1, LibraryHookGuard1201.contain(game));
+        assertEquals(1, guarded.tryCatchBlocks.size());
+        assertEquals(0, helper.tryCatchBlocks.size());
+    }
+
     private static ClassNode mixin(String target, int access) {
         ClassNode n = new ClassNode();
         n.version = V17;

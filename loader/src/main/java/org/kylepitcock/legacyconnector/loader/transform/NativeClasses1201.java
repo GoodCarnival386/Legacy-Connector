@@ -65,6 +65,10 @@ public final class NativeClasses1201 {
         }
     }
 
+    static List<Path> jars() {
+        return jars;
+    }
+
     /** Names and sizes of the jars: part of the translation cache key, because a rewrite can depend on a library class. */
     public static String fingerprint() {
         List<String> out = new ArrayList<>();
@@ -142,6 +146,8 @@ public final class NativeClasses1201 {
             case "native-presence" -> String.valueOf(presence0(internalName));
             case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
             case "native-moved" -> String.valueOf(moved0(internalName));
+            case "native-nowhere" -> String.valueOf(nowhere0(internalName));
+            case "native-overwrites" -> NativeOverwrites1201.answer(internalName);
             default -> null;
         };
     }
@@ -393,7 +399,8 @@ public final class NativeClasses1201 {
         return presence0(internalName) != null;
     }
 
-    private static final Map<String, Boolean> PLATFORM = new ConcurrentHashMap<>();
+    /** {@link #platformHas}' answers; a test without the game's libraries on its class path writes them here. */
+    static final Map<String, Boolean> PLATFORM = new ConcurrentHashMap<>();
 
     /** Whether the loader's own class path (the platform's libraries) has the class: such a class is never judged by a native jar's bundled copy. */
     static boolean platformHas(String internalName) {
@@ -440,6 +447,63 @@ public final class NativeClasses1201 {
         // a class in a shallow package (appeng/capabilities/Capabilities) is judged by the library root it sits under
         String root = libraryRoot(internalName);
         return root != null && deepRoots.contains(root) ? Boolean.FALSE : null;
+    }
+
+    /** Roots whose classes the layer, the loader or the JDK supplies, or that the member index judges: never answered by {@link #nowhere}. */
+    private static final List<String> SUPPLIED = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/", "org/w3c/", "org/xml/", "net/minecraft/", "com/mojang/",
+            "net/minecraftforge/", "net/neoforged/", "cpw/mods/", "org/spongepowered/", "com/llamalad7/mixinextras/", "org/kylepitcock/", "legacyconnector/");
+
+    /** Classes every game has: a process that does not see them does not see the platform's libraries. */
+    static final List<String> GAME_LIBRARIES = List.of("org/joml/Matrix4f", "it/unimi/dsi/fastutil/objects/Object2IntMap");
+
+    /**
+     * Whether a class that {@link #presence} cannot judge is in no jar of the game at all: no native jar shares its package, and neither the platform nor the
+     * layer supplies it, nor a jar without mods of its own ({@link #setPlainJars}). The caller has asked the legacy jars. False when this process does not see
+     * the platform's libraries or knows no native jar.
+     */
+    static boolean nowhere(String internalName) {
+        boolean r = nowhere0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-nowhere", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static List<Path> plainJars = List.of();
+    private static Set<String> plainClasses;
+
+    /** The jars of the mods folder that hold no mod themselves but are loaded all the same: Kotlin for Forge is a jar of jars, the Kotlin library among them. */
+    public static synchronized void setPlainJars(List<Path> list) {
+        plainJars = List.copyOf(list);
+        plainClasses = null;
+    }
+
+    private static synchronized boolean inPlainJar(String internalName) {
+        if (plainClasses == null) {
+            Set<String> names = new HashSet<>();
+            for (Path jar : plainJars) {
+                try (var in = new java.util.zip.ZipInputStream(new java.io.BufferedInputStream(java.nio.file.Files.newInputStream(jar)))) {
+                    plainClasses(in, names);
+                } catch (IOException | RuntimeException ignored) {
+                    // not a readable jar; FML reports it
+                }
+            }
+            plainClasses = names;
+        }
+        return plainClasses.contains(internalName);
+    }
+
+    private static void plainClasses(java.util.zip.ZipInputStream in, Set<String> names) throws IOException {
+        for (java.util.zip.ZipEntry e; (e = in.getNextEntry()) != null; ) {
+            String n = e.getName();
+            if (n.endsWith(".class")) names.add(n.substring(0, n.length() - 6));
+            else if (n.endsWith(".jar")) plainClasses(new java.util.zip.ZipInputStream(in), names);
+        }
+    }
+
+    private static boolean nowhere0(String internalName) {
+        if (jars.isEmpty() || internalName.indexOf('/') < 0) return false;
+        for (String root : SUPPLIED) if (internalName.startsWith(root)) return false;
+        for (String library : GAME_LIBRARIES) if (!platformHas(library)) return false;
+        return presence0(internalName) == null && !inPlainJar(internalName);
     }
 
     private static final Set<String> DOMAIN_ROOTS = Set.of("java", "javax", "jdk", "sun", "kotlin", "scala", "info", "team", "mods", "games");

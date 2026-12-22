@@ -757,6 +757,7 @@ public final class Misc1165 {
 
     /** Forge 36 {@code AddReloadListenerEvent.getDataPackRegistries()}. */
     public static ServerResources1165 serverResources(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        ReloadOrder1165.posting(event);
         return ServerResources1165.current(event.getServerResources(), null);
     }
 

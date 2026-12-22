@@ -278,6 +278,7 @@
     "ReloadableResourcesContextMixin",
     "ReloadableResourceManagerConcurrentMixin",
     "ReloadListenerContainMixin",
+    "ReloadOrderMixin",
     "ReloadListenerGuardMixin",
     "FireCatchHook1122Mixin",
     "TreeGrowerLegacyMixin",

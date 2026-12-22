@@ -801,6 +801,12 @@ public final class Forge1201Transformer {
             return tables().renamedMember(owner, name, descriptor);
         }
 
+        /** The element of one of the game's annotations ({@code @BeforeBatch(m_177037_ = "...")}): its method by SRG id. */
+        @Override
+        public String mapAnnotationAttributeName(String descriptor, String name) {
+            return descriptor.startsWith("Lnet/minecraft/") ? srgOnly(name) : name;
+        }
+
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
             if (isForeignIsolated(owner)) return srgOnly(name);
@@ -1993,7 +1999,10 @@ public final class Forge1201Transformer {
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
-            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k)), mixinStats);
+            java.util.function.Predicate<String> inSet = k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k);
+            // "in no jar at all" only with the whole mod set at hand: a jar translated alone does not know the other jars
+            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, inSet),
+                    n -> setPeers != null && MixinMissingRefs1201.absent(n, inSet), mixinStats);
             if (missingRefs > 0) result.notes.add("Mixins: " + missingRefs + " member(s) removed because they reference a class that does not exist at run time (see mixin report lines)");
         }
         for (ClassNode node : nodes) {
