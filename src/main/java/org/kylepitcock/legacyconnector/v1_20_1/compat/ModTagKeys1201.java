@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_20_1.compat;
 
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LootRegistryRefs;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.ModTagKeys;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.ModTagKeys.Form;
 
@@ -16,5 +17,8 @@ public final class ModTagKeys1201 {
         }
         ModTagKeys.add(id + "casting_implement", id + "casting_implement", Form.FLAG);
         ModTagKeys.add(id + "bottle_type", id + "potion_bottle_type", Form.UPPER);
+        for (String function : new String[] {"randomize_spell", "randomize_ring_enhancement"}) {
+            LootRegistryRefs.add(id + function, "spell_filter", "school", id + "schools");
+        }
     }
 }
