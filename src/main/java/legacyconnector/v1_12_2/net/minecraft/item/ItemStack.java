@@ -140,6 +140,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemTags1122.PARTS.adopt(b);
         mcc$refreshLists(b);
         mcc$refreshParts(b);
+        if (item != null && item.mcc$stackView != null && stackTagCompound != null) item.mcc$stackView.read(stackTagCompound.mcc$modern());
         if (markTouched) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.touched(this);
     }
 
@@ -262,6 +263,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (b == null || b.isEmpty()) return;
         // Refresh immediately before flush to merge modern changes made since the last legacy read.
         if (b.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) mcc$refreshTag(false);
+        if (item != null && item.mcc$stackView != null && stackTagCompound != null) item.mcc$stackView.write(stackTagCompound.mcc$modern());
         net.minecraft.nbt.CompoundTag now = stackTagCompound == null || stackTagCompound.isEmpty() ? null : stackTagCompound.mcc$modern();
         if (java.util.Objects.equals(now, mcc$seenTag == null || mcc$seenTag.isEmpty() ? null : mcc$seenTag)) {
             if (mcc$storedPending) {
@@ -427,6 +429,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** The stored damage/metadata value (read through to a view's modern stack for damageable items). */
     public int mcc$rawDamage() {
+        if (item != null && item.mcc$stackView != null && getTagCompound() != null) {
+            int shown = item.mcc$stackView.damage(stackTagCompound.mcc$modern());
+            if (shown >= 0) return shown;
+        }
         var b = mcc$backing;
         if (b != null && (mcc$worn(b) || mcc$stackDurability())) itemDamage = b.getDamageValue();
         return itemDamage;
@@ -443,6 +449,11 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public void mcc$setRawDamage(int damage) {
+        if (item != null && item.mcc$stackView != null && getTagCompound() != null
+                && item.mcc$stackView.setDamage(stackTagCompound.mcc$modern(), Math.max(0, damage))) {
+            mcc$changed();
+            return;
+        }
         this.itemDamage = damage;
         mcc$changed();
         var b = mcc$backing;
