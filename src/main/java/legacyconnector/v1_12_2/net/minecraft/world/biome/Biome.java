@@ -283,8 +283,9 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return rainfall;
     }
 
+    /** As Forge patched it: through {@link #getWaterColorMultiplier}. */
     public int getWaterColor() {
-        return waterColor;
+        return getWaterColorMultiplier();
     }
 
     public boolean getEnableSnow() {
@@ -516,16 +517,28 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return getModdedBiomeFoliageColor(legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(t, r));
     }
 
+    /** Forge: the grass colour after {@code BiomeEvent.GetGrassColor} handlers. */
     public int getModdedBiomeGrassColor(int original) {
-        return original;
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor(this, original);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getNewColor();
     }
 
+    /** Forge: the foliage colour after {@code BiomeEvent.GetFoliageColor} handlers. */
     public int getModdedBiomeFoliageColor(int original) {
-        return original;
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor(this, original);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getNewColor();
     }
 
+    /** Forge: the water tint after {@code BiomeEvent.GetWaterColor} handlers. */
     public int getWaterColorMultiplier() {
-        return getWaterColor();
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return waterColor;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor(this, waterColor);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getNewColor();
     }
 
     public BiomeDecorator getModdedBiomeDecorator(BiomeDecorator original) {

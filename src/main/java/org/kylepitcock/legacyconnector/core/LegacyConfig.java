@@ -595,7 +595,7 @@ public final class LegacyConfig {
         return bool("dimensions.replacedEnd", true);
     }
 
-    /** {@code legacy.biomeClimate} (on): the climate a legacy mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier. */
+    /** {@code legacy.biomeClimate} (on): the climate a legacy mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier, and its {@code BiomeEvent} colour listeners are asked. */
     public static boolean biomeClimate() {
         return bool("legacy.biomeClimate", true);
     }

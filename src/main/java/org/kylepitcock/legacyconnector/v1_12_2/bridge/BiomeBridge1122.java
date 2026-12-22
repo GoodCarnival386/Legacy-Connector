@@ -176,6 +176,15 @@ public final class BiomeBridge1122 {
         return ResourceLocation.withDefaultNamespace("plains");
     }
 
+    /** The 1.12 biome the modern one is (not merely reads as: a meadow reads as plains), or null. */
+    static Biome ownLegacy(ResourceLocation modern) {
+        Biome legacy = legacy(modern);
+        if (legacy == null || legacy.getRegistryName() == null) return null;
+        if (isModBiome(legacy)) return modern.equals(modernId(legacy)) ? legacy : null;
+        String main = MAIN.get(legacy.getRegistryName().getPath().toUpperCase(java.util.Locale.ROOT));
+        return main != null && modern.equals(ResourceLocation.withDefaultNamespace(main)) ? legacy : null;
+    }
+
     /** The paths of the modern vanilla biomes that have a 1.12 counterpart. */
     public static java.util.Set<String> vanillaModernPaths() {
         return java.util.Set.copyOf(VANILLA.keySet());

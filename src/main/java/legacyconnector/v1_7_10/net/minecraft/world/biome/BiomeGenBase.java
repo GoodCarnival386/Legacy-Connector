@@ -451,6 +451,7 @@ public class BiomeGenBase {
 
     /** Forge: the grass colour after {@code BiomeEvent.GetGrassColor} handlers. */
     public int getModdedBiomeGrassColor(int original) {
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor(this, original);
         legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.newColor;
@@ -458,6 +459,7 @@ public class BiomeGenBase {
 
     /** Forge: the foliage colour after {@code BiomeEvent.GetFoliageColor} handlers. */
     public int getModdedBiomeFoliageColor(int original) {
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor(this, original);
         legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.newColor;
@@ -465,6 +467,7 @@ public class BiomeGenBase {
 
     /** Forge: the water tint after {@code BiomeEvent.GetWaterColor} handlers. */
     public int getWaterColorMultiplier() {
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return waterColorMultiplier;
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor(this, waterColorMultiplier);
         legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.newColor;
@@ -595,11 +598,11 @@ public class BiomeGenBase {
     }
 
     public int getBiomeGrassColor(int x, int y, int z) {
-        return 0x91BD59;
+        return getModdedBiomeGrassColor(0x91BD59);
     }
 
     public int getBiomeFoliageColor(int x, int y, int z) {
-        return 0x77AB2F;
+        return getModdedBiomeFoliageColor(0x77AB2F);
     }
 
     public int getSkyColorByTemp(float temp) {

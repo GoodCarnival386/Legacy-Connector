@@ -172,6 +172,7 @@
     "SwellGoalHook1122Mixin",
     "ItemFrameHook1122Mixin",
     "BiomeWeatherHook1122Mixin",
+    "BiomeColorEventsMixin",
     "LevelHook1122Mixin",
     "EatBlockGoalHook1122Mixin",
     "HarvestFarmlandHook1122Mixin",

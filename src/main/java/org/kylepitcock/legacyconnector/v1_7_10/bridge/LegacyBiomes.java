@@ -394,7 +394,8 @@ public final class LegacyBiomes {
 
     private static int safeColor(Supplier<Integer> s, int fallback) {
         try {
-            return s.get();
+            // without the BiomeEvent listeners, which are asked as the colour is drawn (BiomeColors1710)
+            return org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probe(s).value();
         } catch (RuntimeException | LinkageError e) {
             return fallback;
         }
