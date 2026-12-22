@@ -2720,3 +2720,15 @@ net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock
 net/minecraft/network/FriendlyByteBuf	getVarIntSize	(I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getVarIntSize
 net/minecraft/world/entity/projectile/Arrow	setFixedColor	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowSetFixedColor	-
 net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;Z)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	loadStructure	-
+# members the weekly link probe still found unanswered (MemberGaps1201)
+net/minecraft/network/protocol/game/ClientboundForgetLevelChunkPacket	<init>	(II)V	MemberGaps1201	newForgetChunk	-
+net/minecraft/server/level/ServerPlayer	untrackChunk	(Lnet/minecraft/world/level/ChunkPos;)V	MemberGaps1201	untrackChunk	-
+net/minecraft/network/protocol/game/ClientboundPlaceGhostRecipePacket	<init>	(ILnet/minecraft/world/item/crafting/Recipe;)V	MemberGaps1201	newGhostRecipe	-
+net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
+net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/core/Holder;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
+net/minecraft/world/scores/Scoreboard	resetPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)V	MemberGaps1201	resetPlayerScore	-
+net/minecraft/world/entity/projectile/ThrownTrident	isChanneling	()Z	MemberGaps1201	isChanneling	-
+net/minecraft/world/entity/Entity	getBoundingBoxForPose	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/phys/AABB;	MemberGaps1201	boundingBoxForPose	-
+net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/core/Holder;	MemberGaps1201	bannerByHash	-
+net/minecraft/world/level/block/entity/BrushableBlockEntity	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	MemberGaps1201	brushableLootTable	-
+net/minecraft/world/level/block/entity/BrushableBlockEntity	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	MemberGaps1201	setBrushableLootTable	-
