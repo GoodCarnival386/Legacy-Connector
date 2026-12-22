@@ -477,4 +477,17 @@ class ItemTagKeys1201Test {
         assertEquals(3, stack.get(DataComponents.LORE).lines().size());
         assertEquals("Rod", stack.getHoverName().getString());
     }
+
+    @Test
+    void effectsAreNumberedAsBefore() {
+        var speed = net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED;
+        assertEquals(1, org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.effectGetId(speed.value()));
+        assertSame(speed.value(), org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.effectById(1));
+        var effect = org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.loadEffect(nbt("{Id:1b,Amplifier:2b,Duration:40}"));
+        assertEquals(speed.value(), effect.getEffect().value());
+        assertEquals(2, effect.getAmplifier());
+        // what a mod saves now is read as well
+        CompoundTag saved = org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.saveEffect(effect, new CompoundTag());
+        assertEquals(effect, org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.loadEffect(saved));
+    }
 }
