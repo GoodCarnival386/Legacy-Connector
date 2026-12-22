@@ -741,6 +741,15 @@ public final class Round6Compat {
         return fromProcess != null ? fromProcess : PORTAL_ENTRANCE.get(entity);
     }
 
+    /** {@code ArmorItem.defense} and {@code toughness} (fields until 1.20.4, read by armor subclasses): the item's own answers. */
+    public static int armorDefense(net.minecraft.world.item.ArmorItem item) {
+        return item.getDefense();
+    }
+
+    public static float armorToughness(net.minecraft.world.item.ArmorItem item) {
+        return item.getToughness();
+    }
+
     /** {@code ArmorItem.knockbackResistance} (protected field of 1.20.1): the material's value. */
     public static float armorKnockbackResistance(net.minecraft.world.item.ArmorItem item) {
         return item.getMaterial().value().knockbackResistance();

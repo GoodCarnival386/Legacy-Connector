@@ -2419,7 +2419,7 @@ public final class Mc1201Migration {
                 // as for the other bridges: a mod's super call of the old method, redirected to a helper that calls the 1.21.1 one on the object, passes
                 // this bridge on to the superclass's 1.21.1 method instead of running the mod's old override again (a 1.18.2 model wrapper's super.getQuads)
                 if (self != null && !isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
-                        && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, self, b);
+                        && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, self, b, h);
                 c.bridges++;
                 continue;
             }
@@ -2438,7 +2438,7 @@ public final class Mc1201Migration {
             // Object, Enum, Record (tool tier enums, recipe records) never declare it
             // and only when the superclass can have the method: an interface owner (BucketPickup) the superclass does not implement has none
             if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
-                    && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b);
+                    && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b, h);
             node.methods.add(bridge);
             c.bridges++;
         }
@@ -2554,8 +2554,28 @@ public final class Mc1201Migration {
         return name.contains("/") ? name : Mc1201Tables.HELPER_PACKAGE + name;
     }
 
+    /**
+     * Whether {@code owner} has the bridge's new method: a mod class above declares it (or the old one, which gets the same bridge), or the 1.21.1 class does.
+     * True as well when the class tree leaves what the index knows.
+     */
+    private static boolean superHas(String owner, Bridge b, Mc1201Hierarchy h) {
+        if (h.declaredIn(owner, b.newName(), b.newDesc()) == Origin.MOD || h.declaredIn(owner, b.oldName(), b.oldDesc()) == Origin.MOD) return true;
+        return hostHas(owner, b.newName(), b.newDesc(), h, new java.util.HashSet<>());
+    }
+
+    private static boolean hostHas(String owner, String name, String desc, Mc1201Hierarchy h, java.util.Set<String> seen) {
+        if (owner == null || !seen.add(owner) || owner.equals("java/lang/Object")) return false;
+        if (McMembers1201.hasClass(owner)) {
+            var found = new McHostIndex1201(h).methods(owner, name);
+            return found == null || !found.chainComplete() || found.chain().contains(desc);
+        }
+        if (h.supers(owner).isEmpty()) return true;
+        for (String s : h.supers(owner)) if (hostHas(s, name, desc, h, seen)) return true;
+        return false;
+    }
+
     /** A marked super call passing through this bridge goes on to the superclass instead of back into the old method. */
-    private static void forwardMarkedSuper(ClassNode node, MethodNode bridge, Bridge b) {
+    private static void forwardMarkedSuper(ClassNode node, MethodNode bridge, Bridge b, Mc1201Hierarchy h) {
         InsnList il = new InsnList();
         org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
         il.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -2563,14 +2583,21 @@ public final class Mc1201Migration {
         il.add(new org.objectweb.asm.tree.LdcInsnNode(node.name));
         il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "forward", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
         il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, run));
-        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         int slot = 1;
-        for (Type a : Type.getArgumentTypes(b.newDesc())) {
-            il.add(new VarInsnNode(a.getOpcode(Opcodes.ILOAD), slot));
-            slot += a.getSize();
+        for (Type a : Type.getArgumentTypes(b.newDesc())) slot += a.getSize();
+        if (b.newDesc().endsWith(")V") && !superHas(node.superName, b, h)) {
+            // the bridged shape is one only translated classes have (renderToolTip(PoseStack, int, int)): the game's class has nothing left to run
+            il.add(new InsnNode(Opcodes.RETURN));
+        } else {
+            il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            int arg = 1;
+            for (Type a : Type.getArgumentTypes(b.newDesc())) {
+                il.add(new VarInsnNode(a.getOpcode(Opcodes.ILOAD), arg));
+                arg += a.getSize();
+            }
+            il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, b.newName(), b.newDesc(), false));
+            il.add(new InsnNode(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN)));
         }
-        il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, b.newName(), b.newDesc(), false));
-        il.add(new InsnNode(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN)));
         il.add(run);
         il.add(new org.objectweb.asm.tree.FrameNode(Opcodes.F_SAME, 0, null, 0, null));
         bridge.instructions.insert(il);

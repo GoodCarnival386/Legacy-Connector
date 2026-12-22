@@ -140,7 +140,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         this.access = access;
         this.level = acc() instanceof Level l ? l : acc() instanceof WorldGenLevel g ? g.getLevel() : null;
         this.isRemote = acc() != null && acc().isClientSide();
-        if (level != null) this.seaLevel = level.getSeaLevel();
+        if (level != null) this.seaLevel = mcc$seaLevelOf(level);
     }
 
     /** A world a mod builds itself (a fake world for rendering or simulation): no level behind it, every query sees empty space. */
@@ -212,7 +212,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (previous == null) {
             if (REGION.get() != null) REGIONS.decrementAndGet();
             REGION.remove();
-            OUTSIDE_WRITES.remove();
         } else {
             REGION.set(previous);
         }
@@ -656,14 +655,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return chunk == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : chunk.getBlockState(p);
     }
 
-    /**
-     * Blocks a populator wrote past its generation region during this generation step (they are placed later, see {@link #deferOutsideRegion}),
-     * so it reads back what it wrote: a flood fill that stops at the blocks it placed (The Betweenlands' Fungus.generate pushes every replaceable
-     * neighbour and relies on its own shelf fungus no longer being replaceable) otherwise never ends. Per thread, dropped when the step is left.
-     */
-    private static final ThreadLocal<java.util.HashMap<Long, BlockState>> OUTSIDE_WRITES = new ThreadLocal<>();
-    private static final int OUTSIDE_WRITES_MAX = 1 << 18;
-
     /** A legacy removal and harvest are separate calls; flattening cannot recover the original native variant after removal. */
     public record RemovedBlock(Block block, EntityPlayer player, BlockState state, net.minecraft.world.level.block.entity.BlockEntity tile) {}
 
@@ -696,10 +687,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             BlockState written = shiftedWrites.get(p.asLong());
             if (written != null) return written;
         }
-        var outside = OUTSIDE_WRITES.get();
-        if (outside != null) {
-            BlockState written = outside.get(p.asLong());
-            if (written != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) return written;
+        // a populator reads back what it wrote past its generation region (placed later, see {@link #deferOutsideRegion}): a flood fill that stops at
+        // the blocks it placed (The Betweenlands' Fungus.generate) otherwise never ends
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !shifted() && outsideRegion(p)) {
+            BlockState written = org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(r.getLevel(), p);
+            if (written != null) return written;
         }
         if (acc() == null || unloaded(p)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(r, p.getX() >> 4, p.getZ() >> 4)) {
@@ -759,15 +751,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * Below the world, as 1.12 had it: a bedrock layer at the bottom and air under it. Legacy code scans down with no lower bound, ended
      * only by that layer or by the air under it; a world without a floor (void or sky worlds, a moving contraption's sub-level) never
      * ended a "while air" scan and froze the game. 0 = inside, 1 = the floor layer (legacy y -1, or one under the modern bottom with the
-     * deep world on), 2 = below it.
+     * deep world on), 2 = below it. In a generation view the layer is far deeper: a generator must see the air 1.12 had under the End's
+     * void, not ground (WorldFloor, #307).
      */
     private int mcc$underWorld(BlockPos pos) {
-        int y = pos.getY();
-        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return y >= 0 ? 0 : y == -1 ? 1 : 2;
         var a = acc();
+        boolean generating = a != null && !(a instanceof Level);
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.at(pos.getY(), 0, generating);
         if (a == null) return 0;
-        int modern = modern(pos).getY(), min = a.getMinBuildHeight();
-        return modern >= min ? 0 : modern == min - 1 ? 1 : 2;
+        return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.at(modern(pos).getY(), a.getMinBuildHeight(), generating);
     }
 
     /**
@@ -852,6 +844,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (modernState.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
             return placed;
         }
+        if (org.kylepitcock.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
         org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
             return acc().setBlock(p, modernState, flags);
@@ -945,11 +938,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private void deferOutsideRegion(net.minecraft.core.BlockPos p, BlockState modernState) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion r) || shifted()) return;
-        if (modernState != null) {
-            var outside = OUTSIDE_WRITES.get();
-            if (outside == null) OUTSIDE_WRITES.set(outside = new java.util.HashMap<>());
-            if (outside.size() < OUTSIDE_WRITES_MAX) outside.put(p.asLong(), modernState);
-        }
         // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
         if (modernState != null) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
     }
@@ -1181,11 +1169,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 y--;
             }
         }
-        return new BlockPos(x, y - SHIFT.get()[0], z);
+        return new BlockPos(x, mcc$topOrNone(y), z);
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
-        return new BlockPos(pos.getX(), surface(pos.getX(), pos.getZ(), Heightmap.Types.MOTION_BLOCKING), pos.getZ());
+        return new BlockPos(pos.getX(), mcc$topOrNone(surfaceModern(pos.getX(), pos.getZ(), Heightmap.Types.MOTION_BLOCKING)), pos.getZ());
+    }
+
+    /** A modern surface height as legacy code sees it, or 1.12's -1 for a column without such a block (the End's void); getHeight answers 0 there. */
+    private int mcc$topOrNone(int modern) {
+        return acc() != null && modern <= acc().getMinBuildHeight() ? org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : modern - SHIFT.get()[0];
     }
 
     public IBlockState getGroundAboveSeaLevel(BlockPos pos) {
@@ -2685,6 +2678,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getSeaLevel() {
         return seaLevel;
+    }
+
+    /**
+     * 1.12's sea level was 63 in the Nether (whose lava stood at half of it) and in the End as well. The modern generators of those two answer
+     * 32 and 0: a generator that builds at the sea level built at the bottom of the End's void (#307).
+     */
+    private static int mcc$seaLevelOf(Level level) {
+        return level.dimension() == Level.NETHER || level.dimension() == Level.END ? 63 : level.getSeaLevel();
     }
 
     public void setSeaLevel(int seaLevel) {

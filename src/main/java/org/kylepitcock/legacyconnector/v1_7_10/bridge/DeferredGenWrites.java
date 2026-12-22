@@ -1,9 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_7_10.bridge;
 
 import java.util.Map;
-import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -13,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import org.kylepitcock.legacyconnector.core.worldgen.PackedChunkWrites;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,25 +21,51 @@ import org.slf4j.LoggerFactory;
  * Witchery's Torment dimension builds its six 63-block mazes while populating chunk (0, 0), so the far half of every level was
  * missing and the Lord of Torment, spawned at z 36, fell into the void. The writes are kept per chunk and placed once that chunk
  * is loaded as a full chunk (at once, if it already is).
+ *
+ * <p>A position waits once, with the last block written there ({@link PackedChunkWrites}); how much may wait is limited by memory, and what finds no
+ * room is dropped with a warning that says how many blocks.
  */
 public final class DeferredGenWrites {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/WorldGen");
-    /** Writes kept at most, over all levels (a runaway generator must not exhaust the heap). */
-    private static final int MAX = 1_000_000;
+    /**
+     * What all waiting writes may take together, and those of one generator (a runaway generator must not exhaust the heap, nor use up the room
+     * of every other one: a mod that builds a huge island from a populator). By memory, not by number: see {@link PackedChunkWrites}.
+     */
+    private static final long MAX_BYTES = 64L << 20;
+    private static final int PER_SOURCE = (int) ((MAX_BYTES / 2) / 28); // PackedChunkWritesTest: a write takes 28 bytes at most in a well filled chunk
+    /** Beta's writes keep a saved, ordered record each and are limited by number, on their own. */
+    private static final int MAX_INTERCEPTED = 1_000_000;
 
-    /** A block to place, or (state null) a metadata change of the block found there. */
-    private record Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable, String source) {
-        Write(BlockPos pos,BlockState state,int meta,Consumer<BlockEntity> attach,boolean intercepted,long durable){this(pos,state,meta,attach,intercepted,durable,org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.currentSource());}
-        Write(BlockPos pos,BlockState state,int meta,Consumer<BlockEntity> attach,boolean intercepted){this(pos,state,meta,attach,intercepted,0);}
-        Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach) {
-            this(pos,state,meta,attach,false);
-        }
+    /**
+     * A write that is not a plain block: a block entity to fill, a redstone update, a Beta interception write (which has a saved record of its own), or
+     * a block over such a one. Plain blocks and metadata changes are packed in {@link Waiting#blocks}.
+     */
+    private record Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable) {
         Write(BlockPos pos, BlockState state, int meta) {
-            this(pos, state, meta, null);
+            this(pos, state, meta, null, false, 0);
         }
     }
 
-    /** The block a deferred write will place, per position (what a populator that reads the block back sees). */
+    /**
+     * What waits for one chunk. The packed blocks (a block state id, or {@code -1 - metadata} for a metadata change of the block found there) are placed
+     * first, each position's last one only, then the others in order. Guarded by itself.
+     */
+    private static final class Waiting {
+        final PackedChunkWrites blocks = new PackedChunkWrites();
+        final java.util.ArrayList<Write> others = new java.util.ArrayList<>(0);
+        /** What {@link #BYTES} holds for it. */
+        int charged;
+
+        int bytes() {
+            return 160 + blocks.bytes() + others.size() * 72;
+        }
+
+        boolean isEmpty() {
+            return blocks.size() == 0 && others.isEmpty();
+        }
+    }
+
+    /** The blocks of Beta interception writes, per position (what a populator that reads the block back sees). */
     private static final Map<ServerLevel, Map<BlockPos, BlockState>> STATES = new ConcurrentHashMap<>();
     /** Stand-ins for the tile entities of deferred blocks, per position. */
     private static final Map<ServerLevel, Map<BlockPos, Object>> TILES = new ConcurrentHashMap<>();
@@ -48,26 +73,69 @@ public final class DeferredGenWrites {
     /** The attach write that still counts, per position: one queued for a block that was replaced since is skipped. */
     private static final Map<ServerLevel, Map<BlockPos, Consumer<BlockEntity>>> ATTACHES = new ConcurrentHashMap<>();
 
-    private static final Map<ServerLevel, Map<Long, Queue<Write>>> PENDING = new ConcurrentHashMap<>();
+    private static final Map<ServerLevel, Map<Long, Waiting>> PENDING = new ConcurrentHashMap<>();
+    /** Chunks with writes on their border that wait for a neighbouring chunk, by that neighbour. */
+    private static final Map<ServerLevel, Map<Long, java.util.Set<Long>>> NEIGHBOURS = new ConcurrentHashMap<>();
+    /** Beta interception writes waiting. */
     private static final AtomicInteger COUNT = new AtomicInteger();
+    /** Heap taken by {@link #PENDING}, and the packed blocks in it. */
+    private static final java.util.concurrent.atomic.AtomicLong BYTES = new java.util.concurrent.atomic.AtomicLong();
+    private static final AtomicInteger BLOCKS = new AtomicInteger();
     private static volatile boolean listening;
-    private static volatile boolean warnedFull;
-    /** Pending non-durable writes by the generator that made them, and the most one generator may hold (a quarter of {@link #MAX}). */
-    private static final Map<String, AtomicInteger> BY_SOURCE = new ConcurrentHashMap<>();
-    private static final int PER_SOURCE = MAX / 4;
-    private static final java.util.Set<String> warnedSources = ConcurrentHashMap.newKeySet();
+
+    /** Generators by number (0 = unknown, and every one past the last number), the blocks each has waiting and lost, and the loss it is reported at next. */
+    private static final Map<String, Integer> SOURCES = new ConcurrentHashMap<>();
+    private static final AtomicInteger NEXT_SOURCE = new AtomicInteger(1);
+    private static final java.util.concurrent.atomic.AtomicIntegerArray OWN = new java.util.concurrent.atomic.AtomicIntegerArray(PackedChunkWrites.MAX_SOURCE + 1);
+    private static final Map<String, long[]> DROPPED = new ConcurrentHashMap<>();
     /** Sources whose first deferred write was logged (once each). */
     private static final java.util.Set<String> loggedSources = ConcurrentHashMap.newKeySet();
 
-    /** Takes the non-durable writes of a queue out of the pending counts (the global one and the one of each source). */
-    private static void release(Queue<Write> writes) {
-        for (Write w : writes) {
-            if (w.durable != 0) continue;
-            COUNT.decrementAndGet();
-            if (w.source != null) {
-                AtomicInteger own = BY_SOURCE.get(w.source);
-                if (own != null) own.decrementAndGet();
-            }
+    private static int source(String name) {
+        if (name == null) return 0;
+        Integer known = SOURCES.get(name);
+        if (known != null) return known;
+        return SOURCES.computeIfAbsent(name, k -> {
+            int n = NEXT_SOURCE.getAndIncrement();
+            return n <= PackedChunkWrites.MAX_SOURCE ? n : 0;
+        });
+    }
+
+    /** Counts blocks that found no room, and says how many: at the first loss of a generator, then whenever its total has doubled. */
+    private static void dropped(String name, int blocks) {
+        if (blocks <= 0) return;
+        String who = name == null ? "(unknown)" : name;
+        long total;
+        long[] t = DROPPED.computeIfAbsent(who, k -> new long[] {0, 1});
+        synchronized (t) {
+            total = t[0] += blocks;
+            if (total < t[1]) return;
+            t[1] = total * 2;
+        }
+        LOG.warn("{} block(s) placed by {} past its chunks were dropped, {} so far: too many wait for chunks that do not exist yet ({} of its own, at most {}; {} KiB in all, at most {})",
+                blocks, who, total, OWN.get(source(name)), PER_SOURCE, BYTES.get() >> 10, MAX_BYTES >> 10);
+    }
+
+    /** Brings {@link #BYTES} up to date with a chunk's writes; {@code gone}: they have left the queue. */
+    private static void charge(Waiting w, boolean gone) {
+        int now = gone ? 0 : w.bytes();
+        BYTES.addAndGet(now - w.charged);
+        w.charged = now;
+    }
+
+    /** Takes the writes waiting for a chunk out of the queue, or null. */
+    private static Waiting take(ServerLevel level, long key) {
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        Waiting w = byChunk == null ? null : byChunk.remove(key);
+        if (w != null) release(w);
+        return w;
+    }
+
+    private static void release(Waiting w) {
+        synchronized (w) {
+            charge(w, true);
+            BLOCKS.addAndGet(-w.blocks.size());
+            w.blocks.forEach((x, y, z, value, source) -> OWN.decrementAndGet(source));
         }
     }
 
@@ -81,33 +149,105 @@ public final class DeferredGenWrites {
         int waitingChunks = 0;
         for (var m : PENDING.values()) waitingChunks += m.size();
         return "queued=" + QUEUED_TOTAL.get() + " placedDuringGeneration=" + APPLIED_GEN.get() + " placedInLoadedChunks=" + APPLIED_LOADED.get()
-                + " waiting=" + COUNT.get() + " inChunks=" + waitingChunks;
+                + " waiting=" + (BLOCKS.get() + COUNT.get()) + " bytes=" + BYTES.get() + " inChunks=" + waitingChunks;
     }
 
     /** Chunks of a level that still have writes waiting (diagnostics): packed chunk positions. */
     public static long[] pendingChunks(ServerLevel level) {
-        Map<Long, Queue<Write>> m = PENDING.get(level);
+        Map<Long, Waiting> m = PENDING.get(level);
         if (m == null) return new long[0];
         return m.keySet().stream().mapToLong(Long::longValue).toArray();
     }
 
     public static void block(ServerLevel level, BlockPos pos, BlockState state) {
-        BlockPos key = pos.immutable();
-        // writing the block that is already waiting there changes nothing and must not use up the queue's room: cave carvers line their
-        // walls again at every step (Advanced Lightsabers' crystal caves filled the whole queue, and other structures lost their blocks)
-        BlockState old = STATES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, state);
+        if (level.isOutsideBuildHeight(pos)) return;
+        BlockState old = pendingState(level, pos);
+        // writing the block that is already waiting there changes nothing (cave carvers line their walls again at every step)
         if (old == state) return;
         // another block ends the tile entity: a generator that builds over its own work (Advanced Lightsabers' Sith tomb clears and places
         // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty, and
         // The Betweenlands' dungeon, which puts urns, rune doors and alcoves on one spot in turn, got the earlier block's tile entity
         if (old != null && !sameBlock(old, state)) {
             Map<BlockPos, Object> tiles = TILES.get(level);
-            if (tiles != null && tiles.remove(key) != null) {
+            if (tiles != null && tiles.remove(pos) != null) {
                 Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
-                if (attaches != null) attaches.remove(key);
+                if (attaches != null) attaches.remove(pos);
             }
         }
-        add(level, new Write(key, state, -1));
+        if (overIntercepted(level, pos, state, -1)) return;
+        plain(level, pos, net.minecraft.world.level.block.Block.getId(state));
+    }
+
+    /** A write over a waiting Beta one keeps its turn after it; false when there is none. */
+    private static boolean overIntercepted(ServerLevel level, BlockPos pos, BlockState state, int meta) {
+        Map<BlockPos, BlockState> states = STATES.get(level);
+        if (states == null || states.isEmpty()) return false;
+        BlockPos key = pos.immutable();
+        if (states.computeIfPresent(key, (p, was) -> state != null ? state : BlockBridge.withMeta(was, meta)) == null) return false;
+        add(level, new Write(key, state, meta));
+        return true;
+    }
+
+    /** Records a packed write: with the generator run of this thread, else in the queue. */
+    private static void plain(ServerLevel level, BlockPos pos, int value) {
+        String name = org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.currentSource();
+        int source = source(name);
+        Run run = RUN.get();
+        if (run == null) {
+            if (loggedSources.add(name == null ? "?" : name)) logFirst(level, name, pos);
+            if (!queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, true, false))) dropped(name, 1);
+            return;
+        }
+        if (run.name == null) run.name = name;
+        Waiting w = run.top().at(level, key(pos));
+        // the run is held no larger than the queue would let it grow
+        int before = w.blocks.size();
+        if (run.blocks >= PER_SOURCE && w.blocks.get(pos.getX(), pos.getY(), pos.getZ()) == PackedChunkWrites.NONE) {
+            run.dropped++;
+            return;
+        }
+        merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, false, false);
+        run.blocks += w.blocks.size() - before;
+    }
+
+    private static void logFirst(ServerLevel level, String name, BlockPos pos) {
+        LOG.info("Legacy generator {} writes past its generation region (first at {} in {}); those blocks are placed when their chunk loads",
+                name == null ? "(unknown)" : name, pos, level.dimension().location());
+    }
+
+    /** The block of an unpacked write is about to stand: it waits no more. */
+    private static void forget(ServerLevel level, Write w) {
+        Map<BlockPos, BlockState> states = STATES.get(level);
+        if (states == null) return;
+        if (w.state != null) states.remove(w.pos, w.state);
+        else states.remove(w.pos);
+    }
+
+    /**
+     * Puts one packed write into a chunk's: a write to a waiting position replaces the one there, a metadata change of a waiting block becomes that
+     * block's. {@code counted}: the chunk is in the queue, whose limits hold unless {@code always}. False when there was no room.
+     */
+    private static boolean merge(Waiting w, int x, int y, int z, int value, int source, boolean counted, boolean always) {
+        int had = w.blocks.get(x, y, z);
+        boolean inPlace = false;
+        if (had == PackedChunkWrites.NONE) {
+            if (counted && !always && (BYTES.get() >= MAX_BYTES || source != 0 && OWN.get(source) >= PER_SOURCE)) return false;
+        } else if (had >= 0) {
+            BlockState was = net.minecraft.world.level.block.Block.stateById(had);
+            if (value < 0) {
+                value = net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(was, -1 - value));
+                inPlace = true;
+            } else {
+                inPlace = sameBlock(was, net.minecraft.world.level.block.Block.stateById(value)); // its tile entity stays, so does its turn
+            }
+        }
+        if (counted) {
+            if (had != PackedChunkWrites.NONE) OWN.decrementAndGet(w.blocks.sourceOf(x, y, z));
+            else BLOCKS.incrementAndGet();
+            OWN.incrementAndGet(source);
+        }
+        w.blocks.put(x, y, z, value, source, inPlace);
+        return true;
     }
 
     /**
@@ -124,8 +264,14 @@ public final class DeferredGenWrites {
 
     /** A Beta generation callback already handled this write before it entered the deferred queue. */
     public static void interceptedBlock(ServerLevel level, BlockPos pos, BlockState state) {
-        if(!reserveIntercepted())return;
+        if(!reserveIntercepted()){dropped("Beta 1.7.3 generation",1);return;}
         BlockPos key=pos.immutable();
+        // what the same population builds over takes the place of the earlier write
+        if(org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).replace(key,state)){
+            COUNT.decrementAndGet();
+            STATES.computeIfAbsent(level,l->new ConcurrentHashMap<>()).put(key,state);
+            return;
+        }
         long durable;
         try{durable=org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).record(key,state,false);}
         catch(RuntimeException|Error error){COUNT.decrementAndGet();throw error;}
@@ -184,10 +330,31 @@ public final class DeferredGenWrites {
         return true;
     }
 
-    /** The block still waiting to be placed at the position, or null. */
+    /** The block still waiting to be placed at the position (by the generator run of this thread, or in the queue), or null. */
     public static BlockState pendingState(ServerLevel level, BlockPos pos) {
         Map<BlockPos, BlockState> m = STATES.get(level);
-        return m == null ? null : m.get(pos);
+        BlockState intercepted = m == null ? null : m.get(pos);
+        if (intercepted != null) return intercepted;
+        if (level.isOutsideBuildHeight(pos)) return null;
+        long key = key(pos);
+        Run run = RUN.get();
+        if (run != null) {
+            for (int i = run.layers.size() - 1; i >= 0; i--) {
+                BlockState held = stateIn(run.layers.get(i).get(level, key), pos);
+                if (held != null) return held;
+            }
+        }
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        return byChunk == null || byChunk.isEmpty() ? null : stateIn(byChunk.get(key), pos);
+    }
+
+    private static BlockState stateIn(Waiting w, BlockPos pos) {
+        if (w == null) return null;
+        int value;
+        synchronized (w) {
+            value = w.blocks.get(pos.getX(), pos.getY(), pos.getZ());
+        }
+        return value < 0 ? null : net.minecraft.world.level.block.Block.stateById(value); // a metadata change alone names no block
     }
 
     /**
@@ -241,15 +408,11 @@ public final class DeferredGenWrites {
     }
 
     public static void meta(ServerLevel level, BlockPos pos, int meta) {
-        // a generator that reads the block back sees the new metadata
-        Map<BlockPos, BlockState> states = STATES.get(level);
-        if (states != null) states.computeIfPresent(pos.immutable(), (p, state) -> BlockBridge.withMeta(state, meta));
-        add(level, new Write(pos.immutable(), null, meta));
-    }
-
-    private static void forget(ServerLevel level, BlockPos pos) {
-        Map<BlockPos, BlockState> states = STATES.get(level);
-        if (states != null) states.remove(pos);
+        if (level.isOutsideBuildHeight(pos) || overIntercepted(level, pos, null, meta)) return;
+        // a generator that reads the block back sees the new metadata: a waiting block takes it on
+        BlockState waiting = pendingState(level, pos);
+        if (waiting != null) block(level, pos, BlockBridge.withMeta(waiting, meta));
+        else plain(level, pos, -1 - meta);
     }
 
     /**
@@ -258,13 +421,32 @@ public final class DeferredGenWrites {
      * chunk placed the block and copied the still empty stand-in tile entity while the generator was running (#124).
      */
     private static final class Run {
-        int depth;
-        final java.util.List<Held> writes = new java.util.ArrayList<>();
+        /** One per nested {@link #beginRun}: what an undone call wrote is its own layer and goes without touching the rest. */
+        final java.util.ArrayList<Layer> layers = new java.util.ArrayList<>();
         /** Entities the run added to a generation region: the region's proto chunk saved them at once, before the generator was done with them. */
         final java.util.List<Object[]> entities = new java.util.ArrayList<>();
+        /** The generator that wrote first, the packed blocks held (over all layers) and those that found no room. */
+        String name;
+        int blocks;
+        int dropped;
+
+        Layer top() {
+            return layers.get(layers.size() - 1);
+        }
     }
 
-    private record Held(ServerLevel level, Write write) {}
+    private static final class Layer {
+        final Map<ServerLevel, Map<Long, Waiting>> chunks = new java.util.LinkedHashMap<>();
+
+        Waiting get(ServerLevel level, long key) {
+            Map<Long, Waiting> byChunk = chunks.get(level);
+            return byChunk == null ? null : byChunk.get(key);
+        }
+
+        Waiting at(ServerLevel level, long key) {
+            return chunks.computeIfAbsent(level, l -> new java.util.LinkedHashMap<>()).computeIfAbsent(key, k -> new Waiting());
+        }
+    }
 
     private static final ThreadLocal<Run> RUN = new ThreadLocal<>();
 
@@ -272,17 +454,50 @@ public final class DeferredGenWrites {
     public static int beginRun() {
         Run run = RUN.get();
         if (run == null) RUN.set(run = new Run());
-        run.depth++;
-        return run.writes.size();
+        run.layers.add(new Layer());
+        return run.layers.size() - 1;
     }
 
     /** Ends a run started by {@link #beginRun}; when it is the outermost one its writes are queued. */
     public static void endRun() {
         Run run = RUN.get();
-        if (run == null || --run.depth > 0) return;
+        if (run == null) return;
+        Layer done = run.layers.remove(run.layers.size() - 1);
+        if (!run.layers.isEmpty()) {
+            Layer outer = run.top();
+            done.chunks.forEach((level, byChunk) -> byChunk.forEach((key, w) -> {
+                Waiting into = outer.get(level, key);
+                if (into == null) {
+                    outer.chunks.computeIfAbsent(level, l -> new java.util.LinkedHashMap<>()).put(key, w);
+                    return;
+                }
+                run.blocks -= w.blocks.size() + into.blocks.size();
+                mergeAll(into, w, key, false);
+                run.blocks += into.blocks.size();
+            }));
+            return;
+        }
         RUN.remove();
-        flush(run);
+        done.chunks.forEach((level, byChunk) -> byChunk.forEach((key, w) -> {
+            if (w.isEmpty()) return;
+            if (w.blocks.size() > 0 && loggedSources.add(run.name == null ? "?" : run.name)) logFirst(level, run.name, new ChunkPos(key).getWorldPosition());
+            queue(level, key, into -> {
+                run.dropped += mergeAll(into, w, key, true);
+                return true;
+            });
+        }));
+        dropped(run.name, run.dropped);
         resaveEntities(run);
+    }
+
+    /** Adds a chunk's writes to those of another holder of the same chunk; the number that found no room. */
+    private static int mergeAll(Waiting into, Waiting from, long key, boolean counted) {
+        int[] lost = {0};
+        from.blocks.forEach((x, y, z, value, source) -> {
+            if (!merge(into, x, y, z, value, source, counted, false)) lost[0]++;
+        });
+        into.others.addAll(from.others);
+        return lost[0];
     }
 
     /**
@@ -323,23 +538,19 @@ public final class DeferredGenWrites {
     /** Drops the writes the current run made since the mark (a generator call that is undone). */
     public static void discardSince(int mark) {
         Run run = RUN.get();
-        if (run == null || mark >= run.writes.size()) return;
-        var tail = run.writes.subList(Math.max(mark, 0), run.writes.size());
-        for (Held held : tail) {
-            if (held.write.state != null) {
-                Map<BlockPos, BlockState> states = STATES.get(held.level);
-                if (states != null) states.remove(held.write.pos, held.write.state);
-            } else if (held.write.attach != null) {
-                Map<BlockPos, Object> tiles = TILES.get(held.level);
-                if (tiles != null) tiles.remove(held.write.pos);
-            }
+        if (run == null) return;
+        for (int i = Math.max(mark, 0); i < run.layers.size(); i++) {
+            Layer layer = run.layers.get(i);
+            layer.chunks.forEach((level, byChunk) -> byChunk.values().forEach(w -> {
+                run.blocks -= w.blocks.size();
+                for (Write other : w.others) {
+                    if (other.attach == null) continue;
+                    Map<BlockPos, Object> tiles = TILES.get(level);
+                    if (tiles != null) tiles.remove(other.pos);
+                }
+            }));
+            layer.chunks.clear();
         }
-        tail.clear();
-    }
-
-    private static void flush(Run run) {
-        for (Held held : run.writes) queue(held.level, held.write, key(held.write.pos));
-        run.writes.clear();
     }
 
     private static long key(BlockPos pos) {
@@ -369,62 +580,49 @@ public final class DeferredGenWrites {
     private static void add(ServerLevel level, Write write) {
         Run run = RUN.get();
         if (run != null && write.durable == 0) {
-            run.writes.add(new Held(level, write));
-            // a runaway generator is held no longer than the queue would let it grow (the limits apply when queued)
-            if (run.writes.size() >= PER_SOURCE) flush(run);
+            run.top().at(level, key(write.pos)).others.add(write);
             return;
         }
         queue(level, write, key(write.pos));
     }
 
-    /** Queues a write under the chunk whose load (or generation) releases it. */
     private static void queue(ServerLevel level, Write write, long key) {
-        if (write.durable==0) {
-            AtomicInteger own = write.source == null ? null : BY_SOURCE.computeIfAbsent(write.source, k -> new AtomicInteger());
-            boolean full = COUNT.get() >= MAX;
-            if (full || (own != null && own.get() >= PER_SOURCE)) {
-                // one runaway generator (a mod that builds a huge island from a populator) must not use up the room of every other one
-                if (warnedSources.add(write.source == null ? "?" : write.source) || full && !warnedFull) {
-                    warnedFull |= full;
-                    LOG.warn("Too many blocks placed by {} outside their chunks ({} of its own, {} of {} in all pending); further ones from it are dropped",
-                            write.source, own == null ? 0 : own.get(), COUNT.get(), MAX);
-                }
-                // block() recorded the state before queueing: a dropped write must not leave it behind (nothing would ever remove it,
-                // and EndOverhaulManager's hundreds of thousands of dropped island blocks kept growing the map for the server's life)
-                if (write.state != null) {
-                    Map<BlockPos, BlockState> states = STATES.get(level);
-                    if (states != null) states.remove(write.pos, write.state);
-                }
-                return;
-            }
-        }
-        if (write.durable == 0 && loggedSources.add(write.source == null ? "?" : write.source)) {
-            LOG.info("Legacy generator {} writes past its generation region (first at {} in {}); those blocks are placed when their chunk loads",
-                    write.source == null ? "(unknown)" : write.source, write.pos, level.dimension().location());
-        }
+        queue(level, key, w -> w.others.add(write));
+    }
+
+    /** Changes what waits for a chunk; {@code change} answers whether it could. */
+    private static boolean queue(ServerLevel level, long key, java.util.function.Predicate<Waiting> change) {
         listen();
-        QUEUED_TOTAL.incrementAndGet();
-        VERSION.incrementAndGet();
-        boolean[] created = {false};
-        PENDING.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).compute(key, (k,queue) -> {
-            if(queue==null){created[0]=true;queue=new ConcurrentLinkedQueue<>();}
-            queue.add(write);return queue;
+        boolean[] is = {false, false};
+        PENDING.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).compute(key, (k, w) -> {
+            is[0] = w == null;
+            if (w == null) w = new Waiting();
+            synchronized (w) {
+                int before = w.blocks.size() + w.others.size();
+                is[1] = change.test(w);
+                QUEUED_TOTAL.addAndGet(w.blocks.size() + w.others.size() - before);
+                if (w.isEmpty()) {
+                    is[0] = false;
+                    return null;
+                }
+                charge(w, false);
+            }
+            return w;
         });
-        if(write.durable==0){COUNT.incrementAndGet();if(write.source!=null)BY_SOURCE.computeIfAbsent(write.source,k->new AtomicInteger()).incrementAndGet();}
+        VERSION.incrementAndGet();
         // the chunk may be loaded already (generated earlier): place the blocks on the server thread, once the populator is done
-        if (created[0]) {
+        if (is[0]) {
             later(level, () -> {
                 if (level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null) apply(level, key);
             });
         }
+        return is[1];
     }
 
     /** A durable permit stays reserved while a write is queued, processing, or waiting for another chunk. */
     private static boolean reserveIntercepted(){
-        for(;;){int count=COUNT.get();if(count>=MAX){
-            if(!warnedFull){warnedFull=true;LOG.warn("Too many deferred legacy generation writes; further Beta writes were not admitted");}
-            return false;
-        }if(COUNT.compareAndSet(count,count+1))return true;}
+        for(;;){int count=COUNT.get();if(count>=MAX_INTERCEPTED)return false;
+            if(COUNT.compareAndSet(count,count+1))return true;}
     }
 
 
@@ -438,8 +636,9 @@ public final class DeferredGenWrites {
     /**
      * Keeps the pending writes of each level in a file of its own ({@code data/legacyconnector_deferred.nbt} in the dimension's folder):
      * saved with the level, restored when it loads. Without it a tree or a building that reached into a chunk nobody had generated yet was
-     * cut off for good once the server restarted before that chunk came. Only plain block and metadata writes are kept (no tile entity
-     * attachments, Beta interception writes keep their own store); the pending count bound applies when they are restored.
+     * cut off for good once the server restarted before that chunk came. Only plain block and metadata writes are kept: what a generator filled
+     * into a waiting block entity (chest loot) and redstone updates are not, so such a chest comes back empty after a restart. Beta interception
+     * writes keep their own store.
      */
     public static synchronized void install() {
         if (installed) return;
@@ -460,21 +659,32 @@ public final class DeferredGenWrites {
 
     private static void save(ServerLevel level) {
         try {
-            Map<Long, Queue<Write>> byChunk = PENDING.get(level);
+            Map<Long, Waiting> byChunk = PENDING.get(level);
             Integer last = SAVED.get(level);
             int version = VERSION.get();
             if (last != null && last == version) return;
             var f = file(level);
             var palette = new java.util.LinkedHashMap<BlockState, Integer>();
-            var data = new java.util.ArrayList<int[]>();
+            var data = new it.unimi.dsi.fastutil.ints.IntArrayList();
             if (byChunk != null) {
-                for (Queue<Write> q : byChunk.values()) {
-                    for (Write w : q) {
-                        if (w.attach != null || w.durable != 0 || w.intercepted || w.meta == REDSTONE_UPDATE || (w.state == null && w.meta < 0)) continue;
-                        int v = w.state != null ? palette.computeIfAbsent(w.state, k -> palette.size()) : -1 - w.meta;
-                        data.add(new int[] {w.pos.getX(), w.pos.getY(), w.pos.getZ(), v});
+                byChunk.forEach((key, w) -> {
+                    int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
+                    synchronized (w) {
+                        w.blocks.forEach((x, y, z, value, source) -> {
+                            data.add(baseX + x);
+                            data.add(y);
+                            data.add(baseZ + z);
+                            data.add(value < 0 ? value : (int) palette.computeIfAbsent(net.minecraft.world.level.block.Block.stateById(value), k -> palette.size()));
+                        });
+                        for (Write o : w.others) {
+                            if (o.attach != null || o.durable != 0 || o.intercepted || o.meta == REDSTONE_UPDATE || (o.state == null && o.meta < 0)) continue;
+                            data.add(o.pos.getX());
+                            data.add(o.pos.getY());
+                            data.add(o.pos.getZ());
+                            data.add(o.state != null ? (int) palette.computeIfAbsent(o.state, k -> palette.size()) : -1 - o.meta);
+                        }
                     }
-                }
+                });
             }
             if (data.isEmpty()) {
                 if (RESTORED.contains(level) || java.nio.file.Files.exists(f)) java.nio.file.Files.deleteIfExists(f);
@@ -485,9 +695,7 @@ public final class DeferredGenWrites {
             var list = new net.minecraft.nbt.ListTag();
             for (BlockState st : palette.keySet()) list.add(net.minecraft.nbt.NbtUtils.writeBlockState(st));
             tag.put("palette", list);
-            int[] flat = new int[data.size() * 4];
-            for (int i = 0; i < data.size(); i++) System.arraycopy(data.get(i), 0, flat, i * 4, 4);
-            tag.putIntArray("writes", flat);
+            tag.putIntArray("writes", data.toIntArray());
             java.nio.file.Files.createDirectories(f.getParent());
             net.minecraft.nbt.NbtIo.writeCompressed(tag, f);
             SAVED.put(level, version);
@@ -507,14 +715,15 @@ public final class DeferredGenWrites {
             for (int i = 0; i < palette.length; i++) palette[i] = net.minecraft.nbt.NbtUtils.readBlockState(lookup, list.getCompound(i));
             int[] flat = tag.getIntArray("writes");
             RESTORED.add(level);
+            int source = source("restored");
             int n = 0;
             for (int i = 0; i + 3 < flat.length; i += 4) {
                 var pos = new BlockPos(flat[i], flat[i + 1], flat[i + 2]);
                 int v = flat[i + 3];
-                Write w = v >= 0 ? (v < palette.length ? new Write(pos, palette[v], -1, null, false, 0L, "restored") : null)
-                        : new Write(pos, null, -1 - v, null, false, 0L, "restored");
-                if (w == null) continue;
-                queue(level, w, key(pos));
+                if (v >= palette.length || level.isOutsideBuildHeight(pos)) continue;
+                int value = v >= 0 ? net.minecraft.world.level.block.Block.getId(palette[v]) : v;
+                // they had room when they were saved
+                queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, true, true));
                 n++;
             }
             SAVED.put(level, VERSION.get());
@@ -532,17 +741,26 @@ public final class DeferredGenWrites {
                 (region, chunkX, chunkZ, seed) -> applyDuringGeneration(region, chunkX, chunkZ));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (!(e.getLevel() instanceof ServerLevel level) || !(e.getChunk() instanceof LevelChunk chunk)) return;
-            Map<Long, Queue<Write>> byChunk = PENDING.get(level);
-            if (byChunk == null) return;
             long key = chunk.getPos().toLong();
-            if (byChunk.containsKey(key)) later(level, () -> apply(level, key));
+            Map<Long, Waiting> byChunk = PENDING.get(level);
+            if (byChunk != null && byChunk.containsKey(key)) later(level, () -> apply(level, key));
+            Map<Long, java.util.Set<Long>> neighbours = NEIGHBOURS.get(level);
+            if (neighbours != null && neighbours.containsKey(key)) {
+                later(level, () -> {
+                    java.util.Set<Long> waiting = neighbours.remove(key);
+                    if (waiting == null) return;
+                    // one that is not loaded now has its own load to come
+                    for (long k : waiting) if (level.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)) != null) apply(level, k);
+                });
+            }
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
             if (e.getLevel() instanceof ServerLevel level) {
                 STATES.remove(level);
                 TILES.remove(level);
                 ATTACHES.remove(level);
-                Map<Long, Queue<Write>> dropped = PENDING.remove(level);
+                NEIGHBOURS.remove(level);
+                Map<Long, Waiting> dropped = PENDING.remove(level);
                 if (dropped != null) dropped.values().forEach(DeferredGenWrites::release);
             }
         });
@@ -562,20 +780,33 @@ public final class DeferredGenWrites {
      */
     public static void applyDuringGeneration(net.minecraft.world.level.WorldGenLevel region, int chunkX, int chunkZ) {
         ServerLevel level = region.getLevel();
-        Map<Long, Queue<Write>> byChunk = PENDING.get(level);
-        if (byChunk == null || byChunk.isEmpty()) return;
-        Queue<Write> writes = byChunk.remove(net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ));
-        if (writes == null) return;
-        release(writes);
-        APPLIED_GEN.addAndGet(writes.size());
+        long key = ChunkPos.asLong(chunkX, chunkZ);
+        Waiting waiting = take(level, key);
+        if (waiting == null) return;
+        APPLIED_GEN.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
-        for (Write w : writes) {
+        waiting.blocks.forEach((x, y, z, value, source) -> {
+            BlockPos pos = new BlockPos((chunkX << 4) + x, y, (chunkZ << 4) + z);
+            try {
+                if (value >= 0) {
+                    BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, net.minecraft.world.level.block.Block.stateById(value), pos, true);
+                    if (region.setBlock(pos, placed, 2)) refreshShapes(region, pos);
+                } else {
+                    BlockState current = region.getBlockState(pos);
+                    BlockState next = BlockBridge.withMeta(current, -1 - value);
+                    if (next != current && region.setBlock(pos, next, 2)) refreshShapes(region, pos);
+                }
+            } catch (RuntimeException e) {
+                LOG.debug("Deferred legacy generation write at {} failed", pos, e);
+            }
+        });
+        for (Write w : waiting.others) {
             if (w.meta == REDSTONE_UPDATE) {
                 // the chunk is not full yet: waits for its load
-                queue(level, w, net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ));
+                queue(level, w, key);
                 continue;
             }
-            if(w.durable!=0){applyIntercepted(level,region,w,net.minecraft.world.level.ChunkPos.asLong(chunkX,chunkZ));continue;}
+            if(w.durable!=0){applyIntercepted(level,region,w,key);continue;}
             try {
                 if (w.attach != null) {
                     if (replaced(level, w)) continue;
@@ -583,17 +814,12 @@ public final class DeferredGenWrites {
                     if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
                     if (tiles != null) tiles.remove(w.pos);
-                } else if (w.state != null) {
-                    Map<BlockPos, BlockState> states = STATES.get(level);
-                    if (states != null) states.remove(w.pos, w.state);
-                    BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true);
-                    if (region.setBlock(w.pos, placed, 2)) refreshShapes(region, w.pos);
-                } else {
-                    BlockState current = region.getBlockState(w.pos);
-                    BlockState next = BlockBridge.withMeta(current, w.meta);
-                    if (next != current && region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
-                    forget(level, w.pos);
+                    continue;
                 }
+                BlockState next = w.state != null ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true)
+                        : BlockBridge.withMeta(region.getBlockState(w.pos), w.meta);
+                forget(level, w);
+                if (region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
             } catch (RuntimeException e) {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
             }
@@ -607,20 +833,33 @@ public final class DeferredGenWrites {
     }
 
     private static void apply(ServerLevel level, long key) {
-        Map<Long, Queue<Write>> byChunk = PENDING.get(level);
-        if (byChunk == null) return;
-        Queue<Write> writes = byChunk.remove(key);
-        if (writes == null) return;
-        release(writes);
-        APPLIED_LOADED.addAndGet(writes.size());
+        Waiting waiting = take(level, key);
+        if (waiting == null) return;
+        APPLIED_LOADED.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
-        for (Write w : writes) {
+        int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
+        waiting.blocks.forEach((x, y, z, value, source) -> {
+            BlockPos pos = new BlockPos(baseX + x, y, baseZ + z);
             try {
                 // a block on a chunk border whose neighbouring chunk is not loaded (onPlace of hoppers, rails, redstone reads the
                 // neighbours, and waits on the main thread for that chunk): wait for the neighbour's load instead
-                long missing = missingNeighbour(level, w.pos);
-                if (missing != Long.MIN_VALUE) {
-                    queue(level, w, missing);
+                if (waitsForNeighbour(level, pos, key)) {
+                    queue(level, key, w -> merge(w, x, y, z, value, source, true, true));
+                    return;
+                }
+                BlockState current = value < 0 ? level.getBlockState(pos) : null;
+                BlockState next = value >= 0 ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, net.minecraft.world.level.block.Block.stateById(value), pos, true)
+                        : BlockBridge.withMeta(current, -1 - value);
+                if (next == current) return;
+                if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
+            } catch (RuntimeException e) {
+                LOG.debug("Deferred legacy generation write at {} failed", pos, e);
+            }
+        });
+        for (Write w : waiting.others) {
+            try {
+                if (waitsForNeighbour(level, w.pos, key)) {
+                    queue(level, w, key);
                     continue;
                 }
                 if(w.durable!=0){applyIntercepted(level,level,w,key);continue;}
@@ -635,24 +874,26 @@ public final class DeferredGenWrites {
                     if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
                     if (tiles != null) tiles.remove(w.pos);
-                } else if (w.state != null) {
-                    Map<BlockPos, BlockState> states = STATES.get(level);
-                    if (states != null) states.remove(w.pos, w.state);
-                    BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true);
-                    if(w.intercepted)org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,w.pos,placed,WRITE_FLAGS,512);
-                    else level.setBlock(w.pos, placed, WRITE_FLAGS);
-                    refreshShapes(level, w.pos);
-                } else {
-                    BlockState current = level.getBlockState(w.pos);
-                    BlockState next = BlockBridge.withMeta(current, w.meta);
-                    if (next != current && level.setBlock(w.pos, next, WRITE_FLAGS)) refreshShapes(level, w.pos);
-                    forget(level, w.pos);
+                    continue;
                 }
+                BlockState next = w.state != null ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true)
+                        : BlockBridge.withMeta(level.getBlockState(w.pos), w.meta);
+                forget(level, w);
+                level.setBlock(w.pos, next, WRITE_FLAGS);
+                refreshShapes(level, w.pos);
             } catch (RuntimeException e) {
                 if(w.durable!=0)retain(level,w,key);
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
             }
         }
+    }
+
+    /** Whether a write must wait for a chunk beside its own, whose load then looks at this chunk again. */
+    private static boolean waitsForNeighbour(ServerLevel level, BlockPos pos, long key) {
+        long missing = missingNeighbour(level, pos);
+        if (missing == Long.MIN_VALUE) return false;
+        NEIGHBOURS.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).computeIfAbsent(missing, k -> ConcurrentHashMap.newKeySet()).add(key);
+        return true;
     }
 
     /**
@@ -682,14 +923,17 @@ public final class DeferredGenWrites {
     }
 
     private static void retain(ServerLevel level,Write write,long key){
-        PENDING.computeIfAbsent(level,l->new ConcurrentHashMap<>()).compute(key,(k,queue)->{
-            if(queue==null)queue=new ConcurrentLinkedQueue<>();queue.add(write);return queue;
+        PENDING.computeIfAbsent(level,l->new ConcurrentHashMap<>()).compute(key,(k,w)->{
+            if(w==null)w=new Waiting();
+            synchronized(w){w.others.add(write);charge(w,false);}
+            return w;
         });
     }
     private static void applyIntercepted(ServerLevel level,net.minecraft.world.level.LevelAccessor access,Write write,long key){
         try{
             var data=org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level);
             if(!data.canApply(write.durable)){retain(level,write,key);return;}
+            BlockState state=data.state(write.durable); // the last one its population put there
             if(write.attach!=null){
                 var entity=access.getBlockEntity(write.pos);
                 if(entity==null){retain(level,write,key);return;}
@@ -697,11 +941,11 @@ public final class DeferredGenWrites {
                 var tiles=TILES.get(level);if(tiles!=null)tiles.remove(write.pos);
             }else{
                 boolean accepted=access instanceof ServerLevel
-                        ?org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,write.pos,write.state,WRITE_FLAGS,512)
-                        :access.setBlock(write.pos,write.state,2);
-                if(!accepted&&access.getBlockState(write.pos)!=write.state){retain(level,write,key);return;}
+                        ?org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,write.pos,state,WRITE_FLAGS,512)
+                        :access.setBlock(write.pos,state,2);
+                if(!accepted&&access.getBlockState(write.pos)!=state){retain(level,write,key);return;}
                 refreshShapes(access,write.pos);
-                var states=STATES.get(level);if(states!=null)states.remove(write.pos,write.state);
+                var states=STATES.get(level);if(states!=null)states.remove(write.pos,state);
             }
             data.accepted(write.durable);
             COUNT.decrementAndGet();

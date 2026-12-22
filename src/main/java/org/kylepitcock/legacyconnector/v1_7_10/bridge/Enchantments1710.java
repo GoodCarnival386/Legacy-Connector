@@ -121,12 +121,17 @@ public final class Enchantments1710 {
             if (id == null) continue;
             try {
                 String itemsTag = id.getNamespace() + ":enchantable/" + id.getPath();
-                JsonObject tag = new JsonObject();
-                JsonArray values = new JsonArray();
-                for (String item : applicableItems(enchantment)) values.add(item);
-                tag.add("values", values);
-                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", tag);
-                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", json(enchantment, "#" + itemsTag));
+                Set<String> table = items(enchantment::canApplyAtEnchantingTable);
+                Set<String> items = items(enchantment::canApply);
+                items.addAll(table); // 1.21.1 enchants no item outside supported_items, 1.7.10 asked the table's rule alone
+                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", itemTag(items));
+                JsonObject definition = json(enchantment, "#" + itemsTag);
+                if (!table.equals(items)) {
+                    String tableTag = id.getNamespace() + ":enchantable/table/" + id.getPath();
+                    put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
+                    definition.addProperty("primary_items", "#" + tableTag);
+                }
+                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
                 String key = id.toString();
                 if (safe(enchantment::isAllowedOnBooks, true)) {
                     tags.computeIfAbsent("in_enchanting_table", k -> new LinkedHashSet<>()).add(key);
@@ -185,8 +190,16 @@ public final class Enchantments1710 {
         }
     }
 
-    /** The modern ids of every item the enchantment applies to: the legacy canApply over the vanilla items and every legacy mod item. */
-    private static Set<String> applicableItems(Enchantment enchantment) {
+    private static JsonObject itemTag(Set<String> items) {
+        JsonObject tag = new JsonObject();
+        JsonArray values = new JsonArray();
+        for (String item : items) values.add(item);
+        tag.add("values", values);
+        return tag;
+    }
+
+    /** The modern ids of every item whose stack passes one of the enchantment's rules, over the vanilla items and every legacy mod item. */
+    private static Set<String> items(java.util.function.Predicate<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> rule) {
         Set<String> out = new TreeSet<>();
         for (net.minecraft.world.item.Item modern : BuiltInRegistries.ITEM) {
             var key = BuiltInRegistries.ITEM.getKey(modern);
@@ -196,7 +209,7 @@ public final class Enchantments1710 {
             boolean applies;
             try {
                 var legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(modern));
-                applies = legacy != null && enchantment.canApply(legacy);
+                applies = legacy != null && rule.test(legacy);
             } catch (RuntimeException | LinkageError e) {
                 applies = false;
             }
@@ -212,6 +225,63 @@ public final class Enchantments1710 {
         } catch (RuntimeException | LinkageError e) {
             return fallback;
         }
+    }
+
+    /**
+     * The extra melee damage of the weapon's mod enchantments against the target ({@code Enchantment.func_152376_a} by creature kind; 1.6.4 and older
+     * mods override {@code calcModifierLiving(level, target)}). 1.7.10 added it to a hit on a living entity, not to projectiles. Vanilla's enchantments
+     * are left out, 1.21.1 adds theirs from their data.
+     */
+    public static float meleeBonus(net.minecraft.world.item.ItemStack tool, net.minecraft.world.entity.Entity target) {
+        if (!(target instanceof net.minecraft.world.entity.LivingEntity)) return 0.0F;
+        float bonus = 0.0F;
+        for (var e : tool.getTagEnchantments().entrySet()) {
+            var key = e.getKey().unwrapKey().orElse(null);
+            if (key == null || "minecraft".equals(key.location().getNamespace())) continue;
+            try {
+                int id = legacyId(key.location());
+                Enchantment legacy = id < 0 ? null : Enchantment.enchantmentsList[id];
+                if (legacy != null && EntityBridge.wrap(target) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living) {
+                    bonus += damage(legacy, e.getIntValue(), living);
+                }
+            } catch (RuntimeException | LinkageError ex) {
+                if (FAILED.add(key.location())) LOG.warn("{} failed while adding its melee damage: {}", key.location(), ex.toString());
+            }
+        }
+        return bonus;
+    }
+
+    private static final Set<ResourceLocation> FAILED = ConcurrentHashMap.newKeySet();
+    private static final Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> BY_TARGET = new ConcurrentHashMap<>();
+
+    static float damage(Enchantment enchantment, int level, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase target) {
+        java.lang.reflect.Method old = BY_TARGET.computeIfAbsent(enchantment.getClass(), Enchantments1710::byTarget).orElse(null);
+        if (old == null) return enchantment.func_152376_a(level, target.getCreatureAttribute());
+        if (!old.getParameterTypes()[1].isInstance(target)) return 0.0F;
+        try {
+            return ((Number) old.invoke(enchantment, level, target)).floatValue();
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A 1.6.4 or older mod's own {@code calcModifierLiving(int, target)}, which the 1.7.10 shim class has no method for; an int up to 1.5.2. */
+    private static java.util.Optional<java.lang.reflect.Method> byTarget(Class<?> c) {
+        for (; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            for (var m : c.getDeclaredMethods()) {
+                if (!m.getName().equals("calcModifierLiving") && !m.getName().equals("func_77323_a")) continue;
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length != 2 || p[0] != int.class || !legacyconnector.v1_7_10.net.minecraft.entity.Entity.class.isAssignableFrom(p[1])
+                        || m.getReturnType() != float.class && m.getReturnType() != int.class) continue;
+                m.setAccessible(true);
+                return java.util.Optional.of(m);
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     private static void put(Map<String, Supplier<byte[]>> out, String path, JsonObject json) {
