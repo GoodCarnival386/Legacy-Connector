@@ -53,6 +53,19 @@ public final class Redirects194 {
         return n.indexOf(':') >= 0 ? new ResourceLocation(n) : new ResourceLocation(IForgeRegistryEntry.Impl.mcc$activeModId(), n);
     }
 
+    /** {@code GameRegistry.registerBlock(block)}: a block that carries its registry name. */
+    public static Block registerBlock(Block block) {
+        return registerBlock(block, ItemBlock.class);
+    }
+
+    public static Block registerBlock(Block block, Class<?> itemClass) {
+        return registerBlock(block, itemClass, null);
+    }
+
+    public static void registerItem(Item item) {
+        registerItem(item, null);
+    }
+
     /** {@code GameRegistry.registerBlock(block, name)}: the block and its {@code ItemBlock}, named after the active mod. */
     public static Block registerBlock(Block block, String name) {
         return registerBlock(block, ItemBlock.class, name, new Object[0]);
@@ -66,13 +79,14 @@ public final class Redirects194 {
     /** {@code GameRegistry.registerBlock(block, itemClass, name, constructorArguments...)}: the arguments follow the block in the item's constructor. */
     public static Block registerBlock(Block block, Class<?> itemClass, String name, Object[] itemArgs) {
         if (block == null) return null;
-        ResourceLocation rl = qualify(name);
-        block.setRegistryName(rl);
+        // a mod that named the block itself passes the same name once more
+        if (block.getRegistryName() == null) block.setRegistryName(qualify(name));
+        ResourceLocation rl = block.getRegistryName();
         Redirects1112.register(block);
         if (itemClass != null) {
             Item item = newBlockItem(block, itemClass, itemArgs);
             if (item != null) {
-                item.setRegistryName(rl);
+                if (item.getRegistryName() == null) item.setRegistryName(rl);
                 Redirects1112.register(item);
             }
         }
@@ -115,7 +129,7 @@ public final class Redirects194 {
     /** {@code GameRegistry.registerItem(item, name)}. */
     public static void registerItem(Item item, String name) {
         if (item == null) return;
-        item.setRegistryName(qualify(name));
+        if (item.getRegistryName() == null) item.setRegistryName(qualify(name));
         Redirects1112.register(item);
     }
 
