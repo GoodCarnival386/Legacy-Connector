@@ -416,9 +416,13 @@ net/minecraft/world/entity/LivingEntity	jumpInLiquid	(Lorg/kylepitcock/legacycon
 net/minecraft/world/level/material/MapColor	calculateRGBColor	(I)I	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171	calculateRgbColor	(Lnet/minecraft/world/level/material/MapColor;I)I
 # members 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/core/Registry	getRandom	(Ljava/util/Random;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	randomEntry	(Lnet/minecraft/core/Registry;Ljava/util/Random;)Ljava/lang/Object;
-# members 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/client/User	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	user	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/client/User;
 net/minecraft/core/MappedRegistry	$get$storage	()Lcom/google/common/collect/BiMap;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152	registryStorage	-
+# the feature steps of a built biome as mods' accessors read, replace and add to them (lists of configured feature suppliers; placed feature sets since 1.18), and
+# the server's registries as its registryHolder field held them (BYG adds its features to every biome when the server is made)
+net/minecraft/world/level/biome/BiomeGenerationSettings	$get$features	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureSteps1165	get
+net/minecraft/world/level/biome/BiomeGenerationSettings	$set$features	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureSteps1165	set
+net/minecraft/server/MinecraftServer	$get$registryHolder	()Lnet/minecraft/core/RegistryAccess;	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165	registryHolder
 # the jigsaw assembler run by the mod itself (JigsawPlacer1182)
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	tryPlacingChildren	(Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;IIZLnet/minecraft/world/level/LevelHeightAccessor;)V	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacer1182	tryPlacingChildren	-
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$PieceState	<init>	(Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;II)V	=args	0,1,3	(Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;I)V

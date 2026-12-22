@@ -315,7 +315,7 @@ public final class Mcp1165Names {
      * {@code ReflectedFieldStandIns1165Test}): a reflection on one of these is not missing even though the game class has no such field.
      */
     public static final java.util.Set<String> REFLECTED_FIELD_STAND_INS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont",
-            "blockRenderChecks", "locations", "STRUCTURE_FEATURES", "legacy$accessor", "toolClasses", "ister");
+            "blockRenderChecks", "locations", "STRUCTURE_FEATURES", "legacy$accessor", "toolClasses", "ister", "dataPackRegistries", "effects");
 
     /** A whole 1.16 SRG id ({@code field_202247_j}, {@code func_70071_h_}). */
     public static final Pattern SRG_ID = Pattern.compile("(?:func|field)_\\d+_[A-Za-z]+_?");

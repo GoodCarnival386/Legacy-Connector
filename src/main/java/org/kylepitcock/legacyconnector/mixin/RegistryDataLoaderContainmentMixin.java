@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.DataContainment1201;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.KnownPackEntries1201;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,14 +36,14 @@ public abstract class RegistryDataLoaderContainmentMixin {
                                                            Resource resource, RegistrationInfo info, Operation<Void> original,
                                                            @Local(argsOnly = true) ResourceManager rm) {
         if (!DataContainment1201.legacyPack(resource.sourcePackId())) {
-            original.call(registry, codec, ops, key, resource, info);
+            original.call(registry, codec, ops, key, resource, KnownPackEntries1201.info(registry, key, resource, info));
             return;
         }
         if (DataContainment1201.dropped(key)) return;
         Exception why = null;
         if (!DataContainment1201.replaced(key)) {
             try {
-                original.call(registry, codec, ops, key, resource, info);
+                original.call(registry, codec, ops, key, resource, KnownPackEntries1201.info(registry, key, resource, info));
                 return;
             } catch (Exception e) {
                 why = e;
@@ -51,7 +52,7 @@ public abstract class RegistryDataLoaderContainmentMixin {
         // the version it replaced (vanilla's biome under a mod's old copy of it) takes its place
         for (Resource lower : DataContainment1201.below(rm, key, resource)) {
             try {
-                original.call(registry, codec, ops, key, lower, info);
+                original.call(registry, codec, ops, key, lower, KnownPackEntries1201.info(registry, key, lower, info));
                 if (why != null) DataContainment1201.replace(key, lower, why);
                 return;
             } catch (Exception e) {

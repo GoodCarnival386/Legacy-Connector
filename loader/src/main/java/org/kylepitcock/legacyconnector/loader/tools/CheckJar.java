@@ -242,7 +242,7 @@ public final class CheckJar {
             shared.done();
             if (!shared.isEmpty()) transformer.crossVersion(shared);
             var fit = org.kylepitcock.legacyconnector.loader.transform.CrossVersionFit.compute(jars, null,
-                    () -> CheckJar.class.getResourceAsStream("/" + org.kylepitcock.legacyconnector.loader.transform.CrossFillTable.RESOURCE));
+                    org.kylepitcock.legacyconnector.loader.transform.CrossFillTable.table(name -> CheckJar.class.getResourceAsStream("/" + name)));
             transformer.crossVersionFit(fit);
             System.out.println("cross-version: these count as loaded (family:mod): " + fit.fit());
             fit.notes().forEach(x -> System.out.println("cross-version: " + x));

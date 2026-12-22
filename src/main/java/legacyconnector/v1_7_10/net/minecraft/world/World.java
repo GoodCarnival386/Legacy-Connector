@@ -809,14 +809,32 @@ public class World implements IBlockAccess {
     public BlockState mcc$pendingFarWrite(int x, int y, int z) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
         var center = region.getCenter();
-        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return null;
+        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return mcc$waitingInReach(region, x, y, z);
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(region.getLevel(), new BlockPos(x, y, z));
+    }
+
+    /**
+     * The block an earlier generator run left waiting for a neighbour of the chunk being decorated: 1.7.10 had it in that chunk already, so a
+     * generator sees it, and what it writes there replaces it ({@code DeferredGenWrites.overwritten}). Null when there is none, and in the deep
+     * passes, whose heights are not the real ones and which place ores only.
+     */
+    private static BlockState mcc$waitingInReach(net.minecraft.server.level.WorldGenRegion region, int x, int y, int z) {
+        return inDeepPass() ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(region.getLevel(), new BlockPos(x, y, z));
+    }
+
+    private boolean mcc$waitsInRegion(BlockPos p) {
+        return lvl() instanceof net.minecraft.server.level.WorldGenRegion region && mcc$waitingInReach(region, p.getX(), p.getY(), p.getZ()) != null;
+    }
+
+    /** A direct write of a generator: an older block that still waits for the position must not be placed over it later. */
+    private static void mcc$replacesWaiting(LevelAccessor level, BlockPos p) {
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region && !inDeepPass()) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
     }
 
     private BlockState mcc$farGenState(int x, int y, int z) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
         var center = region.getCenter();
-        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return null;
+        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return mcc$waitingInReach(region, x, y, z);
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, mcc$readPos(x, y, z));
     }
 
@@ -1048,6 +1066,7 @@ public class World implements IBlockAccess {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
             return false; // into a modern structure
         }
+        mcc$replacesWaiting(genLevel, p);
         state = mcc$pairDoorHalves(p, state);
         state = mcc$turnFromWalls(p, state);
         state = mcc$pairChests(p, state, flags);
@@ -1309,6 +1328,9 @@ public class World implements IBlockAccess {
             deferOutsideRegion(p, null, meta);
             return false;
         }
+        if (mcc$waitsInRegion(p)) {
+            return org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.metaInReach(((net.minecraft.server.level.WorldGenRegion) lvl()).getLevel(), p, meta);
+        }
         BlockState current = lvl().getBlockState(p);
         // a metadata change (a stair turned, a trapdoor opened) keeps the water of a waterlogged block
         BlockState next = BlockBridge.withMeta(current, meta);
@@ -1325,6 +1347,7 @@ public class World implements IBlockAccess {
             return false;
         }
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
+        mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
         return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
     }
@@ -1332,6 +1355,7 @@ public class World implements IBlockAccess {
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
     public boolean breakBlock(int x, int y, int z, boolean drop) {
         if (outsideRegion(pos(x, y, z))) return false;
+        mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
         return lvl().destroyBlock(pos(x, y, z), drop);
     }
@@ -1816,6 +1840,7 @@ public class World implements IBlockAccess {
     @Override
     public TileEntity getTileEntity(int x, int y, int z) {
         if (outsideRegion(pos(x, y, z))) return inDeepPass() ? mcc$deepStandIn(pos(x, y, z)) : deferredTile(pos(x, y, z));
+        if (mcc$waitsInRegion(pos(x, y, z))) return deferredTile(pos(x, y, z));
         TileEntity te = TileEntityBridge.legacyAt(this, pos(x, y, z));
         te = te == null && DEEP_REFUSED.get() != null ? mcc$deepStandIn(pos(x, y, z)) : te;
         return te;
@@ -1905,7 +1930,9 @@ public class World implements IBlockAccess {
     }
 
     public void setTileEntity(int x, int y, int z, TileEntity te) {
-        if (outsideRegion(pos(x, y, z))) {
+        boolean waits = mcc$waitsInRegion(pos(x, y, z));
+        if (waits || outsideRegion(pos(x, y, z))) {
+            if (waits) deferredTile(pos(x, y, z)); // the stand-in to replace
             if (te != null && lvl() instanceof net.minecraft.server.level.WorldGenRegion r) {
                 // the populator hands its own tile entity to a block it deferred: that one is placed instead of the stand-in
                 te.worldObj = this;

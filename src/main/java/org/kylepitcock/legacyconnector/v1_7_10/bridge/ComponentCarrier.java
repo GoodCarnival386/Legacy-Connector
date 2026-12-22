@@ -34,7 +34,7 @@ public final class ComponentCarrier {
             DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.BANNER_PATTERNS, DataComponents.BASE_COLOR, DataComponents.CONTAINER,
             DataComponents.BUNDLE_CONTENTS, DataComponents.FIREWORKS, DataComponents.FIREWORK_EXPLOSION, DataComponents.CHARGED_PROJECTILES,
             DataComponents.SUSPICIOUS_STEW_EFFECTS, DataComponents.TRIM, DataComponents.PROFILE, DataComponents.BLOCK_ENTITY_DATA,
-            DataComponents.ENTITY_DATA, DataComponents.REPAIR_COST, DataComponents.UNBREAKABLE);
+            DataComponents.ENTITY_DATA, DataComponents.REPAIR_COST, DataComponents.UNBREAKABLE, DataComponents.ATTRIBUTE_MODIFIERS);
     private static final AtomicInteger FAILURES = new AtomicInteger();
 
     /** Whether a component holds what a 1.7.10 stack kept in its tag (the vanilla components carried or mirrored there, or the custom data). */
@@ -70,25 +70,29 @@ public final class ComponentCarrier {
             if (id != null) FOREIGN.put(type, foreign); // a type not registered yet is asked again
             return foreign;
         }
-        // mirrored as the legacy Explosion / Fireworks keys (FireworkTags) on the vanilla star and rocket
-        if (type == DataComponents.FIREWORK_EXPLOSION) return !stack.is(net.minecraft.world.item.Items.FIREWORK_STAR);
-        if (type == DataComponents.FIREWORKS) return !stack.is(net.minecraft.world.item.Items.FIREWORK_ROCKET);
         // the tag's own lists show the enchantments 1.7.10 can name (EnchantmentTags): only others have to be carried
         if (type == DataComponents.ENCHANTMENTS || type == DataComponents.STORED_ENCHANTMENTS)
             return EnchantmentTags.unnamed((net.minecraft.world.item.enchantment.ItemEnchantments) value);
-        // what the legacy tag itself holds stays the legacy tag's: a written book's pages
-        if (type == DataComponents.WRITTEN_BOOK_CONTENT) return !hasKey(stack, "title");
-        if (type == DataComponents.POTION_CONTENTS) return !expressedByDamage(stack, (PotionContents) value);
+        if (type == DataComponents.POTION_CONTENTS) return !expressed(stack, (PotionContents) value);
+        // a key of the tag shows it (ItemTags1710): carried only when the old form does not say all of it (a styled name)
+        var part = ItemTags1710.PARTS.of(stack, type);
+        if (part != null) return !part.saysAll(stack);
         return true;
     }
 
-    private static boolean hasKey(ItemStack stack, String key) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && data.contains(key);
+    /** True when a potion's damage value, or that and its {@code CustomPotionEffects}, make these contents again. */
+    private static boolean expressed(ItemStack stack, PotionContents contents) {
+        if (expressedByDamage(stack, contents)) return true;
+        if (contents.customEffects().isEmpty()) return false;
+        var effects = ItemTags1710.PARTS.of(stack, DataComponents.POTION_CONTENTS);
+        if (effects == null || !effects.saysAll(stack)) return false;
+        ItemStack bare = stack.copy();
+        bare.set(DataComponents.POTION_CONTENTS, new PotionContents(contents.potion(), contents.customColor(), java.util.List.of()));
+        return expressedByDamage(bare, bare.get(DataComponents.POTION_CONTENTS));
     }
 
     /** True when a potion's legacy damage value alone makes these contents again (a water bottle, the potions 1.7.10 had). */
-    private static boolean expressedByDamage(ItemStack stack, PotionContents contents) {
+    static boolean expressedByDamage(ItemStack stack, PotionContents contents) {
         if (!(stack.getItem() instanceof PotionItem)) return false;
         int value = Brewing1710.valueOf(stack);
         if (value < 0) return false;

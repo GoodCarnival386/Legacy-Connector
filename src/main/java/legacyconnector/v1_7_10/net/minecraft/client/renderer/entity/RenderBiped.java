@@ -180,7 +180,9 @@ public class RenderBiped extends RenderLiving {
                 RenderContext.scale(1.0625F, -1.0625F, -1.0625F);
                 com.mojang.authlib.GameProfile profile = null;
                 var tag = head.getTagCompound();
-                if (tag != null && tag.hasKey("SkullOwner", 8) && !tag.getString("SkullOwner").isEmpty()) {
+                if (tag != null && tag.hasKey("SkullOwner", 10)) {
+                    profile = legacyconnector.v1_7_10.net.minecraft.nbt.NBTUtil.readGameProfileFromNBT(tag.getCompoundTag("SkullOwner"));
+                } else if (tag != null && tag.hasKey("SkullOwner", 8) && !tag.getString("SkullOwner").isEmpty()) {
                     String owner = tag.getString("SkullOwner");
                     profile = new com.mojang.authlib.GameProfile(net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(owner), owner);
                 }

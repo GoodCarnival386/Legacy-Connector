@@ -501,8 +501,9 @@ public final class TargetRemap {
         handler.instructions.insert(head);
         List<Type> rest = new ArrayList<>(List.of(args));
         rest.remove(p);
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), rest.toArray(new Type[0]));
-        handler.signature = null;
+        String fewer = Type.getMethodDescriptor(Type.getReturnType(handler.desc), rest.toArray(new Type[0]));
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, fewer);
+        handler.desc = fewer;
         if (handler.parameters != null && p < handler.parameters.size()) handler.parameters.remove(p);
         handler.invisibleParameterAnnotations = without(handler.invisibleParameterAnnotations, p, args.length);
         handler.visibleParameterAnnotations = without(handler.visibleParameterAnnotations, p, args.length);
@@ -717,8 +718,16 @@ public final class TargetRemap {
                     MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName, flags});
                     continue;
                 }
+                if (f[0].equals("H") && f.length >= 4) {
+                    WHOLE.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim()});
+                    continue;
+                }
                 if (f[0].equals("O") && f.length >= 5) {
                     PINNED.put(f[1] + "." + f[2] + "|" + f[3].trim(), Integer.valueOf(f[4].trim()));
+                    continue;
+                }
+                if (f[0].equals("P") && f.length >= 6) {
+                    COUNTED.put(f[1] + "." + f[2] + "|" + f[3].trim(), new String[] {f[4].trim(), f[5].trim()});
                     continue;
                 }
                 if (f[0].equals("K") && f.length >= 5) {
@@ -798,7 +807,29 @@ public final class TargetRemap {
     }
 
     private static final Map<String, List<String[]>> MOVED = new HashMap<>();
+    /** {@code H} rows: {the old method that tells the old class, the stand-in}. */
+    private static final Map<String, List<String[]>> WHOLE = new HashMap<>();
+
+    /**
+     * H rows of a mixin target class, or null: a class 1.21.1 has in another shape and the layer has a stand-in of the old shape for. A mixin with an injector of the
+     * row's method (named with its old descriptor, which 1.21.1's class lacks) was written for the old class: it moves to the stand-in as a whole, shadows included.
+     */
+    public static synchronized List<String[]> wholeClass(String owner) {
+        load();
+        return WHOLE.get(owner);
+    }
     private static final Map<String, Integer> PINNED = new HashMap<>();
+    /** {@code P} rows: {the call, its ordinal in 1.21.1}. */
+    private static final Map<String, String[]> COUNTED = new HashMap<>();
+
+    /**
+     * A P row: the call an {@code @At("INVOKE")} without a target meant by its place among all calls of the old {@code owner.method}: {the call as an
+     * {@code @At} target, its ordinal among the calls of that target in 1.21.1}. Null when there is no row.
+     */
+    public static synchronized String[] countedCall(String owner, String method, int place) {
+        load();
+        return COUNTED.get(owner + "." + method + "|" + place);
+    }
 
     /**
      * An O row: the ordinal of the call {@code atTarget} inside {@code owner.method} that 1.20.1 had alone, where 1.21.1 (NeoForge) added more calls
@@ -1555,7 +1586,7 @@ public final class TargetRemap {
         return true;
     }
 
-    /** The parameter annotations of the handler's parameters after the callback move to the wrapper's, which start at {@code first}. */
+    /** The parameter annotations (and a captured {@code LocalRef}'s type argument) of the handler's parameters after the callback move to the wrapper's, which start at {@code first}. */
     @SuppressWarnings("unchecked")
     static void moveSugar(MethodNode handler, int cb, MethodNode w, int first) {
         moveSugar(handler, cb, w, first, null);
@@ -1569,6 +1600,8 @@ public final class TargetRemap {
         List<AnnotationNode>[] inv = handler.invisibleParameterAnnotations, vis = handler.visibleParameterAnnotations;
         if (inv != null) w.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[wcount];
         if (vis != null) w.visibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[wcount];
+        int[] from = new int[wcount];
+        java.util.Arrays.fill(from, -1);
         for (int p = cb + 1, q = first; p < count; p++) {
             if (skip != null && skip[p - cb - 1] >= 0) continue;
             if (inv != null && p < inv.length) {
@@ -1579,8 +1612,10 @@ public final class TargetRemap {
                 w.visibleParameterAnnotations[q] = vis[p];
                 vis[p] = null;
             }
+            if (q < wcount) from[q] = p;
             q++;
         }
+        w.signature = SugarSignature.carry(handler.signature, handler.desc, w.desc, from);
     }
 
     /**
@@ -1680,6 +1715,15 @@ public final class TargetRemap {
         }
         if (handler.invisibleAnnotations == null) handler.invisibleAnnotations = new ArrayList<>();
         handler.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
+    }
+
+    /** A private {@code @Unique} method without an injector: a handler {@link #retire} left behind, or a helper the mod keeps to itself the same way. */
+    static boolean retired(MethodNode m) {
+        if ((m.access & Opcodes.ACC_PRIVATE) == 0 || !InjectionRepair.injectorAnnotations(m).isEmpty()) return false;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (l != null) for (AnnotationNode a : l) if (UNIQUE.equals(a.desc)) return true;
+        }
+        return false;
     }
 
     /**
@@ -1853,7 +1897,8 @@ public final class TargetRemap {
     }
 
     /**
-     * A {@code @Redirect} handler {@code (the call's receiver and arguments..., captured old target parameters...)} of a target whose parameters 1.21.1
+     * A {@code @Redirect} handler {@code (the call's receiver and arguments..., captured old target parameters...)}, or a {@code @WrapOperation} one with its
+     * {@code Operation} before the captured parameters, of a target whose parameters 1.21.1
      * reshaped: Mixin hands a redirect handler the target's parameters after the call's values, so the wrapper takes the call's values and all new
      * parameters, rebuilds the old parameters the handler captured from the row's argmap, and answers what the handler answers. The handler still
      * replaces the call. False when a captured parameter cannot be rebuilt with its type.
