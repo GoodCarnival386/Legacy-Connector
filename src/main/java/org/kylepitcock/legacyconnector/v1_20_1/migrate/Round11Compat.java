@@ -425,6 +425,16 @@ public final class Round11Compat {
         return java.util.concurrent.CompletableFuture.completedFuture(c != null ? Either.left(c) : UNLOADED);
     }
 
+    /**
+     * {@code ChunkHolder.getFutureIfPresentUnchecked(status)}: the same without the holder's ticket level check (a chunk pregenerator asking whether a
+     * chunk already reached a status: {@code getNow(UNLOADED_CHUNK).left().isPresent()}).
+     */
+    public static java.util.concurrent.CompletableFuture<Either<net.minecraft.world.level.chunk.ChunkAccess, Object>> chunkFutureIfPresentUnchecked(
+            net.minecraft.server.level.ChunkHolder holder, net.minecraft.world.level.chunk.status.ChunkStatus status) {
+        net.minecraft.world.level.chunk.ChunkAccess c = holder.getChunkIfPresentUnchecked(status);
+        return java.util.concurrent.CompletableFuture.completedFuture(c != null ? Either.left(c) : UNLOADED);
+    }
+
     // --- ATM8 client gaps
     /**
      * {@code ChunkHolder.getFullChunkFuture()} / {@code getTickingChunkFuture()} / {@code getEntityTickingChunkFuture()}: 1.20.1 code reads the result as an
@@ -600,5 +610,11 @@ public final class Round11Compat {
     /** {@code ChunkHolder.UNLOADED_LEVEL_CHUNK} (an {@code Either} in 1.20.1): the failure side, the same object the chunk future helpers answer. */
     public static Either<net.minecraft.world.level.chunk.LevelChunk, Object> unloadedLevelChunk() {
         return Either.right(LegacyChunkLoadingFailure.UNLOADED);
+    }
+
+    /** {@code ChorusPlantBlock.getStateForPlacement(level, pos)} (1.20.5: the static {@code getStateWithConnections}): the plant's state with its connections. */
+    public static net.minecraft.world.level.block.state.BlockState chorusPlacement(net.minecraft.world.level.block.ChorusPlantBlock block,
+            net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, pos, block.defaultBlockState());
     }
 }

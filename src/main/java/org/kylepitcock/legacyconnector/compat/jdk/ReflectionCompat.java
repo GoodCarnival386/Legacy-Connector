@@ -198,6 +198,8 @@ public final class ReflectionCompat {
             }
             java.lang.reflect.Method notch = notchMethod(owner, name, true, types);
             if (notch != null) return notch;
+            java.lang.reflect.Method forward = forwardMethod(owner, name, true, types);
+            if (forward != null) return forward;
             java.lang.reflect.Method near = shimNear(owner, name, true, types);
             if (near != null) return near;
             throw e;
@@ -397,6 +399,18 @@ public final class ReflectionCompat {
         }
     }
 
+    /** A method a 1.6.4-or-older mod names by its own version's name on a class or method 1.7.10 renamed (NotchNames.forwardMethods). */
+    private static java.lang.reflect.Method forwardMethod(Class<?> owner, String name, boolean declared, Class<?>[] types) {
+        for (String now : NotchNames.forwardMethods(owner, name)) {
+            try {
+                return declared ? owner.getDeclaredMethod(now, types) : owner.getMethod(now, types);
+            } catch (NoSuchMethodException next) {
+                // another candidate
+            }
+        }
+        return null;
+    }
+
     private static java.lang.reflect.Method notchMethod(Class<?> owner, String name, boolean declared, Class<?>[] types) {
         if (!maybeNotch(name)) return null;
         for (String mcp : NotchNames.methods(owner, name)) {
@@ -528,6 +542,8 @@ public final class ReflectionCompat {
             }
             java.lang.reflect.Method notch = notchMethod(owner, name, false, types);
             if (notch != null) return notch;
+            java.lang.reflect.Method forward = forwardMethod(owner, name, false, types);
+            if (forward != null) return forward;
             java.lang.reflect.Method near = shimNear(owner, name, false, types);
             if (near != null) return near;
             throw e;

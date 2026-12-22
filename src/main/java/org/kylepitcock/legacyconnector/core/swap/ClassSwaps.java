@@ -53,18 +53,36 @@ public final class ClassSwaps {
                 String mc = name.substring("coremod-hooks-".length(), name.length() - ".txt".length());
                 Path swaps = hooks.resolveSibling(name.replace("coremod-hooks-", "coremod-swaps-"));
                 if (!Files.isRegularFile(swaps)) continue;
-                for (String line : Files.readAllLines(swaps, StandardCharsets.UTF_8)) {
-                    String[] p = line.split("\t", -1);
-                    if (p.length < 5) continue;
-                    Swap swap = new Swap(mc, p[0], p[1], p[2], p[3], p[4]);
-                    ALL.add(swap);
-                    if (swap.kind().equals("new") && (mc.equals("1.7.10") || mc.equals("1.12.2"))) BY_VANILLA.putIfAbsent(mc + "|" + swap.vanilla(), swap);
-                    if (swap.kind().equals("inplace")) IN_PLACE.computeIfAbsent(mc + "|" + swap.vanilla(), k -> new java.util.HashSet<>()).add(swap.site());
-                }
+                read(mc, Files.readAllLines(swaps, StandardCharsets.UTF_8));
             } catch (java.io.IOException | RuntimeException e) {
                 LOG.warn("The coremod class swap list {} could not be read: {}", file, e.toString());
             }
         }
+    }
+
+    /**
+     * The lines of one version's swap list. 1.6.4, 1.5.2 and 1.4.7 mods (1.2.5 ones as 1.4.7 mods) run on the 1.7.10 shim, so their coremods' swaps
+     * are 1.7.10's: the player classes they change in place are the 1.7.10 shim player classes the 1.7.10 player swaps dispatch to (Player API
+     * 1.6.4's in-place swaps were listed under 1.6.4, which no swap runtime asks for, and Smart Moving 14.6's overrides never ran).
+     */
+    static void read(String mc, List<String> lines) {
+        String host = host(mc);
+        for (String line : lines) {
+            String[] p = line.split("\t", -1);
+            if (p.length < 5) continue;
+            Swap swap = new Swap(mc, p[0], p[1], p[2], p[3], p[4]);
+            ALL.add(swap);
+            if (swap.kind().equals("new") && (host.equals("1.7.10") || host.equals("1.12.2"))) BY_VANILLA.putIfAbsent(host + "|" + swap.vanilla(), swap);
+            if (swap.kind().equals("inplace")) IN_PLACE.computeIfAbsent(host + "|" + swap.vanilla(), k -> new java.util.HashSet<>()).add(swap.site());
+        }
+    }
+
+    /** The version whose shim hosts a version's mods: 1.7.10 for 1.6.4, 1.5.2 and 1.4.7; the version itself otherwise. */
+    public static String host(String mc) {
+        return switch (mc) {
+            case "1.6.4", "1.5.2", "1.4.7" -> "1.7.10";
+            default -> mc;
+        };
     }
 
     /** The swap of a Minecraft class (internal name, SRG) in a version's list, or null. */

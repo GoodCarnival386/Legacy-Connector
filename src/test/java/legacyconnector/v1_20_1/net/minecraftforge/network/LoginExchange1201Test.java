@@ -95,7 +95,8 @@ class LoginExchange1201Test {
         List<CustomPacketPayload> sent = new ArrayList<>();
         int[] finished = {0};
         List<Runnable> timeouts = new ArrayList<>();
-        LoginExchange.begin(connection, false, id -> ours(id, ns), sent::add, () -> finished[0]++, timeouts::add);
+        List<net.minecraft.network.chat.Component> reasons = new ArrayList<>();
+        LoginExchange.begin(connection, false, id -> ours(id, ns), sent::add, () -> finished[0]++, timeouts::add, reasons::add);
 
         assertEquals(4, sent.size());
         LoginExchange.Wrapped first = (LoginExchange.Wrapped) sent.get(0);
@@ -161,18 +162,40 @@ class LoginExchange1201Test {
     }
 
     @Test
-    void anUnansweredPayloadEndsTheWaitAfterTheTimeout() {
+    void anUnansweredPayloadDisconnectsTheClientAfterTheTimeout() {
         String ns = "lcexchange_timeout";
         EventNetworkChannel ev = new EventNetworkChannel(ResourceLocation.fromNamespaceAndPath(ns, "raw"));
         ev.<NetworkEvent.GatherLoginPayloadsEvent>addGatherListener(e -> e.add(new FriendlyByteBuf(Unpooled.buffer()), ResourceLocation.fromNamespaceAndPath(ns, "raw"), "x"));
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         int[] finished = {0};
         List<Runnable> timeouts = new ArrayList<>();
-        LoginExchange.begin(connection, false, id -> ours(id, ns), p -> {}, () -> finished[0]++, timeouts::add);
+        List<net.minecraft.network.chat.Component> reasons = new ArrayList<>();
+        LoginExchange.begin(connection, false, id -> ours(id, ns), p -> {}, () -> finished[0]++, timeouts::add, reasons::add);
         assertEquals(0, finished[0]);
         timeouts.get(0).run();
-        assertEquals(1, finished[0]);
+        // Forge's login ended there: the client is disconnected with vanilla's slow-login reason, the task does not finish
+        assertEquals(0, finished[0]);
+        assertEquals(1, reasons.size());
+        assertEquals("multiplayer.disconnect.slow_login",
+                ((net.minecraft.network.chat.contents.TranslatableContents) reasons.get(0).getContents()).getKey());
         assertTrue(LoginExchange.awaiting(connection).isEmpty());
+        // an answer after that changes nothing
+        timeouts.get(0).run();
+        assertEquals(1, reasons.size());
+    }
+
+    @Test
+    void theTimeoutCountsServerTicks() {
+        int[] ran = {0};
+        LoginExchange.afterTicks(3).execute(() -> ran[0]++);
+        LoginExchange.serverTick();
+        LoginExchange.serverTick();
+        assertEquals(0, ran[0]);
+        LoginExchange.serverTick();
+        assertEquals(1, ran[0]);
+        LoginExchange.serverTick();
+        assertEquals(1, ran[0]);
+        assertEquals(600, LoginExchange.TIMEOUT_TICKS, "vanilla's login timeout, which ended Forge's handshake");
     }
 
     @Test
@@ -180,7 +203,8 @@ class LoginExchange1201Test {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         int[] finished = {0};
         List<Runnable> timeouts = new ArrayList<>();
-        LoginExchange.begin(connection, false, id -> false, p -> {}, () -> finished[0]++, timeouts::add);
+        List<net.minecraft.network.chat.Component> reasons = new ArrayList<>();
+        LoginExchange.begin(connection, false, id -> false, p -> {}, () -> finished[0]++, timeouts::add, reasons::add);
         assertEquals(1, finished[0]);
         assertTrue(timeouts.isEmpty());
     }
@@ -209,7 +233,8 @@ class LoginExchange1201Test {
         int[] finished = {0};
         List<CustomPacketPayload> sent = new ArrayList<>();
         List<Runnable> timeouts = new ArrayList<>();
-        LoginExchange.begin(connection, false, id -> ours(id, ns), sent::add, () -> finished[0]++, timeouts::add);
+        List<net.minecraft.network.chat.Component> reasons = new ArrayList<>();
+        LoginExchange.begin(connection, false, id -> ours(id, ns), sent::add, () -> finished[0]++, timeouts::add, reasons::add);
         assertEquals(1, sent.size());
         assertEquals(good, ((LoginExchange.Wrapped) sent.get(0)).channel());
         assertEquals(1, finished[0]);

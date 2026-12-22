@@ -34,6 +34,10 @@ public final class NotchNames {
     private final Map<String, String> mcpFields = new HashMap<>();
     /** "legacyOwner.name" (MCP name or SRG id) to the 1.7.10 name: the F rows of the version's forward tables, merged as the loader merges them */
     private final Map<String, String> forwardFields = new HashMap<>();
+    /** "legacyOwner.name" (MCP name or SRG id, any descriptor) to the 1.7.10 names of the version's forward M rows */
+    private final Map<String, List<String>> forwardMethods = new HashMap<>();
+    /** this version's MCP method name to its SRG ids (methods.csv read backwards; the csv has no owner) */
+    private final Map<String, List<String>> mcpMethods = new HashMap<>();
     /** 1.7.10 class (slash form) to the legacy names the forward class renames map onto it */
     private final Map<String, List<String>> legacyClasses = new HashMap<>();
 
@@ -91,6 +95,46 @@ public final class NotchNames {
             }
         }
         return null;
+    }
+
+    /**
+     * The 1.7.10 names a legacy mod's method name (its own version's MCP name, SRG id or notch name) may have on {@code owner} or a superclass,
+     * through the forward M rows (any descriptor: the caller tries each with the parameter types it was given), then the 1.7.10 name of an SRG id
+     * 1.7.10 kept. Empty when no table knows the name.
+     */
+    public static List<String> forwardMethods(Class<?> owner, String name) {
+        List<String> out = new ArrayList<>(1);
+        for (NotchNames t : tables()) {
+            for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
+                String rel = rel(c);
+                if (rel == null) continue;
+                for (String legacy : t.legacyNamesOf(rel)) {
+                    addAll(out, t.forwardMethods.get(legacy + "." + name));
+                    List<String> srgs = new ArrayList<>(2);
+                    if (name.startsWith("func_")) srgs.add(name);
+                    List<String> byMcp = t.mcpMethods.get(name);
+                    if (byMcp != null) srgs.addAll(byMcp);
+                    String notch = t.classes.get(legacy);
+                    if (notch != null) {
+                        List<String> byNotch = t.methods.get(notch + "." + name);
+                        if (byNotch != null) srgs.addAll(byNotch);
+                    }
+                    for (String srg : srgs) {
+                        addAll(out, t.forwardMethods.get(legacy + "." + srg));
+                        String mcp = t.srgMethods.get(srg);
+                        if (mcp != null) addAll(out, t.forwardMethods.get(legacy + "." + mcp));
+                        String now = SrgNames.method(c, srg);
+                        if (now != null && !now.equals(name) && !out.contains(now)) out.add(now);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void addAll(List<String> out, List<String> more) {
+        if (more == null) return;
+        for (String s : more) if (!out.contains(s)) out.add(s);
     }
 
     /** {@code rel} itself (a class no version renamed) and every legacy name the forward class renames map onto it. */
@@ -179,6 +223,7 @@ public final class NotchNames {
         });
         read(base + "mappings/" + version + "/fields.csv", line -> csv(line, n.srgFields));
         read(base + "mappings/" + version + "/methods.csv", line -> csv(line, n.srgMethods));
+        for (var e : n.srgMethods.entrySet()) n.mcpMethods.computeIfAbsent(e.getValue(), k -> new ArrayList<>(1)).add(e.getKey());
         read(base + "legacy/" + version + "/fields.txt", line -> {
             // srg owner mcp desc static
             String[] p = line.split(" ");
@@ -194,9 +239,14 @@ public final class NotchNames {
             // the loader's order: a later file (and a later version's table) wins
             for (String file : new String[] {"member-heuristic.tsv", "member-renames.tsv", "member-manual.tsv"}) {
                 read(base + "forward-names/" + id + "/" + file, line -> {
-                    if (!line.startsWith("F\t")) return;
                     String[] p = line.stripTrailing().split("\t");
-                    if (p.length >= 4) n.forwardFields.put(p[1] + "." + p[2], p[3].strip());
+                    if (p[0].equals("F") && p.length >= 4) n.forwardFields.put(p[1] + "." + p[2], p[3].strip());
+                    if (p[0].equals("M") && p.length >= 5) {
+                        List<String> names = n.forwardMethods.computeIfAbsent(p[1] + "." + p[2], k -> new ArrayList<>(1));
+                        String now = p[4].strip();
+                        names.remove(now);
+                        names.add(0, now); // a later file wins: first
+                    }
                 });
             }
         }

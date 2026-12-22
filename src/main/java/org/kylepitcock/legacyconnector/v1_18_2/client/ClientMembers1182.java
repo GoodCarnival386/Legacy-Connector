@@ -184,4 +184,17 @@ public final class ClientMembers1182 {
             net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet) {
         listener.handleSystemChat(packet);
     }
+
+    /** 1.18.2's {@code PresetFlatWorldScreen.fromString(biomes, structureSets, preset, fallback)}: a flat world from its preset string. */
+    public static net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings flatFromString(
+            net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> biomes,
+            net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets, String preset,
+            net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings fallback) {
+        return org.kylepitcock.legacyconnector.v1_16_5.client.WorldCreation1165.fromString(biomes, preset, fallback);
+    }
+
+    /** The tessellator 1.18.2 handed a list's {@code renderHeader(pose, x, y, tesselator)} (1.20 passes a GuiGraphics only): the shared one, whatever the list. */
+    public static com.mojang.blaze3d.vertex.Tesselator tesselator(Object list) {
+        return com.mojang.blaze3d.vertex.Tesselator.getInstance();
+    }
 }

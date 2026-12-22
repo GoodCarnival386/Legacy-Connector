@@ -31,6 +31,32 @@ class ClassPreloaderClientTypesTest {
         assertFalse(client.reaches("mod/unknown/Thing"), "a class without a header is judged by its name");
     }
 
+    /**
+     * A parent outside the listed classes (a library that is not translated) is read from the loader's class files: a mod screen whose super class is
+     * such a library's screen base reaches {@code Screen} through it. Nothing is loaded.
+     */
+    @Test
+    void followsParentsOutsideTheListedClassesThroughTheirClassFiles() {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "lib/gui/ModularScreen", null, "net/minecraft/client/gui/screens/Screen", null);
+        w.visitEnd();
+        byte[] libScreen = w.toByteArray();
+        ClassLoader loader = new ClassLoader(null) {
+            @Override
+            public java.io.InputStream getResourceAsStream(String name) {
+                return name.equals("lib/gui/ModularScreen.class") ? new java.io.ByteArrayInputStream(libScreen) : null;
+            }
+        };
+        Map<String, String[]> listed = Map.of(
+                "mod/gui/MachineScreen", new String[] {"lib/gui/ModularScreen"},
+                "mod/block/Machine", new String[] {"lib/block/MachineBase"});
+        Map<String, String[]> headers = new java.util.HashMap<>(listed);
+        var client = new ClassPreloader.ClientTypes(headers).readingParentsFrom(loader);
+        assertTrue(client.reaches("mod/gui/MachineScreen"), "through a library class read from its bytes");
+        assertFalse(client.reaches("mod/block/Machine"), "a parent with no class file stays a non-client type");
+        assertFalse(new ClassPreloader.ClientTypes(listed).reaches("mod/gui/MachineScreen"), "without the loader only the name is judged");
+    }
+
     @Test
     void readsTheHeaderFromBytes() {
         ClassWriter w = new ClassWriter(0);
