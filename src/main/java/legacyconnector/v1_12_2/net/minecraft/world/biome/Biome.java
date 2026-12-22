@@ -134,7 +134,49 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     /** 1.8's constructor claimed the numeric id ({@code biomeList[id] = this}); getBiomeForId and getIdForBiome answer it. */
     public Biome(int id, boolean register) {
         this(new BiomeProperties("Unnamed"));
+        this.mcc$owner18 = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
         if (register) mcc$claim(id);
+    }
+
+    /** The mod whose code ran a 1.8-style constructor (the namespace of the name {@link #mcc$registerNumbered} makes), null for a 1.9+ biome. */
+    private String mcc$owner18;
+
+    /**
+     * 1.8 had no biome registry by name: a biome was registered once {@code biomeList[id]} held it. After every mod's postInit those biomes get a
+     * registry name made of the mod's id and their biome name, so they are generated, placed and looked up like any 1.12 biome. A biome that never
+     * got a number stays unregistered (its mod turned it off), one a mod named itself is left alone.
+     */
+    public static void mcc$registerNumbered() {
+        java.util.Map<Biome, Integer> numbered = new java.util.LinkedHashMap<>();
+        synchronized (MCC_BY_ID) {
+            mcc$syncArray();
+            for (int i = 0; i < 256; i++) {
+                Biome b = MCC_CLAIMED[i] != null ? MCC_CLAIMED[i] : mcc$arrayOut ? MCC_ARRAY[i] : null;
+                if (b != null && b.mcc$owner18 != null && b.getRegistryName() == null) numbered.putIfAbsent(b, i);
+            }
+        }
+        int done = 0;
+        for (var e : numbered.entrySet()) {
+            Biome b = e.getKey();
+            var registry = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES;
+            var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(b.mcc$owner18.toLowerCase(java.util.Locale.ROOT), mcc$path18(b.biomeName, e.getValue()));
+            if (registry.containsKey(name)) name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name.getNamespace(), name.getPath() + "_" + e.getValue());
+            try {
+                b.setRegistryName(name);
+                registry.register(b);
+                getIdForBiome(b);
+                done++;
+            } catch (RuntimeException | LinkageError ex) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").warn("The 1.8 biome {} (id {}) could not be registered: {}", name, e.getValue(), ex.toString());
+            }
+        }
+        if (done > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").info("1.8 biomes registered by name: {}", done);
+    }
+
+    /** "Cherry Blossom Grove" as {@code cherry_blossom_grove}; a biome without a name goes by its number. */
+    static String mcc$path18(String biomeName, int id) {
+        String path = biomeName == null ? "" : biomeName.toLowerCase(java.util.Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        return path.isEmpty() || path.equals("unnamed") ? "biome_" + id : path;
     }
 
     /** The numeric id a 1.8-style constructor asked for. */
