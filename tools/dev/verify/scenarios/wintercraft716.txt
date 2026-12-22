@@ -1,6 +1,6 @@
 # #716 Wintercraft 1.1.3 (1.7.10): in December and January (or with its snowAll option) the mod makes vanilla biomes cold at FML init:
 # BiomeGenBase.birchForest.temperature = 0, setEnableSnow(), and the same for more biomes and their mutated variants. In 1.7.10 snow then falls
-# there and grass and leaves take the cold colours. Here the change reaches the game's biome through the layer's vanilla_climate biome modifier.
+# there and grass and leaves take the cold colours. Here the change reaches the game's biome through the layer's legacy_climate biome modifier.
 # Checks the climate on the server and on the client (registry sync), goes to the nearest birch forest, makes it rain (snow) and takes shots
 # (judge: snow falling and lying in the birch forest, grass and leaves in the cold colour, like the reporter's 1.7.10 screenshot).
 # The mod reads the system date: outside December and January nothing changes and CLIMATE fails; run in those months.
