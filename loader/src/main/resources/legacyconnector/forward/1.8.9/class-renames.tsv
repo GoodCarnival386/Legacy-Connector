@@ -313,3 +313,6 @@ net/minecraftforge/client/model/IModelState	net/minecraftforge/common/model/IMod
 net/minecraftforge/client/model/IModelPart	net/minecraftforge/common/model/IModelPart
 net/minecraftforge/client/model/ITransformation	net/minecraftforge/common/model/ITransformation
 net/minecraftforge/client/model/IFlexibleBakedModel	net/minecraft/client/renderer/block/model/IBakedModel
+net/minecraftforge/event/terraingen/ChunkProviderEvent	net/minecraftforge/event/terraingen/ChunkGeneratorEvent
+net/minecraftforge/event/terraingen/ChunkProviderEvent$InitNoiseField	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$InitNoiseField
+net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks

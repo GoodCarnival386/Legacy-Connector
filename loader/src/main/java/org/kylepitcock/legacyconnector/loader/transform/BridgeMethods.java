@@ -325,6 +325,9 @@ public final class BridgeMethods {
             il.add(obj);
             return true;
         }
+        // a vanilla generator is no IChunkProvider here; 1.8 code only calls it, and those calls dispatch (Worldgen189): no cast, the JVM accepts any object as an interface
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/world/gen/IChunkGenerator"))
+                && to.getInternalName().equals(h.relocate("net/minecraft/world/chunk/IChunkProvider"))) return true;
         if ((from.getSort() == Type.OBJECT || from.getSort() == Type.ARRAY) && (to.getSort() == Type.OBJECT || to.getSort() == Type.ARRAY)) {
             if (!to.getInternalName().equals("java/lang/Object")) il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
             return true;

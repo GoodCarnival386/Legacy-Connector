@@ -16,6 +16,8 @@ HIER = ROOT / "loader/src/main/resources/legacyconnector/legacy/1.12.2/hierarchy
 OUT = ROOT / "loader/src/main/resources/legacyconnector/forward/1.8.9/class-renames.tsv"
 M = "net/minecraft/"
 
+FE = "net/minecraftforge/event/terraingen/"
+
 # renames MCP made between 1.8.9 and 1.12.2 (and moves a simple name cannot find)
 MANUAL = {
     M + "util/IChatComponent": M + "util/text/ITextComponent",
@@ -50,6 +52,9 @@ MANUAL = {
     M + "world/gen/ChunkProviderFlat": M + "world/gen/ChunkGeneratorFlat",
     M + "world/gen/ChunkProviderSettings": M + "world/gen/ChunkGeneratorSettings",
     M + "world/gen/ChunkProviderSettings$Factory": M + "world/gen/ChunkGeneratorSettings$Factory",
+    FE + "ChunkProviderEvent": FE + "ChunkGeneratorEvent",
+    FE + "ChunkProviderEvent$InitNoiseField": FE + "ChunkGeneratorEvent$InitNoiseField",
+    FE + "ChunkProviderEvent$ReplaceBiomeBlocks": FE + "ChunkGeneratorEvent$ReplaceBiomeBlocks",
     M + "world/gen/ChunkProviderDebug": M + "world/gen/ChunkGeneratorDebug",
     M + "client/particle/EffectRenderer": M + "client/particle/ParticleManager",
     M + "client/particle/EntityFX": M + "client/particle/Particle",
