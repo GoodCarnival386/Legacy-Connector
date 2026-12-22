@@ -34,7 +34,8 @@ class BlockItem1165RowsTest {
     private static void migrate(ClassNode node) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.load(ForwardStage.A1_1165));
+        // the chain, as a 1.16.5 jar gets it: a row stands in the newest stage whose source still has the member
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
     }
 
     @Test

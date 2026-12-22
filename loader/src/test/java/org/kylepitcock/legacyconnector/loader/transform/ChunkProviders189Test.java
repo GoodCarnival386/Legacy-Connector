@@ -35,15 +35,17 @@ class ChunkProviders189Test implements Opcodes {
     private static final String MAPGEN = S + "net/minecraft/world/gen/MapGenBase";
     private static final String EVENT = S + "net/minecraftforge/event/terraingen/ChunkGeneratorEvent";
     private static final String POST = S + "net/minecraftforge/event/terraingen/PopulateChunkEvent$Post";
+    private static final String DECORATE = S + "net/minecraftforge/event/terraingen/DecorateBiomeEvent";
     private static final String HELPER = "org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189";
 
     private static Hierarchy hierarchy() {
         Map<String, ClassInfo> shim = new HashMap<>();
-        for (String c : List.of(WORLD, CHUNK, PRIMER, TYPE, BIOMES, MAPGEN, EVENT, S + "net/minecraft/util/math/BlockPos")) {
+        for (String c : List.of(WORLD, CHUNK, PRIMER, TYPE, BIOMES, MAPGEN, EVENT, DECORATE, S + "net/minecraft/util/math/BlockPos", S + "net/minecraft/block/Block")) {
             shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
         }
         shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
         shim.put(POST, new ClassInfo(POST, EVENT, List.of(), ACC_PUBLIC));
+        shim.put(DECORATE + "$Pre", new ClassInfo(DECORATE + "$Pre", DECORATE, List.of(), ACC_PUBLIC));
         int itf = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
         shim.put(PROVIDER, new ClassInfo(PROVIDER, "java/lang/Object", List.of(), itf));
         shim.put(GENERATOR, new ClassInfo(GENERATOR, "java/lang/Object", List.of(), itf));
@@ -153,5 +155,32 @@ class ChunkProviders189Test implements Opcodes {
                 new MethodInsnNode(INVOKESTATIC, dm, "registerDimension", "(II)V", false), new InsnNode(RETURN));
         run(n, h);
         for (MethodInsnNode c : calls(m)) assertEquals(HELPER, c.owner);
+    }
+
+    /** rftools names its blocks with their own setRegistryName and passes them to registerBlock(block): both linked to nothing. */
+    @Test
+    void namesAndRegistrationReachTheShim() {
+        Hierarchy h = hierarchy();
+        String block = S + "net/minecraft/block/Block", registry = S + "net/minecraftforge/fml/common/registry/GameRegistry";
+        ClassNode n = mod(h, block);
+        MethodNode m = method(n, "init", "()V",
+                new MethodInsnNode(INVOKEVIRTUAL, n.name, "setRegistryName", "(Ljava/lang/String;)L" + block + ";", false),
+                new MethodInsnNode(INVOKEVIRTUAL, n.name, "getRegistryName", "()Ljava/lang/String;", false),
+                new MethodInsnNode(INVOKESTATIC, registry, "registerBlock", "(L" + block + ";)L" + block + ";", false), new InsnNode(RETURN));
+        run(n, h);
+        List<MethodInsnNode> c = calls(m);
+        assertEquals("setRegistryName(L" + block + ";Ljava/lang/String;)L" + block + ";", c.get(0).name + c.get(0).desc);
+        assertEquals("registryName", c.get(1).name);
+        for (MethodInsnNode call : c) assertTrue(call.getOpcode() == INVOKESTATIC && call.owner.contains("/bridge/Redirects1"), call.owner);
+    }
+
+    @Test
+    void decorationEventsAnswerTheirPosition() {
+        Hierarchy h = hierarchy();
+        String event = DECORATE + "$Pre", pos = "L" + S + "net/minecraft/util/math/BlockPos;";
+        ClassNode n = mod(h, "java/lang/Object");
+        MethodNode m = method(n, "on", "(L" + event + ";)V", new FieldInsnNode(GETFIELD, event, "pos", pos), new InsnNode(RETURN));
+        run(n, h);
+        assertEquals("getPos()" + pos, calls(m).get(0).name + calls(m).get(0).desc);
     }
 }

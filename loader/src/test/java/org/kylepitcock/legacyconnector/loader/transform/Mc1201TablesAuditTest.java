@@ -228,9 +228,12 @@ class Mc1201TablesAuditTest {
                 if (McMembers1201.hasClass(owner) && !hasMethod(owner, newName, newDesc, cm)) {
                     bad.add("in place: " + owner + " " + r[1] + r[2] + " -> " + newName + (newDesc == null ? "" : newDesc));
                 }
+            } else if (McMembers1201.hasClass(helper)) {
+                if (!hasMethod(helper, r[4], null, cm)) bad.add("helper method missing: " + helper + "." + r[4]);   // a factory of the game itself
             } else if (!helper.equals("-") && Files.isDirectory(SRC)) {
                 String method = r[4].equals("-") ? r[1] : r[4];
-                Path java = SRC.resolve((helper.contains("/") ? helper : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + helper) + ".java");
+                String file = (helper.contains("/") ? helper : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + helper).replaceFirst("\\$.*", "");
+                Path java = SRC.resolve(file + ".java");
                 if (!Files.exists(java)) {
                     bad.add("helper class missing: " + helper);
                     continue;
@@ -719,5 +722,42 @@ class Mc1201TablesAuditTest {
         }
         assertTrue(copies.isEmpty(), copies.size() + " forward-table rows repeat a later stage's row (put a row in the newest stage whose source still has "
                 + "the shape; tools/dev/dedup_forward_tables.py --apply removes the copies):\n" + String.join("\n", copies));
+    }
+
+    /**
+     * A row stands in the newest stage whose source still has the member: these had their row in the 1.16.5 or 1.18.2 table only, which a newer jar never
+     * passes ({@code tools/dev/audit_stage_rows.py} finds them all, but needs every version's member list).
+     */
+    @Test
+    void aMemberALaterVersionStillHadIsAnsweredForThatVersion() {
+        String[][] members = {
+                {"1.20.1", "net/minecraft/world/item/SpawnEggItem.spawnsEntity(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/entity/EntityType;)Z"},
+                {"1.20.1", "net/minecraft/world/entity/ai/attributes/AttributeMap.getDirtyAttributes()Ljava/util/Set;"},
+                {"1.20.1", "net/minecraft/world/entity/player/Player.awardRecipesByKey([Lnet/minecraft/resources/ResourceLocation;)V"},
+                {"1.20.1", "net/minecraft/client/multiplayer/MultiPlayerGameMode.hasFarPickRange()Z"},
+                {"1.19.2", "net/minecraft/util/Mth.rotWrap(D)F"},
+                {"1.19.2", "net/minecraft/world/entity/animal/Rabbit.setRabbitType(I)V"},
+                {"1.18.2", "net/minecraft/world/level/block/entity/BannerPattern.byHash(Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;"},
+                {"1.17.1", "net/minecraft/server/level/ServerChunkCache.$get$generator()Lnet/minecraft/world/level/chunk/ChunkGenerator;"},
+        };
+        for (String[] m : members) {
+            for (ForwardStage s : ForwardStage.ALL) {
+                if (ForwardStage.chainFrom(s.source()).stream().noneMatch(x -> x.source().equals(m[0]))) continue;
+                assertTrue(Mc1201Tables.forSource(s.source()).calls.containsKey(m[1]), s.source() + " has no row for " + m[1]);
+            }
+        }
+        assertTrue(Mc1201Tables.forSource("1.20.1").fields.containsKey("net/minecraft/sounds/SoundEvents.MUSIC_DISC_CAT:Lnet/minecraft/sounds/SoundEvent;"),
+                "the music discs are holders in 1.21.1");
+        assertTrue(Mc1201Tables.forSource("1.20.1").bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/renderer/entity/player/PlayerRenderer")
+                && b.oldName().equals("setupRotations")), "a 1.20.1 mod's player renderer override is never called");
+    }
+
+    /** One erased descriptor, two meanings: the loom's list holds bare patterns up to 1.18.2 and holders from 1.19 on. */
+    @Test
+    void theLoomsPatternListHasEachVersionsElementType() {
+        String member = "net/minecraft/client/gui/screens/inventory/LoomScreen.$get$resultBannerPatterns()Ljava/util/List;";
+        assertTrue(Mc1201Tables.forSource("1.18.2").calls.get(member).helper().endsWith("/LoomShadows1182"), "1.18.2 reads Pair<BannerPattern, DyeColor>");
+        for (String v : new String[] {"1.19.2", "1.20.1"})
+            assertTrue(Mc1201Tables.forSource(v).calls.get(member).helper().endsWith("/LegacyLoomScreen1201"), v + " reads Pair<Holder<BannerPattern>, DyeColor>");
     }
 }

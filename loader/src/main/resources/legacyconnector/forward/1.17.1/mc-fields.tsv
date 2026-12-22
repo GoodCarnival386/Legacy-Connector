@@ -725,3 +725,24 @@ net/minecraft/tags/ItemTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migr
 net/minecraft/tags/FluidTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.fluids
 net/minecraft/tags/EntityTypeTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.entityTypes
 net/minecraft/tags/GameEventTags	HELPER	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171.gameEvents
+# members 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CANYON	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
+net/minecraft/world/level/levelgen/carver/WorldCarver	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
+net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	STRUCTURE_FEATURES	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Structures1165.flatStructureFeatures
+net/minecraft/data/BuiltinRegistries	CONFIGURED_SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.configuredSurfaceBuilders
+net/minecraft/core/Registry	SURFACE_BUILDER	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Registries1165.surfaceBuilderRegistry
+net/minecraft/data/worldgen/Carvers	OCEAN_CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
+net/minecraft/data/worldgen/Carvers	UNDERWATER_CANYON	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
+net/minecraft/data/worldgen/Carvers	UNDERWATER_CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
+net/minecraft/world/level/chunk/LevelChunk	EMPTY_SECTION	Lnet/minecraft/world/level/chunk/LevelChunkSection;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165.emptySection
+net/minecraft/world/level/levelgen/NoiseGeneratorSettings	BUILTIN_OVERWORLD	Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseSettings1165.builtinOverworld
+net/minecraft/client/renderer/block/model/BlockModel	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165.blockModelLogger
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171	SWAMP_HUT	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165.swampHut
+net/minecraft/world/level/biome/Biome	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165.logger
+net/minecraft/core/Registry	DECORATOR	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.decorators
+net/minecraft/core/Registry	SURFACE_BUILDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.surfaceBuilderKey
+net/minecraft/core/Registry	CONFIGURED_SURFACE_BUILDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryCodecs1165.configuredSurfaceBuilderKey
+net/minecraft/commands/synchronization/SuggestionProviders	AVAILABLE_BIOMES	Lcom/mojang/brigadier/suggestion/SuggestionProvider;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165.availableBiomes
+net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType	FOREST_FLOWER_PROVIDER	Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowerProvider1165.forestFlowerProvider
+net/minecraft/world/entity/Entity	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.entityLogger
+net/minecraft/world/level/block/Block	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.blockLogger
