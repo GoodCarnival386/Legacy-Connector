@@ -40,8 +40,8 @@ if (VG.stage === 1 && tick >= 153) {
   var end = server.getLevel(RK.create(Regs.DIMENSION, RL.parse("minecraft:the_end"))), over = server.overworld();
   // the ring between the main island and the outer islands (chunks 20-40 out) is all void; from 125 on there are islands too
   for (var k = 0; k < 8 && VG.i < 400; k++, VG.i++) {
-    var far = VG.i >= 300, n = far ? VG.i - 300 : VG.i, side = far ? 10 : 20, cx = (far ? 125 : 22) + n % side, cz = (far ? 125 : 5) + Math.floor(n / side);
-    if (VG.i % 8 === 0) over.getChunk(200 + n % side, 200 + Math.floor(n / side), FULL, true);
+    var far = VG.i >= 300, n = far ? VG.i - 300 : VG.i, side = far ? 10 : 20, cx = (far ? 125 : 22) + n % side, cz = (far ? 125 : 5) + ((n / side) | 0);
+    if (VG.i % 8 === 0) over.getChunk(200 + n % side, 200 + ((n / side) | 0), FULL, true);
     var ch = end.getChunk(cx, cz, FULL, true), mp = new BP.MutableBlockPos();
     for (var x = 0; x < 16; x++) for (var z = 0; z < 16; z++) for (var y = 0; y < 120; y++) {
       var st = ch.getBlockState(mp.set(cx * 16 + x, y, cz * 16 + z));
