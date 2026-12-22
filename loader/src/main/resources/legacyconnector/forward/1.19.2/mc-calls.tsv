@@ -1908,3 +1908,7 @@ org/joml/Quaternionf	$get$r	()F	org/kylepitcock/legacyconnector/v1_19_2/migrate/
 org/joml/Quaternionf	$set$r	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	setQuaternionR	(Lorg/joml/Quaternionf;F)V
 # Forge's ScrollPanel.drawGradientRect drew with a PoseStack until Forge 47 (a mod's panel calls it for its own background): the GuiGraphics form
 net/neoforged/neoforge/client/gui/widget/ScrollPanel	drawGradientRect	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIII)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.graphics@0,1,2,3,4,5,6	(Lnet/minecraft/client/gui/GuiGraphics;IIIIII)V
+# gaps1165 top3 (Pixelmon): EditBox.renderHighlight(x1, y1, x2, y2) drew without a matrix argument until 1.19.4; ServerData.iconB64 read and written as a field (bytes since 1.19.4)
+net/minecraft/client/gui/components/EditBox	renderHighlight	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	editBoxHighlight	-
+net/minecraft/client/multiplayer/ServerData	$get$iconB64	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	iconB64	(Lnet/minecraft/client/multiplayer/ServerData;)Ljava/lang/String;
+net/minecraft/client/multiplayer/ServerData	$set$iconB64	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeClientGaps1192	setIconB64	(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/String;)V
