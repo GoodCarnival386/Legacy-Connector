@@ -140,7 +140,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         this.access = access;
         this.level = acc() instanceof Level l ? l : acc() instanceof WorldGenLevel g ? g.getLevel() : null;
         this.isRemote = acc() != null && acc().isClientSide();
-        if (level != null) this.seaLevel = level.getSeaLevel();
+        if (level != null) this.seaLevel = mcc$seaLevelOf(level);
     }
 
     /** A world a mod builds itself (a fake world for rendering or simulation): no level behind it, every query sees empty space. */
@@ -759,15 +759,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * Below the world, as 1.12 had it: a bedrock layer at the bottom and air under it. Legacy code scans down with no lower bound, ended
      * only by that layer or by the air under it; a world without a floor (void or sky worlds, a moving contraption's sub-level) never
      * ended a "while air" scan and froze the game. 0 = inside, 1 = the floor layer (legacy y -1, or one under the modern bottom with the
-     * deep world on), 2 = below it.
+     * deep world on), 2 = below it. In a generation view the layer is far deeper: a generator must see the air 1.12 had under the End's
+     * void, not ground (WorldFloor, #307).
      */
     private int mcc$underWorld(BlockPos pos) {
-        int y = pos.getY();
-        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return y >= 0 ? 0 : y == -1 ? 1 : 2;
         var a = acc();
+        boolean generating = a != null && !(a instanceof Level);
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.at(pos.getY(), 0, generating);
         if (a == null) return 0;
-        int modern = modern(pos).getY(), min = a.getMinBuildHeight();
-        return modern >= min ? 0 : modern == min - 1 ? 1 : 2;
+        return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.at(modern(pos).getY(), a.getMinBuildHeight(), generating);
     }
 
     /**
@@ -1181,11 +1181,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 y--;
             }
         }
-        return new BlockPos(x, y - SHIFT.get()[0], z);
+        return new BlockPos(x, mcc$topOrNone(y), z);
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
-        return new BlockPos(pos.getX(), surface(pos.getX(), pos.getZ(), Heightmap.Types.MOTION_BLOCKING), pos.getZ());
+        return new BlockPos(pos.getX(), mcc$topOrNone(surfaceModern(pos.getX(), pos.getZ(), Heightmap.Types.MOTION_BLOCKING)), pos.getZ());
+    }
+
+    /** A modern surface height as legacy code sees it, or 1.12's -1 for a column without such a block (the End's void); getHeight answers 0 there. */
+    private int mcc$topOrNone(int modern) {
+        return acc() != null && modern <= acc().getMinBuildHeight() ? org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : modern - SHIFT.get()[0];
     }
 
     public IBlockState getGroundAboveSeaLevel(BlockPos pos) {
@@ -2685,6 +2690,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getSeaLevel() {
         return seaLevel;
+    }
+
+    /**
+     * 1.12's sea level was 63 in the Nether (whose lava stood at half of it) and in the End as well. The modern generators of those two answer
+     * 32 and 0: a generator that builds at the sea level built at the bottom of the End's void (#307).
+     */
+    private static int mcc$seaLevelOf(Level level) {
+        return level.dimension() == Level.NETHER || level.dimension() == Level.END ? 63 : level.getSeaLevel();
     }
 
     public void setSeaLevel(int seaLevel) {

@@ -13,6 +13,13 @@ instance of the class the legacy game passed there (`ChunkProviderHell`/`ChunkGe
 `...Generate`/`...Overworld` or `...Flat` in the overworld; a do-nothing stand-in, `GeneratorProviders1710`/`1122`), because many mods
 split the dimensions with `instanceof` and let the overworld be the default branch.
 
+**Void columns (the End).** A generator sees what the old games showed: air below y=0, `getHeightValue`/`getHeight` 0, `getTopSolidOrLiquidBlock` and
+`getPrecipitationHeight` -1, and in 1.12.2 a sea level of 63 in the End and the Nether. (A running world answers one bedrock layer under its lowest
+block, which ends unbounded downward scans; for generators that layer is 256 blocks deeper, `core/worldgen/WorldFloor`, because "is the block under the
+surface solid" had to say no in the void, #307.) The End gets the populate and ore events but no `DecorateBiomeEvent`, as its decorator posted none.
+Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
+powers of two.
+
 The world's own generator, `WorldServer.theChunkProviderServer.currentChunkProvider` (1.7.10), is the mod's chunk provider in a legacy
 mod dimension. In every other server world it is created on first read: an instance of the same vanilla class, backed by the level's
 modern `ChunkGenerator` (`ModernTerrain1710`). Mods use it to regenerate or inspect a chunk's original terrain. Its `provideChunk`
