@@ -43,11 +43,12 @@ replaced vanilla classes cannot be merged into a modern game. Libraries (ModLoad
 | Release | jars | links | unresolved | skipped | not a hosted mod |
 |---|---|---|---|---|---|
 | 1.1 | 55 | 30 | 1 | 10 | 14 |
-| 1.0 | 59 | 29 | 4 | 11 | 15 |
+| 1.0 | 59 | 32 | 1 | 11 | 15 |
 
-"Skipped" is another build of the same mod (client plus server) or an unreadable archive; "not a hosted mod" is API distributions, game patches and libraries. The unresolved jars
-name classes that are not in the layer or the folder: BlockHelper (1.0 and 1.1) and Logistics Pipes want another BuildCraft, Equivalent Exchange 5.7.3 carries three stale classes of an older
-build of itself, and BuildCraft Core 2.1.1 is a Beta 1.7.3 build filed under 1.0 (53 percent fits 1.0; its four sister modules are recognised as Beta). "Links" means every reference resolves, not that the mod works.
+"Skipped" is another build of the same mod (client plus server) or an unreadable archive; "not a hosted mod" is API distributions, game patches and libraries. The unresolved jar is
+BlockHelper in both, which wants another BuildCraft. The five BuildCraft 2.1.1 modules filed under 1.0 are Beta 1.7.3 builds and are taken as Beta (counted in the 32): a jar in a version
+folder that fits Beta at 90 percent or more, and 15 points better than the folder's release, is Beta. Classes of an older build of a mod that nothing in the jar uses (Equivalent Exchange 5.7.3
+has two, compiled for another Minecraft release) are left out with a report note. "Links" means every reference resolves, not that the mod works.
 
 ## Server runs
 
