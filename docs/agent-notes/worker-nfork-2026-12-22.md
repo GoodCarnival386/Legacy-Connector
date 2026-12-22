@@ -41,16 +41,24 @@ One implementation kept per defect:
 - `CoremodScanNotes`: the fork's two second host check with our `missing()`.
 - #707, #720, #667, #706, #714, #703: batch17's version.
 
-Added: the face culling hook mixins apply only with a hooking coremod (`LegacyMixinPlugin.ONLY_WITH_HOOK`); a 1.19.2 `TagAppender` constructor row (old
-signature from memory, not checked against a jar); 1.12.2 class `@ObjectHolder` fills only public static finals, as f26265c757 does for 1.7.10.
+Added: the face culling hook mixins apply only with a hooking coremod (`LegacyMixinPlugin.ONLY_WITH_HOOK`); a 1.19.2 `TagAppender` constructor row; 1.12.2 class `@ObjectHolder` fills only public static finals, as f26265c757 does for 1.7.10.
 
-Small, left:
-- `ItemStackWaitingEnchantmentsMixin` runs at every `ItemStack.copy()`: one volatile read, but once a mod wrote an enchantment without a world the flag stays
-  on and each copy of a stack with changed components looks at its custom data.
-- `PlacedData1122.Block.id()` makes a block entity per read or write.
+## Round 3: open points of round 2, on batch18
 
-Other versions, open: vanilla ore dictionary names (eb97fb8b6e) and the 3x3 grid of custom recipes (2a5c30985a) for 1.12.2 not checked; Beta break speed
-already starts from the changed speed.
+Not compiled, not run.
+
+- Ore names 1.12.2, compared entry by entry with the bytecode of Forge 14.23.5.2859: added `wool<Colour>`, red sandstone, ender and trapped chest under
+  `chest`; removed what Forge does not have: glowstone dust as `glowstone` (one dust counted as a block in ore recipes), `glass`, `clay`, `bookshelf`;
+  `blockQuartz` is the plain block only. Not removed: entries with any damage where Forge names damage 0 (blocks without subtypes).
+- 3x3 grid of custom recipes: 1.12.2 not affected, `LegacyRecipes1122.grid` is at least 3 wide and tries each offset.
+- Dyed armour icon: 1.9 to 1.12.2 not affected (mods register their own handler); 1.8.9 was: armour that inherits `getColorFromItemStack` is now tinted.
+- `TagAppender`: constructor `(TagBuilder, Registry, String)` confirmed by Forge 43.3.0's own patch of `TagsProvider`. No local 1.19.2 mod uses the class
+  (two jars), so no mod bytecode was seen.
+- `@ObjectHolder` on a class: Forge 1.8.9, 1.10.2 and 1.12.2 all test public, static and final, and skip annotated fields. Scan of 1671 local 1.12.2 jars:
+  307 holder classes in 154 jars, 46 with other object statics (766 fields, 709 public non-final); Forge leaves those to the mod too.
+- `PlacedData1122.Block.id` is remembered per block. `EnchantmentLists.copied` asks for the list keys first; the flag itself stays on.
+
+Beta break speed already starts from the changed speed.
 
 ## Server checks owed
 
