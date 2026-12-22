@@ -68,11 +68,13 @@ public final class Stacks1122 {
                 && (backing != null || stack.mcc$bookBaseline != null)
                 && WrittenBooks1122.missingRequiredField(tag == null ? null : tag.mcc$modern()))
             out.remove(DataComponents.WRITTEN_BOOK_CONTENT);
-        if (modern == net.minecraft.world.item.Items.ENCHANTED_BOOK && tag != null)
-            StoredEnchantments1122.toModern(tag.mcc$modern(), out);
+        if (modern == net.minecraft.world.item.Items.ENCHANTED_BOOK && tag != null) {
+            if (StoredEnchantments1122.toModern(tag.mcc$modern(), out)) StoredEnchantments1122.dropExpressed(out);
+        }
         // what 1.12 code enchanted (loot, trades, mob gear, rewards): the modern enchantments, so they glint and work
-        else if (tag != null && tag.mcc$modern().contains("ench", 9))
-            StoredEnchantments1122.enchToModern(tag.mcc$modern(), out);
+        else if (tag != null && tag.mcc$modern().contains("ench", 9)) {
+            if (StoredEnchantments1122.enchToModern(tag.mcc$modern(), out)) StoredEnchantments1122.dropExpressed(out);
+        }
         if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
         if (item.mcc$vanillaModern != null) out = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.getMetadata());
         for (Hook hook : HOOKS) out = hook.toModern(stack, out);

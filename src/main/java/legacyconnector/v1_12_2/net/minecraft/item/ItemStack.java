@@ -163,7 +163,13 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             var stored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b));
             var current = stackTagCompound == null ? null : stackTagCompound.mcc$modern();
             if ((dataChanged || !java.util.Objects.equals(stored, mcc$seenStored)) && java.util.Objects.equals(current, mcc$seenTag)) {
-                var merged = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.mergeFromModern(b, current);
+                // from the list in the custom data, not the one shown so far: what the game took away since is gone
+                String key = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
+                var waiting = data == null ? null : data.copyTag().get(key);
+                var base = current == null ? new net.minecraft.nbt.CompoundTag() : current.copy();
+                if (waiting != null) base.put(key, waiting);
+                else base.remove(key);
+                var merged = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.mergeFromModern(b, base);
                 stackTagCompound = merged == null || merged.isEmpty() ? null : new NBTTagCompound(merged);
                 mcc$seenTag = merged == null || merged.isEmpty() ? null : merged.copy();
                 mcc$seenStored = stored;
@@ -199,6 +205,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 String key = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
                 if (!pending.contains(key, 9)) pending.put(key, new net.minecraft.nbt.ListTag());
                 mcc$storedPending = !org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.anyToModern(pending, b);
+                if (!mcc$storedPending) {
+                    org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.dropExpressed(b);
+                    mcc$seenData = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                }
                 mcc$seenStored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b));
             }
             return;
@@ -218,6 +228,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 if (mine == null) merged.remove(k);
                 else merged.put(k, mine.copy());
             }
+            // the enchantments are in their component, not in the data: the list stays as this view has it
+            String key = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
+            if (now != null && now.contains(key)) merged.put(key, now.get(key).copy());
+            else merged.remove(key);
             now = merged.isEmpty() ? null : merged;
             // in place: legacy code keeps the tag object it got from getTagCompound and goes on editing it
             if (stackTagCompound == null) {
@@ -260,8 +274,9 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 now.put(enchKey, new net.minecraft.nbt.ListTag());
             }
             mcc$storedPending = !org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.anyToModern(now, b);
+            mcc$seenStored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b)); // a change by the game that this write did not touch is still read
         }
-        mcc$seenStored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b));
+        if (!mcc$storedPending) org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.dropExpressed(b);
         if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.WrittenBooks1122.sameFields(before, now))
             mcc$seenBook = b.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
         mcc$seenData = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
