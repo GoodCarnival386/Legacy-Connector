@@ -9,7 +9,7 @@ net/minecraft/world/entity/global/LightningBolt	net/minecraft/world/entity/Light
 net/minecraft/world/item/BlockPlaceContext	net/minecraft/world/item/context/BlockPlaceContext	gen
 net/minecraft/world/item/DirectionalPlaceContext	net/minecraft/world/item/context/DirectionalPlaceContext	gen
 net/minecraft/world/item/DirectionalPlaceContext$1	net/minecraft/world/item/context/DirectionalPlaceContext$1	gen
-net/minecraft/world/item/ItemPropertyFunction	net/minecraft/client/renderer/item/ItemPropertyFunction	gen
+net/minecraft/world/item/ItemPropertyFunction	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyItemProperty1152	hand
 net/minecraft/world/item/UseOnContext	net/minecraft/world/item/context/UseOnContext	gen
 net/minecraft/world/level/PortalForcer	net/minecraft/world/level/portal/PortalForcer	gen
 net/minecraft/world/level/biome/BiomeDefaultFeatures	net/minecraft/data/worldgen/BiomeDefaultFeatures	gen
@@ -58,3 +58,21 @@ net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Ser
 net/minecraft/world/level/storage/LevelStorage	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelStorage1152	hand
 # 1.15's SitGoal (1.16 SitWhenOrderedToGoal): a stand-in whose wantToSit sets the mob's order
 net/minecraft/world/entity/ai/goal/SitGoal	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySitGoal1152	hand
+# 1.15's Block.OffsetType (1.16 moved it to BlockBehaviour)
+net/minecraft/world/level/block/Block$OffsetType	net/minecraft/world/level/block/state/BlockBehaviour$OffsetType	hand
+# 1.15's decorator configurations 1.16 removed: stand-ins read by LegacyDecorator1152
+net/minecraft/world/level/levelgen/feature/configurations/CountRangeDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCountRange1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/ChanceRangeDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyChanceRange1152	hand
+net/minecraft/world/level/levelgen/placement/FrequencyDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyFrequency1152	hand
+net/minecraft/world/level/levelgen/placement/FrequencyChanceDecoratorConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyFrequencyChance1152	hand
+# 1.15's ore filler enum: 1.16 takes a rule test where it took one of these
+net/minecraft/world/level/levelgen/feature/configurations/OreConfiguration$Predicates	net/minecraft/world/level/levelgen/structure/templatesystem/RuleTest	hand
+net/minecraft/world/level/block/LogBlock	net/minecraft/world/level/block/RotatedPillarBlock	hand
+net/minecraft/world/entity/monster/PigZombie	net/minecraft/world/entity/monster/ZombifiedPiglin	hand
+net/minecraft/commands/arguments/DimensionTypeArgument	net/minecraft/commands/arguments/DimensionArgument	hand
+net/minecraft/client/resources/UnopenedResourcePack	net/minecraft/server/packs/repository/Pack	hand
+net/minecraft/server/packs/repository/UnopenedPack$Position	net/minecraft/server/packs/repository/Pack$Position	hand
+net/minecraft/server/packs/repository/UnopenedPack$UnopenedPackConstructor	net/minecraft/server/packs/repository/Pack$PackConstructor	hand
+net/minecraft/server/packs/AbstractResourcePack	net/minecraft/server/packs/AbstractPackResources	hand
+net/minecraft/server/packs/FileResourcePack	net/minecraft/server/packs/FilePackResources	hand
+net/minecraft/server/packs/FolderResourcePack	net/minecraft/server/packs/FolderPackResources	hand

@@ -226,4 +226,96 @@ public final class Misc1152 {
     public static void setProjectileOwner(net.minecraft.world.entity.projectile.AbstractHurtingProjectile projectile, net.minecraft.world.entity.LivingEntity owner) {
         projectile.setOwner(owner);
     }
+
+    /** 1.15's {@code configuredFeature.place(world, generator, random, pos)}: the 1.21.1 placement into the generation level, with the caller's random. */
+    public static boolean placeConfigured(net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> feature, net.minecraft.world.level.LevelAccessor level,
+                                          net.minecraft.world.level.chunk.ChunkGenerator generator, java.util.Random random, net.minecraft.core.BlockPos pos) {
+        return feature.place(genLevel(level), generator, org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random), pos);
+    }
+
+    /** 1.15's {@code feature.place(world, generator, random, pos, config)} called on another feature: its 1.21.1 placement (the mod's own method through the bridges). */
+    @SuppressWarnings({"rawtypes"})
+    public static boolean placeFeature(net.minecraft.world.level.levelgen.feature.Feature feature, net.minecraft.world.level.LevelAccessor level,
+                                       net.minecraft.world.level.chunk.ChunkGenerator generator, java.util.Random random, net.minecraft.core.BlockPos pos,
+                                       net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration config) {
+        return org.kylepitcock.legacyconnector.v1_16_5.world.Generators1165.placeFeature(feature, genLevel(level), generator, random, pos, config);
+    }
+
+    // ------------------------------------------------------------------ level data: one class in 1.15; its server part is ServerLevelData since 1.16
+
+    private static net.minecraft.world.level.storage.ServerLevelData server(net.minecraft.world.level.storage.LevelData data) {
+        return data instanceof net.minecraft.world.level.storage.ServerLevelData s ? s : null;
+    }
+
+    public static void setRainTime(net.minecraft.world.level.storage.LevelData data, int ticks) {
+        if (server(data) != null) server(data).setRainTime(ticks);
+    }
+
+    public static int getRainTime(net.minecraft.world.level.storage.LevelData data) {
+        return server(data) == null ? 0 : server(data).getRainTime();
+    }
+
+    public static void setThundering(net.minecraft.world.level.storage.LevelData data, boolean thundering) {
+        if (server(data) != null) server(data).setThundering(thundering);
+    }
+
+    public static void setThunderTime(net.minecraft.world.level.storage.LevelData data, int ticks) {
+        if (server(data) != null) server(data).setThunderTime(ticks);
+    }
+
+    public static int getThunderTime(net.minecraft.world.level.storage.LevelData data) {
+        return server(data) == null ? 0 : server(data).getThunderTime();
+    }
+
+    public static void setClearWeatherTime(net.minecraft.world.level.storage.LevelData data, int ticks) {
+        if (server(data) != null) server(data).setClearWeatherTime(ticks);
+    }
+
+    /** 1.15's {@code levelData.getGameType()}; a client's level data has none since 1.16, the integrated server's default answers. */
+    public static net.minecraft.world.level.GameType getGameType(net.minecraft.world.level.storage.LevelData data) {
+        if (server(data) != null) return server(data).getGameType();
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? net.minecraft.world.level.GameType.DEFAULT_MODE : server.getDefaultGameType();
+    }
+
+    public static boolean getAllowCommands(net.minecraft.world.level.storage.LevelData data) {
+        return server(data) != null && server(data).isAllowCommands();
+    }
+
+    /** 1.15's {@code levelData.getSeed()} and {@code chunkGenerator.getSeed()}: the running server's world seed (0 without one). */
+    public static long worldSeed(Object holder) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? 0L : server.getWorldData().worldGenOptions().seed();
+    }
+
+    /**
+     * 1.15's {@code BlockEntity.loadStatic(tag)}: the block entity of the tag's id and position. 1.16 also takes the block state; the first block the type
+     * accepts stands in for it (the caller places the block entity with the real one).
+     */
+    public static net.minecraft.world.level.block.entity.BlockEntity loadBlockEntityStatic(net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("id"));
+        net.minecraft.world.level.block.entity.BlockEntityType<?> type = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id);
+        if (type == null) return null;
+        for (net.minecraft.world.level.block.Block block : type.getValidBlocks()) {
+            return org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockEntity1165.loadStatic(block.defaultBlockState(), tag);
+        }
+        return null;
+    }
+
+    /** 1.15's {@code new DiskConfiguration(state, radius, halfHeight, targets)}: the radius was drawn as {@code nextInt(radius - 2) + 2}. */
+    public static net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration disk(net.minecraft.world.level.block.state.BlockState state, int radius,
+                                                                                                    int halfHeight, java.util.List<net.minecraft.world.level.block.state.BlockState> targets) {
+        return org.kylepitcock.legacyconnector.v1_16_5.world.FeatureConfigs1165.disk(state,
+                net.minecraft.util.valueproviders.UniformInt.of(2, Math.max(2, Math.min(8, radius - 1))), halfHeight, targets);
+    }
+
+    /** Forge 31's {@code BannerPattern.create(enumName, fileName, hashName, item)}: the pattern in 1.16.5's form (without 1.15's crafting item). */
+    public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, net.minecraft.world.item.ItemStack item) {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.BannerData1165.create(enumName, fileName, hashName);
+    }
+
+    /** Forge 31's {@code dyeColor.getTag()}. */
+    public static org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<net.minecraft.world.item.Item> dyeTag(net.minecraft.world.item.DyeColor color) {
+        return org.kylepitcock.legacyconnector.v1_16_5.migrate.Misc1165.dyeTag(color);
+    }
 }
