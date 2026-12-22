@@ -73,6 +73,32 @@ class FailureAttribution1201Test {
         assertFalse(FailureAttribution1201.lookupFailedInNativeMod(raisedAt(new AbstractMethodError("x"), iris, legacy)));
     }
 
+    /** One item that became a stand-in on a dedicated server: the message names it, and speaks of the next launch only when the quarantine list is on. */
+    @Test
+    void aStandInIsNamedAndTheNextLaunchOnlyWithQuarantine() {
+        String entry = FailureAttribution1201.standInEntry("Legacy Connector: minecraft:item entry amod:helmet " + FailureAttribution1201.STAND_IN + ": x");
+        assertEquals("item amod:helmet", entry);
+        assertNull(FailureAttribution1201.standInEntry("Failed to start the minecraft server"));
+        assertNull(FailureAttribution1201.standInEntry(null));
+        String off = FailureAttribution1201.clientClassMessage("1.20.1", "amod", entry, "loading it needs the client class a.B", false);
+        String on = FailureAttribution1201.clientClassMessage("1.20.1", "amod", entry, "loading it needs the client class a.B", true);
+        assertTrue(off.contains("item amod:helmet") && on.contains("item amod:helmet"));
+        assertFalse(off.contains("next launch") || off.contains("client-only") || off.contains("quarantine"), off);
+        assertTrue(on.contains("quarantine.enabled is on") && on.contains("next launch"), on);
+        // a mod that failed as a whole: no entry to name, the same rule for the next launch
+        assertFalse(FailureAttribution1201.clientClassMessage("1.20.1", "amod", null, "r", false).contains("next launch"));
+        assertTrue(FailureAttribution1201.clientClassMessage("1.20.1", "amod", null, "r", true).contains("next launch"));
+    }
+
+    @Test
+    void aMissingApiSpeaksOfTheNextLaunchOnlyWithQuarantine() {
+        String off = FailureAttribution1201.cannotRunMessage("1.20.1", "amod", "missing class a.B", "loading", "c", false);
+        String on = FailureAttribution1201.cannotRunMessage("1.20.1", "amod", "missing class a.B", "loading", "c", true);
+        assertTrue(off.startsWith("Legacy 1.20.1 mod 'amod' cannot run here: missing class a.B during loading (c)."), off);
+        assertFalse(off.contains("next launch"), off);
+        assertTrue(on.contains("quarantine.enabled is on") && on.contains("next launch"), on);
+    }
+
     @Test
     void noTranslatedModOnTheStackBlamesNobody() {
         // frames of this test run on the app class loader, not FML's TRANSFORMER: no mod is named (a native mod is not either, see ModOwners1201)
