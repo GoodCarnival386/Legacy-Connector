@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.compat.jdk;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -82,7 +83,18 @@ class LegacyDeserializationLimitsTest {
         writer.start();
         writer.join();
         byte[] deep = out[0];
-        assertThrows(InvalidClassException.class, () -> read(deep));
+        // and to read it: the filter's limit is asked here, not how deep the test thread's stack is
+        Throwable[] refused = new Throwable[1];
+        Thread reader = new Thread(null, () -> {
+            try {
+                read(deep);
+            } catch (Throwable t) {
+                refused[0] = t;
+            }
+        }, "reader", 64L << 20);
+        reader.start();
+        reader.join();
+        assertInstanceOf(InvalidClassException.class, refused[0]);
     }
 
     @Test

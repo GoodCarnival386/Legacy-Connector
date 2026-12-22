@@ -419,7 +419,8 @@ public final class SecondWorldView {
 
     /** The game's section at the block origin {@code (x, y, z)}, or null when that place is outside the game's section grid now. */
     public static net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection gameSectionAt(int x, int y, int z) {
-        var lr = Minecraft.getInstance().levelRenderer;
+        var mc = Minecraft.getInstance();
+        var lr = mc == null ? null : mc.levelRenderer;
         if (lr == null || lr.viewArea == null) return null;
         var section = lr.viewArea.getRenderSectionAt(new net.minecraft.core.BlockPos(x, y, z));
         if (section == null) return null;

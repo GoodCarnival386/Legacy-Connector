@@ -37,6 +37,7 @@ class ServerLinkage1201Test {
             "CuriosHumanoidRender", // Curios ICurioRenderer.HumanoidRender (client API)
             "LegacyBookAccess", // BookViewScreen.BookAccess (client screen API)
             "LegacyBookAccess$Wrapped",
+            "LegacyLoomScreen1201", // LoomScreen field (a mixin shadow of a client screen)
             "LegacyMultipartBuilder", // MultipartModelData.Builder (client model data)
             "LegacySkins", // SkinManager calls (client skin API)
             "LegacySearchRegistry"); // client SearchRegistry
