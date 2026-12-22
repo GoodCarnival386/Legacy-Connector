@@ -45,6 +45,17 @@ public final class Shared1152 {
         return context.level();
     }
 
+    /** The shade of a face in a mod's own level view (1.16 asked the view; before, the renderer used these values for every level). */
+    public static float shade(Object view, net.minecraft.core.Direction face, boolean shaded) {
+        if (!shaded) return 1.0F;
+        return switch (face) {
+            case DOWN -> 0.5F;
+            case UP -> 1.0F;
+            case NORTH, SOUTH -> 0.8F;
+            case WEST, EAST -> 0.6F;
+        };
+    }
+
     /** {@code Mth.colorMultiply(a, b)}: the product of two RGB colours, channel by channel. */
     public static int colorMultiply(int a, int b) {
         int red = (int) ((float) (a >> 16 & 255) * (float) (b >> 16 & 255) / 255.0F);
