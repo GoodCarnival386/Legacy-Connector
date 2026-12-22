@@ -13,6 +13,7 @@ import org.kylepitcock.legacyconnector.core.EnchantmentCalls;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.EnchantmentGetters1122;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.Enchantments1122;
+import org.kylepitcock.legacyconnector.v1_20_1.EnchantmentQueries1201;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantmentViews;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.Enchantments1710;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,10 +36,11 @@ public abstract class EnchantmentHelperLegacyCallbacksMixin {
         return total + LegacyEnchantmentViews.ownProtection(entity, source);
     }
 
-    /** The levels 1.12.2 mods' hooks on the enchantment getters give ({@code EnchantmentGetters1122}); nothing without such a hook. */
+    /** The levels mods' hooks on the old enchantment getters give ({@code EnchantmentGetters1122}, {@code EnchantmentQueries1201}); nothing without one. */
     @ModifyReturnValue(method = "getEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/entity/LivingEntity;)I", at = @At("RETURN"), require = 0)
     private static int legacyconnector$hookedLevel(int level, Holder<Enchantment> enchantment, LivingEntity entity) {
-        return LegacyMods.hasFamily("1.12.2") ? EnchantmentGetters1122.level(enchantment, entity, level) : level;
+        if (LegacyMods.hasFamily("1.12.2")) level = EnchantmentGetters1122.level(enchantment, entity, level);
+        return EnchantmentQueries1201.looting(enchantment, entity, level);
     }
 
     @ModifyReturnValue(method = "getFishingTimeReduction", at = @At("RETURN"), require = 0)

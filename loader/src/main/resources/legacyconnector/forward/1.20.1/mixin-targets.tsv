@@ -178,6 +178,10 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Ljava/util/function/C
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static	private source=public
 # 1.20.1 EnchantmentHelper.hasAquaAffinity(entity): asked by Player.getDigSpeed underwater (PlayerAquaAffinityLegacy1201Mixin)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	static	private source=public
+# asked where 1.20.1 did when a mod hooks them (EnchantmentQueries1201): the killer's looting, the sweep's share of a hit, the sneaking speed
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	getMobLooting	(Lnet/minecraft/world/entity/LivingEntity;)I	static	private source=public
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	getSweepingDamageRatio	(Lnet/minecraft/world/entity/LivingEntity;)F	static	private source=public
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	getSneakingSpeedBonus	(Lnet/minecraft/world/entity/LivingEntity;)F	static	private source=public
 # methods 1.20.1's classes declared that 1.21.1 only inherits (Mixin injects only into declared methods): the layer's mixins put them back, most as a
 # plain call of the inherited one. Swords and shears: getDestroySpeed, isCorrectToolForDrops (ToolMethodsLegacy1201Mixin); DiggerItem.isCorrectToolForDrops
 # with its getTier() call (DiggerItemTierLegacy1201Mixin). Put-backs whose body differs from 1.21.1's (Sheep, DiggerItem, the book items' useOn,

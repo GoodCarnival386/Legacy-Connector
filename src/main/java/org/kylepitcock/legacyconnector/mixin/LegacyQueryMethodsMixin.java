@@ -4,6 +4,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import org.kylepitcock.legacyconnector.v1_20_1.EnchantmentQueries1201;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
@@ -25,5 +26,21 @@ public abstract class LegacyQueryMethodsMixin {
     private static boolean hasAquaAffinity(LivingEntity entity) {
         AttributeInstance attribute = entity.getAttribute(Attributes.SUBMERGED_MINING_SPEED);
         return attribute != null && attribute.getValue() >= 1.0;
+    }
+
+    /** 1.20.1's {@code EnchantmentHelper.getMobLooting(LivingEntity)}: the looting level of a killer ({@code EnchantmentQueries1201} asks these three). */
+    private static int getMobLooting(LivingEntity entity) {
+        return EnchantmentQueries1201.plainLooting(entity);
+    }
+
+    /** 1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(LivingEntity)}: 1.21.1's attribute of that name. */
+    private static float getSweepingDamageRatio(LivingEntity entity) {
+        AttributeInstance attribute = entity.getAttribute(Attributes.SWEEPING_DAMAGE_RATIO);
+        return attribute == null ? 0.0F : (float) attribute.getValue();
+    }
+
+    /** 1.20.1's {@code EnchantmentHelper.getSneakingSpeedBonus(LivingEntity)}: what 1.21.1's sneaking speed attribute has beyond its base. */
+    private static float getSneakingSpeedBonus(LivingEntity entity) {
+        return EnchantmentQueries1201.plainSneaking(entity);
     }
 }

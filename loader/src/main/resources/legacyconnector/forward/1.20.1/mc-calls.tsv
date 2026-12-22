@@ -408,6 +408,7 @@ net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Ln
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity
 net/minecraft/world/item/enchantment/EnchantmentHelper	getBlockEfficiency	(Lnet/minecraft/world/entity/LivingEntity;)I	MiddleCompat	getBlockEfficiency
 net/minecraft/world/item/enchantment/EnchantmentHelper	getSweepingDamageRatio	(Lnet/minecraft/world/entity/LivingEntity;)F	MiddleCompat	getSweepingDamageRatio
+net/minecraft/world/item/enchantment/EnchantmentHelper	getSneakingSpeedBonus	(Lnet/minecraft/world/entity/LivingEntity;)F	MiddleCompat	getSneakingSpeedBonus
 net/minecraft/world/item/enchantment/EnchantmentHelper	getLoyalty	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getLoyalty
 net/minecraft/world/item/enchantment/EnchantmentHelper	getFishingLuckBonus	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getFishingLuckBonus
 net/minecraft/world/item/enchantment/EnchantmentHelper	getFishingSpeedBonus	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getFishingSpeedBonus
