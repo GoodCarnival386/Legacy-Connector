@@ -429,15 +429,18 @@ public final class Round6Compat {
         return false;
     }
 
-    private static final net.minecraft.util.StringRepresentable.EnumCodec<net.minecraft.core.Direction> DIRECTION_CODEC =
-            new net.minecraft.util.StringRepresentable.EnumCodec<>(net.minecraft.core.Direction.values(), name -> net.minecraft.core.Direction.byName(name == null ? null : name.toLowerCase(java.util.Locale.ROOT)));
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class DirectionCodec {
+        static final net.minecraft.util.StringRepresentable.EnumCodec<net.minecraft.core.Direction> DIRECTION_CODEC =
+                new net.minecraft.util.StringRepresentable.EnumCodec<>(net.minecraft.core.Direction.values(), name -> net.minecraft.core.Direction.byName(name == null ? null : name.toLowerCase(java.util.Locale.ROOT)));
+    }
 
     /**
      * {@code Direction.CODEC} as 1.20.1 data used it: the pack files of legacy mods name directions in capitals ({@code "direction": "DOWN"}), which
      * 1.21.1's enum codec rejects, and one bad file stops the whole registry load. Reads either case; writes the usual lower case.
      */
     public static net.minecraft.util.StringRepresentable.EnumCodec<net.minecraft.core.Direction> directionCodec() {
-        return DIRECTION_CODEC;
+        return DirectionCodec.DIRECTION_CODEC;
     }
 
     /**

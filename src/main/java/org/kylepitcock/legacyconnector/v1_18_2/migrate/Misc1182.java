@@ -255,4 +255,38 @@ public final class Misc1182 {
     public static net.minecraft.world.level.biome.BiomeSource runtimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator) {
         return generator.getBiomeSource();
     }
+
+    /**
+     * A write of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource} (BYG puts its own source into the vanilla Nether and End generators, through both
+     * fields): 1.19 merged the two, so the write sets the one biome source the generator uses (the mod usually set that one already). 1.21.1 builds the
+     * generator's feature index ({@code featuresPerStep}) from the biome source it was CONSTRUCTED with, so a swapped source's own biomes had no index for
+     * their features and decoration failed ("Index -1", every chunk of the dimension): the index is rebuilt from the new source, as 1.18 built it after
+     * the swap.
+     */
+    public static void setRuntimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.biome.BiomeSource source) {
+        Class<?> cg = net.minecraft.world.level.chunk.ChunkGenerator.class;
+        try {
+            if (generator.getBiomeSource() != source) {
+                java.lang.reflect.Field f = cg.getDeclaredField("biomeSource");
+                f.setAccessible(true);
+                f.set(generator, source);
+            }
+            java.lang.reflect.Field getterField = cg.getDeclaredField("generationSettingsGetter");
+            getterField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            Function<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>, net.minecraft.world.level.biome.BiomeGenerationSettings> getter =
+                    (Function<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>, net.minecraft.world.level.biome.BiomeGenerationSettings>) getterField.get(generator);
+            java.lang.reflect.Field steps = cg.getDeclaredField("featuresPerStep");
+            steps.setAccessible(true);
+            steps.set(generator, net.neoforged.neoforge.common.util.Lazy.of(() -> net.minecraft.world.level.biome.FeatureSorter.buildFeaturesPerStep(
+                    java.util.List.copyOf(source.possibleBiomes()), biome -> getter.apply(biome).features(), true)));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").warn("Could not set the biome source of {}: {}", generator, e.toString());
+        }
+    }
+
+    /** A read of 1.18.2's {@code BiomeSource.possibleBiomes} (a set then; 1.21.1 keeps a memoised supplier behind {@code possibleBiomes()}). */
+    public static java.util.Set<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes(net.minecraft.world.level.biome.BiomeSource source) {
+        return source.possibleBiomes();
+    }
 }

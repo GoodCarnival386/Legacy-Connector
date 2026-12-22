@@ -261,6 +261,8 @@ public final class CraftingHelper {
     }
 
     public static ResourceLocation getID(IIngredientSerializer<?> serializer) {
+        // Forge's nested Serializer of its own ingredient (PartialNBTIngredient.Serializer.INSTANCE): the id of the serializer it answers through
+        if (serializer instanceof ForwardingIngredientSerializer<?> f) serializer = f.delegate();
         for (var e : INGREDIENTS.entrySet()) if (e.getValue() == serializer) return e.getKey();
         return null;
     }
@@ -331,6 +333,33 @@ public final class CraftingHelper {
         IConditionSerializer s = CONDITIONS.get(id);
         if (s == null) throw new IllegalStateException("No condition serializer registered for " + id);
         return conditionCodec(s);
+    }
+
+    private static final ClassValue<java.lang.reflect.Method> CONDITION_ID = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            try {
+                java.lang.reflect.Method m = type.getMethod("getID");
+                return ResourceLocation.class.isAssignableFrom(m.getReturnType()) ? m : null;
+            } catch (NoSuchMethodException e) {
+                return null;
+            }
+        }
+    };
+
+    /**
+     * {@code codec()} of a 1.20.1 condition whose class leaves {@code getID()} to its subclasses (an abstract condition base: 1.20.1's {@code ICondition}
+     * declared it, 1.21.1's has none, so the class cannot call it by name): the id comes from the condition's own class, as Forge's virtual call did.
+     */
+    @SuppressWarnings("rawtypes")
+    public static com.mojang.serialization.MapCodec conditionCodecOfCondition(Object condition) {
+        java.lang.reflect.Method getId = CONDITION_ID.get(condition.getClass());
+        if (getId == null) throw new IllegalStateException("Condition " + condition.getClass().getName() + " has no getID()");
+        try {
+            return conditionCodecOf((ResourceLocation) getId.invoke(condition));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Condition " + condition.getClass().getName() + ": getID() failed", e.getCause() != null ? e.getCause() : e);
+        }
     }
 
     /** {@code getItem(name, disallowsAirInRecipe)}: the item of a recipe's item name; an unknown name (or air, when not allowed) is a syntax error. */

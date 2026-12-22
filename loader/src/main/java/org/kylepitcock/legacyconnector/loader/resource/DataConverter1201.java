@@ -70,10 +70,15 @@ public final class DataConverter1201 {
     private static final Map<String, String> PLURAL_DIRS = Map.of(
             "recipes", "recipe", "loot_tables", "loot_table", "advancements", "advancement", "structures", "structure",
             "functions", "function", "item_modifiers", "item_modifier", "predicates", "predicate");
-    /** {@code data/<ns>/tags/<type>/}: the registries that were pluralised before 1.21 (newer ones were singular already). */
+    /**
+     * {@code data/<ns>/tags/<type>/}: the registries that were pluralised before 1.21 (newer ones were singular already), and the folders Forge 36
+     * (1.16.5) gave three vanilla registries with {@code RegistryBuilder.tagFolder} in {@code GameData.init} (potions, enchantments, tile entity
+     * types). From 1.18 on a vanilla registry's tag folder is its own path ({@code TagManager.getTagDir}: {@code tags/block_entity_type}), so those
+     * names only ever meant Forge 36's folders.
+     */
     private static final Map<String, String> PLURAL_TAGS = Map.of(
             "blocks", "block", "items", "item", "fluids", "fluid", "entity_types", "entity_type", "game_events", "game_event",
-            "functions", "function");
+            "functions", "function", "tile_entity_types", "block_entity_type", "potions", "potion", "enchantments", "enchantment");
     /** Ids that were renamed between 1.20.1 and 1.21.1 and appear in data (JSON data is not run through the data fixers). */
     private static final Map<String, String> RENAMED_IDS = Map.of(
             "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute",

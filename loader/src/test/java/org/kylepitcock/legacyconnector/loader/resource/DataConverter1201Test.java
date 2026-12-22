@@ -86,6 +86,10 @@ class DataConverter1201Test {
         assertEquals("data/m/structure/house.nbt", DataConverter1201.mapPath("data/m/structures/house.nbt"));
         assertEquals("data/m/tags/block/ores.json", DataConverter1201.mapPath("data/m/tags/blocks/ores.json"));
         assertEquals("data/m/tags/entity_type/x.json", DataConverter1201.mapPath("data/m/tags/entity_types/x.json"));
+        // Forge 36's own tag folders of three vanilla registries
+        assertEquals("data/m/tags/block_entity_type/x.json", DataConverter1201.mapPath("data/m/tags/tile_entity_types/x.json"));
+        assertEquals("data/m/tags/potion/x.json", DataConverter1201.mapPath("data/m/tags/potions/x.json"));
+        assertEquals("data/m/tags/enchantment/x.json", DataConverter1201.mapPath("data/m/tags/enchantments/x.json"));
         assertEquals("data/m/tags/worldgen/biome/x.json", DataConverter1201.mapPath("data/m/tags/worldgen/biome/x.json"));
         assertEquals("data/m/worldgen/biome/x.json", DataConverter1201.mapPath("data/m/worldgen/biome/x.json"));
         assertEquals("assets/m/models/block/x.json", DataConverter1201.mapPath("assets/m/models/block/x.json"));

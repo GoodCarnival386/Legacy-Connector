@@ -81,7 +81,7 @@ public final class ClassPreloader {
         int before = names.size();
         if (server) {
             names.removeIf(ClassPreloader::clientPackage);
-            ClientTypes client = new ClientTypes(headers);
+            ClientTypes client = new ClientTypes(headers).readingParentsFrom(loader);
             names.removeIf(n -> client.reaches(n.replace('.', '/')));
         } else {
             ClientTypes serverOnly = ClientTypes.serverOnly(headers);
@@ -172,6 +172,8 @@ public final class ClassPreloader {
         private final java.util.Map<String, String[]> headers;
         private final java.util.function.Predicate<String> otherSide;
         private final java.util.Map<String, Boolean> known = new java.util.HashMap<>();
+        /** Where the header of a parent outside the listed classes is read from (its class file as a resource, no class loaded), or null. */
+        private ClassLoader resources;
 
         ClientTypes(java.util.Map<String, String[]> headers) {
             this(headers, ClassPreloader::clientType);
@@ -187,8 +189,30 @@ public final class ClassPreloader {
             return new ClientTypes(headers, SERVER_ONLY::equals);
         }
 
+        /**
+         * Parents outside the listed classes (a library that is not translated, a native mod's class) are read from {@code loader}'s class files too: a
+         * mod screen whose super class is such a library's screen base reaches {@code Screen} only through it, and was preloaded on a dedicated server
+         * (44 "invalid dist" ERROR lines in an ATM 9 server run). Reading the bytes loads no class.
+         */
+        ClientTypes readingParentsFrom(ClassLoader loader) {
+            this.resources = loader;
+            return this;
+        }
+
         boolean reaches(String internalName) {
             return reaches(internalName, 0);
+        }
+
+        private String[] headerOf(String type) {
+            String[] header = headers.get(type);
+            if (header != null || resources == null || type.startsWith("java/") || type.startsWith("<")) return header;
+            try (java.io.InputStream in = resources.getResourceAsStream(type + ".class")) {
+                header = in == null ? null : header(in.readAllBytes());
+            } catch (java.io.IOException | RuntimeException e) {
+                header = null;
+            }
+            headers.put(type, header == null ? new String[0] : header);
+            return header;
         }
 
         private boolean reaches(String type, int depth) {
@@ -196,7 +220,7 @@ public final class ClassPreloader {
             if (otherSide.test(type)) return true;
             Boolean done = known.get(type);
             if (done != null) return done;
-            String[] header = headers.get(type);
+            String[] header = headerOf(type);
             if (header == null || depth > 64) return false;
             known.put(type, false); // a cycle answers no
             boolean client = false;

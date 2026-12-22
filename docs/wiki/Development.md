@@ -494,6 +494,7 @@ world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
 server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
+steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, forcekey/forcebutton n on|off, ...)
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
@@ -786,6 +787,9 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 ```
 
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).
+- A 1.16.5 to 1.20.1 probe (and `tools/compat/atm9_run.py`, which calls it) needs `build/moddev/artifacts/neoforge-*-merged.jar` and the layer's classes: in a
+  checkout without an earlier build (a fresh clone, a remote job's worktree) run `./gradlew -q createMinecraftArtifacts compileJava generateShimIndex` first, or the
+  probe stops with "no build/moddev/artifacts/neoforge-*-merged.jar" (wiki [ATM 9 run](Legacy-1.20.1-ATM9-Run.md), "How to re-run").
 - It runs `./gradlew checkLegacyMod -PlegacyJar=... -PcheckJson=<file>` on all jars as ONE mod set (mods that extend each other link), then
   merges the per-jar records into `docs/data/mods.json` with source `probe`.
 - `links` (every reference resolves; missing legacy API is synthesized) becomes status `loads`, `unresolved` becomes `fails` with the first
@@ -799,6 +803,12 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     its coremod, mixins, tweaker and access transformer stay off, and the log says so) and `tools/compat/engine_mods.py` feeds the site, so the two cannot drift. Client conveniences (Inventory Tweaks, JourneyMap...) are never in it. To add one, add a row
     (check it is engine-only), then `python tools/compat/migrate_engine_status.py` applies it to the existing `docs/data` files. An `engine` entry outranks a probe or startup-test
     result; a maintainer, client or community rating of works/partial (the mod really runs when hosted) outranks it.
+    An engine mod's add-on that only works through it (Colorwheel for Oculus) goes on the list too: a required dependency on the engine mod would
+    otherwise host it as a library with its mixins off, while the add-on's mixins still run into its half set-up classes (Oculus' batched entity
+    rendering, null segments in a client's world rendering). An optional 6th column, `<native mod id>:<file>><file>` (comma separated, under
+    `config/`), names settings the installed native replacement reads under another name: the layer copies the old file once when the new one does
+    not exist (Oculus' `oculus.properties` to Iris' `iris.properties`, so the pack's shader pack choice carries over); without the replacement
+    nothing is written. A pack without native Iris has no shaders: Oculus replaces the 1.20.1 renderer and cannot run translated.
     Finding candidates: `EngineSignature` (loader) flags 1.16.5 to 1.20.1 jars that look like engine mods but are not on the list. Such a jar registers no content
     (no Forge, FML or Architectury registry calls) and ships no gameplay data (recipes, loot tables, world generation, block/item tags). Many of its classes are mixins,
     and most of those mixins target the engine (renderer, chunks, lighting, storage, networking, the chat and connection machinery, data fixers), not gameplay classes.
@@ -873,6 +883,11 @@ python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
 
 `<targets.txt>`: Minecraft 1.21.1 + NeoForge + the game's libraries, one path per line, from `tools/compat/probe.py` `gap1201_targets()`; keep ONE NeoForge version in it
 (`build/moddev/artifacts` may hold several).
+
+**Libraries with a native build.** A library jar that has a native NeoForge 1.21.1 build (`libraries.tsv`, e.g. Create) is left out of the set by default, as if the
+native build replaced it (`Gap1201.nativeReplaced`): it is neither translated nor a peer of the other jars. For a pack that runs its original jars, add
+`-Pgap.keepNativeLibs=true` (every library jar is translated with the set, as in the game); `-Pgap.nativeMods=<jars or folders>` instead names the native mods
+actually installed beside the set, and only their libraries are left out.
 
 **Temporary folders.** Without `-Pgap.translated.dir` the gap tools translate into a temporary folder (`gap1201-*`), and the offline check (`checkLegacyMod`, `probe.py`)
 into `legacyconnector-check*` folders; a run over a few hundred jars fills gigabytes. The tools (`loader/.../tools/ToolTemp`) delete these folders when they end, after a
@@ -957,7 +972,7 @@ parameter or `@Shadow` typed `Reference2ObjectArrayMap` crashed every pack with 
 Prefer injectors that need no such type (inject at `RETURN`/`NEW`, public accessors, MixinExtras `WrapOperation`) and check the table in the audit. The suite
 `atm9-1201-stable` carries FerriteCore as a guard, so a regression of this kind fails `tools/dev/verify.sh` without a manual pack test.
 
-**Rule for layer helpers (learned 2026-12-21):** a helper class that the forward tables name must not touch a Minecraft class in its static initialiser. Mods call helpers very early (a config read while mixins are still being prepared); a Minecraft class loaded then cannot take mixins any more and ModernFix aborts the launch (`MixinTargetAlreadyLoaded`). Build such values on first use (a holder class). `HelperStaticInitTest` scans every table-named helper; the ones that broke the rule when it came in are listed in `src/test/resources/legacyconnector/helper-clinit-baseline.txt`, which may only shrink.
+**Rule for layer helpers (learned 2026-12-21):** a helper class that the forward tables name must not touch a Minecraft class in its static initialiser. Mods call helpers very early (a config read while mixins are still being prepared); a Minecraft class loaded then cannot take mixins any more and ModernFix aborts the launch (`MixinTargetAlreadyLoaded`). Build such values on first use (a holder class). `HelperStaticInitTest` scans every table-named helper; the ones that broke the rule when it came in are listed in `src/test/resources/legacyconnector/helper-clinit-baseline.txt`, which may only shrink. Not counted: `ResourceLocation`, `ResourceKey` and `Registries` (the loader loads them before any mod), and a helper that extends a Minecraft class (loading it loads that class anyway, where the original class was loaded). Stand-ins whose public constants mirror the original class's own may keep them (`SurfaceBuilder1165.CONFIG_GRASS` loads `Blocks` as 1.16's `SurfaceBuilder` did).
 
 ## State across world loads
 

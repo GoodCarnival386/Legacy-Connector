@@ -225,7 +225,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * A jar of the Forge era that is, or nests under {@code META-INF/jarjar/}, an FML language provider ({@code FMLModType: LANGPROVIDER}: Forge's Kotlin for
      * Forge 4.x, Scala providers). NeoForge 1.21.1's FML has no such type and stops the launch on it. A jar with {@code neoforge.mods.toml} is not taken.
      */
-    static boolean forgeLanguageProvider(Path archive) {
+    public static boolean forgeLanguageProvider(Path archive) {
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             if (zip.getEntry("META-INF/neoforge.mods.toml") != null) return false;
             for (var en = zip.entries(); en.hasMoreElements(); ) {
@@ -677,6 +677,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             for (LegacyJar j : LibraryBridges.hostEngineLibraries(legacy)) {
                 LOG.info("Legacy Connector: {} {}", j.fileName(), j.notes.get(j.notes.size() - 1));
             }
+            // a skipped engine mod's settings that its installed native replacement reads under another name (Oculus' shader pack choice to Iris)
+            for (String line : LibraryBridges.carryEngineConfigs(legacy, gameDir.resolve("config"))) LOG.info("Legacy Connector: {}", line);
             LegacyApiLibraries1122.clearInPlace();
             org.kylepitcock.legacyconnector.loader.compat.TinkersApiRelocation1122.apply(modsDir, legacy, LibraryBridges.seenModernIds());
             // a 1.12.2 mod a native mod of the same id replaces (experimental.nativeApiLibraries, on by default): its jar is that mod's API library

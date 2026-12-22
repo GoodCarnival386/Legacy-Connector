@@ -311,6 +311,12 @@ public final class Mc1201Hierarchy {
     }
 
     /** Direct supertypes (super class first). */
+    /** True/false when the Minecraft/NeoForge class {@code name} is known to be an interface / a class, null when not known. */
+    public static Boolean minecraftIsInterface(String name) {
+        McClass c = mc().get(name);
+        return c == null ? null : c.isInterface();
+    }
+
     public List<String> supers(String name) {
         List<String> out = new ArrayList<>(3);
         ClassNode n = mod.get(name);

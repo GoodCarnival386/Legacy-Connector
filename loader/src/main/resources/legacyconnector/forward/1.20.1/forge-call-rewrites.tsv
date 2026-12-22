@@ -157,6 +157,7 @@ net/neoforged/neoforge/energy/EnergyStorage.serializeNBT()Lnet/minecraft/nbt/Tag
 net/neoforged/neoforge/energy/EnergyStorage.deserializeNBT(Lnet/minecraft/nbt/Tag;)V	Tail.energyDeserialize
 net/neoforged/neoforge/items/ItemHandlerHelper.canItemStacksStackRelaxed(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	Tail.canItemStacksStackRelaxed
 net/neoforged/neoforge/fluids/FluidStack.getRawFluid()Lnet/minecraft/world/level/material/Fluid;	Tail.fluidGetRawFluid
+net/neoforged/neoforge/fluids/FluidStack.updateEmpty()V	Tail.fluidUpdateEmpty
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.getUseBlock()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	Tail.leftClickGetUseBlock
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.getUseItem()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	Tail.leftClickGetUseItem
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.setUseBlock(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V	Tail.leftClickSetUseBlock
@@ -223,6 +224,9 @@ net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	Tail.modListIsLoaded
 net/neoforged/fml/ModList.getModContainerById(Ljava/lang/String;)Ljava/util/Optional;	Tail.modContainerById
 net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neoforgespi/language/IModFileInfo;	Tail.modListFileById
 net/neoforged/neoforgespi/language/ModFileScanData.getTargets()Ljava/util/Map;	Tail.scanDataTargets
+# Forge's own mod read through its mod info (ModList lookups of "forge" find NeoForge's): display name and version as Forge 1.20.1's
+net/neoforged/neoforgespi/language/IModInfo.getDisplayName()Ljava/lang/String;	Tail.modInfoDisplayName
+net/neoforged/neoforgespi/language/IModInfo.getVersion()Lorg/apache/maven/artifact/versioning/ArtifactVersion;	Tail.modInfoVersion
 # a legacy mod's annotation scan never sees the layer's own classes (plugins written for the native builds of the same libraries)
 net/neoforged/fml/ModList.getAllScanData()Ljava/util/List;	Tail.allScanData
 net/neoforged/fml/ModList.getModContainerByObject(Ljava/lang/Object;)Ljava/util/Optional;	Tail.modContainerByObject

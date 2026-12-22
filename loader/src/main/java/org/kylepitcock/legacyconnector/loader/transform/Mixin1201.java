@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -223,12 +224,14 @@ final class Mixin1201 {
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         ClassNode moved = splitMoved(node, st, srg);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
+        changed += inheritedOverrides(node, h, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
         List<String> selectors = movedSelectors(moved);
         applyOne(moved, srg, h, t, st, forge);
         guardDataFix(moved, st);
         guardLootHooks(moved, st);
+        inheritedOverrides(moved, h, st);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -242,6 +245,71 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /**
+     * The overrides the injections of {@code node} need in a class that only inherits their target method in 1.21.1 (a 1.16 mod's {@code @Inject} at the
+     * head of {@code Boat.hurt}, which 1.21.1's Boat inherits from {@code VehicleEntity}): Mixin injects only into methods a class declares, so the layer
+     * adds, beside the mod's mixin and in its config section, a mixin of that class whose only member is a public override calling the inherited method.
+     * Mixin merges every mixin's methods into a class before any injector of it runs, so the mod's injector finds the override whatever the order of the
+     * two; a second such override of the same method (another mod's) is an identical body. Only injections at the method's edges are kept for it
+     * ({@link InjectionRepair#inheritedOverride}): an override that only calls the inherited method has a head and a return, nothing else.
+     */
+    static int inheritedOverrides(ClassNode node, Mc1201Hierarchy h, Stats st) {
+        // target class -> methods (name+desc) to add, in the order met
+        Map<String, java.util.LinkedHashSet<String>> wanted = new java.util.LinkedHashMap<>();
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    String o = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair.inheritedOverride(a);
+                    if (o == null) continue;
+                    String target = o.substring(0, o.indexOf('\t'));
+                    int dot = target.indexOf('.');
+                    wanted.computeIfAbsent(target.substring(0, dot), k -> new java.util.LinkedHashSet<>()).add(target.substring(dot + 1));
+                }
+            }
+        }
+        int made = 0;
+        for (var e : wanted.entrySet()) {
+            String owner = e.getKey();
+            List<String> up = h.supers(owner);
+            if (up.isEmpty()) continue;
+            String superName = up.get(0);
+            ClassNode c = new ClassNode();
+            c.version = Math.max(node.version, Opcodes.V17);
+            c.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+            c.name = node.name + "$LcInherited" + (made + 1);
+            c.superName = superName;
+            c.interfaces = new ArrayList<>();
+            AnnotationNode mixin = new AnnotationNode(MIXIN);
+            mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType(owner)))));
+            c.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+            for (String md : e.getValue()) {
+                int paren = md.indexOf('(');
+                String name = md.substring(0, paren), desc = md.substring(paren);
+                MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, name, desc, null, null);
+                m.visitCode();
+                m.visitVarInsn(Opcodes.ALOAD, 0);
+                int slot = 1;
+                for (Type a : Type.getArgumentTypes(desc)) {
+                    m.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+                    slot += a.getSize();
+                }
+                // invokespecial on the direct superclass resolves upwards from there: the method the class inherited
+                m.visitMethodInsn(Opcodes.INVOKESPECIAL, superName, name, desc, false);
+                m.visitInsn(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN));
+                m.visitMaxs(slot + 1, slot);
+                m.visitEnd();
+                c.methods.add(m);
+            }
+            st.addedNodes.add(c);
+            st.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(c.name);
+            st.repair.notes.add("Mixin " + node.name + ": " + owner + " only inherits " + String.join(", ", e.getValue()) + " in 1.21.1; an override calling the"
+                    + " inherited method is added there (mixin " + c.name + ") so its injections at the method's edges apply");
+            made++;
+        }
+        return made;
     }
 
     /** The layer's stand-ins of the loot data: a legacy hook there must never empty the loot tables after it ({@link #guardLootHooks}). */

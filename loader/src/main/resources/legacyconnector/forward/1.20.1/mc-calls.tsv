@@ -188,6 +188,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	<init>	(Lnet/minecraft/resources/
 net/minecraft/world/level/block/FlowerBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	MiscCompat.conditions@0	(Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	builderConditions	-
+net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer$Builder	getConditions	()[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	MiscCompat	entryBuilderConditions	-
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	simpleBuilder	(Ljava/util/function/Function;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	MiscCompat	simpleBuilder	-
 net/minecraft/core/dispenser/BlockSource	getPos	()Lnet/minecraft/core/BlockPos;	MiscCompat	sourcePos	-
 net/minecraft/core/dispenser/BlockSource	getLevel	()Lnet/minecraft/server/level/ServerLevel;	MiscCompat	sourceLevel	-
@@ -1260,6 +1261,7 @@ net/minecraft/world/inventory/MenuType	create	(ILnet/minecraft/world/entity/play
 net/neoforged/neoforge/common/extensions/IMenuTypeExtension	create	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	Round11Compat	menuTypeCreateObject	-
 net/minecraft/server/level/ChunkHolder	getOrScheduleFuture	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;Lnet/minecraft/server/level/ChunkMap;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkScheduleFuture	-
 net/minecraft/server/level/ChunkHolder	getFutureIfPresent	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresent	-
+net/minecraft/server/level/ChunkHolder	getFutureIfPresentUnchecked	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkFutureIfPresentUnchecked	-
 net/minecraft/server/level/ChunkHolder	getChunkToSave	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	chunkToSave	-
 # ATM8 client gaps: 1.20.1 read these futures as Either<LevelChunk, ChunkLoadingFailure>; 1.21.1 holds ChunkResult (Round11Compat.asEither)
 net/minecraft/server/level/ChunkHolder	getFullChunkFuture	()Ljava/util/concurrent/CompletableFuture;	Round11Compat	fullChunkFuture	-
@@ -1976,6 +1978,7 @@ net/minecraft/world/entity/projectile/AbstractArrow	$get$knockback	()I	EntityCom
 net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowSetKnockback	-
 net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Members1201Compat	xpOrbRepair	(Lnet/minecraft/world/entity/ExperienceOrb;Lnet/minecraft/world/entity/player/Player;I)I
 net/minecraft/world/entity/Mob	enchantSpawnedArmor	(Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V	Members1201Compat	enchantSpawnedArmor	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V
+net/minecraft/world/entity/Mob	enchantSpawnedWeapon	(Lnet/minecraft/util/RandomSource;F)V	Members1201Compat	enchantSpawnedWeapon	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;F)V
 net/minecraft/world/item/CrossbowItem	getShotPitches	(Lnet/minecraft/util/RandomSource;)[F	Members1201Compat	crossbowShotPitches	(Lnet/minecraft/util/RandomSource;)[F
 net/minecraft/world/item/CrossbowItem	getRandomShotPitch	(ZLnet/minecraft/util/RandomSource;)F	Members1201Compat	shotPitch	(ZLnet/minecraft/util/RandomSource;)F
 net/minecraft/world/entity/LivingEntity	shouldRemoveSoulSpeed	(Lnet/minecraft/world/level/block/state/BlockState;)Z	Members1201Compat	shouldRemoveSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/block/state/BlockState;)Z
@@ -2611,3 +2614,15 @@ net/minecraft/world/level/storage/loot/entries/LootPoolEntryType	getSerializer	(
 net/neoforged/neoforge/server/ServerLifecycleHooks	buildPackFinder	(Ljava/util/Map;)Lnet/minecraft/server/packs/repository/RepositorySource;	legacyconnector/v1_20_1/ForgeApi1201	buildPackFinder	-
 # SetContainerContents.setContents(BlockEntityType): 1.21.1 takes the container component the items go into
 net/minecraft/world/level/storage/loot/functions/SetContainerContents	setContents	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/storage/loot/functions/SetContainerContents$Builder;	LootCompat	setContents	-
+net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	chorusPlacement	(Lnet/minecraft/world/level/block/ChorusPlantBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+# gaps1165 top3 (Pixelmon): ServerData.lan (a server type since 1.20.2) read and written as a field
+net/minecraft/client/multiplayer/ServerData	$get$lan	()Z	CallGapsClient1201	serverLan	(Lnet/minecraft/client/multiplayer/ServerData;)Z
+net/minecraft/client/multiplayer/ServerData	$set$lan	(Z)V	CallGapsClient1201	setServerLan	(Lnet/minecraft/client/multiplayer/ServerData;Z)V
+# --- ATM 9 offline audit (2026-12-21): 1.20.1 members a recipe viewer and a tooltip mod call, with a 1.21.1 counterpart of another shape
+net/minecraft/world/entity/vehicle/ContainerEntity	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/client/Minecraft	addCustomNbtData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	ClientCompat	addCustomNbtData	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/item/component/FireworkExplosion$Shape	getName	()Ljava/lang/String;	RemovedCalls1201	fireworkShapeName	(Lnet/minecraft/world/item/component/FireworkExplosion$Shape;)Ljava/lang/String;
+net/minecraft/world/item/FireworkStarItem	appendHoverText	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V	RemovedCalls1201	fireworkStarHoverText	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V
+net/neoforged/neoforge/event/EventHooks	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;
+# RealmsMainScreen.realmsServers (a List in 1.20.1) is the private RealmsServerList serverList in 1.21.1: read as a list (a map mod's world name on a realm)
+com/mojang/realmsclient/RealmsMainScreen	$get$realmsServers	()Ljava/util/List;	ClientCompat	realmsServers	(Lcom/mojang/realmsclient/RealmsMainScreen;)Ljava/util/List;
