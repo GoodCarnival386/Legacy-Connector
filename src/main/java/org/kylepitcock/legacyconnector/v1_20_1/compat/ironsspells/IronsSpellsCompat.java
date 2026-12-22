@@ -56,8 +56,10 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.ApiCompat;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.ArmorCompat;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyMobType;
 
 /**
  * Iron's Spells 'n Spellbooks 1.20.1 to 1.21.1 (the library is bridged: its 1.21.1 build is loaded, wiki Bridges). Calls and constructors add-ons use that the
@@ -301,5 +303,13 @@ public final class IronsSpellsCompat {
             if (e.getValue().equals(slot.get())) return e.getKey().getName();
         }
         return slot.get().toString();   // a curio slot: any text that tells the modifiers of two slots apart
+    }
+
+    /** The native method counts Sharpness; the 1.20.1 one also took the target's kind, for Smite and Bane of Arthropods. */
+    public static float weaponDamage(LivingEntity attacker, LegacyMobType target) {
+        float damage = Utils.getWeaponDamage(attacker);
+        if (attacker == null || target == null || target == LegacyMobType.UNDEFINED) return damage;
+        ItemStack weapon = attacker.getMainHandItem();
+        return damage + ApiCompat.damageBonus(weapon, target) - ApiCompat.damageBonus(weapon, LegacyMobType.UNDEFINED);
     }
 }

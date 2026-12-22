@@ -128,4 +128,27 @@ class IronsSpellsRows1201Test implements Opcodes {
             Mc1201Tables.setFallbackRoots(Set.of());
         }
     }
+
+    /** The native method knows nothing of the target's kind, so Smite and Bane of Arthropods are added by the helper. */
+    @Test
+    void weaponDamageStillCountsTheTargetsKind() {
+        String desc = "(Lnet/minecraft/world/entity/LivingEntity;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;)F";
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "addon/Spell";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "damage", desc, null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, I + "api/util/Utils", "getWeaponDamage", desc, false));
+        m.instructions.add(new InsnNode(FRETURN));
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h);
+        MethodInsnNode call = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) call = c;
+        assertEquals(HELPER + ".weaponDamage" + desc, call.owner + "." + call.name + call.desc);
+    }
 }
