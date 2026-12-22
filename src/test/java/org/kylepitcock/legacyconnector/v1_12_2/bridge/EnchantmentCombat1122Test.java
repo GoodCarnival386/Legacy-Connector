@@ -73,7 +73,7 @@ class EnchantmentCombat1122Test {
         Map<EntityEquipmentSlot, ItemStack> gear;
 
         Fighter() {
-            super(null);
+            super((legacyconnector.v1_12_2.net.minecraft.world.World) null);
         }
 
         @Override
@@ -84,7 +84,7 @@ class EnchantmentCombat1122Test {
 
     private static final class Tough extends Fighter {
         @Override
-        protected float applyArmorCalculations(DamageSource source, float amount) {
+        public float applyArmorCalculations(DamageSource source, float amount) {
             throw new AssertionError("asked a second time");
         }
     }
