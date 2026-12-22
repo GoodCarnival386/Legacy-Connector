@@ -436,9 +436,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType getRenderType(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         if (MCC_RENDER18.get(getClass())) {
-            // a 1.8 block's own render type number (BlockContainer was invisible by default; a model block says 3): -1 is no model
-            return getRenderType() == -1 ? legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE
-                    : legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.MODEL;
+            // a 1.8 block's own render type number, as 1.8's BlockRendererDispatcher.renderBlock read it: 1 fluid, 2 drawn by the tile entity
+            // renderer only (chests), 3 the block model; -1 (BlockContainer's default) and any other number drew nothing
+            return switch (getRenderType()) {
+                case 1 -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.LIQUID;
+                case 2 -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
+                case 3 -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.MODEL;
+                default -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE;
+            };
         }
         if (mcc$vanilla != null) {
             var v = mcc$vanilla.constant(mcc$vmeta(state), "render", legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.class);

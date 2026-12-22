@@ -146,6 +146,41 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         }
     }
 
+    /**
+     * 1.8's {@code biome.biomeID = id} (a field write; 1.8 mods that build their biomes with id -1 set the id afterwards, Biomes O' Plenty): the
+     * id is claimed as the constructor would have, unless the biome has a number already.
+     */
+    public static void mcc$claimId(Biome biome, int id) {
+        if (biome == null || id < 0 || id >= 256) return;
+        synchronized (MCC_BY_ID) {
+            if (!MCC_IDS.containsKey(biome)) MCC_CLAIMED[id] = biome;
+        }
+    }
+
+    /**
+     * 1.8's {@code BiomeGenBase.getBiomeGenArray()}: ONE array, as 1.8's {@code biomeList} was, so a mod that registers by writing into it
+     * ({@code getBiomeGenArray()[id] = biome}) is heard: what was written claims that id when the ids are next asked for.
+     */
+    public static Biome[] mcc$biomeArray() {
+        synchronized (MCC_BY_ID) {
+            mcc$arrayOut = true;
+            mcc$syncArray();
+            mcc$vanillaIds();
+            for (Biome r : REGISTRY) getIdForBiome(r);
+            for (int i = 0; i < 256; i++) if (MCC_ARRAY[i] == null) MCC_ARRAY[i] = MCC_BY_ID[i] != null ? MCC_BY_ID[i] : MCC_CLAIMED[i];
+            return MCC_ARRAY;
+        }
+    }
+
+    /** Biomes a mod wrote into the array of {@link #mcc$biomeArray} claim their slots (the caller holds the lock). */
+    private static void mcc$syncArray() {
+        if (!mcc$arrayOut) return;
+        for (int i = 0; i < 256; i++) {
+            Biome b = MCC_ARRAY[i];
+            if (b != null && MCC_BY_ID[i] != b && MCC_CLAIMED[i] == null && !MCC_IDS.containsKey(b)) MCC_CLAIMED[i] = b;
+        }
+    }
+
     /** 1.8's setters, chained by the mod's constructor. */
     public Biome setBiomeName(String name) {
         this.biomeName = name;
@@ -291,6 +326,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         if (id != null) return id;
         synchronized (MCC_BY_ID) {
             mcc$vanillaIds();
+            mcc$syncArray();
             id = MCC_IDS.get(biome);
             if (id != null) return id;
             int free = -1;
@@ -315,7 +351,11 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
                 }
             }
             if (id >= 40) {
-                Biome claimed = MCC_CLAIMED[id];
+                Biome claimed;
+                synchronized (MCC_BY_ID) {
+                    mcc$syncArray();
+                    claimed = MCC_CLAIMED[id];
+                }
                 if (claimed != null) {
                     getIdForBiome(claimed);
                     return MCC_BY_ID[id] != null ? MCC_BY_ID[id] : claimed;
@@ -337,6 +377,9 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     private static final Biome[] MCC_BY_ID = new Biome[256];
     /** The ids 1.8-style constructors claimed ({@code new BiomeGenBase(id)}). */
     private static final Biome[] MCC_CLAIMED = new Biome[256];
+    /** The array {@link #mcc$biomeArray} hands out, once it has been asked for. */
+    private static final Biome[] MCC_ARRAY = new Biome[256];
+    private static boolean mcc$arrayOut;
     private static final java.util.Set<Integer> MCC_MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.Map<Biome, Integer> MCC_IDS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static boolean mcc$numbered;

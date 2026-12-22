@@ -49,6 +49,13 @@ public class ItemFood extends Item {
     private float potionEffectProbability;
 
     /** An effect eating gives, with a chance (rotten flesh's hunger). */
+    /** 1.8: the effect by potion id, its duration in seconds (1.8's onFoodEaten multiplied it by 20) and amplifier. */
+    public ItemFood setPotionEffect(int potionId, int seconds, int amplifier, float probability) {
+        legacyconnector.v1_12_2.net.minecraft.potion.Potion potion = legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(potionId);
+        if (potion == null) return this;
+        return setPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(potion, seconds * 20, amplifier), probability);
+    }
+
     public ItemFood setPotionEffect(legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect effect, float probability) {
         this.potionId = effect;
         this.potionEffectProbability = probability;
