@@ -1453,6 +1453,9 @@ public final class LegacyBlockCore {
                 if (bound.selectedBox) {
                     AxisAlignedBB box = legacy.getSelectedBoundingBoxFromPool(world(level), pos.getX(), pos.getY(), pos.getZ());
                     if (box != null) {
+                        // a block of a larger door answers the whole door's box: where the look meets it, that is the target and the outline
+                        VoxelShape whole = wholeSelection(box, pos, eye, end);
+                        if (whole != null) return whole;
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
                                 Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
                         if (!selected.isEmpty()) return selected;
@@ -1471,12 +1474,36 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** How far a selection box may reach out of its block's cell, in blocks. */
+    private static final double SELECTION_REACH = 8;
+
+    /**
+     * A selection box (world coordinates) that leaves its block's cell, relative to the block, when the look from {@code eye} to {@code end} meets it: 1.7.10 drew it
+     * whole and hit it through every cell whose block answers it (a 2x2 hatch lies in one layer of its 2x3x2 cells). Null for a box inside the cell, or one not met.
+     */
+    static VoxelShape wholeSelection(AxisAlignedBB box, BlockPos pos, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
+        double x1 = box.minX - pos.getX(), y1 = box.minY - pos.getY(), z1 = box.minZ - pos.getZ();
+        double x2 = box.maxX - pos.getX(), y2 = box.maxY - pos.getY(), z2 = box.maxZ - pos.getZ();
+        if (x1 >= 0 && y1 >= 0 && z1 >= 0 && x2 <= 1 && y2 <= 1 && z2 <= 1 || !reachable(x1, y1, z1, x2, y2, z2)) return null;
+        var modern = new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        if (!modern.contains(eye) && modern.clip(eye, end).isEmpty()) return null;
+        return Shapes.create(x1, y1, z1, x2, y2, z2);
+    }
+
+    /** A box (relative to the block) with a volume, not further than {@link #SELECTION_REACH} from the cell. */
+    private static boolean reachable(double x1, double y1, double z1, double x2, double y2, double z2) {
+        return x2 > x1 && y2 > y1 && z2 > z1 && x1 >= -SELECTION_REACH && y1 >= -SELECTION_REACH && z1 >= -SELECTION_REACH
+                && x2 <= 1 + SELECTION_REACH && y2 <= 1 + SELECTION_REACH && z2 <= 1 + SELECTION_REACH;
+    }
+
     /** True when the block's legacy selection box is empty: the shape stays targetable (ray traces use the bounds) but no outline is drawn. */
     public boolean hidesOutline(BlockGetter level, BlockPos pos) {
         if (!bound.selectedBox || !(level instanceof LevelAccessor acc)) return false;
         synchronized (legacy) {
             try {
                 AxisAlignedBB box = legacy.getSelectedBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
+                if (box != null && bound.ownRaycast && reachable(box.minX - pos.getX(), box.minY - pos.getY(), box.minZ - pos.getZ(),
+                        box.maxX - pos.getX(), box.maxY - pos.getY(), box.maxZ - pos.getZ())) return false; // the target itself, see wholeSelection
                 return box != null && (box.maxX - pos.getX() <= 0 || box.maxY - pos.getY() <= 0 || box.maxZ - pos.getZ() <= 0
                         || box.minX - pos.getX() >= 1 || box.minY - pos.getY() >= 1 || box.minZ - pos.getZ() >= 1
                         || box.maxX <= box.minX || box.maxY <= box.minY || box.maxZ <= box.minZ);

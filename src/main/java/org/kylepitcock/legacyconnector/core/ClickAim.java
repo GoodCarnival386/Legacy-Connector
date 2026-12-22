@@ -36,6 +36,19 @@ public final class ClickAim {
         return d.lengthSqr() < 1.0E-6 ? null : d;
     }
 
+    /**
+     * Legacy code wrote a block with these {@code flags}. A placement without flag 2 told no client: the clicking player's own client had run the same code and
+     * kept what it placed (MalisisCore's multi-blocks set every cell but the first so). Today's client takes back whatever the server does not confirm by the
+     * time it acknowledges the click, so what a click writes is sent.
+     */
+    public static void wrote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags) {
+        if (unconfirmed(CURRENT.get() != null, flags) && level instanceof net.minecraft.server.level.ServerLevel server) server.getChunkSource().blockChanged(pos);
+    }
+
+    static boolean unconfirmed(boolean clicking, int flags) {
+        return clicking && (flags & net.minecraft.world.level.block.Block.UPDATE_CLIENTS) == 0;
+    }
+
     public static void end(AutoCloseable handle) {
         try {
             handle.close();

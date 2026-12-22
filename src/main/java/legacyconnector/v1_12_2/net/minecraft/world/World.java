@@ -880,7 +880,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (org.kylepitcock.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
         org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
-            return acc().setBlock(p, modernState, flags);
+            boolean placed = acc().setBlock(p, modernState, flags);
+            if (placed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(acc(), p, flags);
+            return placed;
         } finally {
             org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
         }
