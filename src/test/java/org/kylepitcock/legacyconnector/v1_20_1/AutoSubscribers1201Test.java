@@ -230,6 +230,41 @@ class AutoSubscribers1201Test {
         assertEquals(List.of(ServerStartingEvent.class), r.game());
     }
 
+    /** A handler class whose private lambda returns a class of an optional mod that is not there: Forge's bus read the public methods only. */
+    @Test
+    void aPrivateMethodOverAMissingOptionalModDoesNotCostTheHandlers() {
+        String event = ServerStartingEvent.class.getName().replace('.', '/');
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        w.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, "x/y/ShieldSync", null, "java/lang/Object", null);
+        org.objectweb.asm.MethodVisitor m = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "tick", "(L" + event + ";)V", null, null);
+        m.visitAnnotation(Type.getDescriptor(SubscribeEvent.class), true).visitEnd();
+        m.visitCode();
+        m.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        m.visitMaxs(0, 1);
+        m.visitEnd();
+        m = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "lambda$snapshot$3", "()Lmissing/mod/ShieldEntity;", null, null);
+        m.visitCode();
+        m.visitInsn(org.objectweb.asm.Opcodes.ACONST_NULL);
+        m.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+        m.visitMaxs(1, 0);
+        m.visitEnd();
+        w.visitEnd();
+        byte[] code = w.toByteArray();
+        ClassLoader loader = new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            protected Class<?> findClass(String name) throws ClassNotFoundException {
+                if (!name.equals("x.y.ShieldSync")) throw new ClassNotFoundException(name);
+                return defineClass(name, code, 0, code.length);
+            }
+        };
+        List<Object> game = new ArrayList<>();
+        Map<String, Throwable> contained = new LinkedHashMap<>();
+        AutoSubscribers1201.register("a", List.of(subscriber("x.y.ShieldSync", Map.of())), Map.of(), loader, Dist.CLIENT, recording(new ArrayList<>()), recording(game),
+                contained::put);
+        assertTrue(contained.isEmpty(), contained.toString());
+        assertEquals(1, game.size());
+    }
+
     @Test
     void aClassWithBothKindsIsRegisteredPerMethod() throws Exception {
         Run r = register("a", List.of(subscriber(MixedSub.class, Map.of())), Dist.CLIENT);

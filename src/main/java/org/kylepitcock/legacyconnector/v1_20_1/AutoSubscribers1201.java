@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  *       of the file that registers ({@code getOrDefault("modid", ...)} as FML does); a class whose {@code value} (dist) does not include this side is skipped
  *       and never loaded;</li>
  *   <li>the same registration: the {@code @SubscribeEvent} methods decide the bus (mod-bus events go to the mod's bus, the others to the game bus; a class
- *       with both is registered per method), as FML 4 does; its {@code bus} attribute is not read, as FML 4 does not read it.</li>
+ *       with both is registered per method), as FML 4 does; only public methods count, as on Forge ({@link #registerClass}); its {@code bus} attribute is not read, as FML 4 does not read it.</li>
  * </ul>
  * FML would then register the same classes a second time: the first mod of a file to get here takes the file's {@code @EventBusSubscriber} entries out of
  * the scan data FML's {@code inject} reads (the same object, {@code IModFile.getScanResult()}), and every mod of the file registers from that taken list.
@@ -268,7 +268,9 @@ public final class AutoSubscribers1201 {
     private static void registerClass(String modId, Class<?> type, IEventBus modBus, IEventBus gameBus) {
         List<Method> modListeners = new ArrayList<>();
         List<Method> gameListeners = new ArrayList<>();
-        for (Method m : type.getDeclaredMethods()) {
+        // the public methods, as Forge's bus took them: getDeclaredMethods() resolves the types of private ones too, so a class with a private helper
+        // or lambda over a class of an optional mod that is not installed failed as a whole, though its handlers check for that mod themselves
+        for (Method m : type.getMethods()) {
             if (!m.isAnnotationPresent(SubscribeEvent.class)) continue;
             if (!Modifier.isStatic(m.getModifiers()))
                 throw new IllegalArgumentException("Method " + m + " annotated with @SubscribeEvent is non-static. @EventBusSubscriber can only be used with static methods.");
