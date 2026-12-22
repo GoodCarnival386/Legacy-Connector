@@ -3047,7 +3047,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** A copy of the variant (object or weighted array) whose models are wrappers with the render type; models that must stay as they are are kept. */
-    private static JsonElement withRenderType(JsonElement variant, String renderType, ResourceLocation blockId, Map<String, Supplier<byte[]>> out) {
+    static JsonElement withRenderType(JsonElement variant, String renderType, ResourceLocation blockId, Map<String, Supplier<byte[]>> out) {
         if (variant == null) return null;
         if (variant.isJsonArray()) {
             JsonArray array = new JsonArray();
@@ -3088,10 +3088,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             return copy;
         }
-        // vanilla's own models keep the render type the game gives its own blocks, except the redstone dust ones: a wire of a mod is a block of its own
-        // and the mostly transparent dust textures drew black on the solid layer
-        boolean vanillaDust = model.startsWith("minecraft:block/redstone_dust");
-        if (chain.blocked || colon < 0 || (model.startsWith("minecraft:") && !vanillaDust) || model.contains("builtin/")) return copy;
+        // vanilla's own models are wrapped too: the modern game picks the layer by block, not by model, so a mod's block that draws a vanilla model
+        // (glass whose blockstate says "model": "glass", a redstone wire of its own) was on the solid layer, its clear texels opaque
+        if (chain.blocked || colon < 0 || model.contains("builtin/")) return copy;
         // the blockstate's Forge "transform" (forge:default-block...) is the display of the baked model a mod's ModelBakeEvent handler reads from the
         // model registry to wrap it as the item model (Tinkers' casting table: BakedTableModel keeps the wrapped model's transforms); a model with no
         // display draws the item at identity scale in the slot

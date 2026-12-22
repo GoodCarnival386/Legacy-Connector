@@ -1,0 +1,22 @@
+# Legacy blocks with a render type below -1 (1.7.10 drew no block model for them unless a rendering handler was registered under that id:
+# their tile entity renderer draws them). A corpus scan found AbyssalCraft 1.9.1.3 (-2 to -10: altars, pedestals, statue, mob heads) and
+# Fossils and Archeology 7.3.2 (-90 to -94: sarcophagus, statues, cultivator). Places every such block of the two mods in rows in front of
+# the player and puts their items in the inventory.
+# judge (world): each block drawn by its tile entity renderer (altar, statue, head models), none as a full textured cube.
+# judge (inventory): each item as the mod's item renderer draws it, or as its flat icon; no cube with the block's icon on its faces.
+mods: 1.7.10 AbyssalCraft-1.7.10-1.9.1.3
+mods: 1.7.10 fossilsarcheology-7.3.2
+mods: 1.7.10 llibrary-1.5.1-1.7.10
+wait 60
+cmd /time set 6000
+expect ^RT n=([1-9][0-9]*) invisible=\1  :: (function(){var r='RT none';try{r=server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var B=Java.type('net.minecraft.core.registries.BuiltInRegistries');var BB=Java.type('org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge');var IS=Java.type('net.minecraft.world.item.ItemStack');var lv=server.overworld();var p=server.getPlayerList().getPlayers().get(0);var base=p.blockPosition();var n=0,inv=0,names=[];var it=B.BLOCK.entrySet().iterator();while(it.hasNext()){var e=it.next();var k=e.getKey().location();if(k.getNamespace()!='abyssalcraft'&&k.getNamespace()!='fossil')continue;var b=e.getValue();var lb=null;try{lb=BB.legacyBlock(b.defaultBlockState());}catch(x){}if(lb==null)continue;var rt=0;try{rt=lb.getRenderType();}catch(x){continue;}if(rt>=-1)continue;var at=base.offset((n%8)-4,0,3+2*Math.floor(n/8));lv.setBlock(at,b.defaultBlockState(),3);var sh=String(lv.getBlockState(at).getRenderShape());if(sh=='INVISIBLE')inv++;if(b.asItem()!=Java.type('net.minecraft.world.item.Items').AIR)p.getInventory().setItem(9+n,new IS(b.asItem()));names.push(k.getPath()+'('+rt+')');n++;}return 'RT n='+n+' invisible='+inv+' '+names.join(' ');}})).get();}catch(x){r='RT err '+x;}log.info(r);return r;})()
+look 0 25
+wait 80
+shot rendertype-negative-blocks
+look 0 45
+wait 20
+shot rendertype-negative-blocks-near
+inv
+wait 20
+shot rendertype-negative-items
+close

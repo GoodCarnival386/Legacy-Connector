@@ -27,3 +27,8 @@ net/minecraft/block/Block	getMapColor	(Lnet/minecraft/block/state/IBlockState;)L
 # 1.12 added the partial ticks to a GUI list entry's drawing and renamed setSelected to updatePosition (with partial ticks)
 net/minecraft/client/gui/GuiListExtended$IGuiListEntry	drawEntry	(IIIIIIIZ)V	drawEntry	(IIIIIIIZF)V	0,1,2,3,4,5,6,7
 net/minecraft/client/gui/GuiListExtended$IGuiListEntry	setSelected	(III)V	updatePosition	(IIIF)V	0,1,2
+# Forge's model API took Guava's Function and Optional up to 1.11 and java.util's since 1.12 (the engine converts between them)
+net/minecraftforge/client/model/IModel	bake	(Lnet/minecraftforge/common/model/IModelState;Lnet/minecraft/client/renderer/vertex/VertexFormat;Lcom/google/common/base/Function;)Lnet/minecraft/client/renderer/block/model/IBakedModel;	bake	(Lnet/minecraftforge/common/model/IModelState;Lnet/minecraft/client/renderer/vertex/VertexFormat;Ljava/util/function/Function;)Lnet/minecraft/client/renderer/block/model/IBakedModel;
+net/minecraftforge/common/model/IModelState	apply	(Lcom/google/common/base/Optional;)Lcom/google/common/base/Optional;	apply	(Ljava/util/Optional;)Ljava/util/Optional;
+net/minecraftforge/client/model/ModelLoader	defaultTextureGetter	()Lcom/google/common/base/Function;	defaultTextureGetter	()Ljava/util/function/Function;
+net/minecraftforge/client/model/ItemLayerModel	getQuadsForSprite	(ILnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/vertex/VertexFormat;Lcom/google/common/base/Optional;)Lcom/google/common/collect/ImmutableList;	getQuadsForSprite	(ILnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/vertex/VertexFormat;Ljava/util/Optional;)Lcom/google/common/collect/ImmutableList;

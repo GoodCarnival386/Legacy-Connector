@@ -27,6 +27,7 @@ MCP names: `McpMappings` chains `mcp_stable:22-1.8.9` under the 1.12.2 names (ex
 
 - `bridge-methods.tsv` (31 rows): hands (`Item.onItemRightClick`, `onItemUse`, `Block.onBlockActivated`, `itemInteractionForEntity`, `EntityLiving.interact`) run the mod's 1.8 method for the main hand only (a `guard` column: the off hand returns PASS/false), the held stack comes from the new `heldPH` token, `boolean` becomes `EnumActionResult`, a returned stack replaces the held one (`Redirects189.rightClickResult`); commands (`processCommand` to `execute`, tab completion, permission), `TileEntity`/`WorldSavedData.writeToNBT` (void to returning the tag), `getDescriptionPacket` to `getUpdatePacket`, `Container.slotClick` (int mode to `ClickType`), `onNeighborBlockChange` to `neighborChanged`, `addCollisionBoxesToList`, block hooks that gained the state (`getMaterial`, `isOpaqueCube`, `isFullCube`, `getBlockHardness`, `getSelectedBoundingBox`, `shouldSideBeRendered`), mob sound names to `SoundEvent`.
 - Shim: `DataWatcher` (facade over `EntityDataManager`, id N is key 100+N; `entity.dataWatcher` is `Redirects189.dataWatcher(entity)`), `ChestGenHooks` and `WeightedRandomChestContent` (1.8 list API; additions are recorded for legacy code, not injected into loot tables), `PlayerInteractEvent.Action` (the `action` field is computed from the 1.12 subclass; `pos`, `face`, `world` read the getters), `LivingHurtEvent.ammount` field rules.
+- `IExtendedEntityProperties` (`Entity.registerExtendedProperties`/`getExtendedProperties`): kept on the entity's legacy view and saved beside its capabilities, each in its own compound.
 - Known gaps of these: 1.12 fires `PlayerInteractEvent` once per hand (a 1.8.9 listener can run twice); `getRenderType` (int to enum) and mutable block bounds (`setBlockBounds*`) have no row yet; `FluidContainerRegistry`, `FishingHooks`, `BossStatus`, `LongHashMap`, `IExtendedEntityProperties`, `EntityInteractEvent` are not ported.
 
 ## Link probe (offline, 2026-12-21; gate ok)
@@ -43,7 +44,8 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
 ## Not done (in order)
 
 1. Block bounds (`setBlockBounds`, `setBlockBoundsBasedOnState`, `getBlockBounds*`), `getRenderType`, `Item.getColorFromItemStack`.
-2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, 1.8 baked models (`getFaceQuads`/`getGeneralQuads`, `ISmartBlockModel`), chunk generators, loot injection of `ChestGenHooks`.
+2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, chunk generators, loot injection of `ChestGenHooks`.
+   1.8's baked model API works through the 1.12.2 one: `IBakedModel.getFaceQuads`/`getGeneralQuads`/`getFormat`, `IFlexibleBakedModel`, `ISmartBlockModel.handleBlockState`, `ISmartItemModel.handleItemState`, `IModel.bake` and `IModelState.apply` with Guava functions and optionals. A mod that reads the 1.8 display names (`thirdperson`, `firstperson`) itself gets no in-hand transform from them.
 3. `ItemStack` nulls and `stackSize` are the 1.10.2 to 1.11.2 stage's, the 1.9.4 to 1.10.2 rows are the 1.9.4 stage's: until they merge, a 1.8.9 jar gets 1.11.2's tables and the runtime part of those stages only if they have landed.
 4. Sound names: `Redirects189` maps about 100 common 1.8 names to 1.9's; the rest is tried as given (a mod's `modid:name` plays, an unknown vanilla name is silent).
 5. `tools/dev/verify.sh` suite `mc189` and the picker entry.

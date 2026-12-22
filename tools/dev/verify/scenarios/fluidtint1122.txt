@@ -1,0 +1,17 @@
+# Fluid block items take their fluid's colour (issue 504 follow-up). A 1.12.2 item whose model location names a forge:fluid blockstate variant
+# draws Forge ModelFluid's inventory form: a flat quad of the fluid's still texture tinted with the fluid's colour (Fluids1122.fluidBlockItemColors).
+# IC2's fluids are all white, so this runs the tint path with Tinkers' Construct, whose molten metals share one grey texture and differ only by
+# colour: every fluid item of a non-white fluid answers that colour (opaque) for tint 0 and -1 for any other tint, and has a model with quads.
+# Four of them go into the hotbar for the shot.
+#   SEARCH_EXTRA=<folder with TConstruct-1.12.2-2.13.0.183.jar and Mantle-1.12-1.3.3.55.jar> tools/dev/verify-client.sh fluidtint1122
+mods: 1.12.2 Mantle-1.12
+mods: 1.12.2 TConstruct-1.12.2
+wait 40
+cmd /fill -4 148 -3 4 148 6 minecraft:stone
+cmd /tp @s 0.5 149 0.5 0 0
+cmd /gamemode creative
+cmd /clear @s
+wait 10
+expect ^FLUIDTINT n=[1-9]\d* tinted=[1-9]\d* bad=0 .*$ :: (function(){var B=Java.type('org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122');var A=Java.type('org.kylepitcock.legacyconnector.v1_12_2.Assets1122');var ML=Java.type('legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader');var FR=Java.type('legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry');var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var MRL=Java.type('net.minecraft.client.resources.model.ModelResourceLocation');var RS=Java.type('net.minecraft.util.RandomSource');var IS=Java.type('net.minecraft.world.item.ItemStack');var I=java.lang.Integer;var ms=mc.getModelManager();var n=0,tinted=0,bad=0,r='',give=[];B.modItems().forEach(function(it){B.variants(it).keySet().forEach(function(meta){var name=A.fluidOfItemLocation(ML.mcc$model(it,meta));if(name==null)return;var mod=B.modern(it,meta);var f=FR.getFluid(name);if(mod==null||f==null)return;n++;var key=R.ITEM.getKey(mod);var m=ms.getModel(MRL.inventory(key));var q=m==ms.getMissingModel()?0:m.getQuads(null,null,RS.create()).size();if(q==0||m.isCustomRenderer()){bad++;r+=' nomodel:'+key;}var c=f.getColor();if(c==-1)return;var want=(c>>>24)==0?(c|0xFF000000):c;var st=new IS(mod);var got0=mc.getItemColors().getColor(st,0);var got1=mc.getItemColors().getColor(st,1);if(got0!=want||got1!=-1){bad++;r+=' color:'+key+'=#'+I.toHexString(got0)+'/'+I.toHexString(got1)+' want #'+I.toHexString(want);return;}tinted++;if(give.length<4){give.push(mod);r+=' '+key+'=#'+I.toHexString(got0);}});});var p=server.getPlayerList().getPlayers().get(0);server.executeBlocking(function(){give.forEach(function(g){p.getInventory().add(new IS(g));});});var s='FLUIDTINT n='+n+' tinted='+tinted+' bad='+bad+r;log.info(s);return s;})()
+wait 5
+shot fluidtint1122-hotbar
