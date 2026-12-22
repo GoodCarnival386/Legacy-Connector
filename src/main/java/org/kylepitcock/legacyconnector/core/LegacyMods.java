@@ -42,7 +42,21 @@ public final class LegacyMods {
      * (see the loader's {@code LegacyVersion.forward}); every other version is its own family.
      */
     public static String family(String version) {
-        return "1.6.4".equals(version) || "1.5.2".equals(version) || "1.4.7".equals(version) || "1.2.5".equals(version) || "1.3.2".equals(version) || "1.7.2".equals(version) ? "1.7.10" : "1.11.2".equals(version) || "1.10.2".equals(version) || "1.9.4".equals(version) || "1.8.9".equals(version) ? "1.12.2" : version;
+        return "1.6.4".equals(version) || "1.5.2".equals(version) || "1.4.7".equals(version) || "1.2.5".equals(version) || "1.3.2".equals(version) || "1.1".equals(version) || "1.0".equals(version) || "1.7.2".equals(version) ? "1.7.10" : "1.11.2".equals(version) || "1.10.2".equals(version) || "1.9.4".equals(version) || "1.8.9".equals(version) ? "1.12.2" : version;
+    }
+
+    /**
+     * True for a mod written for Minecraft 1.2.5, 1.1 or 1.0 (hosted as 1.4.7, the loader's {@code LegacyVersion.isPre13}): one single-player world that was not remote, and no
+     * creative tabs for mods.
+     */
+    public static boolean isPre13(LegacyModRecord mod) {
+        if (mod == null || mod.metadata == null || !mod.metadata.has("sourceVersion")) return false;
+        return isPre13(mod.metadata.get("sourceVersion").getAsString());
+    }
+
+    /** {@link #isPre13(LegacyModRecord)} for the id of a source version. */
+    public static boolean isPre13(String sourceVersion) {
+        return "1.2.5".equals(sourceVersion) || "1.1".equals(sourceVersion) || "1.0".equals(sourceVersion);
     }
 
     public static synchronized LegacyPlatform platform(String version) {

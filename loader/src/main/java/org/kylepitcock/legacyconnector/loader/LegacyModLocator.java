@@ -454,6 +454,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.info("Legacy Connector {} (loader) starting", Provenance.translatorVersion());
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc132Jars.configure(LibraryBridges.readConfig(modsDir));
+            McEarlyJars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1102Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc194Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -473,6 +474,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     LOG.info("Legacy Connector: this build has no 1.2.5 name table, so Minecraft 1.2.5 jars are reported as unsupported and not loaded (use a release or nightly build, or build with -Pmappings125)");
                 }
             }
+            for (McEarlyJars.Era era : McEarlyJars.Era.values()) {
+                if (!era.enabled()) continue;
+                if (org.kylepitcock.legacyconnector.loader.transform.Notch125To147.available(era.version)) {
+                    LOG.info("Legacy Connector: Minecraft {} support is on (alpha; {}=false turns it off): {} mods are hosted through the 1.4.7 chain, some load and then do little", era.folder, era.configKey, era.folder);
+                } else {
+                    LOG.info("Legacy Connector: this build has no {} name table, so Minecraft {} jars are reported as unsupported and not loaded (use a release or nightly build, or build with -Pmappings125)", era.folder, era.folder);
+                }
+            }
             ShimIndex index = loadShimIndex(runtimeJar);
             org.kylepitcock.legacyconnector.loader.transform.CoremodInPlaceSwaps.useShim(index);
             org.kylepitcock.legacyconnector.loader.audit.LivenessSource liveness = org.kylepitcock.legacyconnector.loader.audit.LivenessSource.load(
@@ -490,7 +499,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER), modsDir.resolve(Mc132Jars.FOLDER));
+            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER), modsDir.resolve(Mc132Jars.FOLDER), modsDir.resolve(McEarlyJars.Era.V1_1.folder), modsDir.resolve(McEarlyJars.Era.V1_0.folder));
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -555,6 +564,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 notSupportedNotes.add(Mc132Jars.reportLine(p.getFileName().toString(), jar.versionEvidence));
                                 continue;
                             }
+                            McEarlyJars.Era folderEra = McEarlyJars.ofFolder(dir.getFileName().toString());
+                            if (folderEra != null && !folderEra.enabled() && (jar == null || jar.sourceVersion != folderEra.version)) {
+                                // mods/1.1 and mods/1.0 hold jars of that release only: with the switch off they are reported, never half-loaded
+                                context.addLocated(p);
+                                notSupportedNotes.add(McEarlyJars.reportLine(folderEra, p.getFileName().toString(), "in mods/" + folderEra.folder));
+                                continue;
+                            }
                             if (jar != null && jar.sourceVersion == LegacyVersion.V1_7_2 && !Mc172Jars.enabled()) {
                                 // Minecraft 1.7.2 support switched off: reported, not loaded
                                 context.addLocated(p);
@@ -567,6 +583,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 context.addLocated(p);
                                 LOG.warn("Legacy Connector: {} is a {}; Legacy Connector provides that API, so it is not loaded", p.getFileName(), apiDist);
                                 notSupportedNotes.add(Mc125Jars.apiDistributionLine(p.getFileName().toString(), apiDist));
+                                continue;
+                            }
+                            McEarlyJars.Unsupported unsupportedEarly = jar == null ? McEarlyJars.takeUnsupported(packaged != null ? packaged : p) : null;
+                            if (unsupportedEarly != null) {
+                                context.addLocated(p);
+                                LOG.warn("Legacy Connector: {} is a Minecraft {} mod ({}); not loaded", p.getFileName(), unsupportedEarly.era().folder, unsupportedEarly.evidence());
+                                notSupportedNotes.add(McEarlyJars.reportLine(unsupportedEarly.era(), p.getFileName().toString(), unsupportedEarly.evidence()));
                                 continue;
                             }
                             String unsupported = jar == null ? Mc125Jars.takeUnsupported(packaged != null ? packaged : p) : null;
@@ -2068,7 +2091,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {
@@ -2360,6 +2383,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (jar.sourceVersion != null && jar.sourceVersion != jar.version) sb.append("|source=").append(jar.sourceVersion);
         if (!Mc125Jars.enabled()) sb.append("|mc125=off");
         if (!Mc132Jars.enabled()) sb.append("|mc132=off");
+        if (!McEarlyJars.Era.V1_1.enabled()) sb.append("|mc11=off");
+        if (!McEarlyJars.Era.V1_0.enabled()) sb.append("|mc10=off");
         for (LoaderFlags f : LoaderFlags.values()) {
             if (f.category() != LoaderFlags.Category.COMPAT && f.category() != LoaderFlags.Category.WORKAROUND && f.category() != LoaderFlags.Category.DEBUG) continue;
             if (f.type() == LoaderFlags.Type.PATH || f == LoaderFlags.FORGE1201_SOFTLINK) continue;

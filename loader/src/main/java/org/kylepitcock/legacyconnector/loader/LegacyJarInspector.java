@@ -148,6 +148,7 @@ public final class LegacyJarInspector {
             Map<String, String> supers = new java.util.HashMap<>();
             List<String> modClassCandidates = new ArrayList<>();
             String mc125Evidence = null;
+            McEarlyJars.Found mcEarly = null;
 
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
@@ -226,21 +227,61 @@ public final class LegacyJarInspector {
                 // ModLoader mod (BaseMod subclasses: decided below) or not a legacy mod; mods/1.4.7/ never holds b1.7.3 jars
                 Path folder = path.getParent() == null ? null : path.getParent().getFileName();
                 // Minecraft 1.2.5 (names of its own obfuscation): recognised and reported as not supported yet, never hosted as 1.4.7 or Beta
+                // Minecraft 1.1 and 1.0 (ModLoader era, same route as 1.2.5 with a table of their own): asked first, their obfuscation resembles 1.2.5's only a little
+                McEarlyJars.Era folderEra = folder == null ? null : McEarlyJars.ofFolder(folder.toString());
+                McEarlyJars.Found early = null;
+                if (folderEra != null) {
+                    early = new McEarlyJars.Found(folderEra, "in mods/" + folderEra.folder, McEarlyJars.sideOf(folderEra, zip));
+                } else if (!modLoaderMods.isEmpty() || bare) {
+                    if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) early = McEarlyJars.detect(zip, () -> NotchFingerprint.scores(zip));
+                }
+                if (early != null) {
+                    McEarlyJars.Era era = early.era();
+                    if (Mc125Jars.isMcpNamedServerBuild(zip)) {
+                        McEarlyJars.record(path, era, "CraftBukkit/MCPC build (game classes named by MCP names in net/minecraft/server); use the client or server build of the mod");
+                        return null;
+                    }
+                    String apiDist = Mc125Jars.apiDistribution(zip);
+                    if (apiDist != null) {
+                        Mc125Jars.recordApiDistribution(path, apiDist + " for Minecraft " + era.folder);
+                        return null;
+                    }
+                    if (!era.enabled()) {
+                        McEarlyJars.record(path, era, early.evidence());
+                        return null;
+                    }
+                    if (!org.kylepitcock.legacyconnector.loader.transform.Notch125To147.available(era.version)) {
+                        McEarlyJars.record(path, era, early.evidence() + "; this build has no " + era.folder + " name table");
+                        return null;
+                    }
+                    mcEarly = early;
+                    Mc125Jars.markHosting();
+                    jar.notchSide = early.side();
+                }
                 String ev125 = null;
-                if (folder != null && folder.toString().equals(Mc125Jars.FOLDER)) {
+                if (early != null) {
+                    // decided above
+                } else if (folder != null && folder.toString().equals(Mc125Jars.FOLDER)) {
                     ev125 = "in mods/" + Mc125Jars.FOLDER;
                 } else if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) {
                     // by content, also in mods/1.4.7/ (an older build sorted 1.2.5 jars into that folder: the folder says nothing about the Minecraft version)
                     ev125 = Mc125Jars.detect(zip, () -> NotchFingerprint.scores(zip));
                 }
-                if (ev125 == null && Mc125Jars.enabled() && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
+                if (early == null && ev125 == null && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
+                    McEarlyJars.Found nearEarly = McEarlyJars.detectNear(zip, () -> NotchFingerprint.scores(zip));
+                    if (nearEarly != null) {
+                        McEarlyJars.record(path, nearEarly.era(), nearEarly.evidence());
+                        return null;
+                    }
+                }
+                if (mcEarly == null && ev125 == null && Mc125Jars.enabled() && !modLoaderMods.isEmpty() && !(folder != null && folder.toString().equals(BetaJars.FOLDER))) {
                     String near = Mc125Jars.detectNear(zip, () -> NotchFingerprint.scores(zip));
                     if (near != null) {
                         Mc125Jars.record(path, near);
                         return null;
                     }
                 }
-                if ((ev125 != null || (Mc125Jars.enabled() && !modLoaderMods.isEmpty())) && Mc125Jars.isMcpNamedServerBuild(zip)) {
+                if (mcEarly == null && (ev125 != null || (Mc125Jars.enabled() && !modLoaderMods.isEmpty())) && Mc125Jars.isMcpNamedServerBuild(zip)) {
                     // a CraftBukkit / MCPC build of a 1.2.x mod: MCP names, neither 1.2.5's obfuscation nor a version this layer has names for
                     Mc125Jars.record(path, "CraftBukkit/MCPC build (game classes named by MCP names in net/minecraft/server); use the client or server build of the mod");
                     return null;
@@ -264,7 +305,7 @@ public final class LegacyJarInspector {
                     Mc125Jars.markHosting();
                     jar.notchSide = Mc125Jars.sideOf(zip);
                 }
-                if (bare && mc125Evidence == null && (folder == null || !folder.toString().equals("1.4.7"))) {
+                if (bare && mc125Evidence == null && mcEarly == null && (folder == null || !folder.toString().equals("1.4.7"))) {
                     LegacyJar beta = BetaJars.inspect(zip, path, jar);
                     if (beta != null) return beta;
                 }
@@ -311,6 +352,13 @@ public final class LegacyJarInspector {
                 jar.version = LegacyVersion.V1_4_7;
                 jar.sourceVersion = LegacyVersion.V1_2_5;
                 jar.versionEvidence = "Minecraft 1.2.5, " + mc125Evidence + " (hosted as 1.4.7 after the 1.2.5 to 1.4.7 name rewrite; " + (jar.notchSide == 's' ? "server" : "client") + " names)";
+                return jar.mods.isEmpty() ? null : jar;
+            }
+            if (mcEarly != null) {
+                // Minecraft 1.1 / 1.0: hosted as 1.4.7 once Notch125To147 has renamed it with the table of its release
+                jar.version = LegacyVersion.V1_4_7;
+                jar.sourceVersion = mcEarly.era().version;
+                jar.versionEvidence = "Minecraft " + mcEarly.era().folder + ", " + mcEarly.evidence() + " (hosted as 1.4.7 after the " + mcEarly.era().folder + " to 1.4.7 name rewrite; " + (jar.notchSide == 's' ? "server" : "client") + " names)";
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());

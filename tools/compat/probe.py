@@ -2,7 +2,7 @@
 """Link probe: translates a directory of legacy mod jars offline (no game) and adds the result to docs/data/mods.json,
 like the Sinytra Connector compatibility checker does for Fabric.
 
-usage: probe.py <jar-dir> [--mc 1.2.5|1.3.2|1.7.2|1.7.10|1.8.9|1.9.4|1.10.2|1.11.2|1.12.2|1.15.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
+usage: probe.py <jar-dir> [--mc 1.0|1.1|1.2.5|1.3.2|1.7.2|1.7.10|1.8.9|1.9.4|1.10.2|1.11.2|1.12.2|1.15.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
        probe.py --from-json probe.json [...]     (convert an earlier run without translating again)
 
 The jars are only read (test-mods/ stays gitignored, never commit or redistribute them); only results are written.
@@ -49,7 +49,7 @@ def norm(s):
 
 def old_zip_era(mc):
     """Forge 1.6.4 and older (and Beta) mods were mostly distributed as .zip files (ComputerCraft, BuildCraft, RedPower, ...): they are part of the set."""
-    return mc.startswith("b") or mc.split(".")[:2] in (["1", "2"], ["1", "3"], ["1", "4"], ["1", "5"], ["1", "6"])
+    return mc.startswith("b") or mc.split(".")[:2] in (["1", "0"], ["1", "1"], ["1", "2"], ["1", "3"], ["1", "4"], ["1", "5"], ["1", "6"])
 
 
 def scratch_dir(prefix):
@@ -86,7 +86,7 @@ def run_probe(jar_dir, out, zips=False, mc="", only=""):
         listing.write_text(chr(10).join(map(str, jars)), encoding="utf-8")
         jar_arg = "@" + str(listing)
     cmd = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q", "checkLegacyMod", f"-PlegacyJar={jar_arg}", f"-PcheckJson={out}"]
-    if mc in ("1.2.5", "1.3.2"):   # 1.2.5 and 1.3.2 jars are hosted through the 1.4.7 chain after the Calamus/Feather join (docs/wiki/Legacy-1.2.5.md)
+    if mc in ("1.2.5", "1.3.2", "1.1", "1.0"):   # 1.2.5, 1.3.2, 1.1 and 1.0 jars are hosted through the 1.4.7 chain after the Calamus/Feather join (docs/wiki/Legacy-1.2.5.md)
         cmd.append("-Pmappings125")
     print(f"probing {len(jars)} jar(s) as one mod set ...", flush=True)
     r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -464,7 +464,7 @@ def asset_note(rec):
     return f" Resource check: {a['layer']} model/texture reference(s) are missing after translation (rendering may show missing textures or models), e.g. " + "; ".join(ex) + "."
 
 
-PLACEHOLDER_HEAVY = ("1.2.5", "1.3.2")   # versions whose "links" is only a weak signal: the join to 1.4.7 leaves many game members as empty synthesized stubs
+PLACEHOLDER_HEAVY = ("1.2.5", "1.3.2", "1.1", "1.0")   # versions whose "links" is only a weak signal: the join to 1.4.7 leaves many game members as empty synthesized stubs
 
 
 def stub_note(rec):
@@ -472,7 +472,7 @@ def stub_note(rec):
     n = rec.get("synthesizedMembers", 0)
     if rec.get("mc") not in PLACEHOLDER_HEAVY or not n or kind(rec) in ("links", "stubs"):
         return ""
-    return f" It also uses {n} empty placeholder feature(s) of the 1.2.5 layer."
+    return f" It also uses {n} empty placeholder feature(s) of the {rec.get('mc')} layer."
 
 
 def note(rec, layer):
@@ -506,7 +506,7 @@ def note_links(rec, layer):
         elif stubs:
             text += f" {stubs} minor feature(s) it uses are empty placeholders."
         if rec.get("mc") in PLACEHOLDER_HEAVY:
-            text += " For 1.2.5 this is weak evidence: the layer for it still fills many game members with empty placeholders, so a jar can link and do nothing."
+            text += f" For {rec.get('mc')} this is weak evidence: the layer for it still fills many game members with empty placeholders, so a jar can link and do nothing."
         return text + " The game was not started: this only shows the jar translates, not that it works."
     if k == "gap_dep":
         if rec.get("linksWithoutDependency"):
@@ -813,7 +813,7 @@ def main():
     else:
         ap.error("jar directory or --from-json required")
     records = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-    if a.mc in ("1.2.5", "1.3.2"):   # 1.2.5 and 1.3.2 jars are hosted through the 1.4.7 chain, so checkLegacyMod labels them 1.4.7: they are results of the probed version
+    if a.mc in ("1.2.5", "1.3.2", "1.1", "1.0"):   # 1.2.5, 1.3.2, 1.1 and 1.0 jars are hosted through the 1.4.7 chain, so checkLegacyMod labels them 1.4.7: they are results of the probed version
         for r in records:
             if r.get("mc") == "1.4.7":
                 r["mc"] = a.mc
