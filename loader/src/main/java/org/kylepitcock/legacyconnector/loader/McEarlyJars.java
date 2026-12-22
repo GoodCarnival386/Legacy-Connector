@@ -191,6 +191,30 @@ public final class McEarlyJars {
         return null;
     }
 
+    /**
+     * Whether a jar in the folder of {@code release} (1.0, 1.1, 1.2.5 or 1.3.2) plainly belongs to another one: fewer than {@link #MIN_SHARE} of its obfuscated references resolve in the
+     * folder's release, and it fits Beta 1.7.3 or another of the four (nearly) fully. Hosting it by the folder would rename every game class to a wrong one. A jar that fits no release well
+     * (a build for a neighbouring one) stays with the folder, the user's word.
+     */
+    static boolean misfiled(ZipFile zip, LegacyVersion release) {
+        double own = share(zip, release);
+        if (own < 0 || own >= MIN_SHARE) return false;
+        if (Mc125Jars.fitsBeta(zip)) return true;
+        for (LegacyVersion other : new LegacyVersion[] {LegacyVersion.V1_0, LegacyVersion.V1_1, LegacyVersion.V1_2_5, LegacyVersion.V1_3_2}) {
+            if (other != release && share(zip, other) >= FULL_SHARE) return true;
+        }
+        return false;
+    }
+
+    private static double share(ZipFile zip, LegacyVersion release) {
+        return switch (release) {
+            case V1_0 -> measure(Era.V1_0, zip)[0];
+            case V1_1 -> measure(Era.V1_1, zip)[0];
+            case V1_2_5 -> Mc125Jars.score(zip);
+            default -> Mc132Jars.score(zip);
+        };
+    }
+
     /** What {@link #detect} found: the release, the evidence text and the side ('c' or 's'). */
     public record Found(Era era, String evidence, char side) {}
 

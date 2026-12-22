@@ -92,14 +92,37 @@ class NotchSourceRecognitionTest {
         assertEquals(LegacyVersion.V1_2_5, sorted.sourceVersion, sorted.versionEvidence);
     }
 
+    /** A version folder decides as long as the names leave a doubt: here 14 of 20 exist in 1.0 too, and 1.3.2 has all. */
     @Test
-    void theEarlyFoldersDecideAgainstTheNewerNames(@TempDir Path dir) throws IOException {
+    void theFolderDecidesWhenTheNamesFitItsReleaseToo(@TempDir Path dir) throws IOException {
         assumeTables();
-        List<String[]> calls = new ArrayList<>();
-        for (String m : methods(LegacyVersion.V1_3_2).stream().sorted().limit(40).toList()) calls.add(m.split("\t"));
-        LegacyJar jar = LegacyJarInspector.inspect(McEarlyJarsTest.modJar(Files.createDirectories(dir.resolve("1.0")), "mod_Test.jar", calls));
+        LegacyJar jar = LegacyJarInspector.inspect(McEarlyJarsTest.modJar(Files.createDirectories(dir.resolve("1.0")), "mod_Test.jar", mixed(LegacyVersion.V1_3_2, LegacyVersion.V1_0, 14, 6)));
         assertNotNull(jar);
         assertEquals(LegacyVersion.V1_0, jar.sourceVersion, jar.versionEvidence);
+    }
+
+    /** A jar sorted into the wrong version folder: its names all exist in one release and hardly any in the folder's, so the folder would rename every class to a wrong one. */
+    @Test
+    void aJarInTheWrongFolderIsTakenByItsNames(@TempDir Path dir) throws IOException {
+        assumeTables();
+        LegacyVersion[][] cases = {{LegacyVersion.V1_3_2, LegacyVersion.V1_0}, {LegacyVersion.V1_2_5, LegacyVersion.V1_1}, {LegacyVersion.V1_0, LegacyVersion.V1_2_5}, {LegacyVersion.V1_1, LegacyVersion.V1_3_2}};
+        for (LegacyVersion[] c : cases) {
+            LegacyJar jar = LegacyJarInspector.inspect(McEarlyJarsTest.modJar(Files.createDirectories(dir.resolve(FOLDERS.get(c[1]))), "mod_Test.jar", mixed(c[0], c[1], 2, 35)));
+            assertNotNull(jar, c[0] + " in the folder of " + c[1]);
+            assertEquals(c[0], jar.sourceVersion, jar.versionEvidence);
+        }
+    }
+
+    /** Calls to {@code shared} methods both releases have and {@code own} ones only {@code of} has. */
+    private static List<String[]> mixed(LegacyVersion of, LegacyVersion other, int shared, int own) throws IOException {
+        Set<String> both = methods(of), only = methods(of);
+        both.retainAll(methods(other));
+        for (LegacyVersion v : FOLDERS.keySet()) if (v != of) only.removeAll(methods(v));
+        List<String[]> calls = new ArrayList<>();
+        both.stream().sorted().limit(shared).forEach(m -> calls.add(m.split("\t")));
+        only.stream().sorted().limit(own).forEach(m -> calls.add(m.split("\t")));
+        assertEquals(shared + own, calls.size());
+        return calls;
     }
 
     /**

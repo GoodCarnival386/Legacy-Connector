@@ -123,8 +123,9 @@ public final class Mc132Jars {
     static String evidence(ZipFile zip, LegacyJar jar, java.util.List<LegacyModDecl> decls, Path path, Map<String, JsonObject> infos, java.util.function.Supplier<double[]> others) {
         if (!Notch125To147.available(LegacyVersion.V1_3_2)) return null;
         Path folder = path.getParent() == null ? null : path.getParent().getFileName();
-        if (folder != null && folder.toString().equals(FOLDER)) return "in mods/" + FOLDER;
-        if (folder != null && McEarlyJars.ofFolder(folder.toString()) != null) return null; // mods/1.1 and mods/1.0: the folder decides
+        if (folder != null && folder.toString().equals(FOLDER) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_3_2)) return "in mods/" + FOLDER;
+        McEarlyJars.Era era = folder == null ? null : McEarlyJars.ofFolder(folder.toString());
+        if (era != null && !McEarlyJars.misfiled(zip, era.version)) return null; // mods/1.1 and mods/1.0: the folder decides
         double share = score(zip);
         // cheap exits before the other versions' tables are consulted (every FML jar of a pack passes here): nothing of 1.3.2 in it, and no declared version or file name hint
         if (share >= 0 && share < 0.25) return null;

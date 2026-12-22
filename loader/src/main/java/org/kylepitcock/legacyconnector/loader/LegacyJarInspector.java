@@ -230,6 +230,11 @@ public final class LegacyJarInspector {
                 // Minecraft 1.1 and 1.0 (ModLoader era, same route as 1.2.5 with a table of their own): asked first, their obfuscation resembles 1.2.5's only a little
                 McEarlyJars.Era folderEra = folder == null ? null : McEarlyJars.ofFolder(folder.toString());
                 McEarlyJars.Found early = null;
+                // the folder decides, unless the jar's own names say plainly that it is another release's (a Beta 1.7.3 zip sorted into mods/1.0/)
+                if (folderEra != null && McEarlyJars.misfiled(zip, folderEra.version)) {
+                    jar.notes.add("In mods/" + folderEra.folder + ", but its obfuscated names are not Minecraft " + folderEra.folder + "'s: the version is taken from the names");
+                    folderEra = null;
+                }
                 if (folderEra != null) {
                     early = new McEarlyJars.Found(folderEra, "in mods/" + folderEra.folder, McEarlyJars.sideOf(folderEra, zip));
                 } else if (!modLoaderMods.isEmpty() || bare) {
@@ -261,7 +266,7 @@ public final class LegacyJarInspector {
                 String ev125 = null;
                 if (early != null) {
                     // decided above
-                } else if (folder != null && folder.toString().equals(Mc125Jars.FOLDER)) {
+                } else if (folder != null && folder.toString().equals(Mc125Jars.FOLDER) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_2_5)) {
                     ev125 = "in mods/" + Mc125Jars.FOLDER;
                 } else if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) {
                     // by content, also in mods/1.4.7/ (an older build sorted 1.2.5 jars into that folder: the folder says nothing about the Minecraft version)
