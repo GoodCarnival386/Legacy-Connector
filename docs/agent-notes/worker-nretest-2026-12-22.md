@@ -9,7 +9,7 @@ Nothing here was seen in a client or run on a server; causes come from the code,
 - #665: items over a vanilla class the shim lacks claim their numeric id (1.0-1.6.4); `setItem` on a used-up stack reaches the slot (1.0-1.11.2); 1.4.7 stacks
   a GUI changed on the client are sent when it closes (`SharedStacks147`, single-player creative). Grey chalk dust is what 1.4.7 did too.
 - #706: models registered per metadata for values no creative tab lists are chosen per stack (`ModelLoader.mcc$chooser`). 1.7.10 picks icons by damage already.
-- #667: a client write without the "send to clients" flag stays (`ClientPrediction.wrote`); a multiblock cell its shared box does not reach is empty, not a cube.
+- #667: a client write without the "send to clients" flag stays (`ClientPrediction.wrote`); a multiblock cell its shared box does not reach is empty, not a cube. Both replaced on 2026-12-22 by the contributor's d406e75680, see `worker-nmalis-2026-12-22.md`.
 
 ## 1.7.10 behaviour, not a defect (#667)
 

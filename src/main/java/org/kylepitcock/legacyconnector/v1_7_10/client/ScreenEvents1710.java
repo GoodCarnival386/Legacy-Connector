@@ -20,6 +20,11 @@ public final class ScreenEvents1710 {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1710::onOpening);
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
+            if (e.getCurrentScreen() == null) legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$resetMotion();
+            ClientGui.leaveAssigned(e.getNewScreen());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui.tickManual());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {
             // Forge posted GuiOpenEvent(null) when the last screen closed; handlers reset on it what they remembered about the screens
             boolean open = net.minecraft.client.Minecraft.getInstance().screen != null;
