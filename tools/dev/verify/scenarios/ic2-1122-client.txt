@@ -11,6 +11,8 @@
 # - block items name themselves through the block's overridden getTranslationKey ("ic2." keys), not tile.*
 # - item models: the machines' item (ic2:te_N) draws the block state its mesh definition names, and the universal fluid cell the model of
 #   IC2's own loader (ic2:cell/fluid_cell#normal has no blockstate file, so Forge loaded models/item/cell/fluid_cell): none missing or built-in
+# - fluid blocks as items (forge:fluid variants of fluid.json): one flat quad of the fluid's still texture, tinted with the fluid's colour as
+#   Forge's ModelFluid drew them
 mods: 1.12.2 industrialcraft-2-2.8.221-ex112
 wait 60
 logabsent Legacy mod ic2 .* failed during
@@ -44,6 +46,7 @@ cmd /give @s ic2:te_1
 cmd /give @s ic2:te_47
 cmd /give @s ic2:te_61
 cmd /give @s ic2:fluid_cell
+expect ^FLUIDITEMS n=[1-9]\d* bad=0 .*$ :: (function(){var B=Java.type('org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122');var A=Java.type('org.kylepitcock.legacyconnector.v1_12_2.Assets1122');var ML=Java.type('legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader');var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var MRL=Java.type('net.minecraft.client.resources.model.ModelResourceLocation');var RS=Java.type('net.minecraft.util.RandomSource');var IS=Java.type('net.minecraft.world.item.ItemStack');var ms=mc.getModelManager();var n=0,bad=0,r='',give=[];B.modItems().forEach(function(it){B.variants(it).keySet().forEach(function(meta){if(A.fluidOfItemLocation(ML.mcc$model(it,meta))==null)return;var mod=B.modern(it,meta);if(mod==null)return;n++;var key=R.ITEM.getKey(mod);var m=ms.getModel(MRL.inventory(key));var q=m==ms.getMissingModel()?0:m.getQuads(null,null,RS.create()).size();if(q==0||m.isCustomRenderer()){bad++;r+=' bad:'+key;}if(give.length<4){give.push(mod);r+=' '+key+'=#'+java.lang.Integer.toHexString(mc.getItemColors().getColor(new IS(mod),0));}});});var p=server.getPlayerList().getPlayers().get(0);server.executeBlocking(function(){give.forEach(function(g){p.getInventory().add(new IS(g));});});var s='FLUIDITEMS n='+n+' bad='+bad+r;log.info(s);return s;})()
 wait 5
 shot ic2-504-item-models
 cmd /setblock 0 149 0 minecraft:air
