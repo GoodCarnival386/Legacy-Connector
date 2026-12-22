@@ -228,6 +228,30 @@ final class Mixin1201 {
         if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
     }
 
+    /** Mixins into a native library's classes against the installed build ({@link LibraryMixinFit1201}); true when the whole mixin class was given up. */
+    private static boolean libraryTargets(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
+        LibraryMixinFit1201.pickOverloads(node, targets);
+        String misfit = LibraryMixinFit1201.misfit(node, targets);
+        if (misfit != null) {
+            st.dropped.add(node.name + " (" + misfit + ")");
+            st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return true;
+        }
+        String goneClass = LibraryMixinFit1201.goneClass(targets, h);
+        if (goneClass != null) st.dropped.add(node.name + " (target " + goneClass + " is not" + LibraryMixinFit1201.INSTALLED + ")");
+        for (String gone : LibraryMixinFit1201.gone(node, targets)) {
+            String[] f = gone.split("\t", -1);
+            st.repair.dropped++;
+            st.repair.droppedTargets.add("method\t" + f[0] + "\tthe hook of " + node.name + " " + f[2] + LibraryMixinFit1201.INSTALLED + "\t" + f[1]);
+        }
+        for (String member : LibraryMixinFit1201.trimAccessors(node, targets)) {
+            st.repair.dropped++;
+            st.repair.droppedTargets.add("method\t" + member + "\tthe accessor of " + node.name + " has no such member" + LibraryMixinFit1201.INSTALLED + "\tAccessor;");
+        }
+        return false;
+    }
+
     /** Fixes the annotations of one class (already renamed to Mojang class names); records it in {@code st} when it must be dropped from its config. */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
         return apply(node, srg, h, t, st, java.util.function.UnaryOperator.identity());
@@ -883,6 +907,7 @@ final class Mixin1201 {
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
+        if (libraryTargets(node, targets, h, st)) return 0;
         return st.repair.handlersChanged - before;
     }
 
@@ -3941,7 +3966,7 @@ final class Mixin1201 {
         return false;
     }
 
-    private static String impliedName(String method, boolean invoker) {
+    static String impliedName(String method, boolean invoker) {
         String[] prefixes = invoker ? new String[] {"call", "invoke"} : new String[] {"get", "set", "is"};
         for (String p : prefixes) {
             if (method.startsWith(p) && method.length() > p.length() && Character.isUpperCase(method.charAt(p.length()))) {

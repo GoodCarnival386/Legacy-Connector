@@ -158,7 +158,9 @@ public final class InjectionRepair {
     public static boolean run(ClassNode node, List<String> targets, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
-        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
+        if (hosts.isEmpty()) {
+            return standInSelectors(node, targets, hints, counts) | librarySelectors(node, targets, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
+        }
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
@@ -196,6 +198,71 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /**
+     * An {@code @Inject} into a class of a native library whose method the library's 1.21.1 build reshaped (Sodium's {@code DefaultChunkRenderer.render}
+     * gained a flag): the {@code M} row of that very class and of the arguments the handler captures gives the handler a wrapper of the new shape. The
+     * library is not in the host index, so the selector takes the row's full descriptor: with a build that has another shape the hook finds nothing,
+     * where a name alone fails "Invalid descriptor" and leaves the class half woven, which then does not verify.
+     */
+    private static boolean librarySelectors(ClassNode node, List<String> targets, Counts counts) {
+        if (targets.size() != 1) return false;
+        String owner = targets.get(0);
+        boolean changed = false;
+        for (MethodNode handler : new ArrayList<>(node.methods)) {
+            for (AnnotationNode a : injectorAnnotations(handler)) {
+                List<Object> methods = INJECT.equals(a.desc) ? stringList(a, "method") : null;
+                if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
+                Matcher m = SELECTOR.matcher(sel);
+                String old = capturedVoidDesc(handler);
+                if (!m.matches() || old == null) continue;
+                TargetRemap.Entry row = TargetRemap.method(owner, m.group(2), old);
+                if (row == null) continue;
+                String id = node.name + "." + handler.name + simple(handler.desc);
+                String now = m.group(2) + row.newDesc();
+                if (TargetRemap.wrap(node, handler, a, row)) {
+                    changed = true;
+                    setList(a, "method", new ArrayList<>(List.of(now)));
+                    counts.repaired++;
+                    counts.notes.add("Mixin " + id + ": injection into " + sel + " moved to " + now + " through a wrapper handler (the library's 1.21.1 build)");
+                    String[] kept = TargetRemap.perCall(owner, now);
+                    if (kept != null && emptyKeptResult(node, kept)) {
+                        counts.notes.add("Mixin " + id + ": " + kept[0].substring(0, kept[0].indexOf('(')) + " empties the result it keeps, so that " + m.group(2)
+                                + " runs every time as the mod expects");
+                    }
+                }
+                // left as it is: LibraryMixinFit1201 then gives the whole mixin class up, with one line in the report
+            }
+        }
+        return changed;
+    }
+
+    private static final String EMPTY_KEPT = "legacyconnector$emptyKept$";
+
+    /**
+     * The hooked method runs only while the result its caller keeps is empty (Sodium 0.8 fills a region's draw batch once and draws it until the region
+     * changes; a mod that counted the frames there saw one): the mixin empties the result as its caller fetches it, which is what the old build did.
+     */
+    private static boolean emptyKeptResult(ClassNode node, String[] kept) {
+        String call = kept[1], reset = kept[2];
+        String type = Type.getReturnType(call.substring(call.indexOf('('))).getDescriptor();
+        String name = EMPTY_KEPT + call.substring(call.indexOf(';') + 1, call.indexOf('('));
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, name, "(" + type + ")" + type, null, null);
+        h.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        h.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, Type.getType(type).getInternalName(), reset, "()V", false));
+        h.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ARETURN));
+        h.maxStack = 1;
+        h.maxLocals = 1;
+        AnnotationNode at = new AnnotationNode(AT);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(kept[0])), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        node.methods.add(h);
+        return true;
     }
 
     /** The owner class of an injector's single {@code @At(target)} call, or null. */
