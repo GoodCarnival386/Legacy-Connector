@@ -1257,6 +1257,7 @@ public final class RoundCompat {
             if (!(t instanceof CompoundTag c)) continue;
             ResourceLocation id = ResourceLocation.tryParse(c.getString("id"));
             if (id == null) continue;
+            id = (ResourceLocation) HolderCompat.renamedEnchantmentId(id);
             var holder = MigrateContext.registries().registryOrThrow(Registries.ENCHANTMENT).getHolder(ResourceKey.create(Registries.ENCHANTMENT, id));
             if (holder.isPresent()) out.put(LegacyEnchantments.legacy(holder.get()), (int) c.getShort("lvl"));
         }

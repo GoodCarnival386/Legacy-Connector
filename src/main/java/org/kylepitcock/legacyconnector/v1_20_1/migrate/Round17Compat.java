@@ -207,23 +207,7 @@ public final class Round17Compat {
      * {@link LegacyTooltipPart} bit).
      */
     public static int hideFlags(ItemStack stack) {
-        int flags = 0;
-        var enchantments = stack.get(DataComponents.ENCHANTMENTS);
-        if (enchantments != null && !enchantments.equals(enchantments.withTooltip(true))) flags |= LegacyTooltipPart.ENCHANTMENTS.getMask();
-        var modifiers = stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
-        if (modifiers != null && !modifiers.showInTooltip()) flags |= LegacyTooltipPart.MODIFIERS.getMask();
-        var unbreakable = stack.get(DataComponents.UNBREAKABLE);
-        if (unbreakable != null && !unbreakable.showInTooltip()) flags |= LegacyTooltipPart.UNBREAKABLE.getMask();
-        var canBreak = stack.get(DataComponents.CAN_BREAK);
-        if (canBreak != null && !canBreak.showInTooltip()) flags |= LegacyTooltipPart.CAN_DESTROY.getMask();
-        var canPlace = stack.get(DataComponents.CAN_PLACE_ON);
-        if (canPlace != null && !canPlace.showInTooltip()) flags |= LegacyTooltipPart.CAN_PLACE_ON.getMask();
-        if (stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)) flags |= LegacyTooltipPart.ADDITIONAL.getMask();
-        var dyed = stack.get(DataComponents.DYED_COLOR);
-        if (dyed != null && !dyed.showInTooltip()) flags |= LegacyTooltipPart.DYE.getMask();
-        var trim = stack.get(DataComponents.TRIM);
-        if (trim != null && !trim.equals(trim.withTooltip(true))) flags |= LegacyTooltipPart.UPGRADES.getMask();
-        return flags;
+        return ItemTagKeys.HideFlagsKey.of(stack);
     }
 
     /** {@code ItemStack.shouldShowInTooltip(flags, part)}: the part's bit is clear. */

@@ -280,6 +280,14 @@ recomputed (`Mc1201Hierarchy.frameWriter`, mod classes plus the 1.21.1 class tre
 
 Helpers: `ItemStackNbt` (NBT over `CUSTOM_DATA` plus Damage, display, Enchantments, BlockEntityTag... components), `HolderCompat`, `VertexCompat` and
 `CompatBufferBuilder` (`BufferBuilder` is renamed to it; `Tesselator.getBuilder/end`), `MiscCompat`, `RecipeCompat`, `BridgeHelpers`, `ClientCompat`.
+**Item data, 1.14.4 to 1.20.1.** The tag a mod gets from a stack is a live view (`LiveItemTag`): its own keys are the stack's custom data, every key vanilla has since moved
+into a component is converted both ways when it is read or written (`ItemTagKeys`: enchantments, `display`, `AttributeModifiers`, `HideFlags`, `CanDestroy`/`CanPlaceOn`,
+`BlockEntityTag` with its parts, `EntityTag`, `BlockStateTag`, potions, books, fireworks, `SkullOwner`, `Trim`, crossbow, bundle, stew, map and lodestone keys; the number keys
+`Damage`, `RepairCost`, `Unbreakable`, `CustomModelData`, `map` in `LiveItemTag`). Only a value that changed is written. What the game cannot take (an unknown enchantment or
+block, a malformed name, a book title that is too long) stays in the custom data under the old key and is read back; what the old form cannot name stays in the component. Keys with
+everyday names (`pages`, `Items`, `Effects`...) are vanilla's only on the items vanilla reads them from. Limits: a tag a mod puts in and changes afterwards without
+fetching it again is not seen, a modifier's name reads as its id, and `BlockEntityTag.SkullOwner` stays block entity data.
+
 Measured with `./gradlew gap1201 -Pgap.translate=true` (jars go through the real transformer; 248 Forge 1.20.1 jars of `test-mods4`), Minecraft symbols still
 unresolved, distinct/jar occurrences: before (groundwork, `ResourceLocation` factories only) classes 612/1668, methods 1792/9210, fields 526/2417; after
 classes 610/1610, methods 1393/4700, fields 291/558. `./gradlew verify1201 -PverifyDir=<-Pgap.translated.dir>` links the translated classes with the JVM verifier:
