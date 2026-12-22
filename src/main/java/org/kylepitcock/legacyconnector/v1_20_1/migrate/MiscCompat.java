@@ -856,9 +856,7 @@ public final class MiscCompat {
             // up to 1.20.4 a second registration of an id was logged ("Adding duplicate key") and loading went on; 1.21.1 throws. The first entry stays
             // registered, the caller gets its own value back
             if (registry != null && id != null && registry.containsKey(id)) {
-                if (DUPLICATES_LOGGED.add(registry.key().location() + " " + id))
-                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").warn("Adding duplicate key {} to registry {}: kept the first entry, as Minecraft 1.20.1 went on",
-                            id, registry.key().location());
+                logDuplicate(registry, id);
                 return value;
             }
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
@@ -873,7 +871,13 @@ public final class MiscCompat {
         }
     }
 
-    private static final Object LATE_REGISTRATION = new Object();
+    static void logDuplicate(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
+        if (DUPLICATES_LOGGED.add(registry.key().location() + " " + id))
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").warn("Adding duplicate key {} to registry {}: kept the first entry, as Minecraft 1.20.1 went on",
+                    id, registry.key().location());
+    }
+
+    static final Object LATE_REGISTRATION = new Object();
     private static final java.util.Set<String> DUPLICATES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**

@@ -152,7 +152,7 @@ public final class Structures1171 {
 
     private static final Set<ResourceLocation> NO_GRID = ConcurrentHashMap.newKeySet();
 
-    /** 1.16 and 1.17 placed no structure without a grid either; said once, as a mod may add its grid only when a world loads, which is too late here. */
+    /** 1.16 and 1.17 placed no structure without a grid either; said once. A grid a mod adds only when a world loads comes too late here (no mod seen doing so). */
     private static void noGrid(ResourceLocation structure) {
         if (NO_GRID.add(structure)) LOG.info("Legacy Connector: the structure {} has no spacing in the structure settings before the world loads; it is not placed", structure);
     }

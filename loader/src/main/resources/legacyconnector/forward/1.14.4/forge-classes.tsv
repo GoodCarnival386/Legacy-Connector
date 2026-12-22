@@ -16,6 +16,10 @@ net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightBlock	net/minec
 net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightEntity	net/minecraftforge/client/event/DrawHighlightEvent$HighlightEntity	hand
 net/minecraftforge/client/event/RenderSpecificHandEvent	net/minecraftforge/client/event/RenderHandEvent	hand
 net/minecraftforge/event/entity/player/PlayerPickupXpEvent	net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp	hand
+# removed in Forge 29
+net/minecraftforge/fml/client/event/ConfigChangedEvent	org/kylepitcock/legacyconnector/v1_14_4/migrate/ConfigChangedEvent1144	hand
+net/minecraftforge/fml/client/event/ConfigChangedEvent$OnConfigChangedEvent	org/kylepitcock/legacyconnector/v1_14_4/migrate/ConfigChangedEvent1144$OnConfigChangedEvent	hand
+net/minecraftforge/fml/client/event/ConfigChangedEvent$PostConfigChangedEvent	org/kylepitcock/legacyconnector/v1_14_4/migrate/ConfigChangedEvent1144$PostConfigChangedEvent	hand
 # moved
 net/minecraftforge/client/ForgeIngameGui	net/minecraftforge/client/gui/ForgeIngameGui	hand
 net/minecraftforge/common/crafting/IngredientNBT	net/minecraftforge/common/crafting/NBTIngredient	hand

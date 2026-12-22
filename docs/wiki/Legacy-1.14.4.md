@@ -89,6 +89,17 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - 1.16.5 and 1.17.1 structures get a set when their grid is in the shared settings or `DEFAULTS` before the data packs load. A grid a mod adds only in the world load event comes too
   late: the structure is not placed, and the log says so once.
 
+## Slice 6 (2026-12-22, n1144): after the first structure run. Unit tests only
+
+The first structure run on a server built all 12 asked structures of need_more_structures, none empty. Fixed from its log and from jars that did not load:
+
+- An object registered through a vanilla static helper (`StructurePieceType.setPieceId`, ...) after the registries closed is still registered, as Forge
+  allowed (`LateRegistration1201`, all in-place versions; only calls from a translated jar's own class; a duplicate keeps the first entry).
+- A structure is a `Feature` again (`StructureFeature1182` extends the host's class), so a mod can register it in the feature registry.
+- Every world generation configuration has its static `deserialize(Dynamic)` (`Deserializers1152`).
+- Forge's `ConfigChangedEvent` (gone since Forge 29) exists for its listeners; nothing posts it.
+- `JigsawPlacement.Placer`/`PieceState` for mods with their own jigsaw assembly (`JigsawPlacer1182`, 1.15.2 to 1.20.1).
+
 ## Not done
 
 Known: plant features and configurations 1.15 removed, `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
