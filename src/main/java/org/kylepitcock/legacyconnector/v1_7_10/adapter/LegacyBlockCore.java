@@ -297,7 +297,7 @@ public final class LegacyBlockCore {
             LegacyBlockCore core = a.mcc$core();
             try {
                 core.refreshProperties();
-                if (cachesBuilt) for (BlockState state : core.block.getStateDefinition().getPossibleStates()) state.initCache();
+                if (cachesBuilt) org.kylepitcock.legacyconnector.util.StateCaches.rebuild(core.block);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("refreshProperties", core.legacy, e, null);
             }

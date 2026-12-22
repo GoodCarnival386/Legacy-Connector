@@ -141,3 +141,4 @@ com/mojang/blaze3d/platform/GlStateManager	translated	(DDD)V	_translated	gen
 com/mojang/blaze3d/platform/GlStateManager	translatef	(FFF)V	_translatef	gen
 com/mojang/blaze3d/platform/GlStateManager	viewport	(IIII)V	_viewport	gen
 net/minecraft/world/item/context/UseOnContext	isSneaking	()Z	isSecondaryUseActive	hand
+net/minecraft/tags/FluidTags	getCollection	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	getAllTags	hand

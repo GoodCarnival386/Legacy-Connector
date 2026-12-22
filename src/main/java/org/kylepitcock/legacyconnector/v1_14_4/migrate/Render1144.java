@@ -332,4 +332,23 @@ public final class Render1144 {
 
     /** {@code gameRenderer.resetFogColor(black)}: the fixed-function fog colour; the game sets its fog colour for each frame itself. */
     public static void resetFogColor(net.minecraft.client.renderer.GameRenderer renderer, boolean black) {}
+
+    /** {@code gameRenderer.turnOnLightLayer()} (MCP {@code enableLightmap}). */
+    public static void turnOnLightLayer(net.minecraft.client.renderer.GameRenderer renderer) {
+        renderer.lightTexture().turnOnLightLayer();
+    }
+
+    /** {@code gameRenderer.turnOffLightLayer()} (MCP {@code disableLightmap}): what is drawn next is full bright. */
+    public static void turnOffLightLayer(net.minecraft.client.renderer.GameRenderer renderer) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.turnOffLightLayer(renderer.lightTexture());
+    }
+
+    public static org.joml.Vector3f copyVector(org.joml.Vector3f v) {
+        return new org.joml.Vector3f(v);
+    }
+
+    /** 1.14's {@code vector.normalize()}: a vector without a length stays as it is. */
+    public static void normalizeVector(org.joml.Vector3f v) {
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.MathFacade1192.v3Normalize(v);
+    }
 }

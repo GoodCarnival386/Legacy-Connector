@@ -1834,7 +1834,7 @@ net/minecraft/server/packs/resources/Resource	<init>	(Ljava/lang/String;Lnet/min
 # 1.19.2's toast slot list (stand-in instances; 1.21.1's own list holds vanilla's): one per component
 net/minecraft/client/gui/components/toasts/ToastComponent	$get$visible	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Toasts1192	visibleList	(Ljava/lang/Object;)Ljava/util/List;
 # 1.19.2 LivingEntity.animateHurt() (the client's hurt flash); 1.19.4 added the attack's yaw: a super call passes 0 (1.19.2's hurt direction)
-net/minecraft/world/entity/LivingEntity	animateHurt	()V	=args	0F	(F)V
+net/minecraft/world/entity/Entity	animateHurt	()V	=args	0F	(F)V
 # 1.19.2 ProtoChunk.addLight(pos) (a generator listing a light source it placed); 1.20's light engine finds emitters itself (Twilight Forest)
 net/minecraft/world/level/chunk/ProtoChunk	addLight	(Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	addLight	-
 # 1.19.2 PackResources.getResources(type, namespace, path, filter): listResources with an output since 1.19.3 (Rechiseled lists its pack's files)

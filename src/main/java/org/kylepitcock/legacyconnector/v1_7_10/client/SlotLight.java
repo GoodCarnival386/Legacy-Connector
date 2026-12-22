@@ -148,7 +148,9 @@ public final class SlotLight {
         return OLD_LIGHT.computeIfAbsent(item, i -> {
             String mod = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getNamespace();
             LegacyVersion v = InPlaceMods.versionOfNamespace(mod).orElse(null);
-            return v != null && (v != LegacyVersion.V1_20_1 || "1.14.4".equals(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod)));
+            if (v != LegacyVersion.V1_20_1) return v != null;
+            String source = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod);
+            return source.equals("1.14.4") || source.equals("1.13.2");
         });
     }
 }
