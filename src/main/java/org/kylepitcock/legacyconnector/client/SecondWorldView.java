@@ -427,6 +427,17 @@ public final class SecondWorldView {
         return o.getX() == x && o.getY() == y && o.getZ() == z ? section : null;
     }
 
+    /**
+     * The game's compiled section at the block origin {@code (x, y, z)}, or null: outside the grid, not compiled yet, or Sodium renders (the game's own
+     * sections are then not compiled, and Sodium searches a second view's sections itself).
+     */
+    public static net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection gameCompiledAt(int x, int y, int z) {
+        if (Minecraft.getInstance() == null || org.kylepitcock.legacyconnector.compat.SodiumSecondView.renders()) return null;
+        var section = gameSectionAt(x, y, z);
+        var compiled = section == null ? null : section.getCompiled();
+        return compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED ? null : compiled;
+    }
+
     /** A delta tracker at one partial tick (the frame of the caller). */
     private static net.minecraft.client.DeltaTracker fixedDelta(float partialTick) {
         return new net.minecraft.client.DeltaTracker() {
