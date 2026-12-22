@@ -850,6 +850,18 @@ public final class Gap1201 {
         return org.kylepitcock.legacyconnector.loader.NativeLibraries1201.fallbackRoots(kept, installed == null ? Set.of() : installed);
     }
 
+    /**
+     * The jars as their class loaders see them in the game: the packages several of them ship (a library two mods shade unrelocated) merged into one
+     * shared library whose richest copy serves all (SplitPackageResolver, the decision a launch makes). Indexed as written, the first jar's copy won (an
+     * older Jackson in one mod hid the members the other mod's newer copy has: 206 false gaps). The copies keep the jars' file names.
+     */
+    private static List<Path> splitView(List<Path> mods) throws IOException {
+        Map<Path, Path> view = org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(mods, ToolTemp.createDirectory("gap1201-split-view"));
+        if (view.isEmpty()) return mods;
+        System.out.println("split packages: " + view.size() + " jar(s) checked with the copies the game loads (shared library, as in a launch)");
+        return mods.stream().map(m -> view.getOrDefault(m, m)).toList();
+    }
+
     private void run(List<Path> mods, Path report) throws IOException {
         mods = dropEngineMods(mods);
         mods = dropOlderDuplicates(mods);
@@ -860,6 +872,7 @@ public final class Gap1201 {
         // who refers to the classes of the jars' data generation packages, read as written (the translator empties the generators that refer to them)
         DatagenReferrers referrers = datagenReferrers(mods);
         List<Path> asWritten = List.copyOf(mods);
+        mods = splitView(mods);
         if (LoaderFlags.GAP_TRANSLATE.on()) mods = translated(mods);
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
