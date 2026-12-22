@@ -3252,4 +3252,38 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return !tiles.isEmpty();
         }
     }
+
+    // ------------------------------------------------------------------ 1.8 forms
+
+    /** 1.8, client only: a sound by its name. */
+    public void playSound(double x, double y, double z, String name, float volume, float pitch, boolean distanceDelay) {
+        SoundEvent sound = org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound(name);
+        if (sound != null) playSound(x, y, z, sound, SoundCategory.BLOCKS, volume, pitch, distanceDelay);
+    }
+
+    /** 1.8: whether the block there has a solid top face. */
+    public static boolean doesBlockHaveSolidTopSurface(IBlockAccess access, BlockPos pos) {
+        var state = access.getBlockState(pos);
+        return state.getBlock().isSideSolid(state, access, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
+    }
+
+    public EntityPlayer getClosestPlayer(double x, double y, double z, double distance) {
+        return getClosestPlayer(x, y, z, distance, false);
+    }
+
+    public void notifyNeighborsRespectDebug(BlockPos pos, Block blockType) {
+        notifyNeighborsRespectDebug(pos, blockType, true);
+    }
+
+    /** 1.8: whether the box reaches below the surface of that liquid. */
+    public boolean isAABBInMaterial(AxisAlignedBB bb, Material material) {
+        for (BlockPos pos : BlockPos.getAllInBox(new BlockPos(bb.minX, bb.minY, bb.minZ), new BlockPos(Math.ceil(bb.maxX) - 1, Math.ceil(bb.maxY) - 1, Math.ceil(bb.maxZ) - 1))) {
+            IBlockState state = getBlockState(pos);
+            if (state.getMaterial() != material) continue;
+            int level = state.getBlock().getMetaFromState(state);
+            double surface = pos.getY() + 1 - (level < 8 ? level / 8.0 : 0.0);
+            if (surface >= bb.minY) return true;
+        }
+        return false;
+    }
 }

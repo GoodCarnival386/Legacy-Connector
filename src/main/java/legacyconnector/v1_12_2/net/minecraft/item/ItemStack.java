@@ -1026,4 +1026,30 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         }
         return list;
     }
+
+    /**
+     * 1.8: uses the stack on a block. 1.12 items read the stack from the player's hand, so it is put there for the call when it is another one (mods use
+     * stacks of their own through a fake player); what the hand holds after the call is what is left of it.
+     */
+    public boolean onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY, float hitZ) {
+        if (isEmpty() || player == null) return false;
+        var hand = legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND;
+        ItemStack held = player.getHeldItem(hand);
+        boolean swap = held != this;
+        if (swap) player.setHeldItem(hand, this);
+        try {
+            return onItemUse(player, world, pos, hand, side, hitX, hitY, hitZ) == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+        } finally {
+            if (swap) {
+                ItemStack left = player.getHeldItem(hand);
+                if (left != this) setCount(left.isEmpty() ? 0 : left.getItem() == getItem() ? left.getCount() : getCount());
+                player.setHeldItem(hand, held);
+            }
+        }
+    }
+
+    /** 1.8 had one list for every slot: here the one of the slot the item is made for. */
+    public com.google.common.collect.Multimap<String, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier> getAttributeModifiers() {
+        return getAttributeModifiers(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getSlotForItemStack(this));
+    }
 }

@@ -333,4 +333,34 @@ public class EnchantmentHelper {
         }
         return list;
     }
+
+    // ------------------------------------------------------------------ 1.8 forms: the tool in the hand
+
+    public static boolean getSilkTouchModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
+        return entity != null && getEnchantmentLevel(Enchantment.getEnchantmentByLocation("silk_touch"), entity.getHeldItemMainhand()) > 0;
+    }
+
+    public static int getFortuneModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
+        return entity == null ? 0 : getEnchantmentLevel(Enchantment.getEnchantmentByLocation("fortune"), entity.getHeldItemMainhand());
+    }
+
+    public static ItemStack addRandomEnchantment(java.util.Random random, ItemStack stack, int level) {
+        return addRandomEnchantment(random, stack, level, false);
+    }
+
+    public static int getEnchantmentModifierDamage(ItemStack[] stacks, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        java.util.List<ItemStack> all = new java.util.ArrayList<>();
+        for (ItemStack s : stacks) if (s != null && !s.isEmpty()) all.add(s);
+        return getEnchantmentModifierDamage(all, source);
+    }
+
+    /** 1.8: asked with the player. */
+    public static int getLuckOfSeaModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase player) {
+        return getFishingLuckBonus(player.getHeldItemMainhand());
+    }
+
+    /** 1.8: asked with the player. */
+    public static int getLureModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase player) {
+        return getFishingSpeedBonus(player.getHeldItemMainhand());
+    }
 }

@@ -14,7 +14,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  * 1.12.2 EntityArrow: flies on an arc, sticks in blocks, hurts what it hits ({@link #arrowHit} for the extra effects) and can be picked
  * up. A mod's arrow class runs this flight itself on its host; views of modern arrows use the modern arrow's state.
  */
-public abstract class EntityArrow extends Entity implements IProjectile {
+public class EntityArrow extends Entity implements IProjectile {
     /** What arrows can hit: living, non-spectating, collidable entities. */
     public static final com.google.common.base.Predicate<legacyconnector.v1_12_2.net.minecraft.entity.Entity> ARROW_TARGETS = com.google.common.base.Predicates.and(
             legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.NOT_SPECTATING, legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.IS_ALIVE,
@@ -58,6 +58,26 @@ public abstract class EntityArrow extends Entity implements IProjectile {
         mcc$shooter = shooter;
         if (shooter instanceof EntityPlayer) pickupStatus = PickupStatus.ALLOWED;
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a && shooter.mcc$entity != null) a.setOwner(shooter.mcc$entity);
+    }
+
+    /** 1.8: made and shot along the shooter's look, {@code velocity} as the bow gives it (at most 2). */
+    public EntityArrow(World world, EntityLivingBase shooter, float velocity) {
+        this(world, shooter);
+        float yaw = mcc$get$rotationYaw(shooter) * 0.017453292F, pitch = mcc$get$rotationPitch(shooter) * 0.017453292F;
+        setPosition(mcc$x() - MathHelper.cos(yaw) * 0.16F, mcc$y(), mcc$z() - MathHelper.sin(yaw) * 0.16F);
+        shoot(-MathHelper.sin(yaw) * MathHelper.cos(pitch), -MathHelper.sin(pitch), MathHelper.cos(yaw) * MathHelper.cos(pitch), velocity * 1.5F, 1.0F);
+    }
+
+    /** 1.8: a mob's shot at a target, aimed above it by a fifth of the distance. */
+    public EntityArrow(World world, EntityLivingBase shooter, EntityLivingBase target, float velocity, float inaccuracy) {
+        this(world, shooter);
+        double dx = target.mcc$x() - shooter.mcc$x();
+        double dy = target.getEntityBoundingBox().minY + mcc$get$height(target) / 3.0F - mcc$y();
+        double dz = target.mcc$z() - shooter.mcc$z();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        if (flat < 1.0E-7D) return;
+        setPosition(shooter.mcc$x() + dx / flat, mcc$y(), shooter.mcc$z() + dz / flat);
+        shoot(dx, dy + flat * 0.20000000298023224D, dz, velocity, inaccuracy);
     }
 
     protected EntityArrow(net.minecraft.world.entity.Entity modern) {
@@ -356,7 +376,10 @@ public abstract class EntityArrow extends Entity implements IProjectile {
         }
     }
 
-    protected abstract ItemStack getArrowStack();
+    /** The item a player picks up: an arrow, unless the arrow's class says otherwise (abstract in 1.9 to 1.12; 1.8's arrow was a plain class). */
+    protected ItemStack getArrowStack() {
+        return new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.ARROW);
+    }
 
     @Override
     protected boolean canTriggerWalking() {

@@ -301,4 +301,26 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
         e.mcc$thrower = v;
         if (!e.mcc$hosted() && e.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(p, v == null ? null : v.mcc$entity);
     }
+
+    /** 1.8: the constructor with a thrower also threw the entity, at {@link #getVelocity()} along the thrower's look plus {@link #getInaccuracy()} degrees of pitch. */
+    protected EntityThrowable(World world, EntityLivingBase thrower, Void thrown) {
+        this(world, thrower);
+        mcc$throw18(thrower);
+    }
+
+    protected final void mcc$throw18(EntityLivingBase from) {
+        float yaw = mcc$get$rotationYaw(from) * 0.017453292F, pitch = mcc$get$rotationPitch(from) * 0.017453292F;
+        setPosition(mcc$x() - MathHelper.cos(yaw) * 0.16F, mcc$y(), mcc$z() - MathHelper.sin(yaw) * 0.16F);
+        shoot(-MathHelper.sin(yaw) * MathHelper.cos(pitch), -MathHelper.sin(pitch + getInaccuracy() * 0.017453292F), MathHelper.cos(yaw) * MathHelper.cos(pitch), getVelocity(), 1.0F);
+    }
+
+    /** 1.8: the speed the thrower's constructor throws it at. */
+    protected float getVelocity() {
+        return 1.5F;
+    }
+
+    /** 1.8: degrees added to the thrower's pitch. */
+    protected float getInaccuracy() {
+        return 0.0F;
+    }
 }

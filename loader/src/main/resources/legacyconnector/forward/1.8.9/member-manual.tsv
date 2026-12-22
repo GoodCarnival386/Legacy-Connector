@@ -212,3 +212,134 @@ S	net/minecraft/world/gen/structure/StructureComponent	coordBaseMode	Lnet/minecr
 G	net/minecraftforge/event/terraingen/InitNoiseGensEvent	newNoiseGens	[Lnet/minecraft/world/gen/NoiseGenerator;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	newNoiseGens	(Lnet/minecraftforge/event/terraingen/InitNoiseGensEvent;)[Lnet/minecraft/world/gen/NoiseGenerator;
 S	net/minecraftforge/event/terraingen/InitNoiseGensEvent	newNoiseGens	[Lnet/minecraft/world/gen/NoiseGenerator;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	setNewNoiseGens	(Lnet/minecraftforge/event/terraingen/InitNoiseGensEvent;[Lnet/minecraft/world/gen/NoiseGenerator;)V
 G	net/minecraftforge/event/terraingen/InitNoiseGensEvent	originalNoiseGens	[Lnet/minecraft/world/gen/NoiseGenerator;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	originalNoiseGens	(Lnet/minecraftforge/event/terraingen/InitNoiseGensEvent;)[Lnet/minecraft/world/gen/NoiseGenerator;
+# ---- 1.8 forms with the same behaviour in 1.12 under another shape (helpers: Redirects189; plain extra overloads live on the shim classes themselves)
+G	net/minecraft/block/Block	minX	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	minX	(Lnet/minecraft/block/Block;)D
+S	net/minecraft/block/Block	minX	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMinX	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/block/Block	maxX	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	maxX	(Lnet/minecraft/block/Block;)D
+S	net/minecraft/block/Block	maxX	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMaxX	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/block/Block	minY	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	minY	(Lnet/minecraft/block/Block;)D
+S	net/minecraft/block/Block	minY	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMinY	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/block/Block	maxY	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	maxY	(Lnet/minecraft/block/Block;)D
+S	net/minecraft/block/Block	maxY	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMaxY	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/block/Block	minZ	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	minZ	(Lnet/minecraft/block/Block;)D
+S	net/minecraft/block/Block	minZ	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMinZ	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/block/Block	maxZ	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	maxZ	(Lnet/minecraft/block/Block;)D
+S	net/minecraft/block/Block	maxZ	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMaxZ	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/item/ItemArmor	armorType	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	armorType	(Lnet/minecraft/item/ItemArmor;)I
+G	net/minecraft/entity/projectile/EntityArrow	canBePickedUp	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	canBePickedUp	(Lnet/minecraft/entity/projectile/EntityArrow;)I
+S	net/minecraft/entity/projectile/EntityArrow	canBePickedUp	I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setCanBePickedUp	(Lnet/minecraft/entity/projectile/EntityArrow;I)V
+G	net/minecraft/entity/projectile/EntityArrow	pickupStatus	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	canBePickedUp	(Lnet/minecraft/entity/projectile/EntityArrow;)I
+S	net/minecraft/entity/projectile/EntityArrow	pickupStatus	I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setCanBePickedUp	(Lnet/minecraft/entity/projectile/EntityArrow;I)V
+G	net/minecraft/entity/ai/EntityMoveHelper	update	Z	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	moveUpdate	(Lnet/minecraft/entity/ai/EntityMoveHelper;)Z
+S	net/minecraft/entity/ai/EntityMoveHelper	update	Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMoveUpdate	(Lnet/minecraft/entity/ai/EntityMoveHelper;Z)V
+G	net/minecraftforge/event/entity/player/PlayerInteractEvent	useBlock	Lnet/minecraftforge/fml/common/eventhandler/Event$Result;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	useBlock	(Lnet/minecraftforge/event/entity/player/PlayerInteractEvent;)Lnet/minecraftforge/fml/common/eventhandler/Event$Result;
+S	net/minecraftforge/event/entity/player/PlayerInteractEvent	useBlock	Lnet/minecraftforge/fml/common/eventhandler/Event$Result;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setUseBlock	(Lnet/minecraftforge/event/entity/player/PlayerInteractEvent;Lnet/minecraftforge/fml/common/eventhandler/Event$Result;)V
+G	net/minecraftforge/event/entity/player/PlayerInteractEvent	useItem	Lnet/minecraftforge/fml/common/eventhandler/Event$Result;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	useItem	(Lnet/minecraftforge/event/entity/player/PlayerInteractEvent;)Lnet/minecraftforge/fml/common/eventhandler/Event$Result;
+S	net/minecraftforge/event/entity/player/PlayerInteractEvent	useItem	Lnet/minecraftforge/fml/common/eventhandler/Event$Result;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setUseItem	(Lnet/minecraftforge/event/entity/player/PlayerInteractEvent;Lnet/minecraftforge/fml/common/eventhandler/Event$Result;)V
+G	net/minecraftforge/event/entity/PlaySoundAtEntityEvent	name	Ljava/lang/String;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playedSound	(Lnet/minecraftforge/event/entity/PlaySoundAtEntityEvent;)Ljava/lang/String;
+S	net/minecraftforge/event/entity/PlaySoundAtEntityEvent	name	Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setPlayedSound	(Lnet/minecraftforge/event/entity/PlaySoundAtEntityEvent;Ljava/lang/String;)V
+# a thrown entity made with its thrower was also thrown
+C	net/minecraft/entity/projectile/EntityThrowable	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+C	net/minecraft/entity/projectile/EntitySnowball	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+C	net/minecraft/entity/projectile/EntityEgg	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+C	net/minecraft/entity/item/EntityEnderPearl	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+C	net/minecraft/entity/item/EntityExpBottle	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+C	net/minecraft/entity/projectile/EntityPotion	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+C	net/minecraft/entity/projectile/EntityPotion	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;Ljava/lang/Void;)V	args	0	1	2	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
+# constants of 1.8 classes
+G	net/minecraft/init/Blocks	ACACIA_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	ACACIA_DOOR
+G	net/minecraft/init/Blocks	BIRCH_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	BIRCH_DOOR
+G	net/minecraft/init/Blocks	DARK_OAK_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	DARK_OAK_DOOR
+G	net/minecraft/init/Blocks	IRON_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	IRON_DOOR
+G	net/minecraft/init/Blocks	JUNGLE_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	JUNGLE_DOOR
+G	net/minecraft/init/Blocks	OAK_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	OAK_DOOR
+G	net/minecraft/init/Blocks	SPRUCE_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	SPRUCE_DOOR
+G	net/minecraft/enchantment/Enchantment	enchantmentsBookList	[Lnet/minecraft/enchantment/Enchantment;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Enchantments189	enchantmentsBookList
+G	net/minecraft/enchantment/Enchantment	protection	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PROTECTION
+G	net/minecraft/enchantment/Enchantment	PROTECTION	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PROTECTION
+G	net/minecraft/enchantment/Enchantment	fireProtection	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FIRE_PROTECTION
+G	net/minecraft/enchantment/Enchantment	FIRE_PROTECTION	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FIRE_PROTECTION
+G	net/minecraft/enchantment/Enchantment	featherFalling	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FEATHER_FALLING
+G	net/minecraft/enchantment/Enchantment	FEATHER_FALLING	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FEATHER_FALLING
+G	net/minecraft/enchantment/Enchantment	blastProtection	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	BLAST_PROTECTION
+G	net/minecraft/enchantment/Enchantment	BLAST_PROTECTION	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	BLAST_PROTECTION
+G	net/minecraft/enchantment/Enchantment	projectileProtection	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PROJECTILE_PROTECTION
+G	net/minecraft/enchantment/Enchantment	PROJECTILE_PROTECTION	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PROJECTILE_PROTECTION
+G	net/minecraft/enchantment/Enchantment	respiration	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	RESPIRATION
+G	net/minecraft/enchantment/Enchantment	RESPIRATION	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	RESPIRATION
+G	net/minecraft/enchantment/Enchantment	aquaAffinity	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	AQUA_AFFINITY
+G	net/minecraft/enchantment/Enchantment	AQUA_AFFINITY	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	AQUA_AFFINITY
+G	net/minecraft/enchantment/Enchantment	thorns	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	THORNS
+G	net/minecraft/enchantment/Enchantment	THORNS	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	THORNS
+G	net/minecraft/enchantment/Enchantment	depthStrider	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	DEPTH_STRIDER
+G	net/minecraft/enchantment/Enchantment	DEPTH_STRIDER	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	DEPTH_STRIDER
+G	net/minecraft/enchantment/Enchantment	sharpness	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	SHARPNESS
+G	net/minecraft/enchantment/Enchantment	SHARPNESS	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	SHARPNESS
+G	net/minecraft/enchantment/Enchantment	smite	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	SMITE
+G	net/minecraft/enchantment/Enchantment	SMITE	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	SMITE
+G	net/minecraft/enchantment/Enchantment	baneOfArthropods	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	BANE_OF_ARTHROPODS
+G	net/minecraft/enchantment/Enchantment	BANE_OF_ARTHROPODS	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	BANE_OF_ARTHROPODS
+G	net/minecraft/enchantment/Enchantment	knockback	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	KNOCKBACK
+G	net/minecraft/enchantment/Enchantment	KNOCKBACK	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	KNOCKBACK
+G	net/minecraft/enchantment/Enchantment	fireAspect	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FIRE_ASPECT
+G	net/minecraft/enchantment/Enchantment	FIRE_ASPECT	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FIRE_ASPECT
+G	net/minecraft/enchantment/Enchantment	looting	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	LOOTING
+G	net/minecraft/enchantment/Enchantment	LOOTING	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	LOOTING
+G	net/minecraft/enchantment/Enchantment	efficiency	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	EFFICIENCY
+G	net/minecraft/enchantment/Enchantment	EFFICIENCY	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	EFFICIENCY
+G	net/minecraft/enchantment/Enchantment	silkTouch	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	SILK_TOUCH
+G	net/minecraft/enchantment/Enchantment	SILK_TOUCH	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	SILK_TOUCH
+G	net/minecraft/enchantment/Enchantment	unbreaking	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	UNBREAKING
+G	net/minecraft/enchantment/Enchantment	UNBREAKING	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	UNBREAKING
+G	net/minecraft/enchantment/Enchantment	fortune	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FORTUNE
+G	net/minecraft/enchantment/Enchantment	FORTUNE	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FORTUNE
+G	net/minecraft/enchantment/Enchantment	power	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	POWER
+G	net/minecraft/enchantment/Enchantment	POWER	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	POWER
+G	net/minecraft/enchantment/Enchantment	punch	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PUNCH
+G	net/minecraft/enchantment/Enchantment	PUNCH	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PUNCH
+G	net/minecraft/enchantment/Enchantment	flame	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FLAME
+G	net/minecraft/enchantment/Enchantment	FLAME	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	FLAME
+G	net/minecraft/enchantment/Enchantment	infinity	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	INFINITY
+G	net/minecraft/enchantment/Enchantment	INFINITY	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	INFINITY
+G	net/minecraft/enchantment/Enchantment	luckOfTheSea	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	LUCK_OF_THE_SEA
+G	net/minecraft/enchantment/Enchantment	LUCK_OF_THE_SEA	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	LUCK_OF_THE_SEA
+G	net/minecraft/enchantment/Enchantment	lure	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	LURE
+G	net/minecraft/enchantment/Enchantment	LURE	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	LURE
+G	net/minecraft/stats/AchievementList	openInventory	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	OPEN_INVENTORY
+G	net/minecraft/stats/AchievementList	mineWood	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	MINE_WOOD
+G	net/minecraft/stats/AchievementList	buildWorkBench	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BUILD_WORK_BENCH
+G	net/minecraft/stats/AchievementList	buildPickaxe	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BUILD_PICKAXE
+G	net/minecraft/stats/AchievementList	buildFurnace	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BUILD_FURNACE
+G	net/minecraft/stats/AchievementList	acquireIron	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	ACQUIRE_IRON
+G	net/minecraft/stats/AchievementList	buildHoe	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BUILD_HOE
+G	net/minecraft/stats/AchievementList	makeBread	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	MAKE_BREAD
+G	net/minecraft/stats/AchievementList	bakeCake	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BAKE_CAKE
+G	net/minecraft/stats/AchievementList	buildBetterPickaxe	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BUILD_BETTER_PICKAXE
+G	net/minecraft/stats/AchievementList	cookFish	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	COOK_FISH
+G	net/minecraft/stats/AchievementList	onARail	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	ON_A_RAIL
+G	net/minecraft/stats/AchievementList	buildSword	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BUILD_SWORD
+G	net/minecraft/stats/AchievementList	killEnemy	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	KILL_ENEMY
+G	net/minecraft/stats/AchievementList	killCow	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	KILL_COW
+G	net/minecraft/stats/AchievementList	flyPig	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	FLY_PIG
+G	net/minecraft/stats/AchievementList	snipeSkeleton	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	SNIPE_SKELETON
+G	net/minecraft/stats/AchievementList	diamonds	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	DIAMONDS
+G	net/minecraft/stats/AchievementList	diamondsToYou	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	DIAMONDS_TO_YOU
+G	net/minecraft/stats/AchievementList	portal	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	PORTAL
+G	net/minecraft/stats/AchievementList	ghast	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	GHAST
+G	net/minecraft/stats/AchievementList	blazeRod	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BLAZE_ROD
+G	net/minecraft/stats/AchievementList	potion	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	POTION
+G	net/minecraft/stats/AchievementList	theEnd	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	THE_END
+G	net/minecraft/stats/AchievementList	theEnd2	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	THE_END2
+G	net/minecraft/stats/AchievementList	enchantments	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	ENCHANTMENTS
+G	net/minecraft/stats/AchievementList	overkill	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	OVERKILL
+G	net/minecraft/stats/AchievementList	bookcase	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BOOKCASE
+G	net/minecraft/stats/AchievementList	breedCow	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	BREED_COW
+G	net/minecraft/stats/AchievementList	spawnWither	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	SPAWN_WITHER
+G	net/minecraft/stats/AchievementList	killWither	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	KILL_WITHER
+G	net/minecraft/stats/AchievementList	fullBeacon	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	FULL_BEACON
+G	net/minecraft/stats/AchievementList	exploreAllBiomes	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	EXPLORE_ALL_BIOMES
+G	net/minecraft/stats/AchievementList	overpowered	Lnet/minecraft/stats/Achievement;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	OVERPOWERED
+G	net/minecraft/stats/AchievementList	achievementList	Ljava/util/List;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/AchievementList	ACHIEVEMENTS
+# the same name with another return type
+R	net/minecraft/enchantment/Enchantment	getRarity	()I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	enchantmentWeight	(Ljava/lang/Object;)I
+R	net/minecraft/world/gen/structure/StructureStart	getComponents	()Ljava/util/LinkedList;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	components	(Ljava/lang/Object;)Ljava/util/LinkedList;
