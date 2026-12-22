@@ -417,13 +417,12 @@ public final class Misc1165 {
      * own path without it ({@link org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe}).
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
-        return org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe.compatible(list, modId)
-                && legacyconnector.v1_20_1.ForgeApiTail1201.modListIsLoaded(list, modId);
+        return EarlyMods1165.modListIsLoaded(list, modId);
     }
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
-        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
+        return EarlyMods1165.modFileById(list, modId);
     }
 
     /**
@@ -437,7 +436,7 @@ public final class Misc1165 {
 
     /** Forge 36's {@code ModFile.findResource(path)}: one slash-separated path; Forge 37 takes the path's segments ({@code findResource(String...)}). */
     public static java.nio.file.Path modFileFindResource(net.neoforged.fml.loading.moddiscovery.ModFile file, String path) {
-        return file.findResource(path.split("/"));
+        return EarlyMods1165.modFileFindResource(file, path);
     }
 
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */
