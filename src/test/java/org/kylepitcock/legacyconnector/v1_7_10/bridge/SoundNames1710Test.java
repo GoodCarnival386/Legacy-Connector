@@ -19,6 +19,20 @@ class SoundNames1710Test {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    /** The names Beta 1.7.3 to 1.3 used for mobs (EntityCow.getHurtSound: "mob.cowhurt"), and a few others of that time. */
+    @Test void namesBefore14AreEventsOfTheGame() {
+        TreeSet<String> missing = new TreeSet<>();
+        for (String name : List.of("mob.chicken", "mob.chickenhurt", "mob.cow", "mob.cowhurt", "mob.creeper", "mob.creeperdeath", "mob.pig", "mob.pigdeath",
+                "mob.sheep", "mob.skeleton", "mob.skeletonhurt", "mob.slime", "mob.slimeattack", "mob.spider", "mob.spiderdeath", "mob.zombie",
+                "mob.zombiehurt", "mob.zombiedeath", "mob.ghast.moan", "mob.ghast.scream", "mob.ghast.death", "mob.ghast.affectionate scream",
+                "mob.wolf.bark", "mob.wolf.growl", "mob.wolf.howl", "mob.wolf.hurt", "mob.wolf.death", "mob.wolf.panting", "mob.wolf.shake", "mob.wolf.whine",
+                "mob.zombiepig.zpig", "random.hurt", "random.drr", "random.splash", "random.door_open", "ambient.cave.cave")) {
+            var event = SoundBridge.sound(name);
+            if (event == null || !BuiltInRegistries.SOUND_EVENT.containsKey(event.getLocation())) missing.add(name);
+        }
+        assertEquals(List.of(), List.copyOf(missing));
+    }
+
     @Test void everyVanillaNameIsAnEventOfTheGame() throws Exception {
         TreeSet<String> missing = new TreeSet<>();
         try (var in = SoundNames1710Test.class.getResourceAsStream("/legacyconnector/sounds-189.tsv")) {
