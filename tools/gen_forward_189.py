@@ -16,8 +16,6 @@ HIER = ROOT / "loader/src/main/resources/legacyconnector/legacy/1.12.2/hierarchy
 OUT = ROOT / "loader/src/main/resources/legacyconnector/forward/1.8.9/class-renames.tsv"
 M = "net/minecraft/"
 
-FE = "net/minecraftforge/event/terraingen/"
-
 # renames MCP made between 1.8.9 and 1.12.2 (and moves a simple name cannot find)
 MANUAL = {
     M + "util/IChatComponent": M + "util/text/ITextComponent",
@@ -52,9 +50,6 @@ MANUAL = {
     M + "world/gen/ChunkProviderFlat": M + "world/gen/ChunkGeneratorFlat",
     M + "world/gen/ChunkProviderSettings": M + "world/gen/ChunkGeneratorSettings",
     M + "world/gen/ChunkProviderSettings$Factory": M + "world/gen/ChunkGeneratorSettings$Factory",
-    FE + "ChunkProviderEvent": FE + "ChunkGeneratorEvent",
-    FE + "ChunkProviderEvent$InitNoiseField": FE + "ChunkGeneratorEvent$InitNoiseField",
-    FE + "ChunkProviderEvent$ReplaceBiomeBlocks": FE + "ChunkGeneratorEvent$ReplaceBiomeBlocks",
     M + "world/gen/ChunkProviderDebug": M + "world/gen/ChunkGeneratorDebug",
     M + "client/particle/EffectRenderer": M + "client/particle/ParticleManager",
     M + "client/particle/EntityFX": M + "client/particle/Particle",
@@ -110,14 +105,12 @@ MANUAL = {
     "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Tick": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Tick",
     "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Stop": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Stop",
     "net/minecraftforge/event/entity/player/PlayerUseItemEvent": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent",
-    "net/minecraftforge/event/terraingen/ChunkProviderEvent": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent",
-    "net/minecraftforge/event/terraingen/ChunkProviderEvent$InitNoiseField": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent$InitNoiseField",
-    "net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks",
     "net/minecraftforge/fml/common/gameevent/PlayerEvent": "net/minecraftforge/fml/common/gameevent/PlayerEvent",
 }
 # Forge's own classes are not in the SRG list (only Minecraft's are): these rows are written as they stand
 FORGE = {"net/minecraftforge/client/model/IFlexibleBakedModel": M + "client/renderer/block/model/IBakedModel"}
 FORGE.update({"net/minecraftforge/client/model/" + c: "net/minecraftforge/common/model/" + c for c in ("IModelPart", "IModelState", "ITransformation", "TRSRTransformation")})
+FORGE.update({"net/minecraftforge/event/terraingen/ChunkProviderEvent" + c: "net/minecraftforge/event/terraingen/ChunkGeneratorEvent" + c for c in ("", "$InitNoiseField", "$ReplaceBiomeBlocks")})
 # particles whose 1.9 name is not Entity<X>FX -> Particle<X> (their inner factories follow the outer class)
 P = M + "client/particle/"
 PARTICLES = {P + a: P + b for a, b in {

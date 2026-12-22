@@ -310,10 +310,10 @@ net/minecraft/world/pathfinder/WalkNodeProcessor	net/minecraft/pathfinding/WalkN
 net/minecraft/world/storage/SaveFormatComparator	net/minecraft/world/storage/WorldSummary
 # Forge's own classes are not in the SRG list; these are the hand rows of tools/gen_forward_189.py (FORGE)
 net/minecraftforge/client/model/IFlexibleBakedModel	net/minecraft/client/renderer/block/model/IBakedModel
-net/minecraftforge/event/terraingen/ChunkProviderEvent	net/minecraftforge/event/terraingen/ChunkGeneratorEvent
-net/minecraftforge/event/terraingen/ChunkProviderEvent$InitNoiseField	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$InitNoiseField
-net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks
 net/minecraftforge/client/model/IModelPart	net/minecraftforge/common/model/IModelPart
 net/minecraftforge/client/model/IModelState	net/minecraftforge/common/model/IModelState
 net/minecraftforge/client/model/ITransformation	net/minecraftforge/common/model/ITransformation
 net/minecraftforge/client/model/TRSRTransformation	net/minecraftforge/common/model/TRSRTransformation
+net/minecraftforge/event/terraingen/ChunkProviderEvent	net/minecraftforge/event/terraingen/ChunkGeneratorEvent
+net/minecraftforge/event/terraingen/ChunkProviderEvent$InitNoiseField	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$InitNoiseField
+net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks	net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks
