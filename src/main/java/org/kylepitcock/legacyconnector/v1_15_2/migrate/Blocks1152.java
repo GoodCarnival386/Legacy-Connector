@@ -221,4 +221,17 @@ public final class Blocks1152 {
             net.minecraft.core.BlockPos pos, BlockState state, int fortune, float dropChance, boolean silkTouch, net.minecraft.world.entity.player.Player player) {
         return dropChance;
     }
+
+    /** {@code state.onProjectileHit(level, state, hit, entity)}: 1.16 types the entity as a projectile, the only kind that hits. */
+    public static void onProjectileHit(BlockState receiver, net.minecraft.world.level.Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                       net.minecraft.world.entity.Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.projectile.Projectile p) receiver.onProjectileHit(level, state, hit, p);
+    }
+
+    /** {@code super.onProjectileHit(...)}: nothing, as in 1.15's {@code Block}. */
+    public static void superOnProjectileHit(Object block, net.minecraft.world.level.Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                            net.minecraft.world.entity.Entity entity) {}
+
+    /** {@code super.spawnAfterBreak(state, level, pos, tool)}: nothing, as in 1.15's {@code Block}. */
+    public static void superSpawnAfterBreak(Object block, BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.item.ItemStack tool) {}
 }

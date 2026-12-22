@@ -337,3 +337,5 @@ net/minecraft/client/renderer/GameRenderer	turnOffLightLayer	()V	org/kylepitcock
 # 1.14's vector: copy constructor (copy() since 1.15), normalize() without an answer
 org/joml/Vector3f	<init>	(Lorg/joml/Vector3f;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	copyVector	(Lorg/joml/Vector3f;)Lorg/joml/Vector3f;
 org/joml/Vector3f	normalize	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	normalizeVector	(Lorg/joml/Vector3f;)V
+net/minecraft/world/level/block/Block	getLightColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Occlusion1144	lightColor	-
+net/minecraft/world/level/block/Block	getLightColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Occlusion1144	superLightColor	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I

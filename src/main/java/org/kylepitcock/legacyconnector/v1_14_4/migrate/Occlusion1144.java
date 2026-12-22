@@ -1,6 +1,9 @@
 package org.kylepitcock.legacyconnector.v1_14_4.migrate;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.piston.MovingPistonBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +28,13 @@ public final class Occlusion1144 {
         boolean canOcclude(BlockState state);
     }
 
+    /** A block class that overrides 1.14's {@code Block.getLightColor(state, level, pos)}, the packed light it is drawn in. */
+    public interface LightSource {
+        int getLightColor(BlockState state, BlockAndTintGetter level, BlockPos pos);
+    }
+
+    private static final int FULL_BRIGHT = 0xF000F0;
+
     /** Whether the class comes from a mod whose blocks still answered the 1.14 way. */
     static boolean oldBlock(Class<?> c) {
         if (c.getName().startsWith("net.minecraft.")) return false;
@@ -38,6 +48,7 @@ public final class Occlusion1144 {
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!oldBlock(block.getClass())) continue;
             try {
+                if (block instanceof LightSource s) emissive(block, s);
                 if (apply(block)) changed++;
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("1.14.4 solidity of block {} failed: {}", BuiltInRegistries.BLOCK.getKey(block), e.toString());
@@ -57,6 +68,24 @@ public final class Occlusion1144 {
             changed = true;
         }
         return changed;
+    }
+
+    /** The block draws at full brightness where its own light says so; a light in between is the game's. */
+    static void emissive(Block block, LightSource source) {
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            state.emissiveRendering = (s, level, pos) -> level instanceof BlockAndTintGetter tinted && source.getLightColor(s, tinted, pos) == FULL_BRIGHT;
+        }
+    }
+
+    /** {@code block.getLightColor(state, level, pos)}: the mod's answer, else Minecraft's. */
+    public static int lightColor(Block block, BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        return block instanceof LightSource s ? s.getLightColor(state, level, pos) : superLightColor(block, state, level, pos);
+    }
+
+    /** {@code super.getLightColor(state, level, pos)}: the sky light and the brighter of the block light and the state's own. */
+    public static int superLightColor(Object block, BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        int lit = Math.max(level.getBrightness(LightLayer.BLOCK, pos), state.getLightEmission(level, pos));
+        return level.getBrightness(LightLayer.SKY, pos) << 20 | lit << 4;
     }
 
     static boolean answer(Block block, BlockState state) {

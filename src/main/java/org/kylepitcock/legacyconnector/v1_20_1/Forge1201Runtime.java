@@ -163,6 +163,8 @@ public final class Forge1201Runtime {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_16_5.compat.ToolInfusionLevels1165.install());
         // 1.14.4 and 1.13.2 blocks answer themselves whether they hide their neighbours
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144::apply));
+        // offsets and loot tables blocks answered by method (1.14.4 to 1.18.2)
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(org.kylepitcock.legacyconnector.v1_18_2.migrate.BlockAnswers1182::apply));
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onLevelTickPre);

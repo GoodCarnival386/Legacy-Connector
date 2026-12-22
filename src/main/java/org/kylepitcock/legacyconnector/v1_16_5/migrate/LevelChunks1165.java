@@ -109,11 +109,6 @@ public final class LevelChunks1165 {
     public static void noTransform(BlockEntity be, Object transform) {
     }
 
-    /** Forge 36's {@code TileEntity.getViewDistance()} default (the renderer's view distance moved to the block entity renderer). */
-    public static double viewDistance(BlockEntity be) {
-        return 64.0;
-    }
-
     /** 1.16's {@code BeaconTileEntity.getLevels()}. */
     public static int beaconLevels(BeaconBlockEntity beacon) {
         return beacon.levels;
