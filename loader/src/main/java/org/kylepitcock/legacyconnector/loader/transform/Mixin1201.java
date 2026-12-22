@@ -940,6 +940,12 @@ final class Mixin1201 {
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
+        for (String gone : NativeOverwrites1201.drop(node, targets)) {
+            String[] f = gone.split("\t");
+            st.repair.dropped++;
+            st.repair.notes.add("Mixin " + node.name + ": injection into " + f[0] + " dropped: an installed mod replaces that method");
+            st.repair.droppedTargets.add("method\t" + f[0] + "\tan installed mod replaces that method; Mixin allows other mods only its start and its returns\t" + f[1]);
+        }
         if (libraryTargets(node, targets, h, st)) return 0;
         return st.repair.handlersChanged - before;
     }

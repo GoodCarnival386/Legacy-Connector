@@ -65,6 +65,10 @@ public final class NativeClasses1201 {
         }
     }
 
+    static List<Path> jars() {
+        return jars;
+    }
+
     /** Names and sizes of the jars: part of the translation cache key, because a rewrite can depend on a library class. */
     public static String fingerprint() {
         List<String> out = new ArrayList<>();
@@ -142,6 +146,8 @@ public final class NativeClasses1201 {
             case "native-presence" -> String.valueOf(presence0(internalName));
             case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
             case "native-moved" -> String.valueOf(moved0(internalName));
+            case "native-nowhere" -> String.valueOf(nowhere0(internalName));
+            case "native-overwrites" -> NativeOverwrites1201.answer(internalName);
             default -> null;
         };
     }
