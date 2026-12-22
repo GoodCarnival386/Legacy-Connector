@@ -263,6 +263,141 @@ class SplitPackageResolverTest {
         }
     }
 
+    /** A library two jars ship in two versions: core richer in a, type richer in b. Picked per package the game served a mix of both versions. */
+    private static java.util.Map<String, byte[]> twoPackageLibrary(String owner, int coreMethods, int typeMethods) {
+        java.util.Map<String, byte[]> m = new java.util.TreeMap<>();
+        m.put(owner + "/Main.class", classWithMethods(owner + "/Main", "init"));
+        String[] core = new String[coreMethods], type = new String[typeMethods];
+        for (int i = 0; i < coreMethods; i++) core[i] = "c" + i;
+        for (int i = 0; i < typeMethods; i++) type[i] = "t" + i;
+        m.put("lib/json/core/Core.class", classWithMethods("lib/json/core/Core", core));
+        m.put("lib/json/type/Type.class", classWithMethods("lib/json/type/Type", type));
+        return m;
+    }
+
+    @Test
+    void oneCopyServesTheWholeLibraryByMembers(@TempDir Path dir) throws IOException {
+        java.util.Map<String, byte[]> a = twoPackageLibrary("moda", 10, 3); // 13 members in all
+        java.util.Map<String, byte[]> b = twoPackageLibrary("modb", 5, 4);  // 9: richer in type alone
+        Path ja = jarWith(dir, "a.jar", a);
+        Path jb = jarWith(dir, "b.jar", b);
+        SplitPackageResolver.Outcome out = SplitPackageResolver.resolve(List.of(ja, jb), Files.createDirectories(dir.resolve("cache")));
+        try (ZipFile z = new ZipFile(out.sharedLibrary().toFile())) {
+            assertTrue(java.util.Arrays.equals(a.get("lib/json/core/Core.class"), z.getInputStream(z.getEntry("lib/json/core/Core.class")).readAllBytes()));
+            assertTrue(java.util.Arrays.equals(a.get("lib/json/type/Type.class"), z.getInputStream(z.getEntry("lib/json/type/Type.class")).readAllBytes()),
+                    "type comes from the same copy as core, not from the copy richer in that package alone");
+        }
+        assertEquals(1, out.libraries().size(), out.libraries().toString());
+        String line = out.libraries().get(0);
+        assertTrue(line.startsWith("lib.json (2 package(s)): a.jar (no version, 13 members) serves it, by members; over b.jar (no version, 9 members)"), line);
+        assertTrue(line.endsWith("[1 member(s) the winner lacks: lib.json.type.Type.t3()V]"), line);
+        // a warm launch reads the decision back (the log names it every launch)
+        assertEquals(out.libraries(), SplitPackageResolver.resolve(List.of(ja, jb), dir.resolve("cache")).libraries());
+        // the offline view makes the same decision
+        java.util.Map<Path, Path> view = SplitPackageResolver.checkView(List.of(ja, jb), dir.resolve("view"));
+        try (ZipFile z = new ZipFile(view.get(jb).toFile())) {
+            assertTrue(java.util.Arrays.equals(a.get("lib/json/type/Type.class"), z.getInputStream(z.getEntry("lib/json/type/Type.class")).readAllBytes()));
+        }
+    }
+
+    @Test
+    void theHigherMavenVersionServesTheLibrary(@TempDir Path dir) throws IOException {
+        java.util.Map<String, byte[]> a = twoPackageLibrary("moda", 10, 3);
+        a.put("META-INF/maven/lib.json/json-core/pom.properties", "groupId=lib.json\nartifactId=json-core\nversion=2.9.10\n".getBytes());
+        java.util.Map<String, byte[]> b = twoPackageLibrary("modb", 5, 4);
+        b.put("META-INF/maven/lib.json/json-core/pom.properties", "groupId=lib.json\nartifactId=json-core\nversion=2.14.0\n".getBytes());
+        Path ja = jarWith(dir, "a.jar", a);
+        Path jb = jarWith(dir, "b.jar", b);
+        SplitPackageResolver.Outcome out = SplitPackageResolver.resolve(List.of(ja, jb), Files.createDirectories(dir.resolve("cache")));
+        try (ZipFile z = new ZipFile(out.sharedLibrary().toFile())) {
+            assertTrue(java.util.Arrays.equals(b.get("lib/json/core/Core.class"), z.getInputStream(z.getEntry("lib/json/core/Core.class")).readAllBytes()),
+                    "2.14.0 wins over the richer 2.9.10");
+            assertTrue(java.util.Arrays.equals(b.get("lib/json/type/Type.class"), z.getInputStream(z.getEntry("lib/json/type/Type.class")).readAllBytes()));
+        }
+        assertEquals(List.of("lib.json (2 package(s)): b.jar (json-core 2.14.0, 9 members) serves it, by version; over a.jar (json-core 2.9.10, 13 members) "
+                + "[5 member(s) the winner lacks: lib.json.core.Core.c5()V, lib.json.core.Core.c6()V, lib.json.core.Core.c7()V, ...]"), out.libraries());
+    }
+
+    private static byte[] pom(String group, String artifact, String version) {
+        return ("groupId=" + group + "\nartifactId=" + artifact + "\nversion=" + version + "\n").getBytes();
+    }
+
+    /** The jar serving {@code lib/json/core/Core} of the two libraries, whose metadata are the given {artifact, version} pairs. */
+    private static String server(Path dir, String[][] pomsOfA, String[][] pomsOfB) throws IOException {
+        Files.createDirectories(dir);
+        java.util.Map<String, byte[]> a = twoPackageLibrary("moda", 10, 3), b = twoPackageLibrary("modb", 5, 4);
+        for (String[] p : pomsOfA) a.put("META-INF/maven/lib.json/" + p[0] + "/pom.properties", pom("lib.json", p[0], p[1]));
+        for (String[] p : pomsOfB) b.put("META-INF/maven/lib.json/" + p[0] + "/pom.properties", pom("lib.json", p[0], p[1]));
+        SplitPackageResolver.Outcome out = SplitPackageResolver.resolve(List.of(jarWith(dir, "a.jar", a), jarWith(dir, "b.jar", b)), Files.createDirectories(dir.resolve("cache")));
+        try (ZipFile z = new ZipFile(out.sharedLibrary().toFile())) {
+            return java.util.Arrays.equals(a.get("lib/json/core/Core.class"), z.getInputStream(z.getEntry("lib/json/core/Core.class")).readAllBytes()) ? "a" : "b";
+        }
+    }
+
+    @Test
+    void onlyVersionsOfTheSameArtifactAreCompared(@TempDir Path dir) throws IOException {
+        // a has more members, b the higher number
+        assertEquals("b", server(dir.resolve("same"), new String[][] {{"core", "2.9.10"}}, new String[][] {{"core", "2.13.0"}}));
+        assertEquals("a", server(dir.resolve("other"), new String[][] {{"core", "2.9.10"}}, new String[][] {{"bind", "2.13.0"}}), "two artifacts have no common version");
+        assertEquals("a", server(dir.resolve("one"), new String[][] {}, new String[][] {{"core", "2.13.0"}}), "one copy without a version");
+        assertEquals("b", server(dir.resolve("extra"), new String[][] {{"core", "2.9.10"}, {"xml", "9.0"}}, new String[][] {{"core", "2.13.0"}}), "the common artifact decides");
+        assertEquals("a", server(dir.resolve("mixed"), new String[][] {{"core", "2.9.10"}, {"bind", "2.14.0"}}, new String[][] {{"core", "2.13.0"}, {"bind", "2.9.0"}}),
+                "artifacts that contradict each other decide nothing");
+        assertEquals("a", server(dir.resolve("equal"), new String[][] {{"core", "2.9"}}, new String[][] {{"core", "2.9.0"}}), "one version: the members decide");
+    }
+
+    @Test
+    void tiesDoNotDependOnTheOrderOfTheJars(@TempDir Path dir) throws IOException {
+        // the same number of members, other names: whichever jar the folder lists first, one copy serves the library, and a class only the losers have too
+        java.util.List<Path> jars = new java.util.ArrayList<>();
+        for (String n : List.of("a", "b", "c")) {
+            java.util.Map<String, byte[]> m = new java.util.TreeMap<>();
+            m.put("mod" + n + "/Main.class", classWithMethods("mod" + n + "/Main", "init"));
+            m.put("lib/json/core/Core.class", classWithMethods("lib/json/core/Core", "from" + n));
+            m.put("lib/json/type/Type.class", classWithMethods("lib/json/type/Type", "from" + n));
+            if (!n.equals("a")) m.put("lib/json/type/Extra.class", classWithMethods("lib/json/type/Extra", "from" + n));
+            else m.put("lib/json/type/Other.class", classWithMethods("lib/json/type/Other", "from" + n));
+            jars.add(jarWith(dir, n + ".jar", m));
+        }
+        java.util.Map<String, List<Byte>> expected = null;
+        List<String> lines = null;
+        int run = 0;
+        for (int[] order : new int[][] {{0, 1, 2}, {2, 1, 0}, {1, 2, 0}, {1, 0, 2}}) {
+            SplitPackageResolver.Outcome out = SplitPackageResolver.resolve(List.of(jars.get(order[0]), jars.get(order[1]), jars.get(order[2])),
+                    Files.createDirectories(dir.resolve("cache" + run++)));
+            java.util.Map<String, List<Byte>> served = new java.util.TreeMap<>();
+            try (ZipFile z = new ZipFile(out.sharedLibrary().toFile())) {
+                for (ZipEntry e : java.util.Collections.list(z.entries())) {
+                    if (!e.getName().endsWith(".class")) continue;
+                    List<Byte> bytes = new java.util.ArrayList<>();
+                    for (byte x : z.getInputStream(e).readAllBytes()) bytes.add(x);
+                    served.put(e.getName(), bytes);
+                }
+            }
+            if (expected == null) {
+                expected = served;
+                lines = out.libraries();
+                assertEquals(4, served.size(), served.keySet().toString());
+            }
+            assertEquals(expected, served);
+            assertEquals(lines, out.libraries());
+        }
+    }
+
+    @Test
+    void libraryRootsAndVersions() {
+        assertEquals("com/fasterxml/jackson", SplitPackageResolver.libraryRoot("com/fasterxml/jackson/databind/type"));
+        assertEquals("kotlin/collections", SplitPackageResolver.libraryRoot("kotlin/collections/builders"));
+        assertEquals("gnu", SplitPackageResolver.libraryRoot("gnu"));
+        assertTrue(SplitPackageResolver.compareVersions("2.14.0", "2.9.10") > 0);
+        assertEquals(0, SplitPackageResolver.compareVersions("1.0", "1.0.0"));
+        assertTrue(SplitPackageResolver.compareVersions("2.9.10", "2.13.0") < 0);
+        assertTrue(SplitPackageResolver.compareVersions("2.9.10.8", "2.9.10") > 0);
+        assertTrue(SplitPackageResolver.compareVersions("1.2-rc1", "1.2-beta") > 0);
+        assertTrue(SplitPackageResolver.compareVersions("1.2", "1.2-rc1") > 0);
+        assertTrue(SplitPackageResolver.compareVersions("1.2.1-rc1", "1.2") > 0);
+    }
+
     @Test
     void checkViewLeavesJarsWithoutSharedPackagesAlone(@TempDir Path dir) throws IOException {
         Path ja = jarWith(dir, "a.jar", java.util.Map.of("moda/ModA.class", classWithMethods("moda/ModA", "init")));

@@ -255,13 +255,14 @@ public final class SplitPackageResolver {
     }
 
     /**
-     * The shared library's entries and the jar whose copy each one is: per package the copy of a shaded library with the most declared members (two mods
+     * The shared library's entries and the jar whose copy each one is: one copy of a shaded library (two mods
      * shading two versions of one library, MysteriumLib in Ars Magica 2 and in Enchantment ID Extender: the older copy lacked a field the newer mod
-     * reads, NoSuchFieldError in postInit), an entry only other copies have from the first of them in jar order.
+     * reads, NoSuchFieldError in postInit), decided for the whole library ({@link #libraryWinners}); an entry only other copies have comes from the first
+     * of them by file name.
      *
      * @param collected each jar's entries of its shared packages ({@link #sharedEntry})
      */
-    static Map<String, Path> sharedCopies(List<Path> jars, Map<Path, Map<String, byte[]>> collected, Plan plan) {
+    static Map<String, Path> sharedCopies(List<Path> jars, Map<Path, Map<String, byte[]>> collected, Plan plan, List<String> libraries) {
         Map<String, Map<Path, Integer>> richness = new HashMap<>();
         for (var c : collected.entrySet()) {
             for (var e : c.getValue().entrySet()) {
@@ -270,15 +271,16 @@ public final class SplitPackageResolver {
                 richness.computeIfAbsent(n.substring(0, n.lastIndexOf('/')), k -> new HashMap<>()).merge(c.getKey(), members(e.getValue()), Integer::sum);
             }
         }
+        Map<String, Path> winners = libraryWinners(collected, plan, richness, libraries);
         Map<String, Path> from = new TreeMap<>();
         Set<String> fromBest = new HashSet<>();
-        for (Path jar : jars) {
+        for (Path jar : byName(jars)) {
             Map<String, byte[]> classes = collected.get(jar);
             if (classes == null) continue;
             Set<String> mine = strippedPackages(jar, plan.packageSizes(), plan.shared(), plan.keptBy());
             mine.removeAll(plan.keptBy().keySet());
             Map<String, Boolean> best = new HashMap<>();
-            for (String pkg : mine) best.put(pkg, richestCopy(pkg, plan.owners().get(pkg), plan.packageSizes(), richness.get(pkg)).equals(jar));
+            for (String pkg : mine) best.put(pkg, winners.get(pkg).equals(jar));
             for (String n : classes.keySet()) {
                 if (best.get(n.substring(0, n.lastIndexOf('/')))) {
                     from.put(n, jar);
@@ -289,6 +291,200 @@ public final class SplitPackageResolver {
             }
         }
         return from;
+    }
+
+    /** The jars in an order that does not depend on how the mods folder was listed. */
+    private static List<Path> byName(java.util.Collection<Path> jars) {
+        List<Path> out = new ArrayList<>(jars);
+        out.sort(java.util.Comparator.comparing((Path p) -> String.valueOf(p.getFileName())).thenComparing(Path::toString));
+        return out;
+    }
+
+    /**
+     * The jar whose copy serves each shared package, decided per LIBRARY, not per package: a library (the shared packages under one root,
+     * {@link #libraryRoot}, that the same jars hold) is served by one copy, so two versions are never mixed (picked per package, Timeless and Classics'
+     * older Jackson served databind/type beside Valkyrien Skies' 2.14 for the rest). An API package's author keeps its copy ({@link #apiAuthor}). Else the
+     * highest version, when the Maven metadata of every copy gives one for the same artifact ({@link #newest}); else, and between copies of one version, the
+     * copy with the most declared members over the whole library; equal ones: the API's owner ({@link #bestCopy}), then the first by file name.
+     *
+     * @param libraries gets one line per library whose copies differ: root, winner, losers, versions, the key used and the members the winner lacks
+     */
+    private static Map<String, Path> libraryWinners(Map<Path, Map<String, byte[]>> collected, Plan plan, Map<String, Map<Path, Integer>> richness, List<String> libraries) {
+        Map<String, Path> winners = new HashMap<>();
+        Map<String, List<String>> groups = new TreeMap<>();
+        Map<String, List<Path>> groupOwners = new HashMap<>();
+        Set<String> seen = new HashSet<>();
+        for (Path jar : byName(collected.keySet())) {
+            Set<String> mine = new TreeSet<>(strippedPackages(jar, plan.packageSizes(), plan.shared(), plan.keptBy()));
+            mine.removeAll(plan.keptBy().keySet());
+            for (String pkg : mine) {
+                if (!seen.add(pkg)) continue;
+                List<Path> owners = byName(plan.owners().get(pkg));
+                Path author = apiAuthor(pkg, owners, plan.packageSizes());
+                if (author != null) {
+                    winners.put(pkg, author);
+                    continue;
+                }
+                StringBuilder key = new StringBuilder(libraryRoot(pkg));
+                for (Path o : owners) key.append('|').append(o);
+                groups.computeIfAbsent(key.toString(), k -> new ArrayList<>()).add(pkg);
+                groupOwners.put(key.toString(), owners);
+            }
+        }
+        Map<Path, Map<String, String>> pomCache = new HashMap<>();
+        for (var g : groups.entrySet()) {
+            List<String> pkgs = g.getValue();
+            java.util.Collections.sort(pkgs);
+            List<Path> owners = groupOwners.get(g.getKey());
+            String root = libraryRoot(pkgs.get(0));
+            Map<Path, Integer> members = new HashMap<>();
+            for (String pkg : pkgs) {
+                Map<Path, Integer> r = richness.get(pkg);
+                if (r != null) r.forEach((jar, n) -> members.merge(jar, n, Integer::sum));
+            }
+            Map<Path, Map<String, String>> versions = new HashMap<>();
+            for (Path o : owners) versions.put(o, mavenVersions(o, root, pomCache));
+            List<Path> top = newest(owners, versions);
+            Path winner = top.size() == 1 ? top.get(0) : bestCopy(pkgs.get(0), top, plan.packageSizes());
+            for (Path o : top) if (members.getOrDefault(o, 0) > members.getOrDefault(winner, 0)) winner = o;
+            for (String pkg : pkgs) winners.put(pkg, winner);
+            boolean differ = new HashSet<>(versions.values()).size() > 1 || owners.stream().map(o -> members.getOrDefault(o, 0)).distinct().count() > 1;
+            if (!differ) continue;
+            String why = top.size() == owners.size() ? "members" : top.size() == 1 ? "version" : "version, then members";
+            StringBuilder line = new StringBuilder(root.replace('/', '.')).append(" (").append(pkgs.size()).append(" package(s)): ")
+                    .append(describe(winner, versions, members)).append(" serves it, by ").append(why).append("; over");
+            Map<String, Set<String>> served = memberNames(collected.get(winner), pkgs);
+            for (Path o : owners) {
+                if (o.equals(winner)) continue;
+                line.append(' ').append(describe(o, versions, members));
+                List<String> lacking = new ArrayList<>();
+                memberNames(collected.get(o), pkgs).forEach((cls, names) -> {
+                    Set<String> has = served.get(cls);
+                    if (has == null) return; // a class only this copy has is served from it
+                    for (String n : names) if (!has.contains(n)) lacking.add(cls.replace('/', '.') + "." + n);
+                });
+                if (lacking.isEmpty()) continue;
+                line.append(" [").append(lacking.size()).append(" member(s) the winner lacks: ").append(String.join(", ", lacking.subList(0, Math.min(3, lacking.size()))));
+                line.append(lacking.size() > 3 ? ", ...]" : "]");
+            }
+            libraries.add(line.toString());
+        }
+        libraries.sort(null); // the same order every launch
+        return winners;
+    }
+
+    /** {@code a.jar (json-core 2.9.10, 13 members)}: the copy as the log names it. */
+    private static String describe(Path jar, Map<Path, Map<String, String>> versions, Map<Path, Integer> members) {
+        StringBuilder out = new StringBuilder().append(jar.getFileName()).append(" (");
+        Map<String, String> mine = versions.get(jar);
+        if (mine.isEmpty()) {
+            out.append("no version");
+        } else {
+            int n = 0;
+            for (var v : mine.entrySet()) {
+                if (n++ == 3) {
+                    out.append(", ...");
+                    break;
+                }
+                out.append(n > 1 ? ", " : "").append(v.getKey().substring(v.getKey().indexOf(':') + 1)).append(' ').append(v.getValue());
+            }
+        }
+        return out.append(", ").append(members.getOrDefault(jar, 0)).append(" members)").toString();
+    }
+
+    /**
+     * The copies no other copy is newer than. Only versions of one artifact ({@code group:artifact}) compare, and only of artifacts every copy names; without
+     * one, or when two artifacts contradict each other (one jar's core is newer, the other's databind), all copies are returned: the versions decide nothing.
+     */
+    private static List<Path> newest(List<Path> owners, Map<Path, Map<String, String>> versions) {
+        Set<String> common = new TreeSet<>(versions.get(owners.get(0)).keySet());
+        for (Path o : owners) common.retainAll(versions.get(o).keySet());
+        List<Path> top = new ArrayList<>(owners);
+        for (String artifact : common) {
+            String best = null;
+            for (Path o : owners) {
+                String v = versions.get(o).get(artifact);
+                if (best == null || compareVersions(v, best) > 0) best = v;
+            }
+            String highest = best;
+            top.removeIf(o -> compareVersions(versions.get(o).get(artifact), highest) < 0);
+        }
+        return top.isEmpty() ? owners : top;
+    }
+
+    /** The members other classes can use (not private, not synthetic) of a copy's classes in the packages, by class. */
+    private static Map<String, Set<String>> memberNames(Map<String, byte[]> entries, List<String> pkgs) {
+        Map<String, Set<String>> out = new TreeMap<>();
+        if (entries == null) return out;
+        Set<String> wanted = new HashSet<>(pkgs);
+        for (var e : entries.entrySet()) {
+            String n = e.getKey();
+            if (!n.endsWith(".class") || !wanted.contains(n.substring(0, n.lastIndexOf('/')))) continue;
+            Set<String> names = new TreeSet<>();
+            try {
+                new org.objectweb.asm.ClassReader(e.getValue()).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    private static final int HIDDEN = org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
+
+                    @Override
+                    public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                        if ((access & HIDDEN) == 0) names.add(name + ":" + descriptor);
+                        return null;
+                    }
+
+                    @Override
+                    public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                        if ((access & HIDDEN) == 0 && !name.equals("<clinit>")) names.add(name + descriptor);
+                        return null;
+                    }
+                }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            } catch (RuntimeException unreadable) {
+                continue;
+            }
+            out.put(n.substring(0, n.length() - 6), names);
+        }
+        return out;
+    }
+
+    /** The root naming a library: two folders ({@code kotlin/x}), three under a generic first folder ({@code com/fasterxml/jackson}); a shorter package itself. */
+    static String libraryRoot(String pkg) {
+        String[] seg = pkg.split("/");
+        int n = GENERIC_ROOTS.contains(seg[0]) ? 3 : 2;
+        return String.join("/", java.util.Arrays.copyOf(seg, Math.min(n, seg.length)));
+    }
+
+    /** The versions a jar's Maven metadata ({@code META-INF/maven/<group>/<artifact>/pom.properties}) gives for artifacts of a group under the root, by {@code group:artifact}. */
+    private static Map<String, String> mavenVersions(Path jar, String root, Map<Path, Map<String, String>> cache) {
+        Map<String, String> all = cache.computeIfAbsent(jar, j -> {
+            Map<String, String> out = new TreeMap<>();
+            try (ZipFile zip = new ZipFile(j.toFile())) {
+                Enumeration<? extends ZipEntry> en = zip.entries();
+                while (en.hasMoreElements()) {
+                    ZipEntry e = en.nextElement();
+                    if (!e.getName().startsWith("META-INF/maven/") || !e.getName().endsWith("/pom.properties")) continue;
+                    java.util.Properties p = new java.util.Properties();
+                    try (InputStream in = zip.getInputStream(e)) {
+                        p.load(in);
+                    }
+                    String group = p.getProperty("groupId"), artifact = p.getProperty("artifactId"), version = p.getProperty("version");
+                    if (group == null || artifact == null || version == null) continue;
+                    out.merge(group.trim() + ":" + artifact.trim(), version.trim(), (a, b) -> compareVersions(a, b) >= 0 ? a : b);
+                }
+            } catch (IOException | IllegalArgumentException e) {
+                // unreadable metadata: no version, the members decide
+            }
+            return out;
+        });
+        Map<String, String> out = new TreeMap<>();
+        for (var e : all.entrySet()) {
+            String group = e.getKey().substring(0, e.getKey().indexOf(':')).replace('.', '/');
+            if (group.equals(root) || group.startsWith(root + "/") || root.startsWith(group + "/")) out.put(e.getKey(), e.getValue());
+        }
+        return out;
+    }
+
+    /** Maven's own order of versions: {@code 2.9.10 < 2.13.0}, {@code 1.2-rc1 < 1.2}, {@code 1.0 = 1.0.0}. */
+    static int compareVersions(String a, String b) {
+        return new org.apache.maven.artifact.versioning.ComparableVersion(a).compareTo(new org.apache.maven.artifact.versioning.ComparableVersion(b));
     }
 
     /**
@@ -322,7 +518,9 @@ public final class SplitPackageResolver {
             }
             collected.put(jar, mine);
         }
-        Map<String, Path> from = sharedCopies(jars, collected, plan);
+        List<String> libraries = new ArrayList<>();
+        Map<String, Path> from = sharedCopies(jars, collected, plan, libraries);
+        for (String l : libraries) System.out.println("shared library: " + l);
         Files.createDirectories(dir);
         int n = 0;
         for (Path jar : jars) {
@@ -369,7 +567,12 @@ public final class SplitPackageResolver {
                 || pkg.equals("org/xml/sax") || pkg.startsWith("org/xml/sax/");
     }
 
-    record Outcome(List<Path> jars, Path sharedLibrary, Set<String> sharedPackages) {}
+    /** @param libraries one line per library whose copies differ: which jar's copy serves it, over which, and why (version or members) */
+    record Outcome(List<Path> jars, Path sharedLibrary, Set<String> sharedPackages, List<String> libraries) {
+        Outcome(List<Path> jars, Path sharedLibrary, Set<String> sharedPackages) {
+            this(jars, sharedLibrary, sharedPackages, List.of());
+        }
+    }
 
     record PackageConflicts(List<Path> jars, Set<String> packages) {}
 
@@ -442,7 +645,7 @@ public final class SplitPackageResolver {
 
         // Content-address everything so repeated launches reuse the same files.
         MessageDigest digest = sha256();
-        digest.update("services-v1,resources-v1,richest-v1,stamp-v1,entries-v1,author-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; the richest copy wins; an API author's copy wins over shaded ones; inputs are stamped
+        digest.update("services-v1,resources-v1,library-v1,stamp-v1,entries-v1,author-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; one copy serves a whole library; an API author's copy wins over shaded ones; inputs are stamped
         for (Path jar : jars) {
             digest.update(jar.getFileName().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             if (contentHashed.contains(jar)) updateDigest(digest, jar);
@@ -474,7 +677,8 @@ public final class SplitPackageResolver {
         sharedOnly.removeAll(keptBy.keySet());
         Path sharedLibrary = sharedOnly.isEmpty() ? null : sharedJar;
         boolean needShared = sharedLibrary != null && !Files.exists(sharedJar);
-        if (!needShared && toStrip.isEmpty()) return new Outcome(out, sharedLibrary, sharedOnly);
+        Path librariesFile = sharedJar.resolveSibling("shared-apis-" + key + ".libraries.txt");
+        if (!needShared && toStrip.isEmpty()) return new Outcome(out, sharedLibrary, sharedOnly, readLibraries(librariesFile));
 
         // Cold: every jar is independent. The stripped copies and the shared classes are collected in parallel and merged in jar order.
         Set<Path> toRead = new HashSet<>(toStrip);
@@ -514,14 +718,21 @@ public final class SplitPackageResolver {
 
         if (needShared) {
             Map<String, byte[]> sharedClasses = new TreeMap<>();
-            sharedCopies(jars, collected, plan).forEach((n, from) -> sharedClasses.put(n, collected.get(from).get(n)));
+            List<String> libraries = new ArrayList<>();
+            sharedCopies(jars, collected, plan, libraries).forEach((n, from) -> sharedClasses.put(n, collected.get(from).get(n)));
             Manifest m = new Manifest();
             m.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
             m.getMainAttributes().putValue("FMLModType", "GAMELIBRARY");
             m.getMainAttributes().putValue("Automatic-Module-Name", "legacyconnector.shared.apis");
+            Files.write(librariesFile, libraries);
             writeJar(sharedJar, m, sharedClasses);
+            return new Outcome(out, sharedLibrary, sharedOnly, libraries);
         }
-        return new Outcome(out, sharedLibrary, sharedOnly);
+        return new Outcome(out, sharedLibrary, sharedOnly, readLibraries(librariesFile));
+    }
+
+    private static List<String> readLibraries(Path file) throws IOException {
+        return Files.isRegularFile(file) ? Files.readAllLines(file) : List.of();
     }
 
     private static void updateDigest(MessageDigest digest, Path path) throws IOException {
@@ -640,24 +851,6 @@ public final class SplitPackageResolver {
             }
         }
         return owner;
-    }
-
-    /** The copy whose classes of the package declare the most fields and methods; {@link #bestCopy} among equals. */
-    private static Path richestCopy(String pkg, List<Path> candidates, Map<Path, Map<String, Integer>> packageSizes, Map<Path, Integer> richness) {
-        Path author = apiAuthor(pkg, candidates, packageSizes);
-        if (author != null) return author;
-        Path fallback = bestCopy(pkg, candidates, packageSizes);
-        if (richness == null) return fallback;
-        int most = richness.getOrDefault(fallback, 0);
-        Path best = fallback;
-        for (Path jar : candidates) {
-            int r = richness.getOrDefault(jar, 0);
-            if (r > most) {
-                most = r;
-                best = jar;
-            }
-        }
-        return best;
     }
 
     /** First folders too generic to say which mod an API belongs to ({@code com/}, {@code net/}...). */

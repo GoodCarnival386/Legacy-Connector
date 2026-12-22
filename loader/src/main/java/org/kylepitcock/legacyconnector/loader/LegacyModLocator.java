@@ -243,6 +243,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (split.sharedLibrary() != null) {
             LOG.info("Legacy Connector: {} packages shared by multiple mod jars were merged into {}",
                     split.sharedPackages().size(), split.sharedLibrary().getFileName());
+            // a library several jars ship in different versions is served whole from one copy: which one, and why
+            for (String l : split.libraries()) LOG.info("Legacy Connector: shared library {}", l);
             if (keep != null) keep.add(split.sharedLibrary());
             pipeline.addPath(split.sharedLibrary(), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
         }
@@ -2966,6 +2968,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 if (!split.sharedPackages().isEmpty()) {
                     w.write("Packages shared by several jars (moved to " + split.sharedLibrary().getFileName() + "):\n");
                     for (String p : split.sharedPackages()) w.write("  " + p.replace('/', '.') + "\n");
+                    if (!split.libraries().isEmpty()) {
+                        w.write("Libraries shipped in different copies (one copy serves each whole library):\n");
+                        for (String l : split.libraries()) w.write("  " + l + "\n");
+                    }
                 }
             }
             writeAuditJson(report.resolveSibling("legacyconnector-audit.json"));
