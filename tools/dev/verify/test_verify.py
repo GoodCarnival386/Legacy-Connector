@@ -50,6 +50,24 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 90, "reached_selftest": 1}, {"village_blocks"})[0], "FAIL")
         self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 100, "reached_selftest": 1})[0], "FAIL")
 
+    def test_villages_are_compared_per_village(self):
+        line = "[x] VILLAGE TEST SUMMARY: %d villages, %d legacy pieces, %d blocks of mods in them, 0 overlapping, 0 away from a street, 9 vanilla buildings\n"
+        base = dict(verify.parse_log(line % (14, 87, 36)), reached_selftest=1)
+        self.assertEqual((base["village_count"], base["village_pieces_per_village"], base["village_blocks_per_village"]), (14, 6.21, 2.57))
+        # fewer villages visited, as many pieces and blocks in each: no regression
+        fewer = dict(verify.parse_log(line % (6, 38, 16)), reached_selftest=1)
+        self.assertEqual(verify.compare(base, fewer), ("PASS", []))
+        # as many villages, fewer pieces in them
+        self.assertEqual(verify.compare(base, dict(verify.parse_log(line % (14, 60, 36)), reached_selftest=1))[0], "FAIL")
+        # more villages must not hide thinner ones
+        self.assertEqual(verify.compare(base, dict(verify.parse_log(line % (28, 100, 72)), reached_selftest=1))[0], "FAIL")
+        # no village at all
+        self.assertEqual(verify.compare(base, dict(verify.parse_log(line % (0, 0, 0)), reached_selftest=1))[0], "FAIL")
+        # a baseline recorded before the ratios keeps comparing the totals
+        self.assertEqual(verify.compare({"village_pieces": 87, "reached_selftest": 1}, fewer)[0], "FAIL")
+        # a suite that exempts the total exempts its ratio
+        self.assertEqual(verify.compare(base, dict(fewer, village_blocks_per_village=0.5), {"village_blocks"})[0], "PASS")
+
     def test_unstable_marker_needs_a_reason(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

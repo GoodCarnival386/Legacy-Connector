@@ -370,6 +370,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
+- **Villages are compared per village.** The village test stops once every handler has built something, so the number of villages it visits and the
+  totals change with the test. A run therefore also stores `village_count`, `village_pieces_per_village` and `village_blocks_per_village`; a baseline
+  that holds the ratios is compared by them (totals only recorded), an older one by its totals until its next `--update`.
 - **Jars** are never downloaded or committed. They are looked up in the gitignored folders of the main checkout
   (`JAR_ROOT`, default `Y:/Programming/Minecraft/Retrofit`: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
   script; jar folders elsewhere, e.g. on another drive: absolute entries of `SEARCH_EXTRA`, `VERIFY_JAR_DIRS` (separated by newlines or `;`, so

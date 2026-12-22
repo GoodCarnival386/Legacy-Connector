@@ -19,6 +19,9 @@ BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed
 # launcher_fatal counts "!![Fatal]" and "Exception caught from launcher" lines: a launch the layer itself broke (startup smoke suites); never allowed, baseline or not
 ALWAYS_BAD = ["launcher_fatal"]
 GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
+# the village self test stops once every handler has built something, so the number of villages it visits (and with it the totals) moves with the
+# test, not with the layer: the ratio per village is what a baseline that holds it is compared by, and its totals are then only recorded
+PER_VILLAGE = {"village_pieces": "village_pieces_per_village", "village_blocks": "village_blocks_per_village"}
 TOLERANCE = 0.02
 # alive/removed after the entity self test is not deterministic (random despawns; Traincraft varies 308 to 319 between identical runs)
 TOLERANCES = {"entities_alive": 0.10}
@@ -68,8 +71,8 @@ PATTERNS = [
     (r"SILENT FAILURE CHECKS: (\d+) passed, (\d+) failed", [("silent_failed", 2)]),
     (r"1\.12\.2 item placement: (\d+) of (\d+) placed", [("placement_placed", 1), ("placement_total", 2)]),
     (r"Legacy Connector mixins: (\d+) injectors applied, (\d+) not applied", [("mixins_applied", 1), ("mixins_not_applied", 2)]),
-    (r"VILLAGE TEST SUMMARY: \d+ villages, (\d+) legacy pieces, (\d+) blocks of mods in them, (\d+) overlapping, (\d+) away from a street",
-     [("village_pieces", 1), ("village_blocks", 2), ("village_overlaps", 3), ("village_streetless", 4)]),
+    (r"VILLAGE TEST SUMMARY: (\d+) villages, (\d+) legacy pieces, (\d+) blocks of mods in them, (\d+) overlapping, (\d+) away from a street",
+     [("village_count", 1), ("village_pieces", 2), ("village_blocks", 3), ("village_overlaps", 4), ("village_streetless", 5)]),
     (r"Legacy content: \d+ mods, (\d+) items, (\d+) blocks, (\d+) entity types", [("content_items", 1), ("content_blocks", 2), ("content_entities", 3)]),
 ]
 
@@ -109,6 +112,9 @@ def parse_log(text, crash_dir=None, degraded_text=None):
     if crash_dir and os.path.isdir(crash_dir):
         n = len([f for f in os.listdir(crash_dir) if os.path.isfile(os.path.join(crash_dir, f))])
     m["crash_reports"] = n
+    if m.get("village_count"):
+        for total, ratio in PER_VILLAGE.items():
+            m[ratio] = round(m[total] / m["village_count"], 2)
     never = never_posted_pairs(degraded_text, text)
     if never is not None:
         m["ledger_event_never_posted_pairs"] = never
@@ -185,6 +191,7 @@ def unstable_metrics(suite, suites_dir=None):
 def compare(baseline, metrics, unstable=(), suite=None):
     """baseline: {metric: value} or None. Returns (status, [regression strings]). Metrics in unstable are not compared."""
     if unstable:
+        unstable = set(unstable) | {PER_VILLAGE[k] for k in unstable if k in PER_VILLAGE}
         baseline = None if baseline is None else {k: v for k, v in baseline.items() if k not in unstable}
         metrics = {k: v for k, v in metrics.items() if k not in unstable}
     regs = []
@@ -202,6 +209,7 @@ def compare(baseline, metrics, unstable=(), suite=None):
         if k in baseline and k in metrics and metrics[k] > baseline[k] + max(2, -(-baseline[k] * 5 // 100)):
             regs.append("%s: baseline %s, measured %s" % (k, baseline[k], metrics[k]))
     for k in GOOD:
+        k = PER_VILLAGE[k] if PER_VILLAGE.get(k) in baseline else k
         if k == "reached_selftest" or k not in baseline:
             continue
         b, v = baseline[k], metrics.get(k, 0)
