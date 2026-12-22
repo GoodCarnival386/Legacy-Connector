@@ -263,6 +263,14 @@ public final class Forge1201Runtime {
         return s.getOrDefault(modId, "1.20.1");
     }
 
+    /** Whether {@code modId} is a mod of 1.16.5 or an older version of the in-place pipeline (1.15.2, 1.14.4), whose jars pass the 1.16.5 stage too. */
+    public static boolean upTo1165(String modId) {
+        return switch (sourceVersion(modId)) {
+            case "1.16.5", "1.15.2", "1.14.4" -> true;
+            default -> false;
+        };
+    }
+
     // ---- tick events ------------------------------------------------------------------------------------------------------
 
     private static void onServerTickPre(ServerTickEvent.Pre e) {

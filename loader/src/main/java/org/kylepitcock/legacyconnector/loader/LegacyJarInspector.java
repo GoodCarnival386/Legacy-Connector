@@ -683,17 +683,20 @@ public final class LegacyJarInspector {
         // 1.17.1 (Forge 37, forward stage A2 in front of B) before both: its jars also carry the 1.18.2 markers of API 1.19 removed
         // 1.16.5 (Forge 36, MCP names; forward stage A1 in front of A2) first of all: asked before 1.17.1, whose markers it does not carry
         // 1.15.2 (Forge 29 to 31, MCP names; forward stage A0 in front of A1) before all of them: its MCP names look like 1.16.5's to Mc1165Jars
-        // 1.14.4 (Forge 25 to 28, MCP names; forward stage Z0 in front of A0) before all of them: Mc1165Jars takes every MCP-named jar of an open range
-        String evidence1144 = Mc1144Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1152 = evidence1144 != null ? null : Mc1152Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1165 = evidence1144 != null || evidence1152 != null ? null : Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1171 = evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1182 = evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1192 = evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        // 1.13.2 (Forge 25, MCP names; forward stage Y0 in front of Z0) before all of them: its names look like 1.14.4's to Mc1144Jars
+        // 1.14.4 (Forge 26 to 28, MCP names; forward stage Z0 in front of A0) before all of them: Mc1165Jars takes every MCP-named jar of an open range
+        String evidence1132 = Mc1132Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1144 = evidence1132 != null ? null : Mc1144Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1152 = evidence1132 != null || evidence1144 != null ? null : Mc1152Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1165 = evidence1132 != null || evidence1144 != null || evidence1152 != null ? null : Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1171 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1182 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1192 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         // a data pack in a jar has no code to go by: its pack format names the version its files are written for
-        LegacyVersion dataPack = evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null || evidence1192 != null
+        LegacyVersion dataPack = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null || evidence1192 != null
                 || dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
         String evidence = dataPack != null ? "Minecraft " + dataPack.id() + ", a data pack without code whose pack.mcmeta has that version's format (hosted through the 1.20.1 chain)"
+                : evidence1132 != null ? "Minecraft 1.13.2, " + evidence1132 + " (hosted through the 1.20.1 chain after forward stages Y0, Z0, A0, A1, A2, B and C)"
                 : evidence1144 != null ? "Minecraft 1.14.4, " + evidence1144 + " (hosted through the 1.20.1 chain after forward stages Z0, A0, A1, A2, B and C)"
                 : evidence1152 != null ? "Minecraft 1.15.2, " + evidence1152 + " (hosted through the 1.20.1 chain after forward stages A0, A1, A2, B and C)"
                 : evidence1165 != null ? "Minecraft 1.16.5, " + evidence1165 + " (hosted through the 1.20.1 chain after forward stages A1, A2, B and C)"
@@ -724,6 +727,7 @@ public final class LegacyJarInspector {
         if (evidence1165 != null) jar.sourceVersion = LegacyVersion.V1_16_5;
         if (evidence1152 != null) jar.sourceVersion = LegacyVersion.V1_15_2;
         if (evidence1144 != null) jar.sourceVersion = LegacyVersion.V1_14_4;
+        if (evidence1132 != null) jar.sourceVersion = LegacyVersion.V1_13_2;
         jar.versionEvidence = evidence;
         return jar;
     }

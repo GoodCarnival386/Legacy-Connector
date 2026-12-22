@@ -138,11 +138,17 @@ public enum LegacyVersion {
     V1_14_4("1.14.4", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/"),
     /**
      * Minecraft 1.1 (ModLoader, ModLoaderMP, Forge 1.x/2.x), a SOURCE version only, one release before {@link #V1_2_5} and hosted the same way: renamed to 1.4.7's obfuscation
-     * ({@code transform.Notch125To147} with the table of {@code :loader:genMappings11}) and hosted as {@link #V1_4_7} ({@link McEarlyJars}). Last, so the other versions keep their ordinals.
+     * ({@code transform.Notch125To147} with the table of {@code :loader:genMappings11}) and hosted as {@link #V1_4_7} ({@link McEarlyJars}).
      */
     V1_1("1.1", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/"),
-    /** Minecraft 1.0.0 (and 1.0.1 server builds), a SOURCE version only, hosted like {@link #V1_1} (table of {@code :loader:genMappings10}). Last of the enum. */
-    V1_0("1.0", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/");
+    /** Minecraft 1.0.0 (and 1.0.1 server builds), a SOURCE version only, hosted like {@link #V1_1} (table of {@code :loader:genMappings10}). */
+    V1_0("1.0", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/"),
+    /**
+     * Minecraft 1.13.2 (Forge 25), a SOURCE version only, one stage in front of {@link #V1_14_4}: the jar's MCP class names and ids are renamed to Mojang's
+     * 1.14.4 names (joined through 1.14.4, {@code mapping.SrgJoin1132}), then it is translated in place as a {@link #V1_20_1} jar with forward stage Y0
+     * ({@code legacyconnector/forward/1.13.2/}: 1.13.2 to 1.14.4) in front of stages Z0 to D ({@link Mc1132Jars}). Last, so the other versions keep their ordinals.
+     */
+    V1_13_2("1.13.2", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/");
 
 
     /**
@@ -201,7 +207,7 @@ public enum LegacyVersion {
     /** The family whose shim this version's jars link against (1.5.2 and 1.6.4 use the 1.7.10 one), or null when it has its own shim. */
     public LegacyVersion forward() {
         if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9) return V1_12_2;
-        if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5 || this == V1_15_2 || this == V1_14_4) return V1_20_1;
+        if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5 || this == V1_15_2 || this == V1_14_4 || this == V1_13_2) return V1_20_1;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || isNotchSource() || this == V1_7_2 ? V1_7_10 : null;
     }
 

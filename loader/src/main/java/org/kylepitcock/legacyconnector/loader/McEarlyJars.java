@@ -225,12 +225,17 @@ public final class McEarlyJars {
 
     /**
      * Whether a jar in the folder of {@code release} (1.0, 1.1, 1.2.5 or 1.3.2) plainly belongs to another one: fewer than {@link #MIN_SHARE} of its obfuscated references resolve in the
-     * folder's release, and it fits Beta 1.7.3 or another of the four (nearly) fully. Hosting it by the folder would rename every game class to a wrong one. A jar that fits no release well
+     * folder's release, and it fits Beta 1.7.3 or another of the four (nearly) fully. A jar that fits Beta (nearly) fully and the folder's release clearly less is misfiled as well
+     * (a module of a Beta mod whose few names exist in 1.0 by chance at 65%, while the mod's other modules do not reach 60%). Hosting it by the folder would rename every game class to a wrong one. A jar that fits no release well
      * (a build for a neighbouring one) stays with the folder, the user's word.
      */
     static boolean misfiled(ZipFile zip, LegacyVersion release) {
         double own = share(zip, release);
-        if (own < 0 || own >= MIN_SHARE) return false;
+        if (own < 0 || own >= FULL_SHARE) return false;
+        // Beta 1.7.3's names are the same short letters: a jar that fits Beta fully and the folder only by such chance hits is a Beta jar
+        double beta = BetaJars.betaShare(zip);
+        if (beta >= FULL_SHARE && beta >= own + 0.15) return true;
+        if (own >= MIN_SHARE) return false;
         if (Mc125Jars.fitsBeta(zip)) return true;
         for (LegacyVersion other : new LegacyVersion[] {LegacyVersion.V1_0, LegacyVersion.V1_1, LegacyVersion.V1_2_5, LegacyVersion.V1_3_2}) {
             if (other != release && share(zip, other) >= FULL_SHARE) return true;

@@ -896,6 +896,8 @@ final class Mixin1201 {
                 return 0;
             }
         }
+        // names of methods 1.21.1 only renamed (the call rows of the jar's stages): selectors, call targets and overwrites take the new one
+        st.repair.repaired += MixinCallRenames1201.apply(node, targets, new McHostIndex1201(h), t, st.repair.notes);
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
@@ -4070,8 +4072,8 @@ final class Mixin1201 {
                 // a call row that renames the method in place, keeping its descriptor (1.19.2 ServerPlayer.getLevel, named level() by the 1.20.1 names, is
                 // serverLevel()): the shadow is that method under its new name, as each call of it is
                 if (r.equals(m.name) && (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) {
-                    Mc1201Tables.Call c = t.calls.get(target + "." + m.name + m.desc);
-                    if (c != null && c.helper().equals("=") && c.helperDesc() == null && !c.helperName().equals("-")) r = c.helperName();
+                    String row = MixinCallRenames1201.rowName(t, target, m.name, m.desc);
+                    if (row != null) r = row;
                 }
                 if (!r.equals(m.name)) {
                     methods.put(m.name + m.desc, r);

@@ -385,4 +385,38 @@ class Notch125To147Test {
         assertTrue(m.contains("initialize()V") && m.contains("registerGUI(Lnet/minecraft/src/BaseModMp;I)V"), m);
         assertEquals("net/minecraft/src/ISpawnable", new org.objectweb.asm.ClassReader(classes.get("mod_Mp")).getInterfaces()[0]);
     }
+
+    /** A class that calls {@code n} members the release does not have, and names {@code uses}. */
+    private static byte[] foreign(String name, int n, String uses) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "run", "()V", null, null);
+        mv.visitCode();
+        for (int i = 0; i < n; i++) mv.visitMethodInsn(Opcodes.INVOKESTATIC, "ddd", "q" + (char) ('a' + i), "()V", false);
+        if (uses != null) {
+            mv.visitLdcInsn(uses);
+            mv.visitInsn(Opcodes.POP);
+        }
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** Classes of an older build of the mod, compiled for another Minecraft: left out when only each other names them, kept when the mod still uses them. */
+    @Test
+    void unusedClassesOfAnotherReleaseAreLeftOut() throws IOException {
+        Map<String, byte[]> classes = jar();
+        classes.put("OldA", foreign("OldA", 9, "OldB"));
+        classes.put("OldB", foreign("OldB", 9, "OldA"));
+        classes.put("OldSmall", foreign("OldSmall", 3, null)); // too few names to tell
+        classes.put("StillUsed", foreign("StillUsed", 9, "AlsoUsed"));
+        classes.put("AlsoUsed", foreign("AlsoUsed", 9, null)); // through a class that stays
+        classes.put("User", foreign("User", 0, "StillUsed"));
+        classes.put("mod_Other", foreign("mod_Other", 9, null)); // an entry point: ModLoader finds it by its name
+        List<String> notes = Notch125To147.apply(client(), NotchNames.get("1.4.7"), classes);
+        assertEquals(java.util.Set.of("mod_Test", "TestItem", "OldSmall", "StillUsed", "AlsoUsed", "User", "mod_Other"), classes.keySet());
+        assertTrue(notes.stream().anyMatch(n -> n.contains("OldA, OldB")), notes.toString());
+    }
 }

@@ -3,13 +3,16 @@ package org.kylepitcock.legacyconnector.v1_15_2.migrate;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.minecraft.world.phys.Vec3;
 import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLootSerializer;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.LootCompat;
 
 /**
@@ -27,12 +30,45 @@ public final class Loot1152 {
     private static final Map<Class<?>, LootItemConditionType> CONDITION_TYPES = new ConcurrentHashMap<>();
     private static final Map<Class<?>, LootItemFunctionType<?>> FUNCTION_TYPES = new ConcurrentHashMap<>();
 
+    private static final Map<ResourceLocation, LegacyConditionSerializer1152<?>> CONDITION_SERIALIZERS = new ConcurrentHashMap<>();
+
     private Loot1152() {}
 
     /** 1.15's {@code LootItemConditions.register(serializer)}. */
     public static void registerCondition(LegacyConditionSerializer1152<?> serializer) {
         LootItemConditionType type = LootCompat.registerCondition(serializer.getName().toString(), serializer);
         CONDITION_TYPES.put(serializer.getPredicateClass(), type);
+        CONDITION_SERIALIZERS.put(serializer.getName(), serializer);
+    }
+
+    /** 1.15's {@code LootItemConditions.getSerializer(name)}: the mod's own serializer, else one over the registered 1.21.1 type's codec. */
+    public static LegacyConditionSerializer1152<?> conditionSerializer(ResourceLocation name) {
+        LegacyConditionSerializer1152<?> own = CONDITION_SERIALIZERS.get(name);
+        if (own != null) return own;
+        LootItemConditionType type = net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE.getOptional(name)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown loot item condition '" + name + "'"));
+        return new RegisteredCondition(name, LootCompat.typeSerializer(type));
+    }
+
+    /** A condition type of the game or of another mod, as the serializer 1.15 kept for it. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static final class RegisteredCondition extends LegacyConditionSerializer1152<LootItemCondition> {
+        private final LegacyLootSerializer serializer;
+
+        RegisteredCondition(ResourceLocation name, LegacyLootSerializer serializer) {
+            super(name, LootItemCondition.class);
+            this.serializer = serializer;
+        }
+
+        @Override
+        public void serialize(com.google.gson.JsonObject json, LootItemCondition value, com.google.gson.JsonSerializationContext context) {
+            serializer.serialize(json, value, context);
+        }
+
+        @Override
+        public LootItemCondition deserialize(com.google.gson.JsonObject json, com.google.gson.JsonDeserializationContext context) {
+            return (LootItemCondition) serializer.deserialize(json, context);
+        }
     }
 
     /** 1.15's {@code LootItemFunctions.register(serializer)}. */

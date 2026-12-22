@@ -3124,6 +3124,12 @@ net/minecraft/world/level/chunk/LevelChunk	getEntities	(Lnet/minecraft/world/ent
 # Forge 36's item.getBurnTime(stack) (see mc-bridges.tsv)
 net/minecraft/world/item/Item	getBurnTime	(Lnet/minecraft/world/item/ItemStack;)I@virtual	=args	0,null	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I
 net/minecraft/world/item/Item	getBurnTime	(Lnet/minecraft/world/item/ItemStack;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	noBurnTime	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)I
+# members 1.15 and 1.16 share: the shown skin parts, a user made of strings, the item behind a Forge item interface
+net/minecraft/client/Options	getModelParts	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	modelParts	-
+net/neoforged/neoforge/common/extensions/IItemExtension	getItem	()Lnet/minecraft/world/item/Item;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	extensionItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;
+# 1.17 made a hopper's entityInside static and gave checkPressed the entity first (null: the plate's own scheduled check)
+net/minecraft/world/level/block/entity/HopperBlockEntity	entityInside	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	hopperEntityInside	-
+net/minecraft/world/level/block/BasePressurePlateBlock	checkPressed	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)V	=args	null,0,1,2,3	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)V
 # members 1.16.5 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/LevelReader;)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	tickDelay	-
 net/minecraft/world/item/DyeColor	getTextureDiffuseColorBGR	()I	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	textureColor	-

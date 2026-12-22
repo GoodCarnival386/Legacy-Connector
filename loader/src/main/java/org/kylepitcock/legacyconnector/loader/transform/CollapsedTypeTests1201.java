@@ -50,6 +50,15 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
             "net/minecraftforge/client/model/data/ModelDataMap", "isModelDataMap",
             "net/minecraftforge/client/model/data/EmptyModelData", "isEmptyModelData");
 
+    private static final String SPRITE_TESTS = "org/kylepitcock/legacyconnector/v1_19_2/client/MissingSprites1192";
+
+    /**
+     * Until 1.19.2 the missing texture was a sprite class of its own ({@code MissingTextureAtlasSprite extends TextureAtlasSprite}); since 1.19.3 it is an
+     * ordinary sprite and that class only makes its contents. {@code sprite instanceof MissingTextureAtlasSprite} (is this model or texture absent?) was
+     * false for every sprite, so mods drew the missing model instead of their fallback; the test asks for the sprite's name.
+     */
+    static final String MISSING_SPRITE = "net/minecraft/client/renderer/texture/MissingTextureAtlasSprite";
+
     private static final String COMPONENT_TESTS = "org/kylepitcock/legacyconnector/v1_18_2/migrate/ComponentTests1182";
 
     /**
@@ -167,6 +176,11 @@ final class CollapsedTypeTests1201 extends ClassVisitor {
                 String modelData = opcode == Opcodes.INSTANCEOF ? MODEL_DATA_TESTS.get(type) : null;
                 if (modelData != null) {
                     super.visitMethodInsn(Opcodes.INVOKESTATIC, MODEL_DATA_BOX, modelData, "(Ljava/lang/Object;)Z", false);
+                    count.incrementAndGet();
+                    return;
+                }
+                if (opcode == Opcodes.INSTANCEOF && type.equals(MISSING_SPRITE)) {
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, SPRITE_TESTS, "isMissing", "(Ljava/lang/Object;)Z", false);
                     count.incrementAndGet();
                     return;
                 }

@@ -48,6 +48,7 @@ public final class Features1171 {
             e.register(BlockPlacerType1171.REGISTRY);
         });
         org.kylepitcock.legacyconnector.v1_16_5.world.Registries1165.register(modBus);
+        org.kylepitcock.legacyconnector.v1_15_2.world.Registries1152.register(modBus);
     }
 
     /**

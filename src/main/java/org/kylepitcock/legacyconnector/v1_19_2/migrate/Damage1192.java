@@ -402,6 +402,8 @@ public final class Damage1192 {
     public static DamageSource DROWN() { return constant("drown", "a"); }
     public static DamageSource STARVE() { return constant("starve", "am"); }
     public static DamageSource CACTUS() { return constant("cactus", ""); }
+    /** 1.15's constant (a factory with the rocket since 1.16). */
+    public static DamageSource FIREWORKS() { return constant("fireworks", "x"); }
     public static DamageSource FALL() { return constant("fall", "al"); }
     public static DamageSource FLY_INTO_WALL() { return constant("flyIntoWall", "a"); }
     public static DamageSource OUT_OF_WORLD() { return constant("outOfWorld", "ai"); }

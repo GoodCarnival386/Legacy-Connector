@@ -169,6 +169,7 @@ public final class Mcp1165Names {
             }
         }
         JAR_SUPERS.set(supers);
+        OWN_NAMES.set(ownNames(classes));
         try {
             for (Map.Entry<String, byte[]> e : classes.entrySet()) {
                 byte[] renamed = renameClass(e.getValue());
@@ -177,6 +178,7 @@ public final class Mcp1165Names {
             }
         } finally {
             JAR_SUPERS.remove();
+            OWN_NAMES.remove();
         }
         for (Map.Entry<String, byte[]> e : resources.entrySet()) {
             String name = e.getKey();
@@ -337,8 +339,8 @@ public final class Mcp1165Names {
         if (r != null) return r;
         List<Map<String, Set<String>>> out = new ArrayList<>();
         for (ForwardStage stage : ForwardStage.ALL) {
-            // stage A0 renames 1.15.2's names: a 1.16.5 jar's strings never meet them
-            if ((stage.source().equals("1.15.2") || stage.source().equals("1.14.4")) && !version.equals(stage.source())) { out.add(new HashMap<>()); continue; }
+            // a stage in front of the jar's own version renames names the jar's strings never meet
+            if (!ForwardStage.chainFrom(version).contains(stage)) { out.add(new HashMap<>()); continue; }
             Map<String, Set<String>> renames = new HashMap<>();
             byte[] table = stage.read("mc-members.tsv");
             if (table != null) {
@@ -465,6 +467,64 @@ public final class Mcp1165Names {
     /** The superclasses of the jar being renamed (its own classes only), per thread. */
     private static final ThreadLocal<Map<String, String>> JAR_SUPERS = new ThreadLocal<>();
 
+    /** New names of a mod's own methods that would meet a renamed game method ({@link #ownNames}): {@code owner.name(desc)}, and {@code owner.name} for lambdas; per thread. */
+    private static final ThreadLocal<Map<String, String>> OWN_NAMES = new ThreadLocal<>();
+
+    /**
+     * A mod class that overrides {@code func_73866_w_()} and has a method {@code init()} of its own holds two methods {@code init()V} once the id has Mojang's
+     * name, and does not load ({@code ClassFormatError}). The mod's own method moves out of the way ({@code mod$init}), in that class, its subclasses and every
+     * class of the jar it shares the method with (an interface that declares it, that interface's other implementations), so overriding and calls stay as they were.
+     */
+    Map<String, String> ownNames(Map<String, byte[]> classes) {
+        record Methods(List<String> parents, Set<String> own) {}
+        Map<String, Methods> jar = new HashMap<>();
+        Map<String, Set<String>> clashes = new HashMap<>();   // "init()V" to the classes that have both methods
+        for (byte[] data : classes.values()) {
+            ClassReader r = new ClassReader(data);
+            Set<String> own = new HashSet<>(), renamed = new HashSet<>();
+            r.accept(new ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    String to = remapper.member(r.getClassName(), name);
+                    if (to.equals(name)) own.add(name + descriptor);
+                    else renamed.add(to + remapper.mapMethodDesc(descriptor));
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            List<String> parents = new ArrayList<>(List.of(r.getInterfaces()));
+            if (r.getSuperName() != null) parents.add(r.getSuperName());
+            jar.put(r.getClassName(), new Methods(parents, own));
+            if (!renamed.isEmpty()) {
+                for (String m : own) {
+                    int paren = m.indexOf('(');
+                    if (renamed.contains(m.substring(0, paren) + remapper.mapMethodDesc(m.substring(paren)))) clashes.computeIfAbsent(m, k -> new HashSet<>()).add(r.getClassName());
+                }
+            }
+        }
+        Map<String, String> out = new HashMap<>();
+        clashes.forEach((method, in) -> {
+            Set<String> family = new HashSet<>(in);
+            for (int size = 0; size != family.size(); ) {
+                size = family.size();
+                jar.forEach((c, m) -> { if (m.parents.stream().anyMatch(family::contains)) family.add(c); });
+                List<String> up = new ArrayList<>(family);
+                Set<String> seen = new HashSet<>(up);
+                for (int i = 0; i < up.size(); i++) {
+                    Methods m = jar.get(up.get(i));
+                    if (m == null) continue;
+                    if (m.own.contains(method)) family.add(up.get(i));
+                    for (String parent : m.parents) if (seen.add(parent)) up.add(parent);
+                }
+            }
+            String name = method.substring(0, method.indexOf('('));
+            for (String c : family) {
+                out.put(c + "." + method, "mod$" + name);
+                out.put(c + "." + name, "mod$" + name);
+            }
+        });
+        return out;
+    }
+
     private final class Names extends Remapper {
         @Override
         public String map(String internalName) {
@@ -474,7 +534,9 @@ public final class Mcp1165Names {
 
         @Override
         public String mapMethodName(String owner, String name, String descriptor) {
-            return member(owner, name);
+            Map<String, String> own = OWN_NAMES.get();
+            String moved = own == null || own.isEmpty() ? null : own.get(owner + "." + name + descriptor);
+            return moved != null ? moved : member(owner, name);
         }
 
         @Override
@@ -484,6 +546,12 @@ public final class Mcp1165Names {
 
         @Override
         public String mapInvokeDynamicMethodName(String name, String descriptor) {
+            Map<String, String> own = OWN_NAMES.get();
+            if (own != null && !own.isEmpty()) {
+                org.objectweb.asm.Type made = org.objectweb.asm.Type.getReturnType(descriptor);   // a lambda's interface
+                String moved = made.getSort() == org.objectweb.asm.Type.OBJECT ? own.get(made.getInternalName() + "." + name) : null;
+                if (moved != null) return moved;
+            }
             return member(name);
         }
 

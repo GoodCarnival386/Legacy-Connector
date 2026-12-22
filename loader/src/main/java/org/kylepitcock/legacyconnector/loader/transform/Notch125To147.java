@@ -286,6 +286,22 @@ public final class Notch125To147 {
         TreeSet<String> baseEdits = new TreeSet<>();
         Map<String, Local> local = new HashMap<>();
         TreeSet<String> bundledApi = new TreeSet<>();
+        Set<String> entryPoints = new HashSet<>();
+        if (jar != null) {
+            for (var mod : jar.mods) if (mod.mainClass != null) entryPoints.add(mod.mainClass.replace('.', '/'));
+            for (var peer : setClasses.getOrDefault(jar.sourceVersion, Map.of()).entrySet()) {
+                if (peer.getKey().equals(jar.fileName())) continue;
+                for (Local l : peer.getValue().values()) {
+                    if (l.superName() != null) entryPoints.add(l.superName());
+                    entryPoints.addAll(List.of(l.interfaces()));
+                }
+            }
+        }
+        Set<String> stale = StaleClasses.find(table, classes, entryPoints);
+        classes.keySet().removeAll(stale);
+        if (!stale.isEmpty()) {
+            notes.add("Left out " + stale.size() + " class(es) of an older build of the mod that nothing in the jar uses (compiled for another Minecraft release): " + String.join(", ", stale));
+        }
         for (String name : List.copyOf(classes.keySet())) {
             if (org.kylepitcock.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(name)) {
                 // a mod that ships its own copy of ModLoader / ModLoaderMP: the shim provides them (a copy would shadow it and name unrenamed game classes)

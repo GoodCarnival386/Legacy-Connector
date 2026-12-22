@@ -28,9 +28,12 @@ public abstract class LegacyTreeGrower {
         if (key == null) return false;
         var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(key);
         if (feature.isEmpty()) return false;
+        // as Forge's grower and the game's: another mod may change or stop the tree
+        var event = net.neoforged.neoforge.event.EventHooks.fireBlockGrowFeature(level, random, pos, feature.get());
+        if (event.isCanceled() || event.getFeature() == null) return false;
         BlockState air = Blocks.AIR.defaultBlockState();
         level.setBlock(pos, air, 4);
-        if (feature.get().value().place(level, generator, random, pos)) {
+        if (event.getFeature().value().place(level, generator, random, pos)) {
             if (level.getBlockState(pos) == air) level.sendBlockUpdated(pos, state, air, 2);
             return true;
         }
@@ -45,6 +48,29 @@ public abstract class LegacyTreeGrower {
     @Nullable
     public net.minecraft.world.level.block.grower.TreeGrower legacyconnector$hostGrower() {
         return null;
+    }
+
+    private static final ClassValue<Boolean> GROWS_ITSELF = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != LegacyTreeGrower.class; c = c.getSuperclass()) {
+                try {
+                    c.getDeclaredMethod("growTree", ServerLevel.class, ChunkGenerator.class, BlockPos.class, BlockState.class, RandomSource.class);
+                    return true;
+                } catch (NoSuchMethodException | LinkageError ignored) {
+                    // not on this class
+                }
+            }
+            return false;
+        }
+    };
+
+    /**
+     * Whether this grower's own {@code growTree} has to run: a mod overrides it, or it is a grower of 2x2 patches ({@link LegacyMegaTreeGrower}), whose mega
+     * tree the game's grower, made without keys, knows nothing of. The others grow through the game's, which asks {@link #getConfiguredFeature}.
+     */
+    public final boolean legacyconnector$growsItself() {
+        return GROWS_ITSELF.get(getClass());
     }
 
     private static boolean hasFlowers(ServerLevel level, BlockPos pos) {
