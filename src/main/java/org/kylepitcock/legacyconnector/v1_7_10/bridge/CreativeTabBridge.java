@@ -77,7 +77,9 @@ public final class CreativeTabBridge {
                     .title(tabTitle(tab))
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
-                        for (net.minecraft.world.item.ItemStack s : contents(tab)) acceptWithTwin(output, s);
+                        List<net.minecraft.world.item.ItemStack> listing = new ArrayList<>();
+                        for (net.minecraft.world.item.ItemStack s : contents(tab, listing)) acceptWithTwin(output, s);
+                        org.kylepitcock.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
                     .build();
@@ -350,6 +352,12 @@ public final class CreativeTabBridge {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     static List<net.minecraft.world.item.ItemStack> contents(CreativeTabs tab) {
+        return contents(tab, null);
+    }
+
+    /** {@code listing} (or null) receives the same stacks with an empty one for each null the mod listed (a blank slot, see CreativeGaps). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static List<net.minecraft.world.item.ItemStack> contents(CreativeTabs tab, List<net.minecraft.world.item.ItemStack> listing) {
         List raw = new ArrayList();
         try {
             tab.displayAllReleventItems(raw);
@@ -362,7 +370,9 @@ public final class CreativeTabBridge {
             if (o instanceof ItemStack s && safeNonEmpty(s)) {
                 net.minecraft.world.item.ItemStack m = s.mcc$modern().copy();
                 m.setCount(1);
-                out.add(m);
+                if (out.add(m) && listing != null) listing.add(m);
+            } else if (o == null && listing != null) {
+                listing.add(net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
         return new ArrayList<>(out);

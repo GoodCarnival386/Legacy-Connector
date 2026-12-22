@@ -684,6 +684,7 @@
     "ClientGuiCloudsHookMixin",
     "ClientGuiCreativeHookMixin",
     "CreativeTabRelistMixin",
+    "CreativeTabGapsMixin",
     "ClientGuiCursorStackHookMixin",
     "ClientGuiInactiveProfilerHookMixin",
     "ClientShaderPassHookMixin",
