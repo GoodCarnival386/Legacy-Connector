@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 class LootRegistryRefsTest {
     @BeforeAll
     static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         LootRegistryRefs.add("testmod:random_item", "item_filter", "name", "minecraft:item");
