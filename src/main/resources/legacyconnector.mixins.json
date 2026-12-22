@@ -78,6 +78,7 @@
     "EntityPredicateLegacyMobType1201Mixin",
     "IngredientSerializerLegacy1201Mixin",
     "ServerPlayerExitPortalLegacy1201Mixin",
+    "BaseContainerCapabilitiesLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
     "PlantableVanilla1201Mixin", "PlantableCactus1201Mixin", "PlantableSugarCane1201Mixin",
     "MobEffectNoCounterLegacyMixin",
