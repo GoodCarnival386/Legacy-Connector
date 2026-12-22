@@ -44,6 +44,13 @@ public final class Mc125Jars {
     /** Default-package classes of the ModLoader and ModLoaderMP distributions (the shim provides them). */
     public static final Set<String> MODLOADER_API = Set.of("BaseMod", "ModLoader", "MLProp", "ModTextureStatic", "ModTextureAnimation", "EntityRendererProxy",
             "BaseModMp", "ModLoaderMp", "ISpawnable", "Packet230ModLoader", "NetClientHandlerEntity", "EntityTrackerEntry2");
+    /**
+     * The 1.0 to 1.4.7 player hook API: default-package classes beside a replaced player class. The layer runs its callbacks ({@code PlayerHooks}), so a copy a mod
+     * bundles is dropped (it would work on a player class that is not there). The model half ({@code ModelPlayerAPI}) is not provided.
+     */
+    public static final Set<String> PLAYER_HOOK_API = Set.of("PlayerAPI", "PlayerBase", "ServerPlayerAPI", "ServerPlayerBase", "RenderPlayerAPI", "RenderPlayerBase");
+    /** Its helper classes, of no use without the copy. */
+    public static final Set<String> PLAYER_HOOK_HELPERS = Set.of("PlayerBaseSorting", "PlayerBaseSorter");
     /** The {@code mod_*} entry classes of the API distributions (Forge's and ModLoaderMP's own loader hooks): not mods. */
     private static final Set<String> API_ENTRIES = Set.of("mod_MinecraftForge", "mod_ModLoaderMp");
 

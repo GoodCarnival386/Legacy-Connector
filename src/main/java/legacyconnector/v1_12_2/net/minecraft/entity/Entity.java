@@ -1520,6 +1520,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         setDead();
     }
 
+    /** Lifts the entity out of the blocks it stands in and stops it (a player at a new place). */
+    protected void preparePlayerToSpawn() {
+        org.kylepitcock.legacyconnector.core.SpawnPlacement.liftToFreeSpace(mcc$entity);
+    }
+
     public void setDead() {
         mcc$markDead();
     }
