@@ -58,11 +58,16 @@ public final class PacketsB173 {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new LegacyPayload(FAMILY, "packet", id, data));
     }
 
+    /** A new packet of an id the server reads; null for any other id, as Beta refused those before it made the packet. */
+    static Packet serverPacket(int id) {
+        return Packet.mcc$readOnServer(id) ? Packet.create(id) : null;
+    }
+
     private static void receive(LegacyPayload payload, net.neoforged.neoforge.network.handling.IPayloadContext context) {
         if (!"packet".equals(payload.channel()) || !(context.player() instanceof net.minecraft.server.level.ServerPlayer player)) return;
         if (payload.data().length > MAX_BYTES) return;
         context.enqueueWork(() -> {
-            Packet packet = Packet.create(payload.discriminator());
+            Packet packet = serverPacket(payload.discriminator());
             if (packet == null) return;
             try {
                 packet.read(new DataInputStream(new ByteArrayInputStream(payload.data())));
