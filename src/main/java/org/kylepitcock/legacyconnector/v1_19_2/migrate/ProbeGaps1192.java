@@ -163,4 +163,32 @@ public final class ProbeGaps1192 {
         }
         return out;
     }
+
+    /** {@code TreeFeature.isBlockWater(level, pos)} (to 1.19.2; private in the game, opened by mods' own trees). */
+    public static boolean isBlockWater(net.minecraft.world.level.LevelSimulatedReader level, net.minecraft.core.BlockPos pos) {
+        return level.isStateAtPosition(pos, state -> state.is(net.minecraft.world.level.block.Blocks.WATER));
+    }
+
+    /** {@code LivingEntity.getJumpBoostPower()}: a double up to 1.19.2. */
+    public static double jumpBoostPower(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.getJumpBoostPower();
+    }
+
+    /** {@code HugeFungusFeature.placeStem}/{@code placeHat} (opened by a mod's access transformer): 1.20 narrowed the level's type. */
+    public static void fungusPlaceStem(net.minecraft.world.level.levelgen.feature.HugeFungusFeature feature, net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.util.RandomSource random, net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration config, net.minecraft.core.BlockPos pos, int height,
+            boolean planted) {
+        feature.placeStem((net.minecraft.world.level.WorldGenLevel) level, random, config, pos, height, planted);
+    }
+
+    public static void fungusPlaceHat(net.minecraft.world.level.levelgen.feature.HugeFungusFeature feature, net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.util.RandomSource random, net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration config, net.minecraft.core.BlockPos pos, int height,
+            boolean planted) {
+        feature.placeHat((net.minecraft.world.level.WorldGenLevel) level, random, config, pos, height, planted);
+    }
+
+    /** Forge 43's {@code FMLConfig.runVersionCheck()}. */
+    public static boolean runVersionCheck() {
+        return net.neoforged.fml.loading.FMLConfig.getBoolConfigValue(net.neoforged.fml.loading.FMLConfig.ConfigValue.VERSION_CHECK);
+    }
 }

@@ -374,6 +374,7 @@ public final class CheckJar {
                 Files.copy(outJar, Path.of(keep).resolve(jar.fileName().replaceAll("[^A-Za-z0-9._-]", "_") + ".translated.jar"),
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
+            if (jsonPath != null) rec.add("stubbedSuperOnly", superOnly(outJar, result.links.stubbedMembers.keySet()));
             verifyBytecode(index, jar, outJar, peers.get(jar.version), rec);
             auditJar(index, liveness, jar, outJar, rec);
             originals.add(jar.existing());
@@ -495,6 +496,18 @@ public final class CheckJar {
             r.add("optional", members(links.optionalMembers));
         }
         return r;
+    }
+
+    /** The stubbed methods the jar only reaches as {@code super.x()} from its own override of x ({@code tools/compat/copy_survey.py}). */
+    private static JsonArray superOnly(Path outJar, java.util.Set<String> stubbed) {
+        JsonArray a = new JsonArray();
+        if (stubbed.isEmpty()) return a;
+        try {
+            org.kylepitcock.legacyconnector.loader.tools.copysurvey.SuperCalls.only(outJar, stubbed).forEach(m -> a.add(m.replace('/', '.')));
+        } catch (IOException | RuntimeException e) {
+            System.out.println(outJar.getFileName() + ": super calls unreadable: " + e);
+        }
+        return a;
     }
 
     /** Every reference of the groups (the site's notes only show the first few; tools/compat/missing_report.py ranks all of them). */

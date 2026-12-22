@@ -294,6 +294,33 @@ public final class Stacks1122 {
         access.legacyconnector$setComponents(net.minecraft.core.component.PatchedDataComponentMap.fromPatch(variant.components(), patch));
     }
 
+    /**
+     * A mod of 1.8 to 1.11.2 gave the stack a slot holds another item ({@code stack.setItem}): the modern stack becomes that item in place and keeps its
+     * tag and other components, also while the mod has its count at 0 (used up, turned into the other item, count raised again).
+     */
+    public static void followItem(ItemStack view, net.minecraft.world.item.ItemStack backing) {
+        if (backing == net.minecraft.world.item.ItemStack.EMPTY) return;
+        int count = backing.getCount();
+        if (count <= 0) backing.setCount(1); // a stack of 0 hides its item and components
+        try {
+            if (backing.isEmpty()) return;
+            net.minecraft.world.item.ItemStack now = toModern(new ItemStack(view.getItem(), 1, view.mcc$rawDamage()));
+            if (now.isEmpty() || now.getItem() == backing.getItem()) return;
+            var patch = backing.getComponentsPatch();
+            var access = (org.kylepitcock.legacyconnector.mixin.ItemStackItemAccess) (Object) backing;
+            access.legacyconnector$setItem(now.getItem());
+            access.legacyconnector$setComponents(net.minecraft.core.component.PatchedDataComponentMap.fromPatch(now.getItem().components(), patch));
+            var meta = legacyMetaType();
+            if (meta != null) {
+                Integer value = now.get(meta);
+                if (value == null) backing.remove(meta);
+                else backing.set(meta, value);
+            }
+        } finally {
+            if (count <= 0) backing.setCount(count);
+        }
+    }
+
     public static void touched(ItemStack view) {
         TOUCHED.add(view);
     }

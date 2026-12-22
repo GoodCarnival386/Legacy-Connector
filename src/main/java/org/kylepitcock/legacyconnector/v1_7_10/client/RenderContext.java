@@ -850,8 +850,8 @@ public final class RenderContext {
         MultiBufferSource buffers = buffers(s);
         Frame f = s.frames.peek();
         if (f == null || f.gui != null || f.kind != KIND_WORLD || !RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return buffers;
-        MultiBufferSource.BufferSource source = batched(buffers);
-        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, source, held -> {
+        MultiBufferSource.BufferSource source = batched(IrisState.unwrapped(buffers));
+        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, buffers, source, held -> {
             s.drawBuffer = null;
             s.lineBuffer = null;
             held.endLastBatch();
@@ -1712,9 +1712,10 @@ public final class RenderContext {
     /** {@code cullable}: legacy culling applies (raw geometry; model boxes are drawn from both sides as before). */
     private static RenderType statedState(State s, RenderType base, boolean cullable) {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
-        // Untextured world glows (AM2's lectern rays) must not occlude geometry behind their transparent edges.
+        // Blended geometry drawn with glDepthMask(false) must not hide what is drawn behind it later: the game's own blended entity types write depth
+        // (armour behind the see-through body of an invisible teammate, AM2's lectern rays).
         boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
-                || !s.texture2d && s.blend && !s.depthWrite
+                || s.blend && !s.depthWrite
                 // a colour mask is carried wherever it is set: a type that carries one puts the host's mask back to all channels after
                 // it draws, so the next draw of a type that carried none wrote the masked channels (glPopAttrib(GL_ENABLE_BIT) between)
                 || s.colorWrite != 0xF;
@@ -1724,7 +1725,7 @@ public final class RenderContext {
         // GL_CULL_FACE on: the types draw both sides
         int cullFace = s.cull && cullable ? s.cullFace : -1;
         if (!depthState && !blendState && worldDepthFunc < 0 && cullFace < 0) return base;
-        // -1: the part is not carried, the base type's own state stays (a translucent type's depth writes are off)
+        // -1: the part is not carried, the base type's own state stays
         Stated key = new Stated(base, depthState ? s.depthFunc : -1, !depthState || s.depthWrite, depthState ? s.colorWrite : 0xF,
                 blendState ? s.blendSrc : NO_BLEND, blendState ? s.blendDst : NO_BLEND, worldDepthFunc, cullFace, cullFace < 0 ? 2305 : s.frontFace);
         RenderType known = STATED.get(key);

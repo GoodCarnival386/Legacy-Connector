@@ -77,4 +77,10 @@ public class ItemMonsterPlacer extends Item {
     public net.minecraft.resources.ResourceLocation mcc$namedEntity() {
         return null;
     }
+
+    /** 1.8 Forge: the name of the entity the egg spawns. */
+    public static String getEntityName(ItemStack stack) {
+        ResourceLocation id = getNamedIdFrom(stack);
+        return id == null ? null : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getTranslationName(id);
+    }
 }

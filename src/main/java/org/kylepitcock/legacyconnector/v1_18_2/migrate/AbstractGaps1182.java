@@ -14,4 +14,9 @@ public final class AbstractGaps1182 {
     public static ItemStack quickMoveStack(Object menu, Player player, int slot) {
         return ItemStack.EMPTY;
     }
+
+    /** {@code MultifaceBlock.getSpreader()} (abstract since 1.19): the default spreading 1.17 and 1.18 had in the block itself. */
+    public static net.minecraft.world.level.block.MultifaceSpreader getSpreader(Object block) {
+        return new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) block);
+    }
 }

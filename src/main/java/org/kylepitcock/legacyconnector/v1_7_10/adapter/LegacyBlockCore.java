@@ -1458,15 +1458,20 @@ public final class LegacyBlockCore {
                         if (whole != null) {
                             // today's server refuses a click further than a block from the middle of the block it names, 1.7.10 did not: name the cell the
                             // look meets the box in when it is one of the same door, else keep to this block's own part of the box
-                            BlockPos met = meetingCell(box, eye, end);
-                            if (met == null || met.equals(pos)) return whole;
-                            if (level.getBlockState(met).getBlock() == level.getBlockState(pos).getBlock()
+                            var at = meeting(box, eye, end);
+                            BlockPos met = at == null ? null : cellOfHit(box, legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(at.x, at.y, at.z), from, to, pos);
+                            if (met == null) return whole;
+                            if (sameFamily(level.getBlockState(met))
                                     && sameBox(box, legacy.getSelectedBoundingBoxFromPool(world(level), met.getX(), met.getY(), met.getZ()))) return Shapes.empty();
                             if (clickAccepted(box, pos, eye, end)) return whole;
                         }
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
                                 Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
                         if (!selected.isEmpty()) return selected;
+                        // one box for a whole multiblock (a hatch lid over 2 x 2 x 3 cells), asked for in a cell it does not reach: the cell the
+                        // ray meets it in answers for it, this one is empty, not the full cube its unused block bounds say
+                        BlockPos holder = cellOfHit(box, hit.hitVec, from, to, pos);
+                        if (holder != null && sameFamily(level.getBlockState(holder))) return Shapes.empty();
                     }
                 }
                 double minX = legacy.getBlockBoundsMinX(), minY = legacy.getBlockBoundsMinY(), minZ = legacy.getBlockBoundsMinZ();
@@ -1480,6 +1485,19 @@ public final class LegacyBlockCore {
                 legacy.setBlockBounds((float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2);
             }
         }
+    }
+
+    /** The cell a ray enters {@code box} in, when that is not {@code pos} and the box has a volume; null otherwise. */
+    static BlockPos cellOfHit(AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.util.Vec3 hit, legacyconnector.v1_7_10.net.minecraft.util.Vec3 from,
+            legacyconnector.v1_7_10.net.minecraft.util.Vec3 to, BlockPos pos) {
+        if (hit == null || box.maxX <= box.minX || box.maxY <= box.minY || box.maxZ <= box.minZ) return null;
+        double dx = to.xCoord - from.xCoord, dy = to.yCoord - from.yCoord, dz = to.zCoord - from.zCoord;
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (length == 0) return null;
+        // a little further along the ray: the hit lies on the box's face, often also a face between two cells
+        double step = 1.0E-4 / length;
+        BlockPos cell = BlockPos.containing(hit.xCoord + dx * step, hit.yCoord + dy * step, hit.zCoord + dz * step);
+        return cell.equals(pos) ? null : cell;
     }
 
     /** How far a selection box may reach out of its block's cell, in blocks. */
@@ -1498,15 +1516,10 @@ public final class LegacyBlockCore {
         return Shapes.create(x1, y1, z1, x2, y2, z2);
     }
 
+    /** Where the look enters {@code box}; null when it starts inside or misses. */
     private static net.minecraft.world.phys.Vec3 meeting(AxisAlignedBB box, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
         var modern = new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
         return modern.contains(eye) ? null : modern.clip(eye, end).orElse(null);
-    }
-
-    /** The cell in which the look enters {@code box}; null when it starts inside or misses. */
-    static BlockPos meetingCell(AxisAlignedBB box, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 end) {
-        var at = meeting(box, eye, end);
-        return at == null ? null : BlockPos.containing(at.add(end.subtract(eye).normalize().scale(1.0E-4)));
     }
 
     /** Whether the game's server takes a click on {@code box} that names {@code pos}: within a block of its middle on every axis. */

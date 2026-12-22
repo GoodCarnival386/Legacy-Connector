@@ -27,6 +27,7 @@ class BridgeMethodsStatelessTest implements Opcodes {
     private static final String BLOCK = P + "block/Block", ITEM = P + "item/Item", STACK = P + "item/ItemStack";
     private static final String STATE = P + "block/state/IBlockState", WORLD = P + "world/World", ACCESS = P + "world/IBlockAccess";
     private static final String POS = P + "util/math/BlockPos", PLAYER = P + "entity/player/EntityPlayer", LIVING = P + "entity/EntityLivingBase";
+    private static final String CONTAINER = P + "inventory/Container", CLICK = P + "inventory/ClickType", ENTITY = P + "entity/Entity", SOUND = P + "util/SoundEvent";
     private static final String SLOT = P + "inventory/EntityEquipmentSlot", MAP = "com/google/common/collect/Multimap";
 
     private static String l(String c) {
@@ -35,7 +36,7 @@ class BridgeMethodsStatelessTest implements Opcodes {
 
     private static Hierarchy hierarchy() {
         Map<String, ClassInfo> shim = new HashMap<>();
-        for (String c : List.of(BLOCK, ITEM, STACK, STATE, WORLD, ACCESS, POS, PLAYER, LIVING, SLOT)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        for (String c : List.of(BLOCK, ITEM, STACK, STATE, WORLD, ACCESS, POS, PLAYER, LIVING, SLOT, CONTAINER, CLICK, ENTITY, SOUND)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
         shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_8_9);
     }
@@ -110,6 +111,62 @@ class BridgeMethodsStatelessTest implements Opcodes {
         String now = "(" + l(SLOT) + ")" + l(MAP);
         assertEquals(List.of(INVOKESTATIC + " modifiersApply(Ljava/lang/Object;Ljava/lang/Object;)Z", INVOKESPECIAL + " getItemAttributeModifiers" + now,
                 INVOKEVIRTUAL + " getItemAttributeModifiers()" + l(MAP)), ops(find(n, "getItemAttributeModifiers", now)));
+    }
+
+    @Test
+    void aContainersSuperClickPassesTheModeAsAClickType() {
+        Hierarchy h = hierarchy();
+        String old = "(III" + l(PLAYER) + ")" + l(STACK), now = "(II" + l(CLICK) + l(PLAYER) + ")" + l(STACK);
+        ClassNode n = mod(h, CONTAINER, "slotClick", old, new VarInsnNode(ALOAD, 0), new VarInsnNode(ILOAD, 1), new VarInsnNode(ILOAD, 2), new VarInsnNode(ILOAD, 3),
+                new VarInsnNode(ALOAD, 4), new MethodInsnNode(INVOKESPECIAL, CONTAINER, "slotClick", old, false), new InsnNode(POP));
+        assertEquals(2, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKESTATIC + " clickType(I)Ljava/lang/Object;", INVOKESPECIAL + " slotClick" + now), ops(find(n, "slotClick", old)));
+        assertEquals(List.of(INVOKEVIRTUAL + " ordinal()I", INVOKEVIRTUAL + " slotClick" + old), ops(find(n, "slotClick", now)));
+    }
+
+    @Test
+    void armourSlotsAreNumberedAsEachHookCountedThem() {
+        Hierarchy h = hierarchy();
+        ClassNode n = mod(h, ITEM, "getArmorTexture", "(" + l(STACK) + l(ENTITY) + "ILjava/lang/String;)Ljava/lang/String;");
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(INVOKESTATIC + " slotIndexOf(Ljava/lang/Object;)I", ops(find(n, "getArmorTexture", "(" + l(STACK) + l(ENTITY) + l(SLOT) + "Ljava/lang/String;)Ljava/lang/String;")).get(0));
+        h = hierarchy();
+        n = mod(h, ITEM, "isValidArmor", "(" + l(STACK) + "I" + l(ENTITY) + ")Z");
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(INVOKESTATIC + " armorTypeOf(Ljava/lang/Object;)I", ops(find(n, "isValidArmor", "(" + l(STACK) + l(SLOT) + l(ENTITY) + ")Z")).get(0));
+    }
+
+    @Test
+    void aHookWithAPositionPassesTheStateThere() {
+        Hierarchy h = hierarchy();
+        String old = "(" + l(ACCESS) + l(POS) + ")Z";
+        ClassNode n = mod(h, BLOCK, "isLeaves", old, new VarInsnNode(ALOAD, 0), new VarInsnNode(ALOAD, 1), new VarInsnNode(ALOAD, 2),
+                new MethodInsnNode(INVOKESPECIAL, BLOCK, "isLeaves", old, false), new InsnNode(POP));
+        assertEquals(2, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKESTATIC + " stateAt(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                INVOKESPECIAL + " isLeaves(" + l(STATE) + l(ACCESS) + l(POS) + ")Z"), ops(find(n, "isLeaves", old)));
+    }
+
+    @Test
+    void aMobsSuperSoundIsAName() {
+        Hierarchy h = hierarchy();
+        ClassNode n = mod(h, LIVING, "getDeathSound", "()Ljava/lang/String;", new VarInsnNode(ALOAD, 0),
+                new MethodInsnNode(INVOKESPECIAL, LIVING, "getDeathSound", "()Ljava/lang/String;", false), new InsnNode(POP));
+        assertEquals(2, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKESPECIAL + " getDeathSound()" + l(SOUND), INVOKESTATIC + " soundName(Ljava/lang/Object;)Ljava/lang/Object;"), ops(find(n, "getDeathSound", "()Ljava/lang/String;")));
+        assertEquals(List.of(INVOKEVIRTUAL + " getDeathSound()Ljava/lang/String;", INVOKESTATIC + " soundOf(Ljava/lang/Object;)Ljava/lang/Object;"), ops(find(n, "getDeathSound", "()" + l(SOUND))));
+    }
+
+    @Test
+    void aStaticHelperDoesNotPassByTheModsOwnMethod() {
+        Hierarchy h = hierarchy();
+        String name = "setRegistryName", desc = "(Ljava/lang/String;)" + l(BLOCK);
+        ClassNode own = mod(h, BLOCK, name, desc, new VarInsnNode(ALOAD, 0), new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKEVIRTUAL, "mod/Thing", name, desc, false), new InsnNode(POP));
+        assertEquals(0, ForwardCalls.apply(own, h, LegacyVersion.V1_8_9));
+        h = hierarchy();
+        ClassNode other = mod(h, BLOCK, "init", "()V", new VarInsnNode(ALOAD, 0), new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKEVIRTUAL, "mod/Thing", name, desc, false), new InsnNode(POP));
+        assertEquals(1, ForwardCalls.apply(other, h, LegacyVersion.V1_8_9));
+        assertEquals(INVOKESTATIC, other.methods.get(0).instructions.get(2).getOpcode());
     }
 
     @Test

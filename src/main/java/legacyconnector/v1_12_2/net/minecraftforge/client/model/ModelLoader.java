@@ -134,61 +134,57 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         return set == null ? java.util.List.of() : java.util.List.copyOf(set);
     }
 
-    /**
-     * The models of an item whose mod registered models for metadata values the item never lists (a paintbrush lists the clean brush, damage 1 to
-     * 16 is the paint on it), in the order {@link #mcc$stackMesh} is numbered in: the listed value's first. Empty for every other item. 1.12 asked
-     * for the model of the stack's own metadata; an unlisted value has no modern item of its own, so its stacks showed the listed value's model.
-     */
-    public static synchronized java.util.List<ResourceLocation> mcc$unlistedModels(Item item) {
-        if (item == null || item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock || MESH.containsKey(item)) return java.util.List.of();
-        item.mcc$initDelegate();
-        var registered = LOCATIONS.get(item.delegate);
-        if (registered == null || registered.size() < 2) return java.util.List.of();
-        try {
-            if (item.getMaxDamage() > 0) return java.util.List.of(); // 1.12 looked up the model of metadata 0 for an item with durability
-        } catch (RuntimeException | LinkageError e) {
-            return java.util.List.of();
-        }
-        return java.util.List.copyOf(mcc$unlistedModels(registered, org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).keySet()));
-    }
-
-    /** The distinct models of an item's registered metadata values, those of the listed values first; empty when no unlisted value adds one. */
-    public static <T> java.util.List<T> mcc$unlistedModels(Map<Integer, T> registered, java.util.Collection<Integer> listed) {
-        java.util.List<T> out = new java.util.ArrayList<>();
-        java.util.Set<String> names = new java.util.HashSet<>();
-        for (Integer meta : listed) {
-            T model = registered.get(meta);
-            if (model != null && names.add(model.toString())) out.add(model);
-        }
-        int own = out.size();
-        if (own == 0) return java.util.List.of();
-        for (var e : new java.util.TreeMap<>(registered).entrySet()) {
-            if (e.getValue() != null && names.add(e.getValue().toString())) out.add(e.getValue());
-        }
-        return out.size() == own ? java.util.List.of() : out;
-    }
-
-    /**
-     * The per-stack model chooser of an item's modern item: the mod's own, or, on the item that stands for the unlisted metadata values (the first
-     * listed one's), the model of the stack's metadata ({@link #mcc$unlistedModels}); null when the item has one model.
-     */
-    public static ItemMeshDefinition mcc$stackMesh(Item item, net.minecraft.world.item.Item modern) {
-        ItemMeshDefinition mesh = mcc$mesh(item);
-        if (mesh != null || mcc$unlistedModels(item).isEmpty()) return mesh;
-        var variants = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values().iterator();
-        if (!variants.hasNext() || variants.next() != modern) return null;
-        var registered = mcc$registeredLocations(item.delegate);
-        return stack -> registered.get(stack.getMetadata());
-    }
-
-    /** The models {@link #mcc$stackMesh} chooses from, in the order its results are numbered in. */
-    public static java.util.List<ResourceLocation> mcc$stackModels(Item item) {
-        return mcc$mesh(item) != null ? mcc$variantList(item) : mcc$unlistedModels(item);
-    }
-
     /** The per-stack model chooser a mod gave an item, or null. */
     public static synchronized ItemMeshDefinition mcc$mesh(Item item) {
         return MESH.get(item);
+    }
+
+    /**
+     * What chooses the model of an item's stacks one by one: its mesh definition, or, for an item without one, the models registered for metadata values
+     * that are no item of their own here. A mod gives a model per metadata also for values no creative tab lists (a paint brush whose damage is the
+     * paint it holds); such a stack keeps the value as a component of the base item, whose one model it would show. Null when every stack of a subtype
+     * looks the same.
+     */
+    public static synchronized ItemMeshDefinition mcc$chooser(Item item) {
+        ItemMeshDefinition mesh = MESH.get(item);
+        if (mesh != null) return mesh;
+        var models = mcc$modelsByMeta(item);
+        return models.isEmpty() ? null : stack -> models.get(stack.getMetadata());
+    }
+
+    /** The models {@link #mcc$chooser} chooses from, in the order its results are numbered in (metadata 0's among them: a wrapper keeps only its choices' own overrides). */
+    public static synchronized java.util.List<ResourceLocation> mcc$choices(Item item) {
+        if (MESH.get(item) != null) return mcc$variantList(item);
+        java.util.List<ResourceLocation> out = new java.util.ArrayList<>();
+        for (ModelResourceLocation m : mcc$modelsByMeta(item).values()) if (!out.contains(m)) out.add(m);
+        return out;
+    }
+
+    /** The models registered per metadata, by metadata; empty when each belongs to an item of its own here. */
+    private static it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation> mcc$modelsByMeta(Item item) {
+        // a damageable item shows metadata 0's model whatever its damage (ItemModelMesher.getMetadata); an ItemBlock's models follow its block
+        if (item == null || item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock || item.getMaxDamage() > 0) return it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap();
+        item.mcc$initDelegate();
+        var registered = LOCATIONS.get(item.delegate);
+        if (mcc$unlisted(registered, meta -> org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.hasVariant(item, meta)).isEmpty())
+            return it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap();
+        var models = new it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap<ModelResourceLocation>();
+        for (var e : registered.int2ObjectEntrySet()) if (e.getValue() != null) models.put(e.getIntKey(), e.getValue());
+        return models;
+    }
+
+    /** The registered models of the metadata values that are not {@code listed} and look different from metadata 0. */
+    static it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation> mcc$unlisted(it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation> registered,
+            java.util.function.IntPredicate listed) {
+        var out = new it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap<ModelResourceLocation>();
+        if (registered == null) return out;
+        ModelResourceLocation base = registered.get(0);
+        for (var e : registered.int2ObjectEntrySet()) {
+            int meta = e.getIntKey();
+            if (meta <= 0 || meta >= Short.MAX_VALUE || e.getValue() == null || e.getValue().equals(base) || listed.test(meta)) continue;
+            out.put(meta, e.getValue());
+        }
+        return out;
     }
 
     /** The model a registered item subtype was given, or null. */

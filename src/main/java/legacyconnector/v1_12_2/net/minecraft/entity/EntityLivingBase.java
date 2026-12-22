@@ -1789,4 +1789,45 @@ public abstract class EntityLivingBase extends Entity {
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.shieldBlocked(this, attacker); // coremod hook site (no-op unless listed)
         if (attacker != null) attacker.knockBack(this, 0.5F, mcc$x() - attacker.mcc$x(), mcc$z() - attacker.mcc$z());
     }
+
+    // ------------------------------------------------------------------ 1.8 forms
+
+    /** 1.8: potions by numeric id. */
+    public boolean isPotionActive(int id) {
+        Potion potion = Potion.getPotionById(id);
+        return potion != null && isPotionActive(potion);
+    }
+
+    /** 1.8: potions by numeric id. */
+    public void removePotionEffect(int id) {
+        Potion potion = Potion.getPotionById(id);
+        if (potion != null) removePotionEffect(potion);
+    }
+
+    /** 1.8: the worn armour, feet first (copies of the list, live stacks). */
+    public ItemStack[] getInventory() {
+        ItemStack[] out = new ItemStack[4];
+        for (int i = 0; i < 4; i++) out[i] = getItemStackFromSlot((EntityEquipmentSlot) org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.slotOfIndex(i + 1));
+        return out;
+    }
+
+    /** 1.8: 0 is the held item, 1 to 4 boots to helmet. */
+    public ItemStack getEquipmentInSlot(int slot) {
+        return org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.getEquipmentInSlot(this, slot);
+    }
+
+    /** 1.8: 0 is the boots. */
+    public ItemStack getCurrentArmor(int slot) {
+        return org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.getCurrentArmor(this, slot);
+    }
+
+    /** 1.8: 0 is the held item, 1 to 4 boots to helmet. */
+    public void setCurrentItemOrArmor(int slot, ItemStack stack) {
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.setCurrentItemOrArmor(this, slot, stack);
+    }
+
+    /** 1.8: there was one hand. */
+    public ItemStack getHeldItem() {
+        return getHeldItemMainhand();
+    }
 }

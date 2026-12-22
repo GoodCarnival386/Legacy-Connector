@@ -346,4 +346,11 @@ public class EntityList {
     public static boolean isMatchingName(Entity entity, ResourceLocation name) {
         return entity != null && name != null && name.equals(getKey(entity));
     }
+
+    /** 1.8: the name of a numeric entity id. */
+    public static String getStringFromID(int id) {
+        Class<? extends Entity> cls = getClassFromID(id);
+        ResourceLocation key = cls == null ? null : getKey(cls);
+        return key == null ? null : getTranslationName(key);
+    }
 }

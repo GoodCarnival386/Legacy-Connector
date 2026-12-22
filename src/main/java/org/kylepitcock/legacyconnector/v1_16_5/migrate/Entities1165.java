@@ -33,6 +33,12 @@ public final class Entities1165 {
         return () -> SoundEvents.BUCKET_EMPTY_FISH;
     }
 
+    /** {@code entity.setLocationFromBoundingbox()} (gone in 1.17): the position follows a box the mod moved (bottom centre); the box stays as it is. */
+    public static void setLocationFromBoundingbox(Entity entity) {
+        net.minecraft.world.phys.Vec3 at = entity.getBoundingBox().getBottomCenter();
+        entity.setPosRaw(at.x, at.y, at.z);
+    }
+
     /** {@code entity.setPosAndOldPos(x, y, z)}: the position, and the previous tick's positions set to it (no interpolation). */
     public static void setPosAndOldPos(Entity entity, double x, double y, double z) {
         entity.setPos(x, y, z);

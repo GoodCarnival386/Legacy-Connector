@@ -754,19 +754,25 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start e) -> {
             var legacy = playerUse(e, 0);
-            if (legacy != null && forge().post(legacy)) e.setCanceled(true);
+            if (legacy == null) return;
+            if (forge().post(legacy)) e.setCanceled(true);
+            else e.setDuration(legacy.duration);
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Tick e) -> {
             var legacy = playerUse(e, 1);
-            if (legacy != null && forge().post(legacy)) e.setCanceled(true);
+            if (legacy == null) return;
+            if (forge().post(legacy)) e.setCanceled(true);
+            else e.setDuration(legacy.duration);
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Stop e) -> {
             var legacy = playerUse(e, 2);
             if (legacy != null && forge().post(legacy)) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish e) -> {
-            var legacy = playerUse(e, 3);
-            if (legacy != null) forge().post(legacy);
+            if (!(playerUse(e, 3) instanceof legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerUseItemEvent.Finish legacy)) return;
+            ItemStack result = legacy.result;
+            forge().post(legacy);
+            if (legacy.result != result) e.setResultStack(legacy.result == null ? net.minecraft.world.item.ItemStack.EMPTY : legacy.result.mcc$modern());
         });
         // 1.7.10 posted Watch after the chunk packet was sent and mods send their tile entities' data from it (IC2's initial data):
         // NeoForge's Watch fires while the chunk is only queued (the client does not know it yet), its Sent fires right after the packet.
@@ -972,7 +978,8 @@ public final class EventBridge1710 {
             case 0 -> new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerUseItemEvent.Start(player, stack, duration);
             case 1 -> new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerUseItemEvent.Tick(player, stack, duration);
             case 2 -> new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerUseItemEvent.Stop(player, stack, duration);
-            default -> new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerUseItemEvent.Finish(player, stack, duration);
+            default -> new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerUseItemEvent.Finish(player, stack, duration,
+                    ItemStack.mcc$wrap(((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish) e).getResultStack()));
         };
     }
 

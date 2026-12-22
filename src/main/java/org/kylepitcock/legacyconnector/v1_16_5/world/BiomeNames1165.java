@@ -39,6 +39,31 @@ public final class BiomeNames1165 {
         return current != null && registry.containsKey(current);
     }
 
+    /** The text of an id a mod just asked a biome for (loader {@code OldBiomeNames1171Pass}): the name the biome had in 1.16 and 1.17. */
+    public static String oldString(ResourceLocation id) {
+        return VanillaBiomeIds.old(id.toString(), false);
+    }
+
+    /** {@link #oldString} for {@code id.getPath()}. */
+    public static String oldPath(ResourceLocation id) {
+        return path(id, false);
+    }
+
+    /** {@link #oldString} as 1.14 and 1.15 had it (the Nether's biome was {@code minecraft:nether}). */
+    public static String oldString1152(ResourceLocation id) {
+        return VanillaBiomeIds.old(id.toString(), true);
+    }
+
+    /** {@link #oldPath} as 1.14 and 1.15 had it. */
+    public static String oldPath1152(ResourceLocation id) {
+        return path(id, true);
+    }
+
+    private static String path(ResourceLocation id, boolean nether) {
+        String old = VanillaBiomeIds.old(id.toString(), nether);
+        return old.substring(old.indexOf(':') + 1);
+    }
+
     /** The 1.21.1 name of a renamed vanilla biome name looked up in a biome registry, else null. */
     static ResourceLocation current(Registry<?> registry, ResourceLocation id) {
         if (id == null || !"minecraft".equals(id.getNamespace()) || !Registries.BIOME.equals(registry.key())) return null;

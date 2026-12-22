@@ -99,6 +99,11 @@ public abstract class StructureStart1171<C extends FeatureConfiguration> impleme
 
     public BoundingBox getBoundingBox() {
         if (pieces.isEmpty() && boundingBox != null) return boundingBox;
+        return createBoundingBox();
+    }
+
+    /** 1.17's hook for the box (a start with terrain adaption answers {@code super.createBoundingBox().inflate(12)}). */
+    protected BoundingBox createBoundingBox() {
         return BoundingBox.encapsulatingBoxes(pieces.stream().map(StructurePiece::getBoundingBox)::iterator)
                 .orElseGet(() -> new BoundingBox(chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ(), chunkPos.getMaxBlockX(), 0, chunkPos.getMaxBlockZ()));
     }

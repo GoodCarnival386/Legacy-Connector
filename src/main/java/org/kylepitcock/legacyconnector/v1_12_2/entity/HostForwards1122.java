@@ -187,6 +187,11 @@ public final class HostForwards1122 {
                 () -> legacy.getExplosionResistance(view, legacy.getEntityWorld(), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos), old));
     }
 
+    /** Whether the legacy class answers {@code canPassengerSteer} itself (1.12.2's travel ran on the server whatever it answered). */
+    public static boolean ownSteering(Entity legacy) {
+        return declares(legacy, "canPassengerSteer");
+    }
+
     /** {@code canPassengerSteer}: this side moves the entity (its rider steers it here); the modern {@code isControlledByLocalInstance}. */
     public static Boolean steeredHere(Entity legacy) {
         return declares(legacy, "canPassengerSteer") ? (Boolean) guarded(legacy, "canPassengerSteer", legacy::canPassengerSteer) : null;

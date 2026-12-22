@@ -120,4 +120,40 @@ public final class MemberGaps1201 {
     public static ResourceLocation guiBars() {
         return ResourceLocation.withDefaultNamespace("textures/gui/bars.png");
     }
+
+    /** {@code ForgeRegistry.getKey(int)}, which answers a resource key: null for a free number. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ResourceKey registryKeyById(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry registry, int id) {
+        ResourceLocation name = registry.getKey(id);
+        return name == null ? null : ResourceKey.create(registry.getRegistryKey(), name);
+    }
+
+    /**
+     * {@code EnchantmentHelper.getSneakingSpeedBonus(entity)} (Swift Sneak: 0.15 a level, added to the sneaking speed 0.3): 1.21.1 keeps the sum in an
+     * attribute, so the bonus is what it holds beyond its default.
+     */
+    public static float sneakingSpeedBonus(net.minecraft.world.entity.LivingEntity entity) {
+        Holder<Attribute> speed = net.minecraft.world.entity.ai.attributes.Attributes.SNEAKING_SPEED;
+        if (!entity.getAttributes().hasAttribute(speed)) return 0.0F;
+        return (float) (entity.getAttributeValue(speed) - speed.value().getDefaultValue());
+    }
+
+    /** {@code LivingEntity.onSoulSpeedBlock()}: whether the block it stands on is one Soul Speed works on. */
+    public static boolean onSoulSpeedBlock(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.level().getBlockState(entity.getBlockPosBelowThatAffectsMyMovement()).is(net.minecraft.tags.BlockTags.SOUL_SPEED_BLOCKS);
+    }
+
+    /** {@code ForcedChunksSavedData.load(tag)}: 1.20.5 hands the registries along, which forced chunks do not use. */
+    public static net.minecraft.world.level.ForcedChunksSavedData loadForcedChunks(net.minecraft.nbt.CompoundTag tag) {
+        return net.minecraft.world.level.ForcedChunksSavedData.load(tag, MigrateContext.registries());
+    }
+
+    /** {@code AdvancementRewards.Builder.loot(id)}: a table was named by its id. */
+    public static net.minecraft.advancements.AdvancementRewards.Builder rewardLoot(ResourceLocation table) {
+        return net.minecraft.advancements.AdvancementRewards.Builder.loot(ResourceKey.create(Registries.LOOT_TABLE, table));
+    }
+
+    public static net.minecraft.advancements.AdvancementRewards.Builder addRewardLoot(net.minecraft.advancements.AdvancementRewards.Builder builder, ResourceLocation table) {
+        return builder.addLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
+    }
 }

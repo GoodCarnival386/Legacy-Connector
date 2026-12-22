@@ -67,9 +67,9 @@ public class SoundType {
         if (mcc$modern != null) return mcc$modern;
         var converted = mcc$converted;
         if (converted == null) {
-            converted = new net.neoforged.neoforge.common.util.DeferredSoundType(volume, pitch, () -> mcc$event(breakSound, net.minecraft.sounds.SoundEvents.STONE_BREAK),
-                    () -> mcc$event(stepSound, net.minecraft.sounds.SoundEvents.STONE_STEP), () -> mcc$event(placeSound, net.minecraft.sounds.SoundEvents.STONE_PLACE),
-                    () -> mcc$event(hitSound, net.minecraft.sounds.SoundEvents.STONE_HIT), () -> mcc$event(fallSound, net.minecraft.sounds.SoundEvents.STONE_FALL));
+            converted = new net.neoforged.neoforge.common.util.DeferredSoundType(volume, pitch, () -> mcc$event(getBreakSound(), net.minecraft.sounds.SoundEvents.STONE_BREAK),
+                    () -> mcc$event(getStepSound(), net.minecraft.sounds.SoundEvents.STONE_STEP), () -> mcc$event(getPlaceSound(), net.minecraft.sounds.SoundEvents.STONE_PLACE),
+                    () -> mcc$event(getHitSound(), net.minecraft.sounds.SoundEvents.STONE_HIT), () -> mcc$event(getFallSound(), net.minecraft.sounds.SoundEvents.STONE_FALL));
             mcc$converted = converted;
         }
         return converted;
@@ -111,5 +111,10 @@ public class SoundType {
 
     public SoundEvent getFallSound() {
         return fallSound;
+    }
+
+    /** 1.8: the sounds of a name ({@code dig.<name>} and {@code step.<name>}); a mod's subclass may name them itself. */
+    public SoundType(String name, float volume, float frequency) {
+        this(volume, frequency, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("dig." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("dig." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name));
     }
 }
