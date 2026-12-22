@@ -600,11 +600,31 @@ public final class ForgeApiTail1201 {
     /**
      * The id a legacy lookup of Forge's own mod uses here: Forge 1.20.1's mod list answers {@code "forge"} (its mod file, container, isLoaded), NeoForge
      * has the same mod as {@code "neoforge"}. A mod reading Forge's file in a static initializer (Ender IO's conduit bundle reads its mod info to tell
-     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. The version the mod then reads is NeoForge's own (21.x),
-     * which no check for a Forge 47 build accepts; the file's {@code versionString()} answers as Forge 1.20.1 ({@link #modFileVersionString}).
+     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. What the mod then reads of that mod answers as Forge
+     * 1.20.1's: {@link #modInfoDisplayName}, {@link #modInfoVersion}, the file's {@code versionString()} ({@link #modFileVersionString}).
      */
     static String forgeModId(String modId) {
         return "forge".equals(modId) ? "neoforge" : modId;
+    }
+
+    /**
+     * {@code IModInfo.getDisplayName()} in legacy code: NeoForge's own mod answers as Forge 1.20.1's ({@code "Forge"}). Legacy lookups of {@code "forge"}
+     * find NeoForge's mod ({@link #forgeModId}); mods tell Forge from NeoForge 1.20.1 by this name (Tinkers' {@code Util.isNeo()}), and on Forge 1.20.1
+     * it never said NeoForge.
+     */
+    public static String modInfoDisplayName(net.neoforged.neoforgespi.language.IModInfo info) {
+        return "neoforge".equals(info.getModId()) ? "Forge" : info.getDisplayName();
+    }
+
+    private static volatile org.apache.maven.artifact.versioning.ArtifactVersion forgeVersion;
+
+    /** {@code IModInfo.getVersion()} in legacy code: NeoForge's own mod answers with the Forge 1.20.1 build (mods gate on "47.x or higher"), any other its own. */
+    public static org.apache.maven.artifact.versioning.ArtifactVersion modInfoVersion(net.neoforged.neoforgespi.language.IModInfo info) {
+        if (!"neoforge".equals(info.getModId())) return info.getVersion();
+        var v = forgeVersion;
+        if (v == null) forgeVersion = v = new org.apache.maven.artifact.versioning.DefaultArtifactVersion(
+                legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION);
+        return v;
     }
 
     /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
