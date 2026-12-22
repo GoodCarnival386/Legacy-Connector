@@ -199,7 +199,8 @@ public class RenderManager {
         Render<T> render = mcc$registered(entityIn.getClass());
         if (render != null) return render;
         // a view of a modern entity: the modern renderer draws it; a mod entity without a renderer was a white box in 1.12
-        boolean hosted = entityIn.mcc$entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122;
+        // (nor is an entity made without a world a view: a tile entity renderer may keep an EntityItem made before a world was open to draw its item)
+        boolean hosted = entityIn.mcc$entity == null || entityIn.mcc$entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122;
         if (!hosted) return (Render<T>) mcc$modern;
         // a mod entity extending a vanilla mob without a renderer of its own: 1.12 drew it with the vanilla renderer
         Render<? extends Entity> vanilla = mcc$vanilla(entityIn.getClass());

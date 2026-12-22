@@ -56,9 +56,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /**
      * 1.12 jars may carry libraries and coremods as nested jars named by the {@code ContainedDeps} manifest attribute (stored under
-     * {@code META-INF/libraries/}); Forge unpacked them next to the mods. They are extracted and handled as legacy jars of their own.
+     * {@code META-INF/libraries/}); Forge unpacked them next to the mods. They are extracted and handled as legacy jars of their own. The entry is
+     * looked up under the name the manifest gives (Immersive Engineering's has a folder in it) and stored under its plain file name.
      */
-    private static void addContainedDeps(Path jarPath, Path nestedDir, List<LegacyJar> legacy, java.util.Set<String> seenNames) {
+    static void addContainedDeps(Path jarPath, Path nestedDir, List<LegacyJar> legacy, java.util.Set<String> seenNames) {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jarPath.toFile())) {
             var entry = zip.getEntry("META-INF/MANIFEST.MF");
             if (entry == null) return;
@@ -67,18 +68,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 deps = new Manifest(in).getMainAttributes().getValue("ContainedDeps");
             }
             if (deps == null || deps.isBlank()) return;
+            ArchiveBudget budget = new ArchiveBudget();
             for (String dep : deps.trim().split("\\s+")) {
+                String name = ArchivePaths.plainArchiveName(dep);
+                Path target = ArchivePaths.child(nestedDir, name);
+                if (target == null) {
+                    LOG.warn("Legacy Connector: {} names a contained library \"{}\", which is not a usable file name; it is not unpacked", jarPath.getFileName(), ArchivePaths.shown(dep));
+                    continue;
+                }
                 var nested = zip.getEntry("META-INF/libraries/" + dep);
                 if (nested == null) nested = zip.getEntry(dep);
-                if (nested == null || !seenNames.add(dep.toLowerCase())) continue;
+                if (nested == null || !seenNames.add(name.toLowerCase(Locale.ROOT))) continue;
                 Files.createDirectories(nestedDir);
-                Path target = nestedDir.resolve(dep);
                 try (var in = zip.getInputStream(nested)) {
-                    Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    budget.copyTo(in, target);
                 }
                 LegacyJar jar = LegacyJarInspector.inspect(target);
                 if (jar != null) legacy.add(jar);
             }
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: the contained libraries of {} are not unpacked any further: {}", jarPath.getFileName(), e.getMessage());
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not read the contained dependencies of {}", jarPath, e);
         }
@@ -93,6 +102,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      */
     static Set<String> nestedForge1201ModIds(LegacyJar parent, Path scanDir) {
         Set<String> ids = new java.util.LinkedHashSet<>();
+        ArchiveBudget budget = new ArchiveBudget();
         try (ZipFile zip = new ZipFile(parent.existing().toFile())) {
             var entries = zip.entries();
             while (entries.hasMoreElements()) {
@@ -106,8 +116,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 Files.createDirectories(scanDir);
                 Path nestedPath = Files.createTempFile(scanDir, "legacyconnector-forge1201-modid-", ".jar");
                 try {
-                    try (InputStream in = zip.getInputStream(entry)) {
-                        Files.copy(in, nestedPath, StandardCopyOption.REPLACE_EXISTING);
+                    try (InputStream in = zip.getInputStream(entry); OutputStream out = Files.newOutputStream(nestedPath)) {
+                        budget.copy(in, out);
                     }
                     LegacyJar nested = LegacyJarInspector.inspect(nestedPath);
                     if (nested == null || nested.version != LegacyVersion.V1_20_1) continue;
@@ -124,6 +134,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     Files.deleteIfExists(nestedPath);
                 }
             }
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: the nested mods of {} are not looked at any further: {}", parent.fileName(), e.getMessage());
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not inspect nested Forge 1.20.1 mod IDs in {}", parent.fileName(), e);
         }
@@ -175,12 +187,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 if (lower.endsWith(".jar") || lower.endsWith(".zip")) inner.add(e);
             }
             String base = archive.getFileName().toString().replaceAll("(?i)[.](zip|jar)$", "");
+            ArchiveBudget budget = new ArchiveBudget();
             for (ZipEntry e : inner) {
-                String n = e.getName();
+                Path target = innerArchive(archive, base, e.getName(), nestedDir);
+                if (target == null) continue;
                 Files.createDirectories(nestedDir);
-                Path target = nestedDir.resolve(base + "-" + n.substring(n.lastIndexOf('/') + 1));
                 try (InputStream in = zip.getInputStream(e)) {
-                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                    budget.copyTo(in, target);
+                } catch (ArchiveBudget.LimitException limit) {
+                    LOG.warn("Legacy Connector: the mods inside {} are not unpacked any further: {}", archive.getFileName(), limit.getMessage());
+                    break;
                 }
                 try {
                     if (LegacyJarInspector.inspect(target) != null) out.add(target);
@@ -196,74 +212,42 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return out;
     }
 
+    /** Where the archive {@code entryName} inside {@code archive} is unpacked: {@code <nestedDir>/<base>-<plain name>}, or null (logged) for an unusable name. */
+    private static Path innerArchive(Path archive, String base, String entryName, Path nestedDir) {
+        String name = ArchivePaths.plainArchiveName(entryName);
+        Path target = name == null ? null : ArchivePaths.child(nestedDir, base + "-" + name);
+        if (target == null) {
+            LOG.warn("Legacy Connector: {} holds an archive \"{}\", which is not a usable file name; it is not unpacked", archive.getFileName(), ArchivePaths.shown(entryName));
+        }
+        return target;
+    }
+
     /**
      * Distribution archives of the 1.6 era carried the mod itself as an archive in a folder named "Put contents into the Mods Folder" next to a
      * server-jar patch (Goblins! Mod: the patch has the classes only, the textures and sounds are in the inner zip). Users unzipped them; this extracts
      * the inner archive and loads that instead of the wrapper. Null when the archive is not such a wrapper.
      */
-    private static Path packagedMod(Path archive, Path nestedDir) {
+    static Path packagedMod(Path archive, Path nestedDir) {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile())) {
             var entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 String n = e.getName();
                 if (e.isDirectory() || !n.matches("(?i)[^/]*mods?[ _-]?folder[^/]*/[^/]+[.](zip|jar)")) continue;
+                Path target = innerArchive(archive, archive.getFileName().toString().replaceAll("[.](zip|jar)$", ""), n, nestedDir);
+                if (target == null) continue;
                 Files.createDirectories(nestedDir);
-                Path target = nestedDir.resolve(archive.getFileName().toString().replaceAll("[.](zip|jar)$", "") + "-" + n.substring(n.lastIndexOf('/') + 1));
                 try (var in = zip.getInputStream(e)) {
-                    Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    new ArchiveBudget().copyTo(in, target);
                 }
                 return target;
             }
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: the mod inside {} is not unpacked: {}", archive.getFileName(), e.getMessage());
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not look for a packaged mod in {}", archive, e);
         }
         return null;
-    }
-
-    /**
-     * A jar of the Forge era that is, or nests under {@code META-INF/jarjar/}, an FML language provider ({@code FMLModType: LANGPROVIDER}: Forge's Kotlin for
-     * Forge 4.x, Scala providers). NeoForge 1.21.1's FML has no such type and stops the launch on it. A jar with {@code neoforge.mods.toml} is not taken.
-     */
-    static boolean forgeLanguageProvider(Path archive) {
-        try (ZipFile zip = new ZipFile(archive.toFile())) {
-            if (zip.getEntry("META-INF/neoforge.mods.toml") != null) return false;
-            for (var en = zip.entries(); en.hasMoreElements(); ) {
-                ZipEntry e = en.nextElement();
-                String n = e.getName();
-                if (n.equals("META-INF/MANIFEST.MF")) {
-                    try (InputStream in = zip.getInputStream(e)) {
-                        if (langProviderManifest(in.readAllBytes())) return true;
-                    }
-                } else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
-                    try (InputStream in = zip.getInputStream(e)) {
-                        if (nestedLanguageProvider(in.readAllBytes(), 1)) return true;
-                    }
-                }
-            }
-        } catch (IOException | RuntimeException e) {
-            return false;
-        }
-        return false;
-    }
-
-    private static boolean nestedLanguageProvider(byte[] data, int depth) {
-        if (depth > 3) return false;
-        try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(data))) {
-            for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
-                String n = e.getName();
-                if (n.equals("META-INF/MANIFEST.MF") && langProviderManifest(zin.readAllBytes())) return true;
-                if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar") && nestedLanguageProvider(zin.readAllBytes(), depth + 1)) return true;
-            }
-        } catch (IOException | RuntimeException e) {
-            return false;
-        }
-        return false;
-    }
-
-    private static boolean langProviderManifest(byte[] manifest) throws IOException {
-        String type = new java.util.jar.Manifest(new java.io.ByteArrayInputStream(manifest)).getMainAttributes().getValue("FMLModType");
-        return type != null && type.strip().equalsIgnoreCase("LANGPROVIDER");
     }
 
     private static boolean nativeModArchive(Path archive) {
@@ -288,6 +272,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (split.sharedLibrary() != null) {
             LOG.info("Legacy Connector: {} packages shared by multiple mod jars were merged into {}",
                     split.sharedPackages().size(), split.sharedLibrary().getFileName());
+            // a library several jars ship in different versions is served whole from one copy: which one, and why
+            for (String l : split.libraries()) LOG.info("Legacy Connector: shared library {}", l);
             if (keep != null) keep.add(split.sharedLibrary());
             pipeline.addPath(split.sharedLibrary(), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
         }
@@ -341,27 +327,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * optionally next to {@code __MACOSX/} or a manifest-only {@code META-INF/}): Forge's archive reader took classes by their package, but
      * assets and mcmod.info under the folder were never found. Repacked here with the folder removed and unpacked to a sibling directory so
      * {@code ModContainer.getSource()} is a real folder for mods that list their own files; returns {@code [unwrappedJar, unpackedDir]} or
-     * null when the archive is not shaped like that.
+     * null when the archive is not shaped like that. The second shape is the ModLoader era's: files to copy into minecraft.jar or .minecraft, in a folder
+     * ("minecraft/mod_X.class", "Jar/...") next to a readme or pictures ({@link #classFolder}); entries outside that folder keep their place.
      */
     static Path[] unwrapRootFolder(Path archive, Path nestedDir) {
+        return unwrapRootFolder(archive, nestedDir, new ArchiveBudget());
+    }
+
+    static Path[] unwrapRootFolder(Path archive, Path nestedDir, ArchiveBudget budget) {
         String lower = archive.getFileName().toString().toLowerCase(Locale.ROOT);
         if (!lower.endsWith(".zip") && !lower.endsWith(".jar")) return null;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile())) {
-            String root = null;
+            String root = onlyRootFolder(zip);
+            if (root == null) root = classFolder(zip);
+            if (root == null) return null;
             var entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                String n = entries.nextElement().getName();
-                if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store")
-                        || n.equals("META-INF/") || n.equalsIgnoreCase("META-INF/MANIFEST.MF")) continue;
-                int slash = n.indexOf('/');
-                if (slash <= 0) return null;
-                String top = n.substring(0, slash + 1);
-                if (root == null) root = top;
-                else if (!root.equals(top)) return null;
-            }
-            if (root == null || root.equalsIgnoreCase("META-INF/") || root.equals("assets/") || root.equals("mods/") || root.equals("net/") || root.equals("cpw/")) return null;
-            // a mod's own package folder is not a wrapper: the folder has to hold the archive's root files (assets, mcmod.info)
-            if (zip.getEntry(root + "assets/") == null && zip.getEntry(root + "mcmod.info") == null && zip.getEntry(root + "pack.mcmeta") == null) return null;
             Files.createDirectories(nestedDir);
             String base = archive.getFileName().toString().replaceAll("(?i)[.](zip|jar)$", "");
             Path target = nestedDir.resolve(base + "-unwrapped.jar");
@@ -373,33 +353,88 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 return new Path[] {target, dir};
             }
             Files.createDirectories(dir);
-            try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(target))) {
-                entries = zip.entries();
+            Set<String> written = new java.util.HashSet<>();
+            Path tmp = Files.createTempFile(nestedDir, "unwrap-", ".tmp");
+            try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(tmp))) {
                 while (entries.hasMoreElements()) {
                     ZipEntry e = entries.nextElement();
                     String n = e.getName();
                     if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store") || n.equals(root) || e.isDirectory()) continue;
-                    String rel = n.substring(root.length());
-                    byte[] bytes;
-                    try (var in = zip.getInputStream(e)) {
-                        bytes = in.readAllBytes();
+                    boolean inside = n.startsWith(root);
+                    String rel = inside ? n.substring(root.length()) : n;
+                    if (!inside && zip.getEntry(root + n) != null || !written.add(rel)) continue; // the folder's own file wins
+                    Path dest = ArchivePaths.inside(dir, rel);
+                    if (dest == null) {
+                        LOG.warn("Legacy Connector: {} holds a file \"{}\", which is not a usable name; it is left out", archive.getFileName(), ArchivePaths.shown(n));
+                        continue;
                     }
+                    Files.createDirectories(dest.getParent());
                     out.putNextEntry(new ZipEntry(rel));
-                    out.write(bytes);
-                    out.closeEntry();
-                    Path dest = dir.resolve(rel).normalize();
-                    if (dest.startsWith(dir)) {
-                        Files.createDirectories(dest.getParent());
-                        Files.write(dest, bytes);
+                    Files.deleteIfExists(dest); // written anew, never through a link that is there
+                    try (var in = zip.getInputStream(e); OutputStream file = Files.newOutputStream(dest)) {
+                        budget.copy(in, out, file);
                     }
+                    out.closeEntry();
                 }
+            } catch (IOException | RuntimeException e) {
+                Files.deleteIfExists(tmp);
+                throw e;
             }
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
             Files.writeString(stampFile, stamp);
             return new Path[] {target, dir};
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: {} is not unpacked: {}", archive.getFileName(), e.getMessage());
+            return null;
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not unwrap the root folder of {}", archive, e);
             return null;
         }
+    }
+
+    /** The single top-level folder that holds the whole archive with its root files (assets, mcmod.info), or null. */
+    private static String onlyRootFolder(ZipFile zip) {
+        String root = null;
+        var entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            String n = entries.nextElement().getName();
+            if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store")
+                    || n.equals("META-INF/") || n.equalsIgnoreCase("META-INF/MANIFEST.MF")) continue;
+            int slash = n.indexOf('/');
+            if (slash <= 0) return null;
+            String top = n.substring(0, slash + 1);
+            if (root == null) root = top;
+            else if (!root.equals(top)) return null;
+        }
+        if (root == null || root.equalsIgnoreCase("META-INF/") || root.equals("assets/") || root.equals("mods/") || root.equals("net/") || root.equals("cpw/")) return null;
+        // a mod's own package folder is not a wrapper: the folder has to hold the archive's root files (assets, mcmod.info)
+        if (zip.getEntry(root + "assets/") == null && zip.getEntry(root + "mcmod.info") == null && zip.getEntry(root + "pack.mcmeta") == null) return null;
+        return root;
+    }
+
+    /**
+     * The folder all classes of the archive sit in although their own names do not say so ("minecraft/mod_X.class" declares the class {@code mod_X}), or null: such a class can never be
+     * loaded from where it lies. A normal jar is left after its first class; classes in several folders (a client and a server build side by side) are not decided here.
+     */
+    private static String classFolder(ZipFile zip) throws IOException {
+        String root = null;
+        for (var en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            String n = e.getName();
+            if (e.isDirectory() || !n.endsWith(".class") || n.startsWith("__MACOSX/")) continue;
+            if (n.startsWith("META-INF/")) return null; // a multi-release jar's version folders
+            String name;
+            try (InputStream in = zip.getInputStream(e)) {
+                name = new org.objectweb.asm.ClassReader(in.readAllBytes()).getClassName() + ".class";
+            } catch (RuntimeException unreadable) {
+                return null;
+            }
+            if (!n.endsWith("/" + name)) return null;
+            String prefix = n.substring(0, n.length() - name.length());
+            if (root == null) root = prefix;
+            else if (!root.equals(prefix)) return null;
+        }
+        return root;
     }
 
     private static boolean forge1201NoticeLogged;
@@ -454,6 +489,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.info("Legacy Connector {} (loader) starting", Provenance.translatorVersion());
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc132Jars.configure(LibraryBridges.readConfig(modsDir));
+            McEarlyJars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1102Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc194Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -464,6 +500,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc1171Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1165Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1152Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1144Jars.configure(LibraryBridges.readConfig(modsDir));
             // addons' class patches (loader API LegacyClassPatcher): read before any jar is translated, part of each patched jar's cache key
             org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.init(modsDir, LibraryBridges.readConfig(modsDir));
             if (Mc125Jars.enabled()) {
@@ -471,6 +508,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     LOG.info("Legacy Connector: Minecraft 1.2.5 support is on (alpha; {}=false turns it off): 1.2.5 mods are hosted through the 1.4.7 chain, some load and then do little", Mc125Jars.CONFIG_KEY);
                 } else {
                     LOG.info("Legacy Connector: this build has no 1.2.5 name table, so Minecraft 1.2.5 jars are reported as unsupported and not loaded (use a release or nightly build, or build with -Pmappings125)");
+                }
+            }
+            for (McEarlyJars.Era era : McEarlyJars.Era.values()) {
+                if (!era.enabled()) continue;
+                if (org.kylepitcock.legacyconnector.loader.transform.Notch125To147.available(era.version)) {
+                    LOG.info("Legacy Connector: Minecraft {} support is on (alpha; {}=false turns it off): {} mods are hosted through the 1.4.7 chain, some load and then do little", era.folder, era.configKey, era.folder);
+                } else {
+                    LOG.info("Legacy Connector: this build has no {} name table, so Minecraft {} jars are reported as unsupported and not loaded (use a release or nightly build, or build with -Pmappings125)", era.folder, era.folder);
                 }
             }
             ShimIndex index = loadShimIndex(runtimeJar);
@@ -490,7 +535,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER), modsDir.resolve(Mc132Jars.FOLDER));
+            List<Path> modDirs = scannedFolders(modsDir);
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -501,6 +546,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         if (context.isLocated(p) || !seenNames.add(p.getFileName().toString().toLowerCase())) continue;
                         try {
                             Path nestedRoot = gameDir.resolve(".legacyconnector").resolve("nested");
+                            // an archive taken out of one in mods/<version>/ keeps that folder: the version of a small mod is told by it alone
+                            Path unpackRoot = dir.equals(modsDir) ? nestedRoot : nestedRoot.resolve(dir.getFileName().toString());
                             int packed = modpackArchiveSize(p);
                             if (packed > 0) {
                                 // FML never looked inside a zip for more mods: a whole pack zipped into mods/ (often next to the same
@@ -511,7 +558,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 notSupportedNotes.add(p.getFileName() + ": an archive of " + packed + " mod files (a modpack zip?), not a mod; not loaded. Unpack the mods you want into mods/.");
                                 continue;
                             }
-                            List<Path> bundled = bundledMods(p, nestedRoot);
+                            List<Path> bundled = bundledMods(p, unpackRoot);
                             if (!bundled.isEmpty()) {
                                 // a distribution archive that only wraps mod archives: each inner mod is its own legacy jar, the outer file is named as its source
                                 for (Path inner : bundled) {
@@ -524,16 +571,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 }
                                 continue;
                             }
-                            Path packaged = packagedMod(p, nestedRoot);
+                            Path packaged = packagedMod(p, unpackRoot);
                             Path unwrappedDir = null;
                             if (packaged == null) {
-                                Path[] unwrapped = unwrapRootFolder(p, nestedRoot);
+                                Path[] unwrapped = unwrapRootFolder(p, unpackRoot);
                                 if (unwrapped != null) {
                                     packaged = unwrapped[0];
                                     unwrappedDir = unwrapped[1];
                                 }
                             }
-                            if (packaged == null && forgeLanguageProvider(p)) {
+                            if (packaged == null && ForgeLanguageProviders.isProvider(p)) {
                                 // NeoForge 1.21.1's FML has no LANGPROVIDER type: located by NeoForge, such a jar (or one nested in it) stops the whole launch.
                                 // Claimed, not moved: FML already holds the file open at this point, so a move fails on Windows.
                                 context.addLocated(p);
@@ -555,6 +602,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 notSupportedNotes.add(Mc132Jars.reportLine(p.getFileName().toString(), jar.versionEvidence));
                                 continue;
                             }
+                            McEarlyJars.Era folderEra = McEarlyJars.ofFolder(dir.getFileName().toString());
+                            if (folderEra != null && !folderEra.enabled() && (jar == null || jar.sourceVersion != folderEra.version)) {
+                                // mods/1.1 and mods/1.0 hold jars of that release only: with the switch off they are reported, never half-loaded
+                                context.addLocated(p);
+                                notSupportedNotes.add(McEarlyJars.reportLine(folderEra, p.getFileName().toString(), "in mods/" + folderEra.folder));
+                                continue;
+                            }
                             if (jar != null && jar.sourceVersion == LegacyVersion.V1_7_2 && !Mc172Jars.enabled()) {
                                 // Minecraft 1.7.2 support switched off: reported, not loaded
                                 context.addLocated(p);
@@ -567,6 +621,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 context.addLocated(p);
                                 LOG.warn("Legacy Connector: {} is a {}; Legacy Connector provides that API, so it is not loaded", p.getFileName(), apiDist);
                                 notSupportedNotes.add(Mc125Jars.apiDistributionLine(p.getFileName().toString(), apiDist));
+                                continue;
+                            }
+                            McEarlyJars.Unsupported unsupportedEarly = jar == null ? McEarlyJars.takeUnsupported(packaged != null ? packaged : p) : null;
+                            if (unsupportedEarly != null) {
+                                context.addLocated(p);
+                                LOG.warn("Legacy Connector: {} is a Minecraft {} mod ({}); not loaded", p.getFileName(), unsupportedEarly.era().folder, unsupportedEarly.evidence());
+                                notSupportedNotes.add(McEarlyJars.reportLine(unsupportedEarly.era(), p.getFileName().toString(), unsupportedEarly.evidence()));
                                 continue;
                             }
                             String unsupported = jar == null ? Mc125Jars.takeUnsupported(packaged != null ? packaged : p) : null;
@@ -603,6 +664,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                         + "It is not loaded; put the original mod in mods/ instead and Legacy Connector translates it here.", p.getFileName());
                                 continue;
                             }
+                            String jarMod = jar == null && packaged == null ? McEarlyJars.jarModLine(p, dir.getFileName().toString()) : null;
+                            if (jarMod != null) {
+                                // it used to be passed over without a word: the player saw a mod in the right folder that did nothing
+                                LOG.warn("Legacy Connector: {}", jarMod);
+                                notSupportedNotes.add(jarMod);
+                            }
                             if (jar != null && jar.version == LegacyVersion.V1_20_1 && !forge1201Enabled(modsDir)) {
                                 if (!forge1201NoticeLogged) {
                                     forge1201NoticeLogged = true;
@@ -621,8 +688,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             if (jar != null) {
                                 if (unwrappedDir != null) jar.sourceDir = unwrappedDir;
                                 legacy.add(jar);
+                                // a legacy mod's libraries only: an archive that is not one of ours is not unpacked
+                                addContainedDeps(p, nestedRoot, legacy, seenNames);
                             }
-                            addContainedDeps(p, gameDir.resolve(".legacyconnector").resolve("nested"), legacy, seenNames);
                         } catch (IOException | RuntimeException e) {
                             // a truncated or corrupt archive: skipped with a warning and a report line, the other mods are translated as usual
                             noteUnreadable(p, e);
@@ -764,6 +832,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylepitcock.legacyconnector.loader.transform.Notch125To147.registerSet(legacy.stream().filter(j -> !LIBRARY_SKIPS.containsKey(j)).toList());
             libraryNotes = libraries.notes();
             liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            liteNotes.addAll(apiOnlyNotes(modsDir, legacy));
             LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
             // a mod that is never loaded (an engine mod, one the pack switched off) is not there: integrations would call its missing classes
             // (Slab Machines extended FastWorkbench's container). Dependencies on it still count as satisfied (obsoleteIds).
@@ -1173,9 +1242,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (reusedProofOwner != null) proofTarget = null;
             // Optional shared translation cache (-Dlegacyconnector.sharedCache / LEGACYCONNECTOR_SHARED_CACHE): a local miss is filled from it before counting.
             SharedCache shared = SharedCache.configured();
+            // Each jar's cached translation, named once: coremod plugins run during translation and may change what the name is made of (#717)
+            Map<LegacyJar, Path> outputs = new java.util.IdentityHashMap<>();
             for (LegacyJar jar : legacy) {
                 if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                Path cached = outputOf(outputs, cacheDir, jar, modSet);
                 if (shared != null && !cachedOk.test(jar, cached)) {
                     String key = sharedKey(jar, modSet.get(jar.version));
                     Map<String, Path> coremodParts = sharedCoremodParts(jar, coremodHooks, cached);
@@ -1218,7 +1289,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }).reversed());
                 for (LegacyJar jar : bySize) {
                     if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                    Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+                    Path out = proofScratch.getOrDefault(jar, outputOf(outputs, cacheDir, jar, modSet));
                     if (cachedOk.test(jar, out)) continue;
                     Map<String, ClassInfo> jarPeers = peers.computeIfAbsent(jar.version, v -> scanPeers(transformer, legacy, v, bridges));
                     pool.submit(jar, out, jarPeers, depsFor.apply(jar));
@@ -1241,7 +1312,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 boolean translating = false;
                 for (;;) {
                 try {
-                    Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+                    Path out = proofScratch.getOrDefault(jar, outputOf(outputs, cacheDir, jar, modSet));
                     Path linkReport = out.resolveSibling(out.getFileName() + ".links.txt");
                     Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
                     Path riskFile = out.resolveSibling(out.getFileName() + ".risk.txt");
@@ -1288,6 +1359,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     jar.version.id());
                         }
                     }
+                    // one jar without its file is that jar's failure; later steps open every file and would end the discovery of all legacy mods
+                    if (!Files.isRegularFile(out)) throw new java.io.FileNotFoundException("the translated jar is missing: " + out);
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
@@ -1339,7 +1412,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
                     break;
                 } catch (Exception e) {
-                    Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                    Path cached = outputOf(outputs, cacheDir, jar, modSet);
                     if (org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixProofScratch.canUseCached(proofScratch.get(jar), cached, jar.path, rebuiltCoremodTargets)) {
                         proofScratch.remove(jar);
                         LOG.warn("Coremod proof translation failed; keeping the existing cached mod and disabling its current-launch proof", e);
@@ -1431,6 +1504,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<Path> splitInputs;
             if (moduleConflicts.jars().isEmpty() || runtimeJar == null) {
                 if (runtimeJar != null) pipeline.addPath(runtimeJar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                // the runtime is not an input here: a translated jar's renamed copy of a layer class is stripped (SplitPackageResolver.layerPackages)
+                try {
+                    String devRuntime = LoaderFlags.RUNTIME_CLASSES.get(); // development: the runtime's build folder
+                    Path runtimeClasses = runtimeJar != null ? runtimeJar : devRuntime != null ? Path.of(devRuntime) : null;
+                    SplitPackageResolver.layerPackages(runtimeClasses != null && Files.exists(runtimeClasses) ? SplitPackageResolver.classPackages(runtimeClasses) : Set.of());
+                } catch (IOException e) {
+                    LOG.debug("Legacy Connector: could not read the runtime's packages", e);
+                }
                 splitInputs = translated;
                 split = SplitPackageResolver.resolve(splitInputs, cacheDir, ownerKeeping, Set.copyOf(proofScratch.values()));
             } else {
@@ -1438,6 +1519,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 moduleJars.add(runtimeJar);
                 moduleJars.addAll(moduleConflicts.jars());
                 moduleJars.addAll(translated);
+                SplitPackageResolver.layerPackages(Set.of()); // the runtime is an input: an overlap is a shared package, richest copy wins
                 Set<Path> contentHashed = new HashSet<>(moduleJars.subList(0, 1 + moduleConflicts.jars().size()));
                 contentHashed.addAll(proofScratch.values());
                 try {
@@ -1987,6 +2069,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile List<String> libraryNotes = List.of();
     private static volatile List<String> liteNotes = List.of();
 
+    /** One log and report line for each archive that holds only an API ({@link ApiOnlyArchive}), in mods/ and its version folders. */
+    private static List<String> apiOnlyNotes(Path modsDir, List<LegacyJar> translated) {
+        List<Path> dirs = new ArrayList<>(List.of(modsDir));
+        VERSION_FOLDERS.forEach(v -> dirs.add(modsDir.resolve(v)));
+        List<String> notes = new ArrayList<>();
+        for (Path dir : dirs) {
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.list(dir)) {
+                files.filter(f -> isModArchive(f.getFileName().toString().toLowerCase()) && translated.stream().noneMatch(j -> f.equals(j.path))
+                        && ApiOnlyArchive.test(f)).sorted().forEach(f -> {
+                    LOG.info("Legacy Connector: {} holds no mod, only API code; there is nothing to load from it", f.getFileName());
+                    notes.add(f.getFileName() + ": no mod in it, only API code; nothing to load from it");
+                });
+            } catch (IOException e) {
+                LOG.debug("Legacy Connector: could not list {}", dir, e);
+            }
+        }
+        return notes;
+    }
+
     /** Archives in the mod folders that could not be opened (truncated download, not a zip): listed in the report, never fatal. */
     private static final List<String> unreadableNotes = new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -2068,7 +2170,20 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+    static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+
+    /**
+     * mods/ and the version folders the scan reads. Every folder of {@link #VERSION_FOLDERS} has to be here: a jar sorted into one that is not is gone at the
+     * next launch without a message (1.15.2 until 0.6.1; ScannedFoldersTest).
+     */
+    static List<Path> scannedFolders(Path modsDir) {
+        return List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER),
+                modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER),
+                modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1144Jars.FOLDER), modsDir.resolve(Mc1152Jars.FOLDER),
+                modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER),
+                modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER),
+                modsDir.resolve(Mc132Jars.FOLDER), modsDir.resolve(McEarlyJars.Era.V1_1.folder), modsDir.resolve(McEarlyJars.Era.V1_0.folder));
+    }
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {
@@ -2311,6 +2426,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    /** The jar's cached translation: named on the first call of a launch, the same path from then on. */
+    static Path outputOf(Map<LegacyJar, Path> outputs, Path cacheDir, LegacyJar jar, Map<LegacyVersion, byte[]> modSet) throws IOException {
+        Path out = outputs.get(jar);
+        if (out == null) outputs.put(jar, out = cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+        return out;
+    }
+
     private static String cacheName(LegacyJar jar, byte[] modSet) throws IOException {
         return baseName(jar) + "-" + HexFormat.of().formatHex(cacheDigest(jar, modSet)).substring(0, 16) + ".jar";
     }
@@ -2360,6 +2482,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (jar.sourceVersion != null && jar.sourceVersion != jar.version) sb.append("|source=").append(jar.sourceVersion);
         if (!Mc125Jars.enabled()) sb.append("|mc125=off");
         if (!Mc132Jars.enabled()) sb.append("|mc132=off");
+        if (!McEarlyJars.Era.V1_1.enabled()) sb.append("|mc11=off");
+        if (!McEarlyJars.Era.V1_0.enabled()) sb.append("|mc10=off");
         for (LoaderFlags f : LoaderFlags.values()) {
             if (f.category() != LoaderFlags.Category.COMPAT && f.category() != LoaderFlags.Category.WORKAROUND && f.category() != LoaderFlags.Category.DEBUG) continue;
             if (f.type() == LoaderFlags.Type.PATH || f == LoaderFlags.FORGE1201_SOFTLINK) continue;
@@ -3002,6 +3126,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 if (!split.sharedPackages().isEmpty()) {
                     w.write("Packages shared by several jars (moved to " + split.sharedLibrary().getFileName() + "):\n");
                     for (String p : split.sharedPackages()) w.write("  " + p.replace('/', '.') + "\n");
+                    if (!split.libraries().isEmpty()) {
+                        w.write("Libraries shipped in different copies (one copy serves each whole library):\n");
+                        for (String l : split.libraries()) w.write("  " + l + "\n");
+                    }
                 }
             }
             writeAuditJson(report.resolveSibling("legacyconnector-audit.json"));

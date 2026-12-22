@@ -143,3 +143,6 @@ C	net/minecraft/potion/PotionEffect	(III)V	(Lnet/minecraft/potion/Potion;II)V	ar
 C	net/minecraft/potion/PotionEffect	(II)V	(Lnet/minecraft/potion/Potion;I)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1
 C	net/minecraft/potion/PotionEffect	(IIIZZ)V	(Lnet/minecraft/potion/Potion;IIZZ)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1	2	3	4
 M	net/minecraft/entity/EntityLivingBase	getHeldItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
+# 1.8 had one hand: its two camera transform types are the main hand's
+G	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	THIRD_PERSON	Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;	sfield	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	THIRD_PERSON_RIGHT_HAND
+G	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	FIRST_PERSON	Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;	sfield	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	FIRST_PERSON_RIGHT_HAND

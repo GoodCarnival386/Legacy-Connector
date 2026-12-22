@@ -58,6 +58,34 @@ public final class Fluids1122 {
     public static void onItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
         var buckets = FluidBridge1122.generatedBuckets().keySet().toArray(new net.minecraft.world.item.Item[0]);
         if (buckets.length > 0) event.register(new net.neoforged.neoforge.client.model.DynamicFluidContainerModel.Colors(), buckets);
+        fluidBlockItemColors(event);
+    }
+
+    /**
+     * Items drawn by a {@code forge:fluid} blockstate variant (a fluid block as an item: IC2's fluids): Forge's ModelFluid coloured its item
+     * quad with the fluid's colour. Items the mod gave a colour handler of its own keep that one.
+     */
+    private static void fluidBlockItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        var own = Colors1122.items().mcc$handlers();
+        int tinted = 0;
+        for (var item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
+            if (own.containsKey(item)) continue;
+            for (int meta : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).keySet()) {
+                try {
+                    String name = org.kylepitcock.legacyconnector.v1_12_2.Assets1122.fluidOfItemLocation(
+                            legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta));
+                    var fluid = name == null ? null : legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getFluid(name);
+                    var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modern(item, meta);
+                    if (fluid == null || modern == null || fluid.getColor() == 0xFFFFFFFF) continue;
+                    int color = (fluid.getColor() >>> 24) == 0 ? fluid.getColor() | 0xFF000000 : fluid.getColor();
+                    event.register((stack, tint) -> tint == 0 ? color : -1, modern);
+                    tinted++;
+                } catch (RuntimeException | LinkageError e) {
+                    RenderErrors1122.report("the fluid colour of an item of " + item.getRegistryName(), e);
+                }
+            }
+        }
+        if (tinted > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Fluids1122").info("{} 1.12.2 fluid block item(s) take their fluid's colour", tinted);
     }
 
     /** Adds the fluids' textures to the block atlas and writes the generated buckets' item models. */

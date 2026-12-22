@@ -54,6 +54,11 @@ public final class Mc1201Hierarchy {
         LAYER_MARKERS.add(name);
     }
 
+    /** Whether {@code name} is an interface the migration itself adds to classes (see {@link #LAYER_MARKERS}). */
+    static boolean isLayerMarker(String name) {
+        return LAYER_MARKERS.contains(name);
+    }
+
     /**
      * The layer's own classes (the Forge 1.20.1 facades a mod extends, {@code legacyconnector/v1_20_1/net/minecraftforge/...}): their supertypes lead on to
      * the Minecraft classes the rules are keyed by. Without it a mod item extending Forge's {@code ItemFluidContainer} never reached {@code Item}, and
@@ -310,7 +315,23 @@ public final class Mc1201Hierarchy {
         return mod.get(name);
     }
 
+    /** Direct supertypes of a 1.21.1 game class (super class first, the NeoForge extension interfaces included); empty for any other class. */
+    static List<String> gameSupers(String name) {
+        McClass c = name == null ? null : mc().get(name);
+        if (c == null) return List.of();
+        List<String> out = new ArrayList<>(1 + c.interfaces().length);
+        if (c.superName() != null) out.add(c.superName());
+        out.addAll(List.of(c.interfaces()));
+        return out;
+    }
+
     /** Direct supertypes (super class first). */
+    /** True/false when the Minecraft/NeoForge class {@code name} is known to be an interface / a class, null when not known. */
+    public static Boolean minecraftIsInterface(String name) {
+        McClass c = mc().get(name);
+        return c == null ? null : c.isInterface();
+    }
+
     public List<String> supers(String name) {
         List<String> out = new ArrayList<>(3);
         ClassNode n = mod.get(name);

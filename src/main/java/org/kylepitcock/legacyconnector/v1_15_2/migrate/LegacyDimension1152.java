@@ -96,6 +96,15 @@ public abstract class LegacyDimension1152 {
         return brightnessRamp[Math.max(0, Math.min(15, light))];
     }
 
+    public float[] getBrightnessRamp() {
+        return brightnessRamp;
+    }
+
+    /** Forge's {@code canSleepAt}: a bed works where the dimension type says so, elsewhere it explodes. */
+    public SleepResult1152 canSleepAt(Player player, BlockPos pos) {
+        return level == null || level.dimensionType().bedWorks() ? SleepResult1152.ALLOW : SleepResult1152.BED_EXPLODES;
+    }
+
     public WorldBorder createWorldBorder() {
         return new WorldBorder();
     }

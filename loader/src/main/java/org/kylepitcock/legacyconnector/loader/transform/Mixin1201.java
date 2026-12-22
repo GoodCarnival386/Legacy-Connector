@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -131,6 +132,12 @@ final class Mixin1201 {
         Map<String, Map<String, String>> refmaps = Map.of();
         /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
         Map<String, Map<String, String>> refmapNames = Map.of();
+        /** The Forge member rename of a selector's or {@code @At} target's member (owner, name, descriptor text or empty), null for none; null when unknown. */
+        ForgeMembers forgeMembers;
+
+        interface ForgeMembers {
+            String rename(String owner, String name, String rest);
+        }
         /** the jar's mixin classes by name, set by the transformer (a mixin extending another mixin of the jar) */
         Map<String, ClassNode> jarMixins = Map.of();
 
@@ -164,12 +171,18 @@ final class Mixin1201 {
                 if (note.contains("answers a default")) neutralised.add(note);
                 else if (note.contains("goes through the migration help")) rerouted.add(note);
             }
-            if (n == 0 && neutralised.isEmpty() && rerouted.isEmpty()) return null;
+            // covered: a hook of a gone target whose work 1.21.1 does itself (a covered row with its proof): listed, never counted as a loss
+            List<String> covered = new ArrayList<>();
+            for (String c : repair.coveredTargets) covered.add(c.replace((char) 9, (char) 32));
+            if (n == 0 && neutralised.isEmpty() && rerouted.isEmpty() && covered.isEmpty()) return null;
             if (n == 0) {   // no drop (the offline audit reads the members; the run-time summary skips the file's first line when it has no counts)
                 StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised; ")
-                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers").append((char) 10);
+                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers")
+                        .append(covered.isEmpty() ? "" : "; " + covered.size() + " injection(s) covered by 1.21.1")
+                        .append((char) 10);
                 for (String note : neutralised) only.append("neutralised ").append(note).append((char) 10);
                 for (String note : rerouted) only.append("rerouted ").append(note).append((char) 10);
+                for (String c : covered) only.append("covered ").append(c).append((char) 10);
                 return only.toString();
             }
             List<String> first = new ArrayList<>();
@@ -187,6 +200,7 @@ final class Mixin1201 {
             for (String d : refDropped) sb.append(d).append((char) 10);
             for (String note : neutralised) sb.append("neutralised ").append(note).append((char) 10);
             for (String note : rerouted) sb.append("rerouted ").append(note).append((char) 10);
+            for (String c : covered) sb.append("covered ").append(c).append((char) 10);
             if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
@@ -223,12 +237,14 @@ final class Mixin1201 {
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         ClassNode moved = splitMoved(node, st, srg);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
+        changed += inheritedOverrides(node, h, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
         List<String> selectors = movedSelectors(moved);
         applyOne(moved, srg, h, t, st, forge);
         guardDataFix(moved, st);
         guardLootHooks(moved, st);
+        inheritedOverrides(moved, h, st);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -242,6 +258,96 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /**
+     * The overrides the injections of {@code node} need in a class that only inherits their target method in 1.21.1 (a 1.16 mod's {@code @Inject} at the
+     * head of {@code Boat.hurt}, which 1.21.1's Boat inherits from {@code VehicleEntity}): Mixin injects only into methods a class declares, so the layer
+     * adds, beside the mod's mixin and in its config section, a mixin of that class whose only member is a public override calling the inherited method.
+     * Mixin merges every mixin's methods into a class before any injector of it runs, so the mod's injector finds the override whatever the order of the
+     * two; a second such override of the same method (another mod's) is an identical body. Only injections at the method's edges are kept for it
+     * ({@link InjectionRepair#inheritedOverride}): an override that only calls the inherited method has a head and a return, nothing else.
+     */
+    /** Marker of a generated mixin whose target gets copies of inherited bodies at run time (LegacyMixinPlugin; values: name+desc). */
+    public static final String INHERITED_BODIES = "Lorg/kylepitcock/legacyconnector/mixinplugin/InheritedBodies;";
+
+    static int inheritedOverrides(ClassNode node, Mc1201Hierarchy h, Stats st) {
+        // target class -> methods (name+desc) to add, in the order met
+        Map<String, java.util.LinkedHashSet<String>> wanted = new java.util.LinkedHashMap<>();
+        // target class -> methods whose inherited body the class gets a copy of at run time (injections inside the body)
+        Map<String, java.util.LinkedHashSet<String>> copies = new java.util.LinkedHashMap<>();
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    String o = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair.inheritedOverride(a);
+                    if (o == null) continue;
+                    String[] f = o.split("\t");
+                    String target = f[0];
+                    int dot = target.indexOf('.');
+                    String md = target.substring(dot + 1);
+                    if (f.length > 2 && InjectionRepair.COPY.equals(f[2])) copies.computeIfAbsent(target.substring(0, dot), k -> new java.util.LinkedHashSet<>()).add(md);
+                    else wanted.computeIfAbsent(target.substring(0, dot), k -> new java.util.LinkedHashSet<>()).add(md);
+                }
+            }
+        }
+        // a copy of the body also has the head and the returns: it replaces the super call for the same method
+        for (var e : copies.entrySet()) {
+            java.util.LinkedHashSet<String> calls = wanted.get(e.getKey());
+            if (calls != null) calls.removeAll(e.getValue());
+            wanted.computeIfAbsent(e.getKey(), k -> new java.util.LinkedHashSet<>());
+        }
+        int made = 0;
+        for (var e : wanted.entrySet()) {
+            String owner = e.getKey();
+            List<String> up = h.supers(owner);
+            if (up.isEmpty()) continue;
+            String superName = up.get(0);
+            ClassNode c = new ClassNode();
+            c.version = Math.max(node.version, Opcodes.V17);
+            c.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+            c.name = node.name + "$LcInherited" + (made + 1);
+            c.superName = superName;
+            c.interfaces = new ArrayList<>();
+            AnnotationNode mixin = new AnnotationNode(MIXIN);
+            mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType(owner)))));
+            c.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+            java.util.LinkedHashSet<String> bodies = copies.getOrDefault(owner, new java.util.LinkedHashSet<>());
+            if (!bodies.isEmpty()) {
+                // read by LegacyMixinPlugin before Mixin applies anything to the class: it adds each method with a copy of the body the class inherits
+                AnnotationNode marker = new AnnotationNode(INHERITED_BODIES);
+                marker.values = new ArrayList<>(List.of("value", new ArrayList<>(bodies)));
+                c.invisibleAnnotations.add(marker);
+            }
+            for (String md : e.getValue()) {
+                int paren = md.indexOf('(');
+                String name = md.substring(0, paren), desc = md.substring(paren);
+                MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, name, desc, null, null);
+                m.visitCode();
+                m.visitVarInsn(Opcodes.ALOAD, 0);
+                int slot = 1;
+                for (Type a : Type.getArgumentTypes(desc)) {
+                    m.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+                    slot += a.getSize();
+                }
+                // invokespecial on the direct superclass resolves upwards from there: the method the class inherited
+                m.visitMethodInsn(Opcodes.INVOKESPECIAL, superName, name, desc, false);
+                m.visitInsn(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN));
+                m.visitMaxs(slot + 1, slot);
+                m.visitEnd();
+                c.methods.add(m);
+            }
+            st.addedNodes.add(c);
+            st.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(c.name);
+            if (!e.getValue().isEmpty())
+                st.repair.notes.add("Mixin " + node.name + ": " + owner + " only inherits " + String.join(", ", e.getValue()) + " in 1.21.1; an override calling the"
+                        + " inherited method is added there (mixin " + c.name + ") so its injections at the method's edges apply");
+            if (!bodies.isEmpty())
+                st.repair.notes.add("Mixin " + node.name + ": " + owner + " only inherits " + String.join(", ", bodies) + " in 1.21.1; mixin " + c.name
+                        + " gives it a copy of the inherited body at run time, so its injections inside the body apply");
+            made++;
+        }
+        return made;
     }
 
     /** The layer's stand-ins of the loot data: a legacy hook there must never empty the loot tables after it ({@link #guardLootHooks}). */
@@ -4461,6 +4567,16 @@ final class Mixin1201 {
             if (mojang != null) name = mojang;
         }
         String desc = rest;
+        // a member a later Forge renamed, by the owner the string or the mixin names (forge-members.tsv)
+        if (ctx.st.forgeMembers != null) {
+            for (String o : owner != null ? List.of(owner) : ctx.targets) {
+                String r = ctx.st.forgeMembers.rename(o, name, desc);
+                if (r == null || r.equals(name)) continue;
+                name = r;
+                ctx.st.membersRenamed++;
+                break;
+            }
+        }
         // member renames: the owner is the 1.20.1 class (annotation owner, or a mixin target)
         List<String> owners = new ArrayList<>();
         if (owner != null) owners.add(owner);

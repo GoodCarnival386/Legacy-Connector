@@ -1,0 +1,22 @@
+# Forge 28 (1.14.4) -> Forge 31 (1.15.2) class renames and moves (old Forge name TAB newer Forge name TAB provenance), applied to a jar's Forge classes before
+# the later stages' Forge rows; composed over the stage chain like forward/1.16.5/forge-classes.tsv. Checked against the Forge 28.2.26 and 31.2.57 universal
+# jars (tools/compat/forge_delta_1144.py lists the Forge 28 classes 1.14.4 jars use that Forge 31 lacks). hand = curated.
+# config: the reloading event got its 1.15 name
+net/minecraftforge/fml/config/ModConfig$ConfigReloading	net/minecraftforge/fml/config/ModConfig$Reloading	hand
+# fml/client/config moved to fml/client/gui (and its widgets to gui/widget)
+net/minecraftforge/fml/client/config/GuiUtils	net/minecraftforge/fml/client/gui/GuiUtils	hand
+net/minecraftforge/fml/client/config/GuiButtonExt	net/minecraftforge/fml/client/gui/widget/ExtendedButton	hand
+net/minecraftforge/fml/client/config/GuiSlider	net/minecraftforge/fml/client/gui/widget/Slider	hand
+net/minecraftforge/fml/client/config/GuiSlider$ISlider	net/minecraftforge/fml/client/gui/widget/Slider$ISlider	hand
+net/minecraftforge/fml/client/config/HoverChecker	net/minecraftforge/fml/client/gui/HoverChecker	hand
+net/minecraftforge/fml/client/config/GuiUnicodeGlyphButton	net/minecraftforge/fml/client/gui/widget/UnicodeGlyphButton	hand
+# events renamed in Forge 29 to 31
+net/minecraftforge/client/event/DrawBlockHighlightEvent	net/minecraftforge/client/event/DrawHighlightEvent	hand
+net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightBlock	net/minecraftforge/client/event/DrawHighlightEvent$HighlightBlock	hand
+net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightEntity	net/minecraftforge/client/event/DrawHighlightEvent$HighlightEntity	hand
+net/minecraftforge/client/event/RenderSpecificHandEvent	net/minecraftforge/client/event/RenderHandEvent	hand
+net/minecraftforge/event/entity/player/PlayerPickupXpEvent	net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp	hand
+# moved
+net/minecraftforge/client/ForgeIngameGui	net/minecraftforge/client/gui/ForgeIngameGui	hand
+net/minecraftforge/common/crafting/IngredientNBT	net/minecraftforge/common/crafting/NBTIngredient	hand
+net/minecraftforge/common/crafting/IngredientNBT$Serializer	net/minecraftforge/common/crafting/NBTIngredient$Serializer	hand

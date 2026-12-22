@@ -84,6 +84,16 @@ public final class Forge1165 {
         return value == null ? Optional.empty() : Optional.ofNullable(value.get());
     }
 
+    /** Forge 36 {@code ForgeEventFactory.onClientSendMessage(message)}: posts {@code ClientChatEvent}, "" when cancelled (NeoForge's hook does the same). */
+    public static String onClientSendMessage(String message) {
+        return net.neoforged.neoforge.client.ClientHooks.onClientSendMessage(message);
+    }
+
+    /** Forge 36 {@code ForgeHooksClient.getWorldRenderPass()}: a field Forge 36 never set any more (block entity renderers draw in one pass), so 0. */
+    public static int worldRenderPass() {
+        return 0;
+    }
+
     /** Forge 36 {@code ConfigGuiHandler.getGuiFactoryFor(modInfo)} (Forge 39: {@code ConfigScreenHandler.getScreenFactoryFor}): the mod's config screen factory. */
     public static Optional<BiFunction<net.minecraft.client.Minecraft, net.minecraft.client.gui.screens.Screen, net.minecraft.client.gui.screens.Screen>> guiFactoryFor(
             net.neoforged.fml.loading.moddiscovery.ModInfo info) {

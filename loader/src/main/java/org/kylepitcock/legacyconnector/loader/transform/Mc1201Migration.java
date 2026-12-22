@@ -121,7 +121,7 @@ public final class Mc1201Migration {
         if (recordStandIn != null) c.recordStandIns.put(recordStandIn, recordHost);
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
-        keepAbstractOnlyInMethods(node);
+        keepAbstractOnlyInMethods(node, h);
         keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
         c.current = node;
@@ -340,9 +340,15 @@ public final class Mc1201Migration {
         if (declared(node, "codec", desc) != null) return;
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "codec", desc, null, null);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getID", "()Lnet/minecraft/resources/ResourceLocation;", false));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper", "conditionCodecOf",
-                "(Lnet/minecraft/resources/ResourceLocation;)Lcom/mojang/serialization/MapCodec;", false));
+        if (declared(node, "getID", "()Lnet/minecraft/resources/ResourceLocation;") != null) {
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getID", "()Lnet/minecraft/resources/ResourceLocation;", false));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper", "conditionCodecOf",
+                    "(Lnet/minecraft/resources/ResourceLocation;)Lcom/mojang/serialization/MapCodec;", false));
+        } else {
+            // an abstract condition base leaves getID() to its subclasses: 1.21.1's ICondition has no such method, so the name cannot link from here
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper",
+                    "conditionCodecOfCondition", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;", false));
+        }
         m.instructions.add(new InsnNode(Opcodes.ARETURN));
         m.maxStack = 1;
         m.maxLocals = 1;
@@ -738,11 +744,12 @@ public final class Mc1201Migration {
      * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
      * code to keep off the server, so the marker goes. Not when its signature names a client-only class ({@code LayerDefinition constructLayerDefinition()}
      * of an interface): kept on a server, reading the methods of the type (the event bus does, for a subscriber class implementing it) loads that class
-     * and fails, where Forge had removed the method.
+     * and fails, where Forge had removed the method. The same for a type that only leads to a client class ({@code GeoArmorRenderer<?> supplyRenderer()}: the
+     * library's renderer extends {@code HumanoidModel}).
      */
-    static void keepAbstractOnlyInMethods(ClassNode node) {
+    static void keepAbstractOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         for (MethodNode m : node.methods) {
-            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m)) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || !clientOnly(m) || namesClientClass(m) || signatureReachesClient(m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
@@ -751,29 +758,91 @@ public final class Mc1201Migration {
      * A class that implements one of the layer's stand-ins for a vanilla type (an armor material: {@code LegacyArmorMaterial}) copied the old vanilla
      * {@code @OnlyIn(CLIENT)} of methods the client alone called then ({@code ArmorMaterial.getName}). The layer reads them on both sides to build the
      * 1.21.1 object, and the dist cleaner had removed them on a dedicated server (AbstractMethodError for every such armor). The marker goes from methods
-     * whose signature and code name no client class; any other method keeps it.
+     * whose signature names game and Java types only and whose code names no class that is or extends a client class; any other method keeps it. The code
+     * counts with the class's own lambdas and private helpers it hands work to: a screen factory whose lambdas return a mod's client-only type
+     * ({@code getScreenAddons}) keeps the marker, or the verifier loads that type with the class on a dedicated server, where Forge had removed the method
+     * and its lambdas. An interface the migration itself adds to a class (bridge rows, {@link Mc1201Hierarchy#isLayerMarker}) does not make the class a
+     * stand-in: an armor item that got {@code LegacyAttributeSource} lost the marker of its renderer factory in every subclass translated after it, and
+     * the verifier then loaded the renderer, a client model, with the item class on a server.
      */
     static void keepLayerReadOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         boolean marked = false;
         for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
-            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesModClass(m, h)) continue;
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m, h) || namesForeignClass(m)) continue;
+            if (helpersNeedClient(node, m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
 
     /**
-     * Whether the signature of {@code m} names a class of the mod: it may be one of the mod's own client-only classes (an item's
-     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}), which the verifier loads with the class on a server. The methods the layer reads
-     * ({@code ArmorMaterial.getName}) take and return game and Java types only.
+     * Whether the signature of {@code m} names a class of a mod or a library: it may be a client-only class (an item's
+     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}, or GeckoLib's {@code GeoArmorRenderer} there), which the verifier loads with the class on a
+     * server. The methods the layer reads ({@code ArmorMaterial.getName}) take and return game and Java types only.
      */
-    private static boolean namesModClass(MethodNode m, Mc1201Hierarchy h) {
+    private static boolean namesForeignClass(MethodNode m) {
+        for (String t : signatureTypes(m)) {
+            if (!t.startsWith("java/") && !t.startsWith("net/minecraft/") && !t.startsWith("com/mojang/") && !t.startsWith("net/neoforged/")
+                    && !t.startsWith("com/google/") && !t.startsWith("org/kylepitcock/legacyconnector/")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a private method or lambda of {@code node} that {@code m} calls or takes a handle of (and so on, transitively) names a client class or a
+     * class of a mod or a library (a client-only interface of another jar) in its signature, or a client class in its code.
+     */
+    private static boolean helpersNeedClient(ClassNode node, MethodNode m, Mc1201Hierarchy h) {
+        java.util.Map<String, MethodNode> own = new java.util.HashMap<>();
+        for (MethodNode x : node.methods) own.put(x.name + x.desc, x);
+        ArrayDeque<MethodNode> todo = new ArrayDeque<>(java.util.List.of(m));
+        java.util.Set<MethodNode> seen = new java.util.HashSet<>(java.util.List.of(m));
+        while (!todo.isEmpty()) {
+            MethodNode cur = todo.poll();
+            if (cur != m && (namesClientClass(cur) || usesClientClass(cur, h) || namesForeignClass(cur))) return true;
+            if (cur.instructions == null) continue;
+            for (AbstractInsnNode in : cur.instructions) {
+                java.util.List<String> keys = new java.util.ArrayList<>();
+                if (in instanceof MethodInsnNode c && c.owner.equals(node.name)) keys.add(c.name + c.desc);
+                else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+                    for (Object a : d.bsmArgs) if (a instanceof org.objectweb.asm.Handle hd && hd.getOwner().equals(node.name)) keys.add(hd.getName() + hd.getDesc());
+                }
+                for (String k : keys) {
+                    MethodNode t = own.get(k);
+                    if (t != null && (t.access & Opcodes.ACC_PRIVATE) != 0 && seen.add(t)) todo.add(t);
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The class names in the parameters and return type of {@code m}, arrays by their element. */
+    private static java.util.List<String> signatureTypes(MethodNode m) {
         java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
         types.add(Type.getReturnType(m.desc));
+        java.util.List<String> out = new java.util.ArrayList<>();
         for (Type t : types) {
-            while (t.getSort() == Type.ARRAY) t = t.getElementType();
-            if (t.getSort() == Type.OBJECT && h.isMod(t.getInternalName())) return true;
+            if (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() == Type.OBJECT) out.add(t.getInternalName());
+        }
+        return out;
+    }
+
+    private static boolean signatureReachesClient(MethodNode m, Mc1201Hierarchy h) {
+        for (String t : signatureTypes(m)) if (reachesClient(t, h)) return true;
+        return false;
+    }
+
+    /** Whether {@code name} is a client class or has one above it: loading it on a dedicated server fails. An unknown class counts as not. */
+    private static boolean reachesClient(String name, Mc1201Hierarchy h) {
+        ArrayDeque<String> todo = new ArrayDeque<>(java.util.List.of(name));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String s = todo.poll();
+            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (SubscriberClientMethods.clientClass(s)) return true;
+            todo.addAll(h.supers(s));
         }
         return false;
     }
@@ -787,14 +856,14 @@ public final class Mc1201Migration {
         java.util.Set<String> seen = new java.util.HashSet<>();
         while (!todo.isEmpty()) {
             String s = todo.poll();
-            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (s == null || !seen.add(s) || s.startsWith("java/") || Mc1201Hierarchy.isLayerMarker(s)) continue;
             if (s.startsWith("org/kylepitcock/legacyconnector/")) return true;
             todo.addAll(h.supers(s));
         }
         return false;
     }
 
-    private static boolean usesClientClass(MethodNode m) {
+    private static boolean usesClientClass(MethodNode m, Mc1201Hierarchy h) {
         if (m.instructions == null) return false;
         for (AbstractInsnNode in : m.instructions) {
             String text = switch (in) {
@@ -805,6 +874,9 @@ public final class Mc1201Migration {
                 case org.objectweb.asm.tree.LdcInsnNode ldc -> String.valueOf(ldc.cst);
                 default -> null;
             };
+            // the verifier loads the classes a method creates or casts to
+            if (in instanceof TypeInsnNode ti && reachesClient(Type.getObjectType(ti.desc).getSort() == Type.ARRAY
+                    ? Type.getObjectType(ti.desc).getElementType().getClassName().replace('.', '/') : ti.desc, h)) return true;
             if (text != null && (text.contains("net/minecraft/client/") || text.contains("net/neoforged/neoforge/client/") || text.contains("com/mojang/blaze3d/"))) {
                 return true;
             }
@@ -2347,7 +2419,7 @@ public final class Mc1201Migration {
                 // as for the other bridges: a mod's super call of the old method, redirected to a helper that calls the 1.21.1 one on the object, passes
                 // this bridge on to the superclass's 1.21.1 method instead of running the mod's old override again (a 1.18.2 model wrapper's super.getQuads)
                 if (self != null && !isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
-                        && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, self, b);
+                        && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, self, b, h);
                 c.bridges++;
                 continue;
             }
@@ -2366,7 +2438,7 @@ public final class Mc1201Migration {
             // Object, Enum, Record (tool tier enums, recipe records) never declare it
             // and only when the superclass can have the method: an interface owner (BucketPickup) the superclass does not implement has none
             if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
-                    && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b);
+                    && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b, h);
             node.methods.add(bridge);
             c.bridges++;
         }
@@ -2395,9 +2467,20 @@ public final class Mc1201Migration {
                 Boolean alsoBelow = h.implementedBelowInClasses(node.name, d.also(), d.name() + d.desc());
                 if (alsoBelow == null || alsoBelow) continue;
             }
+            if (bridgedAbove(node, h, t, d)) continue;
             node.methods.add(defaultMethod(d));
             c.bridges++;
         }
+    }
+
+    /** An ancestor overrides a legacy method that a bridge row turns into this very method: it has the bridge, or gets it when its own turn comes. */
+    private static boolean bridgedAbove(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Mc1201Tables.Default d) {
+        if (d.requires() == null) return false;
+        for (Bridge b : t.bridges) {
+            if (b.newName().equals(d.name()) && b.newDesc().equals(d.desc()) && b.owner().equals(d.owner())
+                    && h.implementedBelow(node.name, d.owner(), b.oldName() + b.oldDesc())) return true;
+        }
+        return false;
     }
 
     private static boolean declaresConcrete(ClassNode node, String key) {
@@ -2471,8 +2554,28 @@ public final class Mc1201Migration {
         return name.contains("/") ? name : Mc1201Tables.HELPER_PACKAGE + name;
     }
 
+    /**
+     * Whether {@code owner} has the bridge's new method: a mod class above declares it (or the old one, which gets the same bridge), or the 1.21.1 class does.
+     * True as well when the class tree leaves what the index knows.
+     */
+    private static boolean superHas(String owner, Bridge b, Mc1201Hierarchy h) {
+        if (h.declaredIn(owner, b.newName(), b.newDesc()) == Origin.MOD || h.declaredIn(owner, b.oldName(), b.oldDesc()) == Origin.MOD) return true;
+        return hostHas(owner, b.newName(), b.newDesc(), h, new java.util.HashSet<>());
+    }
+
+    private static boolean hostHas(String owner, String name, String desc, Mc1201Hierarchy h, java.util.Set<String> seen) {
+        if (owner == null || !seen.add(owner) || owner.equals("java/lang/Object")) return false;
+        if (McMembers1201.hasClass(owner)) {
+            var found = new McHostIndex1201(h).methods(owner, name);
+            return found == null || !found.chainComplete() || found.chain().contains(desc);
+        }
+        if (h.supers(owner).isEmpty()) return true;
+        for (String s : h.supers(owner)) if (hostHas(s, name, desc, h, seen)) return true;
+        return false;
+    }
+
     /** A marked super call passing through this bridge goes on to the superclass instead of back into the old method. */
-    private static void forwardMarkedSuper(ClassNode node, MethodNode bridge, Bridge b) {
+    private static void forwardMarkedSuper(ClassNode node, MethodNode bridge, Bridge b, Mc1201Hierarchy h) {
         InsnList il = new InsnList();
         org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
         il.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -2480,14 +2583,21 @@ public final class Mc1201Migration {
         il.add(new org.objectweb.asm.tree.LdcInsnNode(node.name));
         il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "forward", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
         il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, run));
-        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         int slot = 1;
-        for (Type a : Type.getArgumentTypes(b.newDesc())) {
-            il.add(new VarInsnNode(a.getOpcode(Opcodes.ILOAD), slot));
-            slot += a.getSize();
+        for (Type a : Type.getArgumentTypes(b.newDesc())) slot += a.getSize();
+        if (b.newDesc().endsWith(")V") && !superHas(node.superName, b, h)) {
+            // the bridged shape is one only translated classes have (renderToolTip(PoseStack, int, int)): the game's class has nothing left to run
+            il.add(new InsnNode(Opcodes.RETURN));
+        } else {
+            il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            int arg = 1;
+            for (Type a : Type.getArgumentTypes(b.newDesc())) {
+                il.add(new VarInsnNode(a.getOpcode(Opcodes.ILOAD), arg));
+                arg += a.getSize();
+            }
+            il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, b.newName(), b.newDesc(), false));
+            il.add(new InsnNode(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN)));
         }
-        il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, b.newName(), b.newDesc(), false));
-        il.add(new InsnNode(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN)));
         il.add(run);
         il.add(new org.objectweb.asm.tree.FrameNode(Opcodes.F_SAME, 0, null, 0, null));
         bridge.instructions.insert(il);

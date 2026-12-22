@@ -64,6 +64,7 @@ public final class EventBridge1122 {
         registered = true;
         IEventBus bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         WrittenBookRepairCommand1122.register(bus);
+        org.kylepitcock.legacyconnector.core.LegacyArrowKnockback.register(bus);
         bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> {
             if (wants(TickEvent.ServerTickEvent.class)) post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
         });
@@ -448,6 +449,14 @@ public final class EventBridge1122 {
                 e.setCanceled(true);
                 e.setCancellationResult(result(event.getCancellationResult()));
             }
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> { // 1.8 mods
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.EntityInteractEvent.class)) return;
+            EntityPlayer player = player(e.getEntity());
+            var target = EntityBridge1122.wrap(e.getTarget());
+            if (player == null || target == null) return;
+            if (org.kylepitcock.legacyconnector.core.EntityClickOnce.canceled(e.getEntity(), e.getTarget(), e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND,
+                    () -> post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.EntityInteractEvent(player, target)))) e.setCanceled(true);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific.class)) return;

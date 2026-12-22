@@ -1,0 +1,4 @@
+# 1.18.2 -> 1.19.2 (forward stage B). Methods 1.21.1 declares abstract that a 1.18.2 class never had to write; columns as in
+# forward/1.20.1/mc-defaults.tsv (owner, name, descriptor, static helper taking the receiver as Object then the parameters, requires).
+# --- a menu without its own shift-click
+net/minecraft/world/inventory/AbstractContainerMenu	quickMoveStack	(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_18_2/migrate/AbstractGaps1182.quickMoveStack	-

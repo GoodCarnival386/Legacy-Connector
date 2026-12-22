@@ -15,6 +15,9 @@
 - Methods only the 1.6.4 facades have (NEI's `API.hideItem(int)`: OpenBlocks 1.2.5-1.2.9, Mad Science, the Mystcraft NEI plugin; `World.getBlockId`: Old Vein Miner)
   are now found by `Class.getMethod` too, for mods of 1.6.4 and older only (`ReflectionCompat.facadeMethod`). `Class.getMethods()` does not list them.
 
+- Open: without CodeChickenLib installed, Forge Microblocks 1.6.4's saw renderer does not verify (`SwapYZ` and `CCModel.parseObjModels(ResourceLocation, int,
+  Transformation)` are synthesized), nor does Tinkers' connected texture part (`MultiIconTransformation`). With the real library in the mods folder it is loaded instead.
+
 ## Server checks owed
 
 Command for both: `SEARCH_EXTRA="<this worktree>/test-mods-nold;test-mods-preflight" bash tools/dev/verify.sh old152c old164c` (`test-mods-nold/1.6.4` holds the nine
@@ -26,3 +29,26 @@ unpacked Growthcraft zips; worktree `agent-a413f87994584abaf`).
   stays near 14, Growthcraft does not explain that number. Control: without the nine zips 112 / 469 / 50, as in the pre-flight run.
 - 1.6.4 Thermal Expansion 3.0.0.7 (+ CoFHCore 2.0.0.5, jars in `test-mods-audit/1.6.4`), server. Expected: a pulverizer or furnace of the mod processes iron ore; the
   recipe managers are not empty after loading (they are filled in `loadComplete`). Before: they stayed empty (read from the bytecode, not seen in a run).
+
+```checks
+check: nold-factorization
+suite: old152c
+search: C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-a413f87994584abaf/test-mods-nold
+search: test-mods-preflight
+expect: mods_failed == 0
+expect: ledger_miss_reflection == 0
+expect: content_blocks > 9
+expect: content_items > 310
+allow: content_blocks
+allow: content_items
+
+check: nold-growthcraft
+suite: old164c
+search: C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-a413f87994584abaf/test-mods-nold
+search: test-mods-preflight
+expect: content_blocks == 142
+expect: content_items == 522
+expect: content_entities == 51
+expect: mods_failed == 2
+expect: entities_alive >= 20
+```

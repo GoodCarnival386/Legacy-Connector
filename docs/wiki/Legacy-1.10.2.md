@@ -33,10 +33,10 @@ The rule chosen: **inside a 1.10.2 mod, empty is null. Inside the shim, empty is
 | `ItemStack.stackSize` (public in 1.10, private in 1.11) | `forward/1.10.2/member-manual.tsv`: a read is `getCount()`, a write `setCount(n)` |
 | `ItemStack.loadItemStackFromNBT(tag)` (a constructor since 1.11) | call redirect, null for an invalid or empty stack |
 | `IInventory.isEmpty()` (new in 1.11) | a default method on the shim's interface, over `getSizeInventory`/`getStackInSlot` |
-| `InventoryPlayer.mainInventory`, `armorInventory`, `offHandInventory` (`ItemStack[]` in 1.10) | read as an array snapshot with null for empty slots |
+| `InventoryPlayer.mainInventory`, `armorInventory`, `offHandInventory` (`ItemStack[]` in 1.10) | read as an array snapshot with null for empty slots; an element assigned in the method that read the array reaches the slot (loader `SlotArrayWrites`) |
 
-Not converted, so listed as limits: stacks inside arrays, lists and maps the shim hands out (`getDrops`, `Container.inventoryItemStacks`, `IRecipe.getRemainingItems` aside), a write to the
-snapshot arrays above (it does not reach the inventory), `invokedynamic` call sites, and a mod's own arrays and fields, which are the mod's domain and keep whatever the mod stores.
+Not converted, so listed as limits: stacks inside arrays, lists and maps the shim hands out (`getDrops`, `Container.inventoryItemStacks`, `IRecipe.getRemainingItems` aside), a write to one of the
+snapshot arrays above that was kept in a field or passed to another method, `invokedynamic` call sites, and a mod's own arrays and fields, which are the mod's domain and keep whatever the mod stores.
 A stack that is non-null and empty inside a mod (size 0, item set) is seen by the shim as empty, and comes back as null the next time it crosses.
 
 ## What the forward layer translates
