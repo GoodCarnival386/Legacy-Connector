@@ -38,6 +38,11 @@ public final class StatesBridge1122 {
         return Vanilla1122.standInBlock(state.getBlock());
     }
 
+    /** A legacy block took the place of another one for the same modern block: the states are looked up again. */
+    static void forgetLegacy() {
+        TO_LEGACY.clear();
+    }
+
     public static IBlockState toLegacy(BlockState state) {
         state = org.kylepitcock.legacyconnector.api.internal.BlockReadAs.as1122(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         // a vanilla block a mod replaced in the registry (VanillaSwap1122): the mod's block's state of the same metadata

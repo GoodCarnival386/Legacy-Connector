@@ -87,7 +87,10 @@ public final class VanillaBlocks1122 {
             synchronized (Vanilla1122.class) {
                 var map = (Map<net.minecraft.world.level.block.Block, Block>) f.get(null);
                 Block old = map.get(modern);
-                if (old == null || old instanceof Vanilla1122.VanillaBlock) map.put(modern, b);
+                if (old == null || old instanceof Vanilla1122.VanillaBlock) {
+                    map.put(modern, b);
+                    StatesBridge1122.forgetLegacy(); // states read before Blocks was there are the plain wrapper's, or none
+                }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             // the plain wrapper stays the reverse mapping
