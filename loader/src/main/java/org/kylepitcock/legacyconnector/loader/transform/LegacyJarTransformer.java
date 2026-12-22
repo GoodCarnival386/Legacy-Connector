@@ -226,7 +226,7 @@ public final class LegacyJarTransformer {
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on
-        if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) {
+        if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) {
             if (!jar.droppedClasses.isEmpty()) {
                 int before = c.classes.size();
                 c.classes.keySet().removeAll(jar.droppedClasses);
@@ -926,7 +926,7 @@ public final class LegacyJarTransformer {
             result.compatRedirects += JavaCompatRedirects.apply(node);
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
-            if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
+            if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += SingleWorldRemote.apply(node);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);

@@ -531,7 +531,7 @@ public final class ShimLinker {
             AbstractInsnNode viaId = IdConstructors.adapt(method, m, args, h, report, from);
             if (viaId != null) return viaId;
         }
-        CtorChooser.Choice choice = CtorChooser.choose(h.find(m.owner), args, (arg, param) -> isSubtype(h, param.getInternalName(), arg.getInternalName(), 0));
+        CtorChooser.Choice choice = CtorChooser.choose(h.find(m.owner), args, (arg, param) -> isSubtype(h, param.getInternalName(), arg.getInternalName(), 0) || referenceNarrower(arg, param, h));
         if (choice == null) {
             report.missingMember(m.owner, m.name + m.desc, from, true);
             return null;

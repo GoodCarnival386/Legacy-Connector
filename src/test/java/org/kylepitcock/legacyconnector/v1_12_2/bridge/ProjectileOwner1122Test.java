@@ -32,7 +32,7 @@ class ProjectileOwner1122Test {
 
     private static class Zombie extends EntityZombie {
         Zombie() {
-            super(null);
+            super((legacyconnector.v1_12_2.net.minecraft.world.World) null);
         }
     }
 

@@ -85,6 +85,7 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
         ItemStack view = Stacks1122.fromModern(stack);
         if (view == null || view.isEmpty()) return;
         RenderContext.beginWorld(pose, buffers, light, overlay);
+        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
         try {
             Tessellator.mcc$reset();
             // 1.12's RenderItem.renderItemModel enabled alpha blending (SRC_ALPHA, ONE_MINUS_SRC_ALPHA, alpha func 0.1) before it drew any item
@@ -112,6 +113,7 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
             RenderErrors1122.report("drawing a built-in item model", e);
         } finally {
             Tessellator.mcc$reset();
+            if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
             RenderContext.end();
         }
     }

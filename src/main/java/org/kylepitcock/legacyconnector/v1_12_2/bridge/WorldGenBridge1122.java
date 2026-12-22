@@ -201,7 +201,8 @@ public final class WorldGenBridge1122 {
         List<IWorldGenerator> gens = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.mcc$worldGenerators();
         // in ordinary dimensions the generators with a placed feature of their own run from it (after this one, in legacy order)
         if (!modDimension) gens.removeIf(g -> org.kylepitcock.legacyconnector.core.worldgen.LegacyGenerators.covered(level, g));
-        boolean events = TerrainEvents1122.wanted();
+        // a mod dimension's own generator posts its events; posting the overworld's as well ran every handler twice there
+        boolean events = !modDimension && TerrainEvents1122.wanted();
         if (gens.isEmpty() && !events) return;
         World world = WorldBridge1122.wrap(level);
         try {
@@ -213,7 +214,8 @@ public final class WorldGenBridge1122 {
         try {
             // 1.12 populated the chunk (with its terrain events) before GameRegistry ran the mods' generators
             long t0 = TIMING ? System.nanoTime() : 0;
-            if (events) TerrainEvents1122.populate(world, worldSeed, chunkX, chunkZ, GeneratorProviders1122.forWorld(world, DUMMY));
+            if (events) TerrainEvents1122.populate(world, worldSeed, chunkX, chunkZ, GeneratorProviders1122.forWorld(world, DUMMY),
+                    !LegacyBiomes1122.isLegacyChunk(level, chunkX, chunkZ));
             if (TIMING) time("terrain events (populate)", System.nanoTime() - t0);
             Random fmlRandom = new Random(worldSeed);
             long chunkSeed = chunkSeed(worldSeed, chunkX, chunkZ);
