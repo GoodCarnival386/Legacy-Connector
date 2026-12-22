@@ -721,7 +721,6 @@
     "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",
     "KeyboardCharacterPostMixin",
-    "LegacyFaceLightShapeMixin",
     "LegacyInsetFaceLightMixin",
     "MinecraftEarlyPackProgressMixin",
     "BlockColorsAccess",
