@@ -295,7 +295,8 @@ net/neoforged/neoforge/client/event/ModelEvent$RegisterGeometryLoaders	register	
 net/neoforged/neoforge/client/event/ModelEvent$RegisterAdditional	register	(Lnet/minecraft/resources/ResourceLocation;)V	ApiCompatClient	registerAdditionalModel	-
 net/neoforged/neoforge/client/event/RenderLevelStageEvent	getPartialTick	()F	ApiCompatClient	partialTick	-
 # --- ATM 9 run: particles, saplings, loot types, teleporting
-net/minecraft/core/particles/ParticleType	<init>	(ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)V	=pop	<init>	(Z)V
+# 1.20.1 ParticleType(overrideLimiter, deserializer): 1.21.1 takes the flag only; the deserializer is kept for the type (its stream codec reads with it)
+net/minecraft/core/particles/ParticleType	<init>	(ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)V	=args	0;ApiCompat.rememberParticleDeserializer@1	(Z)V
 net/minecraft/core/particles/ParticleType	getDeserializer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	ApiCompat	noDeserializer	-
 net/minecraft/world/level/block/TorchBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V	=args	ApiCompat.simpleParticle@1,0	(Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/WallTorchBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V	=args	ApiCompat.simpleParticle@1,0	(Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V

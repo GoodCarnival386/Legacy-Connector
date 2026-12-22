@@ -326,6 +326,9 @@ public final class ApiCompat {
     @SuppressWarnings("unchecked")
     public static <T extends net.minecraft.core.particles.ParticleOptions>
             LegacyParticleDeserializer<T> noDeserializer(net.minecraft.core.particles.ParticleType<T> type) {
+        // the mod's own deserializer, when the type was made with one
+        LegacyParticleDeserializer<?> own = PARTICLE_DESERIALIZERS.get(type);
+        if (own != null) return (LegacyParticleDeserializer<T>) own;
         return new LegacyParticleDeserializer<>() {
             @Override
             public T fromCommand(net.minecraft.core.particles.ParticleType<T> ignored,
@@ -388,6 +391,78 @@ public final class ApiCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.network.codec.StreamCodec particleStreamCodec(com.mojang.serialization.Codec codec) {
         return net.minecraft.network.codec.ByteBufCodecs.fromCodecWithRegistries(codec);
+    }
+
+    /** The deserializer each 1.20.1 particle type was made with ({@code new ParticleType(overrideLimiter, deserializer)}; 1.21.1 takes only the flag). */
+    private static final java.util.Map<Object, LegacyParticleDeserializer<?>> PARTICLE_DESERIALIZERS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** After {@code new ParticleType(flag, deserializer)} (a mod's subclass): the deserializer is kept for the type's stream codec and getDeserializer. */
+    public static void rememberParticleDeserializer(Object type, Object deserializer) {
+        if (type != null && deserializer instanceof LegacyParticleDeserializer<?> d) PARTICLE_DESERIALIZERS.put(type, d);
+    }
+
+    /** The options class's own 1.20.1 {@code writeToNetwork(FriendlyByteBuf)}, or null. */
+    private static final ClassValue<java.lang.reflect.Method> PARTICLE_WRITE = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("writeToNetwork", net.minecraft.network.FriendlyByteBuf.class);
+                    if (java.lang.reflect.Modifier.isAbstract(m.getModifiers())) return null;
+                    org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
+                    return m;
+                } catch (NoSuchMethodException ignored) {
+                    // look in the superclass
+                }
+            }
+            return null;
+        }
+    };
+
+    /**
+     * {@code streamCodec()} of a mod's 1.20.1 particle type ({@code self:} row): 1.20.1 sent particle options with the options' own
+     * {@code writeToNetwork} and read them with the type's deserializer ({@code fromNetwork}); the codec served commands and saved data only, and some
+     * mods answer it with null. That pair is the stream codec when the type was made with a deserializer and the options write themselves; otherwise
+     * the old codec, made registry-aware.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.network.codec.StreamCodec particleStreamCodecOf(Object self) {
+        return legacyParticleStreamCodec((net.minecraft.core.particles.ParticleType) self, ((LegacyParticleType) self).codec(), PARTICLE_DESERIALIZERS.get(self));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static net.minecraft.network.codec.StreamCodec legacyParticleStreamCodec(net.minecraft.core.particles.ParticleType type, com.mojang.serialization.Codec codec,
+            LegacyParticleDeserializer deserializer) {
+        if (deserializer == null) {
+            if (codec == null) throw new IllegalStateException("particle type " + type.getClass().getName() + " has neither a codec nor a deserializer");
+            return particleStreamCodec(codec);
+        }
+        net.minecraft.network.codec.StreamCodec fallback = codec == null ? null : particleStreamCodec(codec);
+        return new net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.core.particles.ParticleOptions>() {
+            @Override
+            public net.minecraft.core.particles.ParticleOptions decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
+                return (net.minecraft.core.particles.ParticleOptions) deserializer.fromNetwork(type, buf);
+            }
+
+            @Override
+            public void encode(net.minecraft.network.RegistryFriendlyByteBuf buf, net.minecraft.core.particles.ParticleOptions options) {
+                java.lang.reflect.Method write = PARTICLE_WRITE.get(options.getClass());
+                if (write == null) {
+                    if (fallback == null) throw new IllegalStateException("particle options " + options.getClass().getName() + " cannot be written");
+                    fallback.encode(buf, options);
+                    return;
+                }
+                try {
+                    write.invoke(options, buf);
+                } catch (ReflectiveOperationException e) {
+                    Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                    if (cause instanceof RuntimeException re) throw re;
+                    if (cause instanceof Error er) throw er;
+                    throw new IllegalStateException(cause);
+                }
+            }
+        };
     }
 
     /** The legacy grower behind each {@code TreeGrower} made for a sapling: asked for its feature when the tree grows (see {@code TreeGrowerLegacyMixin}). */
