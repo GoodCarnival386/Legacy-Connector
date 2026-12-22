@@ -92,6 +92,8 @@
     "SpawnEggRequiredFeaturesMixin",
     "ItemTab1192Mixin",
     "ChunkGeneratorStructures1192Mixin",
+    "ChunkGeneratorSwappedSourceMixin",
+    "FileToIdConverterUnlistedMixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
     "LegacyBeardifierConstructedMixin",

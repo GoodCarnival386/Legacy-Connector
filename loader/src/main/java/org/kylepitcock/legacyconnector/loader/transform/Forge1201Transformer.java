@@ -374,7 +374,7 @@ public final class Forge1201Transformer {
             return null;
         }
         var info = peerInfo == null ? null : peerInfo.get(owner);
-        if (info == null) return null;
+        if (info == null) return inheritedThroughGameClass(owner, name, descriptor, seen);
         if (info.originalSupers != null) {
             // a class of another jar of the set whose own supertype names are known: judged like a class of this jar. By the renamed names two Forge
             // classes can be one (IModelData and EmptyModelData both became ModelData), and EmptyModelData's INSTANCE -> EMPTY would rename a mod's own
@@ -395,6 +395,24 @@ public final class Forge1201Transformer {
             String r = forgeMembersByRenamedOwner().get(sup + "." + name + (descriptor == null ? "" : descriptor));
             if (r == null) r = forgeMembersByRenamedOwner().get(sup + "." + name);
             if (r == null) r = inheritedForgeMember(sup, name, descriptor, seen);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /**
+     * The Forge rename a game class above a mod class passes down: Forge patched its extension interfaces onto vanilla classes ({@code Item} implements
+     * {@code IForgeItem}), and the rows are keyed by those interfaces, so a mod item's override of {@code IForgeItem.getContainerItem(stack)} (Forge 41's
+     * {@code getCraftingRemainingItem}) kept its old name and never overrode NeoForge's default (whose {@code new ItemStack(null)} then failed). The walk
+     * goes on through the 1.21.1 class's supertypes, where the renamed interface ({@code IItemExtension}) stands.
+     */
+    String inheritedThroughGameClass(String owner, String name, String descriptor, Set<String> seen) {
+        String host = mapClass(owner);
+        for (String sup : Mc1201Hierarchy.gameSupers(host)) {
+            if (!seen.add("game:" + sup) || seen.size() > 64) continue;
+            String r = forgeMembersByRenamedOwner().get(sup + "." + name + (descriptor == null ? "" : descriptor));
+            if (r == null) r = forgeMembersByRenamedOwner().get(sup + "." + name);
+            if (r == null) r = inheritedThroughGameClass(sup, name, descriptor, seen);
             if (r != null) return r;
         }
         return null;
