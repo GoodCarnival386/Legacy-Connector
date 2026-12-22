@@ -159,7 +159,29 @@ public final class DeferredGenWrites {
         return m.keySet().stream().mapToLong(Long::longValue).toArray();
     }
 
+    /**
+     * Set in a packed block state id whose direction comes from the walls (1.7.10 and older: LegacyFrontFacing, LegacyTorchSupport), which can be read only when
+     * the block is placed. A metadata write to the waiting block clears it, and so does saving to disk.
+     */
+    static final int FROM_WALLS = 1 << 30;
+    /** The same for an unpacked block write: its {@code meta} (not {@link #REDSTONE_UPDATE}, which places nothing). */
+    static final int META_FROM_WALLS = -3;
+
+    /** The packed value of a waiting block after a metadata write: the block with that metadata, and a direction of its own from then on. */
+    static int withMetadata(int waiting, int meta) {
+        return net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(stateOf(waiting), meta));
+    }
+
+    static BlockState stateOf(int value) {
+        return net.minecraft.world.level.block.Block.stateById(value & ~FROM_WALLS);
+    }
+
     public static void block(ServerLevel level, BlockPos pos, BlockState state) {
+        block(level, pos, state, false);
+    }
+
+    /** @param fromWalls whether 1.7.10 took the block's direction from the walls: any furnace, dispenser or chest, and a torch with metadata 0 */
+    public static void block(ServerLevel level, BlockPos pos, BlockState state, boolean fromWalls) {
         if (level.isOutsideBuildHeight(pos)) return;
         BlockState old = pendingState(level, pos);
         // writing the block that is already waiting there changes nothing (cave carvers line their walls again at every step)
@@ -174,8 +196,9 @@ public final class DeferredGenWrites {
                 if (attaches != null) attaches.remove(pos);
             }
         }
-        if (overIntercepted(level, pos, state, -1)) return;
-        plain(level, pos, net.minecraft.world.level.block.Block.getId(state));
+        if (overIntercepted(level, pos, state, fromWalls ? META_FROM_WALLS : -1)) return;
+        int id = net.minecraft.world.level.block.Block.getId(state);
+        plain(level, pos, fromWalls ? id | FROM_WALLS : id);
     }
 
     /** A write over a waiting Beta one keeps its turn after it; false when there is none. */
@@ -233,12 +256,12 @@ public final class DeferredGenWrites {
         if (had == PackedChunkWrites.NONE) {
             if (counted && !always && (BYTES.get() >= MAX_BYTES || source != 0 && OWN.get(source) >= PER_SOURCE)) return false;
         } else if (had >= 0) {
-            BlockState was = net.minecraft.world.level.block.Block.stateById(had);
+            BlockState was = stateOf(had);
             if (value < 0) {
-                value = net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(was, -1 - value));
+                value = withMetadata(had, -1 - value);
                 inPlace = true;
             } else {
-                inPlace = sameBlock(was, net.minecraft.world.level.block.Block.stateById(value)); // its tile entity stays, so does its turn
+                inPlace = sameBlock(was, stateOf(value)); // its tile entity stays, so does its turn
             }
         }
         if (counted) {
@@ -354,7 +377,7 @@ public final class DeferredGenWrites {
         synchronized (w) {
             value = w.blocks.get(pos.getX(), pos.getY(), pos.getZ());
         }
-        return value < 0 ? null : net.minecraft.world.level.block.Block.stateById(value); // a metadata change alone names no block
+        return value < 0 ? null : stateOf(value); // a metadata change alone names no block
     }
 
     /**
@@ -391,7 +414,7 @@ public final class DeferredGenWrites {
     }
 
     /** {@link Write#meta} of a write that places nothing: the redstone block there is told to look at its power. */
-    private static final int REDSTONE_UPDATE = -2;
+    static final int REDSTONE_UPDATE = -2;
 
     /**
      * 1.7.10's pistons, redstone torches, wire, repeaters and lamps worked out their state as generation placed them ({@code onBlockAdded});
@@ -674,7 +697,7 @@ public final class DeferredGenWrites {
                             data.add(baseX + x);
                             data.add(y);
                             data.add(baseZ + z);
-                            data.add(value < 0 ? value : (int) palette.computeIfAbsent(net.minecraft.world.level.block.Block.stateById(value), k -> palette.size()));
+                            data.add(value < 0 ? value : (int) palette.computeIfAbsent(stateOf(value), k -> palette.size()));
                         });
                         for (Write o : w.others) {
                             if (o.attach != null || o.durable != 0 || o.intercepted || o.meta == REDSTONE_UPDATE || (o.state == null && o.meta < 0)) continue;
@@ -789,8 +812,7 @@ public final class DeferredGenWrites {
             BlockPos pos = new BlockPos((chunkX << 4) + x, y, (chunkZ << 4) + z);
             try {
                 if (value >= 0) {
-                    BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, net.minecraft.world.level.block.Block.stateById(value), pos, true);
-                    if (region.setBlock(pos, placed, 2)) refreshShapes(region, pos);
+                    placeInRegion(region, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true), (value & FROM_WALLS) != 0);
                 } else {
                     BlockState current = region.getBlockState(pos);
                     BlockState next = BlockBridge.withMeta(current, -1 - value);
@@ -819,11 +841,32 @@ public final class DeferredGenWrites {
                 BlockState next = w.state != null ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true)
                         : BlockBridge.withMeta(region.getBlockState(w.pos), w.meta);
                 forget(level, w);
-                if (region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
+                if (w.state != null) placeInRegion(region, w.pos, next, w.meta == META_FROM_WALLS);
+                else if (region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
             } catch (RuntimeException e) {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
             }
         }
+    }
+
+    private static void placeInRegion(net.minecraft.world.level.WorldGenLevel region, BlockPos pos, BlockState state, boolean fromWalls) {
+        BlockState placed = settle(region, pos, state, fromWalls);
+        if (!region.setBlock(pos, placed, 2)) return;
+        refreshShapes(region, pos);
+        if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
+        if (fromWalls) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, pos, placed);
+    }
+
+    /** Torches, fronts and double chests take their direction from the blocks around them, which can be read only now. */
+    private static BlockState settle(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state, boolean fromWalls) {
+        state = org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(level, pos, state, fromWalls);
+        state = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(level, pos, state, fromWalls);
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
+        var joined = org.kylepitcock.legacyconnector.core.LegacyChestJoin.join(pos, state, at -> level.hasChunkAt(at) ? level.getBlockState(at) : null,
+                at -> org.kylepitcock.legacyconnector.core.LegacyFrontFacing.solidAt(level, at));
+        if (joined == null) return state;
+        level.setBlock(joined.partnerPos(), joined.partner(), WRITE_FLAGS);
+        return joined.self();
     }
 
     /** Whether the block this attach write was made for has been replaced by another one since; else it is used up now. */
@@ -848,7 +891,7 @@ public final class DeferredGenWrites {
                     return;
                 }
                 BlockState current = value < 0 ? level.getBlockState(pos) : null;
-                BlockState next = value >= 0 ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, net.minecraft.world.level.block.Block.stateById(value), pos, true)
+                BlockState next = value >= 0 ? settle(level, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, stateOf(value), pos, true), (value & FROM_WALLS) != 0)
                         : BlockBridge.withMeta(current, -1 - value);
                 if (next == current) return;
                 if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
@@ -876,7 +919,7 @@ public final class DeferredGenWrites {
                     if (tiles != null) tiles.remove(w.pos);
                     continue;
                 }
-                BlockState next = w.state != null ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true)
+                BlockState next = w.state != null ? settle(level, w.pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true), w.meta == META_FROM_WALLS)
                         : BlockBridge.withMeta(level.getBlockState(w.pos), w.meta);
                 forget(level, w);
                 level.setBlock(w.pos, next, WRITE_FLAGS);

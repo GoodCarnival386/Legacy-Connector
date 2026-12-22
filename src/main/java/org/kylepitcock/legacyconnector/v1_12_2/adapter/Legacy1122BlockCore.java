@@ -211,7 +211,8 @@ public final class Legacy1122BlockCore {
         this.rayTraced = !tracedBoxes && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.replaceable = overrides(legacy, "isReplaceable", A, P);
         this.lightValue = positionalLight(legacy);
-        this.renderType = overrides(legacy, "getRenderType", S);
+        // (a 1.8 block states its render type as a number: also without a tile entity base class, -1 or -2 is a block no model draws)
+        this.renderType = overrides(legacy, "getRenderType", S) || overrides(legacy, "getRenderType") && Block.MCC_RENDER18.get(legacy.getClass());
         this.lightOpacity = overrides(legacy, "getLightOpacity", S, A, P);
         this.slipperiness = overrides(legacy, "getSlipperiness", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.dropWithChance = overrides(legacy, "dropBlockAsItemWithChance", W, P, S, float.class, int.class);

@@ -107,6 +107,10 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
+            # The climate a mod of 1.12.2 or older writes into a vanilla biome (a mod that makes the forests snowy: temperature, rainfall, setEnableSnow) is applied to the
+            # game's biome (grass colour, snow and ice follow). Only biomes a mod changed are touched. false: vanilla biomes keep the game's climate.
+            legacy.biomeClimate = true
+
             # Legacy mod dimensions have weather of their own (their own rain and thunder cycle, saved with the dimension; /weather run
             # there sets it). false: they rain when the overworld does, as secondary dimensions do in vanilla.
             dimensions.ownWeather = true
@@ -589,6 +593,11 @@ public final class LegacyConfig {
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
     public static boolean replacedEnd() {
         return bool("dimensions.replacedEnd", true);
+    }
+
+    /** {@code legacy.biomeClimate} (on): the climate a legacy mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier, and its {@code BiomeEvent} colour listeners are asked. */
+    public static boolean biomeClimate() {
+        return bool("legacy.biomeClimate", true);
     }
 
     /**

@@ -1247,11 +1247,11 @@ public final class LegacyBlockCore {
     // ------------------------------------------------------------------ shape and rendering
 
     /**
-     * A render id above the vanilla ones with no ISimpleBlockRenderingHandler behind it draws nothing in 1.7.10 (BiblioCraft
-     * gives its tile-entity-rendered blocks such ids): the block is invisible, not a cube.
+     * A render id outside the vanilla ones (above 41, or negative: mods write -2 as well as -1) with no ISimpleBlockRenderingHandler behind it
+     * draws nothing in 1.7.10 (BiblioCraft gives its tile-entity-rendered blocks such ids): the block is invisible, not a cube over the tile's model.
      */
     public static boolean drawnByNobody(int type) {
-        if (type <= 41) return false;
+        if (type >= 0 && type <= 41) return false;
         try {
             return legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(type) == null;
         } catch (RuntimeException | LinkageError e) {

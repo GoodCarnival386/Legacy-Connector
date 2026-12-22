@@ -969,7 +969,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 JsonObject tex = new JsonObject();
                 tex.addProperty("particle", iconName(ib.mcc$block(), 1, item.getMetadata(meta) & 15));
                 model.add("textures", tex);
-            } else if (item instanceof ItemBlock ib && ib.mcc$block().getRenderType() == -1) {
+            } else if (item instanceof ItemBlock ib && ib.mcc$block().getRenderType() < 0) {
                 // 1.7.10 drew blocks without a block model as their 2D icon.
                 model.addProperty("parent", "minecraft:item/generated");
                 JsonObject tex = new JsonObject();

@@ -1438,10 +1438,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         }
     };
 
-    /** 1.8: whether a block's class (below the shim's own classes) overrides {@link #getRenderType()}. */
+    /**
+     * 1.8: whether a 1.8 mod's block class (below the shim's own classes) overrides {@link #getRenderType()}. Only there: in a mod of 1.9 to 1.12 a
+     * method of that name is a leftover the game never called.
+     */
     public static final ClassValue<Boolean> MCC_RENDER18 = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> c) {
+            if (c.getName().startsWith("legacyconnector.") || !org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(c).startsWith("1.8")) return false;
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
                 for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
                     if (m.getName().equals("getRenderType") && m.getParameterCount() == 0 && m.getReturnType() == int.class) return true;

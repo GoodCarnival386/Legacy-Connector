@@ -574,6 +574,13 @@ public final class EventBridge1710 {
             bus.post(event);
             if (event.getResult() == Event.Result.DENY) e.setCanceled(true);
         });
+        // the colours of biomes: a lookup asks the legacy mods only once one of them listens
+        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor.class,
+                () -> org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.GRASS, BiomeColors1710.LANE));
+        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor.class,
+                () -> org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.FOLIAGE, BiomeColors1710.LANE));
+        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor.class,
+                () -> org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.WATER, BiomeColors1710.LANE));
         // like Save: hook the modern event only once a 1.7.10 mod listens (other mods, ByePregen and C2ME among them, look for ChunkDataEvent listeners)
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class, () -> gameBus.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
