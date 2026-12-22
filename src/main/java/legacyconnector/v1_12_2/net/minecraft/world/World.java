@@ -35,7 +35,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122;
  */
 public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider {
     private static final int LOADED_ENTITY_CAPACITY_LIMIT = 16_384;
-    private final LevelAccessor access;
+    private final org.kylepitcock.legacyconnector.core.worldgen.RegionRef mcc$accessRef;
     private final Level level;
 
     public final boolean isRemote;
@@ -137,7 +137,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     protected World(LevelAccessor access) {
-        this.access = access;
+        this.mcc$accessRef = access == null ? null : new org.kylepitcock.legacyconnector.core.worldgen.RegionRef(access);
         this.level = acc() instanceof Level l ? l : acc() instanceof WorldGenLevel g ? g.getLevel() : null;
         this.isRemote = acc() != null && acc().isClientSide();
         if (level != null) this.seaLevel = level.getSeaLevel();
@@ -146,7 +146,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** A world a mod builds itself (a fake world for rendering or simulation): no level behind it, every query sees empty space. */
     protected World(legacyconnector.v1_12_2.net.minecraft.world.storage.ISaveHandler saveHandler, legacyconnector.v1_12_2.net.minecraft.world.storage.WorldInfo info,
             WorldProvider provider, legacyconnector.v1_12_2.net.minecraft.profiler.Profiler profiler, boolean client) {
-        this.access = null;
+        this.mcc$accessRef = null;
         this.level = null;
         this.isRemote = client;
         this.mcc$provider = provider;
@@ -186,11 +186,24 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * write into the region, never wait on the real level).
      */
     private LevelAccessor acc() {
-        if (REGIONS.get() != 0 && access instanceof Level full) {
+        if (mcc$accessRef == null) return null;
+        LevelAccessor own = mcc$accessRef.get();
+        if (REGIONS.get() != 0 && own instanceof Level full) {
             var region = REGION.get();
             if (region != null && region.getLevel() == full) return region;
         }
-        return access;
+        if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
+        return own;
+    }
+
+    /**
+     * A mod kept the world its generator was handed and works on it from a tick: on the server thread a region that is not the one this thread
+     * generates with is over, and the live level answers (as in the 1.7.10 shim). Generation threads pay one thread check.
+     */
+    private static boolean mcc$regionOver(net.minecraft.server.level.WorldGenRegion region) {
+        ServerLevel full = region.getLevel();
+        return full != null && full.getServer() != null && full.getServer().isSameThread() && REGION.get() != region
+                && org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.mcc$currentRegion() != region;
     }
 
     /** Whether this thread is outside a mod dimension's chunk generation (where a synchronous chunk load must not happen). */
@@ -442,8 +455,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return m == null || gone.test(m);
         });
         mcc$generatedAt.keySet().removeIf(gone::test);
-        long cutoff = System.currentTimeMillis() - 600_000L;
-        PENDING.values().removeIf(p -> p.world == this && p.at < cutoff);
+        mcc$expirePending(System.currentTimeMillis());
+    }
+
+    private static volatile long mcc$pendingSwept;
+
+    /** Entries of any world, a generation region's view included (nothing prunes that one): an entity whose chunk never loaded goes after ten minutes. */
+    private static void mcc$expirePending(long now) {
+        if (now - mcc$pendingSwept < 60_000L) return;
+        mcc$pendingSwept = now;
+        PENDING.values().removeIf(p -> p.at < now - 600_000L);
     }
 
     /** The server tick each generator-spawned entity was added at (see mcc$pruneGenerated). */
@@ -1153,7 +1174,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public BlockPos getTopSolidOrLiquidBlock(BlockPos pos) {
         // 1.12 loaded (or generated) the chunk it asked: a teleporter placing a player in another dimension reads the surface of a chunk nobody has loaded yet
-        if (REGIONS.get() == 0 && access instanceof ServerLevel sl && sl.getServer().isSameThread()) sl.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        if (REGIONS.get() == 0 && acc() instanceof ServerLevel sl && sl.getServer().isSameThread()) sl.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         // 1.12 went down to the first block that blocks movement and is no leaves: through water and lava, so under the sea the answer is
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
@@ -1923,7 +1944,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 mcc$generated.add(entity);
                 if (acc() instanceof net.minecraft.server.level.WorldGenRegion gr) mcc$generatedAt.put(modern, (long) gr.getServer().getTickCount());
                 mcc$generatedByChunk.computeIfAbsent(modern.chunkPosition().toLong(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(modern);
-                PENDING.put(modern.getUUID(), new Pending(this, entity, modern, System.currentTimeMillis()));
+                long now = System.currentTimeMillis();
+                PENDING.put(modern.getUUID(), new Pending(this, entity, modern, now));
+                mcc$expirePending(now);
             }
         }
         return added;
