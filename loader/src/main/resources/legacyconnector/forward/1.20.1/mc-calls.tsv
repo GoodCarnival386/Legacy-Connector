@@ -2635,3 +2635,6 @@ net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	setData	(Ln
 net/minecraft/server/level/ServerPlayer	untrackChunk	(Lnet/minecraft/world/level/ChunkPos;)V	Members1201Compat	untrackChunk	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;)V
 # Path.targetNodes (the debug renderer's targets; in the path's debug data since 1.20.5)
 net/minecraft/world/level/pathfinder/Path	$get$targetNodes	()Ljava/util/Set;	Members1201Compat	pathTargetNodes	(Lnet/minecraft/world/level/pathfinder/Path;)Ljava/util/Set;
+# MouseHandler.turnPlayer() read the clock, turned the player by the gathered movement and cleared it: handleAccumulatedMovement now (turnPlayer(double) is only
+# its middle part, private; a mixin into turnPlayer still means that one, so this is a call row and not a rename)
+net/minecraft/client/MouseHandler	turnPlayer	()V	=	handleAccumulatedMovement	-

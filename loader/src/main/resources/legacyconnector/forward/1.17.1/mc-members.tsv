@@ -49,3 +49,6 @@ net/minecraft/data/worldgen/BiomeDefaultFeatures	addBerryBushes	(Lnet/minecraft/
 # selector reaches the lookup with the packet class already moved; the old 1.16.5 row named the descriptor without its L and never matched).
 net/minecraft/client/multiplayer/ClientPacketListener	handleLevelChunk	*	handleLevelChunkWithLight	hand
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	*	handleLevelChunkWithLight	hand
+# item constants renamed in 1.18 (the first was a spelling mistake)
+net/minecraft/world/item/Items	GLOBE_BANNER_PATTER	:*	GLOBE_BANNER_PATTERN	hand
+net/minecraft/world/item/Items	AZALEA_LEAVES_FLOWERS	:*	FLOWERING_AZALEA_LEAVES	hand
