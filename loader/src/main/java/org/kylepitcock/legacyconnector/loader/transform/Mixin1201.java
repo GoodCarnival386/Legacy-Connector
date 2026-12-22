@@ -255,20 +255,34 @@ final class Mixin1201 {
      * two; a second such override of the same method (another mod's) is an identical body. Only injections at the method's edges are kept for it
      * ({@link InjectionRepair#inheritedOverride}): an override that only calls the inherited method has a head and a return, nothing else.
      */
+    /** Marker of a generated mixin whose target gets copies of inherited bodies at run time (LegacyMixinPlugin; values: name+desc). */
+    public static final String INHERITED_BODIES = "Lorg/kylepitcock/legacyconnector/mixinplugin/InheritedBodies;";
+
     static int inheritedOverrides(ClassNode node, Mc1201Hierarchy h, Stats st) {
         // target class -> methods (name+desc) to add, in the order met
         Map<String, java.util.LinkedHashSet<String>> wanted = new java.util.LinkedHashMap<>();
+        // target class -> methods whose inherited body the class gets a copy of at run time (injections inside the body)
+        Map<String, java.util.LinkedHashSet<String>> copies = new java.util.LinkedHashMap<>();
         for (MethodNode m : node.methods) {
             for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (list == null) continue;
                 for (AnnotationNode a : list) {
                     String o = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair.inheritedOverride(a);
                     if (o == null) continue;
-                    String target = o.substring(0, o.indexOf('\t'));
+                    String[] f = o.split("\t");
+                    String target = f[0];
                     int dot = target.indexOf('.');
-                    wanted.computeIfAbsent(target.substring(0, dot), k -> new java.util.LinkedHashSet<>()).add(target.substring(dot + 1));
+                    String md = target.substring(dot + 1);
+                    if (f.length > 2 && InjectionRepair.COPY.equals(f[2])) copies.computeIfAbsent(target.substring(0, dot), k -> new java.util.LinkedHashSet<>()).add(md);
+                    else wanted.computeIfAbsent(target.substring(0, dot), k -> new java.util.LinkedHashSet<>()).add(md);
                 }
             }
+        }
+        // a copy of the body also has the head and the returns: it replaces the super call for the same method
+        for (var e : copies.entrySet()) {
+            java.util.LinkedHashSet<String> calls = wanted.get(e.getKey());
+            if (calls != null) calls.removeAll(e.getValue());
+            wanted.computeIfAbsent(e.getKey(), k -> new java.util.LinkedHashSet<>());
         }
         int made = 0;
         for (var e : wanted.entrySet()) {
@@ -285,6 +299,13 @@ final class Mixin1201 {
             AnnotationNode mixin = new AnnotationNode(MIXIN);
             mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType(owner)))));
             c.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+            java.util.LinkedHashSet<String> bodies = copies.getOrDefault(owner, new java.util.LinkedHashSet<>());
+            if (!bodies.isEmpty()) {
+                // read by LegacyMixinPlugin before Mixin applies anything to the class: it adds each method with a copy of the body the class inherits
+                AnnotationNode marker = new AnnotationNode(INHERITED_BODIES);
+                marker.values = new ArrayList<>(List.of("value", new ArrayList<>(bodies)));
+                c.invisibleAnnotations.add(marker);
+            }
             for (String md : e.getValue()) {
                 int paren = md.indexOf('(');
                 String name = md.substring(0, paren), desc = md.substring(paren);
@@ -305,8 +326,12 @@ final class Mixin1201 {
             }
             st.addedNodes.add(c);
             st.addedClasses.computeIfAbsent(node.name, k -> new ArrayList<>()).add(c.name);
-            st.repair.notes.add("Mixin " + node.name + ": " + owner + " only inherits " + String.join(", ", e.getValue()) + " in 1.21.1; an override calling the"
-                    + " inherited method is added there (mixin " + c.name + ") so its injections at the method's edges apply");
+            if (!e.getValue().isEmpty())
+                st.repair.notes.add("Mixin " + node.name + ": " + owner + " only inherits " + String.join(", ", e.getValue()) + " in 1.21.1; an override calling the"
+                        + " inherited method is added there (mixin " + c.name + ") so its injections at the method's edges apply");
+            if (!bodies.isEmpty())
+                st.repair.notes.add("Mixin " + node.name + ": " + owner + " only inherits " + String.join(", ", bodies) + " in 1.21.1; mixin " + c.name
+                        + " gives it a copy of the inherited body at run time, so its injections inside the body apply");
             made++;
         }
         return made;
