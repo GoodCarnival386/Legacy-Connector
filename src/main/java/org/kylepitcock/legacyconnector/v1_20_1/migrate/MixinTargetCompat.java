@@ -376,6 +376,19 @@ public final class MixinTargetCompat {
         return biome == null ? null : biome.value();
     }
 
+    /**
+     * A boolean whose meaning 1.21.1 inverted (1.16-1.17 {@code ChunkMap.noPlayersCloseForSpawning} is 1.18+ {@code anyPlayerCloseEnoughForSpawning}):
+     * the value in the other meaning (null stays null: no value yet at HEAD).
+     */
+    public static Object notBoolean(Object value) {
+        return value instanceof Boolean b ? (Object) !b : value;
+    }
+
+    /** {@link #notBoolean(Object)} for a value the handler set (the original value plays no part). */
+    public static Object notBoolean(Object value, Object original) {
+        return notBoolean(value);
+    }
+
     /** 1.21.1's spawn list ({@code WeightedRandomList}) as the plain list 1.16 {@code getMobsAt} returned (null stays null: no value yet at HEAD). */
     public static Object spawnsAsList(Object spawns) {
         return spawns instanceof net.minecraft.util.random.WeightedRandomList<?> w ? w.unwrap() : spawns;

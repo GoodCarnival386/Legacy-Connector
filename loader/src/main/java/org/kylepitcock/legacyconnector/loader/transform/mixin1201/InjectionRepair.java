@@ -1814,6 +1814,13 @@ public final class InjectionRepair {
         if (!renamed.equals(name) && o.kind != Kind.DEAD && o.kind != Kind.REMAP) {
             // a pure rename (same descriptor, the proof found the method under its new name): the selector takes the new name; anything else needs an M row
             String prefix = ownerPart == null ? "" : ownerPart;
+            // a rename that also inverted or retyped the value (1.17 ChunkMap.noPlayersCloseForSpawning is 1.18's anyPlayerCloseEnoughForSpawning): the
+            // M row of the old name converts what the handler reads and sets, through a wrapper
+            String od = desc != null ? desc : hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
+            TargetRemap.Entry vr = od == null || !(INJECT.equals(injector) || MODIFY_RETURN.equals(injector)) ? null
+                    : TargetRemap.method(owner, name, od, idx.allSupers(owner));
+            if (vr != null && vr.valueAdapted() && lk.declared().contains(vr.newDesc()))
+                return Outcome.remap(prefix + renamed + vr.newDesc(), vr);
             if (o.kind == Kind.EXACT || o.kind == Kind.KEEP) o = Outcome.repair(prefix + renamed + (desc == null ? "" : desc), List.of());
             else if (o.kind == Kind.REPAIR && o.selector.startsWith(prefix + name)) o = Outcome.repair(prefix + renamed + o.selector.substring((prefix + name).length()), o.inserts);
             else o = Outcome.dead("method " + name + " was renamed to " + renamed + " in 1.21.1 and no table row rebuilds its old parameters");
