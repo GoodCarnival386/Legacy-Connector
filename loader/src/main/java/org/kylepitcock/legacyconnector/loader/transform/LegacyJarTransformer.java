@@ -598,6 +598,14 @@ public final class LegacyJarTransformer {
      * signatures (the tables of its source version) to the 1.12.2 shape: naming the version through {@code forward()} alone threw, and the whole translation
      * of the mod set stopped (every 1.11.2 jar with an old-signature override).
      */
+    /**
+     * Whether a sounds.json entry without a namespace names a vanilla sound file (1.9 and later) or one of the file's own domain (1.8.9 and before).
+     * A 1.8.9 jar is hosted as 1.12.2, so its source version decides.
+     */
+    static boolean bareSoundsAreVanilla(LegacyVersion version, LegacyVersion source) {
+        return source != LegacyVersion.V1_8_9 && (version == LegacyVersion.V1_12_2 || version == LegacyVersion.V1_20_1);
+    }
+
     static String bridgeNote(int count, LegacyVersion version, LegacyVersion source) {
         LegacyVersion from = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? source : version;
         return count + " bridge method(s)/call(s) from " + from.id() + " method signatures to their " + forwardId(from) + " shape";
@@ -989,7 +997,7 @@ public final class LegacyJarTransformer {
         if (floorClamps > 0) result.notes.add(floorClamps + " tile entity height clamp(s) to 1.7.10's bedrock floor now count from the world's bottom");
 
         // Resources.
-        LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(version == LegacyVersion.V1_12_2 || version == LegacyVersion.V1_20_1)
+        LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(bareSoundsAreVanilla(version, jar.sourceVersion))
                 .squareAnimationFrames(version != LegacyVersion.V1_20_1);
         Map<String, byte[]> outResources = new LinkedHashMap<>();
         for (var e : other.entrySet()) {
