@@ -846,6 +846,24 @@ class WindowsKillTest(unittest.TestCase):
         solo_rerun.wait(30)
         self.assertIsNone(look_alike.poll())
 
+    def test_server_of_this_checkout_only(self):
+        # kill-server.ps1 (verify.sh suite timeouts, corpus runs): this checkout's serverSubTest java, never a worktree below it, another
+        # checkout whose path starts the same, or a java without the server's arguments file
+        args = os.path.join("build", "moddev", "serverSubTestRunProgramArgs.txt")
+        mine = self.start(os.path.join(self.root, args))
+        nested = self.start(os.path.join(self.root, ".claude", "worktrees", "w1", args))
+        prefix = self.start(os.path.join(self.root + "-2", args))
+        other = self.start(os.path.join(self.tmp, "other", args))
+        not_server = self.start(os.path.join(self.root, "build", "moddev", "clientRunProgramArgs.txt"))
+        self.wait_until_listed([mine, nested, prefix, other, not_server])
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(client.HERE, "kill-server.ps1"),
+                        "-Root", self.root.replace("\\", "/")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        mine.wait(30)
+        time.sleep(1)
+        for p, what in ((nested, "a worktree's server"), (prefix, "the look-alike checkout's server"), (other, "another checkout's server"),
+                        (not_server, "a java without the server's arguments")):
+            self.assertIsNone(p.poll(), what + " was stopped too")
+
     def test_gradle_started_client_of_this_checkout(self):
         gradle = self.start(os.path.join(self.root, "build", "moddev", "screenshotTestRunProgramArgs.txt"))
         foreign = self.start(os.path.join(self.tmp, "other", "build", "moddev", "screenshotTestRunProgramArgs.txt"))
