@@ -1,4 +1,6 @@
-# nfork: review and merge of maxgamer134's all-lanes up to 521ff4f1ff (2026-12-22)
+# nfork: review and merge of maxgamer134's all-lanes (2026-12-22)
+
+## Round 1: up to 521ff4f1ff
 
 35 commits since ea8a589c72 and his merge of master, read whole. Nothing unsafe (no process start, network, build script, workflow or binary). Not run on a server or client here.
 
@@ -18,7 +20,6 @@ Changed in the merge:
 
 Left as they are (small):
 - An offline start looks for the missing original jars again: up to a connect timeout of 10 s per file where packets are dropped.
-- `BlockFaceCoremodHookMixin`, `SodiumOcclusionSideMixin`: `@WrapMethod` costs an argument array per face test even when no coremod listed a hook.
 - `SoftLink1201Runtime.initFailed`/`hookFailed` warn in the game log but add no line to the compatibility report.
 - `NativeOverwrites1201`: a mixin of several classes that loses a hook entirely also loses the report notes of its other dropped hooks on that class.
 - `RecipeCompat.parsingRecipeFile` also skips (and logs) a modern mod's recipe that fails with a LinkageError, where the data load failed before.
@@ -28,7 +29,28 @@ Same defect in other versions, not checked or open:
 - 1.12.2 code that looks at a 1.7.10 tile without a capability (the reverse of `TileEntityBridge.otherVersionView`): not checked.
 - 1.12.2 side-rendered coremod hooks with a culling mod that decides the face itself: not checked.
 - End biome source of 1.14.4/1.15.2 mixins (another shape than 1.16's): not checked.
-- `TagAppender` constructor invoker of 1.19.2 mods: not checked.
+
+## Round 2: up to 0cf3b0a590, on batch17 293421aece
+
+Not compiled, not run. `shim-members.txt.gz` needs `check_shim_members.py --update` after a build: `ForgeChunkManager.STORE_NAME` and `.Store` are gone on purpose.
+
+One implementation kept per defect:
+- #665 id of generated item classes: `IdConstructors.superCall` (ours). Used-up stack turned into another item: `ItemStack.setItem` (ours).
+- #665 rocket: the exact `EntityFireworkRocket` makes the game's rocket (ours); a mod's subclass is hosted, keeps its item and explodes through state 17
+  (fork). `World.makeFireworks` (fork) reads explosions through `PlainItemData.rocketOf` (ours).
+- `CoremodScanNotes`: the fork's two second host check with our `missing()`.
+- #707, #720, #667, #706, #714, #703: batch17's version.
+
+Added: the face culling hook mixins apply only with a hooking coremod (`LegacyMixinPlugin.ONLY_WITH_HOOK`); a 1.19.2 `TagAppender` constructor row (old
+signature from memory, not checked against a jar); 1.12.2 class `@ObjectHolder` fills only public static finals, as f26265c757 does for 1.7.10.
+
+Small, left:
+- `ItemStackWaitingEnchantmentsMixin` runs at every `ItemStack.copy()`: one volatile read, but once a mod wrote an enchantment without a world the flag stays
+  on and each copy of a stack with changed components looks at its custom data.
+- `PlacedData1122.Block.id()` makes a block entity per read or write.
+
+Other versions, open: vanilla ore dictionary names (eb97fb8b6e) and the 3x3 grid of custom recipes (2a5c30985a) for 1.12.2 not checked; Beta break speed
+already starts from the changed speed.
 
 ## Server checks owed
 
@@ -36,6 +58,10 @@ Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-
 `byg1165-generators` (Oh The Biomes You'll Go 1.3.5 for 1.16.5) and
 `aether1122-waiting-chest` (`SEARCH_EXTRA=<checkout>/test-mods-audit/1.12.2`). `mod-enchantment-levels-1122.js` is owed in
 `worker-nench-2026-12-22.md` already. The command below replaces `run-subtest/world`.
+
+Round 2, client scenarios: `firework665`, `itemdata1201`, `itemdata1122-look`, `itemdata1710-look`, `mc1165-runtime-loot`, `copycats1182-sprite-parts`,
+`tc4-seethrough` (the gated culling mixins), `plustic1122-on-tinkers1710`, `plustic1122-traits-on-1710`, `tinkers1122-modifiers-on-1710`. By hand on a server:
+a world with 1.7.10 and 1.12.2 chunk loaders saved before 4a10034b05 keeps both versions' tickets.
 
 ```checks
 check: item-data-round
