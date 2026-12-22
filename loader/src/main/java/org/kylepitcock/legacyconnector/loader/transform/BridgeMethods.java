@@ -153,7 +153,7 @@ public final class BridgeMethods {
             }
             if (src < 0 || src >= newArgs.length) return null;
             il.add(new VarInsnNode(newArgs[src].getOpcode(Opcodes.ILOAD), slots[src]));
-            if (!convert(il, newArgs[src], oldArgs[i], h)) return null;
+            if (!convert(il, newArgs[src], oldArgs[i], rule, h)) return null;
             stack += Math.max(newArgs[src].getSize(), oldArgs[i].getSize()) + 1;
         }
         boolean priv = (old.access & Opcodes.ACC_PRIVATE) != 0;
@@ -193,7 +193,7 @@ public final class BridgeMethods {
             il.add(new InsnNode(Opcodes.SWAP));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_6_4/bridge/SpriteSheets147", "mcc$icon",
                     "(Ljava/lang/Object;I)L" + newRet.getInternalName() + ";", false));
-        } else if (!convert(il, oldRet, newRet, h)) {
+        } else if (!convert(il, oldRet, newRet, rule, h)) {
             return null;
         }
         il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
@@ -278,6 +278,50 @@ public final class BridgeMethods {
     }
 
     /**
+     * The 1.8 values 1.9 gave a type of their own: the {@code Redirects189} helper that converts one into the other, or null. An armour slot number
+     * counts from the feet (1 to 4), but {@code isValidArmor} was asked for the armour type, which counts from the head (0 to 3).
+     */
+    private static String valueHelper(Type from, Type to, Rule rule, Hierarchy h) {
+        String a = valueKind(from, h), b = valueKind(to, h);
+        if (a == null || b == null) return null;
+        boolean armorType = rule.oldName().equals("isValidArmor");
+        return switch (a + " " + b) {
+            case "int click" -> "clickType";
+            case "int slot" -> armorType ? "slotOfArmorType" : "slotOfIndex";
+            case "slot int" -> armorType ? "armorTypeOf" : "slotIndexOf";
+            case "int push" -> "pushReaction";
+            case "push int" -> "mobilityFlag";
+            case "sound string" -> "soundName";
+            case "string sound" -> "soundOf";
+            case "uuid string" -> "ownerName";
+            case "string uuid" -> "ownerUuid";
+            default -> null;
+        };
+    }
+
+    private static String valueKind(Type t, Hierarchy h) {
+        if (t.getSort() == Type.INT) return "int";
+        if (t.getSort() != Type.OBJECT) return null;
+        String name = t.getInternalName();
+        if (name.equals("java/lang/String")) return "string";
+        if (name.equals("java/util/UUID")) return "uuid";
+        if (name.equals(h.relocate("net/minecraft/util/SoundEvent"))) return "sound";
+        if (name.equals(h.relocate("net/minecraft/inventory/ClickType"))) return "click";
+        if (name.equals(h.relocate("net/minecraft/inventory/EntityEquipmentSlot"))) return "slot";
+        return name.equals(h.relocate("net/minecraft/block/material/EnumPushReaction")) ? "push" : null;
+    }
+
+    private static boolean convert(InsnList il, Type from, Type to, Rule rule, Hierarchy h) {
+        String helper = valueHelper(from, to, rule, h);
+        if (helper == null) return convert(il, from, to, h);
+        // helpers take and return Object so the desc needs no shim types
+        String in = from.getSort() == Type.INT ? "I" : "Ljava/lang/Object;", out = to.getSort() == Type.INT ? "I" : "Ljava/lang/Object;";
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, helper, "(" + in + ")" + out, false));
+        if (to.getSort() != Type.INT) il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+        return true;
+    }
+
+    /**
      * Converts the value on top of the stack from type {@code from} to {@code to}; false when this is not possible (no facade).
      * Block/Item to int is the id of the object, int to Block/Item the object of the id, reference types are cast when they differ.
      */
@@ -318,12 +362,6 @@ public final class BridgeMethods {
         }
         if (from.getSort() == Type.OBJECT && to.getSort() == Type.INT && from.getInternalName().equals(h.relocate("net/minecraft/inventory/ClickType"))) {   // 1.8 slotClick mode: the same order
             il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, from.getInternalName(), "ordinal", "()I", false));
-            return true;
-        }
-        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals("java/lang/String")
-                && to.getInternalName().equals(h.relocate("net/minecraft/util/SoundEvent"))) {   // 1.8 mob sounds were names
-            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "soundOf", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
-            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
             return true;
         }
         if (from.getSort() == Type.ARRAY && to.getSort() == Type.OBJECT && from.getInternalName().startsWith("[L" + h.relocate("net/minecraft/item/ItemStack") + ";")
@@ -447,6 +485,7 @@ public final class BridgeMethods {
             needsConversion |= oldArgs[i].getSort() == Type.FLOAT && newArgs[i].getSort() == Type.DOUBLE;
             needsConversion |= blockToState(oldArgs[i], newArgs[i], h);
             needsConversion |= isGuavaPair(oldArgs[i], newArgs[i]);
+            needsConversion |= valueHelper(oldArgs[i], newArgs[i], rule, h) != null;
         }
         InsnList pre = new InsnList();
         if (needsConversion) {
@@ -472,6 +511,8 @@ public final class BridgeMethods {
                         // 1.11's "advanced" tooltip flag became 1.12's ITooltipFlag
                         pre.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "tooltipFlag", "(Z)Ljava/lang/Object;", false));
                         pre.add(new TypeInsnNode(Opcodes.CHECKCAST, newArgs[j].getInternalName()));
+                    } else if (valueHelper(oldArgs[i], newArgs[j], rule, h) != null) {
+                        convert(pre, oldArgs[i], newArgs[j], rule, h);
                     } else if (blockToState(oldArgs[i], newArgs[j], h)) {
                         pre.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, oldArgs[i].getInternalName(), "getDefaultState", "()" + newArgs[j].getDescriptor(), false));
                     } else if (oldArgs[i].getSort() == Type.INT && newArgs[j].getSort() == Type.OBJECT) {
@@ -485,7 +526,7 @@ public final class BridgeMethods {
                     } else if (isGuavaPair(oldArgs[i], newArgs[j])) {
                         convert(pre, oldArgs[i], newArgs[j], h);
                     }
-                } else {
+                } else if (!addStateAt(pre, newArgs[j], rule, receiver, oldArgs, slots, h)) {
                     addDefault(pre, newArgs[j], rule, receiver, h);
                 }
                 pushed += newArgs[j].getSize();
@@ -496,7 +537,7 @@ public final class BridgeMethods {
         InsnList post = new InsnList();
         if (oldRet.getSort() == Type.VOID) {
             if (newRet.getSort() != Type.VOID) post.add(new InsnNode(newRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));   // the new method answers what the old one never did
-        } else if (!convert(post, newRet, oldRet, h)) return null;
+        } else if (!convert(post, newRet, oldRet, rule, h)) return null;
         if (needsConversion) method.instructions.insertBefore(m, pre);
         m.name = rule.newName();
         m.desc = rule.newDesc();
@@ -505,6 +546,26 @@ public final class BridgeMethods {
         method.instructions.insert(m, post);
         method.maxStack += 1;
         return last;
+    }
+
+    /** A block hook that took the world and a position but no state: the state there, when it is the receiver's (else its default state). */
+    private static boolean addStateAt(InsnList il, Type type, Rule rule, int receiver, Type[] oldArgs, int[] slots, Hierarchy h) {
+        if (type.getSort() != Type.OBJECT || !type.getInternalName().equals(h.relocate("net/minecraft/block/state/IBlockState"))
+                || !rule.owner().equals(h.relocate("net/minecraft/block/Block"))) return false;
+        int access = -1, pos = -1;
+        for (int i = 0; i < oldArgs.length; i++) {
+            if (oldArgs[i].getSort() != Type.OBJECT) continue;
+            String name = oldArgs[i].getInternalName();
+            if (access < 0 && (name.equals(h.relocate("net/minecraft/world/IBlockAccess")) || name.equals(h.relocate("net/minecraft/world/World")))) access = i;
+            if (pos < 0 && name.equals(h.relocate("net/minecraft/util/math/BlockPos"))) pos = i;
+        }
+        if (access < 0 || pos < 0) return false;
+        il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
+        il.add(new VarInsnNode(Opcodes.ALOAD, slots[access]));
+        il.add(new VarInsnNode(Opcodes.ALOAD, slots[pos]));
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "stateAt", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false));
+        il.add(new TypeInsnNode(Opcodes.CHECKCAST, type.getInternalName()));
+        return true;
     }
 
     private static boolean blockToState(Type from, Type to, Hierarchy h) {
@@ -526,6 +587,10 @@ public final class BridgeMethods {
             }
             if (name.equals(h.relocate("net/minecraft/item/ItemStack"))) {
                 il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "EMPTY", type.getDescriptor()));
+                return;
+            }
+            if (name.equals(h.relocate("net/minecraft/util/EnumHand"))) {
+                il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "MAIN_HAND", type.getDescriptor()));
                 return;
             }
             if (name.equals(h.relocate("net/minecraft/inventory/EntityEquipmentSlot"))) {

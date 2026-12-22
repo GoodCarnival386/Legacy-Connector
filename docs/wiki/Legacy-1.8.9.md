@@ -54,8 +54,8 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
 - Generators: 1.8's `IChunkProvider` was the generator too (1.9: `IChunkGenerator`). A mod class that implements it gets `IChunkProvider189` (loader `ChunkProviders189`), which is both: the 1.12 members call the mod's `provideChunk`, `populate(provider, x, z)`, `populateChunk`, ... Vanilla's generators are only `IChunkGenerator`, so every 1.8 call on an `IChunkProvider` goes through `Worldgen189`, which calls what the object has. `WorldType.getChunkGenerator`/`getChunkManager`, `WorldProvider.createChunkGenerator` and `MapGenBase.generate` get bridge methods.
 - Dimensions: `DimensionManager.registerProviderType(id, class, keepLoaded)` and `registerDimension(id, providerId)` make a `DimensionType` of the provider class (named after it); `WorldProvider.getDimensionType` answers the registered one for providers that have none.
 - `hasNoSky`, a field until 1.11, sets `nether` and `hasSkyLight` (1.10.2 and 1.9.4 too: their caves had sky light).
-- Events: `ChunkProviderEvent` is `ChunkGeneratorEvent`; `event.chunkProvider` reads the generator. Not there: `InitNoiseGensEvent` with its array (a generator keeps its own noise).
-- Structures: `StructureStart.components` is the list the start keeps; `getMetadataWithOffset` answers the metadata unchanged, because `setBlockState` of 1.12 turns the state itself. A piece that turns its states by hand is turned twice.
+- Events: `ChunkProviderEvent` is `ChunkGeneratorEvent`; `event.chunkProvider` reads the generator. `InitNoiseGensEvent.newNoiseGens` is an array over the typed context of 1.12: what a handler puts in it is what the generator uses.
+- Structures: `StructureStart.components` is the list the start keeps. 1.8 pieces turn their blocks themselves: `getMetadataWithOffset` answers by 1.8's table and the placing methods they call put the state down as given (`StructurePieces189`); 1.12's own turning stays for everything else.
 - `DecorateBiomeEvent.pos`, `Chunk.getBlock(x, y, z)`, `Biome.getIntRainfall`, `ChunkProviderServer.loadedChunks`; `BiomeDictionary.registerBiomeType` and `getBiomesForType` (1.10.2 and 1.9.4 too).
 - Not run in a world yet; offline only.
 
@@ -70,3 +70,21 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
    1.8's baked model API works through the 1.12.2 one: `IBakedModel.getFaceQuads`/`getGeneralQuads`/`getFormat`, `IFlexibleBakedModel`, `ISmartBlockModel.handleBlockState`, `ISmartItemModel.handleItemState`, `IModel.bake` and `IModelState.apply` with Guava functions and optionals. A mod that reads the 1.8 display names (`thirdperson`, `firstperson`) itself gets no in-hand transform from them.
 3. `ItemStack` nulls and `stackSize` are the 1.10.2 to 1.11.2 stage's, the 1.9.4 to 1.10.2 rows are the 1.9.4 stage's: until they merge, a 1.8.9 jar gets 1.11.2's tables and the runtime part of those stages only if they have landed.
 4. `tools/dev/verify.sh` suite `mc189` and the picker entry.
+
+## Members with another shape in 1.12
+
+A 1.8 call or override whose shape is gone used to link to a stand-in that did nothing. These behave now (offline checks only, not run on a server and not seen in a client):
+
+- Overrides and `super` calls (`bridge-methods.tsv`): `Container.slotClick` (the click mode is `ClickType`'s order), `EntityLiving.interact`, mob sounds by name, `Item.getArmorTexture`,
+  `getArmorModel` and `isValidArmor` (slot numbers 1 feet to 4 head, armour types 0 head to 3 feet), `ItemBucket.tryPlaceContainedLiquid`, dispenser projectiles, owners as text, `allowLeashing`,
+  and the block hooks without a state (`canSustainPlant`, `isLeaves`, `getPushReaction`, `getLightOpacity`, ...). A call with a world and a position passes the state found there.
+- Constructors: a thrown entity made with its thrower is thrown (`getVelocity`, `getInaccuracy`), `EntityArrow` can be made directly and is shot, `EntityLightningBolt` without the effect flag. A `Potion` or
+  `Enchantment` registers itself under its own name; the number passed is not used, `id` and `effectId` answer the registry's.
+- Fields: `minX` to `maxZ`, `armorType`, `canBePickedUp`, `useBlock`/`useItem`, the constants of `Enchantment` and `AchievementList`, doors in `Blocks`.
+- `PlayerUseItemEvent` (Start, Tick, Stop, Finish) is posted for players; cancelling, `duration` and `result` are written back.
+- Equipment by number (`getEquipmentInSlot`, `setCurrentItemOrArmor`, `getCurrentArmor`, `getHeldItem()`) and `getDataWatcher()` also when a mob asks itself: the redirect rows only match calls that name a vanilla class.
+- `GameRegistry.registerItem(item, name, modId)` registers; `EntityPotion` takes 1.8's damage values; a `BiomeDecorator` that overrides `genDecorations(biome)` runs and has `currentWorld` and `randomGenerator`.
+- `GuiAchievements` opens the advancements screen on the mod's page.
+
+Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. `EntityZombie.setVillager` still does nothing (a zombie villager is an entity of its own). A potion made
+after the registry events misses attribute changes added after its constructor.

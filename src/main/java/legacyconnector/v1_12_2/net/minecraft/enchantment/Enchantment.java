@@ -175,4 +175,15 @@ public abstract class Enchantment extends IForgeRegistryEntry.Impl<Enchantment> 
             default -> 0.0F;
         };
     }
+
+    /** 1.8: an enchantment registered itself when it was made; the weight becomes the nearest rarity, the slots follow from the type. */
+    protected Enchantment(int id, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name, int weight, EnumEnchantmentType type) {
+        this(org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.rarity(weight), type, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.enchantmentSlots(type));
+        setRegistryName(org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.ownName(name));
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS.register(this);
+    }
+
+    /** 1.8 Forge: books of every registered enchantment are listed. */
+    public static void addToBookList(Enchantment enchantment) {
+    }
 }
