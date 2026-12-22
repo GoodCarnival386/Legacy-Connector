@@ -12,6 +12,11 @@ class CreativeTabLookTest {
         assertEquals("mymod:textures/gui/tab.png", CreativeTabLook.background("mymod:textures/gui/Tab.png").toString());
     }
 
+    @Test void anImageNobodyShipsLeavesTheUsualPanel() {
+        assertNull(CreativeTabLook.background(CreativeTabLook.image("furniture.png"), id -> false));
+        assertEquals("minecraft:" + CreativeTabLook.image("item_search.png"), CreativeTabLook.background(CreativeTabLook.image("item_search.png"), id -> false).toString());
+    }
+
     @Test void theUsualPanelIsLeftAlone() {
         assertNull(CreativeTabLook.background(CreativeTabLook.image("items.png")));
         assertNull(CreativeTabLook.background("minecraft:" + CreativeTabLook.image(null)));

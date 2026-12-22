@@ -82,6 +82,11 @@ public final class CreativeTabBridge {
                         org.kylepitcock.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
+            try {
+                if (tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", tab.getTabLabel(), e);
+            }
             org.kylepitcock.legacyconnector.core.LegacyModRecord owner = org.kylepitcock.legacyconnector.core.LegacyMods.find(OWNER.get(tab));
             boolean flatImages = owner != null && ("1.5.2".equals(owner.version) || "1.4.7".equals(owner.version));
             org.kylepitcock.legacyconnector.core.CreativeTabLook.apply(builder, tab.getTabLabel(), new org.kylepitcock.legacyconnector.core.CreativeTabLook.Look() {
